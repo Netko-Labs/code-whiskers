@@ -120,7 +120,8 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
         error: `the base branch does not require the "${CHECK_NAME}" check, so auto-merge would not wait for the review; merge once it is mergeable`,
       }
     try {
-      await enableAutoMerge(octokit, pull.node_id, method, pull.head.sha)
+      // Bound to the head studio checked when it knows one: a newer push needs its own call.
+      await enableAutoMerge(octokit, pull.node_id, method, body.head ?? pull.head.sha)
       logger.info({ ...ref, method }, 'auto-merge enabled for a coding agent')
       return { isAutoMerge: true, method }
     } catch (error) {

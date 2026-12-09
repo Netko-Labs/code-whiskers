@@ -105,7 +105,7 @@ export function registerMergeTools(server: McpServer, caller: McpCaller): void {
         pr,
         method,
         isAuto,
-        head: isAuto ? undefined : verdict.readiness?.head,
+        head: verdict.readiness?.head,
       })
       if ('error' in merged) return fail(`Not merged: ${merged.error}.`)
       return ok({ ...merged.value, pr })

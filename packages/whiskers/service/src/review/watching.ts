@@ -2,15 +2,16 @@ import { DOCS_PATHS } from './docs-only/constants'
 import { readFromStudio } from './studio-client'
 import type { RepositorySettings } from './types'
 
+// Unsure means read it: a repository whose docs skip is off must not lose reviews to an outage.
 const FALLBACK: RepositorySettings = {
   isWatched: true,
-  isDocsOnlySkipped: true,
+  isDocsOnlySkipped: false,
   docsPaths: [...DOCS_PATHS],
 }
 
 /**
  * How the console set this repository up. Anything studio cannot answer for — never synced,
- * studio down, no token — keeps reviewing: silence must never quietly switch reviews off.
+ * studio down, no token — keeps reviewing every push: silence must never quietly switch reviews off.
  */
 export async function repositorySettings(repo: string): Promise<RepositorySettings> {
   const { value } = await readFromStudio<Partial<RepositorySettings>>('repository', { repo }, {})
