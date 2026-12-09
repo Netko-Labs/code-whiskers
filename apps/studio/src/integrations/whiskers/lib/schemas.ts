@@ -101,7 +101,7 @@ export const whiskersReviewSchema = z.object({
   verdict: z.enum(['approve', 'request_changes', 'comment']).nullable(),
   summary: z.string().nullable(),
   model: z.string().nullable(),
-  diffScope: z.enum(['full', 'delta']).nullable().default(null),
+  diffScope: z.enum(['full', 'delta', 'docs']).nullable().default(null),
   deltaFrom: z.string().nullable().default(null),
   inputTokens: z.number().nullable().default(null),
   outputTokens: z.number().nullable().default(null),

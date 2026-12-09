@@ -61,6 +61,36 @@ export async function postLoopReply(body: {
   }
 }
 
+/** Asks whiskers to merge (or turn on auto-merge); GitHub's answer comes back as the reason. */
+export async function postLoopMerge(body: {
+  pr: string
+  method?: string
+  isAuto: boolean
+  head?: string
+}): Promise<{ value: Record<string, unknown> } | { error: string }> {
+  const { url, internalToken } = studioEnvConfig.whiskers
+  if (!internalToken) return { error: 'whiskers is not configured' }
+  try {
+    const response = await fetch(new URL('/internal/loop/merge', url), {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${internalToken}`,
+        accept: 'application/json',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(WHISKERS_TIMEOUT_MS),
+    })
+    const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>
+    if (!response.ok || typeof answer.error === 'string')
+      return { error: String(answer.error ?? `whiskers answered ${response.status}`) }
+    return { value: answer }
+  } catch (error) {
+    logger.warn({ err: String(error) }, 'whiskers unreachable for a merge')
+    return { error: 'whiskers is unreachable' }
+  }
+}
+
 async function readWhiskers(
   path: string,
   isInternal: boolean,

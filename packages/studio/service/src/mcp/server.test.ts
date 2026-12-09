@@ -43,6 +43,7 @@ describe('handleMcpRequest', () => {
       'get_pr_context',
       'memory_search',
       'memory_write',
+      'merge_pr',
       'merge_readiness',
       'reply_to_finding',
       'review_status',

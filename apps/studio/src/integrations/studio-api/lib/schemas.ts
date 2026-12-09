@@ -22,6 +22,8 @@ export const repositorySchema = z.object({
   isPrivate: z.boolean(),
   isWatched: z.boolean(),
   isAgentMergeAllowed: z.boolean().default(false),
+  isDocsOnlySkipped: z.boolean().default(true),
+  docsPaths: z.array(z.string()).default(['*.md', 'docs/**']),
   language: z.string().nullable(),
   defaultBranch: z.string().nullable(),
   pushedAt: z.coerce.date().nullable(),

@@ -45,3 +45,15 @@ export const AgentReplyBodySchema = z.object({
   message: z.string().trim().min(3).max(2_000),
   agent: z.string().trim().min(1).max(100),
 })
+
+export const MERGE_METHODS = ['merge', 'squash', 'rebase'] as const
+
+/** Studio → whiskers: merge a pull request studio already cleared (key scope, agent merge, readiness). */
+export const AgentMergeBodySchema = z.object({
+  pr: z.string().regex(/^[\w.-]+\/[\w.-]+#\d+$/),
+  method: z.enum(MERGE_METHODS).optional(),
+  isAuto: z.boolean().default(false),
+  /** The head studio checked; GitHub refuses the merge if a newer push landed since. */
+  head: z.string().min(7).max(40).optional(),
+})
+export type AgentMergeBody = z.infer<typeof AgentMergeBodySchema>

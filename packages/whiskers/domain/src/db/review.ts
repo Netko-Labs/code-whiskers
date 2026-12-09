@@ -28,7 +28,8 @@ export const reviewTable = pgTable('review', {
     .default([]),
   summary: text('summary'),
   model: text('model'),
-  diffScope: text('diff_scope', { enum: ['full', 'delta'] }),
+  // `docs`: a push that touched only docs, passed on the last round's verdict without a model.
+  diffScope: text('diff_scope', { enum: ['full', 'delta', 'docs'] }),
   deltaFrom: text('delta_from'),
   inputTokens: integer('input_tokens'),
   outputTokens: integer('output_tokens'),

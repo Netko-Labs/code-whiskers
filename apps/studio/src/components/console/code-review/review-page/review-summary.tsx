@@ -49,9 +49,11 @@ export function ReviewSummary({ data }: ReviewSummaryProps) {
         <span>
           {selected.diffScope === 'delta' && selected.deltaFrom
             ? `Read only what changed since ${shortSha(selected.deltaFrom)}`
-            : selected.diffScope === 'full'
-              ? 'Read the whole diff'
-              : 'Scope not recorded for this push'}
+            : selected.diffScope === 'docs'
+              ? 'Docs only, not reviewed; the last round stands'
+              : selected.diffScope === 'full'
+                ? 'Read the whole diff'
+                : 'Scope not recorded for this push'}
         </span>
         {coverage && (
           <span className="inline-flex items-center gap-1.5">

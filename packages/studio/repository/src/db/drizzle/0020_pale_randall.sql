@@ -1,0 +1,2 @@
+ALTER TABLE "repository" ADD COLUMN "is_docs_only_skipped" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "repository" ADD COLUMN "docs_paths" text[] DEFAULT '{"*.md","docs/**"}' NOT NULL;

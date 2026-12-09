@@ -1,6 +1,6 @@
 import { Switch } from '@code-whiskers/ui/components/switch'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconFolder, IconLock, IconRobot } from '@tabler/icons-react'
+import { IconFileText, IconFolder, IconLock, IconRobot } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowTrail } from '@/components/shared/data-list'
 import { SeverityDot } from '@/components/shared/status'
@@ -11,7 +11,7 @@ import { type RepositoryRowProps, useRepositoryActions } from './lib'
 const LINK = 'focus-ring rounded-sm underline-offset-4 hover:underline'
 
 export function RepositoryRow({ row }: RepositoryRowProps) {
-  const { setWatched, setAgentMerge } = useRepositoryActions()
+  const { setWatched, setAgentMerge, setDocsOnly } = useRepositoryActions()
   const { repository, lastPullRequest } = row
   const isWatched = repository.isWatched
 
@@ -82,6 +82,23 @@ export function RepositoryRow({ row }: RepositoryRowProps) {
         <DataRowMeta className="hidden w-20 text-right lg:block">
           {row.reviews} {row.reviews === 1 ? 'review' : 'reviews'}
         </DataRowMeta>
+        <button
+          type="button"
+          aria-pressed={repository.isDocsOnlySkipped}
+          aria-label={`Let docs-only pushes to ${row.slug} pass without a review`}
+          title={
+            repository.isDocsOnlySkipped
+              ? `Docs-only pushes (${repository.docsPaths.join(', ')}) pass on the last review`
+              : 'Every push is reviewed, docs too; click to let docs-only pushes pass'
+          }
+          onClick={() => setDocsOnly(repository, !repository.isDocsOnlySkipped)}
+          className={cn(
+            'focus-ring flex size-7 items-center justify-center rounded-md transition-colors hover:bg-surface-hover',
+            repository.isDocsOnlySkipped ? 'text-foreground' : 'text-faint',
+          )}
+        >
+          <IconFileText className="size-4" stroke={1.75} />
+        </button>
         <button
           type="button"
           aria-pressed={repository.isAgentMergeAllowed}

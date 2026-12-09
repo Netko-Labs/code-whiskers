@@ -19,6 +19,8 @@ const repo = (id: number, installationId: number, isWatched: boolean): Repositor
   isPrivate: false,
   isWatched,
   isAgentMergeAllowed: false,
+  isDocsOnlySkipped: true,
+  docsPaths: ['*.md', 'docs/**'],
   language: null,
   defaultBranch: 'main',
   pushedAt: null,

@@ -31,6 +31,7 @@ export {
   STUDIO_QUERY_KEY,
   savedQueriesQuery,
   setAgentMergeAllowed,
+  setDocsOnlySkipped,
   setIssueLifecycle,
   setRepositoryWatched,
   setReviewerCredential,

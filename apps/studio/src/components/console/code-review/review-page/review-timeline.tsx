@@ -50,9 +50,11 @@ export function ReviewTimeline({ timeline }: ReviewTimelineProps) {
                   <span>
                     {push.diffScope === 'delta' && push.deltaFrom
                       ? `delta since ${shortSha(push.deltaFrom)}`
-                      : push.diffScope === 'full'
-                        ? 'full read'
-                        : 'read'}
+                      : push.diffScope === 'docs'
+                        ? 'docs only, not read'
+                        : push.diffScope === 'full'
+                          ? 'full read'
+                          : 'read'}
                   </span>
                   <span className="font-mono tabular-nums">
                     {push.findingCount} {push.findingCount === 1 ? 'finding' : 'findings'}

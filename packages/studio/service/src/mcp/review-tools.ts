@@ -1,4 +1,5 @@
 import {
+  McpFindingsInputSchema,
   McpPrInputSchema,
   McpReplyInputSchema,
   McpWaitInputSchema,
@@ -7,7 +8,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { getMemoryForRepository } from '../queries/memory'
 import { fetchLoopReview, postLoopReply } from './loop-client'
 import type { McpCaller, PrRef, ToolResult } from './types'
-import { accessibleRepository, fail, ok, parsePrRef } from './utils'
+import { accessibleRepository, fail, ok, parsePrRef, renderDigest } from './utils'
 
 const POLL_MS = 5_000
 
@@ -58,15 +59,16 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     {
       title: 'Get findings',
       description:
-        'The blockers and suggestions from the latest review, each with a stable id, file, line, a "done_when" condition and its GitHub thread. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
-      inputSchema: McpPrInputSchema,
+        'The blockers and suggestions from the latest review. By default a to-fix digest: the verdict and round, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
+      inputSchema: McpFindingsInputSchema,
       annotations: { readOnlyHint: true },
     },
-    ({ pr }) =>
+    ({ pr, detail }) =>
       withPr(caller, pr, async (ref) => {
         const answer = await fetchLoopReview(ref)
         if ('error' in answer) return fail(answer.error)
-        return answer.review ? ok(answer.review) : ok(`${pr} has not been reviewed yet.`)
+        if (!answer.review) return ok(`${pr} has not been reviewed yet.`)
+        return ok(detail === 'full' ? answer.review : renderDigest(answer.review))
       }),
   )
 
@@ -75,11 +77,11 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     {
       title: 'Wait for review',
       description:
-        'After you push, blocks until CodeWhiskers has reviewed that commit (pushes start a review on their own), then returns the verdict. Times out after timeoutSeconds.',
+        'After you push, blocks until CodeWhiskers has reviewed that commit (pushes start a review on their own), then returns the to-fix digest: verdict, round, and one line per blocker and suggestion — enough to start fixing without get_findings. detail "full" returns every field. Times out after timeoutSeconds.',
       inputSchema: McpWaitInputSchema,
       annotations: { readOnlyHint: true },
     },
-    ({ pr, sha, timeoutSeconds }) =>
+    ({ pr, sha, timeoutSeconds, detail }) =>
       withPr(caller, pr, async (ref) => {
         const deadline = Date.now() + timeoutSeconds * 1_000
         while (Date.now() < deadline) {
@@ -87,13 +89,7 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
           if ('error' in answer) return fail(answer.error)
           const review = answer.review
           if (review?.head.startsWith(sha) || (review && sha.startsWith(review.head))) {
-            return ok({
-              pr,
-              head: review.head,
-              round: review.round,
-              verdict: review.verdict,
-              blockers: review.blockers.length,
-            })
+            return ok(detail === 'full' ? review : renderDigest(review))
           }
           await sleep(POLL_MS)
         }
