@@ -1,4 +1,6 @@
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
+import { hasGithubApp } from '../github-access'
+import { CHECK_NAME } from './constants'
 import { type CheckOutput, octokitFor, type PrRef } from './github'
 import {
   LOOP_HEADLINE,
@@ -104,4 +106,23 @@ export async function completeCheckRun(
       output: { title, summary, text },
     })
   }
+}
+
+/** A check that is done the moment it exists, as a docs-only push gets. Checks are App-only. */
+export async function postCompletedCheckRun(
+  ref: PrRef,
+  headSha: string,
+  done: CheckCompletion,
+): Promise<void> {
+  if (!hasGithubApp()) return
+  const octokit = await octokitFor(ref.owner, ref.repo)
+  await octokit.request('POST /repos/{owner}/{repo}/check-runs', {
+    owner: ref.owner,
+    repo: ref.repo,
+    name: CHECK_NAME,
+    head_sha: headSha,
+    status: 'completed',
+    conclusion: done.conclusion,
+    output: done.output,
+  })
 }

@@ -12,12 +12,34 @@ const repo = z
   .regex(REPO_PATTERN, 'write the repository as owner/repo')
   .describe('owner/repo')
 
+const detail = z
+  .enum(['digest', 'full'])
+  .default('digest')
+  .describe('digest: verdict and one line per finding; full: every field of every finding')
+
 export const McpPrInputSchema = z.object({ pr })
+
+export const McpFindingsInputSchema = z.object({ pr, detail })
 
 export const McpWaitInputSchema = z.object({
   pr,
   sha: z.string().min(7).max(40).describe('The commit you pushed; waits until it is reviewed'),
   timeoutSeconds: z.number().int().min(10).max(600).default(300),
+  detail,
+})
+
+export const McpMergeInputSchema = z.object({
+  pr,
+  method: z
+    .enum(['merge', 'squash', 'rebase'])
+    .optional()
+    .describe('Only when the repository allows several and its history does not settle it'),
+  auto: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Turn on GitHub auto-merge instead of waiting; only where the review check is required',
+    ),
 })
 
 export const McpReplyInputSchema = z.object({

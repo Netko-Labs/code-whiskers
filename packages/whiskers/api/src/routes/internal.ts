@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
+  AgentMergeBodySchema,
   AgentReplyBodySchema,
   AlertPreviewBodySchema,
   IssueLifecycleBodySchema,
@@ -9,6 +10,7 @@ import {
   githubAccessFor,
   hasGithubApp,
   loopReadiness,
+  mergePullRequest,
   postAgentReply,
   previewCondition,
   reviewProvider,
@@ -55,6 +57,22 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     const posted = await postAgentReply(body)
     if ('error' in posted) set.status = 404
     return posted
+  })
+  // ٩(ˊᗜˋ)و a coding agent merges over studio's MCP, once studio cleared it; GitHub still decides
+  .post('/loop/merge', { body: AgentMergeBodySchema }, async ({ request, body, set }) => {
+    if (!authorized(request.headers.get('authorization'))) {
+      set.status = 401
+      return { error: 'unauthorized' }
+    }
+    if (!hasGithubApp()) {
+      set.status = 501
+      return { error: 'this worker runs without GitHub App credentials' }
+    }
+    const outcome = await mergePullRequest(body).catch((error: unknown) => ({
+      error: error instanceof Error ? error.message : String(error),
+    }))
+    if ('error' in outcome) set.status = 409
+    return outcome
   })
   // (・ω・)ノ what a GitHub user can reach through this App
   .get('/github/access', async ({ request, query, set }) => {

@@ -4,6 +4,7 @@ import {
   type Repository,
   repositoriesQuery,
   setAgentMergeAllowed,
+  setDocsOnlySkipped,
   setRepositoryWatched,
 } from '@/integrations/studio-api'
 import { useConsoleStore } from '../../../../use-console-store'
@@ -49,6 +50,21 @@ export function useRepositoryActions(): RepositoryActions {
           )
           .catch((error: Error) => {
             patch(repository.id, { isAgentMergeAllowed: !isAllowed })
+            flash(error.message)
+          })
+      },
+      setDocsOnly: (repository: Repository, isSkipped: boolean) => {
+        patch(repository.id, { isDocsOnlySkipped: isSkipped })
+        setDocsOnlySkipped(repository.id, isSkipped)
+          .then(() =>
+            flash(
+              isSkipped
+                ? `Docs-only pushes to ${repository.name} pass on the last review`
+                : `Every push to ${repository.name} is reviewed, docs too`,
+            ),
+          )
+          .catch((error: Error) => {
+            patch(repository.id, { isDocsOnlySkipped: !isSkipped })
             flash(error.message)
           })
       },

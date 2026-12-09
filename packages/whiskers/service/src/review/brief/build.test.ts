@@ -74,4 +74,23 @@ describe('buildMergeBrief', () => {
     )
     expect(brief?.markdown).toContain('done when verify rejects a foreign contact')
   })
+
+  test('a docs-only pass is no round of its own, but names the head and keeps what is open', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [
+        review('r1', 1),
+        review('r2', 2, { loopVerdict: 'mergeable', fixedSinceLastRound: ['wf_a'] }),
+        review('r3', 2, { loopVerdict: 'mergeable', diffScope: 'docs' }),
+      ],
+      findings: [
+        finding('r1', 'wf_a'),
+        finding('r2', 'wf_s', { severity: 'low' }),
+        finding('r3', 'wf_s', { severity: 'low' }),
+      ],
+    })
+    expect(brief?.rounds.map((r) => r.round)).toEqual([1, 2])
+    expect(brief?.markdown).toContain('`r3aaaaa` · round 2')
+    expect(brief?.markdown).toContain('Title wf_s')
+  })
 })

@@ -131,13 +131,28 @@ claude mcp add --transport http code-whiskers https://<studio host>/api/mcp \
   --header "Authorization: Bearer cw_…"
 ```
 
-Tools: `get_pr_context`, `review_status`, `wait_for_review`, `get_findings`, `reply_to_finding`,
-`memory_search`, `memory_write`, `merge_readiness`, `get_merge_brief`. Every tool checks that the key's owner is in the installation
+Tools: `get_pr_context`, `review_status`, `wait_for_review(pr, sha, detail?)`,
+`get_findings(pr, detail?)`, `reply_to_finding`, `memory_search`, `memory_write`, `merge_readiness`,
+`merge_pr(pr, method?, auto?)`, `get_merge_brief`. Every tool checks that the key's owner is in the installation
 that owns the repository. `reply_to_finding` posts on the finding's GitHub thread through the App,
 labelled as the agent, so the PR keeps the whole conversation; an agent's "disagree" never
 settles a finding or teaches memory — the next review re-checks the claim against the code.
 Agents may add context notes only. [`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a
 Claude Code skill for the loop (copy it to `~/.claude/skills/whiskers-loop/`).
+
+`wait_for_review` and `get_findings` answer with a **to-fix digest** by default — the verdict,
+round and head on one line, then one line per blocker (`file:line · severity · claim · done when … ·
+id`) and per suggestion — so an agent starts fixing without reading the review, its inline comments
+or the brief. `detail: "full"` returns every field (evidence, GitHub thread).
+
+**Docs-only pushes** pass at once: when every file changed since the last reviewed commit matches
+the repository's docs paths (`*.md` in any folder and `docs/**` by default; a bare name matches in
+any folder), no model runs. The `code-whiskers review` check completes as "Docs only, not
+reviewed" on the last round's verdict, and the round's open findings carry over. It is green only
+when that round was mergeable — a docs push never turns open blockers green. The first push of a
+PR is always reviewed, a forced re-review always reads, and a lost approval gets a real review
+to post it again. On by default; the file icon on each row of Repositories switches it, and
+`PATCH /api/repositories/:id` takes `docsPaths`.
 
 The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds or when two pushes
 in a row leave the same blockers standing. Either way a **merge brief** is posted on the PR (one
@@ -145,8 +160,17 @@ comment, edited in place): what each round fixed, what still blocks, non-blockin
 files the reviewer kept returning to, and the team notes it applied. A blocker a push fixes
 becomes a lesson note on that file. A person merges unless the repository's robot toggle
 (Repositories) lets agents merge; `merge_readiness` says `may_merge` only when the verdict on the
-current head is mergeable, every other check is green, and that toggle is on. Whiskers itself
-never merges.
+current head is mergeable, every other check is green, and that toggle is on.
+
+`merge_pr` merges only then (a review-loop key), through the App, with the head it checked:
+GitHub refuses it if a newer commit landed. The method comes from the repository's GitHub
+settings narrowed by the base branch's rulesets; when several remain, the base branch's last 30
+commits decide (merge commits vs `(#N)` squashes), or the agent passes `method`. It merges only
+when GitHub calls the PR `clean` (or `has_hooks`/`unstable`) and never bypasses a ruleset; a
+refusal returns GitHub's reason. `auto: true` turns on GitHub auto-merge instead, before the
+review lands, only where the base branch requires the `code-whiskers review` check, so GitHub
+itself waits for a green review; never once a review handed the PR to a human. The App needs
+**Contents: read & write** and **Pull requests: read & write** for it.
 
 ## Error tracking
 

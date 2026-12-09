@@ -219,3 +219,11 @@ export type ProductionSignal = RepositoryIssueLike & {
   file: string
   function: string | null
 }
+
+/** What the console decided for one repository, as whiskers reads it from studio. */
+export type RepositorySettings = {
+  isWatched: boolean
+  /** A push that touches only `docsPaths` since the last review passes without a model. */
+  isDocsOnlySkipped: boolean
+  docsPaths: string[]
+}

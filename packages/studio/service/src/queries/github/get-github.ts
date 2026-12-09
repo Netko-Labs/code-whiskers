@@ -5,6 +5,10 @@ import type { RepositoryScope } from '../../shared'
 
 export type Organization = typeof organization.$inferSelect
 export type Repository = typeof repository.$inferSelect
+export type RepositoryReviewSettings = Pick<
+  Repository,
+  'isWatched' | 'isDocsOnlySkipped' | 'docsPaths'
+>
 
 /** Only the installations this user is a member of — never the whole table. */
 export const getOrganizationsForUser = async (userId: string): Promise<Organization[]> => {
@@ -83,12 +87,18 @@ export const isInstallationMember = async (
   return !!row
 }
 
-/** Whether whiskers should review this repository; null when studio has never synced it. */
-export const getRepositoryWatch = async (slug: string): Promise<boolean | null> => {
+/** How whiskers should treat this repository; null when studio has never synced it. */
+export const getRepositoryWatch = async (
+  slug: string,
+): Promise<RepositoryReviewSettings | null> => {
   const [owner, name] = slug.split('/')
   if (!owner || !name) return null
   const [row] = await db
-    .select({ isWatched: repository.isWatched })
+    .select({
+      isWatched: repository.isWatched,
+      isDocsOnlySkipped: repository.isDocsOnlySkipped,
+      docsPaths: repository.docsPaths,
+    })
     .from(repository)
     .where(
       and(
@@ -97,7 +107,7 @@ export const getRepositoryWatch = async (slug: string): Promise<boolean | null> 
       ),
     )
     .limit(1)
-  return row ? row.isWatched : null
+  return row ?? null
 }
 
 /**

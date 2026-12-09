@@ -1,16 +1,26 @@
+import { DOCS_PATHS } from './docs-only/constants'
 import { readFromStudio } from './studio-client'
+import type { RepositorySettings } from './types'
+
+const FALLBACK: RepositorySettings = {
+  isWatched: true,
+  isDocsOnlySkipped: true,
+  docsPaths: [...DOCS_PATHS],
+}
 
 /**
- * A paused repository is skipped. Anything studio cannot answer for — never synced, studio down,
- * no token — keeps reviewing: silence must never quietly switch reviews off.
+ * How the console set this repository up. Anything studio cannot answer for — never synced,
+ * studio down, no token — keeps reviewing: silence must never quietly switch reviews off.
  */
+export async function repositorySettings(repo: string): Promise<RepositorySettings> {
+  const { value } = await readFromStudio<Partial<RepositorySettings>>('repository', { repo }, {})
+  return {
+    isWatched: value.isWatched ?? FALLBACK.isWatched,
+    isDocsOnlySkipped: value.isDocsOnlySkipped ?? FALLBACK.isDocsOnlySkipped,
+    docsPaths: value.docsPaths ?? FALLBACK.docsPaths,
+  }
+}
+
 export async function isRepositoryWatched(repo: string): Promise<boolean> {
-  const { value } = await readFromStudio<{ isWatched: boolean }>(
-    'repository',
-    { repo },
-    {
-      isWatched: true,
-    },
-  )
-  return value.isWatched
+  return (await repositorySettings(repo)).isWatched
 }

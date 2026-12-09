@@ -48,6 +48,9 @@ export const repository = pgTable(
     isWatched: boolean('is_watched').default(true).notNull(),
     // A coding agent may merge once whiskers says mergeable and CI is green; a person otherwise.
     isAgentMergeAllowed: boolean('is_agent_merge_allowed').default(false).notNull(),
+    // A push that touched only these paths since the last review passes on that review's verdict.
+    isDocsOnlySkipped: boolean('is_docs_only_skipped').default(true).notNull(),
+    docsPaths: text('docs_paths').array().default(['*.md', 'docs/**']).notNull(),
     language: text('language'),
     defaultBranch: text('default_branch'),
     pushedAt: timestamp('pushed_at'),

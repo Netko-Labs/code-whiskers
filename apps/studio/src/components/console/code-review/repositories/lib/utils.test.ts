@@ -15,6 +15,8 @@ function repo(id: number, owner: string, name: string, isWatched = true): Reposi
     isPrivate: false,
     isWatched,
     isAgentMergeAllowed: false,
+    isDocsOnlySkipped: true,
+    docsPaths: ['*.md', 'docs/**'],
     language: 'TypeScript',
     defaultBranch: 'main',
     pushedAt: null,

@@ -6,6 +6,7 @@ import { getReviewRound, hasReviewOfHead } from '../queries'
 import { createTokenTally } from '../shared/llm'
 import { publishMergeBrief } from './brief-publish'
 import { completeCheckRun } from './check-run'
+import { passDocsOnly } from './docs-only'
 import { fetchPrHead, type PrHead, type PrRef, postPrComment, startCheckRun } from './github'
 import { contractOfRound, learnFromFixed, resolveFixedThreads } from './loop'
 import { runPipeline } from './pipeline'
@@ -13,7 +14,7 @@ import { reviewProvider } from './providers'
 import { renderFailureComment } from './render'
 import { RETRY_DELAYS_MS, retryDelayFor } from './retry'
 import type { PipelineAttempt, ReviewUsage, RunReviewOptions } from './types'
-import { isRepositoryWatched } from './watching'
+import { repositorySettings } from './watching'
 
 export * from './agent-reply'
 export type { MergeBrief } from './brief'
@@ -21,11 +22,13 @@ export * from './brief-publish'
 export * from './check-run'
 export * from './chunk'
 export * from './conventions'
+export * from './docs-only'
 export * from './github'
 export * from './grounding'
 export * from './llm'
 export * from './loop'
 export * from './memory'
+export * from './merge'
 export * from './production'
 export * from './prompt'
 export * from './providers'
@@ -58,7 +61,8 @@ export async function runReview(
   ref: PrRef,
   options: RunReviewOptions = {},
 ): Promise<Review | undefined> {
-  if (!(await isRepositoryWatched(`${ref.owner}/${ref.repo}`))) {
+  const settings = await repositorySettings(`${ref.owner}/${ref.repo}`)
+  if (!settings.isWatched) {
     logger.info(ref, 'repository is paused in CodeWhiskers — review skipped')
     return undefined
   }
@@ -74,6 +78,13 @@ export async function runReview(
     if (isReviewed && !options.force) {
       logger.info({ ...ref, headSha: head.sha }, 'this head was already reviewed — skipped')
       return undefined
+    }
+    if (!options.force) {
+      const passed = await passDocsOnly(ref, head, settings).catch((error: unknown) => {
+        logger.warn({ ...ref, err: messageOf(error) }, 'docs-only check failed — reviewing')
+        return undefined
+      })
+      if (passed) return passed
     }
     return await reviewHead(ref, head, options)
   } finally {

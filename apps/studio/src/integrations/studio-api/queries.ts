@@ -293,3 +293,6 @@ export const setRepositoryWatched = (id: number, isWatched: boolean) =>
 
 export const setAgentMergeAllowed = (id: number, isAgentMergeAllowed: boolean) =>
   fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', { isAgentMergeAllowed })
+
+export const setDocsOnlySkipped = (id: number, isDocsOnlySkipped: boolean) =>
+  fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', { isDocsOnlySkipped })

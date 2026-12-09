@@ -59,12 +59,16 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const titleOf = new Map(
     input.findings.flatMap((f) => (f.fingerprint ? [[f.fingerprint, f.title] as const] : [])),
   )
-  const rounds: BriefRound[] = input.reviews.map((review, index) => ({
-    round: review.round ?? index + 1,
-    head: review.headSha,
-    verdict: review.loopVerdict,
-    fixed: review.fixedSinceLastRound.map((id) => titleOf.get(id) ?? id),
-  }))
+  // A docs-only pass repeats the round before it, so it is no round of its own; the latest one
+  // still names the current head.
+  const rounds: BriefRound[] = input.reviews
+    .filter((review) => review.diffScope !== 'docs')
+    .map((review, index) => ({
+      round: review.round ?? index + 1,
+      head: review.headSha,
+      verdict: review.loopVerdict,
+      fixed: review.fixedSinceLastRound.map((id) => titleOf.get(id) ?? id),
+    }))
   const current = input.findings.filter((f) => f.reviewId === latest.id)
   const open = current.filter((f) => BLOCKING_SEVERITIES.has(f.severity))
   const suggestions = current.filter((f) => !BLOCKING_SEVERITIES.has(f.severity))

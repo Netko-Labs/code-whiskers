@@ -1,6 +1,6 @@
 import { findingTable, type ReviewContract, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, desc, eq, lt } from 'drizzle-orm'
+import { and, count, desc, eq, isNull, lt, ne, or } from 'drizzle-orm'
 import { contractOfReview } from '../../review/loop'
 
 /** What the latest completed review of a PR asks of whoever is fixing it. */
@@ -28,7 +28,10 @@ export const getPullRequestContract = async (
   return contractOfReview(review, findings)
 }
 
-/** 1 + the completed reviews before `before`: a failed attempt is not a round of the loop. */
+/**
+ * 1 + the completed reviews before `before`: a failed attempt is not a round of the loop, and
+ * neither is a docs-only push that passed on the round before it.
+ */
 export const getReviewRound = async (
   owner: string,
   repo: string,
@@ -45,6 +48,7 @@ export const getReviewRound = async (
         eq(reviewTable.prNumber, prNumber),
         eq(reviewTable.status, 'completed'),
         lt(reviewTable.createdAt, before),
+        or(isNull(reviewTable.diffScope), ne(reviewTable.diffScope, 'docs')),
       ),
     )
   return (row?.completed ?? 0) + 1
