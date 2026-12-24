@@ -3,9 +3,10 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 
 /** Studio → whiskers. Not forwarded publicly, and still token-checked in case that changes. */
 export function authorized(header: string | null): boolean {
-  const expected = whiskersEnvConfig.app.internalToken
-  if (!expected) return false
-  const provided = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : ''
-  if (provided.length !== expected.length) return false
-  return timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
+  const token = whiskersEnvConfig.app.internalToken
+  if (!token) return false
+  const expected = Buffer.from(`Bearer ${token}`)
+  const provided = Buffer.from(header ?? '')
+  // Byte lengths, not string lengths: timingSafeEqual throws when they differ.
+  return provided.length === expected.length && timingSafeEqual(provided, expected)
 }

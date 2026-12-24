@@ -2,6 +2,7 @@ import { GithubPullRequestSchema } from '@code-whiskers/whiskers-domain'
 import { recordPullRequest } from '../../mutations'
 import { GITHUB_ANSWER_MS } from '../constants'
 import { octokitFor, type PrRef } from '../github'
+import { inTime } from '../in-time'
 import type { PullRequestNews } from './types'
 import { factsOf } from './utils'
 
@@ -17,17 +18,7 @@ export async function askGithub(ref: PrRef): Promise<PullRequestNews> {
   return { github, ...(await recordPullRequest(factsOf(github), ref)) }
 }
 
-/**
- * The same for someone who is waiting: a person, or GitHub with a webhook, which hangs up after ten
- * seconds. Left alone, Octokit sits out a silent connection for minutes and a rate limit for an hour.
- */
+/** The same for someone who waits: a person, or GitHub with a webhook, which gives us ten seconds. */
 export async function askGithubInTime(ref: PrRef): Promise<PullRequestNews> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`no answer from GitHub in ${GITHUB_ANSWER_MS / 1_000}s`)),
-      GITHUB_ANSWER_MS,
-    )
-  })
-  return await Promise.race([askGithub(ref), deadline]).finally(() => clearTimeout(timer))
+  return await inTime(askGithub(ref), GITHUB_ANSWER_MS)
 }

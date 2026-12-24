@@ -1,22 +1,35 @@
+import { createLogger } from '@code-whiskers/logger'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
-import { auth, hasInstanceAccess, verifyApiKey } from '@code-whiskers/studio-service'
+import {
+  auth,
+  hasInstanceAccess,
+  verifyApiKey,
+  WHISKERS_REFUSED_TOKEN,
+} from '@code-whiskers/studio-service'
+import { allowSlowAnswer } from './slow-answer'
+
+const logger = createLogger('whiskers-proxy')
 
 const HOP_BY_HOP = ['host', 'connection', 'content-length', 'transfer-encoding']
-const CALLER_CREDENTIALS = ['cookie', 'authorization']
 
 /**
  * Studio owns the public hostname; whiskers is a worker on the internal
  * network. Requests are handed over byte-for-byte so whiskers can still verify
- * GitHub's HMAC and Sentry's auth header against the original body.
+ * GitHub's HMAC and Sentry's auth header against the original body. `replaced`
+ * headers are the exception: a value takes the caller's place, `null` drops it.
  */
 export async function forwardToWhiskers(
   request: Request,
-  dropHeaders: readonly string[] = [],
+  replaced: Record<string, string | null> = {},
 ): Promise<Response> {
   const incoming = new URL(request.url)
-  const target = new URL(incoming.pathname + incoming.search, studioEnvConfig.whiskers.url)
+  // Set apart, because a path may start with "//" and would then be read as a host.
+  const target = new URL(studioEnvConfig.whiskers.url)
+  target.pathname = incoming.pathname
+  target.search = incoming.search
   const headers = new Headers(request.headers)
-  for (const name of [...HOP_BY_HOP, ...dropHeaders]) headers.delete(name)
+  for (const name of [...HOP_BY_HOP, ...Object.keys(replaced)]) headers.delete(name)
+  for (const [name, value] of Object.entries(replaced)) if (value) headers.set(name, value)
   headers.set('x-forwarded-host', incoming.host)
   headers.set('x-forwarded-proto', incoming.protocol.replace(':', ''))
 
@@ -44,13 +57,22 @@ async function isAllowed(request: Request): Promise<boolean> {
 
 /**
  * `/v1` returns review findings (which quote private code) and error events, so it is never
- * forwarded anonymously: a browser session or a `cw_` API key. The worker has no public host;
- * this is its only door.
+ * forwarded anonymously: a browser session or a `cw_` API key. The caller's own credentials stay
+ * here; the worker gets the token that says studio let them in.
  */
 export async function forwardSignedInToWhiskers(request: Request): Promise<Response> {
   if (!(await isAllowed(request))) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  allowSlowAnswer(request)
 
-  // Rebuilding the Request in Bun keeps its authorization header, so the drop happens where the
+  // Rebuilding the Request in Bun keeps its authorization header, so the swap happens where the
   // outgoing headers are built.
-  return forwardToWhiskers(request, CALLER_CREDENTIALS)
+  const { internalToken } = studioEnvConfig.whiskers
+  const response = await forwardToWhiskers(request, {
+    cookie: null,
+    authorization: internalToken ? `Bearer ${internalToken}` : null,
+  })
+  if (response.status !== 401) return response
+  // Passed on as it is, a 401 would tell the caller that their own key or session is bad.
+  logger.error({ path: new URL(request.url).pathname }, WHISKERS_REFUSED_TOKEN)
+  return Response.json({ error: WHISKERS_REFUSED_TOKEN }, { status: 502 })
 }

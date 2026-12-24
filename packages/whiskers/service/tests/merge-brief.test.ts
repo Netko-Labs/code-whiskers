@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { applyDecision, publishMergeBrief } from '../src/review'
+import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
 import { allDone, endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, nameOf, SKIPS } from './support/cart'
 import { deliver } from './support/deliver'
-import { httpError } from './support/github'
+import { eventually } from './support/eventually'
+import { holdCall, httpError } from './support/github'
 import { tooManyRules } from './support/memory'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { BOT } from './support/threads'
@@ -35,6 +36,15 @@ async function push(head: string, raised: LlmFinding[], ...texts: string[]) {
   await allDone()
   for (const text of texts) expect(briefs()[0]?.body).toContain(text)
 }
+/** Has the reviewed commit read once more, as for a new base branch. */
+async function readAgain(raises: PullRequest['raises']) {
+  pull.raises = raises
+  await deliver(pull, 'edited', 'whole_diff')
+  await allDone()
+}
+const outOfCredits = () => {
+  throw new ReviewProviderError('no credits left', { kind: 'permanent' })
+}
 
 describe('the merge brief on the pull request', () => {
   test('waits while the loop runs, and is posted when that ends', async () => {
@@ -51,6 +61,66 @@ describe('the merge brief on the pull request', () => {
     await push('aaaaaaa1', [], 'Mergeable')
     await push('bbbbbbb1', [SKIPS], 'Needs changes', '`bbbbbbb` · round 2', SKIPS.title)
     expect(briefs()).toHaveLength(1)
+  })
+
+  test('stops saying it when that commit was to be read again and could not be', async () => {
+    await push('aaaaaaa1', [], 'Mergeable')
+    await readAgain(outOfCredits)
+    expect(briefs()).toHaveLength(1)
+    expect(briefs()[0]?.body).toStartWith('## Merge brief — Out of date')
+    expect(briefs()[0]?.body).toContain('this one (mergeable) no longer counts')
+    expect(await mergeBriefOf(REF)).toMatchObject({ isReplaced: true, verdict: 'mergeable' })
+
+    await readAgain(() => [])
+    expect(briefs()).toHaveLength(1)
+    expect(briefs()[0]?.body).toStartWith('## Merge brief — Mergeable')
+  })
+
+  test('is not begun with a verdict that no longer counts', async () => {
+    await push('aaaaaaa1', [], 'Mergeable')
+    pull.comments.length = 0
+    await readAgain(outOfCredits)
+    expect(briefs()).toEqual([])
+  })
+
+  test('gives way to one that another worker began at the same moment', async () => {
+    await push('aaaaaaa1', [], 'Mergeable')
+    const { comments } = pull
+    const [theirs] = briefs()
+    if (theirs) theirs.body = `## Merge brief\n\n${BRIEF_MARKER}`
+    // When this worker looked, GitHub did not have it yet.
+    const lists = [[]]
+    const list = () => lists.shift() ?? comments
+    Object.defineProperty(pull, 'comments', { get: list, configurable: true })
+    await publishMergeBrief(REF)
+    expect(briefs()).toEqual([
+      expect.objectContaining({ id: theirs?.id, body: expect.stringContaining('Mergeable') }),
+    ])
+  })
+
+  test('written before a decision never lands on top of the one after it', async () => {
+    await push('aaaaaaa1', [], 'Mergeable')
+    await push('bbbbbbb1', [SKIPS], SKIPS.title)
+    const first = await holdCall((route) => /^PATCH .*\/issues\/comments\//.test(route))
+    pull.dismissed = [nameOf(SKIPS)]
+    const before = publishMergeBrief(REF)
+    await eventually(() => expect(first.isOnItsWay()).toBe(true))
+    pull.dismissed = []
+    const after = publishMergeBrief(REF)
+    await Promise.race([after, Bun.sleep(100)])
+    first.release()
+    await Promise.all([before, after])
+    expect(briefs()[0]?.body).toContain(SKIPS.title)
+  })
+
+  test('is left alone by a later push that could not be read: it names the commit it is about', async () => {
+    await push('aaaaaaa1', [], 'Mergeable')
+    const before = briefs()[0]?.body
+    pull.raises = outOfCredits
+    pull.head = 'bbbbbbb1'
+    await deliver(pull)
+    await allDone()
+    expect(briefs().map(({ body }) => body)).toEqual([before ?? ''])
   })
 
   test('names the new head after a docs-only push', async () => {

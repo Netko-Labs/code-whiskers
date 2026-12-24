@@ -1,11 +1,14 @@
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import parseDiff from 'parse-diff'
+import { redact } from './providers/agent'
 import type { GroundedFindings, ShownLine } from './types'
 
 const MAX_MANIFEST_FILES = 150
 // A quote may run past a shown line, but only a substantial one — `}` is inside everything.
 const MIN_CONTAINED_CHARS = 12
 const LINE_WINDOW = 6
+// More than anybody writes in a line of code; a data file can be one line.
+const MAX_QUOTED_CHARS = 500
 
 function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
@@ -36,8 +39,39 @@ export function newSideLines(diff: string): Map<string, ShownLine[]> {
   return files
 }
 
-function matches(shown: string, quoted: string): boolean {
+function overlaps(shown: string, quoted: string): boolean {
   return shown.includes(quoted) || (shown.length >= MIN_CONTAINED_CHARS && quoted.includes(shown))
+}
+
+/** An agentic reviewer's quote arrives with its tokens masked. */
+const isQuoteOf = (shown: string, quoted: string) =>
+  overlaps(shown, quoted) || overlaps(redact(shown), quoted)
+
+const asEvidence = (line: string) => redact(line).slice(0, MAX_QUOTED_CHARS).trimEnd()
+const isSameLine = (shown: string, quoted: string) => asEvidence(shown) === asEvidence(quoted)
+
+/** The shown lines a quote is taken from; none when it is not there. */
+function linesQuoted(
+  { evidence, line }: Pick<LlmFinding, 'evidence' | 'line'>,
+  lines: ShownLine[],
+  isMatch = isQuoteOf,
+): ShownLine[] {
+  const [first, ...rest] = evidence
+    .split('\n')
+    .map(squash)
+    .filter((text) => text.length > 2)
+  if (!first) return []
+  for (const shown of lines) {
+    const isNear = line === null || Math.abs(shown.number - line) <= LINE_WINDOW
+    if (!isNear || !isMatch(shown.text, first)) continue
+    // The rest of a multi-line quote must follow the first line, not appear anywhere in the file.
+    const next = lines.filter(
+      ({ number }) => number > shown.number && number <= shown.number + rest.length + 2,
+    )
+    const following = rest.flatMap((text) => next.find((other) => isMatch(other.text, text)) ?? [])
+    if (following.length === rest.length) return [shown, ...following]
+  }
+  return []
 }
 
 /**
@@ -48,44 +82,30 @@ export function quotedAt(
   finding: Pick<LlmFinding, 'evidence' | 'line'>,
   lines: ShownLine[],
 ): number | null {
-  const wanted = finding.evidence
-    .split('\n')
-    .map(squash)
-    .filter((line) => line.length > 2)
-  const [first, ...rest] = wanted
-  if (!first) return null
-  const candidates = lines.filter(
-    (shown) =>
-      matches(shown.text, first) &&
-      (finding.line === null || Math.abs(shown.number - finding.line) <= LINE_WINDOW),
-  )
-  // The rest of a multi-line quote must follow the first line, not appear anywhere in the file.
-  const hit = candidates.find((shown) =>
-    rest.every((line) =>
-      lines.some(
-        (other) =>
-          other.number > shown.number &&
-          other.number <= shown.number + rest.length + 2 &&
-          matches(other.text, line),
-      ),
-    ),
-  )
-  return hit ? hit.number : null
+  return linesQuoted(finding, lines)[0]?.number ?? null
+}
+
+/** Where the lines a finding stands on are as it quoted them: with a word more or less they are not. */
+export function unchangedAt(evidence: string, lines: ShownLine[]): number | null {
+  return linesQuoted({ evidence, line: null }, lines, isSameLine)[0]?.number ?? null
 }
 
 /**
  * A finding stands on the lines it was shown: its file must be in this slice, and its evidence —
- * the line it quotes — must be there, near the line it reports; the finding moves onto that line. Everything else is speculation about unseen code.
+ * the line it quotes — must be there, near the line it reports; the finding moves onto that line and
+ * quotes it whole, or nobody could tell later whether it changed. Everything else is speculation
+ * about unseen code.
  */
 export function groundFindings(findings: LlmFinding[], diff: string): GroundedFindings {
   const shown = newSideLines(diff)
   const result: GroundedFindings = { kept: [], outsideSlice: 0, unquoted: 0 }
   for (const finding of findings) {
     const lines = shown.get(finding.file)
-    const at = lines ? quotedAt(finding, lines) : null
+    const quoted = linesQuoted(finding, lines ?? [])
+    const evidence = quoted.map(({ text }) => asEvidence(text)).join('\n')
     if (!lines) result.outsideSlice += 1
-    else if (at === null) result.unquoted += 1
-    else result.kept.push({ ...finding, line: at })
+    else if (!quoted[0]) result.unquoted += 1
+    else result.kept.push({ ...finding, line: quoted[0].number, evidence })
   }
   return result
 }

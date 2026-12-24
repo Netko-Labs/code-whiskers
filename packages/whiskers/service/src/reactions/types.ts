@@ -37,5 +37,6 @@ export type ResolvedThreads = {
 
 export type ThreadWatch = {
   eventArrived: () => void
-  look: (ref: PrRef) => Promise<void>
+  /** `hasFindings`: whether a conversation of the reviewer's is there to be resolved. */
+  look: (ref: PrRef, hasFindings: boolean) => Promise<void>
 }

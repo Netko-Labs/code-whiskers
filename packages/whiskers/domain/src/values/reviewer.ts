@@ -1,5 +1,8 @@
 export const REVIEW_PROVIDERS = ['openrouter', 'ai-gateway', 'openai', 'claude'] as const
 
+/** Who asks a model for something: raising findings, re-checking them, answering people. */
+export const REVIEWER_ROLES = ['reviewer', 'checker', 'mentions'] as const
+
 export const REVIEW_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 
 export const DEFAULT_REVIEW_MODELS = {

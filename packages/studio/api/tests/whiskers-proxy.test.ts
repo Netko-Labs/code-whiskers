@@ -8,6 +8,7 @@ const received: {
   accept: string | null
   authorization?: string | null
 }[] = []
+let isStudioKnown = true
 const whiskers = Bun.serve({
   port: 0,
   fetch(request) {
@@ -19,6 +20,7 @@ const whiskers = Bun.serve({
         authorization: request.headers.get('authorization'),
       }),
     })
+    if (!isStudioKnown) return new Response('Unauthorized', { status: 401 })
     return Response.json([{ id: 'r1' }])
   },
 })
@@ -36,7 +38,9 @@ mock.module('@code-whiskers/studio-service', () => ({
 }))
 studioEnvConfig.whiskers.url = `http://localhost:${whiskers.port}`
 
-const { forwardSignedInToWhiskers } = await import('../src/shared/whiskers-proxy')
+const { forwardSignedInToWhiskers, forwardToWhiskers } = await import(
+  '../src/shared/whiskers-proxy'
+)
 
 const request = () =>
   new Request('https://whiskers.netko.dev/v1/reviews', {
@@ -46,6 +50,8 @@ const request = () =>
 beforeEach(() => {
   received.length = 0
   sessionUser = null
+  isStudioKnown = true
+  studioEnvConfig.whiskers.internalToken = 'internal-token'
 })
 afterAll(() => whiskers.stop(true))
 
@@ -55,11 +61,39 @@ const bearer = (key: string) =>
   })
 
 describe('forwardSignedInToWhiskers', () => {
-  test('a live API key is let through, and the key never reaches the worker', async () => {
+  test('a live API key is let through, and the worker gets the token of studio instead', async () => {
     const response = await forwardSignedInToWhiskers(bearer('cw_live'))
     expect(response.status).toBe(200)
     expect(received).toHaveLength(1)
+    expect(received[0]?.authorization).toBe('Bearer internal-token')
+  })
+
+  test('what a signed-in caller claims to be is replaced too', async () => {
+    sessionUser = { id: 'u1' }
+    await forwardSignedInToWhiskers(bearer('guessed-internal-token'))
+    expect(received[0]?.authorization).toBe('Bearer internal-token')
+  })
+
+  test('a path that looks like an address still goes to the worker', async () => {
+    sessionUser = { id: 'u1' }
+    await forwardSignedInToWhiskers(new Request('https://whiskers.netko.dev//127.0.0.1:1/v1/x'))
+    expect(received).toHaveLength(1)
+  })
+
+  test('without a token studio sends none, and still not the key of the caller', async () => {
+    studioEnvConfig.whiskers.internalToken = ''
+    await forwardSignedInToWhiskers(bearer('cw_live'))
+    expect(received).toHaveLength(1)
     expect(received[0]?.authorization).toBeUndefined()
+  })
+
+  test('a worker that refuses studio is a broken setup, not a bad key', async () => {
+    isStudioKnown = false
+    const response = await forwardSignedInToWhiskers(bearer('cw_live'))
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({
+      error: 'whiskers refused the console: INTERNAL_TOKEN has to be the same in both apps',
+    })
   })
 
   test('signed in is not enough: a user outside every installation is refused', async () => {
@@ -99,6 +133,34 @@ describe('forwardSignedInToWhiskers', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([{ id: 'r1' }])
     expect(received).toHaveLength(1)
-    expect(received[0]).toEqual({ path: '/v1/reviews', cookie: null, accept: 'application/json' })
+    expect(received[0]).toEqual({
+      path: '/v1/reviews',
+      cookie: null,
+      accept: 'application/json',
+      authorization: 'Bearer internal-token',
+    })
+  })
+})
+
+describe('forwardToWhiskers', () => {
+  const publicly = (path: string, headers: Record<string, string>) =>
+    forwardToWhiskers(
+      new Request(`https://whiskers.netko.dev${path}`, { method: 'POST', headers, body: '{}' }),
+    )
+
+  test('machines keep their own key, never the token of studio', async () => {
+    await publicly('/otlp/v1/logs', { authorization: 'Bearer cw_pk_checkout' })
+    await publicly('/api/7/deploys', { authorization: 'DSN cw_pk_checkout' })
+    await publicly('/webhooks/github', { 'x-hub-signature-256': 'sha256=0' })
+    expect(received.map(({ path, authorization }) => [path, authorization])).toEqual([
+      ['/otlp/v1/logs', 'Bearer cw_pk_checkout'],
+      ['/api/7/deploys', 'DSN cw_pk_checkout'],
+      ['/webhooks/github', undefined],
+    ])
+  })
+
+  test('a machine whose key the worker refuses reads that refusal', async () => {
+    isStudioKnown = false
+    expect((await publicly('/otlp/v1/logs', { authorization: 'Bearer nope' })).status).toBe(401)
   })
 })

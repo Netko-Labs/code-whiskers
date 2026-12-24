@@ -18,24 +18,48 @@ export const WhiskersHealthBodySchema = z.object({
   environment: z.string().nullish(),
 })
 
-/** What whiskers' `/internal/reviewer` answers: credentials are presence flags, never values. */
+const HeldCredentialsSchema = z.array(z.object({ name: z.string(), isSet: z.boolean() }))
+
+/**
+ * What whiskers' `/internal/reviewer` answers: credentials are presence flags, never values. The
+ * top level is the reviewer, but `problems` covers its checker and mentions too. An older whiskers
+ * leaves the optional fields out.
+ */
 export const WhiskersReviewerSchema = z.object({
   provider: z.string(),
   model: z.string(),
   isAgentic: z.boolean(),
-  credentials: z.array(z.object({ name: z.string(), isSet: z.boolean() })),
+  credentials: HeldCredentialsSchema,
   executable: z
     .object({ name: z.string(), path: z.string().nullable(), source: z.string() })
     .nullable(),
   problems: z.array(z.string()),
+  /** Null when findings post unchecked. */
+  checker: z.object({ model: z.string() }).nullish(),
+  /** Who answers mentions and fix requests, on a provider of its own. */
+  mention: z
+    .object({
+      provider: z.string(),
+      model: z.string(),
+      credentials: HeldCredentialsSchema,
+      problems: z.array(z.string()),
+    })
+    .optional(),
+  /** Every provider key the worker holds, from studio or its env, whichever provider is in use. */
+  keys: HeldCredentialsSchema.optional(),
 })
 export type WhiskersReviewer = z.infer<typeof WhiskersReviewerSchema>
 
-export const WhiskersReviewerTestSchema = z.object({
+const ReviewerAnswerSchema = z.object({
   provider: z.string(),
   model: z.string(),
   isOk: z.boolean(),
   latencyMs: z.number(),
   error: z.string().nullable(),
+})
+
+/** `isOk` and `error` speak for every check; `role` is `reviewer`, `checker` or `mentions`. */
+export const WhiskersReviewerTestSchema = ReviewerAnswerSchema.extend({
+  checks: z.array(ReviewerAnswerSchema.extend({ role: z.string() })).optional(),
 })
 export type WhiskersReviewerTest = z.infer<typeof WhiskersReviewerTestSchema>

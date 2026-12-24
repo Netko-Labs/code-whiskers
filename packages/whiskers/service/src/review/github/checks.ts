@@ -1,5 +1,6 @@
 import { hasGithubApp } from '../../github-access'
 import { CHECK_NAME } from '../constants'
+import type { CheckCompletion } from '../types'
 import { octokitFor } from './client'
 import type { PrRef } from './types'
 
@@ -18,7 +19,11 @@ export async function startCheckRun(ref: PrRef, headSha: string): Promise<number
 }
 
 /** Whether the reviewer's check on a commit already says this. Without the App there is none to keep. */
-export async function isCheckCurrent(ref: PrRef, headSha: string, text: string): Promise<boolean> {
+export async function isCheckCurrent(
+  ref: PrRef,
+  headSha: string,
+  { conclusion, output }: CheckCompletion,
+): Promise<boolean> {
   if (!hasGithubApp()) return true
   const octokit = await octokitFor(ref.owner, ref.repo)
   const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
@@ -28,5 +33,7 @@ export async function isCheckCurrent(ref: PrRef, headSha: string, text: string):
     check_name: CHECK_NAME,
     filter: 'latest',
   })
-  return data.check_runs.some((run) => run.output.text === text)
+  return data.check_runs.some(
+    (run) => run.conclusion === conclusion && (run.output.text ?? '') === (output.text ?? ''),
+  )
 }

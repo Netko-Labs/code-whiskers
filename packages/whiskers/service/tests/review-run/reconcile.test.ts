@@ -140,6 +140,36 @@ describe('a pull request only the release before this one heard of', () => {
   })
 })
 
+describe('a new base branch whose webhook got lost', () => {
+  const syncedAt = new Date(Date.now() - 2 * SILENT_AFTER_MS)
+
+  test('has the pull request read again, because its verdict is about another diff', async () => {
+    const { updatedAt } = openPull({ base: 'release' })
+    await believe(1, { baseRef: 'main', updatedAt, syncedAt })
+    await db.insert(reviewTable).values({
+      owner: 'acme',
+      repo: 'shop',
+      prNumber: 1,
+      headSha: sha('a'),
+      status: 'completed',
+    })
+    await reconcilePullRequests()
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { status: 'completed' },
+      { status: 'completed', headSha: sha('a'), diffScope: 'full' },
+    ])
+  })
+
+  test('starts nothing where there is no verdict to replace', async () => {
+    const { updatedAt } = openPull({ base: 'release' })
+    await believe(1, { baseRef: 'main', updatedAt, syncedAt })
+    await reconcilePullRequests()
+    expect(await allPulls()).toMatchObject([{ baseRef: 'release' }])
+    expect(await allReviews()).toEqual([])
+  })
+})
+
 describe('a pull request out of our sight', () => {
   test('is taken for closed, until the App is back in its repository', async () => {
     openPull()

@@ -29,7 +29,7 @@ export function useRepositoryActions(): RepositoryActions {
           .then(() =>
             flash(
               isWatched
-                ? `Watching ${repository.name}; its next push is reviewed`
+                ? `Watching ${repository.name}; its next push is reviewed, earlier ones only when you ask`
                 : `${repository.name} paused; its pull requests are not reviewed`,
             ),
           )

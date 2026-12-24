@@ -6,17 +6,32 @@ description: Drive a pull request to mergeable with CodeWhiskers reviewing every
 # The CodeWhiskers loop
 
 CodeWhiskers reviews every push and answers with a verdict. Needs the `code-whiskers` MCP server
-(a review-loop API key: Settings → API keys → Review loop · MCP).
+and a "Review loop and merge" API key (Settings → API keys). That key acts for the person who made
+it: it replies on threads, asks for another review, adds context notes, and merges pull requests in
+the repositories where a person let agents merge (Repositories, the robot button).
+A read-only key can look at everything here and is refused when it acts.
 
 1. `get_pr_context` for the PR before changing code. Follow every rule; never touch what a
-   don't-flag note covers just to please the reviewer.
+   don't-flag note covers just to please the reviewer. `status.next` says what the PR needs now;
+   `review_status` answers the same without the notes. No PR yet: `memory_search(repo, paths)` with
+   the files you will touch. It answers `{ total, truncated, notes }`, the best 30 notes at most;
+   when `truncated` is true, ask again with fewer files or with `query` words that fit the change.
 2. Commit and push. Note the commit sha. Where the base branch requires the `code-whiskers review`
    check, call `merge_pr(pr, auto: true)` once, right after opening the PR: GitHub merges it when
-   the review turns green, and you only fix what the rounds ask.
-3. `wait_for_review(pr, sha)`. A push starts a review on its own; never ask for one. It returns
-   the to-fix digest: `verdict · round · head · counts`, then one line per blocker
-   (`file:line · severity · claim · done when … · id`) and per suggestion. Pass
-   `detail: "full"` (or call `get_findings`) only when a line is not enough to act on.
+   the review and the other required checks turn green, and you only fix what the rounds ask. A
+   check the branch does not require does not hold that merge.
+3. `wait_for_review(pr, sha)`. A push starts its review by itself. One call waits 45 seconds at
+   most and a review takes minutes, so while it answers that the review is not done, call it again
+   with the same sha. Then it returns the to-fix digest: `verdict · round · head · counts`, then
+   one line per blocker (`file:line · severity · claim · done when … · id`) and per suggestion.
+   Pass `detail: "full"` (or call `get_findings`) only when a line is not enough to act on.
+   When it returns an error, waiting longer is no use; do what it says:
+   - The push could not be reviewed (a provider failed, or the review was dropped):
+     `request_review(pr)` once, then wait again. If that fails too, stop and hand over with the
+     reason. `request_review` refuses in every other state: a fresh push never needs it, and a
+     review that is cut off starts again by itself.
+   - Reviews are paused, or the PR is closed: stop and say so.
+   - Your sha is not the newest push: wait for the one it names.
 4. Verdict `mergeable` → step 8. `needs_human` → stop and hand over with `get_merge_brief`.
 5. For each blocker, change the code until its `done_when` holds. If the finding is wrong, call
    `reply_to_finding` with its id, kind `disagree` and concrete evidence (file:line, a test). A

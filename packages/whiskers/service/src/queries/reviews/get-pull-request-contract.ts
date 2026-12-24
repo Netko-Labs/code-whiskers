@@ -4,17 +4,23 @@ import { and, count, eq, isNull, lt, max, ne, or, sql } from 'drizzle-orm'
 import { dismissedAmong } from '../../review/dismissed'
 import { contractOfReview, rowsOf } from '../../review/loop'
 import { getLoopHistory } from './get-loop-history'
+import { isReviewOfCommit } from './utils'
 
-/** What the latest completed review of a PR asks of whoever is fixing it. */
+/**
+ * What the latest completed review of a PR asks of whoever is fixing it. A review of `sha` goes
+ * before later ones: after a push back to that commit, they are about code that is gone.
+ */
 export const getPullRequestContract = async (
   owner: string,
   repo: string,
   prNumber: number,
+  sha?: string,
 ): Promise<ReviewContract | undefined> => {
   const history = await getLoopHistory(owner, repo, prNumber)
-  const review = history.reviews.at(-1)
+  const ofCommit = history.reviews.findLast((review) => sha && isReviewOfCommit(review, sha))
+  const review = ofCommit ?? history.reviews.at(-1)
   if (!review) return undefined
-  const isDismissed = await dismissedAmong(`${owner}/${repo}`, history.findings)
+  const isDismissed = await dismissedAmong(`${review.owner}/${review.repo}`, history.findings)
   return contractOfReview(
     review,
     rowsOf(history, review.id).filter((row) => !isDismissed(row)),

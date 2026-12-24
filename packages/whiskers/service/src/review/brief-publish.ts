@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { getLoopHistory } from '../queries'
+import { getLoopHistory, hasStandingVerdict } from '../queries'
 import { createTurns } from '../shared/turns'
 import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
 import { dismissedAmong } from './dismissed'
@@ -15,6 +15,7 @@ export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
   const latest = reviews.at(-1)
   return buildMergeBrief({
     pr: `${slug}#${ref.prNumber}`,
+    isReplaced: latest && !(await hasStandingVerdict(ref, latest.headSha)),
     reviews,
     findings: findings.filter((row) => row.reviewId !== latest?.id || !isDismissed(row)),
   })
@@ -37,7 +38,8 @@ async function publish(ref: PrRef): Promise<void> {
 
 /**
  * Brings the brief on the pull request in line with where its last round stands now. For every
- * round, docs-only pass and recompute; whether that takes a comment is decided there. Never throws.
+ * round, docs-only pass and recompute, and for a review that broke, which may have been a second
+ * one of the same commit. Whether that takes a comment is decided there. Never throws.
  */
 export async function publishMergeBrief(ref: PrRef): Promise<void> {
   await inTurn(`${ref.owner}/${ref.repo}#${ref.prNumber}`, () => publish(ref))

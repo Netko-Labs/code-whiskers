@@ -1,4 +1,5 @@
-import { applyDecision, octokitFor, type PrRef } from '../review'
+import { getNewestAttempt } from '../queries'
+import { applyDecision, confirmEnding, octokitFor, type PrRef } from '../review'
 import { MAX_WATCHED_THREADS, RESOLVED_QUERY } from './constants'
 import type { ResolvedThreads, ThreadWatch } from './types'
 
@@ -15,9 +16,15 @@ async function resolvedThreads({ owner, repo, prNumber }: PrRef): Promise<string
     .join()
 }
 
+async function isClosed({ owner, repo, prNumber }: PrRef): Promise<boolean> {
+  const { pull } = await getNewestAttempt(owner, repo, prNumber)
+  return pull !== null && pull.state !== 'open'
+}
+
 /**
  * Notices resolved and reopened conversations without thread events. The first look at a pull
- * request always weighs it again: nobody repeats what they told a worker being replaced.
+ * request always weighs it again and puts its check right: nobody repeats what they told a worker
+ * being replaced, nor what that worker could not tell GitHub.
  */
 export function createThreadWatch(): ThreadWatch {
   const lastSeen = new Map<string, string>()
@@ -26,11 +33,14 @@ export function createThreadWatch(): ThreadWatch {
     eventArrived() {
       isSubscribed = true
     },
-    async look(ref) {
+    async look(ref, hasFindings) {
       const key = `${ref.owner}/${ref.repo}#${ref.prNumber}`
       const before = lastSeen.get(key)
-      if (isSubscribed && before !== undefined) return
-      const resolved = await resolvedThreads(ref)
+      if (before !== undefined && (isSubscribed || !hasFindings)) return
+      // No decision counts there any more, and every question takes the turn of a write.
+      if (await isClosed(ref)) return
+      const resolved = hasFindings ? await resolvedThreads(ref) : ''
+      if (before === undefined) await confirmEnding(ref)
       lastSeen.set(key, resolved)
       if (before !== resolved) await applyDecision(ref)
     },

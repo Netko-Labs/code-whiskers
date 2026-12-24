@@ -9,7 +9,10 @@ export const REACTION_COMMANDS: Record<ReactionContent, ReactionCommand> = {
 // GitHub sends no webhook for reactions; a minute is quick enough to feel like a button.
 export const SCAN_INTERVAL_MS = 60_000
 export const FIRST_SCAN_DELAY_MS = 20_000
-export const ACTIVE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+export const ACTIVE_WINDOW_MS = 3 * DAY_MS
+/** How long people still say what they think of the findings on a pull request that closed. */
+export const CLOSED_WINDOW_MS = DAY_MS
 export const EXPLAIN_PROMPT =
   'Explain why this finding holds, citing the code — or say plainly that it does not.'
 export const MAX_ATTEMPTS = 3

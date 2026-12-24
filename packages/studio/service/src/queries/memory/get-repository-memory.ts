@@ -18,7 +18,10 @@ export function anyWordQuery(text: string): string {
   return [...new Set(words)].slice(0, MAX_TERMS).join(' | ')
 }
 
-/** Active notes for the repository and its installation; whiskers filters by path itself. */
+/**
+ * Active notes for the repository and its installation, best match for `q` first and the most used
+ * after it; whiskers filters by path itself.
+ */
 export const getMemoryForRepository = async (
   slug: string,
   q = '',
@@ -28,7 +31,7 @@ export const getMemoryForRepository = async (
   const query = anyWordQuery(q)
   const rank = query
     ? sql<number>`ts_rank(${memoryNote.search}, to_tsquery('english', ${query}))`
-    : sql<number>`0`
+    : null
   return await db
     .select({
       id: memoryNote.id,
@@ -36,7 +39,7 @@ export const getMemoryForRepository = async (
       body: memoryNote.body,
       paths: memoryNote.paths,
       isRepositoryNote: sql<boolean>`${memoryNote.repositoryId} is not null`,
-      rank,
+      rank: rank ?? sql<number>`0`,
     })
     .from(memoryNote)
     .where(
@@ -46,5 +49,6 @@ export const getMemoryForRepository = async (
         or(isNull(memoryNote.repositoryId), eq(memoryNote.repositoryId, repo.id)),
       ),
     )
-    .orderBy(desc(rank), desc(memoryNote.uses), desc(memoryNote.updatedAt))
+    // Not `order by 0` when there is nothing to rank by: Postgres takes a number for a column.
+    .orderBy(...(rank ? [desc(rank)] : []), desc(memoryNote.uses), desc(memoryNote.updatedAt))
 }

@@ -1,3 +1,4 @@
+import { isTransient } from '../retry'
 import type { HttpFailure } from '../types'
 import { octokitFor } from './client'
 import {
@@ -6,11 +7,10 @@ import {
   PERMISSION_TTL_MS,
   WRITE_PERMISSIONS,
 } from './constants'
-import type { CachedPermission, GithubActor, Repository } from './types'
+import type { AskInsider, CachedPermission, GithubActor, Repository } from './types'
 
 const permissions = new Map<string, CachedPermission>()
 
-/** GitHub not answering means no for now, and is asked again next time. */
 async function canWrite({ owner, repo }: Repository, login: string): Promise<boolean> {
   const key = `${owner}/${repo}:${login}`.toLowerCase()
   const known = permissions.get(key)
@@ -23,7 +23,9 @@ async function canWrite({ owner, repo }: Repository, login: string): Promise<boo
     )
     return remember(key, WRITE_PERMISSIONS.has(data.permission))
   } catch (error) {
-    return (error as HttpFailure | null)?.status === 404 ? remember(key, false) : false
+    if ((error as HttpFailure | null)?.status === 404) return remember(key, false)
+    if (isTransient(error)) throw error
+    return false
   }
 }
 
@@ -36,17 +38,22 @@ function remember(key: string, canWrite: boolean): boolean {
 /**
  * Who may settle a finding or command the reviewer. GitHub calls private members of an organization
  * CONTRIBUTOR or NONE, and says nothing of who reacted or resolved: there, write access decides.
+ * Throws while GitHub does not answer that.
  */
-export async function isInsider(ref: Repository, actor: GithubActor): Promise<boolean> {
+export const askInsider: AskInsider = async (ref, actor) => {
   if (!actor.login || actor.isBot || /\[bot\]$/i.test(actor.login)) return false
   if (actor.association && INSIDER_ASSOCIATIONS.has(actor.association)) return true
   return await canWrite(ref, actor.login)
 }
 
+/** The same for what is read over and over: no answer means no for now. */
+export const isInsider: AskInsider = (ref, actor) => askInsider(ref, actor).catch(() => false)
+
 /** Their logins, lower case. One comment that GitHub vouches for speaks for the same person's reactions. */
 export async function insidersAmong(
   ref: Repository,
   actors: GithubActor[],
+  ask: AskInsider,
 ): Promise<ReadonlySet<string>> {
   const people = new Map<string, GithubActor>()
   for (const actor of actors) {
@@ -54,7 +61,7 @@ export async function insidersAmong(
     if (login && !people.get(login)?.association) people.set(login, actor)
   }
   const checked = await Promise.all(
-    [...people].map(async ([login, actor]) => ((await isInsider(ref, actor)) ? [login] : [])),
+    [...people].map(async ([login, actor]) => ((await ask(ref, actor)) ? [login] : [])),
   )
   return new Set(checked.flat())
 }

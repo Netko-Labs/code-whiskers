@@ -1,4 +1,5 @@
-import type { ProviderFailureKind, ProviderFailureOptions } from './types'
+import { REFUSED_KEY_ERROR_NAMES } from './constants'
+import type { AskedModel, ProviderFailureKind, ProviderFailureOptions } from './types'
 
 /**
  * A failure of the provider itself, not of one slice: it ends the whole attempt. Transient ones
@@ -21,21 +22,36 @@ export class ReviewProviderError extends Error {
   }
 }
 
-const HTTP_AUTH_STATUSES = new Set([401, 403])
+/** The AI Gateway's own error for it carries no status, and is the same when there is no key. */
+export const isRefusedKey = (error: unknown): boolean =>
+  error instanceof Error && REFUSED_KEY_ERROR_NAMES.has(error.name)
 
 function statusOf(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) return undefined
-  const { statusCode, status } = error as { statusCode?: unknown; status?: unknown }
+  if (isRefusedKey(error)) return 401
+  const { statusCode, status } = error as Record<string, unknown>
   const code = statusCode ?? status
   return typeof code === 'number' ? code : undefined
 }
 
-/** A rejected key fails every slice the same way; say so once instead of N skipped sections. */
-export function classifyApiError(error: unknown, credential: string): unknown {
-  const status = statusOf(error)
-  if (status === undefined || !HTTP_AUTH_STATUSES.has(status)) return error
-  return new ReviewProviderError(`the provider rejected ${credential} (HTTP ${status})`, {
-    kind: 'permanent',
-    cause: error,
-  })
+/**
+ * What the provider would answer to every slice alike, in our words: its own can quote the key.
+ * A 400 or a 403 (a moderation flag, say) may be about this one slice, so it stays the slice's.
+ */
+function refusalOf(status: number | undefined, { credentials, model }: AskedModel) {
+  if (status === 401) {
+    const keys = credentials.join(' or ')
+    return `the provider rejected the API key — check ${keys} in the AI reviewer settings`
+  }
+  if (status === 402) return 'the provider refused for billing — check the credit of its account'
+  if (status === 404) {
+    return `the provider does not know the model ${model} — check its id in the AI reviewer settings`
+  }
+  return undefined
+}
+
+/** Says such a refusal once, instead of N skipped sections and two more attempts. */
+export function classifyApiError(error: unknown, asked: AskedModel): unknown {
+  const refusal = refusalOf(statusOf(error), asked)
+  return refusal ? new ReviewProviderError(refusal, { kind: 'permanent', cause: error }) : error
 }

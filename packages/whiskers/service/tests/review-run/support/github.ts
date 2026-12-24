@@ -12,6 +12,7 @@ export const github: FakeGithub = {
   coincidences: [],
   calls: [],
   changedFiles: ['src/a.ts'],
+  isRewritten: false,
 }
 
 export function resetGithub(): void {
@@ -26,6 +27,7 @@ export function resetGithub(): void {
     coincidences: [],
     calls: [],
     changedFiles: ['src/a.ts'],
+    isRewritten: false,
   })
 }
 
@@ -121,6 +123,7 @@ const REVIEW_STATE: Record<string, string> = {
   REQUEST_CHANGES: 'CHANGES_REQUESTED',
 }
 
+const BOT = { login: 'code-whiskers[bot]' }
 const NOTHING_LEFT = { hasNextPage: false, endCursor: null }
 const json = (body: unknown, status = 200, headers = {}) => Response.json(body, { status, headers })
 
@@ -177,6 +180,11 @@ async function write(path: string, body: Record<string, unknown>): Promise<Respo
     github.comments.push({ number: Number(comment[1]), body: String(body.body) })
     return json({ id: github.comments.length, html_url: 'https://github.test/comment' }, 201)
   }
+  const edited = github.comments[Number(path.match(/\/issues\/comments\/(\d+)$/)?.[1]) - 1]
+  if (edited) {
+    edited.body = String(body.body)
+    return json({})
+  }
   return json({ message: `nobody answers ${path}` }, 404)
 }
 
@@ -205,12 +213,15 @@ function read(url: URL, isDiff: boolean): Response {
   if (path.includes('/compare/')) {
     if (isDiff) return new Response(DIFF)
     const files = github.changedFiles.map((filename) => ({ filename }))
-    return json({ status: 'ahead', files })
+    return json({ status: github.isRewritten ? 'diverged' : 'ahead', files })
   }
   const commit = path.match(/\/commits\/(\w+)\/check-runs$/)
   if (commit) {
     const runs = github.checks.filter(({ headSha }) => headSha === commit[1])
     return json({ total_count: runs.length, check_runs: runs })
+  }
+  if (/\/commits\/\w+\/status$/.test(path)) {
+    return json({ state: 'pending', total_count: 0, statuses: [] })
   }
   const pull = path.match(/\/pulls\/(\d+)$/)
   if (pull) {
@@ -220,9 +231,13 @@ function read(url: URL, isDiff: boolean): Response {
   }
   const reviewsOf = path.match(/\/pulls\/(\d+)\/reviews$/)
   if (reviewsOf) {
-    const user = { login: 'code-whiskers[bot]' }
-    const all = github.reviews.map((review, index) => ({ ...review, id: index + 1, user }))
+    const all = github.reviews.map((review, index) => ({ ...review, id: index + 1, user: BOT }))
     return json(all.filter(({ number }) => number === Number(reviewsOf[1])))
+  }
+  const commentsOf = path.match(/\/issues\/(\d+)\/comments$/)
+  if (commentsOf) {
+    const all = github.comments.map((one, index) => ({ ...one, id: index + 1, user: BOT }))
+    return json(all.filter(({ number }) => number === Number(commentsOf[1])))
   }
   // Any review comment is taken for the first one of its thread.
   const reviewComment = path.match(/\/pulls\/comments\/(\d+)$/)

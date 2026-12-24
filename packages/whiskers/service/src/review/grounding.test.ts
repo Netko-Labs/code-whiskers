@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-import { buildFileManifest, groundFindings } from './grounding'
+import { buildFileManifest, groundFindings, newSideLines, unchangedAt } from './grounding'
+import { redactSecrets } from './providers/agent'
 
 const DIFF = `diff --git a/src/scan.ts b/src/scan.ts
 index 1111111..2222222 100644
@@ -19,6 +20,9 @@ new file mode 100644
 @@ -0,0 +1 @@
 +# Hello
 `
+
+const onlyLine = (line: string) =>
+  `diff --git a/rates.json b/rates.json\n--- a/rates.json\n+++ b/rates.json\n@@ -1,1 +1,1 @@\n-{}\n+${line}\n`
 
 function finding(file: string, evidence: string, line: number | null = 3): LlmFinding {
   return {
@@ -55,6 +59,51 @@ describe('groundFindings', () => {
     expect(groundFindings([finding('src/scan.ts', quote, null)], DIFF).kept[0]?.line).toBe(3)
   })
 
+  test('a finding quotes its whole line and nothing else, whatever the model copied of it', () => {
+    const line = 'if (await isTrusted(reaction.user.login)) return reaction.user.login'
+    const quoted = (evidence: string) =>
+      groundFindings([finding('src/scan.ts', evidence)], DIFF).kept.map((kept) => kept.evidence)
+    expect(quoted('isTrusted(reaction.user.login)')).toEqual([line])
+    expect(quoted(`+  ${line} // anyone may react`)).toEqual([line])
+    expect(quoted('for (const reaction of reactions)\n  return reaction.user.login')).toEqual([
+      `for (const reaction of reactions) {\n${line}`,
+    ])
+  })
+
+  test('two quoted lines stand only while both are as they were', () => {
+    const now = (second: string) =>
+      unchangedAt('const order = read()\nsave(order)', [
+        { number: 4, text: 'const order = read()' },
+        { number: 5, text: second },
+      ])
+    expect(now('save(order)')).toBe(4)
+    expect(now('await save(order)')).toBeNull()
+  })
+
+  test.each(['12,', '12, '])(
+    'of a file that is one long line of "%s" it quotes the beginning, and knows it again',
+    (rate) => {
+      const data = `{ "rates": [${rate.repeat(400)}0] }`
+      const [kept] = groundFindings([finding('rates.json', '"rates"', 1)], onlyLine(data)).kept
+      expect(kept?.evidence).toBe(data.slice(0, 500).trimEnd())
+      expect(unchangedAt(kept?.evidence ?? '', [{ number: 1, text: data }])).toBe(1)
+    },
+  )
+
+  test('a committed token is reported, also when the reviewer masked it, and is kept nowhere', () => {
+    const connect = (token: string) => `const github = connect({ auth: '${token}' })`
+    const diff = onlyLine(connect(`ghp_${'a1B2'.repeat(9)}`))
+    const raw = finding('rates.json', connect(`ghp_${'a1B2'.repeat(9)}`), 1)
+    const masked = redactSecrets({ summary: '', verdict: 'request_changes', findings: [raw] })
+    const quoted = groundFindings([raw, ...masked.findings], diff).kept.map((kept) => kept.evidence)
+    expect(quoted).toEqual([connect('[redacted]'), connect('[redacted]')])
+
+    const later = (line: string) =>
+      unchangedAt(connect('[redacted]'), newSideLines(onlyLine(line)).get('rates.json') ?? [])
+    expect(later(connect(`ghp_${'c3D4'.repeat(9)}`))).toBe(1)
+    expect(later('const github = connect({ auth: env.GITHUB_TOKEN })')).toBeNull()
+  })
+
   test('drops findings on files outside the slice, and ones whose quote is not there', () => {
     const result = groundFindings(
       [
@@ -62,12 +111,13 @@ describe('groundFindings', () => {
         finding('src/scan.ts', 'const login = reactions[0].user'),
         finding('src/scan.ts', ''),
         finding('src/scan.ts', 'db.delete(users) }'),
+        finding('src/scan.ts', 'const reactions = await list()\nconst login = reactions[0].user'),
       ],
       DIFF,
     )
     expect(result.kept).toHaveLength(0)
     expect(result.outsideSlice).toBe(1)
-    expect(result.unquoted).toBe(3)
+    expect(result.unquoted).toBe(4)
   })
 })
 

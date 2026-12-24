@@ -11,6 +11,7 @@ import {
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
+import { allowSlowAnswer } from '../shared'
 
 export const githubRoutes = new Elysia({ name: 'github' })
   .use(authPlugin)
@@ -30,6 +31,7 @@ export const githubRoutes = new Elysia({ name: 'github' })
     },
   )
   // (◕‿◕) match GitHub again — on every console load, or `fresh` when a person asks
-  .post('/orgs/sync', { auth: true, query: GithubSyncQuerySchema }, ({ query, user }) =>
-    syncGithubInstallations(user.id, { isFresh: query.fresh }),
-  )
+  .post('/orgs/sync', { auth: true, query: GithubSyncQuerySchema }, ({ request, query, user }) => {
+    allowSlowAnswer(request)
+    return syncGithubInstallations(user.id, { isFresh: query.fresh })
+  })

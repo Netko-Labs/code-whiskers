@@ -8,6 +8,7 @@ import {
   blocker,
   change,
   checkOf,
+  during,
   eventOf,
   failureComments,
   github,
@@ -95,6 +96,18 @@ describe('a review that breaks', () => {
     expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
     expect(failureComments()).toEqual([])
   })
+
+  test('is not reported either when that push came during its last call', async () => {
+    const pull = openPull()
+    refuse(/POST .*\/pulls\/1\/reviews$/, 422, 1)
+    during(/POST .*\/pulls\/1\/reviews$/, () =>
+      receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push'),
+    )
+    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await allDone()
+    expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
+    expect(failureComments()).toEqual([])
+  })
 })
 
 describe('studio, which keeps the key', () => {
@@ -163,6 +176,16 @@ describe('Re-run on GitHub', () => {
     expect(await statuses()).toEqual(['a:completed'])
   })
 
+  test('of an older commit has the newest one read if that is how we learn of a new base', async () => {
+    const pull = await openAndReview()
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await allDone()
+    change(pull, { base: 'release' })
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'started' })
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'b:completed', 'b:completed'])
+  })
+
   test('answers for a paused repository, and leaves a verdict that stands alone', async () => {
     model.failures = EVERY_ATTEMPT
     const pull = await openAndReview()
@@ -170,7 +193,7 @@ describe('Re-run on GitHub', () => {
     expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'paused' })
     expect(checkOf(sha('a'))).toMatchObject({
       conclusion: 'cancelled',
-      output: { summary: 'Reviews are paused for this repository.' },
+      output: { summary: expect.stringContaining('Reviews are paused for this repository.') },
     })
 
     studio.resumeAll()

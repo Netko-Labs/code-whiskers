@@ -19,7 +19,6 @@
     "@openrouter/ai-sdk-provider": "^3.0.0",
     "ai": "^7.0.83",
     "drizzle-orm": "^0.45.2",
-    "jose": "^6.2.12",
     "octokit": "^5.0.5",
     "parse-diff": "^0.12.0",
     "zod": "^4.4.3"

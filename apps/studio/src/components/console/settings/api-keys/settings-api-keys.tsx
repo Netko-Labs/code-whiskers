@@ -13,7 +13,7 @@ export function SettingsApiKeys() {
   return (
     <SettingsPage
       title="API keys"
-      description="Read access to /v1 for scripts and CI. A key is shown once and stored only as a hash; revoking takes effect on the next request."
+      description="Read access for scripts and CI, and the review loop for coding agents, merging included. A key is shown once and stored only as a hash; revoking takes effect on the next request."
     >
       <ApiKeyCreate form={form} />
       <ApiKeyList keys={keys} onRevoke={revoke} />

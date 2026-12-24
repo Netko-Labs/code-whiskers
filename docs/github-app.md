@@ -32,7 +32,7 @@ New GitHub App.
 | Repository: Contents | Read and write | Reading what a push changed, the repository's own rules (`CLAUDE.md`), release commits, and the checkout the `claude` reviewer works in. Writing is for merging, and for resolving a thread: GitHub allows neither without it | With read alone, agents cannot merge, the threads of fixed findings stay open and a disputed finding cannot be withdrawn. With nothing, reviews do not know the repository's rules and the `claude` reviewer fails |
 | Repository: Checks | Read and write | The `code-whiskers review` check, its *Re-run*, and knowing whether CI is green | No check on the pull request, and agents cannot find out whether it is ready to merge |
 | Repository: Issues | Read and write | GitHub keeps a pull request's conversation under issues: mentions there, and the 👀 that says one was heard | Mentions work on review threads only |
-| Repository: Commit statuses | Read | CI that reports statuses instead of checks | Agents are not told when that CI fails |
+| Repository: Commit statuses | Read | CI that reports statuses instead of checks, before an agent merges | The check runs decide alone and the agent is told so; it waits when GitHub shows that something else is not passing |
 | Account: Email addresses | Read | The address of people who keep theirs private | They sign in with their GitHub `noreply` address |
 
 ### Events
@@ -82,7 +82,8 @@ Accounts are matched by GitHub user, so changing from one to the other keeps eve
 
 If nothing happens, the App's page → Advanced → Recent Deliveries shows what GitHub sent and what
 came back. `401` means `GITHUB_WEBHOOK_SECRET` is not the App's webhook secret; `5xx` means studio
-does not reach the worker at `WHISKERS_URL`. No delivery at all means the event is not ticked. A
+does not reach the worker at `WHISKERS_URL`. A few of those around a deploy are normal: the worker
+asks GitHub for them again within minutes. No delivery at all means the event is not ticked. A
 review without its check means GitHub refused it: whiskers logs why.
 
 ## On your own machine

@@ -1,0 +1,172 @@
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { reviewTable } from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
+import { eq } from 'drizzle-orm'
+import { loopReadiness } from '../src/review'
+import { CHECK_NAME } from '../src/review/constants'
+import { respond, signInAnswer } from './support/signed-in-github'
+
+const HEAD = 'a'.repeat(40)
+const PR = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
+
+type Commit = {
+  runs?: { name: string; status?: string; conclusion?: string | null }[]
+  statuses?: { context: string; state: string }[]
+  /** GitHub's own word over every status; "pending" when there is none at all. */
+  combined?: string
+  mergeableState?: string
+  statusCode?: number
+  pull?: { state?: string; draft?: boolean; merged?: boolean }
+}
+
+let commit: Commit = {}
+const github = spyOn(globalThis, 'fetch')
+
+function answer(url: URL): Response {
+  const signIn = signInAnswer(url)
+  if (signIn) return signIn
+  const { runs = [], statuses = [], combined, mergeableState = 'clean', statusCode } = commit
+  if (url.pathname.endsWith('/check-runs')) {
+    const all = runs.map((run) => ({ status: 'completed', conclusion: 'success', ...run }))
+    return respond(url, { total_count: all.length, check_runs: all })
+  }
+  if (url.pathname.endsWith('/status')) {
+    if (statusCode) return respond(url, { message: 'refused' }, statusCode)
+    return respond(url, { state: combined ?? 'pending', total_count: statuses.length, statuses })
+  }
+  return respond(url, {
+    state: 'open',
+    draft: false,
+    mergeable_state: mergeableState,
+    head: { sha: HEAD },
+    base: { ref: 'main' },
+    ...commit.pull,
+  })
+}
+
+const ready = async (patch: Commit) => {
+  commit = patch
+  return await loopReadiness(PR)
+}
+
+beforeEach(async () => {
+  github.mockImplementation((async (input: Request | URL | string) =>
+    answer(new URL(input instanceof Request ? input.url : input))) as typeof fetch)
+  await emptyTestDatabase(db)
+  await db.insert(reviewTable).values({
+    owner: PR.owner,
+    repo: PR.repo,
+    prNumber: PR.prNumber,
+    headSha: HEAD,
+    status: 'completed',
+    loopVerdict: 'mergeable',
+    round: 1,
+  })
+})
+afterAll(() => github.mockRestore())
+
+describe('loopReadiness', () => {
+  test('a red commit status stops a merge even when every check run is green', async () => {
+    const lint = { context: 'ci/lint', state: 'success' }
+    expect(
+      await ready({
+        runs: [{ name: 'build' }],
+        statuses: [lint, { context: 'ci/legacy', state: 'failure' }],
+        combined: 'failure',
+      }),
+    ).toMatchObject({ isReady: false, ci: 'failing', failingChecks: ['ci/legacy'] })
+    expect(
+      await ready({ statuses: [{ context: 'ci/old', state: 'error' }], combined: 'failure' }),
+    ).toMatchObject({ isReady: false, failingChecks: ['ci/old'] })
+  })
+
+  test('a commit status still running is waited for, by name', async () => {
+    expect(
+      await ready({
+        runs: [{ name: 'build' }, { name: 'e2e', status: 'in_progress', conclusion: null }],
+        statuses: [{ context: 'deploy/preview', state: 'pending' }],
+        combined: 'pending',
+      }),
+    ).toMatchObject({ isReady: false, ci: 'pending', pendingChecks: ['e2e', 'deploy/preview'] })
+  })
+
+  test('green statuses are CI too, and no status at all is not a pending one', async () => {
+    const green = { statuses: [{ context: 'ci/legacy', state: 'success' }], combined: 'success' }
+    expect(await ready(green)).toMatchObject({ isReady: true, ci: 'green' })
+    expect(await ready({ runs: [{ name: 'build' }] })).toMatchObject({ isReady: true, ci: 'green' })
+    expect(await ready({})).toMatchObject({ isReady: true, ci: 'none', canReadStatuses: true })
+  })
+
+  test('what the statuses past the first hundred say still counts', async () => {
+    const statuses = [{ context: 'ci/1', state: 'success' }]
+    expect(await ready({ statuses, combined: 'failure' })).toMatchObject({ ci: 'failing' })
+    expect(await ready({ statuses, combined: 'pending' })).toMatchObject({ ci: 'pending' })
+  })
+
+  test('statuses the App may not read are reported, and the check runs decide', async () => {
+    expect(await ready({ runs: [{ name: 'build' }], statusCode: 403 })).toMatchObject({
+      isReady: true,
+      ci: 'green',
+      canReadStatuses: false,
+    })
+  })
+
+  test('GitHub calling the commit unstable over a status we may not read is not green', async () => {
+    const unstable = { statusCode: 403, mergeableState: 'unstable' }
+    expect(await ready({ ...unstable, runs: [{ name: 'build' }] })).toMatchObject({
+      isReady: false,
+      ci: 'unknown',
+    })
+    const own = { name: CHECK_NAME, status: 'in_progress', conclusion: null }
+    expect(await ready({ ...unstable, runs: [{ name: 'build' }, own] })).toMatchObject({
+      isReady: true,
+      ci: 'green',
+    })
+  })
+
+  test('only a check run that passed is green; our own check is not CI', async () => {
+    expect(await ready({ runs: [{ name: 'build', conclusion: 'stale' }] })).toMatchObject({
+      isReady: false,
+      ci: 'failing',
+    })
+    expect(
+      await ready({ runs: [{ name: 'docs', conclusion: 'skipped' }, { name: CHECK_NAME }] }),
+    ).toMatchObject({ isReady: true, ci: 'green' })
+    expect(await ready({ runs: [{ name: CHECK_NAME, conclusion: 'failure' }] })).toMatchObject({
+      ci: 'none',
+    })
+  })
+
+  test('a push back to a reviewed commit merges on its review until another was finished', async () => {
+    const between = { ...PR, headSha: 'b'.repeat(40), createdAt: new Date(Date.now() + 60_000) }
+    await db.insert(reviewTable).values({ ...between, status: 'superseded' })
+    const own = { reviewedHead: HEAD, verdict: 'mergeable', round: 1 } as const
+    expect(await ready({})).toMatchObject({ ...own, isReady: true, isCurrentHead: true })
+    await db
+      .update(reviewTable)
+      .set({ status: 'completed' })
+      .where(eq(reviewTable.status, 'superseded'))
+    expect(await ready({})).toMatchObject({ ...own, isReady: false, isCurrentHead: false })
+  })
+
+  test('a pull request that is merged is told from one that was closed, and from a draft', async () => {
+    const shut = { isReady: false, isOpen: false }
+    expect(await ready({ pull: { state: 'closed', merged: true } })).toMatchObject({
+      ...shut,
+      pullState: 'merged',
+    })
+    expect(await ready({ pull: { state: 'closed', draft: true } })).toMatchObject({
+      ...shut,
+      pullState: 'closed',
+    })
+    expect(await ready({ pull: { draft: true } })).toMatchObject({ ...shut, pullState: 'draft' })
+    expect(await ready({})).toMatchObject({ isReady: true, isOpen: true, pullState: 'open' })
+  })
+
+  test('GitHub failing is said as such, neither ready nor a missing permission', async () => {
+    expect(await ready({ runs: [{ name: 'build' }], statusCode: 422 })).toEqual({
+      error: 'GitHub did not say whether it can be merged (refused)',
+    })
+  })
+})

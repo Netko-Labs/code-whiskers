@@ -1,3 +1,10 @@
+import type {
+  LoopReadiness,
+  LoopReview,
+  LoopStatus,
+  McpWaitInput,
+} from '@code-whiskers/studio-domain'
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { ApiKeyCaller } from '../keys'
 
 export type McpCaller = ApiKeyCaller
@@ -9,24 +16,48 @@ export interface PrRef {
   slug: string
 }
 
+/** A pull request the key's owner may see, named the way GitHub spells it. */
+export interface AccessiblePr {
+  ref: PrRef
+  repositoryId: number
+}
+
 export type ToolResult = {
   content: { type: 'text'; text: string }[]
   isError?: boolean
 }
 
-/** What whiskers says about merging now: the verdict on the current head and CI. */
-export type Readiness = {
-  head: string
-  isReady: boolean
-  isOpen: boolean
-  verdict: string
-  ci: string
-  isCurrentHead: boolean
+/** What a tool file needs of the server. */
+export type ToolRegistry = Pick<McpServer, 'registerTool'>
+
+export type ToolFaultListener = (error: unknown, tool: string) => void
+
+export type WorkerFailure = {
+  error: string
+  /** No answer, or a broken one: the next try may work. */
+  isPassing: boolean
+}
+
+export type WorkerAnswer<T> = { value: T } | WorkerFailure
+
+/** What whiskers sent back, before anyone looked at it. */
+export type RawAnswer = { status: number; body: unknown }
+
+export type ReviewAndStatus = {
+  status: WorkerAnswer<LoopStatus>
+  review: WorkerAnswer<LoopReview | null>
+}
+
+export type WaitRequest = Pick<McpWaitInput, 'sha' | 'timeoutSeconds' | 'detail'>
+
+export type WaitClock = {
+  now: () => number
+  sleep: (ms: number) => Promise<void>
 }
 
 export type MergeVerdict = {
   pr: string
-  readiness: Readiness | null
+  readiness: LoopReadiness | null
   isAgentMergeAllowed: boolean
   mayMerge: boolean
   reason: string

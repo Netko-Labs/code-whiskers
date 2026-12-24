@@ -35,8 +35,6 @@ export const NOT_RECORDED =
 export const SLOW_COMMANDS: ReadonlySet<MentionCommand> = new Set(['fix', 'review', 'question'])
 
 export const SLOW_ERROR_NAMES: ReadonlySet<string> = new Set(['TimeoutError', 'AbortError'])
-/** The gateway's error carries no status, and is the same without a key as with a wrong one. */
-export const KEY_ERROR_NAMES: ReadonlySet<string> = new Set(['GatewayAuthenticationError'])
 /** Connections that never opened; the AI SDK wraps the other kinds and passes these on bare. */
 export const OFFLINE_CODES: ReadonlySet<string> = new Set([
   'ENOTFOUND',

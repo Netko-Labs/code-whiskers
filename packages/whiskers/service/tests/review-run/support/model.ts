@@ -45,7 +45,7 @@ export async function answerAsModel(request: Request): Promise<Response> {
   await gate.promise
   if (model.failures > 0) {
     model.failures -= 1
-    return Response.json({ error: { message: 'no credits left', code: 402 } }, { status: 402 })
+    return Response.json({ error: { message: 'not this time', code: 400 } }, { status: 400 })
   }
   const review = {
     findings,

@@ -1,7 +1,6 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { ReviewerTestResult, WhiskersConfig } from '@code-whiskers/whiskers-domain'
+import type { WhiskersConfig } from '@code-whiskers/whiskers-domain'
 import type { LanguageModel } from 'ai'
-import { createTokenTally } from '../../shared/llm'
 import { createClaudeProvider } from './claude'
 import { languageModelOf, singleShotSpec } from './models'
 import { envCredentials, fingerprintOf, resolveReviewer } from './settings'
@@ -34,27 +33,4 @@ export async function reviewProvider(fresh = false): Promise<ReviewProvider> {
 export async function mentionModel(): Promise<LanguageModel> {
   const { config, credentials } = await resolveReviewer()
   return languageModelOf(config.mention.provider, config.mention.model, config, credentials)
-}
-
-/** A tiny review through the active provider: proves the credential and model answer, nothing more. */
-export async function testReviewer(provider?: ReviewProvider): Promise<ReviewerTestResult> {
-  const target = provider ?? (await reviewProvider(true))
-  const started = performance.now()
-  const result = { provider: target.id, model: target.model }
-  try {
-    await target.probe(createTokenTally())
-    return {
-      ...result,
-      isOk: true,
-      latencyMs: Math.round(performance.now() - started),
-      error: null,
-    }
-  } catch (error) {
-    return {
-      ...result,
-      isOk: false,
-      latencyMs: Math.round(performance.now() - started),
-      error: error instanceof Error ? error.message : String(error),
-    }
-  }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { REVIEW_EFFORTS, REVIEW_PROVIDERS } from '../values/reviewer'
+import { REVIEW_EFFORTS, REVIEW_PROVIDERS, REVIEWER_ROLES } from '../values/reviewer'
 
 export const ReviewProviderSchema = z.enum(REVIEW_PROVIDERS)
 export type ReviewProviderId = z.infer<typeof ReviewProviderSchema>
@@ -28,12 +28,39 @@ export const ReviewerStatusSchema = z.object({
 })
 export type ReviewerStatus = z.infer<typeof ReviewerStatusSchema>
 
-export const ReviewerTestResultSchema = z.object({
+/** Who answers mentions and fix requests; not always the provider that reviews. */
+export const MentionStatusSchema = z.object({
+  provider: ReviewProviderSchema,
+  model: z.string(),
+  credentials: z.array(ReviewerCredentialSchema),
+  problems: z.array(z.string()),
+})
+export type MentionStatus = z.infer<typeof MentionStatusSchema>
+
+/** The reviewer, and whatever else has to work for the bot to answer; `problems` covers it all. */
+export const ReviewerReportSchema = ReviewerStatusSchema.extend({
+  /** Null when findings post unchecked. */
+  checker: z.object({ model: z.string() }).nullable(),
+  mention: MentionStatusSchema,
+  /** Every provider key, whichever of them is in use. */
+  keys: z.array(ReviewerCredentialSchema),
+})
+export type ReviewerReport = z.infer<typeof ReviewerReportSchema>
+
+const ReviewerAnswerSchema = z.object({
   provider: ReviewProviderSchema,
   model: z.string(),
   isOk: z.boolean(),
   latencyMs: z.number(),
   error: z.string().nullable(),
+})
+
+export const ReviewerCheckSchema = ReviewerAnswerSchema.extend({ role: z.enum(REVIEWER_ROLES) })
+export type ReviewerCheck = z.infer<typeof ReviewerCheckSchema>
+
+/** One check per role; `isOk` and `error` speak for all of them. */
+export const ReviewerTestResultSchema = ReviewerAnswerSchema.extend({
+  checks: z.array(ReviewerCheckSchema),
 })
 export type ReviewerTestResult = z.infer<typeof ReviewerTestResultSchema>
 

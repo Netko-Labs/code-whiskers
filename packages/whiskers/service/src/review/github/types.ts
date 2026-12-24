@@ -48,6 +48,8 @@ export type GithubActor = {
   isBot?: boolean
 }
 
+export type AskInsider = (ref: Repository, actor: GithubActor) => Promise<boolean>
+
 export type CachedPermission = {
   canWrite: boolean
   at: number

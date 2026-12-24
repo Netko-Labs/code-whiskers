@@ -1,4 +1,5 @@
 import {
+  LoopContractQuerySchema,
   PullRequestListQuerySchema,
   PullRequestParamSchema,
   ReviewIdParamSchema,
@@ -11,6 +12,7 @@ import {
   getPullRequests,
   getReview,
   getReviews,
+  hasStandingVerdict,
   mergeBriefOf,
   requestReview,
 } from '@code-whiskers/whiskers-service'
@@ -41,10 +43,12 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // (•̀ᴗ•́)و what the latest review of a PR asks of whoever is fixing it
   .get(
     '/reviews/pr/:owner/:repo/:number',
-    { params: PullRequestParamSchema },
-    async ({ params, status }) => {
-      const contract = await getPullRequestContract(params.owner, params.repo, params.number)
-      return contract ?? status(404, { error: 'no completed review of that pull request' })
+    { params: PullRequestParamSchema, query: LoopContractQuerySchema },
+    async ({ params: { owner, repo, number }, query, status }) => {
+      const contract = await getPullRequestContract(owner, repo, number, query.sha)
+      if (!contract) return status(404, { error: 'no completed review of that pull request' })
+      const isStanding = await hasStandingVerdict({ owner, repo, prNumber: number }, contract.head)
+      return { ...contract, is_replaced: !isStanding }
     },
   )
   // (｀・ω・´) the card a human reads before merging

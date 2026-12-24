@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ApiKey } from '@/integrations/studio-api'
 import { groupApiKeys, markRevoked, mcpCommand } from './utils'
+import { SCOPE_LABEL } from './values'
 
 const key = (id: string, revokedAt: Date | null = null): ApiKey => ({
   id,
@@ -10,6 +11,13 @@ const key = (id: string, revokedAt: Date | null = null): ApiKey => ({
   lastUsedAt: null,
   revokedAt,
   createdAt: new Date('2026-10-01T00:00:00Z'),
+})
+
+describe('SCOPE_LABEL', () => {
+  test('says that a review-loop key can merge, a read-only one cannot', () => {
+    expect(SCOPE_LABEL.loop).toContain('merge')
+    expect(SCOPE_LABEL.read).toStartWith('Read-only')
+  })
 })
 
 describe('groupApiKeys', () => {

@@ -21,7 +21,8 @@ if (!appConfig.dev && !observability.dsn) {
   logger.warn('error reporting is off: set SENTRY_DSN to report to code-whiskers')
 }
 // The full app lives in @code-whiskers/whiskers-api; the entry just starts the Bun server.
-app.listen(appConfig.port)
+// Bun's default closes a request after ten silent seconds; a model or GitHub takes longer to answer.
+app.listen({ port: appConfig.port, idleTimeout: 255 })
 const url = process.env.PORTLESS_URL ?? `http://localhost:${appConfig.port}`
 logger.info(`🚀 whiskers server listening on ${url}`)
 reviewProvider()

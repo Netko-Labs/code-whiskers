@@ -4,9 +4,11 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   type FixTarget,
   isBotMention,
-  isInsider,
+  isShuttingDown,
+  mayCommand,
   runMention,
 } from '@code-whiskers/whiskers-service'
+import { SHUTTING_DOWN } from '../../shared'
 
 const logger = createLogger('whiskers-webhooks')
 
@@ -16,7 +18,10 @@ const logger = createLogger('whiskers-webhooks')
  */
 const taken = new Set<string>()
 
-// @<botHandle> in a PR comment or a review thread: fix, review, ignore, or a question.
+/**
+ * `@<botHandle>` in a PR comment or a review thread: fix, review, ignore, or a question. A throw is a
+ * 500, which GitHub lists as a failed delivery, and those are asked for again.
+ */
 export async function handleMention(event: string, raw: string, delivery: string | null) {
   const payload = JSON.parse(raw) as {
     action?: string
@@ -50,7 +55,8 @@ export async function handleMention(event: string, raw: string, delivery: string
     association: payload.comment?.author_association,
     isBot: payload.comment?.user?.type === 'Bot',
   }
-  if (!(await isInsider({ owner, repo }, actor))) return { ok: true }
+  if (!(await mayCommand({ owner, repo, prNumber }, actor))) return { ok: true }
+  if (isShuttingDown()) return SHUTTING_DOWN
 
   if (delivery && taken.has(delivery)) return { ok: true }
   if (delivery) taken.add(delivery)

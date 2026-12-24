@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { MergeVerdict, Readiness } from './types'
+import type { LoopReadiness } from '@code-whiskers/studio-domain'
+import type { MergeVerdict } from './types'
 import { mergeRefusal, renderDigest } from './utils'
 
 const REVIEW = {
@@ -53,7 +54,7 @@ describe('renderDigest', () => {
   })
 })
 
-const READY: Readiness = {
+const READY: LoopReadiness = {
   head: 'abcdef1',
   isReady: true,
   isOpen: true,
@@ -101,5 +102,19 @@ describe('mergeRefusal', () => {
       readiness: { ...READY, isReady: false, verdict: 'needs_human' },
     })
     expect(mergeRefusal(handed, true)).toBe('the review handed this pull request to a human')
+  })
+
+  test('auto-merge does not start over red CI: GitHub waits for the required checks only', () => {
+    const readiness: LoopReadiness = {
+      ...READY,
+      isReady: false,
+      isCurrentHead: false,
+      ci: 'failing',
+      failingChecks: ['e2e'],
+    }
+    const red = verdict({ mayMerge: false, reason: 'the newest push is being reviewed', readiness })
+    expect(mergeRefusal(red, true)).toBe('CI is failing: e2e')
+    const running = { ...red, readiness: { ...readiness, ci: 'pending' as const } }
+    expect(mergeRefusal(running, true)).toBeNull()
   })
 })

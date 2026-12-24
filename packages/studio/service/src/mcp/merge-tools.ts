@@ -1,36 +1,51 @@
-import { McpMergeInputSchema, McpPrInputSchema, repository } from '@code-whiskers/studio-domain'
+import {
+  type LoopReadiness,
+  type LoopStatus,
+  McpMergeInputSchema,
+  McpPrInputSchema,
+  repository,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { eq } from 'drizzle-orm'
-import { fetchMergeBrief, fetchReadiness, postLoopMerge } from './loop-client'
-import type { McpCaller, MergeVerdict, Readiness } from './types'
-import { accessibleRepository, fail, mergeRefusal, ok, parsePrRef } from './utils'
+import { READ_ONLY_KEY, UNREAD_STATUSES } from './constants'
+import { fetchLoopStatus, fetchMergeBrief, fetchReadiness, postLoopMerge } from './loop-client'
+import { whyNot, whyReady } from './merge-reasons'
+import { holdOf, nextStep, noteOn } from './standing'
+import type { McpCaller, MergeVerdict, PrRef, ToolRegistry, ToolResult } from './types'
+import { accessiblePr, fail, failWith, mergeRefusal, nameOf, ok, withoutStop } from './utils'
 
-function whyNot(readiness: Readiness): string {
-  if (!readiness.isCurrentHead) return 'the latest push has not been reviewed yet'
-  if (readiness.verdict !== 'mergeable') return `the verdict is ${readiness.verdict}`
-  if (readiness.ci === 'failing') return 'CI is failing'
-  if (readiness.ci === 'pending') return 'CI is still running'
-  return 'the pull request is closed or a draft'
+async function statusOf(ref: PrRef): Promise<LoopStatus | null> {
+  const answer = await fetchLoopStatus(ref)
+  return 'error' in answer ? null : answer.value
+}
+
+async function reasonOf(
+  ref: PrRef,
+  readiness: LoopReadiness,
+  isAgentAllowed: boolean,
+): Promise<string> {
+  if (readiness.isReady) return whyReady(readiness, isAgentAllowed)
+  if (readiness.isCurrentHead || !readiness.isOpen) return whyNot(readiness)
+  return holdOf(await statusOf(ref))
 }
 
 /** What merge_readiness answers, and what merge_pr checks before it touches GitHub. */
 async function mergeVerdict(
   caller: McpCaller,
-  pr: string,
-): Promise<{ verdict: MergeVerdict } | { error: string }> {
-  const ref = parsePrRef(pr)
-  if (!ref) return { error: 'Write the pull request as owner/repo#number.' }
-  const repo = await accessibleRepository(caller.userId, ref.slug)
-  if (!repo) return { error: `No access to ${ref.slug}.` }
+  asked: string,
+): Promise<{ verdict: MergeVerdict } | { failure: ToolResult }> {
+  const found = await accessiblePr(caller.userId, asked)
+  if ('error' in found) return { failure: fail(found.error) }
+  const { ref, repositoryId } = found
+  const pr = nameOf(ref)
   const [answer, [settings]] = await Promise.all([
     fetchReadiness(ref),
     db
       .select({ isAgentMergeAllowed: repository.isAgentMergeAllowed })
       .from(repository)
-      .where(eq(repository.id, repo.id)),
+      .where(eq(repository.id, repositoryId)),
   ])
-  if ('error' in answer) return { error: answer.error }
+  if ('error' in answer) return { failure: failWith(answer) }
   const isAllowed = settings?.isAgentMergeAllowed ?? false
   if (!answer.value) {
     return {
@@ -39,43 +54,38 @@ async function mergeVerdict(
         readiness: null,
         isAgentMergeAllowed: isAllowed,
         mayMerge: false,
-        reason: 'not reviewed yet',
+        reason: holdOf(await statusOf(ref)),
       },
     }
   }
-  const readiness = answer.value as Readiness
-  const reason = !readiness.isReady
-    ? whyNot(readiness)
-    : isAllowed
-      ? 'mergeable, CI green, and this repository lets agents merge'
-      : 'mergeable and CI green, but a human merges in this repository'
+  const readiness = answer.value
   return {
     verdict: {
       pr,
       readiness,
       isAgentMergeAllowed: isAllowed,
       mayMerge: readiness.isReady && isAllowed,
-      reason,
+      reason: await reasonOf(ref, readiness, isAllowed),
     },
   }
 }
 
-export function registerMergeTools(server: McpServer, caller: McpCaller): void {
+export function registerMergeTools(server: ToolRegistry, caller: McpCaller): void {
   server.registerTool(
     'merge_readiness',
     {
       title: 'Merge readiness',
       description:
-        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI, and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise stop and hand the PR to a human with the merge brief.',
+        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI (check runs and commit statuses), and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise reason says what is missing: wait or fix it, or hand the PR to a human with the merge brief.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ pr }) => {
       const answer = await mergeVerdict(caller, pr)
-      if ('error' in answer) return fail(answer.error)
+      if ('failure' in answer) return answer.failure
       const { readiness, isAgentMergeAllowed, mayMerge, reason } = answer.verdict
       return ok({
-        pr,
+        pr: answer.verdict.pr,
         ...readiness,
         agent_merge_allowed: isAgentMergeAllowed,
         may_merge: mayMerge,
@@ -89,26 +99,40 @@ export function registerMergeTools(server: McpServer, caller: McpCaller): void {
     {
       title: 'Merge the pull request',
       description:
-        'Merges when merge_readiness says may_merge, with the method this repository allows (GitHub settings and rulesets; several allowed are settled by its history, or by method). auto true turns on GitHub auto-merge instead of waiting, where the review check is required. Never bypasses a ruleset; a refusal says why.',
+        'Merges when merge_readiness says may_merge, with the method this repository allows (GitHub settings and rulesets; several allowed are settled by its history, or by method). auto true turns on GitHub auto-merge instead of waiting, where the review check is required; GitHub then waits for the required checks and no others. Never bypasses a ruleset; a refusal says why.',
       inputSchema: McpMergeInputSchema,
     },
     async ({ pr, method, auto }) => {
-      if (caller.scope !== 'loop')
-        return fail('This key is read-only; create one with the review-loop scope.')
+      if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
       const answer = await mergeVerdict(caller, pr)
-      if ('error' in answer) return fail(answer.error)
+      if ('failure' in answer) return answer.failure
       const { verdict } = answer
+      // Asked once more, for the first answer got lost: it did what was wanted.
+      if (verdict.readiness?.pullState === 'merged') {
+        return ok({ merged: true, pr: verdict.pr, note: 'It was merged before this call.' })
+      }
       const refusal = mergeRefusal(verdict, auto)
       if (refusal) return fail(`Not merged: ${refusal}.`)
       const isAuto = auto && !verdict.mayMerge
       const merged = await postLoopMerge({
-        pr,
+        pr: verdict.pr,
         method,
         isAuto,
         head: verdict.readiness?.head,
       })
-      if ('error' in merged) return fail(`Not merged: ${merged.error}.`)
-      return ok({ ...merged.value, pr })
+      if ('value' in merged) {
+        const isBlind = verdict.readiness?.canReadStatuses === false
+        return ok({
+          ...merged.value,
+          pr: verdict.pr,
+          ...(isBlind ? { note: UNREAD_STATUSES } : {}),
+        })
+      }
+      return fail(
+        merged.isPassing
+          ? `${merged.error}, so the merge may or may not have happened: call merge_readiness before you try again.`
+          : `Not merged: ${withoutStop(merged.error)}.`,
+      )
     },
   )
 
@@ -117,18 +141,22 @@ export function registerMergeTools(server: McpServer, caller: McpCaller): void {
     {
       title: 'Merge brief',
       description:
-        'The card a human reads before merging: where the loop ended and why, what it fixed round by round, what is still open, files to look at, and the team notes applied. Also posted on the PR.',
+        'The card a human reads before merging: where the loop ended and why, what it fixed round by round, what is still open, files to look at, and the team notes applied. Also posted on the PR. `note` says when the newest push is not covered: hand it over with the brief.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ pr }) => {
-      const ref = parsePrRef(pr)
-      if (!ref) return fail('Write the pull request as owner/repo#number.')
-      if (!(await accessibleRepository(caller.userId, ref.slug)))
-        return fail(`No access to ${ref.slug}.`)
-      const answer = await fetchMergeBrief(ref)
-      if ('error' in answer) return fail(answer.error)
-      return answer.value ? ok(answer.value) : ok(`${pr} has not been reviewed yet.`)
+      const found = await accessiblePr(caller.userId, pr)
+      if ('error' in found) return fail(found.error)
+      const [answer, status] = await Promise.all([fetchMergeBrief(found.ref), statusOf(found.ref)])
+      if ('error' in answer) return failWith(answer)
+      if (answer.value) {
+        const note = status && noteOn(status, answer.value.head)
+        return ok({ ...(note && { note }), ...answer.value })
+      }
+      return ok(
+        `No finished review of ${nameOf(found.ref)}. ${status ? nextStep(status) : ''}`.trim(),
+      )
     },
   )
 }

@@ -96,3 +96,25 @@ describe('POST /internal/reviews/recompute', () => {
     expect((await post({ repo: finding.repo }, TOKEN)).status).toBe(200)
   })
 })
+
+describe('a worker that is being replaced', () => {
+  const reply = { pr: 'acme/shop#41', id: 'wf_7c1e', kind: 'disagree', message: 'No.', agent: 'ci' }
+
+  test.each([
+    ['a decision', 'applyConsoleDecision', 'reviews/recompute', { repo: 'acme/shop' }],
+    ["an agent's reply", 'postAgentReply', 'loop/reply', reply],
+  ] as const)('leaves %s to the next one, and says so', async (_, work, path, body) => {
+    const done = spyOn(service, work)
+    spyOn(service, 'isShuttingDown').mockReturnValue(true)
+    const response = await internalRoutes.handle(
+      new Request(`http://whiskers.test/internal/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify(body),
+      }),
+    )
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ error: 'shutting down' })
+    expect(done).not.toHaveBeenCalled()
+  })
+})

@@ -132,7 +132,23 @@ export type ReviewedFinding = LlmFinding & {
 /** `unread`: nothing blocks, but part of the change was too long for the reviewer to read. */
 export type HumanReason = 'round_limit' | 'stalled' | 'unread'
 
-export type CiState = 'green' | 'pending' | 'failing' | 'none'
+/** `unknown`: GitHub says something on the commit is not passing, and the App may not see what. */
+export type CiState = 'green' | 'pending' | 'failing' | 'none' | 'unknown'
+
+export type CommitStatuses = {
+  state: string
+  statuses: { context: string; state: string }[]
+}
+
+export type CiReport = {
+  state: CiState
+  failing: string[]
+  pending: string[]
+  canReadStatuses: boolean
+}
+
+/** Where the pull request itself is on GitHub, whatever its review said. */
+export type PullState = 'open' | 'draft' | 'closed' | 'merged'
 
 export type LoopReadiness = {
   pr: string
@@ -143,6 +159,10 @@ export type LoopReadiness = {
   round: number
   ci: CiState
   failingChecks: string[]
+  pendingChecks: string[]
+  /** False when the App lacks "Commit statuses: read": `ci` then speaks for check runs alone. */
+  canReadStatuses: boolean
+  pullState: PullState
   isOpen: boolean
   isReady: boolean
 }

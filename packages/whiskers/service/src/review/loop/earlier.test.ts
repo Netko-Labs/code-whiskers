@@ -150,6 +150,15 @@ describe.each([
     const diff = DIFF.replace(QUOTE, 'await assertOwner(contact)')
     expect(judge({ ...blocker, diff })).toEqual({ open: [], fixed: [82] })
   })
+
+  test('is fixed when its line only gained or lost a part before all of it was read again', () => {
+    const now = (line: string) => judge({ ...blocker, diff: DIFF.replace(QUOTE, line) })
+    const gone = { open: [], fixed: [82] }
+    expect(now(`${QUOTE} // the owner is checked by the caller`)).toEqual(gone)
+    expect(now(`if (isStrict) ${QUOTE}`)).toEqual(gone)
+    expect(now(QUOTE.replace(" throw new Error('missing')", ''))).toEqual(gone)
+    expect(now(`    ${QUOTE}`)).toEqual({ open: [82], fixed: [] })
+  })
 })
 
 describe('earlierBlockers', () => {

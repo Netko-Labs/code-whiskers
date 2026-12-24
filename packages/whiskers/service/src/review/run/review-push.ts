@@ -48,6 +48,8 @@ async function prepare(flight: Flight): Promise<PreparedReview> {
   const settings = await repositorySettings(`${owner}/${repo}`)
   if (!settings.isWatched) {
     const closed = await supersedePausedReview(flight.review.id, usageOf(flight.tokens))
+    // It may have been the second review of its commit, and then the first verdict ends here too.
+    if (closed) await publishMergeBrief(flight.ref)
     throw new ReviewStopped(closed)
   }
   const head = headOf(github)

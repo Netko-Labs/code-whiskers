@@ -46,6 +46,8 @@ export type FakeGithub = {
   calls: string[]
   /** Files GitHub's compare names between two commits. */
   changedFiles: string[]
+  /** Pushes are forced: the commit read last is no longer in the branch. */
+  isRewritten: boolean
 }
 
 export type FakeModel = {

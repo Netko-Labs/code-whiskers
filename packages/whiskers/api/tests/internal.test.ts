@@ -56,6 +56,8 @@ describe('POST /internal/issues/lifecycle', () => {
     const before = mirrored.length
     expect((await postLifecycle(body)).status).toBe(401)
     expect((await postLifecycle(body, 'internal-test-tokeX')).status).toBe(401)
+    // As many characters as the real one, twice the bytes.
+    expect((await postLifecycle(body, 'é'.repeat('internal-test-token'.length))).status).toBe(401)
     expect(mirrored).toHaveLength(before)
   })
 

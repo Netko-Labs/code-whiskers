@@ -17,7 +17,7 @@ const logger = createLogger('whiskers-review')
 
 const PAUSED: ReviewRequest = {
   state: 'paused',
-  message: 'Reviews are paused for this repository.',
+  message: 'Reviews are paused for this repository. Ask again once they are resumed.',
 }
 
 /** Says what to do about it: wait for GitHub, or look after our access to the repository. */
@@ -74,8 +74,8 @@ async function rerun(review: Review, repo: string): Promise<ReviewRequest | unde
     return PAUSED
   }
   const news = await askGithubInTime(ref)
-  // The check of an older commit; the newest one has a review of its own.
-  if (news.pull.headSha !== headSha) return undefined
+  // The check of an older commit; the newest one has a review of its own, unless its diff is another now.
+  if (news.pull.headSha !== headSha && !news.isNewBase) return undefined
   return await admitHead(news)
 }
 

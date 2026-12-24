@@ -7,6 +7,7 @@ import * as studio from '../../src/review/studio-client'
 import type { ThreadNode } from '../../src/review/threads'
 import type { MemoryNote, RepositorySettings } from '../../src/review/types'
 import { type FakeGithub, fakeGithub, httpError } from './github'
+import { providerFor } from './provider'
 import { BOT, COMMENTED_AT, commentIdOf, sayOn, threadsPage, threadUrl } from './threads'
 
 const REVIEW_STATE: Record<string, string> = {
@@ -108,6 +109,7 @@ function restComments(node: ThreadNode, reacted: PullRequest['reacted']) {
 export const describePull = (pull: PullRequest) => ({
   number: REF.prNumber,
   state: pull.state,
+  mergeable_state: 'clean',
   title: 'Cart totals',
   body: '',
   user: { login: 'ana' },
@@ -180,6 +182,13 @@ export function openPullRequest(): PullRequest {
       if (comment) comment.body = String(params.body)
       return {}
     },
+    'DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}': (params) => {
+      pull.comments.splice(
+        pull.comments.findIndex(({ id }) => id === params.comment_id),
+        1,
+      )
+      return {}
+    },
     'POST /repos/{owner}/{repo}/check-runs': (params) => {
       const { head_sha: head, status, conclusion, output = {} } = params
       const id = pull.checks.length + 1
@@ -196,6 +205,12 @@ export function openPullRequest(): PullRequest {
         .filter(({ head }) => head === params.ref)
         .slice(params.filter === 'all' ? 0 : -1),
     }),
+    // GitHub's word on a commit nobody ever set a status on.
+    'GET /repos/{owner}/{repo}/commits/{ref}/status': {
+      state: 'pending',
+      total_count: 0,
+      statuses: [],
+    },
     'GET /repos/{owner}/{repo}/pulls/comments/{comment_id}': ({ comment_id: id }) => {
       const found = restThreads().find((comment) => comment.id === id)
       if (!found) throw httpError(404)
@@ -257,30 +272,7 @@ export function openPullRequest(): PullRequest {
   }
 
   spyOn(access, 'hasGithubApp').mockReturnValue(true)
-  spyOn(factory, 'reviewProvider').mockResolvedValue({
-    id: 'openrouter',
-    model: 'test/model',
-    isAgentic: false,
-    chunkChars: undefined,
-    concurrency: 1,
-    open: async () => ({
-      retry: { maxAttempts: 1, splitsOnTimeout: false },
-      review: async (diff) => {
-        pull.slices.push(diff)
-        return { findings: await pull.raises(diff), summary: 'Adds totals.', verdict: 'approve' }
-      },
-      close: async () => {},
-    }),
-    probe: async () => ({ findings: [], summary: '', verdict: 'approve' }),
-    status: async () => ({
-      provider: 'openrouter',
-      model: 'test/model',
-      isAgentic: false,
-      credentials: [{ name: 'OPENROUTER_API_KEY', isSet: true }],
-      executable: null,
-      problems: [],
-    }),
-  })
+  spyOn(factory, 'reviewProvider').mockResolvedValue(providerFor(pull))
   const studioSays = (): Record<string, unknown> => ({
     suppressions: pull.dismissed.map((itemRef) => ({
       itemKind: 'finding',

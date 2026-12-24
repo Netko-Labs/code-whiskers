@@ -25,6 +25,7 @@ import {
   refuse,
   sha,
   statuses,
+  until,
   useFakeWorld,
 } from './support'
 
@@ -124,6 +125,28 @@ describe('a review whose worker stopped', () => {
     expect(await statuses()).toEqual(['a:superseded'])
     expect(await finishedCheckOf(sha('a'))).toMatchObject({ conclusion: 'cancelled' })
     expect(model.prompts).toEqual([])
+  })
+
+  test('does not wait until GitHub has heard of another one that was dropped', async () => {
+    const dropped = await abandoned()
+    await receivePullRequest(eventOf(change(dropped, { state: 'closed' }), 'closed'), 'none')
+    const lost = { number: 2, head: sha('b') }
+    await receivePullRequest(eventOf(openPull(lost), 'opened'), 'none')
+    await db.insert(reviewTable).values({
+      owner: 'acme',
+      repo: 'shop',
+      prNumber: lost.number,
+      headSha: lost.head,
+      status: 'running',
+      heartbeatAt: LONG_AGO,
+    })
+    const answered = Promise.withResolvers<void>()
+    during(/PATCH .*\/check-runs\/1$/, () => answered.promise)
+    const sweep = sweepReviews()
+    await until('the other to be read', async () => (await statuses()).includes('b:completed'))
+    answered.resolve()
+    await sweep
+    expect(await finishedCheckOf(sha('a'))).toMatchObject({ conclusion: 'cancelled' })
   })
 
   test('keeps the verdict its worker reached just as it was taken for lost', async () => {

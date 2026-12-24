@@ -6,6 +6,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, eq, inArray } from 'drizzle-orm'
+import { isNamed } from './utils'
 
 /** Every completed round of a pull request, oldest first, with each round's findings. */
 export const getLoopHistory = async (
@@ -18,8 +19,8 @@ export const getLoopHistory = async (
     .from(reviewTable)
     .where(
       and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
+        isNamed(reviewTable.owner, owner),
+        isNamed(reviewTable.repo, repo),
         eq(reviewTable.prNumber, prNumber),
         eq(reviewTable.status, 'completed'),
       ),
