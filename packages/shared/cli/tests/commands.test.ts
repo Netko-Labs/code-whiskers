@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { tmpdir } from 'node:os'
 import { getAppPort } from '../src/utils/apps'
 import { getRootDir } from '../src/utils/shell'
 import { ScratchRepo } from './scratch-repo'
+
+const LISTEN = 'console.log(Bun.serve({ port: 0, fetch: () => new Response() }).port)'
 
 let repo: ScratchRepo
 beforeEach(() => {
@@ -71,6 +74,42 @@ describe('without portless', () => {
     expect(getAppPort('studio', {})).toBe(3000)
     expect(getAppPort('whiskers', {})).toBe(3002)
     expect(getAppPort('whiskers', { PORT: '4000' })).toBe(4000)
+  })
+})
+
+describe.skipIf(!Bun.which('lsof'))('serve on a port that is taken', () => {
+  let running: Bun.Subprocess<'ignore', 'pipe', 'inherit'>
+
+  /** The port of a server somebody started in this folder; the demo app is set to use the same. */
+  async function takenFrom(folder: string): Promise<string> {
+    running = Bun.spawn([process.execPath, '-e', LISTEN], { cwd: folder, stdout: 'pipe' })
+    const { value } = await running.stdout.getReader().read()
+    const port = new TextDecoder().decode(value).trim()
+    repo.write('apps/demo/.env', `PORTLESS=0\nPORT=${port}`)
+    repo.fake('bun', 'echo "bun $*" >> "$CALLS"')
+    return port
+  }
+  afterEach(() => running.kill())
+
+  test('replaces a server that was left behind in this repository', async () => {
+    await takenFrom(repo.path('apps/demo'))
+
+    expect(repo.run('serve', '--app', 'demo').exitCode).toBe(0)
+
+    await running.exited
+    expect(running.signalCode).toBe('SIGKILL')
+    expect(repo.calls()).toEqual(['bun run --watch src/index.ts'])
+  })
+
+  test('leaves the program of another project running and says what to do', async () => {
+    const port = await takenFrom(tmpdir())
+
+    const { exitCode, output } = await repo.runBeside('serve', '--app', 'demo')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain(`Port ${port} is in use by another program (PID: ${running.pid})`)
+    expect((await fetch(`http://localhost:${port}`)).ok).toBe(true)
+    expect(repo.calls()).toEqual([])
   })
 })
 

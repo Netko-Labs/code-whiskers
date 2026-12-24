@@ -97,12 +97,26 @@ export async function killProcess(pid: string): Promise<boolean> {
 }
 
 /**
- * Kill any process running on a specific port
+ * Whether a process runs in a folder of this repository
+ */
+async function isFromHere(pid: string): Promise<boolean> {
+  const fields = await $`lsof -a -p ${pid} -d cwd -Fn`.nothrow().quiet().text()
+  const folder = fields.match(/^n(.+)$/m)?.[1]
+  return folder !== undefined && !path.relative(getRootDir(), folder).startsWith('..')
+}
+
+/**
+ * Kill the process on a port when it was started in this repository. Any other keeps its port.
  */
 export async function killProcessOnPort(port: number): Promise<boolean> {
   const pid = await findProcessOnPort(port)
   if (!pid) {
     return false
+  }
+  if (!(await isFromHere(pid))) {
+    throw new Error(
+      `Port ${port} is in use by another program (PID: ${pid}). Stop it, or set PORT in the app's .env`,
+    )
   }
 
   console.log(`⚠️  Found process (PID: ${pid}) running on port ${port}, killing it...`)
