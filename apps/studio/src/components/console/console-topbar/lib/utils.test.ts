@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { crumbsFor } from './utils'
+import { crumbsFor, parentOf, titleFor } from './utils'
 
 const names = (id: string) => (id === 'p1' ? 'web' : undefined)
 
@@ -7,7 +7,7 @@ describe('crumbsFor', () => {
   test('sections resolve to their nav group', () => {
     expect(crumbsFor('/console/pull-requests', names)).toEqual([
       { label: 'Code review' },
-      { label: 'Pull requests' },
+      { label: 'Pull requests', isHeading: true },
     ])
   })
 
@@ -20,7 +20,7 @@ describe('crumbsFor', () => {
     expect(crumbsFor('/console/alerts/destinations', names)).toEqual([
       { label: 'Errors' },
       { label: 'Alerts', to: '/console/alerts' },
-      { label: 'Destinations' },
+      { label: 'Destinations', isHeading: true },
     ])
     expect(crumbsFor('/console/alerts/0b6f7c1e', names).at(-1)?.label).toBe('Rule')
   })
@@ -66,7 +66,7 @@ describe('crumbsFor', () => {
   })
 
   test('the projects index stands alone; its children link back to it', () => {
-    expect(crumbsFor('/console/projects', names)).toEqual([{ label: 'Projects' }])
+    expect(crumbsFor('/console/projects', names)).toEqual([{ label: 'Projects', isHeading: true }])
     expect(crumbsFor('/console/projects/p1', names)[0]).toEqual({
       label: 'Projects',
       to: '/console/projects',
@@ -76,12 +76,49 @@ describe('crumbsFor', () => {
   test('settings tabs sit under Settings', () => {
     expect(crumbsFor('/console/settings/api-keys', names)).toEqual([
       { label: 'Settings', to: '/console/settings/general' },
-      { label: 'API keys' },
+      { label: 'API keys', isHeading: true },
     ])
+  })
+
+  test('a page with its own header keeps its crumb a plain label', () => {
+    for (const path of ['/console/overview', '/console/issues/0123456789', '/console/alerts/new']) {
+      expect(crumbsFor(path, names).at(-1)?.isHeading).toBeUndefined()
+    }
+  })
+
+  test('back goes to the nearest page that links', () => {
+    expect(parentOf(crumbsFor('/console/issues/0123456789', names))?.section).toBe('issues')
+    expect(parentOf(crumbsFor('/console/alerts/new', names))?.to).toBe('/console/alerts')
+    expect(parentOf(crumbsFor('/console/issues', names))).toBeUndefined()
   })
 
   test('unknown paths have no trail', () => {
     expect(crumbsFor('/console', names)).toEqual([])
     expect(crumbsFor('/console/nope', names)).toEqual([])
+  })
+})
+
+describe('titleFor', () => {
+  test('two open tabs never share a name', () => {
+    const paths = [
+      '/console/triage/inbox',
+      '/console/issues',
+      '/console/issues/0123456789abcdef',
+      '/console/reviews/0123456789abcdef',
+      '/console/settings/api-keys',
+      '/console/releases/web%401.4.0',
+    ]
+    expect(paths.map(titleFor)).toEqual([
+      'Inbox · CodeWhiskers',
+      'Issues · CodeWhiskers',
+      '01234567 · Issues · CodeWhiskers',
+      '01234567 · Pull requests · CodeWhiskers',
+      'API keys · Settings · CodeWhiskers',
+      'web@1.4.0 · Releases · CodeWhiskers',
+    ])
+  })
+
+  test('a path nobody knows is still the console', () => {
+    expect(titleFor('/console')).toBe('Console · CodeWhiskers')
   })
 })

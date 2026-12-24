@@ -1,4 +1,4 @@
-import type { Tone } from '@/components/shared/status'
+import type { RingState, Tone } from '@/components/shared/status'
 import type { PullRequestState, WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
 
 export type FindingSeverity = WhiskersFinding['severity']
@@ -16,6 +16,7 @@ export type PullRequestVerdict =
 export type VerdictMeta = {
   label: string
   tone: Tone
+  ring: RingState
 }
 
 /** One pull request, read from its newest push; findings come from the newest completed one. */

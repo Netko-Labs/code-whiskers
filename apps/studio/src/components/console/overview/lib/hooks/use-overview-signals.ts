@@ -1,36 +1,47 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { alertRulesQuery } from '@/integrations/alerts-api'
+import { whiskersInstanceQuery } from '@/integrations/whiskers'
 import {
-  needsAttention,
-  statusFor,
+  countSources,
+  inboxItems,
   useConsoleItems,
+  useRetryFailed,
   useTriageRecords,
 } from '../../../shared/console-data'
 import { isInScope, useConsoleScope } from '../../../shared/console-scope'
+import { useConsoleStore } from '../../../use-console-store'
 import type { OverviewSignals } from '../types'
-import { isBlockingReview, rankAttention } from '../utils'
-import { ATTENTION_LIMIT } from '../values'
+import { gapsOf, rankAttention } from '../utils'
+import { useIsRevealed } from './use-is-revealed'
 
-/** What is true right now, from the same lists the inbox reads, so both agree on every count. */
+/** What is true right now, from the same lists the inbox reads, and which of them did not answer. */
 export function useOverviewSignals(): OverviewSignals {
-  const { items, isLoading } = useConsoleItems()
+  const { items, sources } = useConsoleItems()
   const records = useTriageRecords()
   const scope = useConsoleScope()
-  const { data: rules } = useQuery({ ...alertRulesQuery(), retry: false })
+  const orgLogin = useConsoleStore((s) => s.orgLogin)
+  const rules = useQuery({ ...alertRulesQuery(), retry: false }).data
+  const instance = useQuery({ ...whiskersInstanceQuery(), retry: false })
+  const isScoped = scope.value !== null
+
+  const gaps = useMemo(() => gapsOf(sources, countSources({ isScoped })), [sources, isScoped])
+  const isRevealed = useIsRevealed(gaps.waiting.length > 0 || instance.isPending)
+  const retry = useRetryFailed()
 
   return useMemo(() => {
-    const now = new Date()
-    const open = items.filter((item) => {
-      const status = statusFor(item, records, now)
-      return !status.done && !status.snoozedUntil && isInScope(scope, item)
-    })
+    const open = inboxItems(items, records, orgLogin).filter((item) => isInScope(scope, item))
+    const countRules = (state: 'firing' | 'armed') =>
+      rules
+        ? rules.filter((rule) => rule.state === state && isInScope(scope, { alert: rule })).length
+        : null
     return {
-      attention: rankAttention(open.filter(needsAttention)).slice(0, ATTENTION_LIMIT),
-      blockingReviews: open.filter(isBlockingReview).length,
-      alertsFiring: (rules ?? []).filter((rule) => rule.state === 'firing').length,
-      alertsArmed: (rules ?? []).filter((rule) => rule.state === 'armed').length,
-      isLoading,
+      attention: rankAttention(open),
+      gaps,
+      alertsFiring: countRules('firing'),
+      alertsArmed: countRules('armed'),
+      isLoading: !isRevealed,
+      retry,
     }
-  }, [items, records, scope, rules, isLoading])
+  }, [items, records, scope, orgLogin, rules, gaps, isRevealed, retry])
 }

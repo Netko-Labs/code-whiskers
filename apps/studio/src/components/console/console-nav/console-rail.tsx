@@ -7,13 +7,13 @@ import { useConsoleStore } from '../use-console-store'
 import { ConsoleUserMenu } from './console-user-menu'
 import { type ClassNameProps, RAIL_BUTTON } from './lib'
 
-/** The folded sidebar: one icon per surface, labels in tooltips. Below `lg` it is the only nav. */
+/** The folded sidebar: one icon per surface, labels in tooltips. Between `md` and `lg` it is the nav. */
 export function ConsoleRail({ className }: ClassNameProps) {
   return (
     <nav
       aria-label="Console"
       className={cn(
-        'flex w-rail shrink-0 flex-col items-center gap-1 bg-sidebar py-2 text-sidebar-foreground',
+        'flex w-rail shrink-0 flex-col items-center gap-1 bg-sidebar py-2 text-sidebar-foreground max-md:hidden',
         className,
       )}
     >

@@ -1,3 +1,3 @@
 export { ConsoleTopbar } from './console-topbar'
-export type { Crumb, TopbarActionsProps } from './lib'
-export { TopbarActions } from './topbar-actions'
+export { type Crumb, type TopbarSlotProps, titleFor } from './lib'
+export { TopbarActions, TopbarMeta } from './topbar-slots'

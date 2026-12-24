@@ -80,6 +80,15 @@ export function needsAttention(item: ConsoleItem): boolean {
   return item.severity === 'critical'
 }
 
+/** The workspace switcher's filter; an error belongs to a project, which has no organization. */
+export function isInOrganization(item: ConsoleItem, orgLogin: string | null): boolean {
+  if (!orgLogin) return true
+  const login = orgLogin.toLowerCase()
+  if (item.alert) return item.alert.organization.toLowerCase() === login
+  if (item.kind !== 'review' || !item.triage) return true
+  return item.triage.scope.toLowerCase().startsWith(`${login}/`)
+}
+
 /** Done items leave every bucket; the inbox also drops running snoozes and what needs no one. */
 export function inBucket(
   item: ConsoleItem,
@@ -91,6 +100,20 @@ export function inBucket(
   if (bucket === 'assigned') return !!viewerId && status.assigneeUserId === viewerId
   if (bucket === 'snoozed') return status.snoozedUntil !== null
   return status.snoozedUntil === null && needsAttention(item)
+}
+
+/** What needs someone in this organization: the headline, the inbox and the scope picker agree. */
+export function inboxItems(
+  items: ConsoleItem[],
+  records: Map<string, TriageRecord>,
+  orgLogin: string | null,
+  now = new Date(),
+): ConsoleItem[] {
+  return items.filter(
+    (item) =>
+      isInOrganization(item, orgLogin) &&
+      inBucket(item, statusFor(item, records, now), 'inbox', undefined),
+  )
 }
 
 export function readTriage(queryClient: QueryClient, ref: TriageItemRef): TriageRecord | undefined {

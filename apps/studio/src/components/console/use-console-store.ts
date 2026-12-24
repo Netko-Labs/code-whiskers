@@ -19,6 +19,7 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   isPaletteOpen: false,
   isShortcutsOpen: false,
   actionsSlot: null,
+  metaSlot: null,
   toast: null,
 
   setNavCollapsed: (isNavCollapsed) => set({ isNavCollapsed }),
@@ -39,6 +40,7 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   setPaletteOpen: (isPaletteOpen) => set({ isPaletteOpen, isShortcutsOpen: false }),
   setShortcutsOpen: (isShortcutsOpen) => set({ isShortcutsOpen, isPaletteOpen: false }),
   setActionsSlot: (actionsSlot) => set({ actionsSlot }),
+  setMetaSlot: (metaSlot) => set({ metaSlot }),
 
   flash: (message, onUndo) => set({ toast: { message, onUndo } }),
   clearToast: () => set({ toast: null }),

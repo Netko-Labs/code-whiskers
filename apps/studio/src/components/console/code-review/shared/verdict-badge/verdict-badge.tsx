@@ -5,7 +5,7 @@ import type { VerdictBadgeProps } from './types'
 export function VerdictBadge({ verdict, className }: VerdictBadgeProps) {
   const meta = VERDICT_META[verdict]
   return (
-    <StatusBadge tone={meta.tone} isPulsing={verdict === 'running'} className={className}>
+    <StatusBadge tone={meta.tone} ring={meta.ring} className={className}>
       {meta.label}
     </StatusBadge>
   )

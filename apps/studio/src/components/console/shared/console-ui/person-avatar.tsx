@@ -22,6 +22,7 @@ export function PersonAvatar({ name, image, isSelf = false, className }: PersonA
     />
   ) : (
     <span
+      aria-hidden="true"
       className={cn(
         'flex size-[26px] shrink-0 items-center justify-center rounded-full font-semibold text-[9px]',
         isSelf ? 'bg-foreground text-primary-foreground' : 'bg-muted text-foreground',

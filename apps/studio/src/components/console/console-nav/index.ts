@@ -1,4 +1,5 @@
 export { ConsoleNotifications } from './console-notifications'
 export { ConsoleRail } from './console-rail'
 export { ConsoleSidebar } from './console-sidebar'
+export { ConsoleTabBar } from './console-tab-bar'
 export { navPath, useNavProjects } from './lib'

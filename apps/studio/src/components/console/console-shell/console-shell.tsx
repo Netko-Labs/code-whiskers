@@ -1,13 +1,15 @@
 import { CommandPalette } from '../command-palette'
-import { ConsoleRail, ConsoleSidebar } from '../console-nav'
+import { ConsoleRail, ConsoleSidebar, ConsoleTabBar } from '../console-nav'
 import { ConsoleTopbar } from '../console-topbar'
 import { ShortcutsSheet } from '../shortcuts-sheet'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleToast } from './console-toast'
-import { type ConsoleShellProps, useShellEffects } from './lib'
+import { type ConsoleShellProps, PAGE_BODY_ID, useShellEffects } from './lib'
+import { SkipLink } from './skip-link'
 
 /**
- * Sidebar on the canvas, the page in an inset panel beside it. Below `lg` the rail is the nav.
+ * Sidebar on the canvas, the page in an inset panel beside it. Below `lg` the rail is the nav;
+ * below `md` the page fills the screen and the nav is a tab bar under it.
  * Only the page body carries the `page` view-transition name, so route changes leave chrome still.
  */
 export function ConsoleShell({ children }: ConsoleShellProps) {
@@ -15,7 +17,8 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
   useShellEffects()
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-foreground">
+    <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-foreground max-md:flex-col">
+      <SkipLink />
       {isNavCollapsed ? (
         <ConsoleRail />
       ) : (
@@ -24,15 +27,20 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
           <ConsoleRail className="lg:hidden" />
         </>
       )}
-      <div className="flex min-w-0 flex-1 flex-col py-2 pr-2">
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-panel">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 max-md:p-0">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-panel max-md:rounded-none max-md:border-0 max-md:shadow-none">
           <ConsoleTopbar />
-          <div className="relative flex min-h-0 min-w-0 flex-1 [view-transition-name:page]">
+          <div
+            id={PAGE_BODY_ID}
+            tabIndex={-1}
+            className="relative flex min-h-0 min-w-0 flex-1 outline-none [view-transition-name:page]"
+          >
             {children}
           </div>
           <ConsoleToast />
         </main>
       </div>
+      <ConsoleTabBar />
       <CommandPalette />
       <ShortcutsSheet />
     </div>

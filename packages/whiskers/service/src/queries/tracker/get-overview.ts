@@ -1,7 +1,14 @@
-import { eventTable, issueTable } from '@code-whiskers/whiskers-domain'
+import { deployTable, eventTable, issueTable, releaseTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { count, type SQL, sql } from 'drizzle-orm'
-import type { Overview, OverviewScope, OverviewWindow } from './types'
+import { and, desc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm'
+import { DAY_MS, OVERVIEW_DEPLOYS } from './constants'
+import type {
+  Overview,
+  OverviewCount,
+  OverviewDeploy,
+  OverviewScope,
+  OverviewWindow,
+} from './types'
 import { denseSeries, overviewWindowOf } from './utils'
 
 type Row = Record<string, unknown>
@@ -16,9 +23,9 @@ function sinceOf(column: string, window: OverviewWindow): SQL {
   return sql`${sql.raw(column)} >= ${window.start.toISOString()}::timestamp`
 }
 
-function inProjects(projectIds: string[] | undefined): SQL {
+function inProjects(projectIds: string[] | undefined, column = 'project_id'): SQL {
   if (!projectIds) return sql``
-  return sql`and project_id in (${sql.join(
+  return sql`and ${sql.raw(column)} in (${sql.join(
     projectIds.map((id) => sql`${id}`),
     sql`, `,
   )})`
@@ -48,63 +55,120 @@ async function bucketed(
   )
 }
 
+/** `fresh` events belong to an open issue that first showed up, or came back, in their own bucket. */
+async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<Row[]> {
+  const received = bucketOf('event.received_at', window)
+  return (await db.execute(sql`
+    select ${received} as bucket, count(*)::int as n,
+      (count(*) filter (where issue.status = 'unresolved' and ${received} in (
+        ${bucketOf('issue.first_seen', window)}, ${bucketOf('issue.regressed_at', window)}
+      )))::int as fresh
+    from event join issue on issue.id = event.issue_id
+    where ${sinceOf('event.received_at', window)}
+      ${inProjects(scope.projectIds, 'event.project_id')}
+    group by 1`)) as Row[]
+}
+
+/**
+ * A review happens when it finishes; one a newer push overtook never did. The day of slack keeps the
+ * index on `created_at` in use.
+ */
 async function reviewRows(scope: OverviewScope, window: OverviewWindow): Promise<Row[]> {
   const repository = inRepository(scope)
   if (!repository) return []
+  const since = { ...window, start: new Date(window.start.getTime() - DAY_MS) }
+  const finished = 'coalesce(completed_at, created_at)'
   return (await db.execute(sql`
-    select ${bucketOf('created_at', window)} as bucket, count(*)::int as n,
+    select ${bucketOf(finished, window)} as bucket, count(*)::int as n,
+      (count(*) filter (where verdict = 'request_changes'))::int as blocking,
       (count(*) filter (where status = 'failed'))::int as failed
-    from review where status <> 'superseded' and ${sinceOf('created_at', window)} ${repository}
+    from review
+    where ${sinceOf('created_at', since)} and ${sinceOf(finished, window)}
+      and status <> 'superseded' ${repository}
     group by 1`)) as Row[]
+}
+
+async function deployRows(scope: OverviewScope, window: OverviewWindow) {
+  return rowsOf(
+    await db.execute(sql`
+      select ${bucketOf('deployed_at', window)} as bucket, count(*)::int as n
+      from deploy join release on release.id = deploy.release_id
+      where ${sinceOf('deployed_at', window)} ${inProjects(scope.projectIds)}
+      group by 1`),
+  )
+}
+
+function deploysIn(scope: OverviewScope, window: OverviewWindow): Promise<OverviewDeploy[]> {
+  return db
+    .select({
+      id: deployTable.id,
+      projectId: releaseTable.projectId,
+      version: releaseTable.version,
+      environment: deployTable.environment,
+      deployedAt: deployTable.deployedAt,
+    })
+    .from(deployTable)
+    .innerJoin(releaseTable, eq(releaseTable.id, deployTable.releaseId))
+    .where(
+      and(
+        gte(deployTable.deployedAt, window.start),
+        scope.projectIds && inArray(releaseTable.projectId, scope.projectIds),
+      ),
+    )
+    .orderBy(desc(deployTable.deployedAt))
+    .limit(OVERVIEW_DEPLOYS)
 }
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
 /** The dashboard's numbers over one range, bucketed for its charts, read in one round of queries. */
 export const getOverview = async (scope: OverviewScope, now = new Date()): Promise<Overview> => {
-  const window = overviewWindowOf(scope.range, now)
-  const [events, newIssues, regressions, reviews, unresolved, allEvents, allIssues] =
+  const window = overviewWindowOf(scope.range, now, scope.offset)
+  const [events, newIssues, regressions, reviews, deployCounts, deploys, unresolved, all] =
     await Promise.all([
-      bucketed('event', 'received_at', scope, window),
+      eventRows(scope, window),
       bucketed('issue', 'first_seen', scope, window),
       bucketed('issue', 'regressed_at', scope, window),
       reviewRows(scope, window),
+      deployRows(scope, window),
+      deploysIn(scope, window),
       db.execute(sql`
         select count(*)::int as n from issue
         where status = 'unresolved' ${inProjects(scope.projectIds)}`),
-      db.select({ value: count() }).from(eventTable),
-      db.select({ value: count() }).from(issueTable),
+      Promise.all([db.$count(eventTable), db.$count(issueTable)]),
     ])
 
   const dense = (rows: BucketRow[]) => denseSeries(window.length, rows)
-  const columns = {
-    events: dense(events),
+  const columns: Record<OverviewCount, number[]> = {
+    events: dense(rowsOf(events)),
+    newEvents: dense(rowsOf(events, 'fresh')),
     newIssues: dense(newIssues),
     regressions: dense(regressions),
+    deployCount: dense(deployCounts),
     reviews: dense(rowsOf(reviews)),
+    blockingReviews: dense(rowsOf(reviews, 'blocking')),
     failedReviews: dense(rowsOf(reviews, 'failed')),
   }
-  const at = (series: number[], index: number) => series[index] ?? 0
+  const countsOf = (read: (series: number[]) => number): Record<OverviewCount, number> => ({
+    events: read(columns.events),
+    newEvents: read(columns.newEvents),
+    newIssues: read(columns.newIssues),
+    regressions: read(columns.regressions),
+    deployCount: read(columns.deployCount),
+    reviews: read(columns.reviews),
+    blockingReviews: read(columns.blockingReviews),
+    failedReviews: read(columns.failedReviews),
+  })
 
   return {
-    summary: { events: allEvents[0]?.value ?? 0, issues: allIssues[0]?.value ?? 0 },
+    summary: { events: all[0], issues: all[1] },
     range: scope.range,
     stepMs: window.stepMs,
-    series: columns.events.map((_, index) => ({
+    series: Array.from({ length: window.length }, (_, index) => ({
       bucket: new Date(window.start.getTime() + index * window.stepMs),
-      events: at(columns.events, index),
-      newIssues: at(columns.newIssues, index),
-      regressions: at(columns.regressions, index),
-      reviews: at(columns.reviews, index),
-      failedReviews: at(columns.failedReviews, index),
+      ...countsOf((series) => series[index] ?? 0),
     })),
-    totals: {
-      events: sum(columns.events),
-      newIssues: sum(columns.newIssues),
-      regressions: sum(columns.regressions),
-      reviews: sum(columns.reviews),
-      failedReviews: sum(columns.failedReviews),
-      unresolved: Number((unresolved as Row[])[0]?.n ?? 0),
-    },
+    deploys,
+    totals: { ...countsOf(sum), unresolved: Number((unresolved as Row[])[0]?.n ?? 0) },
   }
 }

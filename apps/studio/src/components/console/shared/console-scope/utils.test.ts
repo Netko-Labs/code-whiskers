@@ -53,6 +53,17 @@ describe('isInScope', () => {
     expect(isInScope(scope, { projectId: '2' })).toBe(false)
   })
 
+  test('an alert counts for any project it watches, and for all of its organization', () => {
+    const watching = (projectIds: string[], organization = 'Acme') => ({
+      projectId: projectIds[0],
+      alert: { projectIds, organization },
+    })
+    expect(isInScope(scope, watching(['2', '3']))).toBe(true)
+    expect(isInScope(scope, watching(['2']))).toBe(false)
+    expect(isInScope(scope, watching([]))).toBe(true)
+    expect(isInScope(scope, watching([], 'other'))).toBe(false)
+  })
+
   test('everything is in the unscoped view', () => {
     expect(isInScope(UNSCOPED, { projectId: '2', repository: null })).toBe(true)
   })

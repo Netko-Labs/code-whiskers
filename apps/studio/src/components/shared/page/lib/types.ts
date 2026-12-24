@@ -17,6 +17,8 @@ export type PageHeaderProps = {
   title: ReactNode
   description?: ReactNode
   icon?: ReactNode
+  /** The thing's own state, drawn: a `StateRing` or an `EnsoGauge`. */
+  lead?: ReactNode
   /** Evidence under the title: ids, counts, badges. */
   meta?: ReactNode
   actions?: ReactNode
@@ -36,6 +38,8 @@ export type PageTabItem = {
 export type PageTabsProps = {
   items: PageTabItem[]
   label: string
+  /** `toolbar` fills the height of a `Toolbar` row, so the active rule sits on its hairline. */
+  placement?: 'header' | 'toolbar'
   className?: string
 }
 

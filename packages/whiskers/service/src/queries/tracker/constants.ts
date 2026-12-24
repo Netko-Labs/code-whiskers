@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 
-export const HOUR_MS = 60 * 60 * 1000
+export const MINUTE_MS = 60 * 1000
+export const HOUR_MS = 60 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
 export const TREND_DAYS = 14
 export const HISTOGRAM_HOURS = 24
@@ -20,6 +21,8 @@ export const OVERVIEW_WINDOWS = {
   '7d': { stepMs: 6 * HOUR_MS, length: 28 },
   '30d': { stepMs: DAY_MS, length: 30 },
 } as const
+/** Newest first past this many: the chart draws one mark per bucket, not one per deploy. */
+export const OVERVIEW_DEPLOYS = 200
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** bun-sql writes jsonb as a JSON string scalar; rows written by other clients are objects. */

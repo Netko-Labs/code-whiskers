@@ -33,6 +33,7 @@ export function EmptyState({
           size={CAT_SIZE[size]}
           ink="var(--foreground)"
           paper="var(--background)"
+          label=""
           crop
         />
       )}

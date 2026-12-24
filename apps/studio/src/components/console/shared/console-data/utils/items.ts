@@ -21,9 +21,17 @@ const VERDICT_SEVERITY: Record<string, ConsoleSeverity> = {
   approve: 'ok',
 }
 
-const ISSUE_BADGE_WORDS = { new: 'New', regressed: 'Regressed', spiking: 'Spiking' } as const
+/** Loudest first: an issue that came back within its first day says so, not that it is new. */
+const ISSUE_BADGE_WORDS = [
+  ['regressed', 'Regressed'],
+  ['spiking', 'Spiking'],
+  ['new', 'New'],
+] as const
 
 const NO_READ = 'Whiskers has not written a read for this one yet.'
+
+const counted = (count: number, noun: string) =>
+  `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
 
 function shortId(id: string) {
   return id.slice(0, 8)
@@ -58,13 +66,19 @@ export function issueToConsoleItem(
     age: formatAge(issue.lastSeen),
     title: issue.title,
     subtitle: `${name} · ${issue.level}${where}`,
-    meta: `${issue.eventCount.toLocaleString()} events`,
+    meta: counted(issue.eventCount, 'event'),
     badge: issue.level.toUpperCase(),
     badge2: '',
     confidence: 'from ingest',
     read: NO_READ,
     issue,
   }
+}
+
+function reviewOutcome({ status, findingCount }: WhiskersReview): string {
+  if (status === 'failed') return 'review failed'
+  if (status === 'pending' || status === 'running') return 'still reviewing'
+  return findingCount === 0 ? 'no findings' : counted(findingCount, 'finding')
 }
 
 export function reviewToConsoleItem(review: WhiskersReview): ConsoleItem {
@@ -98,7 +112,7 @@ export function reviewToConsoleItem(review: WhiskersReview): ConsoleItem {
     title:
       review.title ?? (summary ? (summary.split('\n')[0] ?? slug) : `${slug}#${review.prNumber}`),
     subtitle: `${review.author ?? review.owner} · ${review.headSha.slice(0, 7)} · ${formatDiff(review)}`,
-    meta: failed ? 'review failed' : findings === 0 ? 'no findings' : `${findings} findings`,
+    meta: reviewOutcome(review),
     badge: failed ? 'FAILED' : 'REVIEW',
     badge2: findings === 0 ? 'NO FINDINGS' : `${findings} FINDING${findings === 1 ? '' : 'S'}`,
     confidence: review.model ?? 'whiskers',
@@ -176,7 +190,7 @@ export function logPatternToConsoleItem(
     age: formatAge(pattern.lastSeen),
     title: pattern.pattern,
     subtitle: `${pattern.service} · ${name} · first ${formatAge(pattern.firstSeen)} ago`,
-    meta: `${pattern.count} ${pattern.count === 1 ? 'line' : 'lines'} in 24h`,
+    meta: `${counted(pattern.count, 'line')} in 24h`,
     badge: 'LOG PATTERN',
     badge2: `${pattern.count} ${pattern.count === 1 ? 'LINE' : 'LINES'}`,
     confidence: 'grouped by message shape',
@@ -202,14 +216,14 @@ export function logPatternToConsoleItem(
 /** Why the row is here, in a few words: the badge, the verdict, the rate, the condition. */
 export function reasonOf(item: ConsoleItem): string {
   if (item.issue) {
-    const badges = item.issue.badges.map((badge) => ISSUE_BADGE_WORDS[badge])
-    return [...badges, `${item.issue.eventCount.toLocaleString()} events`].join(' · ')
+    const { badges } = item.issue
+    const loudest = ISSUE_BADGE_WORDS.find(([badge]) => badges.includes(badge))
+    return [loudest?.[1], item.meta].filter(Boolean).join(' · ')
   }
   if (item.kind === 'review') {
-    if (item.badge === 'FAILED') return `${item.handle} · review failed`
-    const verdict = item.severity === 'critical' ? 'changes requested' : item.meta
-    return `${item.handle} · ${verdict} · ${item.meta}`
+    const isBlocked = item.severity === 'critical' && item.badge !== 'FAILED'
+    return [item.handle, isBlocked && 'changes requested', item.meta].filter(Boolean).join(' · ')
   }
   if (item.kind === 'log') return `Log pattern · ${item.metricDelta ?? item.meta}`
-  return `Alert · ${item.subtitle}`
+  return `Alert firing · ${item.subtitle}`
 }

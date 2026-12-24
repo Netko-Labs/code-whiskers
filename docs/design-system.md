@@ -6,6 +6,16 @@ calm. Dark-first with full light parity, dense but airy, hairlines over boxes, o
 paper), chromatic color only for severity or data, mono for evidence, motion that explains a
 state change and then gets out of the way.
 
+Three ideas carry the console:
+
+1. **The ring is the state.** The ensō from the mark, drawn small, stands wherever something has a
+   state: an issue, a review, a finding, an alert, a setup step. Its shape says the state, its color
+   how loud it is. One ring per row replaces the edge rule, the dot, the icon and the "New" pill.
+2. **One header.** The top bar names the page, counts it and holds its actions. A list starts at its
+   toolbar, right under it. Only the page of one thing has a `PageHeader`.
+3. **Numbers sit on their evidence.** A total labels the lane, row or chart it was counted from;
+   there are no cards of loose statistics.
+
 ## Tokens
 
 All tokens live in `packages/shared/ui/src/styles/tokens.css` (values) and `motion.css` (motion).
@@ -21,8 +31,8 @@ They resolve by theme; a component never picks a hex. Use the Tailwind names bel
 | Row hover / selected | `bg-surface-hover`, `bg-surface-selected` | translucent, work on any ground |
 | Band / code chip / group header | `bg-surface-subtle`, `bg-muted` | |
 | Every border | `border-border` | 1px hairline; `rule-soft` for row dividers, `rule-strong` for emphasis |
-| Text | `text-foreground`, `text-body`, `text-muted-foreground`, `text-faint` | primary → hint |
-| Severity fill (dots, rules, bars) | `bg-severity-{error,warning,resolved,info}` | never a filled card |
+| Text | `text-foreground`, `text-body`, `text-muted-foreground`, `text-faint` | primary → hint; all four pass 4.5:1 on every ground, so never fade text with opacity |
+| Severity fill (rings, dots, bars) | `bg-severity-{error,warning,resolved,info}` | never a filled card |
 | Severity text | `text-severity-{name}-ink` | contrast-safe in both themes |
 | Charts | `chart-1` … `chart-5` | the five system blues; an error series alone may be red |
 | Focus | `ring` (blue) | via `focus-ring` utilities, never custom outlines |
@@ -35,9 +45,9 @@ carries the `dark` class so tokens inside it resolve dark (toasts, log and stack
 
 | Step | Class | Use |
 | --- | --- | --- |
-| Display 44/48 | `text-display font-bold` | marketing, sign-in |
-| Heading 30/36 | `text-heading font-bold` | rare: dashboard hero numbers |
-| Title 20/28 | `text-title font-semibold` | page titles (`PageHeader`) |
+| Display 44/48 | `text-display font-bold` | marketing; no console page uses it |
+| Heading 30/36 | `text-heading font-semibold` | one sentence per app: the overview's answer |
+| Title 20/28 | `text-title font-semibold` | the name of one thing (`PageHeader`) |
 | UI 13/20 | `text-ui` | console body, rows, menus — the default |
 | Nav 12/16 | `text-nav` | sidebar rows, workspace switcher, search button, user menu — a step under the page |
 | Small 11/16 | `text-2xs` | labels, meta, column headers, hints |
@@ -48,7 +58,7 @@ counts and ages in tables. Numbers that line up use `tabular-nums`. Sentence cas
 ### Density, radii, elevation
 
 - Spacing tokens: `h-row` (36px list row), `h-row-compact` (30px), `h-topbar` (44px),
-  `w-sidebar` (240px), `w-rail` (52px), `px-gutter` (24px page gutter).
+  `w-sidebar` (240px), `w-rail` (52px), `px-gutter` (the page gutter: 24px, 16px on a phone).
 - Radius base 8px: `rounded-md` controls, `rounded-lg` menus/inputs, `rounded-xl` panels and
   dialogs. Pills `rounded-full`.
 - Elevation: `shadow-raised` (buttons, toggles), `shadow-panel` (the inset page panel),
@@ -66,15 +76,16 @@ Tokens: `--motion-fast` 120ms, `--motion-base` 180ms, `--motion-slow` 240ms; eas
 | `animate-enter-scale` | 97% → 100%: chips, badges appearing |
 | `animate-enter-right` | detail panes sliding in |
 | `stagger` (on a parent) | children rise one by one, 24ms apart, capped at 12 |
-| `shimmer` / `<Skeleton>` | loading placeholders |
+| `skeleton` / `<Skeleton>` | loading placeholders (never `shimmer`: that one is shadcn's, for text) |
 | `animate-live` | the ring behind `LiveDot` |
+| `animate-ring` | a `running` ring turning |
 | `animate-highlight` | a row that just arrived over realtime |
 | `animate-draw` | sparkline stroke drawing in |
 | `hover-lift` | clickable cards: 1px lift + raised shadow |
 | `duration-fast` / `duration-base` / `duration-slow` | with `transition-*` |
 
 Rules: motion explains a change (arrived, moved, opened); 120–240ms, ease-out, no bounce, no
-loops except waiting states (`shimmer`, `LiveDot`, the mouse in empty states). Alerts arrive, they
+loops except waiting states (`skeleton`, `LiveDot`, a running ring, the mouse). Alerts arrive, they
 don't shake. Route changes cross-fade the page panel only (View Transitions, path changes only;
 search-param changes never animate). Reduced motion zeroes every token: nothing moves, fades
 become instant, `useCountUp` jumps, `EmptyState` keeps the mouse still. It comes from the OS
@@ -87,21 +98,31 @@ library; CSS and `@/shared/motion` (`useCountUp`, `usePrefersReducedMotion`) cov
 
 `components/console/console-shell`: the sidebar sits on the canvas, the route renders inside an
 inset panel (`rounded-xl border shadow-panel`) with a 44px top bar. Below `lg` the icon rail is
-the only nav.
+the nav; below `md` the page fills the screen and `ConsoleTabBar` sits under the thumb: the four
+places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 
 - **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when
   none), search button (⌘K), `NAV_PRIMARY` (Overview, then the inbox buckets), collapsible `NAV_GROUPS`, a live
   Projects group, account menu (theme, shortcuts, sign out). `[` folds it to the rail.
-- **Top bar** (`console-topbar`): breadcrumbs derived from the URL (`crumbsFor`), a page-actions
-  slot, notifications, help. Pages put buttons there with `<TopbarActions>`:
+- **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
+  (`crumbsFor`); on a list page the last crumb is the `h1` (`isHeading`). `<TopbarMeta>` puts a
+  count or a live dot beside the name, `<TopbarActions>` the page's buttons on the right (one
+  primary, icon-only below `md` when there are two). On a phone the earlier crumbs become a back
+  chevron.
 
   ```tsx
-  import { TopbarActions } from '@/components/console'
-  <TopbarActions><Button size="sm" variant="outline">Share</Button></TopbarActions>
+  import { TopbarActions, TopbarMeta } from '@/components/console'
+  <TopbarMeta>{total.toLocaleString()}</TopbarMeta>
+  <TopbarActions><Button size="sm">New rule</Button></TopbarActions>
   ```
 
 - **Command menu** (`command-palette`): issues by title (whiskers search) or pasted id, every nav
   page, every project, actions. **Shortcuts sheet** (`shortcuts-sheet`) opens on `?`.
+- **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A route
+  whose `head` gives a better title wins.
+- **Toasts** (`useConsoleStore.getState().flash(message, onUndo?)`): words, no color, because one
+  place says both "saved" and "refused". 3.6 s, 7 s with Undo, and longer while someone points at it.
+- The first Tab stop is **Skip to content**, past the nav and the top bar.
 - Adding a page: add its item to `NAV_GROUPS` (`shared/console-data/values/nav-groups.ts`) and it
   appears in the sidebar, palette and breadcrumbs. A `g` jump goes in `GO_TARGETS`
   (`components/console/lib/values.ts`), which also feeds the shortcuts sheet.
@@ -115,28 +136,38 @@ Low-level primitives (Button, DropdownMenu, Dialog, Tooltip, Skeleton, Kbd, Comm
 ### Page — `@/components/shared/page`
 
 `Page` (the route's scroll container), `PageBody` (`width="default" | "narrow" | "full"`),
-`PageHeader` (title, description, icon, meta, actions, tabs), `PageTabs`, `Panel` (hairline box
-with optional header), `Section` (unboxed heading + content), `KeyValueList`/`KeyValue` (detail
-rail), `SettingRow` (one setting inside a flush `Panel`: label + description left, control right,
-`htmlFor` ties the label to it), skeletons `PageHeaderSkeleton`, `PanelSkeleton`, `KeyValueSkeleton`.
+`PageHeader` (the page of one thing: `lead` ring or gauge, title, `meta` evidence, actions, tabs),
+`PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Panel` (hairline box with optional header),
+`Section` (unboxed heading + content; reach for it before `Panel`), `KeyValueList`/`KeyValue` (detail
+rail; a long value wraps, never cut), `SettingRow` (one setting inside a flush `Panel`: label +
+description left, control right, `htmlFor` ties the label to it), skeletons `PageHeaderSkeleton`,
+`PanelSkeleton`, `KeyValueSkeleton`.
 
 ```tsx
 <Page>
-  <PageHeader
-    title="Releases"
-    description="What each release brought in"
-    actions={<Button size="sm">New alert</Button>}
-    tabs={<PageTabs label="Release filter" items={tabs} />}
-  />
-  <PageBody>…</PageBody>
+  <TopbarMeta>{releases.length}</TopbarMeta>
+  <Toolbar>
+    <ScopePicker />
+    <PageTabs label="Release filter" items={tabs} placement="toolbar" />
+    <ToolbarSpacer />
+    <ToolbarSearch value={q} onValueChange={setQ} placeholder="Find a release…" />
+  </Toolbar>
+  <DataList label="Releases">…</DataList>
 </Page>
 ```
 
 ### Toolbar — `@/components/shared/toolbar`
 
-`Toolbar` (sticky row under the header), `ToolbarSpacer`, `ToolbarSearch` (controlled; `/`
+`Toolbar` (sticky row under the top bar: scope, tabs, filters, then search and sort), `ToolbarSpacer`, `ToolbarSearch` (controlled; `/`
 focuses it), `FilterMenu` (multi-select facet), `FilterChips`/`FilterChip` (applied filters,
 removable), `SortMenu`. `TOOLBAR_BUTTON` styles any extra trigger the same way.
+
+`SEGMENTED` around two to five choices and `SEGMENT` on each draw a segmented row (a range, a theme);
+the chosen look follows `aria-checked`, or the `aria-current` a router link sets on itself.
+
+The toolbar reads its own width, not the window's: under 960px the tabs take the last row, on the hairline;
+under 672px the spacer goes and the search fills its row. Tabs that still don't fit scroll sideways
+in their own box, with the active one in view.
 
 ```tsx
 <Toolbar>
@@ -151,27 +182,30 @@ removable), `SortMenu`. `TOOLBAR_BUTTON` styles any extra trigger the same way.
 ### Lists — `@/components/shared/data-list`
 
 `DataList` (roving focus: ↑↓ / j k / Home End; stagger on mount), `DataRow` (36px; `render` makes
-it a link or button; `isSelected`; `tone` draws the 1px severity rule; `density`), row parts
-`DataRowLead`, `DataRowTitle`, `DataRowDescription`, `DataRowMeta` (mono evidence),
+it a link or button; `isSelected`; `density`), row parts `DataRowLead` (the ring), `DataRowText`
+(title + description), `DataRowMeta` (mono evidence; `isOptional` goes first when space runs out),
 `DataRowTrail`, `DataRowActions` (hover/focus only), `DataListHeader` (column labels),
 `DataGroupHeader` (Linear group band, foldable), `DataListSkeleton`.
+
+A list is a container (`@container/list`): under 672px of its own width a row folds to two lines,
+title over description, and optional evidence drops. That is how the same list works on a phone and
+in a split pane; never branch on the viewport inside a row. `isInset` (on the list and its skeleton)
+is for a list inside a padded page: its text starts on the heading's edge and only the hover reaches
+past it. Where nothing hovers, `DataRowActions` stay visible; they belong in a row that is not itself
+a link.
 
 ```tsx
 <DataList label="Issues">
   {issues.map((issue) => (
     <DataRow
       key={issue.id}
-      tone={issue.level === 'error' ? 'error' : 'neutral'}
       isSelected={issue.id === selectedId}
       render={<Link to="/console/issues/$issueId" params={{ issueId: issue.id }} />}
     >
-      <DataRowLead><SeverityDot tone="error" /></DataRowLead>
-      <DataRowTitle>{issue.title}</DataRowTitle>
-      <DataRowDescription>{issue.culprit}</DataRowDescription>
-      <DataRowTrail>
-        <Sparkline values={issue.trend} variant="bars" width={64} height={16} />
-        <DataRowMeta>{issue.eventCount.toLocaleString()}</DataRowMeta>
-      </DataRowTrail>
+      <DataRowLead><StateRing {...issueRing(issue)} /></DataRowLead>
+      <DataRowText title={issue.title} description={issue.culprit} />
+      <DataRowMeta isOptional>{issue.eventCount.toLocaleString()}</DataRowMeta>
+      <DataRowMeta>{formatAge(issue.lastSeen)}</DataRowMeta>
     </DataRow>
   ))}
 </DataList>
@@ -181,12 +215,16 @@ it a link or button; `isSelected`; `tone` draws the 1px severity rule; `density`
 
 `SplitView list={…} detail={selected ? <Detail /> : null}`: resizable list + detail
 (react-resizable-panels). The list keeps its identity when the detail opens; the detail slides
-in. Use for inbox-style triage; full pages for anything linkable on its own.
+in. On a phone one of them shows at a time: pass `onBack` (clear the selection) and `backLabel` (the
+list's name), and open the detail only for an explicit selection. Focus moves to the way back and
+returns to the row it left. Use for inbox-style triage; full pages for anything linkable on its own.
 
 ### States — `@/components/shared/empty-state`
 
 `EmptyState` (`expression`, `title`, `description`, one `action`, one quieter `secondary`,
 `size="page" | "inline"`, or an `illustration` instead of the mouse) and `ErrorState` (`onRetry`).
+`LoadNote` is for a part of a page: one line that names what did not load, beside everything that
+did, with its own retry (`isPending` while it is only slow).
 
 ```tsx
 <EmptyState
@@ -198,19 +236,50 @@ in. Use for inbox-style triage; full pages for anything linkable on its own.
 
 ### Numbers — `@/components/shared/stats`
 
-`StatGrid` (one box divided by hairlines; `stagger`s in), `StatCard` (`label`, `value` number or
-string, `format`, `hint`, `delta { label, tone }`, `trend`, `isLoading`), `Sparkline` (plain SVG,
-`line` or `bars`, colors follow `tone`; cheap enough per row), `CountUp` (rolls to new values),
-`formatCompact`, `formatInteger`. Use recharts (`@code-whiskers/ui/components/chart`) only for
-real charts with axes.
+`Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row), `CountUp`
+(rolls to new values), `formatCompact`, `formatInteger`. `StatGrid`/`StatCard` are for a settings
+page that is only about usage; anywhere else a number labels the thing it counts. Use recharts
+(`@code-whiskers/ui/components/chart`) only for real charts with axes.
 
 ### Status — `@/components/shared/status`
 
-`SeverityDot` (`tone`, `isPulsing`, `label` makes it readable), `StatusBadge` (hairline pill,
-color in the dot, ink text; `isPulsing` for a state still in progress), `LiveDot` (pulsing "Live" / grey "Paused"). `Tone` is
-`'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_RULE`,
-`TONE_STROKE` map it to classes. The older console vocabularies (`ConsoleSeverity`,
-`PillTone` in `console/shared/console-ui`) still exist for legacy screens; new code uses `Tone`.
+`StateRing` is the console's one status mark:
+
+| `state` | Drawn as | Means | For example |
+| --- | --- | --- | --- |
+| `open` | a ring with a gap | waiting on someone | an unresolved issue, changes requested |
+| `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
+| `closed` | a full ring and a check | finished and good | resolved, approved, armed |
+| `broken` | three arcs | came back, failed or firing | a regression, a failed review |
+| `dashed` | a dashed ring | put away | archived, snoozed, muted, dismissed, a push nobody read |
+| `running` | a turning arc | in flight | a review reading a push |
+
+`tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's color
+only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
+the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
+headers). Never pick a state in a component: the mapping
+from a real issue, review, alert or inbox item lives in `console/shared/ring-state` (`issueRing`,
+`reviewRing`, `alertRing`, `itemRing`) with tests, and gives the `label` too. The words beside a
+ring always say the state; without them pass `label`.
+
+`EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
+number a page is about: findings fixed on a review, setup steps done. At most one per page.
+
+`StatusBadge` (hairline pill, ink text) takes `ring` for work states and keeps a dot for plain
+settings ("Set", "Missing"). `LiveDot` is a pulsing "Live" / grey "Paused". `SeverityDot` is left
+for what has a severity and no state: a log line's level, a chart key. `Tone` is
+`'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
+it to classes.
+
+### Prose — `@/components/shared/prose`
+
+Text a model or a person wrote never shows raw markdown. `Prose` renders paragraphs, headings (as
+bold lines: the page owns its outline), nested and task lists, fences, quotes, tables, `code`,
+**bold**, *emphasis* and links. `CodeText` does one line (titles, table cells) and reads only `code`
+and **bold**, so it can sit inside a link. A mark nobody closed stays as it was written.
+
+Pass the text as it came: it is treated as a stranger's. HTML in it stays text, an image is a link to
+it and never loads, and only `http(s)` and `mailto:` targets are links; any other is shown.
 
 ### Keys — `@/components/shared/kbd`
 
@@ -220,13 +289,15 @@ keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use `useDocu
 
 ## Page anatomy
 
-- **List page**: `Page` → `PageHeader` (title, one-line evidence in `meta`, primary action) →
-  `Toolbar` (filters left, search/sort right) → `DataList` or table → footer line in `text-2xs
-  text-faint`. Loading: `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to
-  nothing: inline `EmptyState` "No matches" (never the setup prompt).
-- **Detail page**: top bar crumbs lead back; `PageHeader` with the entity title, mono id in
-  `meta`, actions on the right (or `TopbarActions` for secondary ones) → two columns at `@5xl`:
-  evidence left (`Section`s, code in dark panes), context right (`KeyValueList`, activity).
+- **List page**: `Page` → `TopbarMeta` (the count) and `TopbarActions` (the primary action) →
+  `Toolbar` (scope, tabs, filters, then search and sort) → `DataList` edge to edge → footer line in
+  `text-2xs text-faint`. No title, no description: the top bar has the name. Loading:
+  `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to nothing: inline
+  `EmptyState` "No matches" with a way to clear the filters (never the setup prompt).
+- **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
+  as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) → two
+  columns at `@5xl`: evidence left (`Section`s, code in dark panes), context right (`KeyValueList`,
+  activity). On a phone the context follows the evidence.
 - **Settings page**: `PageBody width="narrow"` → stacked `Section`s or `Panel`s, one form each,
   save buttons inside the section they save. Destructive zone last, its button `variant="destructive"`.
   Instance and account settings live under `/console/settings/<tab>` (`components/console/settings`):
@@ -238,24 +309,32 @@ keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use `useDocu
   Env-driven values are read-only with the variable named in the description. Rail entries that
   live elsewhere (Projects, Notifications) carry an arrow. Secrets are shown once in a dialog with
   copy and a "won't be shown again" line.
-- **Dashboard**: `PageHeader` → `StatGrid` of 4 `StatCard`s (with `trend`) → `Panel`s in a
-  2-column grid (`grid gap-4 lg:grid-cols-2`), each a chart or a short `DataList` with a "View all"
-  link in `actions`.
 - **Triage (split)**: `SplitView` with a dense list left and the detail right; `j/k` move, `e`/`s`
   act, the URL (`?sel=`) owns the selection.
 
 ### Overview (`/console/overview`, the console's landing page)
 
-`components/console/overview`. Greeting `PageHeader` with the `ScopePicker` and a 24h/7d/30d
-segmented control (`?range=`, links, never animates) → `StatGrid` of eight `StatCard`s (ranged
-numbers carry a sparkline from `/v1/overview`; "right now" numbers — blocking reviews, alerts
-firing — come from the same live lists as the inbox, so both always agree) → an "Errors over
-time" recharts area (events in `chart-1`, new issues in `severity-error`) beside the live
-activity feed (`/api/triage/activity/recent` + finished reviews; entries newer than the page
-arriving over realtime get `animate-highlight` once) → "Needs attention" (`DataList`, loudest
-first: firing alerts, regressions, spikes, blocking reviews, new issues) with the compact setup
-card beside it. An instance with no review and no error event yet shows only the setup steps,
-the next one as the primary action.
+`components/console/overview`, the reference page for this file.
+
+- **Hero**: one sentence from real state (`headlineOf`: "3 things need you.", "Nothing needs you.")
+  and what they are (`breakdownOf`). When a list it counts did not answer, the sentence says so ("At
+  least 13 things need you.") and a line under it names the list (`gapsOf`, `noteOf`): zero is only
+  said when everything was read. The mouse beside it is the only one in chrome: its ensō closes when
+  the count is zero and breaks while an alert fires (`expressionOf`). Scope sits on the right; the
+  number beside a repository is what needs someone there (`inboxItems`), so it holds once picked.
+- **Loudest first**: up to six of those things, the loudest kind first and the newest within it, from
+  the lists the inbox reads, so both count the same. Nothing to show, no section.
+- **The timeline**: errors, deploys, reviews and alerts as four lanes on one set of columns, so a
+  spike sits right above the deploy that caused it. Each lane's label carries its totals and links to
+  its page; the range (`?range=`) changes the heading it sits beside. An error bar is grey, and red
+  from its foot up for the part that was new or came back there and is still open. In the other lanes
+  a dot is something that happened, bigger for more, and a ring is what still needs someone, the same
+  ring the inbox draws. Days start on a guide. Hover, a tap or ←→ on the axis reads one column out.
+  The worker buckets everything (`GET /v1/overview`, `offset` lines days up with the reader's
+  midnight); alert firings come from studio and drop into the same buckets (`timelineOf`).
+- **Activity**: people carry their face, Whiskers the ring of what it did. It follows the scope too.
+- **Setup**: a chip in the top bar (`SetupChip`) until every step is done or someone hides it. With no
+  review and no error yet the steps are the whole page, around an `EnsoGauge`.
 
 ### Inbox (`/console/triage/$bucket`)
 
@@ -267,7 +346,15 @@ Snoozed show anything assigned or snoozed. A pull request that merged or closed 
 Today / This week / Earlier bands inside one `DataList`. `e` resolves an issue (the issue detail
 owns it), marks a review or log pattern done (`archived`; it returns when the item moves again),
 or mutes an alert; `s` snoozes; `enter` opens the item in full. A triaged row folds away in
-place (`useLeavingRows`, 180ms) and the selection moves to the row that took its place.
+place (`useLeavingRows`, 180ms) and the selection moves to the row that took its place. What did not
+load is named above the rows with a retry, and the count waits until everything it leans on has
+answered (`countSources`): the filter's lists, the decisions, a scope's projects, who "me" is. The
+sidebar's numbers follow the same rule (`navCountsOf`): absent until known, never a part of the sum.
+Issues are the hundred seen last. When there are more, what came back, what is new and what you own
+are read by themselves (`useInboxIssues`), so a flood of one error hides none of them. If one of
+those doesn't fit either (`isCutShort`), the count is the least it can be: "At least 143 things need
+you." on the overview, "143+" here and in the sidebar, and a line under the last row that leads to
+Issues.
 
 ## Empty, loading and error
 
@@ -276,17 +363,23 @@ place (`useLeavingRows`, 180ms) and the selection moves to the row that took its
    (a `Spinner` is only for in-flight buttons).
 2. Never invent data. An empty database must render every page sensibly: say what will appear
    and the one action that makes it appear (connect GitHub, set up a project, send a test event).
-3. Skeletons mirror the real layout (row height, column widths) so nothing jumps.
-4. One mouse per screen: the expression lives in the empty state; chrome carries no mouse. `idle` for
-   empty, `sleeping` for nothing-to-do and "no matches", `confused` for failures and missing
-   permissions.
+3. Unknown is never zero. A query's `undefined` is not an empty list, and a number counted from
+   several lists says when one of them is missing, slow or old. `countSources` names what a count of
+   inbox items needs and `unansweredOf(useConsoleItems().sources, names)` what is missing from it;
+   `useSources` does the same for your own queries.
+4. Skeletons mirror the real layout (row height, column widths) so nothing jumps.
+5. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
+   carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
+   failures and missing permissions.
 
 ## Accessibility
 
 Every interactive element is reachable by keyboard and shows `focus-ring` (or `focus-ring-inset`
 inside rows). Lists use `DataList`'s roving focus; dialogs and menus come from the ui package
 (focus trapped, Escape closes). Icon-only buttons carry `aria-label`. Color never carries meaning
-alone: a severity dot sits next to words or a `label`. Both themes are checked for every screen.
+alone: a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are
+checked for every screen: nothing scrolls sideways except code, wide tables and long tab rows, each
+in its own box.
 
 ## Copy
 

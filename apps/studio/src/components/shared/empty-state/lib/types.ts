@@ -25,3 +25,11 @@ export type ErrorStateProps = {
   size?: EmptyStateSize
   className?: string
 }
+
+export type LoadNoteProps = {
+  children: ReactNode
+  /** Still on its way, not failed: the ring turns and there is nothing to retry. */
+  isPending?: boolean
+  onRetry?: () => void
+  className?: string
+}

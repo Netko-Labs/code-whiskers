@@ -1,6 +1,6 @@
 export { AlertsPage, parseRuleEditorSearch, RuleEditorPage } from './alerts'
 export { ConsoleShell } from './console-shell'
-export { TopbarActions } from './console-topbar'
+export { TopbarActions, TopbarMeta, titleFor } from './console-topbar'
 export { IssuePage } from './issue-detail'
 export { OverviewView, parseOverviewSearch } from './overview'
 export {

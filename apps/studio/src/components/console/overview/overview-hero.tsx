@@ -1,0 +1,50 @@
+import { CatExpression } from '@code-whiskers/ui/brand'
+import { Skeleton } from '@code-whiskers/ui/components/skeleton'
+import { LoadNote } from '@/components/shared/empty-state'
+import { usePrefersReducedMotion } from '@/shared/motion'
+import { ScopePicker } from '../scope-picker'
+import { breakdownOf, expressionOf, headlineOf, noteOf, type OverviewHeroProps } from './lib'
+
+/** The answer before the evidence: one sentence, and the mouse's ring closes when it is zero. */
+export function OverviewHero({ signals }: OverviewHeroProps) {
+  const isReduced = usePrefersReducedMotion()
+  const { attention, gaps, isLoading, retry } = signals
+  const note = noteOf(gaps, new Date(), attention.length)
+
+  return (
+    <header className="flex flex-wrap items-center gap-x-5 gap-y-4">
+      <CatExpression
+        expression={isLoading ? 'thinking' : expressionOf(attention, gaps)}
+        animated={!isReduced}
+        size={84}
+        ink="var(--foreground)"
+        paper="var(--background)"
+        className="shrink-0 max-sm:hidden"
+        label=""
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:basis-full">
+        {isLoading ? (
+          <>
+            <Skeleton className="h-9 w-72 max-w-full" />
+            <Skeleton className="h-5 w-56" />
+          </>
+        ) : (
+          <>
+            <h1 className="m-0 animate-enter-up text-balance font-semibold text-foreground text-heading">
+              {headlineOf(attention.length, gaps)}
+            </h1>
+            <p className="m-0 animate-enter text-pretty text-muted-foreground text-ui">
+              {breakdownOf(attention, gaps)}
+            </p>
+            {note && (
+              <LoadNote isPending={note.isPending} onRetry={note.isPending ? undefined : retry}>
+                {note.text}
+              </LoadNote>
+            )}
+          </>
+        )}
+      </div>
+      {!gaps.isRefused && <ScopePicker className="max-sm:w-full max-sm:max-w-none" />}
+    </header>
+  )
+}

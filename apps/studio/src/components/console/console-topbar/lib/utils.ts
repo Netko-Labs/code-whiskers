@@ -9,7 +9,7 @@ function sectionCrumbs(section: string): Crumb[] {
       (candidate) =>
         candidate.params && 'section' in candidate.params && candidate.params.section === section,
     )
-    if (item) return [{ label: group.label }, { label: item.label }]
+    if (item) return [{ label: group.label }, { label: item.label, isHeading: true }]
   }
   return []
 }
@@ -34,7 +34,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
       (candidate) =>
         candidate.params && 'bucket' in candidate.params && candidate.params.bucket === id,
     )
-    return [{ label: 'Triage' }, { label: item?.label ?? 'Inbox' }]
+    return [{ label: 'Triage' }, { label: item?.label ?? 'Inbox', isHeading: true }]
   }
   if (area === 'issues' && id) {
     return [
@@ -58,7 +58,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     ]
   }
   if (area === 'alerts') {
-    if (!id) return [{ label: 'Errors' }, { label: 'Alerts' }]
+    if (!id) return [{ label: 'Errors' }, { label: 'Alerts', isHeading: true }]
     return [
       { label: 'Errors' },
       { label: 'Alerts', to: ALERTS_PATH },
@@ -73,7 +73,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     ]
   }
   if (area === 'projects') {
-    if (!id) return [{ label: 'Projects' }]
+    if (!id) return [{ label: 'Projects', isHeading: true }]
     const projects = { label: 'Projects', to: PROJECTS_PATH }
     if (id === 'new') return [projects, { label: 'New project' }]
     const name = projectName(id)
@@ -82,8 +82,21 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
   if (area === 'settings') {
     return [
       { label: 'Settings', to: SETTINGS_PATH },
-      { label: settingsLabelFor(pathname) ?? 'General' },
+      { label: settingsLabelFor(pathname) ?? 'General', isHeading: true },
     ]
   }
   return sectionCrumbs(area)
+}
+
+/** Where "back" goes from a page: the nearest earlier crumb that links somewhere. */
+export function parentOf(crumbs: Crumb[]): Crumb | undefined {
+  const links = crumbs.slice(0, -1).filter((crumb) => crumb.section !== undefined || crumb.to)
+  return links.at(-1)
+}
+
+/** What a tab, a bookmark and the browser's history call a page: its name, then its place. */
+export function titleFor(pathname: string): string {
+  const crumbs = crumbsFor(pathname, () => undefined)
+  const names = [crumbs.at(-1)?.label ?? 'Console', parentOf(crumbs)?.label, 'CodeWhiskers']
+  return names.filter(Boolean).join(' · ')
 }

@@ -1,6 +1,6 @@
 import { Spinner } from '@code-whiskers/ui/components/spinner'
 import { createFileRoute, Outlet, retainSearchParams } from '@tanstack/react-router'
-import { ConsoleShell } from '@/components/console'
+import { ConsoleShell, titleFor } from '@/components/console'
 import { parseConsoleScope } from '@/components/console/shared/console-routing'
 import { useRequireSession, useSession } from '@/integrations/auth'
 import { useRealtimeInvalidation } from '@/integrations/realtime'
@@ -24,8 +24,10 @@ function ConsoleLayout() {
 }
 
 export const Route = createFileRoute('/console')({
-  head: () => ({ meta: [{ title: 'Console · CodeWhiskers' }] }),
   validateSearch: parseConsoleScope,
   search: { middlewares: [retainSearchParams(['scope'])] },
   component: ConsoleLayout,
+  // A page that names itself wins; the rest are named by where they are. Stays last: the router
+  // infers a route's types in property order, and `matches` reads what comes before it.
+  head: ({ matches }) => ({ meta: [{ title: titleFor(matches.at(-1)?.pathname ?? '') }] }),
 })

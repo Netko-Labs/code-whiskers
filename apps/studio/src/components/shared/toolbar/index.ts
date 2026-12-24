@@ -10,7 +10,7 @@ export type {
   ToolbarProps,
   ToolbarSearchProps,
 } from './lib'
-export { TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from './lib'
+export { SEGMENT, SEGMENTED, TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from './lib'
 export { SortMenu } from './sort-menu'
 export { Toolbar, ToolbarSpacer } from './toolbar'
 export { ToolbarSearch } from './toolbar-search'

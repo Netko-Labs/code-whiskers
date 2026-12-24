@@ -1,4 +1,5 @@
 export { useCollapsedGroups } from './hooks/use-collapsed-groups'
+export { useMoreSheet } from './hooks/use-more-sheet'
 export { countFor, useNavCounts } from './hooks/use-nav-counts'
 export { useNavProjects } from './hooks/use-nav-projects'
 export { useNotifications } from './hooks/use-notifications'

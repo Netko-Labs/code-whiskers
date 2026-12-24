@@ -1,64 +1,37 @@
 import { IconArrowRight } from '@tabler/icons-react'
-import { Link } from '@tanstack/react-router'
+import { StateRing } from '@/components/shared/status'
 import type { SetupStepLinkProps } from './lib'
+import { SetupLink } from './setup-link'
 
-const ROW =
-  'group flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-[13px] transition-colors hover:bg-surface-subtle'
+const ROW = 'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-ui'
 
-function Label({ step }: SetupStepLinkProps) {
-  return (
+/** One step: done, or with nowhere to go yet, is words; the rest open where they get done. */
+export function SetupStepLink({ step }: SetupStepLinkProps) {
+  const words = (
     <>
-      <span className="size-1.5 shrink-0 rounded-full border border-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate" title={step.how}>
-        {step.step}
-      </span>
-      <IconArrowRight
-        className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-        stroke={1.75}
-      />
+      {step.isDone ? (
+        <StateRing state="closed" tone="resolved" label="Done" />
+      ) : (
+        <StateRing state="open" label={step.isKnown ? 'To do' : 'Not checked'} />
+      )}
+      <span className="min-w-0 flex-1 truncate">{step.step}</span>
     </>
   )
-}
+  if (step.isDone || !step.link) {
+    return <span className={`${ROW} text-muted-foreground`}>{words}</span>
+  }
 
-/** One remaining step, opening where it gets done. */
-export function SetupStepLink({ step }: SetupStepLinkProps) {
-  const link = step.link
-  if (link?.kind === 'project-setup') {
-    return (
-      <Link to="/console/projects/new" className={ROW}>
-        <Label step={step} />
-      </Link>
-    )
-  }
-  if (link?.kind === 'section') {
-    return (
-      <Link
-        to="/console/$section"
-        params={{ section: link.section }}
-        search={{ tab: link.tab ?? 0 }}
-        className={ROW}
-      >
-        <Label step={step} />
-      </Link>
-    )
-  }
-  if (link?.kind === 'path') {
-    return (
-      <Link to={link.path} className={ROW}>
-        <Label step={step} />
-      </Link>
-    )
-  }
-  if (link?.kind === 'external') {
-    return (
-      <a href={link.href} target="_blank" rel="noreferrer" className={ROW}>
-        <Label step={step} />
-      </a>
-    )
-  }
   return (
-    <div className={ROW}>
-      <Label step={step} />
-    </div>
+    <SetupLink
+      link={step.link}
+      title={step.how}
+      className={`${ROW} group focus-ring transition-colors hover:bg-surface-hover`}
+    >
+      {words}
+      <IconArrowRight
+        className="size-3.5 shrink-0 text-faint transition-colors group-hover:text-foreground"
+        stroke={1.75}
+      />
+    </SetupLink>
   )
 }

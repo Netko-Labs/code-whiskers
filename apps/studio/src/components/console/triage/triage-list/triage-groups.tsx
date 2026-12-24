@@ -1,10 +1,11 @@
+import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import { type TriageGroupListProps, useScrollSelected } from '../lib'
 import { TriageRow } from './triage-row'
 
 /** One list so ↑↓ walk across bands; the bands are headers inside it, not separate lists. */
-export function TriageGroups({ bucket, groups, selectedId }: TriageGroupListProps) {
+export function TriageGroups({ bucket, groups, selectedId, isCut }: TriageGroupListProps) {
   const ref = useScrollSelected(selectedId)
 
   return (
@@ -28,6 +29,18 @@ export function TriageGroups({ bucket, groups, selectedId }: TriageGroupListProp
           </Fragment>
         ))}
       </DataList>
+      {isCut && (
+        <p className="m-0 px-gutter py-4 text-2xs text-muted-foreground">
+          Only the latest issues are listed.{' '}
+          <Link
+            to="/console/$section"
+            params={{ section: 'issues' }}
+            className="focus-ring rounded-sm font-medium text-foreground underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-foreground"
+          >
+            Browse every issue
+          </Link>
+        </p>
+      )}
     </div>
   )
 }

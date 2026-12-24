@@ -1,20 +1,40 @@
-import { IconHelpCircle } from '@tabler/icons-react'
+import { IconChevronLeft, IconHelpCircle } from '@tabler/icons-react'
 import { ConsoleNotifications } from '../console-nav'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleBreadcrumbs } from './console-breadcrumbs'
-import { TOPBAR_BUTTON, useBreadcrumbs } from './lib'
+import { CrumbLink } from './crumb-link'
+import { parentOf, TOPBAR_BUTTON, useBreadcrumbs } from './lib'
 
-/** Stable across renders so the slot registers once, not on every paint. */
+/** Stable across renders so each slot registers once, not on every paint. */
 function registerActionsSlot(slot: HTMLDivElement | null): void {
   useConsoleStore.getState().setActionsSlot(slot)
 }
 
+function registerMetaSlot(slot: HTMLDivElement | null): void {
+  useConsoleStore.getState().setMetaSlot(slot)
+}
+
+/** The page's one header: where you are, what it is called, how many, what you can do. */
 export function ConsoleTopbar() {
   const crumbs = useBreadcrumbs()
+  const parent = parentOf(crumbs)
 
   return (
-    <header className="flex h-topbar shrink-0 items-center gap-2 border-border border-b px-3 pl-gutter">
+    <header className="flex h-topbar shrink-0 items-center gap-2 border-border border-b pr-3 pl-gutter">
+      {parent && (
+        <CrumbLink
+          crumb={parent}
+          aria-label={`Back to ${parent.label}`}
+          className="-ml-2 focus-ring flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground md:hidden"
+        >
+          <IconChevronLeft className="size-5" stroke={1.75} />
+        </CrumbLink>
+      )}
       <ConsoleBreadcrumbs crumbs={crumbs} />
+      <div
+        ref={registerMetaSlot}
+        className="flex shrink-0 items-center gap-2 font-mono text-2xs text-muted-foreground tabular-nums"
+      />
       <div ref={registerActionsSlot} className="ml-auto flex min-w-0 items-center gap-1.5" />
       <ConsoleNotifications className="hover:bg-surface-hover" />
       <button
@@ -22,7 +42,7 @@ export function ConsoleTopbar() {
         aria-label="Keyboard shortcuts"
         title="Keyboard shortcuts  ?"
         onClick={() => useConsoleStore.getState().setShortcutsOpen(true)}
-        className={TOPBAR_BUTTON}
+        className={`${TOPBAR_BUTTON} max-md:hidden`}
       >
         <IconHelpCircle className="size-4" stroke={1.75} />
       </button>

@@ -3,7 +3,8 @@ export type ScopeChoice = {
   kind: 'all' | 'repository' | 'project'
   label: string
   detail: string
-  count: number
+  /** How many need someone there; null until every list has answered. */
+  count: number | null
 }
 
 export type ScopeChoices = {

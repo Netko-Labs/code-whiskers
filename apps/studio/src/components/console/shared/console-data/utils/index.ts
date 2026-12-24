@@ -1,5 +1,7 @@
 export * from './alerts'
 export * from './github-sync'
+export * from './issues'
 export * from './items'
 export * from './settings'
+export * from './sources'
 export * from './triage'

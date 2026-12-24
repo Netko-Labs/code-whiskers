@@ -7,17 +7,18 @@
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
 
-  --animate-enter: enter 180ms var(--ease-out-quart) both;
+  --animate-enter: enter-fade 180ms var(--ease-out-quart) both;
   --animate-enter-up: enter-up 220ms var(--ease-out-expo) both;
   --animate-enter-down: enter-down 180ms var(--ease-out-expo) both;
   --animate-enter-scale: enter-scale 180ms var(--ease-out-expo) both;
   --animate-enter-right: enter-right 240ms var(--ease-out-expo) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-skeleton: skeleton-sweep 1.6s linear infinite;
   --animate-live: live-ring 2s var(--ease-out-quart) infinite;
   --animate-highlight: highlight 1.6s var(--ease-out-quart) both;
   --animate-draw: draw 700ms var(--ease-out-quart) both;
+  --animate-ring: ring-turn 1.4s linear infinite;
 
-  @keyframes enter {
+  @keyframes enter-fade {
     from {
       opacity: 0;
     }
@@ -46,7 +47,7 @@
       transform: translateX(12px);
     }
   }
-  @keyframes shimmer {
+  @keyframes skeleton-sweep {
     from {
       background-position: 100% 0;
     }
@@ -68,6 +69,11 @@
   @keyframes draw {
     from {
       stroke-dashoffset: 1;
+    }
+  }
+  @keyframes ring-turn {
+    to {
+      transform: rotate(360deg);
     }
   }
   @keyframes highlight {
@@ -143,7 +149,7 @@
   }
 }
 
-@utility shimmer {
+@utility skeleton {
   background-image: linear-gradient(
     90deg,
     var(--muted) 0%,
@@ -151,7 +157,7 @@
     var(--muted) 100%
   );
   background-size: 200% 100%;
-  animation: var(--animate-shimmer);
+  animation: var(--animate-skeleton);
 }
 
 @utility hover-lift {
@@ -188,7 +194,7 @@
 
 /* biome-ignore lint/correctness/noUnknownTypeSelector: view-transition names are author idents */
 ::view-transition-old(page) {
-  animation: enter var(--motion-fast) var(--ease-out-quart) reverse both;
+  animation: enter-fade var(--motion-fast) var(--ease-out-quart) reverse both;
 }
 
 /* biome-ignore lint/correctness/noUnknownTypeSelector: view-transition names are author idents */
@@ -196,7 +202,10 @@
   animation: enter-up var(--motion-slow) var(--ease-out-expo) both;
 }
 
-/* Reduced motion zeroes the tokens instead of fighting the cascade; opacity fades stay. */
+/*
+ * Reduced motion zeroes the tokens instead of fighting the cascade. The overlays' animate-in/out
+ * come from tw-animate-css, which inlines its timing, so those are matched by class.
+ */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
@@ -209,10 +218,16 @@
     --animate-enter-down: none;
     --animate-enter-scale: none;
     --animate-enter-right: none;
-    --animate-shimmer: none;
+    --animate-skeleton: none;
     --animate-live: none;
     --animate-highlight: none;
     --animate-draw: none;
+    --animate-ring: none;
+  }
+
+  [class*="animate-in"],
+  [class*="animate-out"] {
+    animation-duration: 0s;
   }
 
   ::view-transition-group(*),
@@ -234,10 +249,15 @@
   --animate-enter-down: none;
   --animate-enter-scale: none;
   --animate-enter-right: none;
-  --animate-shimmer: none;
+  --animate-skeleton: none;
   --animate-live: none;
   --animate-highlight: none;
   --animate-draw: none;
+  --animate-ring: none;
+}
+
+:root[data-motion="reduce"] :is([class*="animate-in"], [class*="animate-out"]) {
+  animation-duration: 0s;
 }
 
 :root[data-motion="reduce"]::view-transition-group(*),

@@ -12,7 +12,7 @@ export const ALERTS_PATH = '/console/alerts'
 
 /** The pages under /console/alerts; any other segment is a rule id. */
 export const ALERT_CRUMBS: Record<string, Crumb> = {
-  activity: { label: 'Activity' },
-  destinations: { label: 'Destinations' },
+  activity: { label: 'Activity', isHeading: true },
+  destinations: { label: 'Destinations', isHeading: true },
   new: { label: 'New rule' },
 }
