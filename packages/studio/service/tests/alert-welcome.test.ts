@@ -6,7 +6,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { createDefaultRules, unseenInstallations, welcomeInstallations } from '../src/alerts'
 import { decideAndWelcome, saveAndWelcome } from '../src/github/save'
 import { seeInstallation } from '../src/mutations'
-import { addOrganizations, allRules, defaultRuleFor, NETKO } from './support'
+import { addOrganizations, allRules, defaultRuleFor, eventually, NETKO } from './support'
 
 const fetched = spyOn(globalThis, 'fetch')
 const whiskersKnows = (...answers: (RuleProject[] | number)[]) => {
@@ -52,12 +52,12 @@ describe('an organization connected after its projects were made', () => {
     createdAt: new Date(Date.now() - daysAgo * 86_400_000),
   })
   /** Nobody waits for whiskers, so the test looks until the rules are there. */
-  async function rulesOnceThere(count: number) {
-    for (let tries = 0; tries < 200 && (await allRules()).length < count; tries += 1) {
-      await Bun.sleep(5)
-    }
-    return await allRules()
-  }
+  const rulesOnceThere = (count: number) =>
+    eventually(async () => {
+      const rules = await allRules()
+      expect(rules).toHaveLength(count)
+      return rules
+    })
   const expectNobodyAsked = async () => {
     await Bun.sleep(20)
     expect(fetched).not.toHaveBeenCalled()
@@ -112,7 +112,7 @@ describe('an organization connected after its projects were made', () => {
       installedBy: null,
     })
     await letIn(again)
-    while (fetched.mock.results.length < 2) await Bun.sleep(5)
+    await eventually(() => expect(fetched).toHaveBeenCalledTimes(2))
     await fetched.mock.results[1]?.value
     await sync(again)
     expect(await db.select().from(alertRule)).toMatchObject([

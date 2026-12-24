@@ -25,6 +25,17 @@ const SERVER = `
   })
 `
 
+// A third of the minute a test gets, so what ends it says what was missing.
+const PATIENCE_MS = 20_000
+
+async function until(what: string, isSo: () => boolean | Promise<boolean>): Promise<void> {
+  const deadline = Date.now() + PATIENCE_MS
+  while (!(await isSo())) {
+    if (Date.now() > deadline) throw new Error(`waited ${PATIENCE_MS} ms for ${what}`)
+    await Bun.sleep(1)
+  }
+}
+
 let repo: ScratchRepo
 
 beforeAll(() => startTestDatabase({ maxConnections: 5 }))
@@ -125,17 +136,18 @@ describe('smoke', () => {
        await Bun.write('${repo.path('address')}', process.env.BASE_URL)`,
     )
 
-    const cli = repo.start('smoke')
+    await using cli = repo.start('smoke')
     let address = ''
-    while (!address) {
-      await Bun.sleep(50)
+    await until('the app to start', async () => {
       address = repo.has('address') ? await Bun.file(repo.path('address')).text() : ''
-    }
+      return address !== ''
+    })
     // `bun run` passes on what the terminal has sent already, so it never comes just once.
-    while (cli.exitCode === null && cli.signalCode === null) {
-      cli.kill(signal)
-      await Bun.sleep(1)
-    }
+    await until(`the CLI to end after a ${signal}`, () => {
+      const hasEnded = cli.exitCode !== null || cli.signalCode !== null
+      if (!hasEnded) cli.kill(signal)
+      return hasEnded
+    })
 
     expect(await cli.exited).toBe(expected)
     await expect(fetch(address)).rejects.toThrow()
