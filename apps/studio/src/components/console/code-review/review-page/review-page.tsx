@@ -16,6 +16,7 @@ export function ReviewPage({ reviewId }: ReviewPageProps) {
   if (state.isMissing) {
     return (
       <EmptyState
+        isPageTitle
         expression="confused"
         title="Review not found"
         description={MISSING_REVIEW}
@@ -30,9 +31,10 @@ export function ReviewPage({ reviewId }: ReviewPageProps) {
   if (state.isError) {
     return (
       <ErrorState
+        isPageTitle
         title="Whiskers did not answer"
         description="The review worker is unreachable right now."
-        onRetry={state.refetch}
+        onRetry={state.retry}
       />
     )
   }

@@ -1,7 +1,7 @@
-import { DataRow, DataRowMeta, DataRowText } from '@/components/shared/data-list'
+import { DataRow, DataRowMeta, DataRowText, ROW_LINK } from '@/components/shared/data-list'
 import { formatAge } from '@/shared/format-date'
 import { audienceOf } from '../../shared/saved-view'
-import { ROW_LINK, type SavedQueryRowProps } from './lib'
+import type { SavedQueryRowProps } from './lib'
 import { SavedQueryLink } from './saved-query-link'
 import { SavedQueryMenu } from './saved-query-menu'
 
@@ -39,7 +39,7 @@ export function SavedQueryRow({ saved, words, onEdit, onDelete }: SavedQueryRowP
       {saved.isMine ? (
         <SavedQueryMenu saved={saved} onEdit={onEdit} onDelete={onDelete} />
       ) : (
-        <span className="size-7 shrink-0" />
+        <span className="size-control-sm shrink-0" />
       )}
     </DataRow>
   )

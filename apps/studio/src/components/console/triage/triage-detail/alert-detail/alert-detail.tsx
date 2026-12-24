@@ -2,7 +2,7 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { KeyValue, KeyValueList, Section } from '@/components/shared/page'
 import { SeverityDot } from '@/components/shared/status'
-import { formatAge, formatDateTime } from '@/shared/format-date'
+import { formatAgo, formatDateTime } from '@/shared/format-date'
 import { alertCondition } from '../../../shared/console-data'
 import { ALERT_KIND_LABEL, type AlertDetailProps, useAlertActions } from '../../lib'
 
@@ -36,7 +36,7 @@ export function AlertDetail({ rule }: AlertDetailProps) {
           <SeverityDot tone="error" isPulsing />
           <span className="font-medium">Firing</span>
           {firedAt && (
-            <span className="text-muted-foreground">· since {formatAge(firedAt)} ago</span>
+            <span className="text-muted-foreground">· last fired {formatAgo(firedAt)}</span>
           )}
         </div>
       </header>
@@ -55,7 +55,7 @@ export function AlertDetail({ rule }: AlertDetailProps) {
           <KeyValue label="Threshold">{rule.threshold}</KeyValue>
           <KeyValue label="Last fired">{firedAt ? formatDateTime(firedAt) : '—'}</KeyValue>
           <KeyValue label="Last checked">
-            {rule.lastEvaluatedAt ? `${formatAge(rule.lastEvaluatedAt)} ago` : '—'}
+            {rule.lastEvaluatedAt ? formatAgo(rule.lastEvaluatedAt) : '—'}
           </KeyValue>
         </KeyValueList>
       </div>

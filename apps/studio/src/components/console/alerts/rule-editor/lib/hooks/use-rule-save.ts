@@ -7,6 +7,7 @@ import {
   updateAlertRule,
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { RuleSave, RuleSaving } from '../types'
 import { patchOf } from '../utils'
@@ -40,7 +41,7 @@ export function useRuleSave(rule: AlertRule | null): RuleSave {
         replace: true,
       })
     },
-    onError: (error: Error) => flash(error.message),
+    onError: (error) => flash(`Not saved: ${failureReason(error)}`),
   })
   return { isSaving: isPending, save: mutate }
 }

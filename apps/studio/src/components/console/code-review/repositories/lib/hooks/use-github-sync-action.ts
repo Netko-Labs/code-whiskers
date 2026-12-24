@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { syncGithub } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { refetchAfterSync } from '../../../../shared/console-data'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { GithubSyncState } from '../types'
@@ -18,7 +19,7 @@ export function useGithubSyncAction(): GithubSyncState {
         )
       return refetchAfterSync(queryClient)
     },
-    onError: (error: Error) => useConsoleStore.getState().flash(error.message),
+    onError: (error) => useConsoleStore.getState().flash(`Not synced: ${failureReason(error)}`),
   })
   return { sync: () => mutate(), isSyncing: isPending }
 }

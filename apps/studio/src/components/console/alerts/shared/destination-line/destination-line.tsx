@@ -1,4 +1,4 @@
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { type DestinationLineProps, placeOf } from './lib'
 
 /** Where it goes and how the last one went, in the words of whoever answered. */
@@ -11,7 +11,7 @@ export function DestinationLine({ destination, isOwnerShown = false }: Destinati
       {lastError ? (
         <span className="text-severity-error-ink">{lastError}</span>
       ) : lastDeliveredAt ? (
-        `delivered ${formatAge(lastDeliveredAt)} ago`
+        `delivered ${formatAgo(lastDeliveredAt)}`
       ) : (
         'nothing sent yet'
       )}

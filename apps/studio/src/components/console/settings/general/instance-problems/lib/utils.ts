@@ -2,7 +2,7 @@ import { ReviewerCredentialNameSchema } from '@code-whiskers/studio-domain'
 import { countOf } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
 import type { Installation, InstanceHealth } from '@/integrations/studio-api'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { formatNames } from '@/shared/format-names'
 import { CREDENTIAL_LABEL } from '../../ai-reviewer'
 import type { Problem, ProblemSources } from './types'
@@ -86,7 +86,7 @@ function waitingProblem(waiting: Installation[], now: Date): Problem | null {
   if (!first) return null
   const isOne = waiting.length === 1
   const installer = first.installedBy ? `@${first.installedBy}` : 'Someone'
-  const since = first.requestedAt ? ` ${formatAge(first.requestedAt, now)} ago` : ''
+  const since = first.requestedAt ? ` ${formatAgo(first.requestedAt, now)}` : ''
   const who = isOne
     ? `${installer} installed the App there${since}.`
     : `${formatNames(waiting.map(({ login }) => login))}.`

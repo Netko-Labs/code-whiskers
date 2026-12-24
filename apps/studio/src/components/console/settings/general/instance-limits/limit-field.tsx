@@ -30,7 +30,7 @@ export function LimitField({ form, spec }: LimitFieldProps) {
             if (event.key === 'Enter' && !form.loss) form.save()
             if (event.key === 'Escape') form.resetField(spec.name)
           }}
-          className="h-8 w-24 font-mono tabular-nums md:text-xs"
+          className="w-24 font-mono text-xs tabular-nums"
         />
         {spec.unit && <span className="text-muted-foreground text-ui">{spec.unit}</span>}
       </div>

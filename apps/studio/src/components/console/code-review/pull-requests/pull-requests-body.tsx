@@ -16,7 +16,7 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
       <ErrorState
         title="Whiskers did not answer"
         description="The review worker is unreachable right now; pull requests come back with it."
-        onRetry={state.refetch}
+        onRetry={state.retry}
       />
     )
   }

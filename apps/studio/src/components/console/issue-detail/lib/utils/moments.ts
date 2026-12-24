@@ -1,11 +1,6 @@
+import { formatTimeOfDay } from '@/shared/format-date'
 import { MINUTE_MS, SECOND_MS } from '../constants'
 
-const CLOCK = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-})
 const STAMP = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -30,7 +25,7 @@ export function instantOf(value: Date | string | null): Date | null {
 
 export function clockOf(value: Date | string | null): string {
   const date = instantOf(value)
-  return date ? CLOCK.format(date) : ''
+  return date ? formatTimeOfDay(date) : ''
 }
 
 export function stampOf(date: Date): string {

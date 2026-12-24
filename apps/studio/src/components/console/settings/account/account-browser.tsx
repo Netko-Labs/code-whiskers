@@ -1,27 +1,22 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { useTheme } from '@code-whiskers/ui/components/theme'
 import { Shortcut } from '@/components/shared/kbd'
 import { SettingRow } from '@/components/shared/page'
+import { Segmented } from '@/components/shared/toolbar'
 import { endSession } from '@/integrations/auth'
 import { useMotionPreference } from '@/shared/motion'
+import { ThemeChoice } from '../../shared/theme-choice'
 import { useConsoleStore } from '../../use-console-store'
-import { Segmented, SettingsSection } from '../shared/settings-ui'
-import { MOTION_CHOICES, THEME_CHOICES } from './lib'
+import { SettingsSection } from '../shared/settings-ui'
+import { MOTION_CHOICES } from './lib'
 
 /** Kept by the browser, not by studio: theme via next-themes, motion as `data-motion` on <html>. */
 export function AccountBrowser() {
-  const { theme, setTheme } = useTheme()
   const motion = useMotionPreference()
 
   return (
     <SettingsSection title="This browser" description="Other browsers and devices keep their own.">
       <SettingRow label="Theme" className="px-0">
-        <Segmented
-          label="Theme"
-          value={THEME_CHOICES.find((choice) => choice.value === theme)?.value ?? 'system'}
-          options={THEME_CHOICES}
-          onValueChange={setTheme}
-        />
+        <ThemeChoice />
       </SettingRow>
       <SettingRow
         label="Motion"

@@ -1,0 +1,31 @@
+import { expect, test } from 'bun:test'
+import type { AlertFiring } from '@/integrations/alerts-api'
+import { renderPage } from '@/shared/render-page'
+import { FiringList } from './firing-list'
+
+const FIRING: AlertFiring = {
+  id: 'firing-1',
+  ruleId: 'rule-1',
+  ruleName: 'Production issues',
+  installationId: 1,
+  trigger: 'new_issue',
+  subjectKind: 'issue',
+  subjectRef: 'issue-1',
+  projectId: null,
+  title: 'New issue in storefront',
+  text: 'TypeError',
+  url: null,
+  status: 'failed',
+  deliveries: [],
+  createdAt: new Date('2026-10-05T10:00:00Z'),
+}
+
+test('an alert is one row to the arrow keys, however many links it holds, all under the filter bar', async () => {
+  const html = await renderPage(
+    <FiringList firings={[FIRING, { ...FIRING, id: 'firing-2' }]} isRuleShown />,
+  )
+  expect(html.match(/href="\/console\/issues\/issue-1"/g)).toHaveLength(2)
+  expect(html.match(/href="\/console\/alerts\/rule-1"/g)).toHaveLength(2)
+  expect(html.match(/data-slot="data-row"/g)).toHaveLength(2)
+  expect(html).not.toContain('z-10')
+})

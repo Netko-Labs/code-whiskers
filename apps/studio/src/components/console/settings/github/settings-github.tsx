@@ -3,7 +3,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { instanceQuery } from '@/integrations/studio-api'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { TopbarMeta } from '../../console-topbar'
 import { useInstallations } from '../shared/installations'
 import { ExternalLink, SettingsPage } from '../shared/settings-ui'
@@ -25,7 +25,7 @@ export function SettingsGithub() {
   return (
     <SettingsPage>
       <GithubActions installUrl={isEmpty ? undefined : app?.installUrl} />
-      {checkedAt && <TopbarMeta>synced {formatAge(checkedAt)} ago</TopbarMeta>}
+      {checkedAt && <TopbarMeta>synced {formatAgo(checkedAt)}</TopbarMeta>}
       {isError ? (
         <ErrorState
           title="The connected accounts did not load"

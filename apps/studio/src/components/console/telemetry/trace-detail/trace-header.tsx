@@ -1,14 +1,13 @@
 import { IconCopy } from '@tabler/icons-react'
 import { PageHeader } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
+import { copyAndSay } from '../../shared/copy-text'
 import { traceRing } from '../../shared/ring-state'
-import { useCopyText } from '../shared/copy-text'
 import { formatDuration, formatStamp } from '../shared/telemetry-time'
 import { sizeNote, type TraceHeaderProps } from './lib'
 
 /** What was asked for, whether it worked, how long it took and what it is called. */
 export function TraceHeader({ traceId, trace, stored }: TraceHeaderProps) {
-  const copy = useCopyText()
   const { root, failed, durationMs, startedAt, isCutOff } = trace
   const ring = traceRing({ isRootFailed: root.span.status === 'error', errors: failed.length })
 
@@ -31,7 +30,7 @@ export function TraceHeader({ traceId, trace, stored }: TraceHeaderProps) {
           <button
             type="button"
             title="Copy the trace id"
-            onClick={() => copy(traceId, 'Trace id')}
+            onClick={() => copyAndSay(traceId, 'Trace id')}
             className="focus-ring inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm font-mono hover:text-foreground"
           >
             <span className="truncate">{traceId}</span>

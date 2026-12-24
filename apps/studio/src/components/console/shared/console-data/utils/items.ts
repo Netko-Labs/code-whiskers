@@ -6,7 +6,7 @@ import {
   type WhiskersProject,
   type WhiskersReview,
 } from '@/integrations/whiskers'
-import { formatAge } from '@/shared/format-date'
+import { formatAge, formatAgo, formatTimeOfDay } from '@/shared/format-date'
 import type { ConsoleItem, ConsoleSeverity } from '../../console-model'
 
 const ISSUE_SEVERITY: Record<string, ConsoleSeverity> = {
@@ -178,7 +178,7 @@ export function logPatternToConsoleItem(
     severity: lastHour > 0 ? 'critical' : 'warning',
     age: formatAge(pattern.lastSeen),
     title: pattern.pattern,
-    subtitle: `${pattern.service} · ${name} · first ${formatAge(pattern.firstSeen)} ago`,
+    subtitle: `${pattern.service} · ${name} · first ${formatAgo(pattern.firstSeen)}`,
     meta: `${countOf(pattern.count, 'line')} in 24h`,
     badge: 'LOG PATTERN',
     badge2: `${pattern.count} ${pattern.count === 1 ? 'LINE' : 'LINES'}`,
@@ -195,7 +195,7 @@ export function logPatternToConsoleItem(
     })),
     axis: LOG_AXIS,
     lines: pattern.samples.map((line) => ({
-      time: line.timestamp.toLocaleTimeString('en-US', { hourCycle: 'h23' }),
+      time: formatTimeOfDay(line.timestamp),
       level: logLevel(line.level),
       message: line.message,
     })),

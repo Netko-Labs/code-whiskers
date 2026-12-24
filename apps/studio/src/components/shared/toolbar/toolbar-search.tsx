@@ -27,7 +27,7 @@ export function ToolbarSearch({
   return (
     <label
       className={cn(
-        'group/search flex h-7 w-[240px] min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow @min-[0px]/toolbar:basis-40 @min-2xl/toolbar:max-w-60',
+        'group/search flex h-control-sm w-[240px] min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow @min-[0px]/toolbar:basis-40 @min-2xl/toolbar:max-w-60',
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function ToolbarSearch({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-ui outline-none placeholder:text-faint"
+        className="min-w-0 flex-1 bg-transparent text-ui outline-none pointer-coarse:text-base placeholder:text-faint"
       />
       {value ? (
         <button

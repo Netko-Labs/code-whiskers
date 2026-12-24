@@ -33,14 +33,7 @@ export function ReleasePage({ version, projectId }: ReleasePageProps) {
     )
   }
   if (isError) {
-    return (
-      <ErrorState
-        isPageTitle
-        title="The release did not load"
-        description="Whiskers did not answer. Nothing is lost; try again in a moment."
-        onRetry={retry}
-      />
-    )
+    return <ErrorState isPageTitle title="The release did not load" onRetry={retry} />
   }
   if (!detail) return <ReleaseSkeleton />
 

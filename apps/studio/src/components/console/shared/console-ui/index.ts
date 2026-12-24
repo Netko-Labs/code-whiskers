@@ -1,5 +1,3 @@
-export { ConsolePill } from './console-pill'
 export * from './lib'
 export { LogLines } from './log-lines'
 export { PersonAvatar } from './person-avatar'
-export { SeverityDot } from './severity-dot'

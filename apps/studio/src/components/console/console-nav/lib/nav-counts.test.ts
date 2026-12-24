@@ -37,40 +37,40 @@ function counts(patch: Partial<Record<CountSource, SourceStatus>> = {}, isCut = 
 describe('navCountsOf', () => {
   test('everything answered: Issues is all there are, not the ones that were read', () => {
     expect(counts()).toEqual({
-      'bucket:inbox': '2',
-      'bucket:assigned': '',
-      'bucket:snoozed': '',
-      'section:pull-requests': '1',
-      'section:issues': '1,480',
-      'section:regressions': '1',
+      '/console/triage/inbox': '2',
+      '/console/triage/assigned': '',
+      '/console/triage/snoozed': '',
+      '/console/pull-requests': '1',
+      '/console/issues': '1,480',
+      '/console/regressions': '1',
     })
   })
 
   test('more issues than were read: the inbox has at least these, the rest is still exact', () => {
     const shown = counts({}, true)
-    expect(shown['bucket:inbox']).toBe('2+')
-    expect(shown['bucket:assigned']).toBe('')
-    expect(shown['section:issues']).toBe('1,480')
+    expect(shown['/console/triage/inbox']).toBe('2+')
+    expect(shown['/console/triage/assigned']).toBe('')
+    expect(shown['/console/issues']).toBe('1,480')
   })
 
   test('the inbox adds up four lists, so with one of them out it has no number', () => {
     for (const status of ['pending', 'missing', 'refused'] as const) {
       const shown = counts({ logs: status })
-      expect(shown['bucket:inbox']).toBeUndefined()
-      expect(shown['section:issues']).toBe('1,480')
-      expect(shown['section:pull-requests']).toBe('1')
+      expect(shown['/console/triage/inbox']).toBeUndefined()
+      expect(shown['/console/issues']).toBe('1,480')
+      expect(shown['/console/pull-requests']).toBe('1')
     }
   })
 
   test('without the decisions nobody knows what is assigned, snoozed or done', () => {
     expect(Object.keys(counts({ decisions: 'missing' }))).toEqual([
-      'section:pull-requests',
-      'section:regressions',
+      '/console/pull-requests',
+      '/console/regressions',
     ])
-    expect(counts({ viewer: 'pending' })['bucket:assigned']).toBeUndefined()
+    expect(counts({ viewer: 'pending' })['/console/triage/assigned']).toBeUndefined()
   })
 
   test('an answer that could not be refreshed still counts', () => {
-    expect(counts({ issues: 'stale' })['bucket:inbox']).toBe('2')
+    expect(counts({ issues: 'stale' })['/console/triage/inbox']).toBe('2')
   })
 })

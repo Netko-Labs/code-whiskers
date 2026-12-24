@@ -96,13 +96,6 @@ export type ConfirmActionProps = {
   onConfirm: () => void
 }
 
-export type SegmentedProps<T extends string> = {
-  label: string
-  value: T
-  options: { value: T; label: string }[]
-  onValueChange: (value: T) => void
-}
-
 export type FieldsSkeletonProps = {
   rows: number
 }

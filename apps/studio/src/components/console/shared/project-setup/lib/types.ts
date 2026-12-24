@@ -88,11 +88,6 @@ export type RepositoryChoice = {
   retry: () => void
 }
 
-export type Copier = {
-  isCopied: boolean
-  copy: () => void
-}
-
 export type CopyTextProps = {
   value: string
   /** What is copied, for the reader who hears "Copy" ten times on one page. */

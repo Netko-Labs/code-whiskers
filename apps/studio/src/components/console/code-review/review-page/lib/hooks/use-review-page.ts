@@ -3,13 +3,15 @@ import { useMemo } from 'react'
 import { ResponseError } from '@/integrations/observability'
 import { type WhiskersFinding, whiskersPullRequestReviewsQuery } from '@/integrations/whiskers'
 import { findingRef, triageKey, useTriageRecords } from '../../../../shared/console-data'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { ReviewPageState } from '../types'
 import { reviewPageData } from '../utils'
 
 /** Every push of the pull request, read as of `reviewId`; dismissals come from studio. */
 export function useReviewPage(reviewId: string): ReviewPageState {
   const records = useTriageRecords()
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const retry = useRetryFailed()
+  const { data, isLoading, isError, error } = useQuery({
     ...whiskersPullRequestReviewsQuery(reviewId),
     retry: false,
   })
@@ -27,7 +29,7 @@ export function useReviewPage(reviewId: string): ReviewPageState {
       isLoading,
       isMissing,
       isError: isError && !isMissing,
-      refetch: () => void refetch(),
+      retry,
     }
-  }, [data, reviewId, records, isLoading, isError, error, refetch])
+  }, [data, reviewId, records, isLoading, isError, error, retry])
 }

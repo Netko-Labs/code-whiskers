@@ -7,9 +7,9 @@ import { Shortcut } from '@/components/shared/kbd'
 import { endSession } from '@/integrations/auth'
 import { useViewer } from '../shared/console-data'
 import { PersonAvatar } from '../shared/console-ui'
+import { ThemeChoice } from '../shared/theme-choice'
 import { useConsoleStore } from '../use-console-store'
 import { MENU_ROW, USER_MENU, type UserMenuProps } from './lib'
-import { ThemePicker } from './theme-picker'
 
 export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
   const [open, setOpen] = useState(false)
@@ -45,7 +45,10 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
           <span className="truncate font-semibold text-nav">{name}</span>
           <span className="truncate text-2xs text-muted-foreground">{viewer?.email}</span>
         </div>
-        <ThemePicker />
+        <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+          <span className="text-muted-foreground text-ui">Theme</span>
+          <ThemeChoice />
+        </div>
         <div className="my-1 h-px bg-border" />
         <button
           type="button"

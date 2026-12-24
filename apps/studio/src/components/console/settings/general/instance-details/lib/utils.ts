@@ -1,13 +1,6 @@
 import { formatInteger } from '@/components/shared/stats'
+import { shortRelease } from '../../../../shared/issue-lifecycle'
 import type { Versions, WorkerAnswer, WorkerState } from './types'
-
-const FULL_SHA = /^[0-9a-f]{12,40}$/
-const SHORT_SHA = 7
-
-/** Deploys report themselves by commit; seven characters name one. */
-export function shortRelease(release: string): string {
-  return FULL_SHA.test(release) ? release.slice(0, SHORT_SHA) : release
-}
 
 export function versionsOf(
   studio: string | null | undefined,

@@ -1,9 +1,10 @@
+import type { SegmentOption } from '@/components/shared/toolbar'
 import type { IssuePeriod } from '@/integrations/whiskers'
 import type { FoldReason, SpreadShade } from './types'
 
-export const PERIODS: { value: IssuePeriod; label: string }[] = [
-  { value: '24h', label: '24h' },
-  { value: '14d', label: '14d' },
+export const PERIODS: SegmentOption<IssuePeriod>[] = [
+  { value: '24h', label: '24h', title: 'Show the last 24 hours' },
+  { value: '14d', label: '14d', title: 'Show the last 14 days' },
 ]
 
 export const PERIOD_NAMES: Record<IssuePeriod, string> = {

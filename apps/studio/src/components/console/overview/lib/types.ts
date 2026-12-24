@@ -5,7 +5,7 @@ import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { OverviewRange, WhiskersOverview, WhiskersReview } from '@/integrations/whiskers'
 import type { ChartCursor } from '../../shared/chart-cursor'
 import type { CountSource, Unanswered } from '../../shared/console-data'
-import type { ConsoleItem } from '../../shared/console-model'
+import type { ConsoleItem, ConsolePath } from '../../shared/console-model'
 import type { RingSpec } from '../../shared/ring-state'
 
 export type OverviewViewProps = {
@@ -113,7 +113,8 @@ export type TimelineLaneSpec = {
   facts: string[]
   /** The facts name something that wants a look, so they read in ink. */
   isLoud: boolean
-  section: string
+  /** The page that lists all of it. */
+  path: ConsolePath
 }
 
 export type TimelineTick = {

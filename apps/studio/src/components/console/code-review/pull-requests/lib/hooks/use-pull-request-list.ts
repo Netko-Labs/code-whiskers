@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { githubLoginQuery } from '@/integrations/studio-api'
 import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
 import { isInScope, useConsoleScope } from '../../../../shared/console-scope'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import { blockerCount, summarizePullRequests } from '../../../shared/review-model'
 import type { PullRequestListState, PullRequestSearch } from '../types'
 import {
@@ -20,7 +21,8 @@ import { useArrivals } from './use-arrivals'
 /** Reviews arrive per push; the list is per pull request, filtered in the browser. */
 export function usePullRequestList(search: PullRequestSearch, query: string): PullRequestListState {
   const scope = useConsoleScope()
-  const { data, isLoading, isError, refetch } = useQuery({
+  const retry = useRetryFailed()
+  const { data, isLoading, isError } = useQuery({
     ...whiskersReviewsQuery(),
     retry: false,
   })
@@ -62,7 +64,7 @@ export function usePullRequestList(search: PullRequestSearch, query: string): Pu
       arrivals,
       isLoading,
       isError,
-      refetch: () => void refetch(),
+      retry,
     }
-  }, [all, isTruncated, search, query, viewerLogin, arrivals, isLoading, isError, refetch])
+  }, [all, isTruncated, search, query, viewerLogin, arrivals, isLoading, isError, retry])
 }

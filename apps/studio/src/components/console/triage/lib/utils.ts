@@ -1,5 +1,5 @@
 import { linkOptions } from '@tanstack/react-router'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import type { ConsoleItem, TriageFilter } from '../../shared/console-model'
 import { formatUntil } from '../../shared/issue-lifecycle'
 import { logPatternSearch } from '../../telemetry'
@@ -64,7 +64,7 @@ export function snoozeDeadline(now = new Date()): Date {
 }
 
 export function bannerFor(item: ConsoleItem, status: TriageStatus): TriageBanner | null {
-  const decided = status.decidedAt ? `saved ${formatAge(status.decidedAt)} ago` : ''
+  const decided = status.decidedAt ? `saved ${formatAgo(status.decidedAt)}` : ''
   if (status.archived) {
     return {
       message: 'Done — back in the inbox if it moves again',

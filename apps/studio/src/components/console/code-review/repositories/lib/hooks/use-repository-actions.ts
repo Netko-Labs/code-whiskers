@@ -7,6 +7,7 @@ import {
   setDocsOnlySkipped,
   setRepositoryWatched,
 } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { RepositoryActions } from '../types'
 
@@ -33,9 +34,9 @@ export function useRepositoryActions(): RepositoryActions {
                 : `${repository.name} paused; its pull requests are not reviewed`,
             ),
           )
-          .catch((error: Error) => {
+          .catch((error: unknown) => {
             patch(repository.id, { isWatched: !isWatched })
-            flash(error.message)
+            flash(`Not saved: ${failureReason(error)}`)
           })
       },
       setAgentMerge: (repository: Repository, isAllowed: boolean) => {
@@ -48,9 +49,9 @@ export function useRepositoryActions(): RepositoryActions {
                 : `A person merges ${repository.name}; agents stop at mergeable`,
             ),
           )
-          .catch((error: Error) => {
+          .catch((error: unknown) => {
             patch(repository.id, { isAgentMergeAllowed: !isAllowed })
-            flash(error.message)
+            flash(`Not saved: ${failureReason(error)}`)
           })
       },
       setDocsOnly: (repository: Repository, isSkipped: boolean) => {
@@ -63,9 +64,9 @@ export function useRepositoryActions(): RepositoryActions {
                 : `Every push to ${repository.name} is reviewed, docs too`,
             ),
           )
-          .catch((error: Error) => {
+          .catch((error: unknown) => {
             patch(repository.id, { isDocsOnlySkipped: !isSkipped })
-            flash(error.message)
+            flash(`Not saved: ${failureReason(error)}`)
           })
       },
     }

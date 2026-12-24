@@ -1,17 +1,9 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconCopy } from '@tabler/icons-react'
 import { Section } from '@/components/shared/page'
-import { useConsoleStore } from '../../../use-console-store'
+import { copyAndSay } from '../../../shared/copy-text'
 import { type EventStackProps, stackNoteOf, stackText } from '../../lib'
 import { EventError } from './event-error'
-
-function copyStack(text: string) {
-  const { flash } = useConsoleStore.getState()
-  navigator.clipboard
-    .writeText(text)
-    .then(() => flash('Stack trace copied'))
-    .catch(() => flash('The browser refused the clipboard'))
-}
 
 /** What was thrown and everything that led to it, in one dark pane, the way a runtime prints it. */
 export function EventStack({ errors, message }: EventStackProps) {
@@ -26,7 +18,7 @@ export function EventStack({ errors, message }: EventStackProps) {
           <Button
             variant="ghost"
             size="xs"
-            onClick={() => copyStack(stackText(errors, message))}
+            onClick={() => copyAndSay(stackText(errors, message), 'Stack trace')}
             className="-mr-2 text-muted-foreground"
           >
             <IconCopy stroke={1.75} />

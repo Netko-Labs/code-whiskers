@@ -13,7 +13,7 @@ export function PlatformPicker({ value, onChange }: PlatformPickerProps) {
         {PLATFORMS.map((platform) => (
           <label
             key={platform.id}
-            className="relative flex h-7 cursor-pointer items-center rounded-full border border-border px-3 text-muted-foreground text-ui transition-colors duration-fast hover:bg-surface-hover hover:text-foreground has-checked:border-foreground/40 has-checked:bg-surface-selected has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:outline-offset-2"
+            className="relative flex h-control-sm cursor-pointer items-center rounded-full border border-border px-3 text-muted-foreground text-ui transition-colors duration-fast hover:bg-surface-hover hover:text-foreground has-checked:border-foreground/40 has-checked:bg-surface-selected has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:outline-offset-2"
           >
             <input
               type="radio"

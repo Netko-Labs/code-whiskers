@@ -15,13 +15,7 @@ import { MemoryList } from './memory-list'
 export function MemoryBody({ state, view, onEdit }: MemoryBodyProps) {
   if (state.isLoading) return <DataListSkeleton rows={6} density="auto" />
   if (state.isError) {
-    return (
-      <ErrorState
-        title="Memory did not load"
-        description="The server did not answer. Nothing is lost; try again in a moment."
-        onRetry={state.retry}
-      />
-    )
+    return <ErrorState title="Memory did not load" onRetry={state.retry} />
   }
   if (state.organizations.length === 0) return <MemoryConnect />
   if (!view.canWrite) return <MemoryElsewhere scope={view.filter.scope} />

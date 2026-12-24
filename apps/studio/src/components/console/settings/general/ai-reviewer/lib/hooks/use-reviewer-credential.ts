@@ -7,7 +7,7 @@ import {
   reviewerSettingsQuery,
   setReviewerCredential,
 } from '@/integrations/studio-api'
-import { failureReason } from '../../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerCredentialForm } from '../types'
 

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { Tone } from '@/components/shared/status'
 
 export type NumberFormat = (value: number) => string
@@ -32,36 +31,4 @@ export type SparkBar = {
   y: number
   width: number
   height: number
-}
-
-export type CountUpProps = {
-  value: number
-  format?: NumberFormat
-  className?: string
-}
-
-export type StatDelta = {
-  label: string
-  tone: Tone
-}
-
-export type StatCardProps = {
-  label: string
-  value: number | string
-  format?: NumberFormat
-  hint?: ReactNode
-  delta?: StatDelta
-  trend?: number[]
-  tone?: Tone
-  isLoading?: boolean
-  className?: string
-}
-
-export type StatCardSkeletonProps = {
-  className?: string
-}
-
-export type StatGridProps = {
-  children: ReactNode
-  className?: string
 }

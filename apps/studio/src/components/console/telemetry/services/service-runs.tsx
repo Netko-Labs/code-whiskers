@@ -1,4 +1,4 @@
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { RUNS_SHOWN, runName, type ServiceRunsProps } from './lib'
 
 /**
@@ -16,7 +16,7 @@ export function ServiceRuns({ runs }: ServiceRunsProps) {
       {shown.map((run) => (
         <span
           key={runName(run)}
-          title={`${runName(run)}, last heard ${formatAge(run.lastSeen)} ago`}
+          title={`${runName(run)}, last heard ${formatAgo(run.lastSeen)}`}
           className="flex min-w-0 max-w-full gap-1"
         >
           {run.environment && <span className="truncate">{run.environment}</span>}

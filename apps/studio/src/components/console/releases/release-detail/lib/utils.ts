@@ -1,4 +1,4 @@
-import { countOf } from '@/components/shared/stats'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type {
   ReleaseIssueList,
   WhiskersIssue,
@@ -40,7 +40,7 @@ export function totalsLabel({ total, open }: IssueTotals): string {
   const issues = countOf(total, 'issue')
   if (open === undefined) return issues
   if (open === 0) return `${issues}, none still open`
-  if (open < total) return `${issues}, ${open.toLocaleString()} still open`
+  if (open < total) return `${issues}, ${formatInteger(open)} still open`
   return total === 1 ? `${issues}, still open` : `${issues}, all still open`
 }
 
@@ -53,7 +53,7 @@ export function outcomeSentence({ stats }: Pick<WhiskersReleaseDetail, 'stats'>)
   const brought = `${it} brought ${countOf(newIssues, 'new issue')}`
   if (open === undefined) return `${brought}.`
   if (newIssues === 1 && open === 1) return `${brought}, still open.`
-  const left = open === 0 ? 'none' : open === newIssues ? 'all' : open.toLocaleString()
+  const left = open === 0 ? 'none' : open === newIssues ? 'all' : formatInteger(open)
   return `${brought}, ${left} still open.`
 }
 

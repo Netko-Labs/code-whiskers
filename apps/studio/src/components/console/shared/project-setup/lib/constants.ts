@@ -27,6 +27,5 @@ export const PROTOBUF_ONLY_NOTE =
 export const ARRIVAL_FALLBACK_MS = 8_000
 /** The title the worker gives the event it makes for "Send a test event". */
 export const TEST_EVENT_TITLE = 'CodeWhiskers test event — your DSN works'
-export const COPIED_MS = 1_600
 /** Where a project's page lists its client keys. */
 export const KEYS_ANCHOR = 'keys'

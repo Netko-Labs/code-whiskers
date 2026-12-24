@@ -1,9 +1,8 @@
 import { Switch } from '@code-whiskers/ui/components/switch'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead } from '@/components/shared/data-list'
+import { DataRow, DataRowLead, ROW_CONTROL, ROW_LINK } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
 import { alertRing } from '../../shared/ring-state'
-import { ROW_LINK } from '../shared/row-link'
 import { ruleSentence } from '../shared/rule-copy'
 import { RuleOutcome } from '../shared/rule-outcome'
 import { RuleSentence } from '../shared/rule-sentence'
@@ -20,7 +19,7 @@ export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
         <StateRing {...alertRing(rule)} />
       </DataRowLead>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Link to="/console/alerts/$ruleId" params={{ ruleId: rule.id }} {...ROW_LINK}>
+        <Link to="/console/alerts/$ruleId" params={{ ruleId: rule.id }} className={ROW_LINK}>
           <RuleSentence
             parts={ruleSentence(rule, names)}
             isQuiet={isMuted}
@@ -39,7 +38,7 @@ export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
         checked={!isMuted}
         onCheckedChange={(isArmed) => onMutedChange(!isArmed)}
         aria-label={`Arm ${rule.name}`}
-        className="relative z-10"
+        className={ROW_CONTROL}
       />
     </DataRow>
   )

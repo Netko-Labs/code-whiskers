@@ -5,7 +5,7 @@ import {
   WHISKERS_QUERY_KEY,
   type WhiskersProject,
 } from '@/integrations/whiskers'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useRepositoryChoice } from '../../../../shared/project-setup'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { GeneralDraft, GeneralForm } from '../types'

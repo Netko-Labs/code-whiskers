@@ -1,4 +1,4 @@
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
+import { DataList, DataListFooter, DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import {
   ACTIVITY_LIMIT,
@@ -21,13 +21,7 @@ export function MemoryActivityList({ view, state }: MemoryActivityListProps) {
 
   if (activity.isLoading) return <DataListSkeleton rows={6} density="auto" />
   if (activity.isError) {
-    return (
-      <ErrorState
-        title="Activity did not load"
-        description="The server did not answer. Nothing is lost; try again in a moment."
-        onRetry={activity.retry}
-      />
-    )
+    return <ErrorState title="Activity did not load" onRetry={activity.retry} />
   }
   if (shown.length === 0 && view.isFiltered) return <MemoryNoMatch view={view} what="change" />
   if (shown.length === 0) {
@@ -55,11 +49,11 @@ export function MemoryActivityList({ view, state }: MemoryActivityListProps) {
           />
         ))}
       </DataList>
-      <p className="m-0 px-gutter py-3 text-2xs text-faint">
+      <DataListFooter>
         Undo puts the note back the way it was before that one change.
         {activity.entries.length >= ACTIVITY_LIMIT &&
           ` These are the newest ${ACTIVITY_LIMIT} changes; older ones are not listed.`}
-      </p>
+      </DataListFooter>
     </>
   )
 }

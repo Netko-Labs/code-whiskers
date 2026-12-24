@@ -31,9 +31,3 @@ export type IssueMenuProps<T> = {
 export type IssueResolveMenuProps = IssueMenuProps<ResolveMode>
 export type IssueArchiveMenuProps = IssueMenuProps<ArchiveChoice>
 export type IssueSnoozeMenuProps = IssueMenuProps<ArchiveChoice>
-
-export type LevelRuleProps = {
-  level: string
-  isMuted?: boolean
-  className?: string
-}

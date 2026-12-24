@@ -6,9 +6,3 @@ export const USER_MENU: UserMenuEntry[] = [
   { label: 'API keys', icon: IconKey, to: '/console/settings/api-keys' },
   { label: 'Settings', icon: IconSettings, to: '/console/settings/general' },
 ]
-
-export const THEME_OPTIONS = [
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
-  { label: 'System', value: 'system' },
-] as const

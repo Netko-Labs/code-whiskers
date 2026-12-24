@@ -13,7 +13,7 @@ export function TriageListHeader(props: TriageListHeaderProps) {
   return (
     <div className="flex shrink-0 flex-col gap-3 border-border border-b px-gutter pt-5 pb-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="m-0 font-semibold text-foreground text-title">{heading.title}</h1>
+        <h2 className="m-0 font-semibold text-foreground text-title">{heading.title}</h2>
         {count !== null && (
           <span
             key={count}

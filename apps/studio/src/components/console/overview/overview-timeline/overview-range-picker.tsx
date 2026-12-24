@@ -12,6 +12,7 @@ export function OverviewRangePicker() {
           key={option.value}
           to="/console/overview"
           search={(prev) => ({ ...prev, range: option.value })}
+          resetScroll={false}
           title={option.long}
           className={cn(SEGMENT, 'font-mono tabular-nums')}
         >

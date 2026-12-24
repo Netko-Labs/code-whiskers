@@ -13,7 +13,6 @@ export {
   type RepositoryChoice,
   type RepositoryListState,
   repositoryOptionsOf,
-  useCopy,
   useRepositoryChoice,
   useSendTestEvent,
 } from './lib'

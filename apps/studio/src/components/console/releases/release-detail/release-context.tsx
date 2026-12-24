@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { KeyValue, KeyValueList } from '@/components/shared/page'
-import { Sparkline } from '@/components/shared/stats'
+import { formatInteger, Sparkline } from '@/components/shared/stats'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { commitUrl, shortSha } from '../../shared/release-ui'
@@ -23,7 +23,7 @@ export function ReleaseContext({ detail }: ReleaseSectionProps) {
           <>
             <KeyValue label="Events" isMono>
               <span className="flex items-center gap-3">
-                {stats.events.toLocaleString()}
+                {formatInteger(stats.events)}
                 <Sparkline
                   values={histogram.map((bucket) => bucket.count)}
                   variant="bars"
@@ -36,11 +36,11 @@ export function ReleaseContext({ detail }: ReleaseSectionProps) {
             </KeyValue>
             {environments.map((environment) => (
               <KeyValue key={environment.name} label={`in ${environment.name}`} isMono>
-                {environment.count.toLocaleString()}
+                {formatInteger(environment.count)}
               </KeyValue>
             ))}
             <KeyValue label="People affected" isMono={stats.users > 0}>
-              {stats.users > 0 ? stats.users.toLocaleString() : 'No event names a user'}
+              {stats.users > 0 ? formatInteger(stats.users) : 'No event names a user'}
             </KeyValue>
             <KeyValue label="Last event" isMono>
               <span title={formatDateTime(release.lastSeen)}>{formatAgo(release.lastSeen)}</span>

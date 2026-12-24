@@ -1,4 +1,4 @@
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import {
   type CountSource,
   isCutShort,
@@ -65,7 +65,7 @@ export function noteOf(gaps: SignalGaps, now: Date, count = 0): GapNote | null {
   }
   if (!gaps.staleSince) return null
   return {
-    text: `This is from ${formatAge(gaps.staleSince, now)} ago; the last refresh failed.`,
+    text: `This is from ${formatAgo(gaps.staleSince, now)}; the last refresh failed.`,
     isPending: false,
   }
 }

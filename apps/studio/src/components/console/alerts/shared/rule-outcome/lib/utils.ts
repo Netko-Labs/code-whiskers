@@ -1,4 +1,4 @@
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import type { Outcome, RuleOutcomeProps } from './types'
 import { OUTCOME } from './values'
 
@@ -7,10 +7,10 @@ export function outcomeOf({ lastFiring, lastFiredAt }: RuleOutcomeProps['rule'])
   if (lastFiring?.isSending) return { text: 'Sending now', tone: 'neutral' }
   if (lastFiring) {
     const { text, tone } = OUTCOME[lastFiring.status]
-    return { text: `${text} ${formatAge(lastFiring.createdAt)} ago`, tone }
+    return { text: `${text} ${formatAgo(lastFiring.createdAt)}`, tone }
   }
   return {
-    text: lastFiredAt ? `Fired ${formatAge(lastFiredAt)} ago` : 'Never fired',
+    text: lastFiredAt ? `Fired ${formatAgo(lastFiredAt)}` : 'Never fired',
     tone: 'neutral',
   }
 }

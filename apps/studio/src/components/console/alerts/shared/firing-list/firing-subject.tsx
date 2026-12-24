@@ -1,12 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
+import { ROW_LINK } from '@/components/shared/data-list'
 import { projectScopeValue } from '../../../shared/console-scope'
-import { ROW_LINK } from '../row-link'
 import type { FiringSubjectProps } from './lib'
 
 /** The whole row opens what fired; other links lie above it. */
 export function FiringSubject({ target, className, children }: FiringSubjectProps) {
-  const row = { ...ROW_LINK, className: cn(ROW_LINK.className, className) }
+  const row = { className: cn(ROW_LINK, className) }
 
   if (target.kind === 'issue') {
     return (

@@ -46,14 +46,14 @@ export function RuleEditorSkeleton({ isNew }: RuleEditorSkeletonProps) {
             ))}
           </EditorStep>
           <EditorStep label="Only if">
-            <Skeleton className="mt-0.5 h-7 w-40 rounded-lg" />
+            <Skeleton className="mt-0.5 h-control-sm w-40 rounded-lg" />
             <div className="grid gap-4 sm:grid-cols-3">
               {['environment', 'level', 'release'].map((filter) => (
                 <span key={filter} className="flex flex-col gap-2">
                   <span className="flex h-5 items-center">
                     <Skeleton className="h-3 w-16" />
                   </span>
-                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-control w-full" />
                 </span>
               ))}
             </div>

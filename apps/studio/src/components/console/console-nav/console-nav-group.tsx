@@ -2,7 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
 import { useLocation } from '@tanstack/react-router'
 import { ConsoleNavItem } from './console-nav-item'
-import { type ConsoleNavGroupProps, countFor, isNavActive, NAV_GROUP_HEADER, navKey } from './lib'
+import { type ConsoleNavGroupProps, countFor, isNavActive, NAV_GROUP_HEADER, navPath } from './lib'
 
 /** A folded group still shows the page you are on, so folding never hides where you are. */
 export function ConsoleNavGroup({
@@ -41,7 +41,7 @@ export function ConsoleNavGroup({
       {items.length > 0 && (
         <div className={cn('flex flex-col gap-px', !isCollapsed && 'stagger')}>
           {items.map((item) => (
-            <ConsoleNavItem key={navKey(item)} item={item} count={countFor(counts, item)} />
+            <ConsoleNavItem key={navPath(item)} item={item} count={countFor(counts, item)} />
           ))}
         </div>
       )}

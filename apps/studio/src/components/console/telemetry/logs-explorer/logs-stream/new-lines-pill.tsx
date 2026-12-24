@@ -15,7 +15,7 @@ export function NewLinesPill({ count, isAway, toolbarFoot, onShow }: NewLinesPil
     <button
       type="button"
       onClick={onShow}
-      className="focus-ring pointer-events-auto mt-2 inline-flex h-7 shrink-0 animate-enter-up items-center gap-1.5 rounded-full border border-border bg-popover px-3 font-medium text-2xs text-foreground tabular-nums shadow-overlay transition-colors hover:bg-surface-hover"
+      className="focus-ring pointer-events-auto mt-2 inline-flex h-control-sm shrink-0 animate-enter-up items-center gap-1.5 rounded-full border border-border bg-popover px-3 font-medium text-2xs text-foreground tabular-nums shadow-overlay transition-colors hover:bg-surface-hover"
     >
       <IconArrowUp className="size-3" stroke={2} />
       {count >= LOG_PAGE_SIZE ? `${LOG_PAGE_SIZE}+ new lines` : countOf(count, 'new line')}

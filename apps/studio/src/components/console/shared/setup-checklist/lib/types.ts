@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { SectionRowLink } from '../../console-model'
+import type { ConsolePath } from '../../console-model'
 
 /** How much each source holds; `undefined` until it answers, which is not the same as none. */
 export type SetupSources = {
@@ -13,6 +13,9 @@ export type SetupSources = {
   installUrl?: string
 }
 
+/** Where a step gets done. */
+export type SetupTarget = { kind: 'path'; path: ConsolePath } | { kind: 'external'; href: string }
+
 export type SetupStep = {
   step: string
   /** Its source answered; an unknown step is neither done nor to do. */
@@ -21,7 +24,7 @@ export type SetupStep = {
   how: string
   /** The button's words, the same ones the page it opens uses. */
   action: string
-  link: SectionRowLink | null
+  link: SetupTarget | null
 }
 
 export type SetupChipProps = {
@@ -29,7 +32,7 @@ export type SetupChipProps = {
 }
 
 export type SetupLinkProps = {
-  link: SectionRowLink | null
+  link: SetupTarget | null
   title?: string
   className?: string
   children: ReactNode

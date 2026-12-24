@@ -16,7 +16,7 @@ export function FieldsSkeleton({ rows }: FieldsSkeletonProps) {
             <Skeleton className="h-3 w-52 max-w-full" />
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-64">
-            <Skeleton className="h-8 w-full rounded-lg" />
+            <Skeleton className="h-control w-full rounded-lg" />
             <Skeleton className="h-3 w-28" />
           </div>
         </div>

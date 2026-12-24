@@ -1,5 +1,5 @@
 import type { Member } from '@/integrations/studio-api'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { SESSION_RENEWAL_MS } from './constants'
 import type { MemberPresence } from './types'
 
@@ -24,7 +24,7 @@ export function presenceOf(
   const isRecent = now.getTime() - lastActiveAt.getTime() < SESSION_RENEWAL_MS
   return {
     state: 'closed',
-    text: isRecent ? 'Active in the last day' : `Active ${formatAge(lastActiveAt, now)} ago`,
+    text: isRecent ? 'Active in the last day' : `Active ${formatAgo(lastActiveAt, now)}`,
   }
 }
 

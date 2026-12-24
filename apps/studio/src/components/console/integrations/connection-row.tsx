@@ -5,7 +5,7 @@ import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { useRetryFailed } from '../shared/failed-reads'
 import {
   type Connection,
@@ -67,7 +67,7 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
       <span className={ROW_STATE}>{state}</span>
       {seen && (
         <DataRowMeta isOptional className={ROW_SEEN}>
-          {seen.verb} {formatAge(seen.at)} ago
+          {seen.verb} {formatAgo(seen.at)}
         </DataRowMeta>
       )}
       {link.isStep ? (

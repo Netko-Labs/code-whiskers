@@ -1,13 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { SectionView } from '../../shared/console-model'
 
 export type Crumb = {
   label: string
   /** Ids and hashes read as evidence. */
   isMono?: boolean
-  /** Earlier crumbs that are a section link back to it. */
-  section?: SectionView
-  /** Earlier crumbs that are a plain console page link to its path. */
+  /** Earlier crumbs that are a page link back to it. */
   to?: string
   /** The page has no header of its own, so this crumb is its `h1`. */
   isHeading?: boolean

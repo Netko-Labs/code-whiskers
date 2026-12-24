@@ -1,4 +1,4 @@
-import { DataList, DataListHeader } from '@/components/shared/data-list'
+import { DataList, DataListFooter, DataListHeader } from '@/components/shared/data-list'
 import { COLUMN, FOOTER_NOTE, type ProjectListRowsProps } from './lib'
 import { ProjectListRow } from './project-list-row'
 
@@ -21,7 +21,7 @@ export function ProjectListRows({ projects }: ProjectListRowsProps) {
           <ProjectListRow key={project.id} project={project} />
         ))}
       </DataList>
-      <p className="m-0 px-gutter py-3 text-2xs text-faint">{FOOTER_NOTE}</p>
+      <DataListFooter>{FOOTER_NOTE}</DataListFooter>
     </>
   )
 }

@@ -27,7 +27,7 @@ export function NumberField({ form, spec }: ReviewerNumberFieldProps) {
           if (event.key === 'Enter') form.save()
           if (event.key === 'Escape') form.resetField(spec.field)
         }}
-        className="h-8 font-mono md:text-xs"
+        className="font-mono text-xs"
       />
     </SettingField>
   )

@@ -14,12 +14,14 @@ export function projectItems(
   isUnread = false,
 ): ConsoleNavItem[] {
   if (projects.length === 0 && !isUnread) return []
-  const rows = projects.slice(0, MAX_NAV_PROJECTS).map((project) => ({
-    label: project.name,
-    icon: IconBox,
-    to: '/console/projects/$projectId',
-    params: { projectId: project.id },
-  }))
+  const rows = projects.slice(0, MAX_NAV_PROJECTS).map(
+    (project): ConsoleNavItem => ({
+      label: project.name,
+      icon: IconBox,
+      to: '/console/projects/$projectId',
+      params: { projectId: project.id },
+    }),
+  )
   return [
     ...rows,
     {

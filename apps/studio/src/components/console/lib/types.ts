@@ -1,4 +1,4 @@
-import type { SectionView, TriageBucket } from '../shared/console-model'
+import type { ConsolePath, TriageBucket } from '../shared/console-model'
 
 export type ConsoleToast = {
   message: string
@@ -37,12 +37,7 @@ export type ConsoleStore = {
 /** A `g` + key jump; the target is a console route the shortcut sheet also lists. */
 export type GoTarget =
   | { key: string; label: string; bucket: TriageBucket }
-  | { key: string; label: string; section: SectionView }
-  | {
-      key: string
-      label: string
-      path: '/console/projects/new' | '/console/overview' | '/console/alerts'
-    }
+  | { key: string; label: string; path: ConsolePath }
 
 export type ShortcutEntry = {
   keys: string[]

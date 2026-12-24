@@ -23,7 +23,7 @@ export type SignalRow = {
   at: Date | null | undefined
   words: string
   /** The page that lists it, once there is something to list. */
-  section: 'issues' | 'logs' | 'traces'
+  path: '/console/issues' | '/console/live-logs' | '/console/traces'
   action: string
   platform: PlatformId | undefined
 }

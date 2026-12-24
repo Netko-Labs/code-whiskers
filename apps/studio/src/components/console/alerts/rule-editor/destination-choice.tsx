@@ -1,10 +1,10 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
 import { LoadNote } from '@/components/shared/empty-state'
+import { Segmented } from '@/components/shared/toolbar'
 import { useDestinationActions } from '../shared/destination-actions'
 import { DestinationDialog, DIALOG_CLOSED, NEW_DESTINATION } from '../shared/destination-dialog'
 import { FieldProblem } from '../shared/form-field'
-import { Segmented } from '../shared/segmented'
 import { DestinationPick } from './destination-pick'
 import type { StepProps } from './lib'
 
@@ -27,7 +27,9 @@ export function DestinationChoice({ model }: StepProps) {
         <Segmented
           label="Destinations"
           value={draft.notifyAll ? 'all' : 'chosen'}
-          onChange={(value) => dispatch({ kind: 'set', patch: { notifyAll: value === 'all' } })}
+          onValueChange={(value) =>
+            dispatch({ kind: 'set', patch: { notifyAll: value === 'all' } })
+          }
           options={[
             { value: 'all', label: 'Tell every destination' },
             { value: 'chosen', label: 'Only some' },

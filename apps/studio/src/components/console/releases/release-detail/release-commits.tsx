@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { DataListFooter } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
 import { countOf } from '@/components/shared/stats'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { COMMIT_STATUS_NOTES, CommitRow } from '../../shared/release-ui'
-import { ListRest } from '../shared/list-rest'
 import { commitPreviewOf, type ReleaseSectionProps, TEXT_LINK } from './lib'
 
 /** What went into it since the release before, each commit with its pull request and review. */
@@ -58,15 +58,14 @@ export function ReleaseCommits({ detail }: ReleaseSectionProps) {
         ))}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 empty:hidden">
-        <ListRest
-          shown={shown.length}
-          total={commits.length}
-          isTotalCapped={detail.isCommitsTruncated}
-          noun="commits"
-          hasMore={shown.length < commits.length}
-          isLoading={false}
-          onMore={() => setExpanded(true)}
-        />
+        {shown.length < commits.length && (
+          <DataListFooter
+            isInset
+            more={{ noun: 'commits', label: 'Show more', onMore: () => setExpanded(true) }}
+          >
+            {shown.length} of {count} commits
+          </DataListFooter>
+        )}
         {compareUrl && (
           <a
             href={compareUrl}

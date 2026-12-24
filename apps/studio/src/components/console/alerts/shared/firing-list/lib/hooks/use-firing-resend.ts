@@ -7,6 +7,7 @@ import {
   resendAlertFiring,
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { FiringResend } from '../types'
 
@@ -20,7 +21,7 @@ export function useFiringResend(firing: AlertFiring): FiringResend {
   })
   const { mutate, isPending, isSuccess } = useMutation({
     mutationFn: () => resendAlertFiring(firing.id),
-    onError: (error: Error) => useConsoleStore.getState().flash(error.message),
+    onError: (error) => useConsoleStore.getState().flash(`Not sent again: ${failureReason(error)}`),
     onSettled: () =>
       Promise.all(
         [ALERT_FIRINGS_KEY, ALERTS_KEY].map((key) =>

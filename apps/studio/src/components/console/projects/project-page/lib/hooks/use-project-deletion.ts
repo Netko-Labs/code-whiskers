@@ -7,7 +7,7 @@ import {
   type WhiskersProject,
   whiskersProjectQuery,
 } from '@/integrations/whiskers'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { ProjectDeletion } from '../types'
 import { dropFromLists } from '../utils'

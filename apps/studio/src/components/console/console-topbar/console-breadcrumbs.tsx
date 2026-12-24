@@ -18,7 +18,6 @@ export function ConsoleBreadcrumbs({ crumbs }: ConsoleBreadcrumbsProps) {
       <BreadcrumbList className="flex-nowrap gap-1 text-ui">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
-          const isLink = crumb.section !== undefined || crumb.to !== undefined
           const label = cn('truncate', crumb.isMono && 'font-mono text-xs')
           return (
             <Fragment key={`${index}-${crumb.label}`}>
@@ -30,7 +29,7 @@ export function ConsoleBreadcrumbs({ crumbs }: ConsoleBreadcrumbsProps) {
                   <BreadcrumbPage className={cn(label, 'font-medium')}>
                     {crumb.label}
                   </BreadcrumbPage>
-                ) : isLink ? (
+                ) : crumb.to ? (
                   <BreadcrumbLink className={label} render={<CrumbLink crumb={crumb} />}>
                     {crumb.label}
                   </BreadcrumbLink>

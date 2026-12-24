@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { usePageKeydown } from '../../../shared/page-keys'
-import { ISSUE_ID_ATTRIBUTE } from '../constants'
-import { EMPTY_SELECTION, selectionReducer } from '../selection'
+import { EMPTY_SELECTION, issueAtHand, selectionReducer } from '../selection'
 import type { IssueSelection } from '../types'
-
-/** The row the keyboard is on, else the one under the pointer. */
-function rowAtHand(): string | null {
-  const row =
-    document.activeElement?.closest(`[${ISSUE_ID_ATTRIBUTE}]`) ??
-    document.querySelector(`[${ISSUE_ID_ATTRIBUTE}]:hover`)
-  return row?.getAttribute(ISSUE_ID_ATTRIBUTE) ?? null
-}
 
 /**
  * x picks the row at hand, shift+x everything up to it, escape lets go. Rows that leave the view
@@ -33,7 +24,7 @@ export function useIssueSelection(rows: WhiskersIssue[]): IssueSelection {
     useCallback(
       (event) => {
         if (event.key === 'Escape') clear()
-        const id = event.key.toLowerCase() === 'x' ? rowAtHand() : null
+        const id = event.key.toLowerCase() === 'x' ? issueAtHand(document) : null
         if (!id) return
         event.preventDefault()
         dispatch({ kind: 'toggle', id, isRange: event.shiftKey, order })

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { sendWhiskersTestEvent, WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
-import { failureReason } from '../../../failure-reason'
 import type { TestEventSender } from '../types'
 
 /** The worker makes one event itself and takes it in as if an SDK had sent it. */

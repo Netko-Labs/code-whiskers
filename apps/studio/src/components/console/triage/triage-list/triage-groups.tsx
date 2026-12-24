@@ -33,8 +33,7 @@ export function TriageGroups({ bucket, groups, selectedId, isCut }: TriageGroupL
         <p className="m-0 px-gutter py-4 text-2xs text-muted-foreground">
           Only the latest issues are listed.{' '}
           <Link
-            to="/console/$section"
-            params={{ section: 'issues' }}
+            to="/console/issues"
             className="focus-ring rounded-sm font-medium text-foreground underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-foreground"
           >
             Browse every issue

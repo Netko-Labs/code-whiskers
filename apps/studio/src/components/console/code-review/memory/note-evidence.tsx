@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { ROW_CONTROL } from '@/components/shared/data-list'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
-import { ABOVE_ROW, type NoteEvidenceProps, originOf, readsOf } from './lib'
+import { type NoteEvidenceProps, originOf, readsOf } from './lib'
 
 const WIDE = '@min-2xl/list:flex @min-2xl/list:flex-col @min-2xl/list:gap-1'
 const LEAD = '@min-2xl/list:text-ui @min-2xl/list:leading-5'
@@ -26,7 +27,7 @@ export function NoteEvidence({ note }: NoteEvidenceProps) {
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  ABOVE_ROW,
+                  ROW_CONTROL,
                   'focus-ring rounded-sm underline underline-offset-2 hover:text-foreground',
                 )}
               >

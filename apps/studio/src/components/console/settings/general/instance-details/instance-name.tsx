@@ -20,7 +20,7 @@ export function InstanceName() {
       error={form.error}
     >
       {isPending ? (
-        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-control w-full" />
       ) : (
         <form
           className="flex w-full items-center gap-2"
@@ -40,7 +40,7 @@ export function InstanceName() {
             onKeyDown={(event) => {
               if (event.key === 'Escape') form.reset()
             }}
-            className="h-8 min-w-0 flex-1 md:text-ui"
+            className="min-w-0 flex-1"
           />
           {form.isDirty && (
             <Button

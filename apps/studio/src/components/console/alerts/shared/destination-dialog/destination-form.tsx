@@ -3,8 +3,8 @@ import { DialogFooter } from '@code-whiskers/ui/components/dialog'
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
 import { useRef } from 'react'
+import { Segmented } from '@/components/shared/toolbar'
 import { FormField, focusFirstProblem } from '../form-field'
-import { Segmented } from '../segmented'
 import { DESTINATION_KINDS, type DestinationFormProps, NAME_MAX, useDestinationForm } from './lib'
 
 export function DestinationForm(props: DestinationFormProps) {
@@ -57,7 +57,7 @@ export function DestinationForm(props: DestinationFormProps) {
         <Segmented
           label="Sent as"
           value={form.kind}
-          onChange={(kind) => form.set({ kind })}
+          onValueChange={(kind) => form.set({ kind })}
           options={DESTINATION_KINDS.map(({ value, label }) => ({ value, label }))}
         />
       </div>

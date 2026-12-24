@@ -23,7 +23,7 @@ export type HotspotMapState = {
   repositories: number
   isLoading: boolean
   isError: boolean
-  refetch: () => void
+  retry: () => void
 }
 
 export type HotspotFilter = {

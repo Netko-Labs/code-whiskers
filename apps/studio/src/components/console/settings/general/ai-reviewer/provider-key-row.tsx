@@ -46,7 +46,7 @@ export function ProviderKeyRow({ summary }: ProviderKeyRowProps) {
           onKeyDown={(event) => {
             if (event.key === 'Escape') form.setValue('')
           }}
-          className="h-8 min-w-0 flex-1 scroll-mt-24 font-mono md:text-xs"
+          className="min-w-0 flex-1 scroll-mt-24 font-mono text-xs"
         />
         {form.value ? (
           <Button type="submit" size="sm" disabled={form.isPending}>

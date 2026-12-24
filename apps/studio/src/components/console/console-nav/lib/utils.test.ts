@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { IconInbox } from '@tabler/icons-react'
-import { isNavActive, navKey, navPath } from './utils'
+import type { ConsoleNavItem } from '../../shared/console-model'
+import { isNavActive, navPath } from './utils'
 
-const issues = {
-  label: 'Issues',
-  icon: IconInbox,
-  to: '/console/$section',
-  params: { section: 'issues' as const },
-}
-const project = {
+const issues: ConsoleNavItem = { label: 'Issues', icon: IconInbox, to: '/console/issues' }
+const project: ConsoleNavItem = {
   label: 'web',
   icon: IconInbox,
   to: '/console/projects/$projectId',
@@ -16,8 +12,8 @@ const project = {
 }
 
 describe('nav paths', () => {
-  test('keys and paths follow the params', () => {
-    expect(navKey(issues)).toBe('section:issues')
+  test('a path follows the params', () => {
+    expect(navPath(issues)).toBe('/console/issues')
     expect(navPath(project)).toBe('/console/projects/p1')
   })
 

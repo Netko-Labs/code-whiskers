@@ -1,7 +1,7 @@
 import { countOf } from '@/components/shared/stats'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { formatAge } from '@/shared/format-date'
-import { DAY_MS, JUST_NOW_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
+import { formatAgo, formatMessageTime } from '@/shared/format-date'
+import { DAY_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
 import type { ArchiveChoice, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
@@ -24,11 +24,6 @@ export function shortRelease(release: string): string {
   return isSha ? release.slice(0, SHORT_SHA_LENGTH) : release
 }
 
-const CLOCK = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
 const WEEKDAY_CLOCK = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
   hour: '2-digit',
@@ -39,13 +34,10 @@ const CALENDAR_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nu
 
 /** Today reads as a clock, this week as a weekday, anything later as a date. */
 export function formatUntil(until: Date, now = new Date()): string {
-  if (until.toDateString() === now.toDateString()) return CLOCK.format(until)
+  if (until.toDateString() === now.toDateString()) return formatMessageTime(until)
   if (until.getTime() - now.getTime() < 6 * DAY_MS) return WEEKDAY_CLOCK.format(until)
   return CALENDAR_DAY.format(until)
 }
-
-const agoText = (at: Date, now: Date) =>
-  now.getTime() - at.getTime() < JUST_NOW_MS ? 'just now' : `${formatAge(at, now)} ago`
 
 function archivedNote(issue: WhiskersIssue, now: Date): string {
   if (issue.archivedUntil) return `snoozed until ${formatUntil(issue.archivedUntil, now)}`
@@ -70,10 +62,10 @@ export function stateNote(issue: WhiskersIssue, now: Date): string | null {
     if (issue.resolvedInRelease) {
       return `resolved in the release after ${shortRelease(issue.resolvedInRelease)}`
     }
-    return issue.resolvedAt ? `resolved ${agoText(issue.resolvedAt, now)}` : 'resolved'
+    return issue.resolvedAt ? `resolved ${formatAgo(issue.resolvedAt, now)}` : 'resolved'
   }
   if (issue.badges.includes('regressed')) {
-    return issue.regressedAt ? `came back ${agoText(issue.regressedAt, now)}` : 'came back'
+    return issue.regressedAt ? `came back ${formatAgo(issue.regressedAt, now)}` : 'came back'
   }
   return issue.badges.includes('spiking') ? 'spiking' : null
 }

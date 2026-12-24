@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { recheckAccess } from '@/integrations/auth'
 import { STUDIO_QUERY_KEY, syncGithub } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import type { AccessCheck } from '../types'
 import { checkStateOf } from '../utils'
 import { ACCESS_CHECK_STALE_MS } from '../values'
@@ -29,7 +30,7 @@ export function useAccessCheck(): AccessCheck {
     isChecking: isFetching,
     checkedAt: dataUpdatedAt > 0 ? new Date(dataUpdatedAt) : null,
     waiting: data?.waiting ?? [],
-    reason: error?.message ?? null,
+    reason: error ? `Not checked: ${failureReason(error)}` : null,
     checkAgain: () => void refetch(),
   }
 }

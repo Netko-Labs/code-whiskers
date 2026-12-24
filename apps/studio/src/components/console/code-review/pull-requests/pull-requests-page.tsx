@@ -23,6 +23,7 @@ export function PullRequestsPage({ search }: PullRequestsPageProps) {
       <PageHeader
         icon={<IconGitPullRequest stroke={1.75} />}
         title="Pull requests"
+        titleAs="h2"
         description={
           state.total === 0 ? 'Whiskers reviews every push to a watched repository' : undefined
         }

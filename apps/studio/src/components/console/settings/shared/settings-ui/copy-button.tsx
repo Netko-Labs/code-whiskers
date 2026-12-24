@@ -1,6 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconCopy } from '@tabler/icons-react'
-import { useConsoleStore } from '../../../use-console-store'
+import { copyAndSay } from '../../../shared/copy-text'
 import type { CopyButtonProps } from './lib'
 
 export function CopyButton({ value, label, className }: CopyButtonProps) {
@@ -12,12 +12,7 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
       aria-label={`Copy ${label.toLowerCase()}`}
       title="Copy"
       className={className}
-      onClick={() => {
-        void navigator.clipboard
-          .writeText(value)
-          .then(() => useConsoleStore.getState().flash(`${label} copied`))
-          .catch(() => useConsoleStore.getState().flash('The browser refused the clipboard'))
-      }}
+      onClick={() => copyAndSay(value, label)}
     >
       <IconCopy stroke={1.75} />
     </Button>

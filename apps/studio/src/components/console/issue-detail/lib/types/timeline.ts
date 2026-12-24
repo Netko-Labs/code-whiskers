@@ -68,11 +68,6 @@ export type TimelineLanesProps = {
   period: IssuePeriod
 }
 
-export type PeriodPickerProps = {
-  period: IssuePeriod
-  onPeriod: (period: IssuePeriod) => void
-}
-
 export type LaneFrameProps = {
   isTall?: boolean
   label: ReactNode

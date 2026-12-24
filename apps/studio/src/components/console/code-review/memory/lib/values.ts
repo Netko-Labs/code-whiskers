@@ -62,9 +62,3 @@ export const NOTE_GRID = {
   active: '@min-2xl/list:grid-cols-[minmax(0,1fr)_11rem_7rem_1.75rem]',
   retired: '@min-2xl/list:grid-cols-[minmax(0,1fr)_11rem_7rem_7rem]',
 } as const
-
-/** Stretched over the row, so the whole of it opens the note; links and menus sit above it. */
-export const ROW_BUTTON =
-  'cursor-pointer whitespace-pre-line text-pretty text-left text-ui leading-5 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset'
-
-export const ABOVE_ROW = 'relative z-[1]'

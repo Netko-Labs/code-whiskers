@@ -22,7 +22,7 @@ export function IssueCommentBox({ issue }: IssueCommentBoxProps) {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={onKeyDown}
-        className="min-h-9 resize-none md:text-ui"
+        className="min-h-9 resize-none"
       />
       {draft.trim() && (
         <div className="flex animate-enter items-center justify-between gap-3">

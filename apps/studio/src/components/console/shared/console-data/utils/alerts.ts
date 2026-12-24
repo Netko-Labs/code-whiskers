@@ -1,5 +1,5 @@
 import type { AlertRule } from '@/integrations/alerts-api'
-import { formatAge } from '@/shared/format-date'
+import { formatAge, formatAgo } from '@/shared/format-date'
 import { conditionText } from '../../../alerts/shared/rule-copy'
 import type { ConsoleItem } from '../../console-model'
 
@@ -27,7 +27,7 @@ export function alertToConsoleItem(rule: AlertRule): ConsoleItem {
     age: formatAge(at),
     title: rule.name,
     subtitle: condition,
-    meta: `fired ${formatAge(at)} ago`,
+    meta: `fired ${formatAgo(at)}`,
     badge: 'FIRING',
     badge2: '',
     confidence: 'alert rule',

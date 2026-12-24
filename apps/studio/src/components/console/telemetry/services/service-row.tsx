@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { formatStamp } from '../shared/telemetry-time'
 import { windowOf } from '../shared/time-chart'
 import { METRIC_CELL, readingOf, SERVICE_GRID, type ServiceRowProps, windowSearch } from './lib'
@@ -55,7 +55,7 @@ export function ServiceRow({ service, scales, columns, cursor, search }: Service
             title={`Last heard ${formatStamp(lastSeen)}`}
             className="whitespace-nowrap"
           >
-            {formatAge(lastSeen)} ago
+            {formatAgo(lastSeen)}
           </time>
         )}
       </td>

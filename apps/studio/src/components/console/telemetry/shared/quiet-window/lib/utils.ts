@@ -1,5 +1,5 @@
 import type { WhiskersLatestTelemetry } from '@/integrations/whiskers'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import {
   formatDay,
   isPinned,
@@ -58,8 +58,7 @@ export function quietDescription(
 ): string | undefined {
   const { noun, newest } = QUIET_COPY[signal]
   if (reason.kind === 'filtered') return `No ${noun} in this window pass every filter.`
-  if (reason.kind === 'earlier')
-    return `The newest ${newest} came in ${formatAge(reason.lastAt)} ago.`
+  if (reason.kind === 'earlier') return `The newest ${newest} came in ${formatAgo(reason.lastAt)}.`
   if (reason.kind !== 'expired') return undefined
   const kept = retentionDays === 1 ? 'a day' : `${retentionDays} days`
   return `The last ${newest} came in on ${formatDay(reason.lastAt, 'UTC')} and is only kept for ${kept}. The exporter has been quiet since.`

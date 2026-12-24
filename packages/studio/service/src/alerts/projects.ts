@@ -32,6 +32,7 @@ async function moveDefaultRules(
   projectId: string,
   owners: Owner[],
   newcomer: Owner | undefined,
+  installations: Owner[],
 ): Promise<void> {
   const ownerIds = owners.map(({ installationId }) => installationId)
   const isDefault = eq(alertRule.defaultFor, projectId)
@@ -46,9 +47,16 @@ async function moveDefaultRules(
     const moving = newcomer && !hasOwn && following.shift()
     if (moving) {
       const { installationId } = newcomer
+      const isOwnerIn = installations.some((one) => one.installationId === moving.installationId)
       await tx
         .update(alertRule)
-        .set({ installationId, notifyAll: true, destinationIds: [] })
+        .set({
+          installationId,
+          notifyAll: true,
+          destinationIds: [],
+          // A disconnect muted it, which is no opinion about the project: it waits like a new one.
+          ...(!isOwnerIn && { updatedAt: sql`${alertRule.createdAt}` }),
+        })
         .where(eq(alertRule.id, moving.id))
       await tx.update(alertFiring).set({ installationId }).where(eq(alertFiring.ruleId, moving.id))
     }
@@ -74,7 +82,7 @@ export const createDefaultRules = async (project: ProjectCreatedBody): Promise<n
   const before = ownersOf(previousRepository, installations)
   // An owner that merely keeps the project may have deleted its rule on purpose.
   const gained = owners.filter((owner) => !before.includes(owner))
-  await moveDefaultRules(projectId, owners, gained[0])
+  await moveDefaultRules(projectId, owners, gained[0], installations)
   return await giveDefaultRules(project, gained)
 }
 

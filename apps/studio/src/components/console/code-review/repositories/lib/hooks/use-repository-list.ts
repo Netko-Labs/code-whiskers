@@ -2,15 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { instanceQuery, repositoriesQuery } from '@/integrations/studio-api'
 import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { RepositoryListState, RepositoryTab } from '../types'
 import { groupByOwner, isOnTab, matchesRepository, repositoryRows } from '../utils'
 
 export function useRepositoryList(tab: RepositoryTab, query: string): RepositoryListState {
+  const retry = useRetryFailed()
   const repositories = useQuery({ ...repositoriesQuery(), retry: false })
   const reviews = useQuery({ ...whiskersReviewsQuery(), retry: false })
   const installUrl = useQuery({ ...instanceQuery(), retry: false }).data?.githubApp.installUrl
 
-  const { data: repoData, isLoading, isError, refetch } = repositories
+  const { data: repoData, isLoading, isError } = repositories
   const reviewData = reviews.data
   return useMemo(() => {
     const rows = repositoryRows(repoData ?? [], reviewData ?? [])
@@ -28,7 +30,7 @@ export function useRepositoryList(tab: RepositoryTab, query: string): Repository
       installUrl,
       isLoading,
       isError,
-      refetch: () => void refetch(),
+      retry,
     }
-  }, [repoData, reviewData, tab, query, installUrl, isLoading, isError, refetch])
+  }, [repoData, reviewData, tab, query, installUrl, isLoading, isError, retry])
 }

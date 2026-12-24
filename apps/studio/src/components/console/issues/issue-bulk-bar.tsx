@@ -15,8 +15,6 @@ import { useConsoleStore } from '../use-console-store'
 import { type IssueBulkBarProps, SELECT_ALL_LIMIT, useBulkActions } from './lib'
 
 const LABEL = 'max-md:sr-only'
-/** A thumb needs more height than a pointer does. */
-const BAR = 'max-md:[&_button]:h-9'
 
 /** What can be done to the picked issues; an action none of them needs stays away. */
 export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
@@ -28,7 +26,6 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
     <section
       aria-label="Selected issues"
       className={cn(
-        BAR,
         '-translate-x-1/2 absolute left-1/2 z-10 flex animate-enter-up items-center gap-0.5 whitespace-nowrap rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-overlay transition-[bottom] duration-base',
         hasToast ? 'bottom-18' : 'bottom-5',
       )}

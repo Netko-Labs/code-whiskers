@@ -8,8 +8,8 @@ import {
   updateLimits,
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { useRetryFailed } from '../../../../../shared/failed-reads'
-import { failureReason } from '../../../../../shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { LimitsDraft, LimitsForm } from '../types'
 import { limitsDraftFrom, lossOf, parseLimits } from '../utils'

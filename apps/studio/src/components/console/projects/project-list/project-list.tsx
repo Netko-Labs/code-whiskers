@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
 import { Toolbar, ToolbarSearch, ToolbarSpacer } from '@/components/shared/toolbar'
 import { TopbarActions, TopbarMeta } from '../../console-topbar'
 import { ScopePicker } from '../../scope-picker'
@@ -20,7 +21,7 @@ export function ProjectList() {
 
   return (
     <Page>
-      {projects.length > 0 && <TopbarMeta>{projects.length.toLocaleString()}</TopbarMeta>}
+      {projects.length > 0 && <TopbarMeta>{formatInteger(projects.length)}</TopbarMeta>}
       {(projects.length > 0 || isLoading) && (
         <TopbarActions>
           <Link to="/console/projects/new" className={buttonVariants({ size: 'sm' })}>
@@ -38,11 +39,7 @@ export function ProjectList() {
       {isLoading ? (
         <DataListSkeleton rows={6} />
       ) : isError ? (
-        <ErrorState
-          title="Projects did not load"
-          description="Whiskers did not answer. Nothing is lost; try again in a moment."
-          onRetry={retry}
-        />
+        <ErrorState title="Projects did not load" onRetry={retry} />
       ) : !hasProjects ? (
         <ProjectListEmpty />
       ) : projects.length === 0 ? (

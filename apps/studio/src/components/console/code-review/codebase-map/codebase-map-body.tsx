@@ -13,7 +13,7 @@ export function CodebaseMapBody({ state, isFiltered }: CodebaseMapBodyProps) {
 
   if (state.isLoading) return <DataListSkeleton rows={8} density="auto" />
   if (state.isError) {
-    return <ErrorState title="Whiskers did not answer" onRetry={state.refetch} />
+    return <ErrorState title="The codebase map did not load" onRetry={state.retry} />
   }
   if (state.total === 0 && scope.value) {
     return (

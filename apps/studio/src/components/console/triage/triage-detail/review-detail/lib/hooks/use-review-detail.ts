@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { rerunReview, whiskersReviewQuery, whiskersReviewsQuery } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import type { ConsoleItem } from '../../../../../shared/console-model'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewDetailData } from '../types'
@@ -33,7 +34,9 @@ export function useReviewDetail(item: ConsoleItem): ReviewDetailData {
               .getState()
               .flash(message ?? `Reviewing #${prNumber} again — results land in a minute or two`),
           )
-          .catch((error: Error) => useConsoleStore.getState().flash(error.message))
+          .catch((error: unknown) =>
+            useConsoleStore.getState().flash(`Not started: ${failureReason(error)}`),
+          )
       },
     }
   }, [detail.data, detail.isLoading, detail.isError, reviews, item])

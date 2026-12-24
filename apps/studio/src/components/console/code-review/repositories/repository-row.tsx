@@ -4,7 +4,7 @@ import { IconFileText, IconFolder, IconLock, IconRobot } from '@tabler/icons-rea
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowTrail } from '@/components/shared/data-list'
 import { SeverityDot } from '@/components/shared/status'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { VERDICT_META } from '../shared/review-model'
 import { type RepositoryRowProps, useRepositoryActions } from './lib'
 
@@ -42,7 +42,7 @@ export function RepositoryRow({ row, isTruncated }: RepositoryRowProps) {
             <>
               <span className="hidden text-faint sm:inline">·</span>
               <span className="hidden shrink-0 sm:inline">
-                pushed {formatAge(repository.pushedAt)} ago
+                pushed {formatAgo(repository.pushedAt)}
               </span>
             </>
           )}
@@ -63,7 +63,7 @@ export function RepositoryRow({ row, isTruncated }: RepositoryRowProps) {
                 size="sm"
               />
               <span className="font-mono">#{lastPullRequest.prNumber}</span>
-              <span>{formatAge(lastPullRequest.lastActivity)} ago</span>
+              <span>{formatAgo(lastPullRequest.lastActivity)}</span>
             </Link>
           ) : (
             <span className="text-2xs text-faint">

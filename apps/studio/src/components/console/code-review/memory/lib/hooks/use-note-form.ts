@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createMemoryNote, updateMemoryNote } from '@/integrations/studio-api'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { NoteDraft, NoteFormState } from '../types'
 import { draftError, inputOf } from '../utils'

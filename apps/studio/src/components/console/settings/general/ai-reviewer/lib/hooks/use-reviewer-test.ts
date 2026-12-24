@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { testInstanceReviewer } from '@/integrations/studio-api'
-import { failureReason } from '../../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerTest } from '../types'
 

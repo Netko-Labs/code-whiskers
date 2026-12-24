@@ -4,12 +4,11 @@ import { crumbsFor, parentOf, titleFor } from './utils'
 const names = (id: string) => (id === 'p1' ? 'web' : undefined)
 
 describe('crumbsFor', () => {
-  test('sections resolve to their nav group', () => {
+  test('a listed page sits under its group in the sidebar', () => {
     expect(crumbsFor('/console/pull-requests', names)).toEqual([
       { label: 'Code review' },
       { label: 'Pull requests', isHeading: true },
     ])
-    // Integrations has a route of its own and still needs its name on top.
     expect(crumbsFor('/console/integrations', names)).toEqual([
       { label: 'Organization' },
       { label: 'Integrations', isHeading: true },
@@ -36,13 +35,13 @@ describe('crumbsFor', () => {
 
   test('issues link back to the list and show a short id', () => {
     const crumbs = crumbsFor('/console/issues/0123456789abcdef', names)
-    expect(crumbs[1]).toEqual({ label: 'Issues', section: 'issues' })
+    expect(crumbs[1]).toEqual({ label: 'Issues', to: '/console/issues' })
     expect(crumbs[2]).toEqual({ label: '01234567', isMono: true })
   })
 
   test('a review links back to pull requests', () => {
     const crumbs = crumbsFor('/console/reviews/0123456789abcdef', names)
-    expect(crumbs[1]).toEqual({ label: 'Pull requests', section: 'pull-requests' })
+    expect(crumbs[1]).toEqual({ label: 'Pull requests', to: '/console/pull-requests' })
     expect(crumbs[2]).toEqual({ label: '01234567', isMono: true })
   })
 
@@ -59,7 +58,7 @@ describe('crumbsFor', () => {
     const crumbs = crumbsFor('/console/traces/4bf92f3577b34da6a3ce929d0e0e4736', names)
     expect(crumbs).toEqual([
       { label: 'Telemetry' },
-      { label: 'Traces', section: 'traces' },
+      { label: 'Traces', to: '/console/traces' },
       { label: '4bf92f35', isMono: true },
     ])
   })
@@ -98,7 +97,7 @@ describe('crumbsFor', () => {
   })
 
   test('back goes to the nearest page that links', () => {
-    expect(parentOf(crumbsFor('/console/issues/0123456789', names))?.section).toBe('issues')
+    expect(parentOf(crumbsFor('/console/issues/0123456789', names))?.to).toBe('/console/issues')
     expect(parentOf(crumbsFor('/console/alerts/new', names))?.to).toBe('/console/alerts')
     expect(parentOf(crumbsFor('/console/issues', names))).toBeUndefined()
   })
@@ -153,6 +152,11 @@ describe('titleFor', () => {
     expect(titleFor('/console/issues/0123456789abcdef', null)).toBe(
       '01234567 · Issues · CodeWhiskers',
     )
+  })
+
+  test('a project names its own tab, and the place its setup belongs to', () => {
+    expect(titleFor('/console/projects/7', 'web')).toBe('web · Projects · CodeWhiskers')
+    expect(titleFor('/console/projects/7/setup', 'web')).toBe('Setup · web · CodeWhiskers')
   })
 
   test('a path nobody knows is still the console', () => {

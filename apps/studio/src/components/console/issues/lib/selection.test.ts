@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { EMPTY_SELECTION, selectionReducer } from './selection'
+import { EMPTY_SELECTION, issueAtHand, selectionReducer } from './selection'
 import type { SelectionState } from './types'
 
 const ORDER = ['a', 'b', 'c', 'd', 'e']
@@ -43,5 +43,24 @@ describe('selectionReducer', () => {
     const state = selectionReducer({ ids: ['a'], anchor: 'a' }, { kind: 'set', ids: ['x', 'y'] })
     expect(state).toEqual({ ids: ['x', 'y'], anchor: null })
     expect(selectionReducer(state, { kind: 'clear' })).toEqual(EMPTY_SELECTION)
+  })
+})
+
+describe('issueAtHand', () => {
+  const linkOf = (id: string) => ({ getAttribute: () => id })
+  const row = { querySelector: () => linkOf('focused') }
+  /** An element inside a row, or the row itself: either finds the row, only the link finds itself. */
+  const inRow = { closest: (selector: string) => (selector === '[role="listitem"]' ? row : null) }
+  const pageOf = (activeElement: unknown, hovered: unknown = null) =>
+    ({ activeElement, querySelector: () => hovered }) as unknown as Document
+
+  test('the row that has the focus, also when that is the row and not its link', () => {
+    expect(issueAtHand(pageOf(inRow, linkOf('hovered')))).toBe('focused')
+  })
+
+  test('without focus in the list, the row under the pointer, or none', () => {
+    const outside = { closest: () => null }
+    expect(issueAtHand(pageOf(outside, linkOf('hovered')))).toBe('hovered')
+    expect(issueAtHand(pageOf(outside))).toBeNull()
   })
 })

@@ -53,7 +53,7 @@ export function TriageListEmpty(props: TriageListEmptyProps) {
       }
       secondary={
         isInbox && (
-          <Link to="/console/$section" params={{ section: 'issues' }} className={QUIET_LINK}>
+          <Link to="/console/issues" className={QUIET_LINK}>
             Browse every issue
           </Link>
         )

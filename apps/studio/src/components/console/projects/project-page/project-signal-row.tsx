@@ -31,12 +31,7 @@ export function ProjectSignalRow({ projectId, row }: SignalRowProps) {
       {content}
     </Link>
   ) : (
-    <Link
-      to="/console/$section"
-      params={{ section: row.section }}
-      search={{ tab: 0, scope: projectScopeValue(projectId) }}
-      className={ROW}
-    >
+    <Link to={row.path} search={{ scope: projectScopeValue(projectId) }} className={ROW}>
       {content}
     </Link>
   )

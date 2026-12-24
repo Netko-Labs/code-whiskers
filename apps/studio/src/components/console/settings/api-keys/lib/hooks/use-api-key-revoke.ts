@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ApiKey, apiKeysQuery, revokeApiKey } from '@/integrations/studio-api'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { ApiKeyRevoke } from '../types'
 import { markRevoked } from '../utils'

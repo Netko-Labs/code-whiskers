@@ -1,6 +1,6 @@
-import { DataList } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
-import { ListRest } from '../shared/list-rest'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import {
   ISSUE_LISTS,
   issueTotalsOf,
@@ -36,15 +36,19 @@ export function ReleaseIssues({ detail, list }: ReleaseIssuesProps) {
           <ReleaseIssueRow key={issue.id} issue={issue} />
         ))}
       </DataList>
-      <ListRest
-        shown={issues.rows.length}
-        total={issues.total}
-        noun="issues"
-        hasMore={issues.hasMore}
-        isLoading={issues.isLoading}
-        isError={issues.isError}
-        onMore={issues.showMore}
-      />
+      {issues.hasMore && (
+        <DataListFooter
+          isInset
+          more={{
+            noun: 'issues',
+            isLoading: issues.isLoading,
+            isError: issues.isError,
+            onMore: issues.showMore,
+          }}
+        >
+          {formatInteger(issues.rows.length)} of {countOf(issues.total, 'issue')}
+        </DataListFooter>
+      )}
     </Section>
   )
 }

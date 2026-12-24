@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { formatInteger } from '@/components/shared/stats'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { formatDuration, formatMoment, formatStamp } from '../shared/telemetry-time'
 import { DurationBar } from './duration-bar'
 import { TRACE_GRID, type TraceRowProps } from './lib'
@@ -57,7 +57,7 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
         </span>
         <time
           dateTime={trace.startedAt.toISOString()}
-          title={`${formatStamp(trace.startedAt)} · ${formatAge(trace.startedAt)} ago`}
+          title={`${formatStamp(trace.startedAt)} · ${formatAgo(trace.startedAt)}`}
           className={cn(EVIDENCE, 'whitespace-nowrap text-muted-foreground @max-2xl/list:order-5')}
         >
           {formatMoment(trace.startedAt)}

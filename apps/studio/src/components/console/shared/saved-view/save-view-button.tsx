@@ -24,7 +24,7 @@ export function SaveViewButton(props: SaveViewProps) {
           size="sm"
           variant="outline"
           onClick={() => setNaming(true)}
-          className="max-md:size-7 max-md:px-0"
+          className="max-md:size-control-sm max-md:px-0"
         >
           <IconBookmark className="size-3.5" stroke={1.75} />
           <span className="max-md:sr-only">Save view</span>

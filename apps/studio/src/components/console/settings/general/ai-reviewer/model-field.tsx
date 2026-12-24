@@ -44,7 +44,7 @@ export function ModelField({ form, spec }: ReviewerModelFieldProps) {
     >
       <div className="flex w-full items-center gap-2">
         {isOff ? (
-          <span className="flex h-8 min-w-0 flex-1 items-center text-muted-foreground text-ui">
+          <span className="flex h-control min-w-0 flex-1 items-center text-muted-foreground text-ui">
             {spec.offLabel}
           </span>
         ) : (
@@ -62,7 +62,7 @@ export function ModelField({ form, spec }: ReviewerModelFieldProps) {
               placeholder={typeof inForce === 'string' ? inForce : 'The provider’s default'}
               autoComplete="off"
               spellCheck={false}
-              className="h-8 min-w-0 flex-1 font-mono md:text-xs"
+              className="min-w-0 flex-1 font-mono text-xs"
             />
             {models.length > 0 && (
               <AutocompleteContent align="end">

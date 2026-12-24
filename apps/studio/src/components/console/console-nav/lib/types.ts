@@ -5,6 +5,7 @@ import type { ConsoleItemsResult, CountSource } from '../../shared/console-data'
 import type {
   ConsoleNavItem,
   ConsoleOrg,
+  ConsolePath,
   ConsoleNavGroup as NavGroup,
   TriageBucket,
 } from '../../shared/console-model'
@@ -98,7 +99,7 @@ export type OrgChoices = {
 export type UserMenuEntry = {
   label: string
   icon: Icon
-  to: string
+  to: ConsolePath
 }
 
 export type ClassNameProps = {
@@ -130,7 +131,7 @@ export type NavCountInputs = ConsoleItemsResult & {
 }
 
 export type NavCount = {
-  key: string
+  path: string
   /** Until each of these has answered, the number is not known. */
   reads: CountSource[]
   value: number

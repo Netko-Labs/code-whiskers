@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import { type AlertRule, alertRulesQuery, updateAlertRule } from '@/integrations/alerts-api'
-import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
+import { usePageKeydown } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
 import type { AlertActions } from '../types'
 
@@ -35,16 +35,16 @@ export function useAlertActions(rule: AlertRule): AlertActions {
     }
   }, [rule, queryClient])
 
-  const onKey = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
-      if (event.key !== 'e') return
-      event.preventDefault()
-      actions.mute()
-    },
-    [actions],
+  usePageKeydown(
+    useCallback(
+      (event) => {
+        if (event.key !== 'e') return
+        event.preventDefault()
+        actions.mute()
+      },
+      [actions],
+    ),
   )
-  useDocumentKeydown(onKey)
 
   return actions
 }

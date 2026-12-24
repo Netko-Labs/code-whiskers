@@ -20,6 +20,16 @@ export const DATA_ROW =
 export const ROW_RULE =
   'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full'
 
+/**
+ * The one link or button that fills a row holding other controls: it cannot contain them, so they sit
+ * beside it as `ROW_CONTROL`. Focused, it looks like a row that is a link itself.
+ */
+export const ROW_LINK =
+  'outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring'
+
+/** Above the link that fills the row, below the filter bar the list scrolls under. */
+export const ROW_CONTROL = 'relative z-[1]'
+
 /** Rows pad by the gutter token, so narrowing it here keeps every part of the list in line. */
 export const INSET_LIST = '-mx-2 [--gutter:8px] [&_[data-slot=data-row]]:rounded-md'
 

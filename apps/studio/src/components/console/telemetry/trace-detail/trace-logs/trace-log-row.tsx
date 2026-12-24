@@ -1,8 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { isPickingText } from '../../shared/copy-text'
 import { levelInk } from '../../shared/telemetry-levels'
 import { formatStamp } from '../../shared/telemetry-time'
 import { lineText } from '../../shared/telemetry-words'
+import { isPickingText } from '../../shared/text-selection'
 import { offsetLabel, type TraceLogRowProps } from './lib'
 
 const ROW =

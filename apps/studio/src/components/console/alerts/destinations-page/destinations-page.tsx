@@ -1,7 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
-import { DataList } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { TopbarActions } from '../../console-topbar'
@@ -65,9 +65,7 @@ function DestinationList() {
               />
             ))}
           </DataList>
-          <p className="m-0 px-gutter py-4 text-2xs text-faint">
-            Webhook URLs are stored encrypted and never shown again.
-          </p>
+          <DataListFooter>Webhook URLs are stored encrypted and never shown again.</DataListFooter>
         </>
       )}
       <DestinationDialog
