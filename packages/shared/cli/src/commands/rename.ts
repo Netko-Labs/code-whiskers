@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { glob } from 'glob'
+import { Glob } from 'bun'
 import { getRootDir } from '../utils/shell'
 
 /**
@@ -10,6 +10,14 @@ import { getRootDir } from '../utils/shell'
  */
 
 const CURRENT_SCOPE = '@code-whiskers'
+const SOURCE_FILES = new Glob('**/*.{ts,tsx,js,jsx,json,hbs,md,yml,yaml}')
+const INSTALLED_OR_BUILT = /(^|\/)(node_modules|dist)\//
+
+function filesToScan(rootDir: string): string[] {
+  return [...SOURCE_FILES.scanSync({ cwd: rootDir })]
+    .filter((file) => !INSTALLED_OR_BUILT.test(file))
+    .map((file) => path.join(rootDir, file))
+}
 
 /**
  * Rename the entire project scope
@@ -55,12 +63,7 @@ export async function renameProject(args: string[]) {
 
   console.log('\n🔍 Finding files to update...\n')
 
-  // Find all files that need updating (excluding node_modules, dist, .git)
-  const filesToUpdate = await glob('**/*.{ts,tsx,js,jsx,json,hbs,md,yml,yaml}', {
-    cwd: rootDir,
-    ignore: ['**/node_modules/**', '**/dist/**', '**/.git/**', '**/bun.lock'],
-    absolute: true,
-  })
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Found ${filesToUpdate.length} files to scan\n`)
 
@@ -128,12 +131,7 @@ export async function previewRename(args: string[]) {
 
   const rootDir = getRootDir()
 
-  // Find all files that need updating
-  const filesToUpdate = await glob('**/*.{ts,tsx,js,jsx,json,hbs,md,yml,yaml}', {
-    cwd: rootDir,
-    ignore: ['**/node_modules/**', '**/dist/**', '**/.git/**', '**/bun.lock'],
-    absolute: true,
-  })
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Scanning ${filesToUpdate.length} files...\n`)
 

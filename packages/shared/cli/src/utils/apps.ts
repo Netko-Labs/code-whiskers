@@ -1,6 +1,10 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { Glob } from 'bun'
 import { getRootDir } from './shell'
+
+/** What each kind of app listens on when neither its `.env` nor portless names a port. */
+const DEFAULT_PORTS = { vite: 3000, server: 3002 } as const
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* APP UTILITIES *:･ﾟ✧*:･ﾟ✧
@@ -71,4 +75,25 @@ export function getRepositoryDir(appName: string): string {
  */
 export function getAppKind(appName: string): 'vite' | 'server' {
   return fs.existsSync(path.join(getAppDir(appName), 'vite.config.ts')) ? 'vite' : 'server'
+}
+
+/**
+ * The port an app listens on without portless
+ */
+export function getAppPort(appName: string, appEnv: Record<string, string>): number {
+  return Number(appEnv.PORT || process.env.PORT || DEFAULT_PORTS[getAppKind(appName)])
+}
+
+/**
+ * The repository root and every workspace package in it
+ */
+export function getWorkspaceDirs(): string[] {
+  const rootDir = getRootDir()
+  const { workspaces } = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'),
+  ) as { workspaces: string[] }
+  const packages = workspaces.flatMap((pattern) => [
+    ...new Glob(`${pattern}/package.json`).scanSync({ cwd: rootDir }),
+  ])
+  return [rootDir, ...packages.map((file) => path.join(rootDir, path.dirname(file)))]
 }

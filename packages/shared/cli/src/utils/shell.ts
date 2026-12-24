@@ -75,8 +75,8 @@ export async function runQuiet(command: string[], options?: { cwd?: string }) {
  */
 export async function findProcessOnPort(port: number): Promise<string | null> {
   try {
-    // Use lsof to find process on port (works on macOS/Linux)
-    const result = await $`lsof -ti :${port}`.quiet()
+    // The listener only: a browser tab still connected to the port is a match for lsof too
+    const result = await $`lsof -ti ${`tcp:${port}`} -sTCP:LISTEN`.quiet()
     const pid = result.text().trim()
     return pid || null
   } catch {

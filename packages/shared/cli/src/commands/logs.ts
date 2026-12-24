@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppDir, getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
-import { run } from '../utils/shell'
+import { compose } from './docker'
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* LOGS COMMANDS *:･ﾟ✧*:･ﾟ✧
@@ -41,7 +41,7 @@ export async function logs(args: string[]) {
     process.exit(1)
   }
 
-  const command = ['docker', 'compose', '-f', composeFile, 'logs', `--tail=${tail}`]
+  const command = ['logs', `--tail=${tail}`]
 
   if (follow) {
     command.push('-f')
@@ -53,5 +53,5 @@ export async function logs(args: string[]) {
 
   console.log(`📋 Showing logs for ${appName}${service ? ` (${service})` : ''}...\n`)
 
-  await run(command)
+  await compose(appName, ...command)
 }

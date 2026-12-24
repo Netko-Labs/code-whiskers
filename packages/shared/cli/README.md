@@ -15,11 +15,12 @@ bun run repo <command> [options]
 Or use the convenience scripts in the root package.json:
 
 ```bash
-bun run dev          # Start full dev environment
-bun run serve        # Start dev server only
-bun run build        # Production build
-bun run db:studio    # Open Drizzle Studio
-bun run status       # Show monorepo status
+bun run dev          # Studio's full dev environment
+bun run test         # Every package's tests
+bun run status       # Monorepo status
+bun run clean        # Remove build output and caches
+bun run gen:app      # Create an app
+bun run gen:lib      # Create a shared library
 ```
 
 ## Commands
@@ -28,15 +29,15 @@ bun run status       # Show monorepo status
 
 | Command | Description |
 |---------|-------------|
-| `dev --app <name>` | Start full dev environment (docker + db + server) |
-| `serve --app <name>` | Start dev server only |
+| `dev --app <name>` | Start full dev environment (docker + db + dev server) |
+| `serve --app <name>` | Start the dev server only |
 | `build --app <name>` | Build for production |
 
 ### Docker
 
 | Command | Description |
 |---------|-------------|
-| `docker:up --app <name>` | Start Docker containers |
+| `docker:up --app <name>` | Start Docker containers and wait until they are healthy |
 | `docker:down --app <name>` | Stop Docker containers |
 
 ### Database
@@ -46,7 +47,6 @@ bun run status       # Show monorepo status
 | `db:migrate --app <name>` | Run database migrations |
 | `db:generate --app <name>` | Generate migrations from schema |
 | `db:push --app <name>` | Push schema changes (no migration) |
-| `db:seed --app <name>` | Seed database with initial data |
 | `db:studio --app <name>` | Open Drizzle Studio GUI |
 
 ### Generators
@@ -60,10 +60,9 @@ bun run status       # Show monorepo status
 
 | Command | Description |
 |---------|-------------|
-| `test [--app <name>]` | Run unit tests |
+| `test [--app <name>]` | Run tests, or only an app's and those of its packages |
 | `test --watch` | Run tests in watch mode |
 | `test --coverage` | Run tests with coverage |
-| `test:e2e --app <name>` | Run Playwright E2E tests |
 
 ### Utilities
 
@@ -72,9 +71,9 @@ bun run status       # Show monorepo status
 | `status` | Show monorepo status (docker, ports, apps) |
 | `info --app <name>` | Show detailed app information |
 | `logs --app <name>` | View Docker container logs |
-| `logs -f` | Follow logs in real-time |
-| `clean` | Remove build artifacts and caches |
-| `reset --app <name>` | Reset app (fresh start) |
+| `logs --app <name> -f` | Follow logs in real-time |
+| `clean` | Remove build output and caches |
+| `reset --app <name>` | Delete the app's local database and start an empty, migrated one |
 
 ### Project
 
@@ -109,5 +108,5 @@ bun run repo generate:app
 
 | Option | Description |
 |--------|-------------|
-| `--app, -a <name>` | Specify target app |
+| `--app <name>` | Specify target app |
 | `--help, -h` | Show help message |

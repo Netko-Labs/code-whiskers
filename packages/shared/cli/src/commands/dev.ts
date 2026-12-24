@@ -1,5 +1,12 @@
 import * as path from 'node:path'
-import { getAppDir, getAppKind, getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import {
+  getAppDir,
+  getAppKind,
+  getAppPort,
+  getAvailableApps,
+  parseAppArg,
+  validateApp,
+} from '../utils/apps'
 import { getRootDir, killProcessOnPort, loadEnvFile, run } from '../utils/shell'
 import { dbGenerate, dbMigrate } from './db'
 import { dockerUp } from './docker'
@@ -78,7 +85,7 @@ export async function serve(args: string[]) {
     return
   }
 
-  const port = Number(appEnv.PORT || process.env.PORT || 3000)
+  const port = getAppPort(appName, appEnv)
 
   console.log(`🔍 Checking if port ${port} is in use...`)
   await killProcessOnPort(port)

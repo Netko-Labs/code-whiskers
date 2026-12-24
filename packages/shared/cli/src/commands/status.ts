@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { getAppDir, getAvailableApps } from '../utils/apps'
+import { getAppDir, getAppPort, getAvailableApps } from '../utils/apps'
 import { findProcessOnPort, loadEnvFile, runQuiet } from '../utils/shell'
 
 /**
@@ -33,9 +33,8 @@ export const status = async () => {
   for (const app of apps) {
     const envPath = join(getAppDir(app), '.env')
     if (existsSync(envPath)) {
-      const env = loadEnvFile(envPath)
-      const port = env.PORT || '3000'
-      const pid = await findProcessOnPort(Number(port))
+      const port = getAppPort(app, loadEnvFile(envPath))
+      const pid = await findProcessOnPort(port)
       console.log(`  ${app}: Port ${port} ${pid ? `(PID: ${pid})` : '(free)'}`)
     }
   }

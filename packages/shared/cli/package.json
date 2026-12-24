@@ -10,11 +10,11 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
+    "test": "bun test",
     "cli": "bun run src/index.ts"
   },
   "dependencies": {
-    "@code-whiskers/typescript-config": "workspace:*",
-    "glob": "^13.0.6"
+    "@code-whiskers/typescript-config": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",

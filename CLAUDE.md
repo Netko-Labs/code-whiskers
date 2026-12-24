@@ -53,19 +53,18 @@ ui`, plus `lib/`/`shared/` and the `domain` folder vocabulary) live in **Backend
 - Whiskers (360 code tool) development: `bun run repo dev --app whiskers` (https://whiskers.localhost)
 - Bypass portless (plain `localhost:3000` / `:3002`): `PORTLESS=0 bun run repo dev --app <app>`
 - Web production build: `bun run repo build --app studio`
-- Web preview: `bun run repo serve --app studio`
+- Studio dev server alone, without docker or migrations: `bun run repo serve --app studio`
 - Docker up/down: `bun run repo docker:up --app studio` / `bun run repo docker:down --app studio`
 - Repo typecheck: `bun run check-types`
 - Repo lint and formatting check: `bun run fmt-lint`
 - Repo lint and formatting fix: `bun run fmt-lint:fix`
 - Repo tests: `bun run test`
-- End-to-end tests: `bun run repo test:e2e`
 - Generate app: `bun run gen:app`
 - Generate library: `bun run gen:lib`
 - Studio DB generate: `bun run repo db:generate --app studio`
 - Studio DB migrate: `bun run repo db:migrate --app studio`
 - Studio DB push: `bun run repo db:push --app studio`
-- Studio DB seed: `bun run repo db:seed --app studio`
+- Reset an app's local database: `bun run repo reset --app studio`
 
 ## Deploy
 
