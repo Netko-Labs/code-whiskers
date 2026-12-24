@@ -1,5 +1,7 @@
-import type { Tone } from '@/components/shared/status'
 import type { AlertLevel, AlertTrigger } from '@/integrations/alerts-api'
+
+/** What a rule is about, which decides the filters that apply to it. */
+export type RuleSubject = 'issue' | 'project' | 'review'
 
 export type TriggerGroup = {
   label: string
@@ -11,19 +13,17 @@ export type TriggerGroup = {
 export type TriggerCopy = {
   label: string
   description: string
-  /** Mono shorthand for the rule list. */
-  short: string
-  /** What the action interval throttles: once per this. */
-  subject: 'issue' | 'project' | 'review'
+  /** What a rule nobody named is called. */
+  name: string
+  subject: RuleSubject
+  /** It speaks once per this. */
+  unit: string
 }
 
-export type RuleTemplateKey = 'new-issues' | 'spike' | 'regressions'
+export type RuleTemplateKey = 'new-issues' | 'spike' | 'regressions' | 'needs-human'
 
 export type RuleTemplate = {
   key: RuleTemplateKey
-  title: string
-  description: string
-  name: string
   triggers: AlertTrigger[]
   threshold: number
   windowMinutes: number
@@ -41,9 +41,20 @@ export type RuleShape = {
   threshold: number
   windowMinutes: number
   actionIntervalMinutes: number
+  notifyAll?: boolean
 }
 
-export type StateCopy = {
-  label: string
-  tone: Tone
+export type SentencePart = {
+  text: string
+  /** This rule's own choice; the words around it are the same in every rule. */
+  isValue?: boolean
+  /** Something the rule still needs before it can do its job. */
+  isMissing?: boolean
+}
+
+export type SentenceNames = {
+  /** Null while someone still has to choose them: that is not the same as everywhere. */
+  projects: string[] | null
+  /** Who hears it today: their names, or how many when the names did not load. */
+  destinations: string[] | number
 }

@@ -12,6 +12,7 @@ import {
   getAlertRuleForUser,
   getAlertRulesForUser,
   previewAlertRule,
+  resendAlertFiring,
   updateAlertRule,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
@@ -29,6 +30,20 @@ export const alertRoutes = new Elysia({ name: 'alerts', prefix: '/alerts' })
   // (・∀・) what fired, where it went, newest first
   .get('/firings', { auth: true, query: AlertFiringsQuerySchema }, ({ user, query }) =>
     getAlertFiringsForUser(user.id, query),
+  )
+  // ヽ(・∀・)ﾉ send it again, to whoever its rule tells today and has not got it yet
+  .post(
+    '/firings/:id/resend',
+    { auth: true, params: IdParamSchema },
+    async ({ params, user, status }) => {
+      const outcome = await resendAlertFiring(user.id, params.id)
+      if (outcome === 'missing') return status(404, 'Not found')
+      if (outcome === 'no_destination') {
+        return status(422, 'Its rule has no destination left. Choose one there first.')
+      }
+      if (outcome === 'delivered') return status(409, 'Everyone it goes to already has it.')
+      return { ok: true }
+    },
   )
   // (￣～￣) how often a draft would have fired over the last 7 days
   .post('/preview', { auth: true, body: AlertPreviewSchema }, async ({ body, user, status }) => {

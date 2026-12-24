@@ -20,11 +20,7 @@ export function useProjectDeletion(project: WhiskersProject): ProjectDeletion {
       queryClient.removeQueries({ queryKey: [WHISKERS_QUERY_KEY, 'project', project.id] })
       void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
       useConsoleStore.getState().flash(`${project.name} deleted`)
-      void navigate({
-        to: '/console/$section',
-        params: { section: 'integrations' },
-        search: { tab: 1, scope: undefined },
-      })
+      void navigate({ to: '/console/projects', search: { scope: undefined } })
     },
     onError: (error: Error) => useConsoleStore.getState().flash(error.message),
   })

@@ -1,6 +1,7 @@
 export * from './lib'
 export {
   ALERT_FIRINGS_KEY,
+  ALERT_PREVIEW_KEY,
   ALERTS_KEY,
   alertFiringsQuery,
   alertPreviewQuery,
@@ -8,5 +9,6 @@ export {
   alertRulesQuery,
   createAlertRule,
   deleteAlertRule,
+  resendAlertFiring,
   updateAlertRule,
 } from './queries'

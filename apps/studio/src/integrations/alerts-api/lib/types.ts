@@ -5,6 +5,7 @@ import type {
   ALERT_TRIGGERS,
   alertDeliverySchema,
   alertFiringSchema,
+  alertLastFiringSchema,
   alertPreviewSchema,
   alertRuleSchema,
 } from './schemas'
@@ -14,6 +15,7 @@ export type AlertLevel = (typeof ALERT_LEVELS)[number]
 export type AlertFiringStatus = (typeof ALERT_FIRING_STATUSES)[number]
 export type AlertRule = z.infer<typeof alertRuleSchema>
 export type AlertFiring = z.infer<typeof alertFiringSchema>
+export type AlertLastFiring = z.infer<typeof alertLastFiringSchema>
 export type AlertDelivery = z.infer<typeof alertDeliverySchema>
 export type AlertPreview = z.infer<typeof alertPreviewSchema>
 

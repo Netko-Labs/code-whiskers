@@ -5,6 +5,8 @@ import {
   AlertPreviewResultSchema,
   type IssueLifecycle,
   IssueLifecycleListSchema,
+  type RuleProject,
+  RuleProjectListSchema,
   type WhiskersAlertPreviewBody,
   type WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
@@ -70,6 +72,27 @@ export async function previewInWhiskers(
     return parsed.success ? parsed.data : null
   } catch (error) {
     logger.warn({ err: String(error) }, 'whiskers unreachable for an alert preview')
+    return null
+  }
+}
+
+/** Every project whiskers knows, with the repository it is linked to; `null` when it is away. */
+export async function projectsInWhiskers(): Promise<RuleProject[] | null> {
+  const { url, internalToken } = studioEnvConfig.whiskers
+  if (!internalToken) return null
+  try {
+    const response = await fetch(new URL('/internal/alerts/projects', url), {
+      headers: { authorization: `Bearer ${internalToken}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(WHISKERS_TIMEOUT_MS),
+    })
+    if (!response.ok) {
+      logger.warn({ status: response.status }, 'whiskers refused to list its projects')
+      return null
+    }
+    const parsed = RuleProjectListSchema.safeParse(await response.json())
+    return parsed.success ? parsed.data : null
+  } catch (error) {
+    logger.warn({ err: String(error) }, 'whiskers unreachable for its projects')
     return null
   }
 }

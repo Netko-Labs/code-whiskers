@@ -1,9 +1,17 @@
-export { armRulesAwaitingDestination, createDefaultRules } from './defaults'
+export { armRulesAwaitingDestination } from './defaults'
 export { getEvaluableRules, markRulesEvaluated, quietAlertRule } from './evaluable'
 export { fireAlertRule } from './fire'
 export { getAlertFiringsForUser } from './firings'
 export { previewAlertRule } from './preview'
+export {
+  createDefaultRules,
+  forgetProjectRules,
+  unseenInstallations,
+  welcomeInstallations,
+  welcomeSoon,
+} from './projects'
 export { alertOnIssueTransition } from './regression'
+export { resendAlertFiring } from './resend'
 export {
   createAlertRule,
   deleteAlertRule,
@@ -11,6 +19,7 @@ export {
   getAlertRulesForUser,
   updateAlertRule,
 } from './rules'
+export { startAlertDeliverySweep } from './sweep'
 export type * from './types'
 export {
   firingStatusOf,
@@ -19,5 +28,4 @@ export {
   isProjectInInstallation,
   levelRank,
   matchesIssueFilters,
-  repositoryOwner,
 } from './utils'

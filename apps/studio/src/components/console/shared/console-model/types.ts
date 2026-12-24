@@ -69,13 +69,6 @@ export type ConsoleItem = {
   lines?: LogLine[]
 }
 
-export type ConsoleNotification = {
-  title: string
-  when: string
-  severity: ConsoleSeverity
-  itemId: string
-}
-
 export type ConsoleOrg = {
   login: string
   isOrganization: boolean

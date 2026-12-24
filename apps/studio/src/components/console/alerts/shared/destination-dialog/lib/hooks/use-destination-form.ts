@@ -1,0 +1,65 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { ResponseError } from '@/integrations/observability'
+import { createIntegration, updateIntegration } from '@/integrations/studio-api'
+import type { DestinationFields, DestinationFormModel, DestinationFormProps } from '../types'
+import { kindOf, patchOf, problemsOf } from '../utils'
+
+/** Studio answers 422 only for an address it cannot use. */
+const isAddressRefused = (error: Error) => error instanceof ResponseError && error.status === 422
+
+/** One form for a new destination and for one that moves or gets another name. */
+export function useDestinationForm({
+  destination,
+  installations,
+  onSaved,
+}: DestinationFormProps): DestinationFormModel {
+  const [fields, setFields] = useState<DestinationFields>({
+    name: destination?.name ?? '',
+    url: '',
+    kind: null,
+    installationId: String(installations[0]?.installationId ?? ''),
+  })
+  const [isTried, setTried] = useState(false)
+  const kind = fields.kind ?? kindOf(fields.url) ?? destination?.kind ?? 'slack'
+  const isUnproven = !destination || fields.url.trim() !== '' || kind !== destination.kind
+  const found = problemsOf(fields, destination !== null)
+
+  const { mutate, error, isPending, reset } = useMutation({
+    mutationFn: async () => {
+      if (destination) {
+        const patch = patchOf(destination, fields, kind)
+        if (patch) await updateIntegration(destination.id, patch)
+        return destination.id
+      }
+      const { id } = await createIntegration({
+        installationId: Number(fields.installationId),
+        kind,
+        name: fields.name.trim(),
+        url: fields.url.trim(),
+      })
+      return id
+    },
+    onSuccess: (id) => onSaved({ id, name: fields.name.trim(), isUnproven }),
+  })
+
+  return {
+    fields,
+    kind,
+    isUnproven,
+    problems: {
+      ...(error && isAddressRefused(error) && { url: error.message }),
+      ...(isTried && found),
+    },
+    failure: error && !isAddressRefused(error) ? error.message : null,
+    isPending,
+    set: (change) => {
+      if (error) reset()
+      setFields((current) => ({ ...current, ...change }))
+    },
+    submit: () => {
+      setTried(true)
+      if (Object.keys(found).length === 0) mutate()
+    },
+  }
+}

@@ -1,34 +1,43 @@
+import { IconArrowRight } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { DataListSkeleton } from '@/components/shared/data-list'
-import { Panel } from '@/components/shared/page'
+import { LoadNote } from '@/components/shared/empty-state'
+import { Section } from '@/components/shared/page'
+import { alertFiringsQuery } from '@/integrations/alerts-api'
 import { FiringList } from '../shared/firing-list'
-import type { RuleHistoryProps } from './lib'
+import { HISTORY_SHOWN, type RuleHistoryProps } from './lib'
 
-const SHOWN = 8
+/** What the rule really said, next to what it would have said. */
+export function RuleHistory({ ruleId }: RuleHistoryProps) {
+  const firings = useQuery({ ...alertFiringsQuery(ruleId), retry: false })
 
-export function RuleHistory({ firings }: RuleHistoryProps) {
   return (
-    <Panel
-      title="Recent firings"
-      isFlush
+    <Section
+      title="Recent alerts"
       actions={
-        <Link
-          to="/console/alerts/activity"
-          className="text-2xs text-muted-foreground hover:text-foreground"
-        >
-          All activity
-        </Link>
+        firings.data &&
+        firings.data.length > 0 && (
+          <Link
+            to="/console/alerts/activity"
+            search={{ rule: ruleId }}
+            className="focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            All of them
+            <IconArrowRight className="size-3" stroke={1.75} />
+          </Link>
+        )
       }
     >
-      {!firings ? (
-        <DataListSkeleton rows={3} density="compact" />
-      ) : firings.length === 0 ? (
-        <p className="m-0 px-4 py-4 text-2xs text-muted-foreground">
-          Nothing yet. Firings land here with where each one went.
-        </p>
+      {firings.isLoadingError ? (
+        <LoadNote onRetry={() => void firings.refetch()}>What it sent did not load.</LoadNote>
+      ) : !firings.data ? (
+        <DataListSkeleton rows={3} density="auto" isInset />
+      ) : firings.data.length === 0 ? (
+        <p className="m-0 text-muted-foreground text-ui">It has not fired yet.</p>
       ) : (
-        <FiringList firings={firings.slice(0, SHOWN)} />
+        <FiringList firings={firings.data.slice(0, HISTORY_SHOWN)} label="Recent alerts" isInset />
       )}
-    </Panel>
+    </Section>
   )
 }

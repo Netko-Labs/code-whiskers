@@ -1,3 +1,3 @@
 export { FiringList } from './firing-list'
-export type { FiringListProps, FiringTarget } from './lib'
-export { firingTarget } from './lib'
+export { FiringRow } from './firing-row'
+export { answerOf, isMissed } from './lib'

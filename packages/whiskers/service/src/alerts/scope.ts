@@ -1,9 +1,9 @@
 import { eventTable, issueTable, projectTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq, exists, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AlertCondition } from './types'
-import { levelsAtLeast } from './utils'
+import { hasEventFilter, levelsAtLeast } from './utils'
 
 /**
  * The named projects, or else every project the installation owns: linked to one of its
@@ -23,36 +23,43 @@ export function projectScope(condition: AlertCondition, column: AnyPgColumn): SQ
   return inArray(column, owned)
 }
 
-export function eventFilters(condition: AlertCondition): SQL[] {
+/** What a rule asks of an event itself; whose project it is can be asked of its issue. */
+export function eventDetails(condition: AlertCondition): SQL[] {
   const levels = levelsAtLeast(condition.minLevel)
   return [
-    projectScope(condition, eventTable.projectId),
     ...(condition.environment ? [eq(eventTable.environment, condition.environment)] : []),
     ...(condition.release ? [eq(eventTable.release, condition.release)] : []),
     ...(levels ? [inArray(eventTable.level, levels)] : []),
   ]
 }
 
-/** Environment and release live on events: an issue matches when one of its events does. */
-export function issueFilters(condition: AlertCondition): SQL[] {
-  const levels = levelsAtLeast(condition.minLevel)
-  const eventMatch = [
-    ...(condition.environment ? [eq(eventTable.environment, condition.environment)] : []),
-    ...(condition.release ? [eq(eventTable.release, condition.release)] : []),
-  ]
+export const eventFilters = (condition: AlertCondition): SQL[] => [
+  projectScope(condition, eventTable.projectId),
+  ...eventDetails(condition),
+]
+
+/**
+ * A regression matches by the event that caused it, which ingest stored in the minute before it
+ * stamped `regressed_at`.
+ */
+export function reopenedBy(condition: AlertCondition): SQL[] {
+  const scope = projectScope(condition, issueTable.projectId)
+  if (!hasEventFilter(condition)) return [scope]
   return [
-    projectScope(condition, issueTable.projectId),
-    ...(levels ? [inArray(issueTable.level, levels)] : []),
-    ...(eventMatch.length > 0
-      ? [
-          exists(
-            db
-              .select({ one: sql`1` })
-              .from(eventTable)
-              .where(and(eq(eventTable.issueId, issueTable.id), ...eventMatch)),
+    scope,
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(eventTable)
+        .where(
+          and(
+            eq(eventTable.issueId, issueTable.id),
+            sql`${eventTable.receivedAt} > ${issueTable.regressedAt} - interval '1 minute'`,
+            lte(eventTable.receivedAt, issueTable.regressedAt),
+            ...eventFilters(condition),
           ),
-        ]
-      : []),
+        ),
+    ),
   ]
 }
 

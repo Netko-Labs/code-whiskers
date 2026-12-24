@@ -1,6 +1,14 @@
-export { AlertsPage, parseRuleEditorSearch, RuleEditorPage } from './alerts'
+export {
+  ActivityPage,
+  DestinationsPage,
+  parseActivitySearch,
+  parseRuleEditorSearch,
+  RuleEditorPage,
+  RulesPage,
+} from './alerts'
 export { ConsoleShell } from './console-shell'
 export { TopbarActions, TopbarMeta, titleFor } from './console-topbar'
+export { IntegrationsPage } from './integrations'
 export { IssuePage, parseIssueEventSearch } from './issue-detail'
 export { IssueListPage, parseIssueSearch } from './issues'
 export { OverviewView, parseOverviewSearch } from './overview'

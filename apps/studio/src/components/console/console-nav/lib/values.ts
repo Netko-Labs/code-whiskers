@@ -1,3 +1,4 @@
+import { LATEST_ISSUES_ONLY } from '../../shared/console-data'
 import type { ConsoleOrg } from '../../shared/console-model'
 
 export const NAV_ROW =
@@ -22,6 +23,11 @@ export const MENU_ROW =
 export const NAV_COLLAPSED_KEY = 'codewhiskers.nav.collapsed'
 export const NOTIFICATION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 export const MAX_NOTIFICATIONS = 10
+/** While there is other news, yours take no more lines than this. */
+export const OWN_NOTIFICATIONS = 5
+export const QUIET_BELL =
+  'Nothing needs you. New errors, blocked reviews, firing alerts and what is assigned to you show up here.'
+export const QUIET_BELL_CUT = `Nothing recent needs you. ${LATEST_ISSUES_ONLY}`
 export const MAX_NAV_PROJECTS = 6
 export const PROJECTS_GROUP = 'Projects'
 

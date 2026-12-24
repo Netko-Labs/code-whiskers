@@ -1,6 +1,7 @@
 import { type AlertsEvaluated, alertRule, organization } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { realtimeBus } from '../realtime'
 import type { EvaluableRule } from './types'
 
 /** Every rule that is not muted, with its installation's login and nothing about delivery. */
@@ -38,4 +39,5 @@ export const quietAlertRule = async (id: string): Promise<void> => {
     .update(alertRule)
     .set({ state: 'armed' })
     .where(and(eq(alertRule.id, id), eq(alertRule.state, 'firing')))
+  realtimeBus.publish(['alerts'])
 }

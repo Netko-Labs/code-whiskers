@@ -1,0 +1,47 @@
+import type { RingSpec } from '../../shared/ring-state'
+import type { CONNECTION_PATHS } from './constants'
+
+export type ConnectionPath = (typeof CONNECTION_PATHS)[number]
+
+/** Where it is managed. `isStep` marks the one press that connects something not connected yet. */
+export type ConnectionLink = { label: string; isStep?: boolean } & (
+  | { to: ConnectionPath }
+  | { href: string }
+)
+
+export type Connection = {
+  isConnected: boolean
+  ring: RingSpec
+  state: string
+  /** The last sign of life with its verb, "last event": what "connected" rests on. */
+  seen: { verb: string; at: Date } | null
+  link: ConnectionLink
+}
+
+/** One line of the map. Each reads its own source, so one failing says so and spares the rest. */
+export type ConnectionEntry = { name: string } & (
+  | { status: 'loading' }
+  | { status: 'failed'; retry: () => void }
+  | ({ status: 'ready' } & Connection)
+)
+
+export type ConnectionGroup = {
+  label: string
+  entries: ConnectionEntry[]
+}
+
+export type ConnectionRowProps = {
+  entry: ConnectionEntry
+}
+
+export type ConnectionSummary = {
+  text: string
+  isTrouble: boolean
+}
+
+/** The part of a query result an entry waits for. */
+export type ConnectionRead = {
+  isPending: boolean
+  isLoadingError: boolean
+  refetch: () => unknown
+}

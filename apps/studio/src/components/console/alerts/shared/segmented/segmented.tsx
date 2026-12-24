@@ -1,44 +1,49 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import type { SegmentedProps, SegmentValue } from './lib'
+import type { KeyboardEvent } from 'react'
+import { SEGMENT, SEGMENTED } from '@/components/shared/toolbar'
+import { type SegmentedProps, type SegmentValue, segmentAfter } from './lib'
 
-/** A radio group drawn as one hairline pill row; the chosen segment is raised. */
+/** A choice of a few, all in view: one tab stop, arrow keys move and choose. */
 export function Segmented<T extends SegmentValue>({
   label,
   options,
   value,
   onChange,
-  className,
 }: SegmentedProps<T>) {
+  const stop = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  )
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = segmentAfter(event.key, stop, options.length)
+    const option = options[next]
+    if (!option) return
+    event.preventDefault()
+    onChange(option.value)
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]').item(next).focus()
+  }
+
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        'inline-flex rounded-lg border border-border bg-surface-subtle p-0.5',
-        className,
-      )}
+      className={cn(SEGMENTED, 'w-fit')}
+      onKeyDown={onKeyDown}
     >
-      {options.map((option) => {
-        const isChosen = option.value === value
-        return (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={isChosen}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              'focus-ring flex h-6 items-center gap-1.5 rounded-md px-2.5 text-2xs transition-colors duration-fast [&_svg]:size-3.5',
-              isChosen
-                ? 'bg-background font-medium text-foreground shadow-raised'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {option.icon}
-            {option.label}
-          </button>
-        )
-      })}
+      {options.map((option, index) => (
+        <button
+          key={String(option.value)}
+          type="button"
+          role="radio"
+          aria-checked={option.value === value}
+          tabIndex={index === stop ? 0 : -1}
+          onClick={() => onChange(option.value)}
+          className={SEGMENT}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   )
 }

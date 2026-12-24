@@ -1,0 +1,46 @@
+import { Input } from '@code-whiskers/ui/components/input'
+import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
+import { FieldProblem } from '../shared/form-field'
+import { spellMinutes } from '../shared/rule-copy'
+import { type StepProps, windowOptions } from './lib'
+
+/** How much is too much, right under the trigger it belongs to. */
+export function RateFields({ model }: StepProps) {
+  const { draft, dispatch, problems } = model
+  return (
+    <div className="flex animate-enter-up flex-col gap-1.5 pt-1 pb-2 pl-7">
+      <div className="flex flex-wrap items-center gap-2 text-ui">
+        <Input
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={draft.triggers.includes('error_rate') ? 'Errors' : 'Events'}
+          aria-invalid={problems.threshold ? true : undefined}
+          aria-describedby={problems.threshold ? 'rule-threshold-note' : undefined}
+          value={draft.threshold}
+          onChange={(event) => dispatch({ kind: 'set', patch: { threshold: event.target.value } })}
+          className="h-7 w-20 text-right font-mono tabular-nums"
+        />
+        <span className="text-muted-foreground">
+          {draft.triggers.includes('error_rate') ? 'errors' : 'events'} in
+        </span>
+        <NativeSelect
+          size="sm"
+          aria-label="Time window"
+          value={String(draft.windowMinutes)}
+          onChange={(event) =>
+            dispatch({ kind: 'set', patch: { windowMinutes: Number(event.target.value) } })
+          }
+        >
+          {windowOptions(draft.windowMinutes).map((minutes) => (
+            <NativeSelectOption key={minutes} value={String(minutes)}>
+              {spellMinutes(minutes)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {problems.threshold && (
+        <FieldProblem id="rule-threshold-note">{problems.threshold}</FieldProblem>
+      )}
+    </div>
+  )
+}

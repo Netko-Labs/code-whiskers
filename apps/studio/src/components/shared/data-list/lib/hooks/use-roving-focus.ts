@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type RefObject, useCallback, useEffect } from 'react'
 import { isTyping } from '@/shared/dom-events'
-import { nextIndex, rowsIn, syncTabStops } from '../utils'
+import { isFocusIn, nextIndex, rowsIn, syncTabStops } from '../utils'
 import { ROVING_KEYS } from '../values'
 
 /** ↑↓ / j k / Home End move focus between rows; Tab leaves the list from wherever you are. */
@@ -18,7 +18,7 @@ export function useRovingFocus(
       if (!move || !container || isTyping(event.target)) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const rows = rowsIn(container)
-      const current = rows.findIndex((row) => row.contains(document.activeElement))
+      const current = rows.findIndex(isFocusIn)
       const target = rows[nextIndex(current, move, rows.length)]
       if (!target) return
       event.preventDefault()

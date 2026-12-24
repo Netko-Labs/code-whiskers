@@ -1,3 +1,4 @@
+import type { AlertRule } from '@/integrations/alerts-api'
 import { NEXT_STEPS_SHOWN } from './constants'
 import type { SetupProgress, SetupSources, SetupStep } from './types'
 
@@ -86,4 +87,9 @@ export function setupProgressOf(steps: SetupStep[]): SetupProgress {
     next: steps.filter((step) => step.isKnown && !step.isDone).slice(0, NEXT_STEPS_SHOWN),
     isKnown: steps.every((step) => step.isKnown),
   }
+}
+
+/** Would really reach someone: a muted rule does not count, nor does one with nobody to tell. */
+export function isAlerting(rule: Pick<AlertRule, 'state' | 'destinationCount'>): boolean {
+  return rule.state !== 'muted' && rule.destinationCount !== 0
 }

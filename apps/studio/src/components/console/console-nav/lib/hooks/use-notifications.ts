@@ -1,63 +1,42 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
-  statusFor,
+  countSources,
+  isCutShort,
+  unansweredOf,
   useConsoleItems,
+  useRetryFailed,
   useTriageRecords,
   useViewer,
 } from '../../../shared/console-data'
-import type { ConsoleItem, ConsoleNotification } from '../../../shared/console-model'
 import { useConsoleStore } from '../../../use-console-store'
 import type { NotificationsResult } from '../types'
-import { MAX_NOTIFICATIONS, NOTIFICATION_WINDOW_MS } from '../values'
+import { bellFrom, gapText } from '../utils'
 
-function needsAttention(item: ConsoleItem): boolean {
-  return item.severity === 'critical' || item.severity === 'warning'
-}
-
-function toNotification(item: ConsoleItem, isAssigned: boolean): ConsoleNotification {
-  const what =
-    item.kind === 'review'
-      ? `${item.handle} ${item.meta === 'review failed' ? 'review failed' : item.meta}`
-      : item.title
-  return {
-    title: isAssigned ? `Assigned to you: ${what}` : what,
-    when: `${item.age} ago`,
-    severity: item.severity,
-    itemId: item.id,
-  }
-}
-
-/**
- * Live items that need a human from the last week, plus anything assigned to the viewer that is
- * not done yet. Read state is per browser session.
- */
+/** The bell and the inbox go by the same rule; this adds what is yours and what you have seen. */
 export function useNotifications(): NotificationsResult {
-  const { items } = useConsoleItems()
+  const { items, sources } = useConsoleItems()
   const records = useTriageRecords()
   const viewer = useViewer()
-  const readIds = useConsoleStore((s) => s.readIds)
+  const orgLogin = useConsoleStore((s) => s.orgLogin)
+  const readNews = useConsoleStore((s) => s.readNews)
+  const retry = useRetryFailed()
+
+  // After mount: the server renders the bell without knowing what this browser has seen.
+  useEffect(() => useConsoleStore.getState().restoreRead(), [])
 
   return useMemo(() => {
-    const since = Date.now() - NOTIFICATION_WINDOW_MS
-    const notes = items
-      .map((item) => {
-        const status = statusFor(item, records)
-        const isAssigned = !!viewer && status.assigneeUserId === viewer.id && !status.done
-        const isRecent =
-          needsAttention(item) && !status.done && !!item.at && item.at.getTime() >= since
-        return { item, isAssigned, isRelevant: isAssigned || isRecent }
-      })
-      .filter((entry) => entry.isRelevant)
-      .sort(
-        (a, b) =>
-          Number(b.isAssigned) - Number(a.isAssigned) ||
-          (b.item.at?.getTime() ?? 0) - (a.item.at?.getTime() ?? 0),
-      )
-      .slice(0, MAX_NOTIFICATIONS)
-      .map((entry) => toNotification(entry.item, entry.isAssigned))
+    const { missing, waiting } = unansweredOf(sources, countSources({ isMine: true }))
+    // Before the decisions are here, what someone snoozed would ring for a moment.
+    const known = waiting.includes('decisions') ? [] : items
+    const bell = bellFrom(known, records, { viewerId: viewer?.id, orgLogin })
+    const unread = bell.notes.filter((note) => note.news.some((news) => !readNews.has(news)))
     return {
-      notes,
-      unreadIds: new Set(notes.filter((n) => !readIds[n.itemId]).map((n) => n.itemId)),
+      ...bell,
+      isCut: isCutShort(sources),
+      unreadIds: new Set(unread.map((note) => note.id)),
+      isLoading: waiting.length > 0,
+      gap: gapText(missing),
+      retry,
     }
-  }, [items, records, viewer, readIds])
+  }, [items, sources, records, viewer, orgLogin, readNews, retry])
 }

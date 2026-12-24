@@ -1,9 +1,12 @@
 import { z } from 'zod'
+import { clip } from '../shared'
 import {
   ALERT_ACTION_INTERVALS,
   ALERT_ISSUE_EVENT_TRIGGERS,
   ALERT_LEVELS,
   ALERT_SUBJECT_KINDS,
+  ALERT_TEXT_MAX,
+  ALERT_TITLE_MAX,
   ALERT_TRIGGERS,
   DEFAULT_ACTION_INTERVAL,
   MAX_RULE_DESTINATIONS,
@@ -84,10 +87,31 @@ export const AlertPreviewSchema = AlertRuleCreateSchema.extend({
 })
 export type AlertPreview = z.infer<typeof AlertPreviewSchema>
 
+const CountSchema = z.number().int().min(0)
+
+/** Everything after `isCapped` is missing from an older worker's answer. */
 export const AlertPreviewResultSchema = z.object({
-  count: z.number().int().min(0),
-  days: z.array(z.number().int().min(0)),
+  count: CountSchema,
+  days: z.array(CountSchema),
   isCapped: z.boolean(),
+  history: z
+    .object({
+      unit: z.enum(['events', 'reviews']),
+      stepMs: z.number().int().positive(),
+      buckets: z.array(z.object({ at: z.string(), volume: CountSchema, firings: CountSchema })),
+    })
+    .optional(),
+  peak: CountSchema.nullish(),
+  recent: z
+    .array(
+      z.object({
+        at: z.string(),
+        kind: z.enum(ALERT_SUBJECT_KINDS),
+        ref: z.string(),
+        title: z.string(),
+      }),
+    )
+    .optional(),
 })
 export type AlertPreviewResult = z.infer<typeof AlertPreviewResultSchema>
 
@@ -97,10 +121,13 @@ export const AlertSubjectSchema = z.object({
 })
 export type AlertSubject = z.infer<typeof AlertSubjectSchema>
 
-/** Whiskers → studio: a condition held. Older workers send only title, text and url. */
+/**
+ * Whiskers → studio: a condition held. Older workers send only title, text and url. The words are
+ * an error's own, so they are cut to fit, never refused: a refusal loses the alert.
+ */
 export const AlertFireSchema = z.object({
-  title: z.string().min(1).max(200),
-  text: z.string().min(1).max(2_000),
+  title: z.string().transform((title) => clip(title, ALERT_TITLE_MAX) || 'Alert'),
+  text: z.string().transform((text) => clip(text, ALERT_TEXT_MAX)),
   url: z.string().url().optional(),
   trigger: z.enum(ALERT_TRIGGERS).optional(),
   subject: AlertSubjectSchema.optional(),
@@ -120,13 +147,23 @@ export const AlertFiringsQuerySchema = z.object({
 })
 export type AlertFiringsQuery = z.infer<typeof AlertFiringsQuerySchema>
 
-/** Whiskers → studio: a project was created; studio gives it a default alert rule. */
+/**
+ * Whiskers → studio: a project was created, or its repository link changed. Only a change carries
+ * `previousRepository`, null when it had none.
+ */
 export const ProjectCreatedBodySchema = z.object({
   projectId: z.string().min(1).max(200),
   name: z.string().min(1).max(200),
   repository: z.string().max(200).nullish(),
+  previousRepository: z.string().max(200).nullish(),
 })
 export type ProjectCreatedBody = z.infer<typeof ProjectCreatedBodySchema>
+
+/** Whiskers' answer to "which projects are there, and whose are they?". */
+export const RuleProjectListSchema = z.array(
+  ProjectCreatedBodySchema.omit({ previousRepository: true }),
+)
+export type RuleProject = z.infer<typeof RuleProjectListSchema>[number]
 
 /** Studio → whiskers: the condition of a draft rule, scoped to the installation's login. */
 export type WhiskersAlertPreviewBody = Pick<
@@ -146,5 +183,9 @@ export type AlertDeliveryRecord = {
   name: string
   kind: string
   isDelivered: boolean
+  /** The last answer that was not a yes; kept while the next attempt waits. */
   error: string | null
+  attempts?: number
+  /** ISO time; set while attempts are still being made. */
+  pendingSince?: string | null
 }

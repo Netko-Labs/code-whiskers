@@ -1,7 +1,9 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
+import { alertOnRevisedReview } from '../../alerts'
 import { reviseReview } from '../../mutations'
 import { getLoopHistory, hasStandingVerdict, isReviewRunning } from '../../queries'
+import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
 import { readDecisions } from '../decisions'
 import { askInsider, fetchPrHead, type PrRef } from '../github'
@@ -71,6 +73,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
       removed: answered.map(({ id }) => id),
       added: findingRows(review.id, reopened),
     })
+    if (contract.verdict !== review.loopVerdict) void busyWith(alertOnRevisedReview(review.id))
   }
   await followConsole(ref, weighed.threads)
   await publishMergeBrief(ref)

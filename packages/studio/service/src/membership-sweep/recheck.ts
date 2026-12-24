@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
+import { saveAndWelcome } from '../github/save'
 import { fetchSnapshotViaWhiskers } from '../github/via-whiskers'
-import { saveGithubSnapshot } from '../mutations'
 import { getStaleMembers } from '../queries'
 import { MEMBERSHIP_MAX_AGE_MS } from './constants'
 
@@ -15,7 +15,7 @@ export async function recheckStaleMembers(): Promise<number> {
   let checked = 0
   for (const member of members) {
     try {
-      await saveGithubSnapshot(
+      await saveAndWelcome(
         member.userId,
         await fetchSnapshotViaWhiskers(Number(member.githubAccountId)),
       )

@@ -1,11 +1,11 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 import { formatAge } from '@/shared/format-date'
-import { whenSummary } from '../../../alerts/shared/rule-copy'
+import { conditionText } from '../../../alerts/shared/rule-copy'
 import type { ConsoleItem } from '../../console-model'
 
-/** The rule's WHEN line, the same mono shorthand the alerts list shows. */
+/** What the rule waits for, in the words the alerts list uses. */
 export function alertCondition(rule: AlertRule): string {
-  return whenSummary(rule)
+  return `When ${conditionText(rule)}`
 }
 
 /** A firing rule is an inbox item until it calms down or someone mutes it. */
@@ -31,7 +31,7 @@ export function alertToConsoleItem(rule: AlertRule): ConsoleItem {
     badge: 'FIRING',
     badge2: '',
     confidence: 'alert rule',
-    read: `${condition} — the condition held at the last check.`,
+    read: `${condition}. That was so at the last check.`,
     alert: rule,
   }
 }

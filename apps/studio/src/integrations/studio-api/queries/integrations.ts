@@ -4,6 +4,7 @@ import {
   createdSchema,
   deliverySchema,
   type IntegrationInput,
+  type IntegrationPatch,
   integrationListSchema,
   okSchema,
 } from '../lib'
@@ -16,6 +17,10 @@ export const integrationsQuery = () =>
 
 export const createIntegration = (input: IntegrationInput) =>
   fetchStudio('/integrations', createdSchema, 'POST', input)
+
+/** Leave `url` out to keep the one studio holds. */
+export const updateIntegration = (id: string, patch: IntegrationPatch) =>
+  fetchStudio(`/integrations/${id}`, createdSchema, 'PATCH', patch)
 
 export const testIntegration = (id: string) =>
   fetchStudio(`/integrations/${id}/test`, deliverySchema, 'POST', {})

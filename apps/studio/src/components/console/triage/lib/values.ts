@@ -62,4 +62,6 @@ export const ALERT_KIND_LABEL: Record<AlertTrigger, string> = {
   error_rate: 'Project error volume',
   review_failed: 'Review failed',
   blocking_review: 'Blocking review',
+  needs_human: 'Needs a human',
+  mergeable: 'Ready to merge',
 }

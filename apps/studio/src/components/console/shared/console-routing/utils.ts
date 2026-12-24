@@ -1,4 +1,4 @@
-import { SECTION_VIEWS, type TableSectionView } from '../../section/lib'
+import { SECTION_VIEWS, type SectionScreenView } from '../../section/lib'
 import type { TriageBucket, TriageFilter } from '../console-model'
 import type {
   ConsoleScopeSearch,
@@ -16,7 +16,7 @@ export function parseTriageBucket(value: string): TriageBucket {
   return BUCKETS.find((bucket) => bucket === value) ?? 'inbox'
 }
 
-export function toSectionView(value: string): TableSectionView | undefined {
+export function toSectionView(value: string): SectionScreenView | undefined {
   return SECTION_VIEWS.find((view) => view === value)
 }
 

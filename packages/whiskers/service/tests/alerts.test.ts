@@ -31,23 +31,23 @@ describe('levelsAtLeast', () => {
 })
 
 describe('throttledFirings', () => {
-  const buckets = [
-    { key: 'issue-a', at: at('2026-09-24T05:00:00Z') },
-    { key: 'issue-a', at: at('2026-09-24T05:10:00Z') },
-    { key: 'issue-b', at: at('2026-09-24T05:10:00Z') },
-    { key: 'issue-a', at: at('2026-09-24T05:40:00Z') },
-  ]
+  const held = (ref: string, time: string) => ({
+    kind: 'issue' as const,
+    ref,
+    at: at(`2026-09-24T${time}:00Z`),
+  })
+  const windows = [held('a', '05:00'), held('a', '05:10'), held('b', '05:10'), held('a', '05:40')]
 
   test('one firing per subject per action interval', () => {
-    expect(throttledFirings(buckets, 30)).toEqual([
-      at('2026-09-24T05:00:00Z'),
-      at('2026-09-24T05:10:00Z'),
-      at('2026-09-24T05:40:00Z'),
+    expect(throttledFirings(windows, 30)).toEqual([
+      held('a', '05:00'),
+      held('b', '05:10'),
+      held('a', '05:40'),
     ])
   })
 
   test('a long interval swallows the repeats', () => {
-    expect(throttledFirings(buckets, 1440)).toHaveLength(2)
+    expect(throttledFirings(windows, 1440)).toHaveLength(2)
   })
 })
 

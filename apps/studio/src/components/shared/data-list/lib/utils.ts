@@ -16,9 +16,14 @@ export function rowsIn(container: HTMLElement): HTMLElement[] {
   )
 }
 
+/** A row's switch or button sits beside its link: with focus on one of them you are still there. */
+export function isFocusIn(row: HTMLElement): boolean {
+  return (row.closest('[role="listitem"]') ?? row).contains(document.activeElement)
+}
+
 /** One tab stop per list: the focused row, else the selected one, else the first. */
 export function syncTabStops(rows: HTMLElement[], active?: HTMLElement): void {
-  const focused = rows.find((row) => row.contains(document.activeElement))
+  const focused = rows.find(isFocusIn)
   const selected = rows.find((row) => row.dataset.selected === 'true')
   const stop = active ?? focused ?? selected ?? rows[0]
   for (const row of rows) row.tabIndex = row === stop ? 0 : -1

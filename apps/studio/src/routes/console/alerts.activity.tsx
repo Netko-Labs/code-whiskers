@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AlertsPage } from '@/components/console'
+import { ActivityPage, parseActivitySearch } from '@/components/console'
+
+function ActivityRoute() {
+  return <ActivityPage search={Route.useSearch()} />
+}
 
 export const Route = createFileRoute('/console/alerts/activity')({
-  head: () => ({ meta: [{ title: 'Alert activity · CodeWhiskers' }] }),
-  component: () => <AlertsPage tab="activity" />,
+  validateSearch: parseActivitySearch,
+  component: ActivityRoute,
 })

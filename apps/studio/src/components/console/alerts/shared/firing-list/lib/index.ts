@@ -1,2 +1,4 @@
+export { useFiringResend } from './hooks/use-firing-resend'
 export type * from './types'
-export { firingTarget, firstLine } from './utils'
+export { answerOf, firingNotes, firingTarget, firstLine, isMissed } from './utils'
+export { ROW_GRID } from './values'

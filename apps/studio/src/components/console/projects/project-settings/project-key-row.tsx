@@ -2,6 +2,7 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { formatAge } from '@/shared/format-date'
 import { ConsolePill } from '../../shared/console-ui'
 import { consoleOrigin, DsnChip, dsnFor } from '../../shared/project-setup'
+import { DeleteKeyDialog } from './delete-key-dialog'
 import type { ProjectKeyRowProps } from './lib'
 
 export function ProjectKeyRow({
@@ -31,15 +32,7 @@ export function ProjectKeyRow({
         >
           {projectKey.isEnabled ? 'Disable' : 'Enable'}
         </Button>
-        <Button
-          size="xs"
-          variant="destructive"
-          disabled={actions.isPending || isLastEnabled}
-          title={isLastEnabled ? 'The last enabled key cannot be deleted' : undefined}
-          onClick={() => actions.remove(projectKey)}
-        >
-          Delete
-        </Button>
+        <DeleteKeyDialog projectKey={projectKey} isLastEnabled={isLastEnabled} actions={actions} />
       </div>
     </div>
   )

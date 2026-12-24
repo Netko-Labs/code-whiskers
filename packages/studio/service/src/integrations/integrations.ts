@@ -1,18 +1,19 @@
 import {
-  type AlertDeliveryRecord,
   alertRule,
   type IntegrationCreate,
+  type IntegrationUpdate,
   integration,
   organization,
   organizationMember,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { isInstallationMember } from '../queries/github'
-import { decrypt, encrypt } from '../shared'
-import { assertPublicHost } from './address-guard'
-import { postNotice } from './deliver'
-import type { DeliveryResult, DeliveryTarget, IntegrationRecord, Notice } from './types'
+import { realtimeBus } from '../realtime'
+import { encrypt } from '../shared'
+import { addressProblemOf } from './address-guard'
+import { sendTo } from './destinations'
+import type { AddressProblem, DeliveryResult, IntegrationRecord } from './types'
 
 const COLUMNS = {
   id: integration.id,
@@ -41,23 +42,20 @@ export const getIntegrationsForUser = async (userId: string): Promise<Integratio
     .orderBy(desc(integration.createdAt))
 }
 
+const storedUrl = (url: string) => ({ urlEncrypted: encrypt(url), urlHost: new URL(url).host })
+
 export const createIntegration = async (
   userId: string,
-  input: IntegrationCreate,
-): Promise<{ id: string } | null> => {
+  { url, ...input }: IntegrationCreate,
+): Promise<{ id: string } | AddressProblem | null> => {
   if (!(await isInstallationMember(userId, input.installationId))) return null
-  await assertPublicHost(input.url)
+  const problem = await addressProblemOf(url)
+  if (problem) return problem
   const [row] = await db
     .insert(integration)
-    .values({
-      installationId: input.installationId,
-      kind: input.kind,
-      name: input.name,
-      urlEncrypted: encrypt(input.url),
-      urlHost: new URL(input.url).host,
-      createdBy: userId,
-    })
+    .values({ ...input, ...storedUrl(url), createdBy: userId })
     .returning({ id: integration.id })
+  realtimeBus.publish(['alerts'])
   return row ?? null
 }
 
@@ -65,6 +63,24 @@ async function editable(userId: string, id: string) {
   const [row] = await db.select().from(integration).where(eq(integration.id, id)).limit(1)
   if (!row || !(await isInstallationMember(userId, row.installationId))) return null
   return row
+}
+
+/** Rules hold on to it: they name the destination, not its address. */
+export const updateIntegration = async (
+  userId: string,
+  id: string,
+  { url, ...patch }: IntegrationUpdate,
+): Promise<{ id: string } | AddressProblem | null> => {
+  if (!(await editable(userId, id))) return null
+  const problem = url ? await addressProblemOf(url) : null
+  if (problem) return problem
+  await db
+    .update(integration)
+    // What was delivered or refused before says nothing about the new address.
+    .set({ ...patch, ...(url && { ...storedUrl(url), lastDeliveredAt: null, lastError: null }) })
+    .where(eq(integration.id, id))
+  realtimeBus.publish(['alerts'])
+  return { id }
 }
 
 export const deleteIntegration = async (userId: string, id: string): Promise<boolean> => {
@@ -76,67 +92,24 @@ export const deleteIntegration = async (userId: string, id: string): Promise<boo
       .where(sql`${id}::uuid = any(${alertRule.destinationIds})`)
     await tx.delete(integration).where(eq(integration.id, id))
   })
+  realtimeBus.publish(['alerts'])
   return true
 }
 
-async function deliverOne(
-  row: typeof integration.$inferSelect,
-  notice: Notice,
-): Promise<AlertDeliveryRecord> {
-  const record = { integrationId: row.id, name: row.name, kind: row.kind }
-  try {
-    await postNotice(row.kind, decrypt(row.urlEncrypted), notice)
-    await db
-      .update(integration)
-      .set({ lastDeliveredAt: new Date(), lastError: null })
-      .where(eq(integration.id, row.id))
-    return { ...record, isDelivered: true, error: null }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    await db.update(integration).set({ lastError: message }).where(eq(integration.id, row.id))
-    return { ...record, isDelivered: false, error: message }
-  }
-}
-
+/** One attempt: someone is waiting to hear whether the address works. */
 export const testIntegration = async (
   userId: string,
   id: string,
 ): Promise<DeliveryResult | null> => {
   const row = await editable(userId, id)
   if (!row) return null
-  const outcome = await deliverOne(row, {
-    title: 'CodeWhiskers test',
-    text: `This channel will receive alerts for ${row.name}.`,
-  })
+  const outcome = await sendTo(
+    id,
+    { title: 'CodeWhiskers test', text: `This channel will receive alerts for ${row.name}.` },
+    { maxAttempts: 1 },
+  )
+  realtimeBus.publish(['alerts'])
   return outcome.isDelivered
     ? { delivered: 1, failed: 0, error: null }
     : { delivered: 0, failed: 1, error: outcome.error }
-}
-
-/** A rule delivers to the destinations it names, or every one on its installation. */
-export const deliverToDestinations = async (
-  installationId: number,
-  target: DeliveryTarget,
-  notice: Notice,
-): Promise<AlertDeliveryRecord[]> => {
-  if (!target.notifyAll && target.destinationIds.length === 0) return []
-  const rows = await db
-    .select()
-    .from(integration)
-    .where(
-      and(
-        eq(integration.installationId, installationId),
-        target.notifyAll ? undefined : inArray(integration.id, target.destinationIds),
-      ),
-    )
-  return Promise.all(rows.map((row) => deliverOne(row, notice)))
-}
-
-export const hasDestination = async (installationId: number): Promise<boolean> => {
-  const [row] = await db
-    .select({ id: integration.id })
-    .from(integration)
-    .where(eq(integration.installationId, installationId))
-    .limit(1)
-  return Boolean(row)
 }

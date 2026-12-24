@@ -1,4 +1,6 @@
 export const REALTIME_ROUTE = '/realtime'
+// Between two messages about changes on one socket.
+export const ANNOUNCE_PAUSE_MS = 1_000
 // Under Traefik's idle timeout, so a quiet socket is never cut by the proxy.
 export const PING_INTERVAL_MS = 30_000
 export const PONG_GRACE_MS = 5_000

@@ -10,7 +10,7 @@ import {
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
 import type { SetupStep } from '../types'
-import { setupStepsOf } from '../utils'
+import { isAlerting, setupStepsOf } from '../utils'
 
 export function useSetupSteps(): SetupStep[] {
   const { data: organizations } = useQuery({ ...organizationsQuery(), retry: false })
@@ -28,7 +28,7 @@ export function useSetupSteps(): SetupStep[] {
         repositories: repositories?.length,
         stores: worker?.stores,
         destinations: destinations?.length,
-        rules: rules?.length,
+        rules: rules?.filter(isAlerting).length,
         notes: notes?.length,
         installUrl: instance?.githubApp.installUrl,
       }),

@@ -10,7 +10,7 @@ export function ProjectDangerZone({ project }: ProjectSectionProps) {
   return (
     <SettingsSection
       title="Delete project"
-      description="Its keys stop working at once; its issues, events, logs and spans are deleted, with their triage history."
+      description="Its keys stop working at once; its issues, events, logs and spans are deleted, with their triage history and the alert rules that watch nothing else."
       tone="danger"
     >
       <form

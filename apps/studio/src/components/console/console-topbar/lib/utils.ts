@@ -3,11 +3,11 @@ import { shortRelease } from '../../shared/issue-lifecycle'
 import type { Crumb, ProjectNameLookup } from './types'
 import { ALERT_CRUMBS, ALERTS_PATH, PROJECTS_PATH, SETTINGS_PATH, SHORT_ID } from './values'
 
+/** A section is reached through the generic route, or through a page of its own. */
 function sectionCrumbs(section: string): Crumb[] {
   for (const group of NAV_GROUPS) {
-    const item = group.items.find(
-      (candidate) =>
-        candidate.params && 'section' in candidate.params && candidate.params.section === section,
+    const item = group.items.find(({ to, params }) =>
+      params && 'section' in params ? params.section === section : to === `/console/${section}`,
     )
     if (item) return [{ label: group.label }, { label: item.label, isHeading: true }]
   }

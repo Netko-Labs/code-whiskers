@@ -7,7 +7,6 @@ function NewRuleRoute() {
 }
 
 export const Route = createFileRoute('/console/alerts/new')({
-  head: () => ({ meta: [{ title: 'New alert rule · CodeWhiskers' }] }),
   validateSearch: parseRuleEditorSearch,
   component: NewRuleRoute,
 })

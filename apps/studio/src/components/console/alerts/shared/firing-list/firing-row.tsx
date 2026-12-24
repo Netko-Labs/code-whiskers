@@ -1,75 +1,65 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import {
-  DataRow,
-  DataRowDescription,
-  DataRowLead,
-  DataRowMeta,
-  DataRowTitle,
-  DataRowTrail,
-} from '@/components/shared/data-list'
-import { SeverityDot } from '@/components/shared/status'
+import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
+import { CodeText } from '@/components/shared/prose'
+import { StateRing, TONE_INK } from '@/components/shared/status'
 import { formatAge, formatDateTime } from '@/shared/format-date'
-import { DestinationIcon } from '../destination-icon'
-import { FIRING_STATUS_LABEL, FIRING_TONE } from '../rule-copy'
-import { type FiringRowProps, type FiringTarget, firingTarget, firstLine } from './lib'
+import { firingRing } from '../../../shared/ring-state'
+import { FiringAction } from './firing-action'
+import { FiringSubject } from './firing-subject'
+import { type FiringRowProps, firingNotes, firingTarget, firstLine, ROW_GRID } from './lib'
 
-function rowElement(target: FiringTarget) {
-  if (target.kind === 'issue') {
-    return <Link to="/console/issues/$issueId" params={{ issueId: target.issueId }} />
-  }
-  // DataRow clones the row's content into the element, so the anchor is never empty.
-  if (target.kind === 'internal') return <a {...{ href: target.href }} />
-  if (target.kind === 'external') {
-    return <a {...{ href: target.href, target: '_blank', rel: 'noreferrer' }} />
-  }
-  return undefined
-}
-
+/** What fired, which rule said so, and who has it; the row opens what fired. */
 export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
   const target = firingTarget(firing, typeof window === 'undefined' ? '' : window.location.origin)
-  const tone = FIRING_TONE[firing.status]
   const detail = firstLine(firing.text)
 
   return (
-    <DataRow
-      tone={tone === 'error' ? 'error' : 'neutral'}
-      density="auto"
-      render={rowElement(target)}
-    >
-      <DataRowLead>
-        <SeverityDot tone={tone} label={FIRING_STATUS_LABEL[firing.status]} />
+    <DataRow density="auto" className={ROW_GRID}>
+      <DataRowLead className="h-5">
+        <StateRing {...firingRing(firing)} />
       </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <DataRowTitle>{firing.title}</DataRowTitle>
-        <DataRowDescription className="text-2xs">
-          {isRuleShown ? `${firing.ruleName} · ${detail}` : detail}
-        </DataRowDescription>
-      </span>
-      <DataRowTrail>
-        <span className="flex items-center gap-1.5">
-          {firing.deliveries.map((delivery) => (
-            <span
-              key={delivery.integrationId}
-              title={delivery.error ? `${delivery.name}: ${delivery.error}` : delivery.name}
-              className={cn('flex', !delivery.isDelivered && 'opacity-40')}
-            >
-              <DestinationIcon
-                kind={delivery.kind}
-                className={cn(!delivery.isDelivered && 'text-severity-error-ink')}
-              />
-            </span>
-          ))}
-          {firing.deliveries.length === 0 && (
-            <span className="text-2xs text-severity-warning-ink">nowhere</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-baseline gap-x-3 @max-2xl/list:flex-col @max-2xl/list:items-stretch">
+          <FiringSubject
+            target={target}
+            className="min-w-0 shrink-0 truncate font-medium @min-2xl/list:max-w-[60%]"
+          >
+            {firing.title}
+          </FiringSubject>
+          {detail && (
+            <CodeText className="min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs">
+              {detail}
+            </CodeText>
           )}
         </span>
-        <DataRowMeta className="w-16 text-right">
-          <time dateTime={firing.createdAt.toISOString()} title={formatDateTime(firing.createdAt)}>
-            {formatAge(firing.createdAt)} ago
-          </time>
-        </DataRowMeta>
-      </DataRowTrail>
+        <span className="text-pretty text-2xs text-muted-foreground">
+          {isRuleShown && (
+            <Link
+              to="/console/alerts/$ruleId"
+              params={{ ruleId: firing.ruleId }}
+              className="focus-ring relative z-10 rounded-sm underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {firing.ruleName}
+            </Link>
+          )}
+          {firingNotes(firing, !isRuleShown).map((note, index) => (
+            <span key={index}>
+              {(isRuleShown || index > 0) && ' · '}
+              <span className={TONE_INK[note.tone]}>{note.text}</span>
+            </span>
+          ))}
+        </span>
+      </span>
+      <DataRowMeta className="flex h-5 items-center justify-end @min-2xl/list:col-start-4">
+        <time dateTime={firing.createdAt.toISOString()} title={formatDateTime(firing.createdAt)}>
+          {formatAge(firing.createdAt)}
+        </time>
+      </DataRowMeta>
+      <FiringAction
+        firing={firing}
+        isRuleShown={isRuleShown}
+        className="relative z-10 col-start-2 justify-self-start @min-2xl/list:col-start-3 @min-2xl/list:row-start-1 @min-2xl/list:-my-0.5"
+      />
     </DataRow>
   )
 }

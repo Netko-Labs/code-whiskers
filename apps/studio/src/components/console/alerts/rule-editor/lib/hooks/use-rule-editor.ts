@@ -1,76 +1,49 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { useReducer, useState } from 'react'
-import {
-  ALERTS_KEY,
-  type AlertRule,
-  createAlertRule,
-  deleteAlertRule,
-  updateAlertRule,
-} from '@/integrations/alerts-api'
-import { integrationsQuery, organizationsQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
-import { whiskersProjectsQuery } from '@/integrations/whiskers'
-import { useConsoleStore } from '../../../../use-console-store'
+import { useState } from 'react'
+import type { AlertRule } from '@/integrations/alerts-api'
+import { ruleSentence, suggestedName } from '../../../shared/rule-copy'
 import type { RuleDraft, RuleEditorModel } from '../types'
-import { draftProblem, draftReducer, inputFromDraft, isSameDraft } from '../utils'
-
-const flash = (message: string) => useConsoleStore.getState().flash(message)
-
-async function persist(rule: AlertRule | null, draft: RuleDraft): Promise<string> {
-  const input = inputFromDraft(draft)
-  if (!input) throw new Error(draftProblem(draft) ?? 'The rule is incomplete')
-  if (!rule) return (await createAlertRule(input)).id
-  const { installationId: _, ...patch } = input
-  await updateAlertRule(rule.id, patch)
-  return rule.id
-}
+import { inputFromDraft, namesOfDraft, problemsOf, shapeOfDraft, standingProblems } from '../utils'
+import { useRuleChoices } from './use-rule-choices'
+import { useRuleDraft } from './use-rule-draft'
+import { useRuleSave } from './use-rule-save'
 
 export function useRuleEditor(initial: RuleDraft, rule: AlertRule | null): RuleEditorModel {
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const [draft, dispatch] = useReducer(draftReducer, initial)
-  const [baseline, setBaseline] = useState(initial)
-  const orgs = useQuery({ ...organizationsQuery(), retry: false })
-  const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
-  const destinations = useQuery({ ...integrationsQuery(), retry: false })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
+  const { draft, base, isDirty, dispatch, keep, discard } = useRuleDraft(initial, rule !== null)
+  const [isTried, setTried] = useState(false)
+  const choices = useRuleChoices(draft.installationId)
+  const { isSaving, save } = useRuleSave(rule)
 
-  const save = useMutation({
-    mutationFn: () => persist(rule, draft),
-    onSuccess: (id) => {
-      void refresh()
-      setBaseline(draft)
-      flash(rule ? `${draft.name.trim()} saved` : `${draft.name.trim()} armed`)
-      if (!rule) void navigate({ to: '/console/alerts/$ruleId', params: { ruleId: id } })
-    },
-    onError: (error: Error) => flash(error.message),
-  })
-  const remove = useMutation({
-    mutationFn: () => (rule ? deleteAlertRule(rule.id) : Promise.resolve(null)),
-    onSuccess: () => {
-      void refresh()
-      flash(`${rule?.name ?? 'Rule'} deleted`)
-      void navigate({ to: '/console/alerts' })
-    },
-    onError: (error: Error) => flash(error.message),
-  })
+  const shape = shapeOfDraft(draft)
+  const names = namesOfDraft(draft, choices.projects, choices.destinations)
+  const name = suggestedName(shape, names.projects)
+  const problems = problemsOf(draft, choices.destinations)
 
-  const installation = orgs.data?.find((org) => org.installationId === draft.installationId)
-  const owner = installation?.login.toLowerCase()
   return {
+    ...choices,
     draft,
     dispatch,
-    installations: orgs.data ?? [],
-    projects: (projects.data ?? []).filter(
-      (project) => !project.repository || project.repository.split('/')[0]?.toLowerCase() === owner,
-    ),
-    destinations: (destinations.data ?? []).filter(
-      (destination) => destination.installationId === draft.installationId,
-    ),
-    problem: draftProblem(draft),
-    isDirty: !rule || !isSameDraft(draft, baseline),
-    isSaving: save.isPending || remove.isPending,
-    save: () => save.mutate(),
-    remove: () => remove.mutate(),
+    problems: isTried
+      ? problems
+      : standingProblems(problems, problemsOf(base, choices.destinations)),
+    sentence: ruleSentence(shape, names),
+    suggestedName: name,
+    isWaiting: rule ? Boolean(rule.isWaiting) : true,
+    isDirty,
+    isSaving,
+    submit: () => {
+      setTried(true)
+      const input = inputFromDraft(draft, name)
+      if (!input || Object.keys(problems).length > 0 || isSaving) return
+      // This draft and no later one: what is typed until the answer comes is not saved yet.
+      const onSaved = () => {
+        keep(draft)
+        setTried(false)
+      }
+      save({ input, onSaved })
+    },
+    discard: () => {
+      discard()
+      setTried(false)
+    },
   }
 }

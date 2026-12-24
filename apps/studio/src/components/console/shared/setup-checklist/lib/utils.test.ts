@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { SetupSources } from './types'
-import { setupProgressOf, setupStepsOf } from './utils'
+import { isAlerting, setupProgressOf, setupStepsOf } from './utils'
 
 const DONE: SetupSources = {
   organizations: 1,
@@ -36,4 +36,11 @@ describe('setup progress', () => {
     const only = progress({ stores: [{ table: 'span', rows: 1 }] })
     expect(only.next.map((step) => step.step)).not.toContain('Send logs or traces')
   })
+})
+
+test('an alert rule counts once it would reach someone, not once it exists', () => {
+  expect(isAlerting({ state: 'muted', destinationCount: 1 })).toBe(false)
+  expect(isAlerting({ state: 'armed', destinationCount: 0 })).toBe(false)
+  expect(isAlerting({ state: 'armed', destinationCount: 1 })).toBe(true)
+  expect(isAlerting({ state: 'firing', destinationCount: 1 })).toBe(true)
 })

@@ -18,6 +18,7 @@ import { Route as ApiMonitorRouteImport } from './routes/api/monitor'
 import { Route as ConsoleIndexRouteImport } from './routes/console/index'
 import { Route as ConsoleSectionRouteImport } from './routes/console/$section'
 import { Route as ConsoleCodebaseMapRouteImport } from './routes/console/codebase-map'
+import { Route as ConsoleIntegrationsRouteImport } from './routes/console/integrations'
 import { Route as ConsoleLiveLogsRouteImport } from './routes/console/live-logs'
 import { Route as ConsoleMemoryRouteImport } from './routes/console/memory'
 import { Route as ConsoleOverviewRouteImport } from './routes/console/overview'
@@ -97,6 +98,11 @@ const ConsoleSectionRoute = ConsoleSectionRouteImport.update({
 const ConsoleCodebaseMapRoute = ConsoleCodebaseMapRouteImport.update({
   id: '/codebase-map',
   path: '/codebase-map',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleIntegrationsRoute = ConsoleIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleLiveLogsRoute = ConsoleLiveLogsRouteImport.update({
@@ -286,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/api/monitor': typeof ApiMonitorRoute
   '/console/$section': typeof ConsoleSectionRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
@@ -331,6 +338,7 @@ export interface FileRoutesByTo {
   '/api/monitor': typeof ApiMonitorRoute
   '/console/$section': typeof ConsoleSectionRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/api/monitor': typeof ApiMonitorRoute
   '/console/$section': typeof ConsoleSectionRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/api/monitor'
     | '/console/$section'
     | '/console/codebase-map'
+    | '/console/integrations'
     | '/console/live-logs'
     | '/console/memory'
     | '/console/overview'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/api/monitor'
     | '/console/$section'
     | '/console/codebase-map'
+    | '/console/integrations'
     | '/console/live-logs'
     | '/console/memory'
     | '/console/overview'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/api/monitor'
     | '/console/$section'
     | '/console/codebase-map'
+    | '/console/integrations'
     | '/console/live-logs'
     | '/console/memory'
     | '/console/overview'
@@ -629,6 +641,13 @@ declare module '@tanstack/react-router' {
       path: '/codebase-map'
       fullPath: '/console/codebase-map'
       preLoaderRoute: typeof ConsoleCodebaseMapRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/console/integrations': {
+      id: '/console/integrations'
+      path: '/integrations'
+      fullPath: '/console/integrations'
+      preLoaderRoute: typeof ConsoleIntegrationsRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/console/live-logs': {
@@ -904,6 +923,7 @@ const ConsoleSettingsRouteWithChildren = ConsoleSettingsRoute._addFileChildren(
 interface ConsoleRouteChildren {
   ConsoleSectionRoute: typeof ConsoleSectionRoute
   ConsoleCodebaseMapRoute: typeof ConsoleCodebaseMapRoute
+  ConsoleIntegrationsRoute: typeof ConsoleIntegrationsRoute
   ConsoleLiveLogsRoute: typeof ConsoleLiveLogsRoute
   ConsoleMemoryRoute: typeof ConsoleMemoryRoute
   ConsoleOverviewRoute: typeof ConsoleOverviewRoute
@@ -935,6 +955,7 @@ interface ConsoleRouteChildren {
 const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleSectionRoute: ConsoleSectionRoute,
   ConsoleCodebaseMapRoute: ConsoleCodebaseMapRoute,
+  ConsoleIntegrationsRoute: ConsoleIntegrationsRoute,
   ConsoleLiveLogsRoute: ConsoleLiveLogsRoute,
   ConsoleMemoryRoute: ConsoleMemoryRoute,
   ConsoleOverviewRoute: ConsoleOverviewRoute,

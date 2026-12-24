@@ -1,6 +1,11 @@
 import { create } from 'zustand'
 import type { ConsoleStore } from './lib'
-import { NAV_COLLAPSED_STORAGE_KEY } from './lib'
+import {
+  NAV_COLLAPSED_STORAGE_KEY,
+  parseReadNews,
+  READ_NEWS_STORAGE_KEY,
+  withReadNews,
+} from './lib'
 
 function rememberNav(isCollapsed: boolean): void {
   try {
@@ -10,11 +15,29 @@ function rememberNav(isCollapsed: boolean): void {
   }
 }
 
+function keptReadNews(): string[] {
+  try {
+    return parseReadNews(window.localStorage.getItem(READ_NEWS_STORAGE_KEY))
+  } catch {
+    return []
+  }
+}
+
+/** On top of what is kept now, so two tabs don't undo each other's marks. */
+function rememberRead(news: string[]): void {
+  try {
+    const kept = withReadNews(keptReadNews(), news)
+    window.localStorage.setItem(READ_NEWS_STORAGE_KEY, JSON.stringify(kept))
+  } catch {
+    // As above: the marks still hold for this visit.
+  }
+}
+
 /** UI coordination only — triage decisions, comments and people are server state. */
 export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   isNavCollapsed: false,
   orgLogin: null,
-  readIds: {},
+  readNews: new Set(),
   drafts: {},
   isPaletteOpen: false,
   isShortcutsOpen: false,
@@ -30,11 +53,11 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   },
 
   pickOrg: (orgLogin) => set({ orgLogin }),
-  markRead: (itemId) => set((state) => ({ readIds: { ...state.readIds, [itemId]: true } })),
-  markAllRead: (itemIds) =>
-    set((state) => ({
-      readIds: { ...state.readIds, ...Object.fromEntries(itemIds.map((id) => [id, true])) },
-    })),
+  markRead: (news) => {
+    rememberRead(news)
+    set((state) => ({ readNews: new Set([...state.readNews, ...news]) }))
+  },
+  restoreRead: () => set({ readNews: new Set(keptReadNews()) }),
 
   setDraft: (itemId, draft) => set((state) => ({ drafts: { ...state.drafts, [itemId]: draft } })),
   setPaletteOpen: (isPaletteOpen) => set({ isPaletteOpen, isShortcutsOpen: false }),

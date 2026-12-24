@@ -31,6 +31,6 @@ export const TOPIC_QUERY_KEYS: Record<RealtimeTopic, string[]> = {
 export const TOPIC_STUDIO_QUERY_KEYS: Partial<Record<RealtimeTopic, string[]>> = {
   issues: ['triage', 'triage-activity', 'alerts'],
   reviews: ['alerts'],
-  alerts: ['alerts', 'alert-firings'],
+  alerts: ['alerts', 'alert-firings', 'integrations'],
   memory: ['memory', 'memory-activity'],
 }
