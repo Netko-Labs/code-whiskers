@@ -61,6 +61,12 @@ export type WaterfallRows = {
   toggle: (row: WaterfallRow) => void
 }
 
+/** What the keys do to the line in focus. */
+export type TreeActions = {
+  toggle: (row: WaterfallRow) => void
+  select: (spanId: string | undefined) => void
+}
+
 export type TreeFocus = {
   treeRef: RefObject<HTMLDivElement | null>
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void

@@ -17,11 +17,9 @@ import {
 import type { ConsoleItem } from '../../../shared/console-model'
 import { formatUntil } from '../../../shared/issue-lifecycle'
 import { useConsoleStore } from '../../../use-console-store'
-import type { DetailActions } from '../types'
+import type { DecisionExtra, DetailActions } from '../types'
 import { snoozeDeadline } from '../utils'
 import { DISMISS_NOTE, NOTHING_TO_DECIDE } from '../values'
-
-type DecisionExtra = Pick<TriageDecision, 'note' | 'snoozedUntil'>
 
 function flash(message: string, onUndo?: () => void) {
   useConsoleStore.getState().flash(message, onUndo)

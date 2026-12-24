@@ -1,12 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef } from 'react'
 import { useListEntry } from '@/components/shared/data-list'
-import type { TreeFocus, WaterfallRow } from '../types'
+import type { TreeActions, TreeFocus, WaterfallRow } from '../types'
 import { treeMove } from '../utils'
-
-type TreeActions = {
-  toggle: (row: WaterfallRow) => void
-  select: (spanId: string | undefined) => void
-}
 
 function itemsIn(tree: HTMLElement | null): HTMLElement[] {
   return [...(tree?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])]
