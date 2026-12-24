@@ -233,7 +233,7 @@ describe('a review under way', () => {
   })
 
   test('keeps only its own row alive, and everything that waits', async () => {
-    await abandoned()
+    await abandoned({ createdAt: LONG_AGO })
     await db.insert(reviewTable).values({
       owner: 'acme',
       repo: 'shop',
