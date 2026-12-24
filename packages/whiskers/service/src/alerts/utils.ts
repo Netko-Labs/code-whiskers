@@ -27,11 +27,11 @@ export function cursorFor(rule: Pick<AlertRule, 'lastEvaluatedAt'>, now: Date): 
 }
 
 /**
- * As many rows as one pass sends, oldest first. A capped pass resumes at the last of them, since
- * another may share its instant and studio drops the repeat, but after an instant that all of them
- * share: it would be read for ever. A storm goes out over the next passes, and what `cursorFor` has
- * left behind by then never does.
- * Read one row more than `ALERT_MAX_FIRINGS` to know.
+ * As many rows as one pass sends, oldest first; read one more than `ALERT_MAX_FIRINGS` to know that
+ * there are others. The next pass resumes at the last of them, since another may share its instant
+ * and studio drops the repeat. When they all share one it resumes after it, or it would read them
+ * for ever: whatever else happened in that instant goes without an alert. So does what `cursorFor`
+ * has left behind before a storm is over.
  */
 export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
   const shown = rows.slice(0, ALERT_MAX_FIRINGS)
