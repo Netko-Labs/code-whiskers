@@ -28,9 +28,8 @@ jobs:
       - run: bun run test
       - name: every schema change ships its migration
         run: |
-          bun run repo db:generate --app studio
-          bun run repo db:generate --app whiskers
-          drift=$(git status --porcelain -- packages/studio/repository/src/db/drizzle packages/whiskers/repository/src/db/drizzle)
+          for app in apps/*; do bun run repo db:generate --app "${app#apps/}"; done
+          drift=$(git status --porcelain -- 'packages/*/repository/src/db/drizzle/*')
           test -z "$drift" || { echo "$drift"; echo 'schema changed without a committed migration'; exit 1; }
 
   production:
@@ -56,12 +55,16 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run repo build --app studio
-      - run: bun run repo build --app whiskers
-      - name: both apps start from what their image ships, and take a Sentry SDK's events
+      - name: every app builds
+        run: for app in apps/*; do bun run repo build --app "${app#apps/}"; done
+      - name: they start from what their image ships, and take a Sentry SDK's events
         run: bun run repo smoke --then 'bun run test:sentry-sdk'
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      - name: a new app from gen:app would deploy too
+        run: |
+          bun run repo generate:app made-by-ci
+          bun install
+          bun run repo build --app made-by-ci
+          bun run repo smoke --app made-by-ci
 
   commitlint:
     if: github.event_name != 'push'
