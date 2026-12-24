@@ -66,6 +66,7 @@ describe('undoing a change', () => {
     expect(await undo('done')).toEqual([200, { ok: true }])
     const refusals = {
       'already-undone': [409, { message: 'that change was already taken back' }],
+      'note-gone': [409, { message: 'the note was deleted since' }],
       'repository-gone': [409, { message: 'its repository is not connected any more' }],
       missing: [404, { message: 'it is gone, or you have no access to it' }],
     }

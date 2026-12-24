@@ -67,14 +67,13 @@ export function isEntryShown(
   return hasWords([...texts, entry.after?.body, ...(snapshot?.paths ?? [])], query)
 }
 
-/** Taking back what made the note takes the note away, so it has to be there still. */
+/** A note that is gone comes back through the change that took it away, and no other. */
 export function canUndo(
-  { action, before, undoneAt }: MemoryActivity,
+  { action, before, after, undoneAt }: MemoryActivity,
   isNoteThere: boolean,
 ): boolean {
-  if (undoneAt) return false
-  const isNoteMade = action === 'created' || action === 'undone'
-  return before !== null || (isNoteMade && isNoteThere)
+  if (undoneAt || (after && !isNoteThere)) return false
+  return before !== null || action === 'created' || action === 'undone'
 }
 
 /** Its answer moves the rows, so the second half of a double click would act on another one. */

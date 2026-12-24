@@ -38,7 +38,7 @@ export interface MemoryChange {
   activityId: string | null
 }
 
-export type UndoOutcome = 'done' | 'missing' | 'already-undone' | 'repository-gone'
+export type UndoOutcome = 'done' | 'missing' | 'already-undone' | 'note-gone' | 'repository-gone'
 
 export interface Actor {
   userId?: string

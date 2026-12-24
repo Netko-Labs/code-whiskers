@@ -79,11 +79,17 @@ describe('undo', () => {
     expect(canUndo(entryWith(), false)).toBe(false)
   })
 
+  test('an edit waits for the note to be there: only its deletion brings it back', () => {
+    const edited = entryWith({ action: 'edited', before: RULE })
+    expect(canUndo(edited, false)).toBe(false)
+    expect(canUndo(edited, true)).toBe(true)
+  })
+
   test('is offered for an undo too, so what it replaced is never lost', () => {
     const revived = entryWith({ action: 'undone' })
     expect(canUndo(revived, true)).toBe(true)
     expect(canUndo(revived, false)).toBe(false)
-    expect(canUndo(entryWith({ action: 'undone', before: RULE }), false)).toBe(true)
+    expect(canUndo(entryWith({ action: 'undone', before: RULE, after: null }), false)).toBe(true)
   })
 })
 

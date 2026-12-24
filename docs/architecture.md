@@ -221,10 +221,11 @@ rules among it are named on the review, its check and the merge brief, because n
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
 the note back the way it was before that one change; a deleted one returns with its use count and
-age. An undo is recorded as a change of its own, so it can be undone too. The route answers 409,
-with the reason, when the change was already taken back or the note's repository is not connected
-any more. `PATCH` and `DELETE /api/memory/:id` answer with the `activityId` of the change they made,
-null when a save changed nothing.
+age, and only through the change that took it away. An undo is recorded as a change of its own, so it
+can be undone too. The route answers 409, with the reason, when the change was already taken back, the
+note was deleted since or its repository is not connected any more. `PATCH` and
+`DELETE /api/memory/:id` answer with the `activityId` of the change they made, null when a save
+changed nothing.
 
 **`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
 

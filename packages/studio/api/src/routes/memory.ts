@@ -22,6 +22,7 @@ const OUT_OF_REACH = { message: 'it is gone, or you have no access to it' }
 const NOT_UNDONE = {
   missing: OUT_OF_REACH,
   'already-undone': { message: 'that change was already taken back' },
+  'note-gone': { message: 'the note was deleted since' },
   'repository-gone': { message: 'its repository is not connected any more' },
 }
 
