@@ -3,6 +3,7 @@ import {
   organization,
   organizationMember,
   SavedQueryCreateSchema,
+  SavedQueryUpdateSchema,
   savedQuery,
   user,
 } from '@code-whiskers/studio-domain'
@@ -33,6 +34,10 @@ async function save(owner: string, patch: Record<string, unknown> = {}): Promise
   if (!created) throw new Error('not saved')
   return created.id
 }
+
+/** The way a request takes: a patch the schema refuses never gets to the view. */
+const change = (owner: string, id: string, patch: Record<string, unknown>) =>
+  updateSavedQuery(owner, id, SavedQueryUpdateSchema.parse(patch))
 
 const namesFor = async (userId: string) => (await getSavedQueries(userId)).map((view) => view.name)
 
@@ -121,6 +126,21 @@ describe('who changes a view', () => {
     const id = await save('juan')
     expect(await updateSavedQuery('juan', id, foreign)).toBe('not-a-member')
     expect(await namesFor('ana')).toEqual([])
+    const kept = await save('juan', { installationId: NETKO })
+    await db.delete(organizationMember).where(eq(organizationMember.userId, 'juan'))
+    expect(await change('juan', kept, { isShared: true })).toBe('not-a-member')
+    expect(await namesFor('mina')).toEqual([])
+  })
+
+  test('sharing needs a team, and the one the view already has will do', async () => {
+    const id = await save('juan')
+    expect(await change('juan', id, { isShared: true })).toBe('no-team')
+    expect(await change('juan', id, { installationId: NETKO })).toBe('done')
+    expect(await namesFor('mina')).toEqual([])
+    expect(await change('juan', id, { isShared: true })).toBe('done')
+    expect(await namesFor('mina')).toEqual(['Checkout errors'])
+    expect(await change('juan', id, { installationId: null })).toBe('no-team')
+    expect(await namesFor('mina')).toEqual(['Checkout errors'])
   })
 
   test('whoever left the team stops changing what it opens, and can still take it back', async () => {
@@ -173,10 +193,13 @@ describe('when the installation changes', () => {
     expect(await getSavedQueries('mina')).toMatchObject([{ installationId: 3, isShared: true }])
   })
 
-  test('an uninstall leaves it to its owner', async () => {
-    await save('juan', { isShared: true, installationId: NETKO })
+  test('an uninstall leaves it to its owner, who still names it and changes what it filters', async () => {
+    const id = await save('juan', { isShared: true, installationId: NETKO })
     await db.delete(organization).where(eq(organization.installationId, NETKO))
     expect(await getSavedQueries('juan')).toMatchObject([{ organization: null }])
     expect(await namesFor('mina')).toEqual([])
+    expect(await change('juan', id, { name: 'Pay', params: { q: 'pay' } })).toBe('done')
+    expect(await change('juan', id, { isShared: true })).toBe('no-team')
+    expect(await getSavedQueries('juan')).toMatchObject([{ name: 'Pay', params: { q: 'pay' } }])
   })
 })

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const QUERY_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
+const TEAMLESS_ID = '8e2f7f6d-0c1a-4a5e-8d0b-6b1f3c9d2e47'
 const FOREIGN_TEAM = 99
 const updates: { userId: string; id: string; patch: unknown }[] = []
 const created: unknown[] = []
@@ -26,6 +27,7 @@ mock.module('@code-whiskers/studio-service', () => ({
   },
   updateSavedQuery: async (userId: string, id: string, patch: { installationId?: number }) => {
     if (userId !== 'owner') return 'missing'
+    if (id === TEAMLESS_ID) return 'no-team'
     if (patch.installationId === FOREIGN_TEAM) return 'not-a-member'
     updates.push({ userId, id, patch })
     return 'done'
@@ -83,8 +85,12 @@ describe('saved queries', () => {
     expect(huge.status).toBe(422)
   })
 
-  test('sharing needs a team, and one the owner belongs to', async () => {
-    expect((await send('PATCH', `/${QUERY_ID}`, { isShared: true })).status).toBe(422)
+  test('sharing needs a team, its own or a new one, and one the owner belongs to', async () => {
+    expect((await send('PATCH', `/${QUERY_ID}`, { isShared: true })).status).toBe(200)
+    expect(updates.at(-1)?.patch).toEqual({ isShared: true })
+    const teamless = await send('PATCH', `/${TEAMLESS_ID}`, { isShared: true })
+    expect(teamless.status).toBe(422)
+    expect(await teamless.json()).toEqual({ message: 'pick the organization to share it with' })
     const foreign = { isShared: true, installationId: FOREIGN_TEAM }
     const refused = await send('PATCH', `/${QUERY_ID}`, foreign)
     expect(refused.status).toBe(403)

@@ -72,6 +72,9 @@ export const updateSavedQuery = async (
     .where(isOwn(userId, id))
   if (!current) return 'missing'
   const next = { ...current, ...patch }
+  // An uninstall leaves a view marked as shared with no team; its owner can still rename it.
+  const isAboutSharing = patch.isShared !== undefined || patch.installationId !== undefined
+  if (isAboutSharing && next.isShared && !next.installationId) return 'no-team'
   const team = patch.installationId ?? (next.isShared ? next.installationId : null)
   if (team && !(await isInstallationMember(userId, team))) return 'not-a-member'
   // A new filter replaces what an older view kept in columns.

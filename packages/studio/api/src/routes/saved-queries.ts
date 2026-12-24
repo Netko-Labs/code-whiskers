@@ -12,6 +12,7 @@ import {
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
 
+const NO_TEAM = { message: 'pick the organization to share it with' }
 const NOT_A_MEMBER = { message: 'you are not a member of the organization it is shared with' }
 const GONE = { message: 'it is not there any more' }
 
@@ -29,6 +30,7 @@ export const savedQueryRoutes = new Elysia({ name: 'saved-queries', prefix: '/sa
     async ({ params, body, user, status }) => {
       const outcome = await updateSavedQuery(user.id, params.id, body)
       if (outcome === 'missing') return status(404, GONE)
+      if (outcome === 'no-team') return status(422, NO_TEAM)
       if (outcome === 'not-a-member') return status(403, NOT_A_MEMBER)
       return { ok: true }
     },

@@ -8,10 +8,6 @@ const ParamsSchema = z
   .record(z.string().max(40), z.unknown())
   .refine((params) => JSON.stringify(params).length <= MAX_PARAMS_CHARS, 'view too large')
 
-const hasTeamWhenShared = (view: { isShared?: boolean; installationId?: number | null }) =>
-  !view.isShared || Boolean(view.installationId)
-const NO_TEAM = 'pick the organization to share it with'
-
 export const SavedQueryCreateSchema = z
   .object({
     name: NameSchema,
@@ -23,9 +19,13 @@ export const SavedQueryCreateSchema = z
     isShared: z.boolean().default(false),
     installationId: InstallationSchema.default(null),
   })
-  .refine(hasTeamWhenShared, NO_TEAM)
+  .refine(
+    (view) => !view.isShared || view.installationId !== null,
+    'pick the organization to share it with',
+  )
 export type SavedQueryCreate = z.infer<typeof SavedQueryCreateSchema>
 
+/** A patch alone cannot say whether a shared view has a team; `updateSavedQuery` can. */
 export const SavedQueryUpdateSchema = z
   .object({
     name: NameSchema.optional(),
@@ -34,5 +34,4 @@ export const SavedQueryUpdateSchema = z
     installationId: InstallationSchema.optional(),
   })
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), 'nothing to change')
-  .refine(hasTeamWhenShared, NO_TEAM)
 export type SavedQueryUpdate = z.infer<typeof SavedQueryUpdateSchema>
