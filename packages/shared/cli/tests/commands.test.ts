@@ -36,6 +36,24 @@ describe('clean', () => {
   })
 })
 
+describe('rename', () => {
+  test('covers what git would commit, not what was installed or built', () => {
+    Bun.spawnSync(['git', 'init', '--quiet'], { cwd: repo.path('.') })
+    repo.write('.gitignore', 'node_modules\ndist\n')
+    const importing = [
+      'apps/demo/src/index.ts',
+      'apps/demo/node_modules/lib/index.js',
+      'packages/demo/service/dist/index.js',
+    ]
+    for (const file of importing) repo.write(file, "import '@code-whiskers/ui'")
+
+    const { exitCode, stdout } = repo.run('rename:preview', '@acme')
+
+    expect(exitCode).toBe(0)
+    expect(importing.filter((file) => stdout.includes(file))).toEqual(['apps/demo/src/index.ts'])
+  })
+})
+
 describe('docker', () => {
   test('reset deletes the data, waits for the new database, then migrates it', () => {
     const { exitCode, stdout } = repo.run('reset', '--app', 'demo')
