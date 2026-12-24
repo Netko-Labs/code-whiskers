@@ -1,0 +1,74 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { startTestDatabase } from '@code-whiskers/test-db'
+import { ScratchRepo } from './scratch-repo'
+
+const RAILPACK = {
+  deploy: {
+    inputs: [
+      { step: 'packages:mise', include: ['/mise/installs/bun'] },
+      { step: 'build', include: ['apps/demo/dist'] },
+    ],
+    startCommand: 'bun apps/demo/dist/migrate.js && bun apps/demo/dist/index.js',
+    variables: { GREETING: 'hello' },
+  },
+}
+const MIGRATE = `
+  const { pathname } = new URL(process.env.DATABASE_URL)
+  await Bun.write(Bun.stdout, 'migrated ' + pathname)
+`
+const SERVER = `
+  Bun.serve({
+    port: process.env.PORT,
+    fetch: () => new Response(process.env.GREETING + ' from ' + process.env.NODE_ENV),
+  })
+`
+
+let repo: ScratchRepo
+
+beforeAll(startTestDatabase)
+beforeEach(() => {
+  repo = new ScratchRepo({ DATABASE_URL: process.env.DATABASE_URL ?? '' })
+  repo.write('apps/demo/railpack.json', JSON.stringify(RAILPACK))
+})
+afterEach(() => repo.remove())
+
+describe('smoke', () => {
+  test('starts an app as deployed and runs a command against it', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+
+    const then = 'echo "$(curl -s $DEMO_URL/health), $(echo $INTERNAL_TOKEN | wc -c)" >> "$CALLS"'
+    const { exitCode, output } = await repo.runBeside('smoke', '--then', then)
+
+    expect(output).toContain('✅ demo migrated, started and answers')
+    expect(exitCode).toBe(0)
+    expect(repo.calls()[0]).toMatch(/^hello from production, +44$/)
+  })
+
+  test('fails on a file the checkout has and the image does not, and shows what the app said', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', `import '../lib/greeting.js'\n${SERVER}`)
+    repo.write('apps/demo/lib/greeting.js')
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toMatch(/migrated \/smoke-\w+-demo/)
+    expect(output).toContain('greeting.js')
+    expect(output).toContain('demo stopped on /health')
+  })
+
+  test('fails when the command it ran does', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+
+    expect((await repo.runBeside('smoke', '--then', 'exit 3')).exitCode).toBe(1)
+  })
+
+  test('says what to build when there is nothing to start', async () => {
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('run bun run repo build --app demo first')
+  })
+})

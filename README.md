@@ -290,3 +290,15 @@ pushes; a human merges. Details in `docs/architecture.md` → The fix loop.
 ```bash
 bun run check-types && bun run fmt-lint && bun run test
 ```
+
+CI also starts what a deploy starts. To see it here, build both apps and let `smoke` run them the
+way their image does, on empty databases it makes on your local Postgres (or the server in
+`DATABASE_URL`) and drops again:
+
+```bash
+bun run repo build --app studio && bun run repo build --app whiskers
+bun run repo smoke --then 'bun run test:sentry-sdk'
+```
+
+`bun run test:sentry-sdk` sends a real Sentry SDK's events in through studio and reads them back. On
+its own it runs against the two dev servers started with `PORTLESS=0`.

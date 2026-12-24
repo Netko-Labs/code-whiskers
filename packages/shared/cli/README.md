@@ -63,6 +63,14 @@ bun run gen:lib      # Create a shared library
 | `test [--app <name>]` | Run tests, or only an app's and those of its packages |
 | `test --watch` | Run tests in watch mode |
 | `test --coverage` | Run tests with coverage |
+| `smoke [--app <name>]` | Start the built apps as a deploy does and check that they answer |
+| `smoke --then "<command>"` | The same, then run a command against them before they stop |
+
+`smoke` is what CI runs after the builds. It copies only what each `railpack.json` ships into an
+empty folder, runs its start command with made-up settings, and gives each app an empty database on
+the server `DATABASE_URL` names (`postgresql://postgres:postgres@localhost:5432/postgres` unless
+set), which it drops again. The command after `--then` finds the apps in `STUDIO_URL` and
+`WHISKERS_URL`, and the token they share in `INTERNAL_TOKEN`.
 
 ### Utilities
 

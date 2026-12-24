@@ -21,7 +21,8 @@ export class ScratchRepo {
   private readonly root = realpathSync(mkdtempSync(path.join(tmpdir(), 'repo-cli-')))
   private readonly callLog = path.join(this.root, 'calls.log')
 
-  constructor() {
+  /** `env` is what the shell that calls the CLI has set. */
+  constructor(private readonly env: Record<string, string> = {}) {
     this.write('package.json', '{"workspaces":["apps/*","packages/shared/*","packages/demo/*"]}')
     this.write('apps/demo/package.json', '{"name":"demo-app"}')
     this.write('apps/demo/compose.yml', 'services: {}')
@@ -53,16 +54,30 @@ export class ScratchRepo {
   }
 
   run(...args: string[]): { exitCode: number; stdout: string } {
-    const entry = path.join(this.root, 'packages/shared/cli/src/index.ts')
-    const { exitCode, stdout } = Bun.spawnSync([process.execPath, entry, ...args], {
-      cwd: this.root,
-      env: {
-        ...process.env,
-        PATH: `${this.root}/bin:${process.env.PATH}`,
-        CALLS: this.callLog,
-      },
-    })
+    const { exitCode, stdout } = Bun.spawnSync(this.command(args), this.surroundings())
     return { exitCode, stdout: stdout.toString() }
+  }
+
+  /** Like `run`, while this process goes on: for a CLI that talks to a server the test holds. */
+  async runBeside(...args: string[]): Promise<{ exitCode: number; output: string }> {
+    const cli = Bun.spawn(this.command(args), { ...this.surroundings(), stderr: 'pipe' })
+    const [stdout, stderr] = await Promise.all([cli.stdout.text(), cli.stderr.text()])
+    return { exitCode: await cli.exited, output: stdout + stderr }
+  }
+
+  private command(args: string[]): string[] {
+    return [process.execPath, path.join(this.root, 'packages/shared/cli/src/index.ts'), ...args]
+  }
+
+  private surroundings() {
+    const { DATABASE_URL: _ownDatabase, ...inherited } = process.env
+    const env = {
+      ...inherited,
+      ...this.env,
+      PATH: `${this.root}/bin:${process.env.PATH}`,
+      CALLS: this.callLog,
+    }
+    return { cwd: this.root, env }
   }
 
   /** What the CLI set in motion, in order. */

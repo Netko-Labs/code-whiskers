@@ -59,6 +59,7 @@ ui`, plus `lib/`/`shared/` and the `domain` folder vocabulary) live in **Backend
 - Repo lint and formatting check: `bun run fmt-lint`
 - Repo lint and formatting fix: `bun run fmt-lint:fix`
 - Repo tests: `bun run test`
+- Start the builds as a deploy does (CI's `production` job): `bun run repo smoke`, with `--then 'bun run test:sentry-sdk'` to send a Sentry SDK's events through them
 - Generate app: `bun run gen:app`
 - Generate library: `bun run gen:lib`
 - Studio DB generate: `bun run repo db:generate --app studio`
@@ -77,6 +78,8 @@ Coolify + Railpack, built from the repo root. `bun run repo build --app {app}` e
   - `bun run check-types`
   - `bun run fmt-lint`
   - `bun run test`
+  - `bun run repo smoke` after both builds, when the change touches a build, a start command, required
+    env or a runtime dependency
 - If database code changes, run the appropriate `db:*` command or explain why it was not run.
 - Queries and mutations are tested against a real Postgres that runs inside `bun test`
   (`packages/shared/test-db`, wired by each service package's `bunfig.toml`): no Docker, real

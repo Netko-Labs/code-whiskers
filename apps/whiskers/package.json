@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@code-whiskers/test-db": "workspace:*",
+    "@sentry/node": "^11.4.0",
     "@types/bun": "^1.4.2",
     "octokit": "^5.0.5",
     "typescript": "^7.0.2"

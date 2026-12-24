@@ -24,6 +24,7 @@ import { logs } from './commands/logs'
 // Project commands
 import { previewRename, renameProject } from './commands/rename'
 import { reset } from './commands/reset'
+import { smoke } from './commands/smoke'
 // Utility commands
 import { status } from './commands/status'
 
@@ -63,6 +64,7 @@ export const commands: Record<string, (args: string[]) => Promise<void>> = {
 
   // Testing
   test: test,
+  smoke: smoke,
 
   // Project
   rename: renameProject,

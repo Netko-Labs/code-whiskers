@@ -33,6 +33,8 @@ Testing
   test [--app <name>]        Run tests, or only an app's and those of its packages
   test --watch               Run tests in watch mode
   test --coverage            Run tests with coverage
+  smoke [--app <name>]       Start the built apps as a deploy does and check that they answer
+  smoke --then "<command>"   ...and run a command against them before they stop
 
 Utilities
   status                     Show monorepo status (docker, ports, apps)
