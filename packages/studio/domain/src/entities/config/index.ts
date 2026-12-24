@@ -21,9 +21,6 @@ const _protoStudioConfigSchema = z.object({
     baseUrl: z.string().url(),
     encryptionKey: z.string(),
   }),
-  cache: z.object({
-    url: z.string(),
-  }),
   db: z.object({
     url: z.string(),
   }),

@@ -42,7 +42,7 @@ ui`, plus `lib/`/`shared/` and the `domain` folder vocabulary) live in **Backend
 
 ## Scaffolding
 
-- **`bun run gen:app`** — Turbo generator in `turbo/generators/config.ts`. Prompts for a name, then creates a studio-type app under `apps/{name}` plus layered packages (`domain`, `repository`, `service`, `api`) and `packages/configs/{name}-config`.
+- **`bun run gen:app [name]`** — Turbo generator in `turbo/generators/config.ts`. Creates a studio-type app under `apps/{name}` (own `compose.yml`, `sample.env` and `railpack.json`) plus layered packages (`domain`, `repository`, `service`, `api`) and `packages/configs/{name}-config`. CI generates one on every pull request and starts it as a deploy does, so keep the template working when you change what an app needs to build or boot.
 - **Studio template** — `turbo/generators/templates/app-tanstack/`. TanStack Start + Elysia HTTP API: `~/*` path alias, `components/core/root/` shell, Eden Treaty client under `src/integrations/eden/`, TanStack Query provider, `@code-whiskers/ui`, Nitro + Vite 8.
 - **Reference app** — treat `apps/studio` as the living example when extending a generated app. Root `CLAUDE.md` applies to all apps unless an app adds a local override.
 - **`bun run gen:lib`** — shared library under `packages/shared/{name}`.
@@ -53,19 +53,19 @@ ui`, plus `lib/`/`shared/` and the `domain` folder vocabulary) live in **Backend
 - Whiskers (360 code tool) development: `bun run repo dev --app whiskers` (https://whiskers.localhost)
 - Bypass portless (plain `localhost:3000` / `:3002`): `PORTLESS=0 bun run repo dev --app <app>`
 - Web production build: `bun run repo build --app studio`
-- Web preview: `bun run repo serve --app studio`
+- Studio dev server alone, without docker or migrations: `bun run repo serve --app studio`
 - Docker up/down: `bun run repo docker:up --app studio` / `bun run repo docker:down --app studio`
 - Repo typecheck: `bun run check-types`
 - Repo lint and formatting check: `bun run fmt-lint`
 - Repo lint and formatting fix: `bun run fmt-lint:fix`
 - Repo tests: `bun run test`
-- End-to-end tests: `bun run repo test:e2e`
+- Start the builds as a deploy does (CI's `production` job): `bun run repo smoke`, with `--then 'bun run test:sentry-sdk'` to send a Sentry SDK's events through them
 - Generate app: `bun run gen:app`
 - Generate library: `bun run gen:lib`
 - Studio DB generate: `bun run repo db:generate --app studio`
 - Studio DB migrate: `bun run repo db:migrate --app studio`
 - Studio DB push: `bun run repo db:push --app studio`
-- Studio DB seed: `bun run repo db:seed --app studio`
+- Reset an app's local database: `bun run repo reset --app studio`
 
 ## Deploy
 
@@ -78,10 +78,14 @@ Coolify + Railpack, built from the repo root. `bun run repo build --app {app}` e
   - `bun run check-types`
   - `bun run fmt-lint`
   - `bun run test`
+  - `bun run repo smoke` after both builds, when the change touches a build, a start command, required
+    env or a runtime dependency
 - If database code changes, run the appropriate `db:*` command or explain why it was not run.
 - Queries and mutations are tested against a real Postgres that runs inside `bun test`
   (`packages/shared/test-db`, wired by each service package's `bunfig.toml`): no Docker, real
   migrations. Start from `packages/studio/service/tests/github-membership.test.ts`.
+- The worker's public doors (webhooks, ingest) are tested over HTTP in `apps/whiskers/tests`: same
+  database, GitHub and studio answered in-process, and no test can reach a model.
 - If you cannot run a command, document the reason and note the remaining risk.
 
 ## Handoff Notes

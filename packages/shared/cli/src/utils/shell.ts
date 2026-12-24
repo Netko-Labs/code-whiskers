@@ -1,4 +1,5 @@
 import * as fs from 'node:fs'
+import * as os from 'node:os'
 import * as path from 'node:path'
 import { $ } from 'bun'
 
@@ -63,6 +64,19 @@ export async function run(
 }
 
 /**
+ * Resolves to the exit code to leave with when someone stops this process. It goes on listening:
+ * `bun run` passes on a signal the terminal has sent already, and the second must not end the
+ * cleaning the first one began.
+ */
+export function stopRequest(): Promise<number> {
+  return new Promise((resolve) => {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+      process.on(signal, () => resolve(128 + os.constants.signals[signal]))
+    }
+  })
+}
+
+/**
  * Run a shell command and return output
  */
 export async function runQuiet(command: string[], options?: { cwd?: string }) {
@@ -75,8 +89,8 @@ export async function runQuiet(command: string[], options?: { cwd?: string }) {
  */
 export async function findProcessOnPort(port: number): Promise<string | null> {
   try {
-    // Use lsof to find process on port (works on macOS/Linux)
-    const result = await $`lsof -ti :${port}`.quiet()
+    // The listener only: a browser tab still connected to the port is a match for lsof too
+    const result = await $`lsof -ti ${`tcp:${port}`} -sTCP:LISTEN`.quiet()
     const pid = result.text().trim()
     return pid || null
   } catch {
@@ -97,12 +111,26 @@ export async function killProcess(pid: string): Promise<boolean> {
 }
 
 /**
- * Kill any process running on a specific port
+ * Whether a process runs in a folder of this repository
+ */
+async function isFromHere(pid: string): Promise<boolean> {
+  const fields = await $`lsof -a -p ${pid} -d cwd -Fn`.nothrow().quiet().text()
+  const folder = fields.match(/^n(.+)$/m)?.[1]
+  return folder !== undefined && !path.relative(getRootDir(), folder).startsWith('..')
+}
+
+/**
+ * Kill the process on a port when it was started in this repository. Any other keeps its port.
  */
 export async function killProcessOnPort(port: number): Promise<boolean> {
   const pid = await findProcessOnPort(port)
   if (!pid) {
     return false
+  }
+  if (!(await isFromHere(pid))) {
+    throw new Error(
+      `Port ${port} is in use by another program (PID: ${pid}). Stop it, or set PORT in the app's .env`,
+    )
   }
 
   console.log(`⚠️  Found process (PID: ${pid}) running on port ${port}, killing it...`)

@@ -7,7 +7,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".output/**", "dist/**"],
-      "env": ["AUTH_SECRET", "BASE_URL", "DATABASE_URL", "CACHE_URL", "ENCRYPTION_KEY"]
+      "env": ["AUTH_SECRET", "BASE_URL", "DATABASE_URL", "ENCRYPTION_KEY"]
     },
     "check-types": {
       "dependsOn": ["^check-types"]
@@ -27,9 +27,6 @@
       "cache": false
     },
     "db:push": {
-      "cache": false
-    },
-    "db:seed": {
       "cache": false
     },
     "test": {

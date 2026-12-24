@@ -13,9 +13,6 @@ const studioConfig: StudioConfig = {
     cors: process.env.CORS?.split(',') ?? [],
     encryptionKey: process.env.ENCRYPTION_KEY ?? '',
   },
-  cache: {
-    url: process.env.CACHE_URL ?? '',
-  },
   db: {
     url: process.env.DATABASE_URL ?? '',
   },

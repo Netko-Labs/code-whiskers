@@ -8,11 +8,19 @@ on:
   # Dispatched by dependabot-lockfile.yml after it rewrites a Dependabot branch.
   workflow_dispatch:
 
+# Anyone can open a pull request, and its code runs here: it may read this repository, nothing more.
+permissions:
+  contents: read
+
+# Editing a pull request after its merge starts this too, when its commits may already be gone.
 jobs:
   quality:
+    if: github.event.pull_request.state != 'closed'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -22,18 +30,53 @@ jobs:
       - run: bun run test
       - name: every schema change ships its migration
         run: |
-          bun run repo db:generate --app studio
-          bun run repo db:generate --app whiskers
-          drift=$(git status --porcelain -- packages/studio/repository/src/db/drizzle packages/whiskers/repository/src/db/drizzle)
+          for app in apps/*; do bun run repo db:generate --app "${app#apps/}"; done
+          drift=$(git status --porcelain -- 'packages/*/repository/src/db/drizzle/*')
           test -z "$drift" || { echo "$drift"; echo 'schema changed without a committed migration'; exit 1; }
 
+  production:
+    if: github.event.pull_request.state != 'closed'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: every app builds
+        run: for app in apps/*; do bun run repo build --app "${app#apps/}"; done
+      - name: they start from what their image ships, and take a Sentry SDK's events
+        run: bun run repo smoke --then 'bun run test:sentry-sdk'
+      - name: a new app from gen:app would deploy too
+        run: |
+          bun run repo generate:app made-by-ci
+          bun install
+          bun run repo build --app made-by-ci
+          bun run repo smoke --app made-by-ci
+
   commitlint:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && github.event.pull_request.state != 'closed'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json

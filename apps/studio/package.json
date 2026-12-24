@@ -5,16 +5,15 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "bun test src",
-    "dev": "bun run repo dev --app studio",
-    "serve": "bun run repo serve --app studio",
-    "build": "bun run repo build --app studio",
+    "dev": "bun run --cwd ../.. repo dev --app studio",
+    "serve": "bun run --cwd ../.. repo serve --app studio",
+    "build": "bun run --cwd ../.. repo build --app studio",
     "start": "bun run .output/server/index.mjs",
-    "docker:up": "bun run repo docker:up --app studio",
-    "docker:down": "bun run repo docker:down --app studio",
-    "db:migrate": "bun run repo db:migrate --app studio",
-    "db:generate": "bun run repo db:generate --app studio",
-    "db:push": "bun run repo db:push --app studio",
-    "db:seed": "bun run repo db:seed --app studio"
+    "docker:up": "bun run --cwd ../.. repo docker:up --app studio",
+    "docker:down": "bun run --cwd ../.. repo docker:down --app studio",
+    "db:migrate": "bun run --cwd ../.. repo db:migrate --app studio",
+    "db:generate": "bun run --cwd ../.. repo db:generate --app studio",
+    "db:push": "bun run --cwd ../.. repo db:push --app studio"
   },
   "dependencies": {
     "@code-whiskers/logger": "workspace:*",
@@ -29,17 +28,17 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-devtools": "^0.10.12",
     "@tanstack/react-query": "^5.102.8",
-    "@tanstack/react-router": "^1.170.36",
+    "@tanstack/react-router": "^1.170.41",
     "@tanstack/react-router-devtools": "^1.167.2",
-    "@tanstack/react-start": "^1.168.53",
-    "better-auth": "^1.7.4",
+    "@tanstack/react-start": "^1.168.60",
+    "better-auth": "^1.7.16",
     "elysia": "2.0.0-beta.14",
     "nitro": "3.0.260903-beta",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "recharts": "3.10.1",
     "tailwindcss": "^4.3.3",
-    "zod": "^4.6.5",
+    "zod": "^4.6.6",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -47,8 +46,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.0",
+    "vite": "^8.3.7",
     "@types/bun": "^1.4.2"
   }
 }

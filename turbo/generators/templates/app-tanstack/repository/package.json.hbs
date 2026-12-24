@@ -6,8 +6,7 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "db:generate": "bunx --bun drizzle-kit generate",
-    "db:migrate": "bun run src/db/migrate.ts",
-    "db:seed": "bun run ./src/db/seed.ts"
+    "db:migrate": "bun run src/db/migrate.ts"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.10",
@@ -18,7 +17,6 @@
     "@code-whiskers/{{ name }}-config": "workspace:*",
     "@code-whiskers/{{ name }}-domain": "workspace:*",
     "drizzle-orm": "^0.45.2",
-    "ioredis": "^5.8.0",
     "postgres": "^3.4.9",
     "zod": "^4.6.5"
   }

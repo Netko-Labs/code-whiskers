@@ -7,7 +7,6 @@ import {
   parseAppArg,
   validateApp,
 } from '../utils/apps'
-import { getPackageScope } from '../utils/scope'
 import { getRootDir, loadEnvFile, run } from '../utils/shell'
 
 /**
@@ -67,43 +66,16 @@ export async function dbGenerate(args: string[]) {
 
   console.log(`🗃️  Generating schema for ${appName}...`)
 
-  const scope = await getPackageScope()
-  await run(['bun', 'run', '--filter', `${scope}/${appName}-repository`, 'db:generate'], {
-    cwd: getRootDir(),
-  })
+  // drizzle-kit exits with 0 after any error, but only prints to stderr when there is one. It
+  // needs the terminal to ask whether a column was renamed.
+  const command = ['bun', 'run', '--silent', '--cwd', getRepositoryDir(appName), 'db:generate']
+  const generating = Bun.spawn(command, { stdio: ['inherit', 'inherit', 'pipe'] })
+  const complaint = await generating.stderr.text()
+  if ((await generating.exited) !== 0 || complaint) {
+    throw new Error(`drizzle-kit wrote no migration for ${appName}\n\n${complaint}`)
+  }
 
   console.log(`✅ Schema generation for ${appName} completed!`)
-}
-
-/**
- * Run seed script for an app
- */
-export async function dbSeed(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  const appDir = getAppDir(appName)
-  const repoDir = getRepositoryDir(appName)
-  const envFile = path.join(appDir, '.env')
-
-  console.log(`🌱 Seeding database for ${appName}...`)
-
-  await run(['bun', 'run', `--env-file=${envFile}`, '--cwd', repoDir, 'db:seed'], {
-    cwd: getRootDir(),
-  })
-
-  console.log(`✅ Database seeding for ${appName} completed!`)
 }
 
 /**

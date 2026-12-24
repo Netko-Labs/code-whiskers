@@ -11,7 +11,7 @@
 import { build } from './commands/build'
 import { clean } from './commands/clean'
 // Database commands
-import { dbGenerate, dbMigrate, dbPush, dbSeed, dbStudio } from './commands/db'
+import { dbGenerate, dbMigrate, dbPush, dbStudio } from './commands/db'
 // Development commands
 import { dev, serve } from './commands/dev'
 // Docker commands
@@ -24,17 +24,18 @@ import { logs } from './commands/logs'
 // Project commands
 import { previewRename, renameProject } from './commands/rename'
 import { reset } from './commands/reset'
+import { smoke } from './commands/smoke'
 // Utility commands
 import { status } from './commands/status'
 
 // Test commands
-import { test, testE2e } from './commands/test'
+import { test } from './commands/test'
 import { printHelp } from './utils/help'
 
 const args = process.argv.slice(2)
 const command = args[0]
 
-const commands: Record<string, (args: string[]) => Promise<void>> = {
+export const commands: Record<string, (args: string[]) => Promise<void>> = {
   // Development
   dev: dev,
   serve: serve,
@@ -47,12 +48,11 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   // Database
   'db:migrate': dbMigrate,
   'db:generate': dbGenerate,
-  'db:seed': dbSeed,
   'db:push': dbPush,
   'db:studio': dbStudio,
 
   // Generators
-  'generate:app': async () => generateApp(),
+  'generate:app': generateApp,
   'generate:lib': async () => generateLib(),
 
   // Utilities
@@ -64,7 +64,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 
   // Testing
   test: test,
-  'test:e2e': testE2e,
+  smoke: smoke,
 
   // Project
   rename: renameProject,
@@ -92,4 +92,4 @@ const main = async () => {
   }
 }
 
-main()
+if (import.meta.main) await main()

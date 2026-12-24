@@ -36,29 +36,39 @@ and expressions ship from `@code-whiskers/ui/brand`.
 
 ## Run it
 
+You need [Bun](https://bun.sh) 1.4 and Docker.
+
 ```bash
 bun install
 cp apps/studio/sample.env apps/studio/.env
-cp apps/whiskers/sample.env apps/whiskers/.env      # add GitHub App creds; reviewer keys go in Settings → General
-
-bun run repo docker:up --app studio && bun run repo db:migrate --app studio
-bun run repo docker:up --app whiskers && bun run repo db:migrate --app whiskers
+cp apps/whiskers/sample.env apps/whiskers/.env
 
 bun run repo dev --app whiskers   # https://whiskers.localhost
-bun run repo dev --app studio     # https://studio.localhost (WHISKERS_URL points at the worker)
+bun run repo dev --app studio     # https://studio.localhost, in a second terminal
 ```
 
-Dev servers run through [portless](https://github.com/vercel-labs/portless); `PORTLESS=0` falls
-back to `localhost:3000` / `:3002`. Magic links log to the studio console until `USESEND_URL` + `USESEND_API_KEY`
-are set.
+`dev` starts the app's Postgres, applies its migrations and runs the server. With a Postgres of your
+own, point `DATABASE_URL` at it, and in those two commands replace `dev` with `db:migrate`, then
+with `serve`.
+
+People sign in with GitHub, so [create a GitHub App](docs/github-app.md), put its values in the two
+`.env` files and restart. Reviewer keys go in the console: Settings → General.
+
+Both samples carry the same development `INTERNAL_TOKEN`. The two apps use it to call each other;
+where it differs, reviewer settings, alerts, memory and live updates stay off. Production refuses
+the sample value.
+
+Dev servers run through [portless](https://github.com/vercel-labs/portless), which asks for your
+password the first time, to trust its certificate and take port 443. `PORTLESS=0` runs them on
+`localhost:3000` and `:3002` instead; then set `BASE_URL` and `WHISKERS_URL` in studio's `.env` and
+`WEB_BASE_URL` in whiskers' to those addresses.
 
 ## Reviews
 
-Install the GitHub App on the organization with **Pull request**, **Issue comment** and **Pull
-request review comment** events, webhook URL `https://whiskers.netko.dev/webhooks/github`. On every
-PR the worker chunks the diff (generated, vendored and binary files skipped), reviews the chunks
-with the configured provider and posts a review plus a check run. Mentioning the bot on a review
-thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
+Create a GitHub App and install it on the organization: [`docs/github-app.md`](docs/github-app.md)
+has its permissions, events and URLs. On every PR the worker chunks the diff (generated, vendored
+and binary files skipped), reviews the chunks with the configured provider and posts a review plus a
+check run. Mentioning the bot on a review thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
 files from this instance's own error tracking, description, file
 list, delta note, PR history) and its findings go through the same grounding, settling and verdict.
 Each `review completed` log line carries the review's token tally (and turns and cost for an agent).
@@ -205,7 +215,8 @@ encrypts webhook URLs and reviewer keys — changing it means re-entering them),
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,
 `INTERNAL_TOKEN` (also switches on alert evaluation and reading the reviewer settings),
-`TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default 90).
+`TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default 90). Where the GitHub
+values come from: [`docs/github-app.md`](docs/github-app.md).
 
 code-whiskers reports its own errors to a code-whiskers project when `SENTRY_DSN` is set (both apps;
 studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/observability.md`.
@@ -279,3 +290,15 @@ pushes; a human merges. Details in `docs/architecture.md` → The fix loop.
 ```bash
 bun run check-types && bun run fmt-lint && bun run test
 ```
+
+CI also starts what a deploy starts. To see it here, build both apps and let `smoke` run them the
+way their image does, on empty databases it makes on your local Postgres (or the server in
+`DATABASE_URL`) and drops again:
+
+```bash
+bun run repo build --app studio && bun run repo build --app whiskers
+bun run repo smoke --then 'bun run test:sentry-sdk'
+```
+
+`bun run test:sentry-sdk` sends a real Sentry SDK's events in through studio and reads them back. On
+its own it runs against the two dev servers started with `PORTLESS=0`.

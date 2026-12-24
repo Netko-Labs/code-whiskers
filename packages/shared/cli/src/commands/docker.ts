@@ -7,8 +7,13 @@ import { run } from '../utils/shell'
  * Docker Compose commands with profile support (◕‿◕✿)
  */
 
+/** Services sit behind a profile named after their app: compose ignores them without it. */
+export async function compose(appName: string, ...command: string[]) {
+  await run(['docker', 'compose', '--profile', appName, ...command], { cwd: getAppDir(appName) })
+}
+
 /**
- * Start Docker containers for an app using profiles
+ * Start Docker containers for an app, and wait until their healthchecks pass
  */
 export async function dockerUp(args: string[]) {
   const appName = parseAppArg(args)
@@ -25,13 +30,9 @@ export async function dockerUp(args: string[]) {
     process.exit(1)
   }
 
-  const appDir = getAppDir(appName)
-
   console.log(`🐳 Starting Docker containers for ${appName}...`)
 
-  await run(['docker', 'compose', '--profile', appName, 'up', '-d'], {
-    cwd: appDir,
-  })
+  await compose(appName, 'up', '-d', '--wait')
 
   console.log(`✅ Docker containers for ${appName} are running!`)
 }
@@ -54,13 +55,9 @@ export async function dockerDown(args: string[]) {
     process.exit(1)
   }
 
-  const appDir = getAppDir(appName)
-
   console.log(`🐳 Stopping Docker containers for ${appName}...`)
 
-  await run(['docker', 'compose', '--profile', appName, 'down'], {
-    cwd: appDir,
-  })
+  await compose(appName, 'down')
 
   console.log(`✅ Docker containers for ${appName} stopped!`)
 }

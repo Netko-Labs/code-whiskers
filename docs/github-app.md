@@ -1,0 +1,93 @@
+# The GitHub App
+
+CodeWhiskers works through a GitHub App of your own: it reads pull requests, posts reviews and the
+`code-whiskers review` check, and signs people in. One App serves one instance, so development gets
+a second one.
+
+`<studio>` below is studio's address, the value of `BASE_URL`.
+
+## Create it
+
+On GitHub, as the account that owns the repositories: Settings → Developer settings → GitHub Apps →
+New GitHub App.
+
+| Field | Value |
+| --- | --- |
+| GitHub App name | The bot's name. Its slug, the end of `github.com/apps/<slug>`, is what people mention |
+| Homepage URL | `<studio>` |
+| Callback URL | `<studio>/api/auth/callback/github` |
+| Expire user authorization tokens | On; studio renews them |
+| Request user authorization (OAuth) during installation | Off; studio only accepts a sign-in it started |
+| Setup URL | `<studio>/console`, so whoever installs the App lands in the console |
+| Webhook URL | `<studio>/webhooks/github` |
+| Webhook secret | A new one: `openssl rand -hex 32` |
+| Where can this GitHub App be installed? | Only on this account. Everyone who can install it gets reviews on your model keys |
+
+### Permissions
+
+| Permission | Access | What it is for | Without it |
+| --- | --- | --- | --- |
+| Repository: Metadata | Read | Which repositories the App is on, and who may see them | GitHub always grants it |
+| Repository: Pull requests | Read and write | Reading the pull request, posting the review, answering its threads | No reviews |
+| Repository: Contents | Read and write | Reading what a push changed, the repository's own rules (`CLAUDE.md`), release commits, and the checkout the `claude` reviewer works in. Writing is for merging, and for resolving a thread: GitHub allows neither without it | With read alone, agents cannot merge and the threads of fixed findings stay open. With nothing, reviews do not know the repository's rules and the `claude` reviewer fails |
+| Repository: Checks | Read and write | The `code-whiskers review` check, its *Re-run*, and knowing whether CI is green | No check on the pull request, and agents cannot find out whether it is ready to merge |
+| Repository: Issues | Read and write | GitHub keeps a pull request's conversation under issues: mentions there, and the 👀 that says one was heard | Mentions work on review threads only |
+| Repository: Commit statuses | Read | CI that reports statuses instead of checks | Agents are not told when that CI fails |
+| Account: Email addresses | Read | The address of people who keep theirs private | They sign in with their GitHub `noreply` address |
+
+### Events
+
+| Event | What it is for | Without it |
+| --- | --- | --- |
+| Pull request | A review when a pull request opens and on every push | Reviews happen only when someone asks for one |
+| Issue comment | `@<slug>` in the conversation. GitHub lists it once Issues is granted | The bot does not hear mentions there |
+| Pull request review comment | `@<slug>` on a review thread | The bot does not hear mentions there |
+| Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts from the next review on |
+| Check run | *Re-run* on the check reviews the push again | Nothing to tick: GitHub sends it to every App that may write checks |
+
+A permission added later counts once every organization has accepted it: GitHub emails the owners,
+and the installation's page asks too.
+
+## Where each value goes
+
+| On the App's page | Variable | In |
+| --- | --- | --- |
+| App ID | `GITHUB_APP_ID` | whiskers |
+| Private keys → Generate a private key | `GITHUB_APP_PRIVATE_KEY_B64`: the whole file, `base64 < key.pem \| tr -d '\n'` | whiskers |
+| Webhook secret | `GITHUB_WEBHOOK_SECRET` | whiskers |
+| The slug | `GITHUB_BOT_HANDLE`. The bot also knows its own comments by it, so a wrong one makes it repeat itself | whiskers |
+| The slug | `GITHUB_APP_SLUG` | studio |
+| Client ID | `GITHUB_CLIENT_ID` | studio |
+| Client secrets → Generate a new client secret | `GITHUB_CLIENT_SECRET` | studio |
+
+### Two ways to sign people in
+
+GitHub is the only way in. The client id and secret can come from:
+
+- **The App itself**, as above, and the better choice: each person's token says which installations
+  and repositories they may see, and studio asks GitHub directly.
+- **A separate OAuth App** with the same callback URL. GitHub does not let its tokens list
+  installations, so studio asks the worker, which answers as the App. That takes `GITHUB_APP_ID` and
+  the private key on whiskers and the same `INTERNAL_TOKEN` on both; without them people sign in and
+  see no repositories.
+
+Accounts are matched by GitHub user, so changing from one to the other keeps everyone's.
+
+## Install it
+
+1. Restart both apps with the new values and sign in. Until the App is installed somewhere, whoever
+   signs in gets in; after that, only people who can reach an installed repository.
+2. Install the App on the repositories to review: `https://github.com/apps/<slug>/installations/new`.
+3. Open a pull request. The check appears within seconds and the review follows.
+
+If nothing happens, the App's page → Advanced → Recent Deliveries shows what GitHub sent and what
+came back. `401` means `GITHUB_WEBHOOK_SECRET` is not the App's webhook secret; `5xx` means studio
+does not reach the worker at `WHISKERS_URL`. No delivery at all means the event is not ticked. A
+review without its check means GitHub refused it: whiskers logs why.
+
+## On your own machine
+
+Signing in works at `https://studio.localhost`, because it is your browser that goes back and forth.
+Webhooks need an address GitHub can reach, and the worker takes them itself: run it with
+`PORTLESS=0`, open a tunnel to it (`cloudflared tunnel --url http://localhost:3002`, say) and set the
+App's webhook URL to `<tunnel>/webhooks/github`.

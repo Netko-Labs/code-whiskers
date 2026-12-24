@@ -1,6 +1,5 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { glob } from 'glob'
 import { getRootDir } from '../utils/shell'
 
 /**
@@ -10,6 +9,21 @@ import { getRootDir } from '../utils/shell'
  */
 
 const CURRENT_SCOPE = '@code-whiskers'
+const SOURCE_FILE = /\.(tsx?|jsx?|json|hbs|md|ya?ml)$/
+const INSTALLED_OR_BUILT = ['node_modules', 'dist']
+
+/** Hidden folders hold caches, builds and other checkouts. Only the workflows are sources. */
+const isSource = (name: string) =>
+  name === '.github' || !(name.startsWith('.') || INSTALLED_OR_BUILT.includes(name))
+
+function filesToScan(folder: string): string[] {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(folder, entry.name)
+    if (!isSource(entry.name)) return []
+    if (entry.isDirectory()) return filesToScan(entryPath)
+    return entry.isFile() && SOURCE_FILE.test(entry.name) ? [entryPath] : []
+  })
+}
 
 /**
  * Rename the entire project scope
@@ -55,12 +69,7 @@ export async function renameProject(args: string[]) {
 
   console.log('\n🔍 Finding files to update...\n')
 
-  // Find all files that need updating (excluding node_modules, dist, .git)
-  const filesToUpdate = await glob('**/*.{ts,tsx,js,jsx,json,hbs,md,yml,yaml}', {
-    cwd: rootDir,
-    ignore: ['**/node_modules/**', '**/dist/**', '**/.git/**', '**/bun.lock'],
-    absolute: true,
-  })
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Found ${filesToUpdate.length} files to scan\n`)
 
@@ -128,12 +137,7 @@ export async function previewRename(args: string[]) {
 
   const rootDir = getRootDir()
 
-  // Find all files that need updating
-  const filesToUpdate = await glob('**/*.{ts,tsx,js,jsx,json,hbs,md,yml,yaml}', {
-    cwd: rootDir,
-    ignore: ['**/node_modules/**', '**/dist/**', '**/.git/**', '**/bun.lock'],
-    absolute: true,
-  })
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Scanning ${filesToUpdate.length} files...\n`)
 

@@ -43,6 +43,8 @@ describe('POST /internal/events', () => {
   test('a wrong token publishes nothing', async () => {
     const before = published.length
     expect((await postEvents({ topics: ['reviews'] }, 'nope')).status).toBe(401)
+    const sameLengthInMoreBytes = 'é'.repeat('internal-test-token'.length)
+    expect((await postEvents({ topics: ['reviews'] }, sameLengthInMoreBytes)).status).toBe(401)
     expect(published).toHaveLength(before)
   })
 

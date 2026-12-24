@@ -1,0 +1,152 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { startTestDatabase } from '@code-whiskers/test-db'
+import { reach } from '../src/utils/container'
+import { query } from '../src/utils/postgres'
+import { ScratchRepo } from './scratch-repo'
+
+const RAILPACK = {
+  deploy: {
+    inputs: [
+      { step: 'packages:mise', include: ['/mise/installs/bun'] },
+      { step: 'build', include: ['apps/demo/dist'] },
+    ],
+    startCommand: 'bun apps/demo/dist/migrate.js && bun apps/demo/dist/index.js',
+    variables: { GREETING: 'hello' },
+  },
+}
+const MIGRATE = `
+  const { pathname } = new URL(process.env.DATABASE_URL)
+  await Bun.write(Bun.stdout, 'migrated ' + pathname)
+`
+const SERVER = `
+  Bun.serve({
+    port: process.env.PORT,
+    fetch: () => new Response(process.env.GREETING + ' from ' + process.env.NODE_ENV),
+  })
+`
+
+let repo: ScratchRepo
+
+beforeAll(() => startTestDatabase({ maxConnections: 5 }))
+beforeEach(() => {
+  repo = new ScratchRepo({ DATABASE_URL: process.env.DATABASE_URL ?? '' })
+  repo.write('apps/demo/railpack.json', JSON.stringify(RAILPACK))
+})
+afterEach(() => repo.remove())
+
+describe('smoke', () => {
+  test('starts an app as deployed and runs a command against it', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+
+    const then = 'echo "$(curl -s $DEMO_URL/health), $(echo $INTERNAL_TOKEN | wc -c)" >> "$CALLS"'
+    const { exitCode, output } = await repo.runBeside('smoke', '--then', then)
+
+    expect(output).toContain('✅ demo migrated, started and answers')
+    expect(exitCode).toBe(0)
+    expect(repo.calls()[0]).toMatch(/^hello from production, +44$/)
+  })
+
+  test('fails on a file the checkout has and the image does not, and shows what the app said', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', `import '../lib/greeting.js'\n${SERVER}`)
+    repo.write('apps/demo/lib/greeting.js')
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toMatch(/migrated \/smoke-\w+-demo/)
+    expect(output).toContain('greeting.js')
+    expect(output).toContain('demo stopped on /health')
+  })
+
+  test('fails on a program the checkout has and the image does not', async () => {
+    const { startCommand } = RAILPACK.deploy
+    const deploy = { ...RAILPACK.deploy, startCommand: `migrate-tool && ${startCommand}` }
+    repo.write('apps/demo/railpack.json', JSON.stringify({ deploy }))
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+    repo.fake('migrate-tool', 'exit 0')
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('migrate-tool')
+  })
+
+  test('fails when the app answers and its migrations never ran', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+    repo.write(
+      'apps/demo/dist/migrate/drizzle/meta/_journal.json',
+      '{"entries":[{"tag":"0000_notes"}]}',
+    )
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('demo answers with 0 of its 1 migrations applied')
+  })
+
+  test('fails when the command it ran does', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+
+    expect((await repo.runBeside('smoke', '--then', 'exit 3')).exitCode).toBe(1)
+  })
+
+  test('gives up on an app that takes the request and never answers it', async () => {
+    const silent = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) })
+    const container = {
+      appName: 'demo',
+      folder: '',
+      url: silent.url.origin,
+      databaseUrl: '',
+      logFile: '',
+      process: Bun.spawn(['sleep', '60']),
+    }
+
+    const answer = reach(container, '/health', 300)
+    await expect(answer).rejects.toThrow('demo does not answer on /health')
+
+    container.process.kill()
+    await silent.stop(true)
+  })
+
+  test.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+    ['SIGHUP', 129],
+  ] as const)('leaves no server and no database behind after a %s', async (signal, expected) => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write(
+      'apps/demo/dist/index.js',
+      `Bun.serve({ port: process.env.PORT, fetch: () => new Response(null, { status: 503 }) })
+       await Bun.write('${repo.path('address')}', process.env.BASE_URL)`,
+    )
+
+    const cli = repo.start('smoke')
+    let address = ''
+    while (!address) {
+      await Bun.sleep(50)
+      address = repo.has('address') ? await Bun.file(repo.path('address')).text() : ''
+    }
+    // `bun run` passes on what the terminal has sent already, so it never comes just once.
+    while (cli.exitCode === null && cli.signalCode === null) {
+      cli.kill(signal)
+      await Bun.sleep(1)
+    }
+
+    expect(await cli.exited).toBe(expected)
+    await expect(fetch(address)).rejects.toThrow()
+    const left = "select datname from pg_database where datname like 'smoke-%'"
+    expect(await query(process.env.DATABASE_URL ?? '', left)).toEqual([])
+  })
+
+  test('says what to build when there is nothing to start', async () => {
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('run bun run repo build --app demo first')
+  })
+})

@@ -1,6 +1,7 @@
 Nitro dev worker under Bun: use the runtime crossws adapter, not the Node one.
 Upstream: https://github.com/nitrojs/nitro/issues/3939 (fix: https://github.com/nitrojs/nitro/pull/4597).
-Drop this patch once the installed nitro includes that fix.
+Drop that part once the installed nitro includes that fix.
+And no idle timeout there: Bun's ten seconds cut off the first page of a slow cold start (HTTP 500).
 
 diff --git a/dist/runtime/internal/vite/dev-entry.mjs b/dist/runtime/internal/vite/dev-entry.mjs
 index cb1176ee093ecfc362080044279eae86abd82f9a..f04ea1bf3ee4d0887b2c6a569ad033a4c634b8f1 100644
@@ -19,10 +20,20 @@ index cb1176ee093ecfc362080044279eae86abd82f9a..f04ea1bf3ee4d0887b2c6a569ad033a4
  if (import.meta._tasks) {
    startScheduleRunner({});
 diff --git a/dist/runtime/internal/vite/dev-worker.mjs b/dist/runtime/internal/vite/dev-worker.mjs
-index 3ced9371804165a184fbed4a1d5256537ab734f1..a910f15563e9d675777f2f5b355625f7612c7de7 100644
+index 3ced9371804165a184fbed4a1d5256537ab734f1..7826178bc7dce396d16999f511dccb0aaa769024 100644
 --- a/dist/runtime/internal/vite/dev-worker.mjs
 +++ b/dist/runtime/internal/vite/dev-worker.mjs
-@@ -266,6 +266,9 @@ export async function fetch(req) {
+@@ -254,6 +254,9 @@ globalThis.__transform_html__ = async function (html) {
+ // ----- Exports (env-runner AppEntry) -----
+ 
+ export async function fetch(req) {
++  // Bun drops a request that has carried nothing for ten seconds, and the first page after a cold
++  // start can take longer.
++  req.runtime?.bun?.server?.timeout(req, 0);
+   const viteEnv = req?.headers.get("x-vite-env") || "nitro";
+   const env = envs[viteEnv];
+   if (!env) {
+@@ -266,6 +269,9 @@ export async function fetch(req) {
    }
  }
  
