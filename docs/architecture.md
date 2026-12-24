@@ -37,11 +37,11 @@ their own GitHub installations. That is a design constraint, not a footnote:
    exception to "whiskers only reads" is the **issue lifecycle mirror** below.
 3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
    `authorization: Bearer …`; the other side compares it in constant time, and an unset token
-   leaves `/api/internal/*` (studio) and `/internal/*` (whiskers, never forwarded) closed rather
-   than open. Studio also puts it on every `/v1/*` call it forwards or makes, in place of whatever
-   the browser or script sent. Webhooks, ingest, OTLP and deploys pass through with their sender's
-   own key. A shared secret rather than signed tokens: one operator sets both apps up, and a keypair
-   per app is ceremony without a threat behind it.
+   leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
+   On `/v1/*` studio puts it in place of whatever the browser or script sent, once it knows who
+   they are and that they may read; `/internal/*` it never forwards. Webhooks, ingest, OTLP and
+   deploys pass through with their sender's own key. A shared secret rather than signed tokens: one
+   operator sets both apps up, and a keypair per app is ceremony without a threat behind it.
 4. **Whiskers caches studio config** (watched repos, memory notes, project keys) with a
    short TTL. A webhook must not block on a studio round trip per event.
 5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
