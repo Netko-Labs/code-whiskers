@@ -1,3 +1,4 @@
+import { getAvailableApps } from '../utils/apps'
 import { getRootDir, run } from '../utils/shell'
 
 /**
@@ -7,24 +8,30 @@ import { getRootDir, run } from '../utils/shell'
  */
 
 /**
- * Generate a new app using turbo gen
+ * Generate a new app using turbo gen, which asks for its name unless it is given here
  */
-export async function generateApp() {
+export async function generateApp([name]: string[]) {
   console.log('🏗️  Starting app generator...')
 
-  await run(['turbo', 'gen', 'app'], {
-    cwd: getRootDir(),
-  })
+  const existing = getAvailableApps()
+  await run(['turbo', 'gen', 'app', ...(name ? ['--args', name] : [])], { cwd: getRootDir() })
+  const app = getAvailableApps().find((candidate) => !existing.includes(candidate))
+  if (!app) throw new Error('the generator made no app')
+
+  // The name decides how imports sort and where lines break, so the templates can't be formatted
+  const generated = [`apps/${app}`, `packages/${app}`, `packages/configs/${app}-config`]
+  await run(['biome', 'check', '--fix', 'package.json', ...generated], { cwd: getRootDir() })
 
   console.log(`
-✅ App generated successfully!
+✅ ${app} is ready!
 
 Next steps:
 1. Run 'bun install' to install dependencies
-2. Copy 'apps/<app-name>/sample.env' to 'apps/<app-name>/.env' and configure
-3. Run 'bun repo docker:up --app <app-name>' to start Docker containers
-4. Run 'bun repo db:migrate --app <app-name>' to run migrations
-5. Run 'bun repo dev --app <app-name>' to start the development server
+2. Copy 'apps/${app}/sample.env' to 'apps/${app}/.env' and configure
+3. Run 'bun run repo dev --app ${app}' to start its database, migrate it and start the development server
+
+To deploy it, build from the repository root with RAILPACK_CONFIG_FILE=apps/${app}/railpack.json
+and set in production what its sample.env lists.
 `)
 }
 

@@ -1,22 +1,21 @@
+import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { HOME_DESCRIPTION, HOME_DOCS_LABEL, HOME_TITLE } from './lib'
 
 export function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-background to-muted p-8">
-      <div className="max-w-2xl text-center">
-        <h1 className="mb-4 text-4xl font-bold tracking-tight">{HOME_TITLE}</h1>
-        <p className="mb-8 text-lg text-muted-foreground">{HOME_DESCRIPTION}</p>
-        <div className="flex justify-center gap-4">
-          <a
-            href="https://tanstack.com/start"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            {HOME_DOCS_LABEL}
-          </a>
-        </div>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{HOME_TITLE}</h1>
+        <p className="text-sm text-muted-foreground">{HOME_DESCRIPTION}</p>
       </div>
-    </div>
+      <a
+        href="https://tanstack.com/start"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonVariants({ variant: 'secondary' })}
+      >
+        {HOME_DOCS_LABEL}
+      </a>
+    </main>
   )
 }

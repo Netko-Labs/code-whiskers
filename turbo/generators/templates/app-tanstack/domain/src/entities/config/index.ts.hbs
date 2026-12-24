@@ -14,9 +14,6 @@ export const {{ pascalCase name }}ConfigSchema = z.object({
     cors: z.array(z.string()),
     encryptionKey: z.string(),
   }),
-  cache: z.object({
-    url: z.string(),
-  }),
   db: z.object({
     url: z.string(),
   }),

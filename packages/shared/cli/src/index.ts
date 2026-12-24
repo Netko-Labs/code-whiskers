@@ -52,7 +52,7 @@ export const commands: Record<string, (args: string[]) => Promise<void>> = {
   'db:studio': dbStudio,
 
   // Generators
-  'generate:app': async () => generateApp(),
+  'generate:app': generateApp,
   'generate:lib': async () => generateLib(),
 
   // Utilities

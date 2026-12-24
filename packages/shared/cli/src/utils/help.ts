@@ -26,7 +26,7 @@ Database
   db:studio --app <name>     Open Drizzle Studio GUI
 
 Generators
-  generate:app               Create a new app
+  generate:app [name]        Create a new app
   generate:lib               Create a shared library
 
 Testing

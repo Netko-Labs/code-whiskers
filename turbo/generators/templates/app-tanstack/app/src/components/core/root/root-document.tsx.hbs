@@ -1,20 +1,37 @@
+import { ThemeProvider } from '@code-whiskers/ui/components/theme'
 import { HeadContent, Scripts } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import { lazy, Suspense } from 'react'
 import * as TanstackQuery from '~/integrations/tanstack-query/root-provider'
 import type { RootDocumentProps } from './lib'
+
+// Devtools are Solid-based and must never reach the SSR bundle: dev-only lazy import.
+const RouterDevtools = import.meta.env.DEV
+  ? lazy(() =>
+      import('@tanstack/react-router-devtools').then((m) => ({
+        default: m.TanStackRouterDevtools,
+      })),
+    )
+  : null
 
 export function RootDocument({ children }: RootDocumentProps) {
   const rqContext = TanstackQuery.getContext()
 
   return (
     <TanstackQuery.Provider {...rqContext}>
-      <html lang="en">
+      {/* next-themes writes the class before paint; the mismatch it causes is expected. */}
+      <html lang="en" suppressHydrationWarning>
         <head>
           <HeadContent />
         </head>
         <body>
-          {children}
-          <TanStackRouterDevtools position="bottom-right" />
+          <ThemeProvider defaultTheme="system">
+            {children}
+            {RouterDevtools && (
+              <Suspense>
+                <RouterDevtools position="bottom-right" />
+              </Suspense>
+            )}
+          </ThemeProvider>
           <Scripts />
         </body>
       </html>

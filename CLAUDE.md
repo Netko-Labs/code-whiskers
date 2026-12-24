@@ -42,7 +42,7 @@ ui`, plus `lib/`/`shared/` and the `domain` folder vocabulary) live in **Backend
 
 ## Scaffolding
 
-- **`bun run gen:app`** — Turbo generator in `turbo/generators/config.ts`. Prompts for a name, then creates a studio-type app under `apps/{name}` plus layered packages (`domain`, `repository`, `service`, `api`) and `packages/configs/{name}-config`.
+- **`bun run gen:app [name]`** — Turbo generator in `turbo/generators/config.ts`. Creates a studio-type app under `apps/{name}` (own `compose.yml`, `sample.env` and `railpack.json`) plus layered packages (`domain`, `repository`, `service`, `api`) and `packages/configs/{name}-config`. CI generates one on every pull request and starts it as a deploy does, so keep the template working when you change what an app needs to build or boot.
 - **Studio template** — `turbo/generators/templates/app-tanstack/`. TanStack Start + Elysia HTTP API: `~/*` path alias, `components/core/root/` shell, Eden Treaty client under `src/integrations/eden/`, TanStack Query provider, `@code-whiskers/ui`, Nitro + Vite 8.
 - **Reference app** — treat `apps/studio` as the living example when extending a generated app. Root `CLAUDE.md` applies to all apps unless an app adds a local override.
 - **`bun run gen:lib`** — shared library under `packages/shared/{name}`.

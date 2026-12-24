@@ -53,7 +53,7 @@ bun run gen:lib      # Create a shared library
 
 | Command | Description |
 |---------|-------------|
-| `generate:app` | Create a new app |
+| `generate:app [name]` | Create a new app; asks for the name unless it is given |
 | `generate:lib` | Create a shared library |
 
 ### Testing
@@ -109,7 +109,7 @@ bun run repo logs --app studio -f
 bun run repo reset --app studio
 
 # Create a new app
-bun run repo generate:app
+bun run repo generate:app my-app
 ```
 
 ## Options
