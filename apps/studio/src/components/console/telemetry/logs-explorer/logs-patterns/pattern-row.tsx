@@ -60,7 +60,7 @@ export function PatternRow({ pattern, isOpen, onToggle, explorer }: PatternRowPr
           {patternParts(pattern.pattern).map((part, index) => (
             <span
               key={index}
-              title={PLACEHOLDER_WORDS[part.text]}
+              title={PLACEHOLDER_WORDS.get(part.text)}
               className={cn(part.isVariable && 'text-muted-foreground')}
             >
               {part.text}

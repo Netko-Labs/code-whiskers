@@ -8,7 +8,7 @@ export function patternParts(pattern: string): PatternPart[] {
   return pattern
     .split(PLACEHOLDER)
     .filter(Boolean)
-    .map((text) => ({ text, isVariable: text in PLACEHOLDER_WORDS }))
+    .map((text) => ({ text, isVariable: PLACEHOLDER_WORDS.has(text) }))
 }
 
 /**
