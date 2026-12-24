@@ -153,6 +153,12 @@ async function write(path: string, body: Record<string, unknown>): Promise<Respo
   }
   const check = path.match(/\/check-runs(?:\/(\d+))?$/)
   if (check) return writeCheck(check[1] ? Number(check[1]) : null, body)
+  const dismissed = path.match(/\/pulls\/\d+\/reviews\/(\d+)\/dismissals$/)
+  const standing = github.reviews[Number(dismissed?.[1]) - 1]
+  if (standing) {
+    standing.state = 'DISMISSED'
+    return json({})
+  }
   const review = path.match(/\/pulls\/(\d+)\/reviews$/)
   if (review) {
     const { commit_id, event, body: text } = body as Record<string, string>
@@ -214,8 +220,9 @@ function read(url: URL, isDiff: boolean): Response {
   }
   const reviewsOf = path.match(/\/pulls\/(\d+)\/reviews$/)
   if (reviewsOf) {
-    const posted = github.reviews.filter(({ number }) => number === Number(reviewsOf[1]))
-    return json(posted.map((review) => ({ ...review, user: { login: 'code-whiskers[bot]' } })))
+    const user = { login: 'code-whiskers[bot]' }
+    const all = github.reviews.map((review, index) => ({ ...review, id: index + 1, user }))
+    return json(all.filter(({ number }) => number === Number(reviewsOf[1])))
   }
   if (/\/(comments|files)$/.test(path)) return json([])
   return json({ message: 'Not Found' }, 404)
