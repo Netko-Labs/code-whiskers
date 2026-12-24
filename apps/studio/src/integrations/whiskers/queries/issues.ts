@@ -40,9 +40,9 @@ function fetchIssuePage(query: IssueListParams, cursor: string | null, limit: nu
 }
 
 /**
- * More ids than one request carries. No batch can add more than `end` rows to the first `end` of the
- * whole list, so reading that many of each and sorting them again gives the right page; the cursor
- * is the row to go on from.
+ * More ids than one request carries. No batch can add more than `end` rows to the first `end` of
+ * the whole list, so reading that many of each and sorting them again gives the right page. An id is
+ * one row, so `ISSUE_ID_BATCH` rows are all of a batch. The cursor is the row to go on from.
  */
 async function readIssueBatches(
   query: IssueListParams,
