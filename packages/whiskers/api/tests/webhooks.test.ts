@@ -10,6 +10,7 @@ const received: { action: string; wanted: string }[] = []
 const rerun: unknown[] = []
 const mentions: unknown[] = []
 let isDatabaseDown = false
+let isMentionBroken = false
 
 // Bun keeps a module mock for the rest of the process: spread the real module.
 const realService = await import('@code-whiskers/whiskers-service')
@@ -26,6 +27,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
   },
   runMention: async (ref: unknown) => {
     mentions.push(ref)
+    if (isMentionBroken) throw new Error('connection refused')
   },
 }))
 
@@ -59,6 +61,7 @@ const pullRequest = (action: string, patch: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   for (const calls of [received, rerun, mentions]) calls.length = 0
   isDatabaseDown = false
+  isMentionBroken = false
 })
 
 describe('a pull_request webhook', () => {
@@ -150,5 +153,13 @@ describe('a mention', () => {
       deliver('issue_comment', comment, same),
     ])
     expect(mentions).toHaveLength(1)
+  })
+
+  test('that broke is taken again when its delivery is repeated', async () => {
+    isMentionBroken = true
+    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-4' })
+    isMentionBroken = false
+    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-4' })
+    expect(mentions).toHaveLength(2)
   })
 })

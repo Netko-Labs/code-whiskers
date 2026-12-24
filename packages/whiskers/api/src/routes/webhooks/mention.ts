@@ -12,7 +12,7 @@ const logger = createLogger('whiskers-webhooks')
 
 /**
  * Mentions this process has taken, by delivery. When only the answer to GitHub got lost, the event
- * is asked for again, and nobody wants two replies. Few enough to keep while the process lives.
+ * is asked for again, and nobody wants two replies. One that broke leaves, so it can be repeated.
  */
 const taken = new Set<string>()
 
@@ -72,6 +72,7 @@ export async function handleMention(event: string, raw: string, delivery: string
     isReviewComment: event === 'pull_request_review_comment',
   }
   void runMention({ owner, repo, prNumber }, target, source).catch((error) => {
+    if (delivery) taken.delete(delivery)
     logger.error({ err: error instanceof Error ? error.message : String(error) }, 'mention crashed')
     reportError(error, { tags: { task: 'mention', repo: `${owner}/${repo}` } })
   })

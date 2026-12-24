@@ -39,9 +39,8 @@ async function dismissOwn(ref: PrRef, state: string, message: string): Promise<n
 }
 
 /**
- * GitHub keeps a reviewer's "changes requested" standing until that reviewer dismisses it. Once
- * a later commit reviews clean, the bot's own earlier blocks are dismissed so they stop gating
- * the merge.
+ * GitHub counts a reviewer's last verdict, so the approval just posted already lifts the bot's own
+ * "changes requested". Dismissing those too leaves no red review beside it in the list.
  */
 export async function dismissStaleBlocks(ref: PrRef, headSha: string): Promise<number> {
   const message = `Superseded — ${headSha.slice(0, 7)} reviewed clean.`
