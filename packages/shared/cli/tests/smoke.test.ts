@@ -60,6 +60,20 @@ describe('smoke', () => {
     expect(output).toContain('demo stopped on /health')
   })
 
+  test('fails on a program the checkout has and the image does not', async () => {
+    const { startCommand } = RAILPACK.deploy
+    const deploy = { ...RAILPACK.deploy, startCommand: `migrate-tool && ${startCommand}` }
+    repo.write('apps/demo/railpack.json', JSON.stringify({ deploy }))
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+    repo.fake('migrate-tool', 'exit 0')
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('migrate-tool')
+  })
+
   test('fails when the app answers and its migrations never ran', async () => {
     repo.write('apps/demo/dist/migrate.js', MIGRATE)
     repo.write('apps/demo/dist/index.js', SERVER)

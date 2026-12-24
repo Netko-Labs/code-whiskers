@@ -40,7 +40,8 @@ export function startContainer(
   const child = Bun.spawn(['sh', '-c', deploy.startCommand], {
     cwd: folder,
     env: {
-      PATH: Bun.env.PATH,
+      // Not the caller's PATH: `bun run` puts the checkout's node_modules/.bin on it.
+      PATH: `${path.dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,
       HOME: folder,
       ...deploy.variables,
       ...env,
