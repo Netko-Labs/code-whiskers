@@ -10,6 +10,15 @@ export default defineConfig({
     port: Number(process.env.PORT ?? 3000),
   },
   resolve: { tsconfigPaths: true },
+  build: {
+    rolldownOptions: {
+      // Every React library ships 'use client'; the warning is noise for an SSR bundle.
+      onLog(level, log, handler) {
+        if (log.code === 'MODULE_LEVEL_DIRECTIVE') return
+        handler(level, log)
+      },
+    },
+  },
   plugins: [
     tailwindcss(),
     tanstackStart(),
