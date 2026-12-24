@@ -28,8 +28,8 @@ New GitHub App.
 | Permission | Access | What it is for | Without it |
 | --- | --- | --- | --- |
 | Repository: Metadata | Read | Which repositories the App is on, and who may see them | GitHub always grants it |
-| Repository: Pull requests | Read and write | Reading the pull request, posting the review, answering and resolving its threads | No reviews |
-| Repository: Contents | Read and write | Reading what a push changed, the repository's own rules (`CLAUDE.md`), release commits, and the checkout the `claude` reviewer works in. Writing is for merging alone | With read alone, agents cannot merge. With nothing, reviews do not know the repository's rules and the `claude` reviewer fails |
+| Repository: Pull requests | Read and write | Reading the pull request, posting the review, answering its threads | No reviews |
+| Repository: Contents | Read and write | Reading what a push changed, the repository's own rules (`CLAUDE.md`), release commits, and the checkout the `claude` reviewer works in. Writing is for merging, and for resolving a thread: GitHub allows neither without it | With read alone, agents cannot merge and the threads of fixed findings stay open. With nothing, reviews do not know the repository's rules and the `claude` reviewer fails |
 | Repository: Checks | Read and write | The `code-whiskers review` check, its *Re-run*, and knowing whether CI is green | No check on the pull request, and agents cannot find out whether it is ready to merge |
 | Repository: Issues | Read and write | GitHub keeps a pull request's conversation under issues: mentions there, and the 👀 that says one was heard | Mentions work on review threads only |
 | Repository: Commit statuses | Read | CI that reports statuses instead of checks | Agents are not told when that CI fails |
@@ -43,7 +43,7 @@ New GitHub App.
 | Issue comment | `@<slug>` in the conversation. GitHub lists it once Issues is granted | The bot does not hear mentions there |
 | Pull request review comment | `@<slug>` on a review thread | The bot does not hear mentions there |
 | Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts from the next review on |
-| Check run | *Re-run* on the check reviews the push again | Not in the list: GitHub sends it to every App that may write checks |
+| Check run | *Re-run* on the check reviews the push again | Nothing to tick: GitHub sends it to every App that may write checks |
 
 A permission added later counts once every organization has accepted it: GitHub emails the owners,
 and the installation's page asks too.

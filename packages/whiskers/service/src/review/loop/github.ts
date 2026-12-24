@@ -37,9 +37,9 @@ export async function linkPostedThreads(
 }
 
 /**
- * Says "Fixed in <sha>." on each fixed blocker's thread and resolves it. Needs the App's pull
- * requests write permission, which posting reviews already takes. Never throws: a thread left
- * open is the safe failure.
+ * Says "Fixed in <sha>." on each fixed blocker's thread and resolves it. GitHub refuses the second
+ * half without the App's contents write permission, on top of the pull requests one that posting
+ * reviews takes. Never throws: a thread left open is the safe failure.
  */
 export async function resolveFixedThreads(
   ref: PrRef,
