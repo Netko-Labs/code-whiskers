@@ -60,5 +60,6 @@ export async function answerOutside(input: string | URL | Request, init?: Reques
   const { origin, pathname } = new URL(request.url)
   if (origin === 'https://api.github.com') return github(request)
   if (origin !== STUDIO_URL) throw new Error(`a test tried to reach ${origin}`)
+  if (pathname === '/api/internal/reviewer') return json({ settings: {}, credentials: {} })
   return pathname === '/api/internal/repository' ? json({ isWatched: true }) : notFound()
 }

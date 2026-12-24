@@ -2,19 +2,16 @@ import type { Repository } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import { blockerCount, summarizePullRequests } from '../../shared/review-model'
 import type { RepositoryGroup, RepositoryRow, RepositoryTab } from './types'
-import { ACTIVE_WINDOW_MS } from './values'
 
 /** Joined in the browser: the repositories are studio's, the reviews whiskers', on purpose. */
 export function repositoryRows(
   repositories: Repository[],
   reviews: WhiskersReview[],
-  now = new Date(),
 ): RepositoryRow[] {
   const pullRequests = summarizePullRequests(reviews)
   return repositories.map((repository) => {
     const slug = `${repository.owner}/${repository.name}`
     const own = pullRequests.filter((pr) => pr.slug.toLowerCase() === slug.toLowerCase())
-    const active = own.filter((pr) => now.getTime() - pr.lastActivity.getTime() <= ACTIVE_WINDOW_MS)
     return {
       repository,
       slug,
@@ -23,7 +20,7 @@ export function repositoryRows(
       ).length,
       pullRequests: own.length,
       lastPullRequest: own[0],
-      openBlockers: active.reduce((sum, pr) => sum + blockerCount(pr.counts), 0),
+      openBlockers: own.reduce((sum, pullRequest) => sum + blockerCount(pullRequest), 0),
     }
   })
 }

@@ -8,11 +8,23 @@ export function ReviewSummary({ data }: ReviewSummaryProps) {
   const { selected } = data
 
   if (selected.status === 'pending' || selected.status === 'running') {
+    const isWaiting = selected.status === 'pending'
     return (
       <Section title="Summary">
         <p className="m-0 flex items-center gap-2 text-muted-foreground text-ui">
-          <SeverityDot tone="info" size="sm" isPulsing />
-          Reviewing this push… findings land in a minute or two.
+          <SeverityDot tone="info" size="sm" isPulsing={!isWaiting} />
+          {isWaiting
+            ? 'Waiting for its turn: other reviews run first.'
+            : 'Reviewing this push… findings land in a minute or two.'}
+        </p>
+      </Section>
+    )
+  }
+  if (selected.status === 'superseded') {
+    return (
+      <Section title="Summary">
+        <p className="m-0 text-pretty text-muted-foreground text-ui">
+          {selected.summary ?? 'Another review took the place of this one.'}
         </p>
       </Section>
     )

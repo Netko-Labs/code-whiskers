@@ -1,4 +1,5 @@
 import {
+  PullRequestListQuerySchema,
   PullRequestParamSchema,
   ReviewIdParamSchema,
   ReviewRerunSchema,
@@ -7,6 +8,7 @@ import {
 import {
   getPullRequestContract,
   getPullRequestReviews,
+  getPullRequests,
   getReview,
   getReviews,
   mergeBriefOf,
@@ -28,6 +30,10 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
       ? { queued: true, ...request }
       : status(REFUSED_WITH[request.state], { error: request.message, ...request })
   })
+  // ( ˘▽˘)っ♨ one entry per pull request, the most recently active first
+  .get('/pull-requests', { query: PullRequestListQuerySchema }, ({ query }) =>
+    getPullRequests(query),
+  )
   // ʕ•ᴥ•ʔ every review the cat has done
   .get('/reviews', { query: ReviewStatusesSchema }, async ({ query }) =>
     inStatuses(await getReviews(), query.status),

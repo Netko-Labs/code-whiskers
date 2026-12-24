@@ -21,6 +21,13 @@ export type ReviewPageData = {
   basis: WhiskersReview | undefined
   findings: ReviewedFinding[]
   timeline: TimelinePush[]
+  total: number
+}
+
+export type OlderReviewNotice = {
+  reading: string
+  newest: string
+  newestSha: string | null
 }
 
 export type ReviewPageState = {

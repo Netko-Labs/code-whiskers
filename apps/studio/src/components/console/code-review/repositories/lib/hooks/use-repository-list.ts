@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { instanceQuery, repositoriesQuery } from '@/integrations/studio-api'
-import { whiskersReviewsQuery } from '@/integrations/whiskers'
+import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
 import type { RepositoryListState, RepositoryTab } from '../types'
 import { groupByOwner, isOnTab, matchesRepository, repositoryRows } from '../utils'
 
@@ -24,6 +24,7 @@ export function useRepositoryList(tab: RepositoryTab, query: string): Repository
         paused: rows.filter((row) => isOnTab(row, 'paused')).length,
       },
       total: rows.length,
+      isTruncated: (reviewData?.length ?? 0) >= REVIEW_LIST_LIMIT,
       installUrl,
       isLoading,
       isError,

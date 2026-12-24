@@ -1,12 +1,14 @@
 import type { Tone } from '@/components/shared/status'
-import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
+import type { PullRequestState, WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
 
 export type FindingSeverity = WhiskersFinding['severity']
 export type SeverityCounts = WhiskersReview['findingsBySeverity']
 
 export type PullRequestVerdict =
+  | 'queued'
   | 'running'
   | 'failed'
+  | 'superseded'
   | 'approved'
   | 'changes_requested'
   | 'commented'
@@ -25,6 +27,7 @@ export type PullRequestSummary = {
   prNumber: number
   title: string | null
   author: string | null
+  state: PullRequestState
   latest: WhiskersReview
   settled: WhiskersReview | undefined
   verdict: PullRequestVerdict

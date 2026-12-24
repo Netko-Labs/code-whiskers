@@ -14,6 +14,8 @@ export const BOT_NAME = 'CodeWhiskers'
 export const MAX_TABLE_ROWS = 25
 export const MAX_HIGHLIGHTS = 8
 export const MAX_FAILURE_CHARS = 500
+export const RUN_AGAIN_HINT =
+  'Comment `@code-whiskers review`, or press Re-run on the check, to review this push again.'
 export const REACTION_HINT = '<sub>React 👎 to dismiss · 🚀 to fix · 😕 to explain</sub>'
 export const FINDING_MARKER = /<!-- whiskers-finding (wf_[0-9a-f]+) round=(\d+) -->/
 export const FIXED_REPLY = /^Fixed in [0-9a-f]{7,40}\./

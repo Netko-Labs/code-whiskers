@@ -6,7 +6,7 @@ import { isEscapingPattern, isWithin, redactSecrets, reviewJsonSchema } from './
 import { ReviewProviderError } from './errors'
 import { createReviewProvider } from './factory'
 import { singleShotSpec } from './models'
-import { gatewayCostUsd } from './single-shot'
+import { reportedCostUsd } from './single-shot'
 
 type JsonObject = Record<string, unknown>
 
@@ -56,10 +56,17 @@ describe('singleShotSpec', () => {
     }
   })
 
-  test('the gateway’s reported cost lands in the tally, garbage counts as nothing', () => {
-    expect(gatewayCostUsd({ gateway: { cost: '0.0123' } })).toBe(0.0123)
-    expect(gatewayCostUsd({ gateway: { cost: 'n/a' } })).toBe(0)
-    expect(gatewayCostUsd(undefined)).toBe(0)
+  test('a price the provider names counts; silence, garbage and zero are unknown, not free', () => {
+    expect(reportedCostUsd({ gateway: { cost: '0.0123' } })).toBe(0.0123)
+    expect(reportedCostUsd({ openrouter: { usage: { cost: 0.004 } } })).toBe(0.004)
+    expect(reportedCostUsd({ gateway: { cost: 'n/a' } })).toBeNull()
+    expect(reportedCostUsd({ openrouter: { usage: { cost: 0 } } })).toBeNull()
+    expect(reportedCostUsd(undefined)).toBeNull()
+  })
+
+  test('on the owner’s own upstream key the price is the call, not OpenRouter’s fee for it', () => {
+    const usage = { cost: 0.001, costDetails: { upstreamInferenceCost: 0.02 } }
+    expect(reportedCostUsd({ openrouter: { usage } })).toBe(0.02)
   })
 })
 

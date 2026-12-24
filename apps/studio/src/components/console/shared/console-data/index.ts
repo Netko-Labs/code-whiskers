@@ -13,7 +13,7 @@ export {
   initialsOf,
   issueToConsoleItem,
   issueTriageRef,
-  latestReviewPerPullRequest,
+  latestReviewPerOpenPullRequest,
   logPatternToConsoleItem,
   needsAttention,
   patchTriageCache,

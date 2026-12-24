@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
 import {
+  blockerCount,
   findingsAsOf,
   groupByFile,
   isSameFinding,
@@ -77,6 +78,26 @@ describe('summarizePullRequests', () => {
   test('a done review without a verdict reads as a comment', () => {
     expect(pullRequestVerdict(review('a', 1, { verdict: null }))).toBe('commented')
     expect(pullRequestVerdict(review('a', 1, { status: 'failed' }))).toBe('failed')
+  })
+
+  test('a push that waits, or that nobody read, says so instead of passing for a comment', () => {
+    const push = { verdict: null, completedAt: null }
+    expect(pullRequestVerdict(review('a', 1, { ...push, status: 'pending' }))).toBe('queued')
+    expect(pullRequestVerdict(review('a', 1, { ...push, status: 'superseded' }))).toBe('superseded')
+  })
+
+  test('a pull request takes its blockers with it when it merges, but keeps its findings', () => {
+    const findingsBySeverity = { critical: 1, high: 1, medium: 0, low: 0 }
+    const [merged, open] = summarizePullRequests([
+      review('a', 1, { findingsBySeverity }),
+      review('b', 2, {
+        prNumber: 8,
+        findingsBySeverity,
+        pullRequest: { state: 'merged', isDraft: false, closedAt: null, mergedAt: new Date(0) },
+      }),
+    ])
+    expect(merged).toMatchObject({ prNumber: 8, state: 'merged', counts: findingsBySeverity })
+    expect([merged, open].map((row) => row && blockerCount(row))).toEqual([0, 2])
   })
 })
 

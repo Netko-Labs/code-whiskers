@@ -1,8 +1,9 @@
-import type {
-  WhiskersIssue,
-  WhiskersLogPattern,
-  WhiskersProject,
-  WhiskersReview,
+import {
+  pullRequestState,
+  type WhiskersIssue,
+  type WhiskersLogPattern,
+  type WhiskersProject,
+  type WhiskersReview,
 } from '@/integrations/whiskers'
 import { formatAge } from '@/shared/format-date'
 import type { ConsoleItem, ConsoleSeverity } from '../../console-model'
@@ -121,10 +122,14 @@ export function formatDiff(review: WhiskersReview): string {
   return `+${(review.additions ?? 0).toLocaleString()} −${(review.deletions ?? 0).toLocaleString()}`
 }
 
-/** One row per pull request: every push gets a review, the newest one speaks for the PR. */
-export function latestReviewPerPullRequest(reviews: WhiskersReview[]): WhiskersReview[] {
+/**
+ * One row per open pull request: every push gets a review, the newest one speaks for the PR. A
+ * push that was never read has nothing to say, so the verdict before it still stands.
+ */
+export function latestReviewPerOpenPullRequest(reviews: WhiskersReview[]): WhiskersReview[] {
   const newest = new Map<string, WhiskersReview>()
   for (const review of reviews) {
+    if (review.status === 'superseded' || pullRequestState(review) !== 'open') continue
     const key = `${review.owner}/${review.repo}#${review.prNumber}`.toLowerCase()
     const seen = newest.get(key)
     if (!seen || review.createdAt > seen.createdAt) newest.set(key, review)

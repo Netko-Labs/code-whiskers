@@ -6,10 +6,12 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
+import { isUuid } from '../tracker/utils'
 
 export const getReview = async (
   id: string,
 ): Promise<{ review: Review; findings: Finding[] } | undefined> => {
+  if (!isUuid(id)) return undefined
   const review = await db
     .select()
     .from(reviewTable)

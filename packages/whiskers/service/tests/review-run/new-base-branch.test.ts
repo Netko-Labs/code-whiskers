@@ -1,0 +1,170 @@
+import { describe, expect, test } from 'bun:test'
+import { loopReadiness, receivePullRequest } from '../../src/review'
+import {
+  allDone,
+  allPulls,
+  allReviews,
+  change,
+  checkOf,
+  eventOf,
+  type FakePull,
+  github,
+  model,
+  modelAsked,
+  openPull,
+  sha,
+  statuses,
+  until,
+  useFakeWorld,
+} from './support'
+
+useFakeWorld()
+
+const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
+const pushed = (pull: FakePull, headSha: string) =>
+  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
+const heard = (pull: FakePull, action: string) => receivePullRequest(eventOf(pull, action), 'none')
+const retargeted = (pull: FakePull) =>
+  receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+const readinessOf = ({ owner, repo, number }: FakePull) =>
+  loopReadiness({ owner, repo, prNumber: number })
+
+describe('a new base branch', () => {
+  test('has the whole diff read again, though the commits are the same', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    const retargeted = change(pull, { base: 'release' })
+    await receivePullRequest(eventOf(retargeted, 'edited', { changes: { base: {} } }), 'whole_diff')
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { status: 'completed', round: 1 },
+      { status: 'completed', round: 2, diffScope: 'full', deltaFrom: null },
+    ])
+    expect(await allPulls()).toMatchObject([{ baseRef: 'release' }])
+  })
+
+  test('ends what the old verdict allowed before the new diff was read', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true })
+
+    model.hold()
+    await retargeted(pull)
+    await modelAsked(2)
+    expect(await readinessOf(pull)).toMatchObject({ isReady: false, isCurrentHead: false })
+
+    model.release()
+    await allDone()
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 2 })
+  })
+
+  test('ends it for good when the new diff could not be read', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    model.failures = 3
+    await retargeted(pull)
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'a:failed'])
+    expect(await readinessOf(pull)).toMatchObject({ isReady: false, isCurrentHead: false })
+  })
+
+  test('is read as a whole by the next push, if that comes first', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    model.hold()
+    await retargeted(pull)
+    await modelAsked(2)
+    await pushed(pull, sha('b'))
+    model.release()
+    await allDone()
+    await pushed(pull, sha('c'))
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { headSha: sha('a'), status: 'completed' },
+      { headSha: sha('a'), status: 'superseded' },
+      { headSha: sha('b'), status: 'completed', diffScope: 'full', deltaFrom: null },
+      { headSha: sha('c'), status: 'completed', diffScope: 'delta', deltaFrom: sha('b') },
+    ])
+  })
+
+  test('is read as a whole by a push whose webhook overtakes its own', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    const late = eventOf(change(pull, { base: 'release' }), 'edited')
+    await pushed(pull, sha('b'))
+    await allDone()
+    await receivePullRequest(late, 'whole_diff')
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { headSha: sha('a'), status: 'completed' },
+      { headSha: sha('b'), status: 'completed', diffScope: 'full', deltaFrom: null },
+    ])
+  })
+
+  test('is read whatever its first webhook is about', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    await heard(change(pull, { base: 'release' }), 'labeled')
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'a:completed'])
+  })
+
+  test('stops the review of the old diff before any webhook tells of it', async () => {
+    const pull = openPull()
+    model.hold()
+    await opened(pull)
+    await modelAsked(1)
+    change(pull, { base: 'release' })
+    model.release()
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { status: 'superseded' },
+      { status: 'completed', diffScope: 'full' },
+    ])
+    expect(github.reviews).toHaveLength(1)
+  })
+
+  test('is read when a pull request that closed before that opens again', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    model.hold()
+    await retargeted(pull)
+    await modelAsked(2)
+    await heard(change(pull, { state: 'closed' }), 'closed')
+    model.release()
+    await allDone()
+    await receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { status: 'completed' },
+      { status: 'superseded' },
+      { status: 'completed', diffScope: 'full' },
+    ])
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'success' })
+  })
+
+  test('replaces the review of the old diff', async () => {
+    const pull = openPull()
+    model.hold()
+    await opened(pull)
+    await modelAsked(1)
+    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    model.release()
+    model.hold()
+    await modelAsked(2)
+    await until('its own check to say so', () => checkOf(sha('a'))?.status === 'in_progress')
+    model.release()
+    await allDone()
+    expect(await statuses()).toEqual(['a:superseded', 'a:completed'])
+    expect(github.reviews).toHaveLength(1)
+    // The second review also finishes the check the first had opened.
+    expect(github.checks).toMatchObject([{ conclusion: 'success' }, { conclusion: 'success' }])
+  })
+})

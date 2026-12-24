@@ -6,11 +6,11 @@ import { formatAge } from '@/shared/format-date'
 import { blockerCount } from '../shared/review-model'
 import { SeverityCounts } from '../shared/severity-counts'
 import { VerdictBadge } from '../shared/verdict-badge'
-import type { PullRequestRowProps } from './lib'
+import { type PullRequestRowProps, STATE_LABEL } from './lib'
 
 export function PullRequestRow({ pullRequest, isArriving }: PullRequestRowProps) {
   const { latest } = pullRequest
-  const hasBlockers = blockerCount(pullRequest.counts) > 0
+  const hasBlockers = blockerCount(pullRequest) > 0
 
   return (
     <DataRow
@@ -31,8 +31,14 @@ export function PullRequestRow({ pullRequest, isArriving }: PullRequestRowProps)
             {pullRequest.title ?? 'Untitled pull request'}
           </span>
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-2xs text-muted-foreground">
           <span className="truncate font-mono">{pullRequest.slug}</span>
+          {pullRequest.state !== 'open' && (
+            <>
+              <span className="text-faint">·</span>
+              <span className="shrink-0">{STATE_LABEL[pullRequest.state]}</span>
+            </>
+          )}
           {pullRequest.author && (
             <>
               <span className="text-faint">·</span>

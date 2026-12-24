@@ -2,7 +2,6 @@ import type {
   LlmFinding,
   LlmReview,
   LoopVerdict,
-  Review,
   ReviewContract,
 } from '@code-whiskers/whiskers-domain'
 import type { CheckOutput } from './github'
@@ -130,18 +129,23 @@ export type ClosedRound = {
 }
 
 export type CheckCompletion = {
-  conclusion: 'success' | 'failure' | 'neutral'
+  conclusion: 'success' | 'failure' | 'cancelled' | 'action_required'
   output: CheckOutput
+  /** Where GitHub sends people for more; it asks for one with `action_required`. */
+  detailsUrl?: string
 }
 
-export type CheckResult = { report: ReviewReport; contract: ReviewContract } | { error: string }
-
-export type ReviewUsage = Pick<Review, 'model'> &
-  Partial<Pick<Review, 'inputTokens' | 'outputTokens' | 'reasoningTokens'>>
+/** A verdict, or why there is none: the review broke, or it was stopped before it was done. */
+export type CheckResult =
+  | { report: ReviewReport; contract: ReviewContract }
+  | { error: string; detailsUrl?: string }
+  | { stopped: string }
 
 /** Carried across attempts of one review, so a retry never repeats what already reached GitHub. */
 export type PipelineAttempt = {
   isPosted: boolean
+  /** Ends the review here if it lost its point: asked before money is spent and before posting. */
+  checkpoint: (next: 'model' | 'post') => Promise<void>
 }
 
 export type HttpFailure = {

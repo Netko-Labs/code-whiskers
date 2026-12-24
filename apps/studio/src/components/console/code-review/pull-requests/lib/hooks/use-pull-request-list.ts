@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { githubLoginQuery } from '@/integrations/studio-api'
-import { whiskersReviewsQuery } from '@/integrations/whiskers'
+import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
 import { isInScope, useConsoleScope } from '../../../../shared/console-scope'
 import { blockerCount, summarizePullRequests } from '../../../shared/review-model'
 import type { PullRequestListState, PullRequestSearch } from '../types'
@@ -10,6 +10,8 @@ import {
   listOf,
   repoOptions,
   sortPullRequests,
+  stateOptions,
+  statesOf,
   verdictOptions,
   verdictsOf,
 } from '../utils'
@@ -34,10 +36,12 @@ export function usePullRequestList(search: PullRequestSearch, query: string): Pu
     [all],
   )
   const arrivals = useArrivals(stamps)
+  const isTruncated = (data?.length ?? 0) >= REVIEW_LIST_LIMIT
 
   return useMemo(() => {
     const filtered = filterPullRequests(all, {
       repos: listOf(search.repo),
+      states: statesOf(search.state),
       verdicts: verdictsOf(search.verdict),
       author: search.mine ? viewerLogin : null,
       query,
@@ -49,8 +53,10 @@ export function usePullRequestList(search: PullRequestSearch, query: string): Pu
       ),
       total: all.length,
       running: all.filter((row) => row.verdict === 'running').length,
-      blocked: all.filter((row) => blockerCount(row.counts) > 0).length,
+      blocked: all.filter((row) => blockerCount(row) > 0).length,
+      isTruncated,
       repoOptions: repoOptions(all),
+      stateOptions: stateOptions(all),
       verdictOptions: verdictOptions(all),
       viewerLogin,
       arrivals,
@@ -58,5 +64,5 @@ export function usePullRequestList(search: PullRequestSearch, query: string): Pu
       isError,
       refetch: () => void refetch(),
     }
-  }, [all, search, query, viewerLogin, arrivals, isLoading, isError, refetch])
+  }, [all, isTruncated, search, query, viewerLogin, arrivals, isLoading, isError, refetch])
 }

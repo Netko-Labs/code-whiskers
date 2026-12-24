@@ -1,14 +1,21 @@
-import { type Finding, findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import {
+  type Finding,
+  findingTable,
+  type ReviewListItem,
+  reviewTable,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import type { ReviewWithFindingCount, SeverityCounts } from './get-reviews'
+import { asc, count, eq, inArray } from 'drizzle-orm'
+import { isReviewOf, only } from '../../shared/review-state'
+import { listReviews } from './list-reviews'
 
 /** A PR rarely sees more pushes than this; older ones fall off the timeline, not the database. */
 const PUSH_LIMIT = 100
 
 export type PullRequestReviews = {
-  pushes: ReviewWithFindingCount[]
+  pushes: ReviewListItem[]
   findings: Finding[]
+  total: number
 }
 
 /** Every reviewed push of the pull request `reviewId` belongs to, newest first, with all findings. */
@@ -22,39 +29,19 @@ export const getPullRequestReviews = async (
     .then(([row]) => row)
   if (!anchor) return undefined
 
-  const reviews = await db
-    .select()
-    .from(reviewTable)
-    .where(
-      and(
-        eq(reviewTable.owner, anchor.owner),
-        eq(reviewTable.repo, anchor.repo),
-        eq(reviewTable.prNumber, anchor.prNumber),
-      ),
-    )
-    .orderBy(desc(reviewTable.createdAt))
-    .limit(PUSH_LIMIT)
-
+  const [pushes, { total }] = await Promise.all([
+    listReviews(isReviewOf(anchor), PUSH_LIMIT),
+    db.select({ total: count() }).from(reviewTable).where(isReviewOf(anchor)).then(only),
+  ])
   const findings = await db
     .select()
     .from(findingTable)
     .where(
       inArray(
         findingTable.reviewId,
-        reviews.map((review) => review.id),
+        pushes.map((push) => push.id),
       ),
     )
     .orderBy(asc(findingTable.file), asc(findingTable.line))
-
-  const pushes = reviews.map((review) => {
-    const findingsBySeverity: SeverityCounts = { critical: 0, high: 0, medium: 0, low: 0 }
-    let findingCount = 0
-    for (const finding of findings) {
-      if (finding.reviewId !== review.id) continue
-      findingsBySeverity[finding.severity] += 1
-      findingCount += 1
-    }
-    return { ...review, findingCount, findingsBySeverity }
-  })
-  return { pushes, findings }
+  return { pushes, findings, total }
 }

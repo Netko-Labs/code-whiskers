@@ -7,8 +7,12 @@ import { asDate } from './utils'
 
 type Row = Record<string, unknown>
 
+function known(value: unknown): number | null {
+  return value === null || value === undefined ? null : Number(value)
+}
+
 function num(value: unknown): number {
-  return value === null || value === undefined ? 0 : Number(value)
+  return known(value) ?? 0
 }
 
 function first(result: unknown): Row {
@@ -47,8 +51,8 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
     db.execute(sql`select pg_database_size(current_database()) as bytes`),
     db.execute(sql`
       select
-        count(*) filter (where created_at > now() - interval '24 hours') as reviews_24h,
-        count(*) filter (where created_at > now() - interval '7 days') as reviews_7d,
+        count(*) filter (where status <> 'superseded' and created_at > now() - interval '24 hours') as reviews_24h,
+        count(*) filter (where status <> 'superseded' and created_at > now() - interval '7 days') as reviews_7d,
         count(*) filter (where status = 'failed' and created_at > now() - interval '7 days') as failed_7d,
         count(*) filter (where status in ('pending', 'running')) as in_flight,
         percentile_cont(0.5) within group (order by extract(epoch from completed_at - created_at))
@@ -57,6 +61,9 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
         coalesce(sum(output_tokens) filter (where created_at > now() - interval '7 days'), 0) as output_7d,
         coalesce(sum(reasoning_tokens) filter (where created_at > now() - interval '7 days'), 0) as reasoning_7d,
         count(*) filter (where input_tokens is not null and created_at > now() - interval '7 days') as metered_7d,
+        sum(cost_usd) filter (where created_at > now() - interval '7 days') as cost_7d,
+        count(cost_usd) filter (where created_at > now() - interval '7 days') as priced_7d,
+        avg(turns) filter (where created_at > now() - interval '7 days') as turns_7d,
         (array_agg(model order by created_at desc) filter (where model is not null))[1] as model
       from review`),
     db.execute(sql`
@@ -78,7 +85,7 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
       reviews7d: num(review.reviews_7d),
       failed7d: num(review.failed_7d),
       inFlight: num(review.in_flight),
-      medianReviewSeconds: review.median_seconds === null ? null : num(review.median_seconds),
+      medianReviewSeconds: known(review.median_seconds),
       events24h: num(event.events_24h),
       events7d: num(event.events_7d),
     },
@@ -88,6 +95,9 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
       inputTokens7d: num(review.input_7d),
       outputTokens7d: num(review.output_7d),
       reasoningTokens7d: num(review.reasoning_7d),
+      costUsd7d: known(review.cost_7d),
+      pricedReviews7d: num(review.priced_7d),
+      turnsPerReview7d: known(review.turns_7d),
     },
   }
 }

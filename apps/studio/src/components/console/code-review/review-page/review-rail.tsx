@@ -1,4 +1,5 @@
 import { KeyValue, KeyValueList, Section } from '@/components/shared/page'
+import { formatCost } from '@/shared/format-cost'
 import { formatAge } from '@/shared/format-date'
 import {
   activityOf,
@@ -7,14 +8,14 @@ import {
   reviewDuration,
   shortSha,
 } from '../shared/review-model'
-import { type ReviewRailProps, tokensLabel } from './lib'
+import { type ReviewRailProps, timelineLabel, tokensLabel, WHEN_LABEL } from './lib'
 import { ReviewTimeline } from './review-timeline'
 
 const LINK = 'underline-offset-4 hover:underline'
 
 export function ReviewRail({ data }: ReviewRailProps) {
-  const { selected, slug, timeline } = data
-  const took = reviewDuration(selected)
+  const { selected, slug, timeline, total } = data
+  const took = selected.status === 'superseded' ? null : reviewDuration(selected)
   const diff = diffLabel(selected)
   const tokens = tokensLabel(selected.inputTokens, selected.outputTokens)
 
@@ -57,7 +58,9 @@ export function ReviewRail({ data }: ReviewRailProps) {
             {diff}
           </KeyValue>
         )}
-        <KeyValue label="Reviewed">{formatAge(activityOf(selected))} ago</KeyValue>
+        <KeyValue label={WHEN_LABEL[selected.status]}>
+          {formatAge(activityOf(selected))} ago
+        </KeyValue>
         {took && (
           <KeyValue label="Took" isMono>
             {took}
@@ -68,16 +71,28 @@ export function ReviewRail({ data }: ReviewRailProps) {
             {selected.model}
           </KeyValue>
         )}
+        {selected.verifyModel && (
+          <KeyValue label="Checker" isMono>
+            {selected.verifyModel}
+          </KeyValue>
+        )}
         {tokens && (
           <KeyValue label="Tokens" isMono>
             {tokens}
           </KeyValue>
         )}
+        {selected.turns != null && (
+          <KeyValue label="Turns" isMono>
+            {selected.turns}
+          </KeyValue>
+        )}
+        {selected.costUsd != null && (
+          <KeyValue label="Cost" isMono>
+            {formatCost(selected.costUsd)}
+          </KeyValue>
+        )}
       </KeyValueList>
-      <Section
-        title="Pushes"
-        description={`${timeline.length} reviewed${timeline.length === 1 ? '' : ', newest first'}`}
-      >
+      <Section title="Pushes" description={timelineLabel(timeline, total)}>
         <ReviewTimeline timeline={timeline} />
       </Section>
     </aside>

@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Repository } from '@/integrations/studio-api'
-import type { WhiskersReview } from '@/integrations/whiskers'
+import type { PullRequestState, WhiskersReview } from '@/integrations/whiskers'
 import { groupByOwner, isOnTab, repositoryRows } from './utils'
-
-const DAY = 24 * 60 * 60 * 1000
-const NOW = new Date(100 * DAY)
 
 function repo(id: number, owner: string, name: string, isWatched = true): Repository {
   return {
@@ -24,8 +21,8 @@ function repo(id: number, owner: string, name: string, isWatched = true): Reposi
   }
 }
 
-function review(prNumber: number, daysAgo: number, high: number): WhiskersReview {
-  const at = new Date(NOW.getTime() - daysAgo * DAY)
+function review(prNumber: number, high: number, state: PullRequestState): WhiskersReview {
+  const at = new Date(prNumber * 60_000)
   return {
     id: `r${prNumber}`,
     owner: 'Acme',
@@ -50,23 +47,24 @@ function review(prNumber: number, daysAgo: number, high: number): WhiskersReview
     completedAt: at,
     findingCount: high,
     findingsBySeverity: { critical: 0, high, medium: 0, low: 0 },
+    pullRequest: { state, isDraft: false, closedAt: null, mergedAt: null },
   }
 }
 
 describe('repositoryRows', () => {
-  test('blockers count only recently active pull requests', () => {
-    const [web] = repositoryRows([repo(1, 'acme', 'web')], [review(1, 2, 2), review(2, 30, 5)], NOW)
-    expect(web?.reviews).toBe(2)
-    expect(web?.pullRequests).toBe(2)
+  test('blockers count what holds an open pull request, however long ago it was reviewed', () => {
+    const reviews = [review(1, 2, 'open'), review(2, 5, 'merged'), review(3, 7, 'closed')]
+    const [web] = repositoryRows([repo(1, 'acme', 'web')], reviews)
+    expect(web?.reviews).toBe(3)
+    expect(web?.pullRequests).toBe(3)
     expect(web?.openBlockers).toBe(2)
-    expect(web?.lastPullRequest?.prNumber).toBe(1)
+    expect(web?.lastPullRequest?.prNumber).toBe(3)
   })
 
   test('watched repositories lead their owner group', () => {
     const rows = repositoryRows(
       [repo(1, 'b', 'one', false), repo(2, 'b', 'two'), repo(3, 'a', 'three')],
       [],
-      NOW,
     )
     const groups = groupByOwner(rows)
     expect(groups.map((group) => group.owner)).toEqual(['a', 'b'])

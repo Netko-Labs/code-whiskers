@@ -1,0 +1,51 @@
+import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import { and, eq, type SQL, sql } from 'drizzle-orm'
+import { REVIEW_STATE_LOCK } from './constants'
+import type { ReviewedPull, Transaction } from './types'
+
+/**
+ * A push, its review and its pull request change together, in several statements. One such change
+ * at a time, across every container, and each of them sees the one before.
+ */
+export async function lockReviewState(tx: Transaction): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${REVIEW_STATE_LOCK})`)
+}
+
+export function only<T>(rows: T[]): T {
+  const [row] = rows
+  if (row === undefined) throw new Error('the database returned no row')
+  return row
+}
+
+export const isReviewOf = ({ owner, repo, prNumber }: ReviewedPull): SQL | undefined =>
+  and(eq(reviewTable.owner, owner), eq(reviewTable.repo, repo), eq(reviewTable.prNumber, prNumber))
+
+export const isPullRequest = ({ owner, repo, prNumber }: ReviewedPull): SQL | undefined =>
+  and(
+    eq(pullRequestTable.owner, owner),
+    eq(pullRequestTable.repo, repo),
+    eq(pullRequestTable.number, prNumber),
+  )
+
+/** Joins a review to its pull request. */
+export const isPullRequestOfReview = and(
+  eq(pullRequestTable.owner, reviewTable.owner),
+  eq(pullRequestTable.repo, reviewTable.repo),
+  eq(pullRequestTable.number, reviewTable.prNumber),
+)
+
+export const isSamePull = (a: ReviewedPull, b: ReviewedPull): boolean =>
+  a.prNumber === b.prNumber && a.repo === b.repo && a.owner === b.owner
+
+/**
+ * When the process that runs a review last touched it. A review from before heartbeats counts from
+ * its start.
+ */
+const lastSignOfLife = sql`coalesce(${reviewTable.heartbeatAt}, ${reviewTable.createdAt})`
+
+// As text: these columns hold UTC, while a bare Date is bound in the machine's own time zone.
+export const isQuietSince = (cutoff: Date): SQL =>
+  sql`${lastSignOfLife} < ${cutoff.toISOString()}::timestamp`
+
+export const isAliveSince = (cutoff: Date): SQL =>
+  sql`${lastSignOfLife} >= ${cutoff.toISOString()}::timestamp`

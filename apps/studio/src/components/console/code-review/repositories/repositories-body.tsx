@@ -1,6 +1,7 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { DataGroupHeader, DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { REVIEW_LIST_LIMIT } from '@/integrations/whiskers'
 import type { RepositoriesBodyProps } from './lib'
 import { RepositoryRow } from './repository-row'
 
@@ -47,14 +48,14 @@ export function RepositoriesBody({ state, isFiltered }: RepositoriesBodyProps) {
           <DataGroupHeader label={group.owner} count={group.rows.length} />
           <DataList label={`Repositories in ${group.owner}`}>
             {group.rows.map((row) => (
-              <RepositoryRow key={row.repository.id} row={row} />
+              <RepositoryRow key={row.repository.id} row={row} isTruncated={state.isTruncated} />
             ))}
           </DataList>
         </section>
       ))}
       <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        Pausing stops reviews and keeps everything else · blockers count pull requests active in the
-        last 14 days
+        Pausing stops reviews and keeps everything else · blockers count open pull requests
+        {state.isTruncated && ` · counts cover the newest ${REVIEW_LIST_LIMIT} reviews`}
       </p>
     </>
   )

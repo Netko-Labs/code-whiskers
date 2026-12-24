@@ -1,4 +1,5 @@
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
+import type { ConsoleItem } from '../../../../shared/console-model'
 import type { FileGroup, FindingSeverity, ReviewOutcome } from './types'
 import { SEVERITY_ORDER, SEVERITY_RANK } from './values'
 
@@ -36,6 +37,23 @@ export function groupByFile(findings: WhiskersFinding[]): FileGroup[] {
     )
 }
 
+/** The pushes of the item's pull request, newest first, once each, without those nobody read. */
+export function pushesOf(
+  reviews: WhiskersReview[],
+  item: Pick<ConsoleItem, 'repository' | 'handle'>,
+): WhiskersReview[] {
+  const slug = item.repository?.toLowerCase()
+  return reviews
+    .filter(
+      (review) =>
+        `${review.owner}/${review.repo}`.toLowerCase() === slug &&
+        `#${review.prNumber}` === item.handle &&
+        review.status !== 'superseded',
+    )
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .filter((push, index, all) => all.findIndex((p) => p.headSha === push.headSha) === index)
+}
+
 export function reviewOutcome(
   review: WhiskersReview | undefined,
   open: WhiskersFinding[],
@@ -44,6 +62,14 @@ export function reviewOutcome(
     return { tone: 'info', title: 'Loading the review…', note: 'Reading the latest push' }
   if (review.status === 'failed')
     return { tone: 'bad', title: 'Review failed', note: 'Run it again, or read the worker logs' }
+  if (review.status === 'pending')
+    return { tone: 'info', title: 'Waiting for its turn', note: 'Other reviews run first' }
+  if (review.status === 'superseded')
+    return {
+      tone: 'info',
+      title: 'Not reviewed',
+      note: review.summary ?? 'Another review took over',
+    }
   if (review.status !== 'completed')
     return { tone: 'info', title: 'Reviewing this push…', note: 'Findings land in a minute or two' }
   if (open.length === 0)

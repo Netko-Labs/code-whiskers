@@ -17,7 +17,10 @@ export async function commitsOf(releaseId: string): Promise<Omit<ReleaseCommit, 
   return rows.map(({ releaseId: _, ...commit }) => commit)
 }
 
-/** The newest review whiskers ran on each pull request, keyed by its number. */
+/**
+ * The newest review of each pull request, keyed by its number. A merge often stops the review of
+ * the last push, which then says nothing; the one before it still does.
+ */
 export async function reviewVerdictsOf(
   repository: string | null,
   prNumbers: number[],
@@ -26,7 +29,8 @@ export async function reviewVerdictsOf(
   if (!owner || !repo || prNumbers.length === 0) return new Map()
   const rows = (await db.execute(sql`
     select distinct on (pr_number) pr_number, id, status, verdict from review
-    where lower(owner) = ${owner.toLowerCase()} and lower(repo) = ${repo.toLowerCase()}
+    where status <> 'superseded'
+      and lower(owner) = ${owner.toLowerCase()} and lower(repo) = ${repo.toLowerCase()}
       and pr_number in (${sql.join(
         [...new Set(prNumbers)].map((n) => sql`${n}`),
         sql`, `,

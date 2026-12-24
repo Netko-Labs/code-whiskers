@@ -39,7 +39,7 @@ export const pullRequestTable = pgTable(
     updatedAt: timestamp('updated_at')
       .$defaultFn(() => new Date())
       .notNull(),
-    /** When GitHub last told us. Null: the row was made from old reviews and `state` is a guess. */
+    /** When GitHub last told us. Null: `state` is a guess, from old reviews or GitHub's silence. */
     syncedAt: timestamp('synced_at'),
   },
   (t) => [

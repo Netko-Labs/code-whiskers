@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { DEFAULT_REVIEW_MODELS, LlmFixSchema } from '@code-whiskers/whiskers-domain'
 import { generateObject, generateText } from 'ai'
@@ -6,7 +6,6 @@ import { NO_ANSWER } from '../../mentions/constants'
 import { answerFrom } from '../../mentions/utils'
 import { languageModelOf } from './models'
 
-const fetchSpy = spyOn(globalThis, 'fetch')
 const claude = () =>
   languageModelOf('claude', DEFAULT_REVIEW_MODELS.claude, whiskersEnvConfig, {
     ANTHROPIC_API_KEY: 'sk-ant-test',
@@ -27,13 +26,11 @@ function answerWith(text: string, stopReason: string) {
       usage: { input_tokens: 10, output_tokens: 5 },
     })
   }
-  fetchSpy.mockImplementation(reply as unknown as typeof fetch)
+  spyOn(globalThis, 'fetch').mockImplementation(reply as unknown as typeof fetch)
   return sent
 }
 
-afterEach(() => {
-  fetchSpy.mockReset()
-})
+afterEach(() => mock.restore())
 
 describe('the default Claude model over the Messages API', () => {
   test('a fix reply sends nothing Sonnet 5.6 refuses', async () => {

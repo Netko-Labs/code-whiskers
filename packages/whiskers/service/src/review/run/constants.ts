@@ -1,0 +1,57 @@
+const SECOND = 1_000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** Across the instance, however many containers run; one pull request never has two at once. */
+export const MAX_CONCURRENT_REVIEWS = 3
+
+export const HEARTBEAT_INTERVAL_MS = 30 * SECOND
+/** Six beats missed: the process is gone, not slow. */
+export const LOST_AFTER_MS = 3 * MINUTE
+export const SWEEP_INTERVAL_MS = 30 * SECOND
+/**
+ * How long a worker that stops lets what is on its way to GitHub get there: Octokit sends one write
+ * a second, and a verdict takes several. Coolify gives a container 30 seconds to stop.
+ */
+export const POSTING_PATIENCE_MS = 20 * SECOND
+/** A push whose review stopped its worker this often is not tried again. */
+export const MAX_RESTARTS = 2
+
+export const RECONCILE_INTERVAL_MS = 5 * MINUTE
+export const FIRST_RECONCILE_DELAY_MS = MINUTE
+export const RECONCILE_BATCH = 25
+/** GitHub speaks up on every change, so an open pull request this quiet may have missed one. */
+export const SILENT_AFTER_MS = DAY
+/** How long a pull request GitHub gave no answer about makes room for the others. */
+export const RECONCILE_BACKOFF_MS = 6 * HOUR
+
+export const REDELIVERY_INTERVAL_MS = 2 * MINUTE
+/** Long enough after a boot for the requests a deploy cut off to be listed as failed. */
+export const FIRST_REDELIVERY_DELAY_MS = MINUTE
+/** The wait before an event is asked for again; it doubles with every attempt that fails. */
+export const REDELIVERY_BACKOFF_MS = MINUTE
+/** GitHub keeps deliveries for three days. */
+export const DELIVERY_LOOKBACK_MS = 3 * DAY
+/** A slow delivery is listed late, under the time it began. */
+export const DELIVERY_OVERLAP_MS = 5 * MINUTE
+export const MAX_DELIVERY_PAGES = 20
+export const MAX_REDELIVERIES_PER_PASS = 20
+
+/** What is worth asking for again: pushes, the pull request's state, mentions and re-runs. */
+export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = {
+  pull_request: [
+    'opened',
+    'synchronize',
+    'reopened',
+    'ready_for_review',
+    'closed',
+    'converted_to_draft',
+    'edited',
+  ],
+  issue_comment: ['created'],
+  pull_request_review_comment: ['created'],
+  pull_request_review_thread: ['resolved', 'unresolved'],
+  check_run: ['rerequested'],
+  check_suite: ['rerequested'],
+}

@@ -1,11 +1,13 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { MenuOption } from '@/components/shared/toolbar'
+import type { PullRequestState } from '@/integrations/whiskers'
 import type { PullRequestSummary, PullRequestVerdict } from '../../shared/review-model'
 
 export type PullRequestSort = 'activity' | 'blockers' | 'findings' | 'pushes'
 
 export type PullRequestSearch = {
   repo?: string
+  state?: string
   verdict?: string
   mine?: '1'
   sort?: PullRequestSort
@@ -13,6 +15,7 @@ export type PullRequestSearch = {
 
 export type PullRequestSearchInput = {
   repo?: string
+  state?: string
   verdict?: string
   mine?: string
   sort?: string
@@ -20,6 +23,7 @@ export type PullRequestSearchInput = {
 
 export type PullRequestFilter = {
   repos: string[]
+  states: PullRequestState[]
   verdicts: PullRequestVerdict[]
   author: string | null
   query: string
@@ -30,7 +34,9 @@ export type PullRequestListState = {
   total: number
   running: number
   blocked: number
+  isTruncated: boolean
   repoOptions: MenuOption[]
+  stateOptions: MenuOption[]
   verdictOptions: MenuOption[]
   viewerLogin: string | null
   arrivals: Set<string>

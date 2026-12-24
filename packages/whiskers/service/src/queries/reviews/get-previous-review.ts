@@ -5,7 +5,7 @@ import {
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, gt, lt, ne } from 'drizzle-orm'
+import { and, desc, eq, gt, lt } from 'drizzle-orm'
 
 export type PreviousReview = { review: Review; findings: Finding[] }
 
@@ -40,7 +40,7 @@ export const getPreviousReview = async (
   return { review, findings }
 }
 
-/** How many times this PR has been reviewed, for the "reviewed 3x before" line. */
+/** How often this PR was reviewed to the end, for the "reviewed 3x before" line. */
 export const countReviews = async (
   owner: string,
   repo: string,
@@ -55,40 +55,11 @@ export const countReviews = async (
         eq(reviewTable.owner, owner),
         eq(reviewTable.repo, repo),
         eq(reviewTable.prNumber, prNumber),
-        ne(reviewTable.status, 'running'),
+        eq(reviewTable.status, 'completed'),
         lt(reviewTable.createdAt, before),
       ),
     )
   return rows.length
-}
-
-// A review still "running" after this long crashed with the process; it no longer holds the head.
-const STALE_RUNNING_MS = 30 * 60 * 1000
-
-/** Whether this exact commit already has a review done or in flight — one review per push. */
-export const hasReviewOfHead = async (
-  owner: string,
-  repo: string,
-  prNumber: number,
-  headSha: string,
-  now = new Date(),
-): Promise<boolean> => {
-  const rows = await db
-    .select({ status: reviewTable.status, createdAt: reviewTable.createdAt })
-    .from(reviewTable)
-    .where(
-      and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        eq(reviewTable.headSha, headSha),
-      ),
-    )
-  return rows.some(
-    (row) =>
-      row.status === 'completed' ||
-      (row.status === 'running' && now.getTime() - row.createdAt.getTime() < STALE_RUNNING_MS),
-  )
 }
 
 /** Pull requests reviewed since `since`: where a reaction on the reviewer's comments can matter. */

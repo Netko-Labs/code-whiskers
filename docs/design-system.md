@@ -262,7 +262,8 @@ the next one as the primary action.
 Linear's inbox. The inbox bucket holds only what needs a human: new, regressed or spiking issues,
 reviews that request changes or failed, log patterns active this hour, firing alerts
 (`needsAttention` in `shared/console-data`; the sidebar count uses the same rule). Assigned and
-Snoozed show anything assigned or snoozed. Rows are two lines (title, then why it is here) in
+Snoozed show anything assigned or snoozed. A pull request that merged or closed leaves every bucket
+(`latestReviewPerOpenPullRequest`). Rows are two lines (title, then why it is here) in
 Today / This week / Earlier bands inside one `DataList`. `e` resolves an issue (the issue detail
 owns it), marks a review or log pattern done (`archived`; it returns when the item moves again),
 or mutes an alert; `s` snoozes; `enter` opens the item in full. A triaged row folds away in
@@ -315,12 +316,18 @@ verbs ("Set up a project", not "Get started"). Numbers are real or absent; blank
 `components/console/code-review/` owns the Code review group; each page has its own static route
 under `routes/console/` (they win over `$section`):
 
-- `/console/pull-requests` — one row per pull request, read from its newest push. `repo`,
+- `/console/pull-requests` — one row per pull request, read from its newest push. `repo`, `state`,
   `verdict` (comma lists), `mine` and `sort` live in the URL; the search box filters as you type.
-  Rows re-key when a push lands over realtime and play `animate-highlight` once.
+  Rows re-key when a push lands over realtime and play `animate-highlight` once. Only an open pull
+  request has blockers (`blockerCount`). This page and Repositories read the newest 500 reviews
+  (`REVIEW_LIST_LIMIT`) and say so once there are that many.
 - `/console/reviews/$reviewId` — any push's review id; the page shows the whole pull request as of
   that push (`GET /v1/reviews/:id/pull-request`), with the push timeline on the right.
 - `/console/repositories`, `/console/codebase-map`, `/console/memory`.
+
+A push in line reads **Queued**; one that was replaced, closed or paused before anybody read it
+reads **Not reviewed**, in grey, with the reason on its page. It is no failure and no verdict: the
+inbox and the overview go by the one before it.
 
 Finding status on the review page is derived, never stored: **open** (reported by the push the
 page reads), **dismissed** (studio triage), **resolved** (an earlier push's finding that a later

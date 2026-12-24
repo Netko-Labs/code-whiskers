@@ -102,6 +102,7 @@ async function verify(
       tokens,
     )
     const checked = applyVerdicts(review, verdictsFromRun(state))
+    if (model !== scope.spec.config.model) tokens.verifyModel = model
     logger.info(
       { raised: review.findings.length, kept: checked.findings.length, model },
       'findings checked',
