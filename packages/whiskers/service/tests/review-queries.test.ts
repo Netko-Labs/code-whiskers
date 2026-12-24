@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import type { Review } from '@code-whiskers/whiskers-domain'
+import {
+  type PullRequestInsert,
+  pullRequestTable,
+  type Review,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview, createFindings } from '../src/mutations'
 import {
+  getActivePullRequests,
   getPullRequestsOfFinding,
   getReviewedPullRequests,
   getReviewRound,
@@ -64,6 +69,27 @@ describe('isReviewRunning', () => {
     await ended({ status: 'superseded' })
     await insertReview({ ...PR, prNumber: 42, headSha: 'aaaaaaa1', status: 'running' })
     expect(await isReviewRunning(PR)).toBe(false)
+  })
+})
+
+describe('the pull requests whose comments are looked at for reactions', () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000)
+
+  async function pull(prNumber: number, state: PullRequestInsert['state'], closedAt?: Date) {
+    await insertReview({ ...PR, prNumber, headSha: 'aaaaaaa1', createdAt: hoursAgo(50) })
+    const { owner, repo } = PR
+    await db.insert(pullRequestTable).values({ owner, repo, number: prNumber, state, closedAt })
+  }
+
+  test('are the open ones, those that closed lately and those nobody has told us of', async () => {
+    await pull(1, 'open')
+    await pull(2, 'merged', hoursAgo(2))
+    await pull(3, 'closed', hoursAgo(30))
+    await pull(4, 'closed')
+    await insertReview({ ...PR, prNumber: 5, headSha: 'aaaaaaa1', createdAt: hoursAgo(50) })
+    await insertReview({ ...PR, prNumber: 6, headSha: 'aaaaaaa1', createdAt: hoursAgo(90) })
+    const active = await getActivePullRequests(hoursAgo(72), hoursAgo(24))
+    expect(active.map(({ prNumber }) => prNumber).sort()).toEqual([1, 2, 5])
   })
 })
 

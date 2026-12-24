@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
+import { busyWith } from '../../shared/busy'
 import type { PrRef } from '../github'
 import { MAX_RETRY_DELAY_MS, RETRY_DELAY_MS, RETRY_FOR_MS } from './constants'
 import { recomputeReview } from './recompute'
@@ -35,7 +36,7 @@ function inTurn(ref: PrRef): Promise<Recomputed> {
   if (next) return next
   const start = () => {
     waiting.delete(key)
-    const turn = attempt(ref).finally(() => {
+    const turn = busyWith(attempt(ref)).finally(() => {
       if (running.get(key) === turn) running.delete(key)
     })
     running.set(key, turn)

@@ -5,6 +5,7 @@ import { REVIEW_SYSTEM, reviewPrompt } from '../prompt'
 import { repairReviewText } from '../repair'
 import { PROBE_DIFF, SINGLE_SHOT_RETRY, SINGLE_SHOT_TIMEOUT_MS } from './constants'
 import { credentialPresence } from './credentials'
+import { classifyApiError } from './errors'
 import type { CostMetadata, ReviewProvider, ReviewSession, SingleShotSpec } from './types'
 
 /**
@@ -31,6 +32,8 @@ export function createSingleShotProvider(spec: SingleShotSpec): ReviewProvider {
       abortSignal: AbortSignal.timeout(SINGLE_SHOT_TIMEOUT_MS),
       repairText: repairReviewText,
       ...(spec.providerOptions ? { providerOptions: spec.providerOptions } : {}),
+    }).catch((error: unknown) => {
+      throw classifyApiError(error, spec)
     })
     addUsage(tokens, usage)
     addCost(tokens, reportedCostUsd(providerMetadata))
@@ -42,6 +45,7 @@ export function createSingleShotProvider(spec: SingleShotSpec): ReviewProvider {
     id: spec.id,
     model: spec.model,
     isAgentic: false,
+    checker: null,
     chunkChars: undefined,
     concurrency: undefined,
     open: async () => session,

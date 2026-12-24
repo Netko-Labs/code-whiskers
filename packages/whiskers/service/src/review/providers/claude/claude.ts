@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { ReviewerStatus, WhiskersConfig } from '@code-whiskers/whiskers-domain'
+import type { LlmReview, ReviewerStatus, WhiskersConfig } from '@code-whiskers/whiskers-domain'
+import type { TokenTally } from '../../../shared/llm'
 import {
   AGENT_CHUNK_CHARS,
   AGENT_CONCURRENCY,
@@ -64,26 +65,34 @@ export function createClaudeProvider(
     }
   }
 
+  /** `model` alone, on nothing worth a finding. */
+  const probe = async (model: string, tokens: TokenTally): Promise<LlmReview> => {
+    const probeSpec: ClaudeSessionSpec = {
+      ...spec,
+      config: { ...review, model, verifyModel: undefined },
+      limits: { maxTurns: PROBE_MAX_TURNS, timeoutMs: PROBE_TIMEOUT_MS },
+    }
+    const session = await openClaudeSession(probeSpec, await emptyCheckout())
+    try {
+      return await session.review(PROBE_DIFF, '', tokens)
+    } finally {
+      await session.close()
+    }
+  }
+  const { verifyModel } = review
+
   return {
     id: 'claude',
     model: review.model,
     isAgentic: true,
+    checker: verifyModel
+      ? { model: verifyModel, probe: (tokens) => probe(verifyModel, tokens) }
+      : null,
     chunkChars: AGENT_CHUNK_CHARS,
     concurrency: AGENT_CONCURRENCY,
     open: async (target) => openClaudeSession(spec, await openCheckout(target)),
-    probe: async (tokens) => {
-      const probeSpec = {
-        ...spec,
-        limits: { maxTurns: PROBE_MAX_TURNS, timeoutMs: PROBE_TIMEOUT_MS },
-      }
-      const session = await openClaudeSession(probeSpec, await emptyCheckout())
-      try {
-        return await session.review(PROBE_DIFF, '', tokens)
-      } finally {
-        await session.close()
-      }
-    },
-    ...(review.verifyModel && { rule }),
+    probe: (tokens) => probe(review.model, tokens),
+    ...(verifyModel && { rule }),
     status,
   }
 }

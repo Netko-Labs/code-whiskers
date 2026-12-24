@@ -3,8 +3,10 @@ import type { HumanReason } from '../types'
 
 export type BriefNote = { kind: string; body: string }
 
+/** `isReplaced`: another review of the last round's commit was asked for since, and has no verdict. */
 export type BriefInput = {
   pr: string
+  isReplaced?: boolean
   reviews: Review[]
   findings: Finding[]
 }
@@ -26,6 +28,7 @@ export type MergeBrief = {
   head: string
   round: number
   verdict: LoopVerdict
+  isReplaced: boolean
   humanReason: HumanReason | null
   rounds: BriefRound[]
   open: BriefItem[]
@@ -38,6 +41,8 @@ export type MergeBrief = {
   memorySkipped: BriefNote[]
   markdown: string
 }
+
+export type BriefComment = { id: number; body?: string }
 
 /** What became of the brief's comment; `skipped` while there is none and the loop goes on. */
 export type BriefPosting = 'created' | 'edited' | 'unchanged' | 'skipped'

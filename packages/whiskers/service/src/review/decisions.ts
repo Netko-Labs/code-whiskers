@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { PrRef } from './github'
+import type { AskInsider, PrRef } from './github'
 import { dropStudioCache } from './studio-client'
 import { readSuppressions } from './suppressions'
 import { fetchBotThreads } from './threads'
@@ -25,11 +25,14 @@ function asConsoleSays(thread: PriorThread, isWhole: boolean): PriorThread {
   }
 }
 
-/** What people decided so far, on GitHub and in the console, asked afresh. */
-export async function readDecisions(ref: PrRef): Promise<Decisions> {
+/**
+ * What people decided so far, on GitHub and in the console, asked afresh. `ask` says whose word
+ * counts; when it throws, nothing is known of the threads.
+ */
+export async function readDecisions(ref: PrRef, ask?: AskInsider): Promise<Decisions> {
   dropStudioCache('suppressions')
   const [threads, listed] = await Promise.all([
-    fetchBotThreads(ref, whiskersEnvConfig.github.botHandle).catch((error: unknown) => {
+    fetchBotThreads(ref, whiskersEnvConfig.github.botHandle, ask).catch((error: unknown) => {
       logger.warn(
         { ...ref, err: error instanceof Error ? error.message : String(error) },
         'review threads unavailable',

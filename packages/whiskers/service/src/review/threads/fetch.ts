@@ -1,4 +1,4 @@
-import { insidersAmong, octokitFor, type PrRef } from '../github'
+import { type AskInsider, insidersAmong, isInsider, octokitFor, type PrRef } from '../github'
 import type { PriorThread } from '../types'
 import { MAX_PAGES, THREAD_PAGE, THREADS_QUERY } from './constants'
 import { actorsOf, isOwnFinding, priorThreadOf } from './parse'
@@ -29,11 +29,16 @@ async function threadNodes(ref: PrRef): Promise<ThreadNode[]> {
  * Every inline thread CodeWhiskers opened on this PR, with whether it was resolved and what
  * insiders answered. This is the reviewer's memory: REST has no resolved flag, so it is GraphQL.
  */
-export async function fetchBotThreads(ref: PrRef, botHandle: string): Promise<PriorThread[]> {
+export async function fetchBotThreads(
+  ref: PrRef,
+  botHandle: string,
+  ask: AskInsider = isInsider,
+): Promise<PriorThread[]> {
   const nodes = (await threadNodes(ref)).filter((node) => isOwnFinding(node, botHandle))
   const insiders = await insidersAmong(
     ref,
     nodes.flatMap((node) => actorsOf(node, botHandle)),
+    ask,
   )
   return nodes.flatMap((node) => priorThreadOf(node, { botHandle, insiders }) ?? [])
 }

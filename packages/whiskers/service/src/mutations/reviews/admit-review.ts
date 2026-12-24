@@ -52,11 +52,17 @@ export const admitReview = async (
     await lockReviewState(tx)
     if (!(await isHeadOfOpenPull(tx, push))) return { outcome: 'outdated' }
 
-    const ofCommit = await tx
+    const known = await tx
       .select()
       .from(reviewTable)
-      .where(and(isReviewOf(push), eq(reviewTable.headSha, push.headSha)))
+      .where(
+        and(
+          isReviewOf(push),
+          or(eq(reviewTable.headSha, push.headSha), eq(reviewTable.status, 'completed')),
+        ),
+      )
       .orderBy(desc(reviewTable.createdAt))
+    const ofCommit = known.filter(({ headSha }) => headSha === push.headSha)
     const waiting = ofCommit.find(({ status }) => status === 'pending')
     if (waiting) {
       if (isForced) {
@@ -69,9 +75,12 @@ export const admitReview = async (
     }
     const running = ofCommit.find(({ status }) => status === 'running')
     if (running && !isReplacing) return { outcome: 'running', review: running }
-    // A verdict that was to be replaced does not return when its replacement broke or was dropped.
-    const [last] = ofCommit
-    if (last?.status === 'completed' && !isForced) return { outcome: 'reviewed', review: last }
+    // The rule of `getStandingReview`: a verdict that was to be replaced does not return when its
+    // replacement broke, nor does one from before a later round when its commit is pushed again.
+    const [last] = known
+    if (last?.status === 'completed' && last.headSha === push.headSha && !isForced) {
+      return { outcome: 'reviewed', review: last }
+    }
 
     const review = await tx
       .insert(reviewTable)

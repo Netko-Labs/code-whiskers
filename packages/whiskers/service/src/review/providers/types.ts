@@ -30,17 +30,31 @@ export interface ReviewSession {
   close(): Promise<void>
 }
 
+/** The second model that re-reads findings before they post. */
+export interface ReviewChecker {
+  model: string
+  probe(tokens: TokenTally): Promise<LlmReview>
+}
+
 /** `rule` is the checker's answer about one disputed finding, absent where there is no checker. */
 export interface ReviewProvider {
   id: ReviewProviderId
   model: string
   isAgentic: boolean
+  checker: ReviewChecker | null
   chunkChars: number | undefined
   concurrency: number | undefined
   open(target: ReviewCommit): Promise<ReviewSession>
   probe(tokens: TokenTally): Promise<LlmReview>
   rule?(target: ReviewCommit, question: string, tokens: TokenTally): Promise<LlmRuling>
   status(): Promise<ReviewerStatus>
+}
+
+/** Whoever answers mentions, as far as a test needs to know it. */
+export type MentionAnswerer = {
+  provider: ReviewProviderId
+  model: string
+  probe: () => Promise<unknown>
 }
 
 export type ProviderFailureKind = 'transient' | 'permanent'
@@ -50,6 +64,9 @@ export type ProviderFailureOptions = {
   retryAtMs?: number
   cause?: unknown
 }
+
+/** What a refusal names: the model that was asked, and the credentials it was asked with. */
+export type AskedModel = Pick<SingleShotSpec, 'credentials' | 'model'>
 
 export type ProviderOptions = NonNullable<Parameters<typeof generateObject>[0]['providerOptions']>
 

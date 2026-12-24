@@ -49,7 +49,7 @@ export const PERMANENT_CLAUDE_ERRORS: Record<string, string> = {
   verification_required: 'the Claude account needs verification — sign in at claude.ai',
   billing_error: 'Claude refused for billing — check the plan or API credit',
   cloud_credential_error: 'Claude cloud credentials were rejected',
-  model_not_found: 'Claude does not know REVIEW_MODEL — check the model id',
+  model_not_found: 'Claude does not know this model — check its id in the AI reviewer settings',
 }
 
 // The SDK tags its warning with this when a PreToolUse hook could not run and the call went ahead.

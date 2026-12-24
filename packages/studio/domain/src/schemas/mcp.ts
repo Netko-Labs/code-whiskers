@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { LOOP_STATES } from '../values'
+
+/** One wait ends here: MCP clients and proxies give up on a silent call after about a minute. */
+export const WAIT_MAX_SECONDS = 45
 
 export const PR_REF_PATTERN = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
 const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/
@@ -23,10 +27,18 @@ export const McpFindingsInputSchema = z.object({ pr, detail })
 
 export const McpWaitInputSchema = z.object({
   pr,
-  sha: z.string().min(7).max(40).describe('The commit you pushed; waits until it is reviewed'),
-  timeoutSeconds: z.number().int().min(10).max(600).default(300),
+  sha: z
+    .string()
+    .regex(/^[0-9a-f]{7,40}$/i, 'write the commit as 7 to 40 hex characters')
+    .describe('The commit you pushed; waits until it is reviewed'),
+  timeoutSeconds: z
+    .number()
+    .positive()
+    .default(WAIT_MAX_SECONDS)
+    .describe(`How long this one call waits; never more than ${WAIT_MAX_SECONDS}. Call it again`),
   detail,
 })
+export type McpWaitInput = z.infer<typeof McpWaitInputSchema>
 
 export const McpMergeInputSchema = z.object({
   pr,
@@ -55,7 +67,11 @@ export const McpReplyInputSchema = z.object({
 
 export const McpMemorySearchInputSchema = z.object({
   repo,
-  query: z.string().max(500).default('').describe('Words to rank notes by; empty lists them all'),
+  query: z
+    .string()
+    .max(500)
+    .default('')
+    .describe('Words to rank notes by; without them the most used come first'),
   paths: z
     .array(z.string().max(300))
     .max(50)
@@ -81,3 +97,44 @@ export const LoopReviewSchema = z
   })
   .passthrough()
 export type LoopReview = z.infer<typeof LoopReviewSchema>
+
+/** The merge brief, passed through as whiskers wrote it; `head` is the commit it speaks of. */
+export const MergeBriefSchema = z.object({ head: z.string() }).passthrough()
+export type MergeBrief = z.infer<typeof MergeBriefSchema>
+
+/** What whiskers answers for where the newest push of a pull request stands. */
+export const LoopStatusSchema = z.object({
+  pr: z.string(),
+  state: z.enum(LOOP_STATES),
+  head: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  error: z.string().nullable(),
+  reviewedHead: z.string().nullable(),
+  verdict: z.string().nullable(),
+  round: z.number().nullable(),
+  blockers: z.number(),
+  suggestions: z.number(),
+})
+export type LoopStatus = z.infer<typeof LoopStatusSchema>
+
+/** What whiskers says about merging now; an older one leaves the optional fields out. */
+export const LoopReadinessSchema = z
+  .object({
+    head: z.string(),
+    isReady: z.boolean(),
+    isOpen: z.boolean(),
+    pullState: z.string().optional(),
+    isCurrentHead: z.boolean(),
+    verdict: z.string(),
+    ci: z.string(),
+    failingChecks: z.array(z.string()).optional(),
+    pendingChecks: z.array(z.string()).optional(),
+    canReadStatuses: z.boolean().optional(),
+  })
+  .passthrough()
+export type LoopReadiness = z.infer<typeof LoopReadinessSchema>
+
+/** What whiskers answers when an agent asks for another review. */
+export const LoopReviewRequestSchema = z.object({ state: z.string(), message: z.string() })
+export type LoopReviewRequest = z.infer<typeof LoopReviewRequestSchema>

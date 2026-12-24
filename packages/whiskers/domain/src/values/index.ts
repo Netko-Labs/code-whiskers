@@ -1,5 +1,6 @@
 export * from './alert'
 export * from './issue'
+export * from './loop'
 export * from './project'
 export * from './release'
 export * from './review'

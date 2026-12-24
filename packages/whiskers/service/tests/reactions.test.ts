@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
+import { runMention } from '../src/mentions'
 import { getPullRequestContract, getReview } from '../src/queries'
 import { scanPullRequest } from '../src/reactions/scan'
 import { createThreadWatch } from '../src/reactions/threads'
@@ -41,6 +42,7 @@ const blockers = async () => {
 function react(line: number, content: 'rocket' | 'confused', by = 'ana') {
   pull.reacted.push({ on: commentIdOf(threadOn(line).root.nodes[0]?.url ?? ''), content, by })
 }
+const FIX = '{"explanation":"Sums all.","suggestion":"total()"}'
 const saidOn = (line: number) =>
   threadOn(line)
     .latest.nodes.slice(1)
@@ -66,7 +68,7 @@ describe('a conversation resolved on GitHub', () => {
     resolve(12)
     const watch = createThreadWatch()
     watch.eventArrived()
-    await watch.look(REF)
+    await watch.look(REF, true)
     expect(await blockers()).toEqual([])
     expect(pull.checks.at(-1)?.conclusion).toBe('success')
   })
@@ -76,14 +78,14 @@ describe('a conversation resolved on GitHub', () => {
     resolve(12)
     await applyDecision(REF)
     Object.assign(threadOn(12), { isResolved: false, resolvedBy: null })
-    await createThreadWatch().look(REF)
+    await createThreadWatch().look(REF, true)
     expect(await blockers()).toEqual([ROUNDS.title])
     expect(pull.checks.at(-1)?.conclusion).toBe('failure')
   })
 
   test('as is a dismissal in the console the worker had only just heard of', async () => {
     pull.dismissed = [nameOf(SKIPS), nameOf(ROUNDS)]
-    await createThreadWatch().look(REF)
+    await createThreadWatch().look(REF, true)
     expect((await getReview(reviewId))?.review.verdict).toBe('approve')
     expect(pull.checks.at(-1)?.conclusion).toBe('success')
   })
@@ -92,7 +94,7 @@ describe('a conversation resolved on GitHub', () => {
     pull.dismissed = [nameOf(SKIPS), nameOf(ROUNDS)]
     await applyDecision(REF)
     pull.dismissed = []
-    await createThreadWatch().look(REF)
+    await createThreadWatch().look(REF, true)
     expect((await getReview(reviewId))?.review.verdict).toBe('request_changes')
     expect(pull.checks.at(-1)?.conclusion).toBe('failure')
   })
@@ -100,10 +102,10 @@ describe('a conversation resolved on GitHub', () => {
   test('is left to the events after one look, once GitHub sends them', async () => {
     const watch = createThreadWatch()
     watch.eventArrived()
-    await watch.look(REF)
+    await watch.look(REF, true)
     resolve(12)
     const looks = pull.github.to('reviewThreads').length
-    await watch.look(REF)
+    await watch.look(REF, true)
     expect(pull.github.to('reviewThreads')).toHaveLength(looks)
   })
 
@@ -112,7 +114,7 @@ describe('a conversation resolved on GitHub', () => {
     resolve(12)
     await applyDecision(REF)
     const told = structuredClone([pull.checks, pull.reviews, pull.comments])
-    await createThreadWatch().look(REF)
+    await createThreadWatch().look(REF, true)
     expect([pull.checks, pull.reviews, pull.comments]).toEqual(told)
   })
 })
@@ -123,7 +125,7 @@ describe('a reaction on a finding', () => {
   })
 
   test('🚀 asks for a fix of that finding, once', async () => {
-    const asked = fakeMentionModel(() => '{"explanation":"Sums all.","suggestion":"total()"}')
+    const asked = fakeMentionModel(() => FIX)
     react(11, 'rocket')
     await scanPullRequest(REF)
     await scanPullRequest(REF)
@@ -133,6 +135,24 @@ describe('a reaction on a finding', () => {
       expect.stringContaining('requested by @ana'),
       expect.stringContaining('```suggestion\ntotal()'),
     ])
+  })
+
+  test('🚀 waits while a fix somebody typed is being written', async () => {
+    const { promise, resolve } = Promise.withResolvers<string>()
+    const asked = fakeMentionModel(() => promise)
+    const body = '@code-whiskers fix'
+    const target = { commentId: null, path: null, startLine: null, line: null, body, author: 'ana' }
+    const typed = runMention(REF, target, { commentId: 501, isReviewComment: false })
+    await eventually(() => expect(asked).toHaveLength(1))
+    react(11, 'rocket')
+    await scanPullRequest(REF)
+    expect(saidOn(11)).toEqual([])
+
+    resolve(FIX)
+    await typed
+    await scanPullRequest(REF)
+    expect(asked).toHaveLength(2)
+    expect(saidOn(11).at(-1)).toContain('```suggestion')
   })
 
   test('🚀 that fails says so at once and is not tried again', async () => {

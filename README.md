@@ -8,20 +8,21 @@ production errors, and a small read API exposes the results. Brand and voice liv
 ## Topology
 
 Two apps, one public host. **Studio** is the TanStack Start frontend plus the identity provider
-(better-auth: magic link + JWT/JWKS). It owns `https://whiskers.netko.dev` and hands the whiskers
-surfaces to the worker byte-for-byte, so GitHub's HMAC and Sentry's DSN checks still run where the
-secrets live. **Whiskers** is a headless Bun/Elysia worker with no public host in production.
+(better-auth, GitHub sign-in). It owns `https://whiskers.netko.dev` and hands webhooks and ingest to
+the worker byte-for-byte, so GitHub's HMAC and Sentry's DSN checks still run where the secrets live.
+**Whiskers** is a headless Bun/Elysia worker with no public host in production. Between themselves
+the two present one shared secret, `INTERNAL_TOKEN`.
 
 ```mermaid
 flowchart LR
   GH[GitHub App] -->|/webhooks/github| S[studio · whiskers.netko.dev]
   SDK[Sentry SDK] -->|/api/:project/envelope| S
   U[browser] -->|/sign-in · /api/auth| S
-  S -->|WHISKERS_URL · internal DNS| W[whiskers worker :3002]
+  S -->|WHISKERS_URL · internal DNS · INTERNAL_TOKEN| W[whiskers worker :3002]
   W --> OR[OpenRouter]
   W --> DBW[(whiskers db)]
   S --> DBS[(studio db)]
-  W -->|JWKS| S
+  W -->|/api/internal · INTERNAL_TOKEN| S
 ```
 
 | | studio | whiskers |
@@ -138,20 +139,22 @@ Claude runs on `ANTHROPIC_API_KEY` only — no subscription token and no borrowe
 in development too.
 
 Settings → General shows the active reviewer, which keys it has and where from (never their
-values), what is missing, and a **Test** button that runs one tiny review through it.
+values), what is missing (for mentions too, which answer through a provider of their own), and a
+**Test** button that asks the reviewer, its checker and the mention model for one tiny answer each.
+Whatever shares the reviewer's provider and model is not asked, or paid for, twice.
 
 ### Coding agents (MCP)
 
 A coding agent can drive a PR to mergeable against the reviewer: push, wait for the review, fix
-each blocker until its `done_when` holds, push again. Create a key with the **Review loop · MCP**
-scope (Settings → API keys); the dialog prints the one line for Claude Code:
+each blocker until its `done_when` holds, push again. Create a key with the **Review loop and
+merge · MCP** scope (Settings → API keys); the dialog prints the one line for Claude Code:
 
 ```sh
 claude mcp add --transport http code-whiskers https://<studio host>/api/mcp \
   --header "Authorization: Bearer cw_…"
 ```
 
-Tools: `get_pr_context`, `review_status`, `wait_for_review(pr, sha, detail?)`,
+Tools: `get_pr_context`, `review_status`, `wait_for_review(pr, sha, detail?)`, `request_review`,
 `get_findings(pr, detail?)`, `reply_to_finding`, `memory_search`, `memory_write`, `merge_readiness`,
 `merge_pr(pr, method?, auto?)`, `get_merge_brief`. Every tool checks that the key's owner is in the installation
 that owns the repository. `reply_to_finding` posts on the finding's GitHub thread through the App,
@@ -159,7 +162,9 @@ labelled as the agent, so the PR keeps the whole conversation, and the answer fo
 minutes. A "disagree" has the finding checked against the code, once per round: it is withdrawn
 only when a line in the code shows it wrong, and the verdict follows without a push; else it
 stands, with the reason. An agent's word alone never settles a finding or teaches memory, and a
-withdrawn finding somebody opens again waits for a person. Agents may add context notes only.
+withdrawn finding somebody opens again waits for a person. Agents may add context notes only, and
+open consoles show one at once. `memory_search` answers the 30 best notes, how many apply in all
+and whether it left some out. A read-only key can use every tool that only looks.
 [`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a Claude Code skill for the loop (copy it
 to `~/.claude/skills/whiskers-loop/`).
 
@@ -167,6 +172,13 @@ to `~/.claude/skills/whiskers-loop/`).
 round and head on one line, then one line per blocker (`file:line · severity · claim · done when … ·
 id`) and per suggestion — so an agent starts fixing without reading the review, its inline comments
 or the brief. `detail: "full"` returns every field (evidence, GitHub thread).
+
+One `wait_for_review` call lasts 45 seconds at most, because clients and proxies drop a call that
+stays silent for about a minute; it then says how far the review is and to call again. It ends at
+once when no verdict will come: the review failed (with the reason), the repository is paused, the
+PR is closed, or a newer push took over. `review_status` answers the same question without
+waiting, and `request_review` asks for another review of a push whose review failed or was dropped,
+and only then: at most until three attempts on it have failed.
 
 **Docs-only pushes** pass at once: when every file changed since the last reviewed commit matches
 the repository's docs paths (`*.md` in any folder and `docs/**` by default; a bare name matches in
@@ -184,7 +196,8 @@ suggestions, files the reviewer kept returning to, and the team notes it applied
 comment, which every later round, docs-only push and decision keeps current. A blocker a push fixes
 becomes a lesson note on that file. A person merges unless the repository's robot toggle
 (Repositories) lets agents merge; `merge_readiness` says `may_merge` only when the verdict on the
-current head is mergeable, every other check is green, and that toggle is on.
+current head is mergeable, every other check run and commit status on it is green, and that toggle
+is on; otherwise `reason` names what is missing.
 
 `merge_pr` merges only then (a review-loop key), through the App, with the head it checked:
 GitHub refuses it if a newer commit landed. The method comes from the repository's GitHub
@@ -193,9 +206,12 @@ commits decide (merge commits vs `(#N)` squashes), or the agent passes `method`.
 when GitHub calls the PR `clean` (or `has_hooks`/`unstable`) and never bypasses a ruleset; a
 refusal returns GitHub's reason. `auto: true` turns on GitHub auto-merge instead, before the
 review lands, only where the base branch requires the `code-whiskers review` check, so GitHub
-itself waits for a green review (one that breaks is `action_required`, which is not green); never once
-a review handed the PR to a human. The App needs
-**Contents: read & write** and **Pull requests: read & write** for it.
+itself waits for a green review (one that breaks is `action_required`, which is not green); never
+once a review handed the PR to a human or CI is red. GitHub waits for the checks the branch requires
+and for no others, so require every one that should hold a merge. The App needs **Contents: read &
+write**, **Pull requests: read & write** and **Commit statuses: read** for it. Without the last one
+the check runs decide alone and the answer says so, unless GitHub calls the commit `unstable` with
+every check run fine: then a status nobody can see is not passing, and the merge waits.
 
 ## Error tracking
 
@@ -225,9 +241,9 @@ Studio env: `BASE_URL`, `CORS`, `TRUSTED_ORIGINS`, `AUTH_SECRET`, `ENCRYPTION_KE
 encrypts webhook URLs and reviewer keys — changing it means re-entering them), `DATABASE_URL`, `WHISKERS_URL`, `GITHUB_CLIENT_ID`/`SECRET`, `GITHUB_APP_SLUG`
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,
-`INTERNAL_TOKEN` (also switches on alert evaluation and reading the reviewer settings),
-`TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default 90). Where the GitHub
-values come from: [`docs/github-app.md`](docs/github-app.md).
+`INTERNAL_TOKEN` (the same value as studio's; also switches on alert evaluation and reading the
+reviewer settings), `TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default
+90). Where the GitHub values come from: [`docs/github-app.md`](docs/github-app.md).
 
 code-whiskers reports its own errors to a code-whiskers project when `SENTRY_DSN` is set (both apps;
 studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/observability.md`.
@@ -260,7 +276,8 @@ Discord or a webhook.
 
 A push that arrives while the worker is down is reviewed once it is back: GitHub keeps failed
 deliveries for three days, and the worker asks for them again. It never goes looking for work beyond
-that. A pull request that was open before the App came is read when somebody pushes to it or asks.
+that. A pull request that was open before the App came, or pushed to while its repository was
+paused, is read when somebody pushes to it or asks.
 
 Mention `@code-whiskers` in a PR comment or on one of its review threads (repo insiders only):
 
@@ -272,7 +289,7 @@ Mention `@code-whiskers` in a PR comment or on one of its review threads (repo i
 | `@code-whiskers <question>` | answers from the finding, the file at head or the diff |
 
 Or skip typing — react on one of its review comments (checked every minute for three days after the
-last review, write access needed):
+last review, and for one day once the PR is closed; write access needed):
 
 | React | Same as |
 | --- | --- |
@@ -299,8 +316,10 @@ these, or with the next push.
 with the verdict contract as fenced JSON, and `GET /v1/reviews/pr/<owner>/<repo>/<number>` (an API
 key will do) returns the same for the latest completed review: blockers and suggestions with ids
 that survive rounds, a one-line "done when" per blocker, and the ids fixed since the last round.
+With `is_replaced: true` that commit was to be reviewed again: do not merge on it.
 A blocker a push fixes gets a `Fixed in <sha>.` reply and its thread resolved. The bot still never
-pushes; a human merges. Details in `docs/architecture.md` → The fix loop.
+pushes; a person merges, or the agent where the repository lets it. Details in
+`docs/architecture.md` → The fix loop.
 
 ### Sending data in
 

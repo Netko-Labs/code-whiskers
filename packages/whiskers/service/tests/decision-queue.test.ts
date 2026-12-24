@@ -30,10 +30,10 @@ const stored = async () => {
   return found
 }
 const states = () => pull.reviews.map(({ state }) => state)
-const resolve = (line: number) =>
+const resolve = (line: number, by = 'ana') =>
   Object.assign(pull.threads.find((thread) => thread.line === line) ?? {}, {
     isResolved: true,
-    resolvedBy: { login: 'ana' },
+    resolvedBy: { login: by },
   })
 const verdictBecomes = (verdict: string) =>
   eventually(async () => expect((await stored()).review).toMatchObject({ verdict }))
@@ -79,17 +79,35 @@ describe('a decision that comes at a bad moment', () => {
     expect(pull.checks).toHaveLength(1)
   })
 
-  test('is left to the next review when GitHub stays away for half an hour', async () => {
-    let minutes = 0
+  test('is left to the next review when GitHub stays away for half a day', async () => {
+    let hours = 0
     spyOn(Bun, 'sleep').mockImplementation(async (ms) => {
-      minutes += Number(ms) / 60_000
+      hours += Number(ms) / 3_600_000
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     spyOn(recompute, 'recomputeReview').mockResolvedValue({ state: 'unreachable' })
     expect(await applyDecision(REF)).toEqual({ state: 'unreachable' })
-    await eventually(() => expect(minutes).toBeGreaterThanOrEqual(30))
+    await eventually(() => expect(hours).toBeGreaterThanOrEqual(12))
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(minutes).toBeLessThan(33)
+    expect(hours).toBeLessThan(12.1)
+  })
+
+  test('is not called an outsider while GitHub does not say who made it', async () => {
+    const { tick } = holdLongWaits()
+    pull.insiders.push('noor')
+    resolve(11, 'noor')
+    const isBack = await refuseCalls((route) => route.endsWith('/permission'), 502)
+    expect(await applyDecision(REF)).toEqual({ state: 'unreachable' })
+
+    isBack()
+    await tick()
+    await verdictBecomes('approve')
+  })
+
+  test('counts for nothing when GitHub will not say who made it', async () => {
+    resolve(11, 'omar')
+    await refuseCalls((route) => route.endsWith('/permission'), 403)
+    expect(await applyDecision(REF)).toMatchObject({ contract: { verdict: 'needs_changes' } })
   })
 
   test('is not guessed at while studio cannot say what was dismissed', async () => {
@@ -144,6 +162,13 @@ describe('a finding dismissed in the console', () => {
     expect(await applyConsoleDecision({ repo: 'acme/shop', file, title })).toEqual([REF])
     await verdictBecomes('approve')
     expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('is not announced in a conversation somebody closed already', async () => {
+    resolve(11)
+    pull.dismissed = [nameOf(SKIPS)]
+    expect((await applyDecision(REF)).state).toBe('updated')
+    expect(pull.threads[0]?.latest.nodes).toHaveLength(1)
   })
 
   test('reaches a finding of the same file worded otherwise, and no other file', async () => {

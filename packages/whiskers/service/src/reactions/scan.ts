@@ -6,6 +6,7 @@ import {
   commentIdOf,
   fetchBotThreads,
   isInsider,
+  isShuttingDown,
   octokitFor,
   type PrRef,
   replyToReviewComment,
@@ -14,6 +15,7 @@ import {
 } from '../review'
 import { readFromStudio } from '../review/studio-client'
 import { isBotLogin } from '../shared/bot'
+import { busyWith } from '../shared/busy'
 import { EXPLAIN_PROMPT, MAX_ATTEMPTS, REACTION_EMOJI } from './constants'
 import { threadWatch } from './threads'
 import type { PendingReaction, ScannedComment } from './types'
@@ -137,7 +139,7 @@ async function tryActing(ref: PrRef, pending: PendingReaction, login: string, is
 }
 
 /** Acts on every unhandled command reaction on one pull request. */
-export async function scanPullRequest(ref: PrRef): Promise<number> {
+export async function scanPullRequest(ref: PrRef, watch = threadWatch): Promise<number> {
   const [comments, suppressions] = await Promise.all([
     listReviewComments(ref),
     readFromStudio<Suppression[] | null>(
@@ -163,11 +165,16 @@ export async function scanPullRequest(ref: PrRef): Promise<number> {
     const isDownvote = reactor !== null && reaction.command === 'ignore'
     const login = isDownvote ? await downvoterOf(ref, reaction) : reactor
     if (!login) continue
+    // The next worker scans too, and has the time to finish what it begins.
+    if (isShuttingDown()) return handled
     logger.info({ ...ref, command: reaction.command, login }, 'reaction command')
     attempts.set(key, tried + 1)
-    await tryActing(ref, reaction, login, tried + 1 >= MAX_ATTEMPTS)
+    await busyWith(tryActing(ref, reaction, login, tried + 1 >= MAX_ATTEMPTS))
     handled += 1
   }
-  if (comments.some((comment) => isOwnFinding(comment, botHandle))) await threadWatch.look(ref)
+  await watch.look(
+    ref,
+    comments.some((comment) => isOwnFinding(comment, botHandle)),
+  )
   return handled
 }

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
+import { getPullRequestContract, getReview } from '../src/queries'
 import { applyDecision, loopReadiness, requestReview, retryCheckRuns } from '../src/review'
 import { ReviewProviderError } from '../src/review/providers'
 import { allDone, allReviews, endReviews } from './review-run/support'
@@ -42,6 +42,9 @@ const lastCheck = () => {
 const dismiss = (...findings: LlmFinding[]) => {
   pull.dismissed = findings.map(nameOf)
 }
+
+/** A new file nobody reads whole. */
+const TOO_LONG = `diff --git a/src/big.ts b/src/big.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/big.ts\n@@ -0,0 +1,6000 @@\n${Array.from({ length: 6_000 }, (_, at) => `+const total${at} = add(${at})\n`).join('')}`
 
 /** The next review of the pull request stops at the model until `answer` gives what it raises. */
 function holdModel() {
@@ -140,8 +143,7 @@ describe('the check of a verdict that GitHub did not take', () => {
 
 describe('what the queue stores of a round', () => {
   test('is the round, the files it could not read, and the rules it did not check', async () => {
-    const long = Array.from({ length: 6_000 }, (_, at) => `+const total${at} = add(${at})\n`)
-    pull.diff = `${CART_DIFF}diff --git a/src/big.ts b/src/big.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/big.ts\n@@ -0,0 +1,6000 @@\n${long.join('')}`
+    pull.diff = `${CART_DIFF}${TOO_LONG}`
     pull.memory = tooManyRules()
     pull.raises = () => []
     await pushed()
@@ -158,13 +160,28 @@ describe('what the queue stores of a round', () => {
     await asked()
     pull.head = 'bbbbbbb1'
     await deliver(pull)
-    answer([])
+    answer([SKIPS])
     await allDone()
-    expect(await allReviews()).toMatchObject([
+    const reviews = await allReviews()
+    expect(reviews).toMatchObject([
       { headSha: 'aaaaaaa1', status: 'superseded', memorySkipped: [], unreadFiles: [] },
       { headSha: 'bbbbbbb1', status: 'completed', round: 1 },
     ])
+    const stored = await Promise.all(reviews.map(({ id }) => getReview(id)))
+    expect(stored.map((review) => review?.findings.length)).toEqual([0, 1])
     expect(pull.reviews).toHaveLength(1)
+  })
+
+  test('keeps the number of the round before when a push left nothing to read', async () => {
+    await pushed()
+    pull.head = 'bbbbbbb1'
+    pull.delta = ''
+    await pushed()
+    expect(await allReviews()).toMatchObject([
+      { headSha: 'aaaaaaa1', round: 1 },
+      { headSha: 'bbbbbbb1', round: 1, loopVerdict: 'needs_changes' },
+    ])
+    expect(await contract()).toMatchObject({ head: 'bbbbbbb1', round: 1 })
   })
 })
 
@@ -184,4 +201,18 @@ test('a docs-only push leaves out what was dismissed while it waited', async () 
   expect(await contract()).toMatchObject({ head: 'bbbbbbb1', verdict: 'mergeable' })
   expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'success' })
   expect(pull.files[CART]).toBeUndefined()
+})
+
+test('a docs-only push after a round that left something unread does not pass on it', async () => {
+  pull.diff = `${CART_DIFF}${TOO_LONG}`
+  pull.raises = () => []
+  await pushed()
+  pull.settings = { isDocsOnlySkipped: true }
+  pull.changedSince = ['README.md']
+  pull.head = 'bbbbbbb1'
+  pull.slices.length = 0
+  await pushed()
+  expect(pull.slices.length).toBeGreaterThan(0)
+  expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', status: 'completed' })
+  expect((await newest())?.diffScope).not.toBe('docs')
 })

@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { AgentMergeBody } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
+import { isKnownBase } from '../../queries'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { GRAPHQL_METHOD, HISTORY_DEPTH } from './constants'
@@ -66,6 +67,20 @@ async function enableAutoMerge(
   )
 }
 
+/** The commit a pull request was merged as, or null when it is not, or GitHub does not say. */
+async function mergeCommitOf(octokit: Octokit, ref: PrRef): Promise<string | null> {
+  try {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
+      owner: ref.owner,
+      repo: ref.repo,
+      pull_number: ref.prNumber,
+    })
+    return data.merged ? data.merge_commit_sha : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Merges a pull request studio already cleared (key scope, agent merge on, readiness), with the
  * method the repository allows. Never bypasses anything: GitHub's own mergeability, the head sha
@@ -86,6 +101,12 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
     }),
   ])
   const base = pull.base.ref
+  // On the commit there is still the green check of the old diff, and GitHub would go by it.
+  if (!(await isKnownBase(ref, base))) {
+    return {
+      error: `the base branch is ${base} now, and its review has not begun; call again in a minute`,
+    }
+  }
   const [rules, commits] = await Promise.all([
     baseRules(octokit, ref, base),
     octokit
@@ -151,6 +172,10 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
     logger.info({ ...ref, method, sha: data.sha }, 'merged for a coding agent')
     return { merged: true, method, sha: data.sha }
   } catch (error) {
-    return { error: `GitHub refused the merge: ${messageOf(error)}` }
+    // When GitHub's answer gets lost, Octokit asks again, and a merged pull request is refused.
+    const sha = await mergeCommitOf(octokit, ref)
+    if (!sha) return { error: `GitHub refused the merge: ${messageOf(error)}` }
+    logger.info({ ...ref, method, sha }, 'merged for a coding agent, though GitHub did not say so')
+    return { merged: true, method, sha }
   }
 }

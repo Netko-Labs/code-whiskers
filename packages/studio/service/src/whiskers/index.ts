@@ -1,4 +1,5 @@
 export * from './client'
+export { WHISKERS_REFUSED_TOKEN } from './constants'
 export * from './finding-decisions'
 export * from './health'
 export * from './reviewer'

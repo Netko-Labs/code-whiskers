@@ -1,4 +1,5 @@
 export { answerQuestion } from './answer'
+export { mayCommand } from './author'
 export { tellFailure } from './failure'
 export { ignoreFinding } from './ignore'
 export { runMention } from './run'

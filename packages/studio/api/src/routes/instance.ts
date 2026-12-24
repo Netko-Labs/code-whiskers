@@ -19,6 +19,7 @@ import {
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
+import { allowSlowAnswer } from '../shared'
 
 const { appSlug } = studioEnvConfig.github
 const { release, environment } = studioEnvConfig.observability
@@ -53,7 +54,8 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
     )
   })
   // (｀・ω・´) one tiny review through it — it spends a few tokens
-  .post('/reviewer/test', { member: true }, async ({ status }) => {
+  .post('/reviewer/test', { member: true }, async ({ request, status }) => {
+    allowSlowAnswer(request)
     const result = await testReviewerInWhiskers()
     return result ?? status(502, 'Whiskers did not answer — check WHISKERS_URL and INTERNAL_TOKEN')
   })

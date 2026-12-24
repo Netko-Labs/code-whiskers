@@ -1,3 +1,5 @@
+export { confirmEnding } from './failure'
+export { isShuttingDown } from './flights'
 export { startReviewLoops, stopReviews } from './loops'
 export { receivePullRequest } from './receive'
 export { requestReview, rerunCheck } from './request'

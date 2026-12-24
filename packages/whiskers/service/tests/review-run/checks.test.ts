@@ -3,6 +3,7 @@ import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview, dropOutdatedReviews } from '../../src/mutations'
 import { receivePullRequest } from '../../src/review'
+import { postCompletedCheckRun } from '../../src/review/check-run'
 import { CHECK_NAME } from '../../src/review/constants'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
@@ -133,6 +134,51 @@ describe('the check of a commit, with a second container beside this one', () =>
     github.refusals.length = 0
     await sweepReviews()
     expect(conclusions()).toEqual(['failure', 'failure'])
+  })
+})
+
+describe('the last word on a review', () => {
+  const said = (conclusion: 'success' | 'failure') => ({
+    conclusion,
+    output: { title: conclusion, summary: '', annotations: [] },
+  })
+  const reviewOf = async (number: number) => {
+    const review = (await allReviews()).find(({ prNumber }) => prNumber === number)
+    if (!review) throw new Error(`no review of ${number}`)
+    return { ref: { owner: 'acme', repo: 'shop', prNumber: number }, review }
+  }
+
+  test('comes last, however long GitHub takes over the one before', async () => {
+    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await allDone()
+    const { ref, review } = await reviewOf(1)
+    const slow = Promise.withResolvers<void>()
+    during(/POST .*\/check-runs$/, () => slow.promise)
+    const first = postCompletedCheckRun(ref, review, said('failure'))
+    const second = postCompletedCheckRun(ref, review, said('success'))
+    await until('the first to be on its way', () => github.coincidences.length === 0)
+    slow.resolve()
+    await Promise.all([first, second])
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'success' })
+  })
+
+  test('is not taken back by an older one that is offered again meanwhile', async () => {
+    const refused = /PATCH .*\/check-runs\/\d$/
+    refuse(refused, 502)
+    for (const number of [1, 2]) {
+      await receivePullRequest(
+        eventOf(openPull({ number, head: sha(`${number}`) }), 'opened'),
+        'push',
+      )
+    }
+    await allDone()
+    github.refusals.length = 0
+
+    const { ref, review } = await reviewOf(2)
+    during(refused, () => postCompletedCheckRun(ref, review, said('failure')))
+    await sweepReviews()
+    expect(checkOf(sha('1'))).toMatchObject({ conclusion: 'success' })
+    expect(checkOf(sha('2'))).toMatchObject({ conclusion: 'failure' })
   })
 })
 

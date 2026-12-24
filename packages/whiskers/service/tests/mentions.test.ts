@@ -160,6 +160,12 @@ describe('a request that fails is answered where it was made', () => {
     expect(lastWord()).not.toContain('secret')
   })
 
+  test('a question the AI Gateway refused the key for, by the name that has in production', async () => {
+    failing(Object.assign(new Error('Unauthenticated.'), { name: 'GatewayError' }))
+    await expect(replyOnFinding('why?')).rejects.toThrow()
+    expect(lastWord()).toContain("the model's key is missing or was refused")
+  })
+
   test('a question while the provider cannot be found on the network', async () => {
     failing(Object.assign(new TypeError('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }))
     await expect(replyOnFinding('why?')).rejects.toThrow()
@@ -202,7 +208,9 @@ describe('other commands', () => {
   test('a review that does not start says why', async () => {
     pull.settings = { isWatched: false }
     await comment('review')
-    expect(pull.comments.at(-1)?.body).toBe('@ana Reviews are paused for this repository.')
+    expect(pull.comments.at(-1)?.body).toBe(
+      '@ana Reviews are paused for this repository. Ask again once they are resumed.',
+    )
   })
 
   test('remember, typed as a reply, is answered on the thread', async () => {

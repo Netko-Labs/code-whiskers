@@ -2,9 +2,10 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { reviewConfigFrom } from '@code-whiskers/whiskers-config'
+import { reviewConfigFrom, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { createTokenTally } from '../../../shared/llm'
+import { createClaudeProvider } from './claude'
 import { openClaudeSession } from './session'
 
 type ToolCall = { name: string; input: unknown }
@@ -155,5 +156,25 @@ describe('a Claude review against a stand-in API', () => {
     expect(JSON.stringify(requests[0])).toContain('<objection>a is two</objection>')
     expect(JSON.stringify(requests[0])).toContain('You settle a dispute about one finding')
     expect(JSON.stringify(requests[1])).toContain('export const a = 2')
+  }, 60_000)
+
+  test("a test of the checker asks the checker's own model", async () => {
+    requests.length = 0
+    replies = [
+      {
+        name: 'StructuredOutput',
+        input: { findings: [], summary: 'nothing', verdict: 'approve' },
+      },
+    ]
+    const review = reviewConfigFrom({
+      REVIEW_PROVIDER: 'claude',
+      REVIEW_VERIFY_MODEL: 'claude-haiku-5-5',
+    })
+    const { checker } = createClaudeProvider(
+      { ...whiskersEnvConfig, review },
+      { ANTHROPIC_API_KEY: 'sk-ant-test' },
+    )
+    expect(await checker?.probe(createTokenTally())).toMatchObject({ verdict: 'approve' })
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set(['claude-haiku-5-5']))
   }, 60_000)
 })

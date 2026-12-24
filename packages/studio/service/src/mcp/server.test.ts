@@ -46,6 +46,7 @@ describe('handleMcpRequest', () => {
       'merge_pr',
       'merge_readiness',
       'reply_to_finding',
+      'request_review',
       'review_status',
       'wait_for_review',
     ])
@@ -58,6 +59,68 @@ describe('handleMcpRequest', () => {
     )
     const body = (await response.json()) as { result: { isError: boolean } }
     expect(body.result.isError).toBe(true)
+  })
+})
+
+describe('oversized requests', () => {
+  const headers = {
+    'content-type': 'application/json',
+    accept: 'application/json, text/event-stream',
+  }
+
+  test('a body that says it is too large is refused unread', async () => {
+    let isRead = false
+    const body = new ReadableStream(
+      {
+        pull(controller) {
+          isRead = true
+          controller.close()
+        },
+      },
+      { highWaterMark: 0 },
+    )
+    const response = await handleMcpRequest(
+      new Request('https://whiskers.test/api/mcp', {
+        method: 'POST',
+        headers: { ...headers, 'content-length': String(300 * 1024) },
+        body,
+      }),
+      caller,
+    )
+    expect(response.status).toBe(413)
+    expect(isRead).toBe(false)
+  })
+
+  test('a body that does not say so is dropped once it passes the limit', async () => {
+    let sent = 0
+    const body = new ReadableStream({
+      pull(controller) {
+        sent += 1
+        controller.enqueue(new Uint8Array(64 * 1024).fill(32))
+        if (sent > 1_000) controller.close()
+      },
+    })
+    const response = await handleMcpRequest(
+      new Request('https://whiskers.test/api/mcp', { method: 'POST', headers, body }),
+      caller,
+    )
+    expect(response.status).toBe(413)
+    expect(sent).toBeLessThan(10)
+  })
+
+  test('a list far beyond what any tool takes is refused before it is validated', async () => {
+    const response = await handleMcpRequest(
+      rpc('tools/call', {
+        name: 'memory_search',
+        arguments: { repo: 'acme/shop', paths: Array.from({ length: 5_000 }, () => 0) },
+      }),
+      caller,
+    )
+    const { result } = (await response.json()) as {
+      result: { isError: boolean; content: { text: string }[] }
+    }
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain('more than the maximum of 1000')
   })
 })
 

@@ -1,30 +1,31 @@
 import { McpMemorySearchInputSchema, McpMemoryWriteInputSchema } from '@code-whiskers/studio-domain'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { learnMemoryNote } from '../mutations/memory'
 import { getMemoryForRepository } from '../queries/memory'
-import type { McpCaller } from './types'
+import { realtimeBus } from '../realtime'
+import { MEMORY_SEARCH_LIMIT, READ_ONLY_KEY } from './constants'
+import type { McpCaller, ToolRegistry } from './types'
 import { accessibleRepository, fail, globMatches, ok } from './utils'
 
-const SEARCH_LIMIT = 30
-
-export function registerMemoryTools(server: McpServer, caller: McpCaller): void {
+export function registerMemoryTools(server: ToolRegistry, caller: McpCaller): void {
   server.registerTool(
     'memory_search',
     {
       title: 'Search repository memory',
-      description:
-        "Notes CodeWhiskers keeps about a repository: rules (breaking one blocks the merge), don't-flag, lessons from past bugs, context and preferences. Pass the files you will touch to get the ones that apply there.",
+      description: `Notes CodeWhiskers keeps about a repository: rules (breaking one blocks the merge), don't-flag, lessons from past bugs, context and preferences. Pass the files you will touch as paths to get the ones that apply there; the words of query only rank them. Answers { total, truncated, notes }: total counts every note that applies, notes holds the best ${MEMORY_SEARCH_LIMIT} at most. When truncated is true, ask again with fewer files or other words.`,
       inputSchema: McpMemorySearchInputSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ repo, query, paths }) => {
       if (!(await accessibleRepository(caller.userId, repo))) return fail(`No access to ${repo}.`)
       const notes = await getMemoryForRepository(repo, query)
-      const relevant = notes
-        .filter((note) => globMatches(note.paths, paths))
-        .slice(0, SEARCH_LIMIT)
-        .map(({ id, kind, body, paths: scope }) => ({ id, kind, body, paths: scope }))
-      return ok(relevant)
+      const relevant = notes.filter((note) => globMatches(note.paths, paths))
+      return ok({
+        total: relevant.length,
+        truncated: relevant.length > MEMORY_SEARCH_LIMIT,
+        notes: relevant
+          .slice(0, MEMORY_SEARCH_LIMIT)
+          .map(({ id, kind, body, paths: scope }) => ({ id, kind, body, paths: scope })),
+      })
     },
   )
 
@@ -37,8 +38,7 @@ export function registerMemoryTools(server: McpServer, caller: McpCaller): void 
       inputSchema: McpMemoryWriteInputSchema,
     },
     async ({ repo, body, paths }) => {
-      if (caller.scope !== 'loop')
-        return fail('This key is read-only; create one with the review-loop scope.')
+      if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
       if (!(await accessibleRepository(caller.userId, repo))) return fail(`No access to ${repo}.`)
       const note = await learnMemoryNote({
         repo,
@@ -48,9 +48,9 @@ export function registerMemoryTools(server: McpServer, caller: McpCaller): void 
         source: 'agent',
         actor: `${caller.name} (agent)`,
       })
-      return note
-        ? ok({ id: note.id, kind: 'context', status: 'active' })
-        : fail(`Unknown repository ${repo}.`)
+      if (!note) return fail(`Unknown repository ${repo}.`)
+      realtimeBus.publish(['memory'])
+      return ok({ id: note.id, kind: 'context', status: 'active' })
     },
   )
 }

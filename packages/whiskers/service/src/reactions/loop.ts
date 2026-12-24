@@ -1,7 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { getActivePullRequests } from '../queries'
-import { ACTIVE_WINDOW_MS, FIRST_SCAN_DELAY_MS, SCAN_INTERVAL_MS } from './constants'
+import { isShuttingDown } from '../review'
+import {
+  ACTIVE_WINDOW_MS,
+  CLOSED_WINDOW_MS,
+  FIRST_SCAN_DELAY_MS,
+  SCAN_INTERVAL_MS,
+} from './constants'
 import { scanPullRequest } from './scan'
 
 const logger = createLogger('whiskers-reactions')
@@ -15,8 +21,13 @@ async function scanActive(): Promise<void> {
   if (isScanning) return
   isScanning = true
   try {
-    const active = await getActivePullRequests(new Date(Date.now() - ACTIVE_WINDOW_MS))
+    const now = Date.now()
+    const active = await getActivePullRequests(
+      new Date(now - ACTIVE_WINDOW_MS),
+      new Date(now - CLOSED_WINDOW_MS),
+    )
     for (const ref of active) {
+      if (isShuttingDown()) return
       await scanPullRequest(ref).catch((error) => {
         logger.warn({ ...ref, err: messageOf(error) }, 'reaction scan failed')
         reportError(error, { tags: { task: 'reactions' } })

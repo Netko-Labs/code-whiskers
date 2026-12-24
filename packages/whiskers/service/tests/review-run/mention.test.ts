@@ -64,7 +64,10 @@ describe('@code-whiskers review', () => {
     change(pull, { state: 'closed' })
     await ask(6, true)
     expect(replies()).toEqual([
-      { number: 1, body: '@ana Reviews are paused for this repository.' },
+      {
+        number: 1,
+        body: '@ana Reviews are paused for this repository. Ask again once they are resumed.',
+      },
       { number: 1, body: 'This pull request is closed.' },
     ])
     expect(github.calls).toContain('POST /repos/acme/shop/issues/1/comments')

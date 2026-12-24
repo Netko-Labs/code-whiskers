@@ -1,6 +1,5 @@
 export * from './agent-replies'
 export * from './alerts'
-export * from './auth'
 export * from './fix'
 export * from './github-access'
 export * from './mentions'

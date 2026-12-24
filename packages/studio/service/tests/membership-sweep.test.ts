@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { account, organizationMember, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
@@ -54,6 +54,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => fetched.mockReset())
+afterAll(() => fetched.mockRestore())
 
 describe('recheckStaleMembers', () => {
   test('someone GitHub no longer vouches for loses access; the rest are good for a day', async () => {

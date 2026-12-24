@@ -1,6 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
+import { Link } from '@tanstack/react-router'
 import { Panel } from '@/components/shared/page'
 import { type ApiKeyCreateProps, SCOPE_LABEL } from './lib'
 
@@ -9,7 +10,20 @@ export function ApiKeyCreate({ form }: ApiKeyCreateProps) {
   return (
     <Panel
       title="Create a key"
-      description="Read-only keys see what you can see through /v1. Review-loop keys also let a coding agent (Claude Code over MCP) reply on threads and add context to memory."
+      description={
+        <>
+          Read-only keys see what you can see through /v1. Review-loop keys also let a coding agent
+          (Claude Code over MCP) reply on threads, ask for another review, add context to memory,
+          and merge pull requests in{' '}
+          <Link
+            to="/console/repositories"
+            className="focus-ring rounded-sm underline underline-offset-3 hover:text-foreground"
+          >
+            repositories that let agents merge
+          </Link>
+          .
+        </>
+      }
     >
       <form
         noValidate

@@ -1,4 +1,5 @@
-export { ReviewProviderError } from './errors'
-export { createReviewProvider, mentionModel, reviewProvider, testReviewer } from './factory'
+export { isRefusedKey, ReviewProviderError } from './errors'
+export { createReviewProvider, mentionModel, reviewProvider } from './factory'
+export { reviewerReport, testReviewer } from './inspect'
 export { applyStudioReviewer, envCredentials } from './settings'
 export type * from './types'

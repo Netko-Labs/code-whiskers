@@ -3,6 +3,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { APICallError, LoadAPIKeyError, NoObjectGeneratedError, RetryError } from 'ai'
 import {
   type Asked,
+  isRefusedKey,
   isTransient,
   type PrRef,
   ReviewProviderError,
@@ -12,7 +13,6 @@ import {
   FAILURE_NEXT_STEP,
   FAILURE_REASON,
   GITHUB_ERROR_NAMES,
-  KEY_ERROR_NAMES,
   NOT_DONE,
   OFFLINE_CODES,
   SLOW_ERROR_NAMES,
@@ -31,7 +31,7 @@ function failureKindOf(error: unknown): FailureKind {
   const cause = RetryError.isInstance(error) ? error.lastError : error
   const name = cause instanceof Error ? cause.name : ''
   if (SLOW_ERROR_NAMES.has(name)) return 'slow'
-  if (KEY_ERROR_NAMES.has(name) || LoadAPIKeyError.isInstance(cause)) return 'key'
+  if (isRefusedKey(cause) || LoadAPIKeyError.isInstance(cause)) return 'key'
   if (NoObjectGeneratedError.isInstance(cause)) return 'unreadable'
   if (cause instanceof ReviewProviderError) return cause.isTransient ? 'busy' : 'refused'
   if (GITHUB_ERROR_NAMES.has(name)) return isTransient(cause) ? 'github_down' : 'github_refused'

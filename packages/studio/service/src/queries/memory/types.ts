@@ -47,4 +47,6 @@ export interface RepositoryMemoryNote {
 export interface RepositoryRef {
   id: number
   installationId: number
+  owner: string
+  name: string
 }

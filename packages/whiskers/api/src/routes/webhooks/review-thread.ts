@@ -1,5 +1,11 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { applyDecision, isBotLogin, threadEventArrived } from '@code-whiskers/whiskers-service'
+import {
+  applyDecision,
+  isBotLogin,
+  isShuttingDown,
+  threadEventArrived,
+} from '@code-whiskers/whiskers-service'
+import { SHUTTING_DOWN } from '../../shared'
 import { THREAD_ACTIONS } from './constants'
 
 /** Somebody resolved a finding's conversation, or opened it again: that counts at once. */
@@ -23,6 +29,7 @@ export function handleReviewThread(raw: string) {
   const isFinding = isBotLogin(payload.thread?.comments?.[0]?.user?.login, botHandle)
   if (!isFinding || isBotLogin(payload.sender?.login, botHandle)) return { ok: true }
 
+  if (isShuttingDown()) return SHUTTING_DOWN
   void applyDecision({ owner, repo, prNumber })
   return { ok: true, queued: { owner, repo, prNumber } }
 }

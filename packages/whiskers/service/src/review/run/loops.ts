@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { releaseReview } from '../../mutations'
+import { isBusy } from '../../shared/busy'
 import {
   FIRST_RECONCILE_DELAY_MS,
   FIRST_REDELIVERY_DELAY_MS,
@@ -12,7 +13,6 @@ import {
   SWEEP_INTERVAL_MS,
 } from './constants'
 import { redeliverLostWebhooks } from './deliveries'
-import { isClosingChecks } from './failure'
 import { acceptReviews, ownFlights, refuseReviews } from './flights'
 import { serveQueue } from './queue'
 import { reconcilePullRequests } from './reconcile'
@@ -81,8 +81,7 @@ async function handOver(flights: Flight[]): Promise<void> {
   )
 }
 
-const isTellingGithub = (): boolean =>
-  isClosingChecks() || ownFlights().some(({ isPosting }) => isPosting)
+const isTellingGithub = (): boolean => isBusy() || ownFlights().some(({ isPosting }) => isPosting)
 
 async function untilTold(): Promise<void> {
   const deadline = Date.now() + POSTING_PATIENCE_MS
@@ -95,7 +94,7 @@ async function untilTold(): Promise<void> {
  * Before the process ends: no new reviews, and those under way are handed over at once. Waiting
  * for a model could take minutes the container does not get. Only what is already on its way to
  * GitHub gets to finish: a verdict, which the next worker would pay for and post a second time, and
- * the end of a dropped push's check, which no other worker would send.
+ * what no other worker would send, like the end of a dropped push's check or an answer.
  */
 export async function stopReviews(): Promise<void> {
   for (const stop of stopLoops) stop()

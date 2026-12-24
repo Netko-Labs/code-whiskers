@@ -16,5 +16,6 @@ export {
   probeWhiskers,
   reviewerInWhiskers,
   testReviewerInWhiskers,
+  WHISKERS_REFUSED_TOKEN,
   type WhiskersHealth,
 } from './whiskers'

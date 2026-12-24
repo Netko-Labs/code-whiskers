@@ -1,6 +1,7 @@
-import { describe, expect, setSystemTime, test } from 'bun:test'
+import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { claimLostReviews } from '../../src/mutations'
+import * as statusQuery from '../../src/queries/reviews/get-review-status'
 import { receivePullRequest, stopReviews } from '../../src/review'
 import { LOST_AFTER_MS, POSTING_PATIENCE_MS } from '../../src/review/run/constants'
 import { acceptReviews } from '../../src/review/run/flights'
@@ -29,8 +30,9 @@ useFakeWorld()
 const VERDICT_GOES_OUT = /POST .*\/pulls\/1\/reviews$/
 const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
 
-/** What the next container finds and does. */
+/** What the next container finds and does, a moment later: only then is a handed-over review lost. */
 async function nextWorker(): Promise<void> {
+  await Bun.sleep(5)
   acceptReviews()
   await sweepReviews()
   await allDone()
@@ -82,6 +84,27 @@ describe('SIGTERM', () => {
     await nextWorker()
     expect(github.reviews).toHaveLength(1)
     expect(model.prompts).toHaveLength(1)
+  })
+
+  test('stops a review also while that asks for news one last time before it posts', async () => {
+    const lastQuestion = spyOn(statusQuery, 'getReviewStatus')
+    const stopped = Promise.withResolvers<void>()
+    model.hold()
+    await opened(openPull())
+    await modelAsked(1)
+    lastQuestion.mockImplementationOnce(async () => {
+      void stopReviews().then(stopped.resolve)
+      return 'running'
+    })
+    model.release()
+    await stopped.promise
+    await allDone()
+    lastQuestion.mockRestore()
+    expect(github.reviews).toEqual([])
+    expect(await statuses()).toEqual(['a:running'])
+
+    await nextWorker()
+    expect(github.reviews).toHaveLength(1)
   })
 
   test('lets the merge brief out that follows the verdict', async () => {

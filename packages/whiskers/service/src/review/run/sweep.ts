@@ -24,7 +24,8 @@ async function recover(lost: Review): Promise<void> {
   )
   if (outcome === 'outdated') {
     const closed = await getReview(lost.id)
-    if (closed) await closeUnreviewed(closed.review)
+    // GitHub may take minutes to answer, and the other lost reviews are not to wait for that.
+    if (closed) void closeUnreviewed(closed.review)
   }
   if (outcome === 'exhausted') {
     const times = MAX_RESTARTS + 1

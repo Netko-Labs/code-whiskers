@@ -40,9 +40,7 @@ const logger = createLogger('studio-internal')
 /**
  * The whiskers → studio direction. Studio fronts the public hostname, so this
  * surface is reachable from the internet and needs real auth rather than
- * network trust. A shared token rather than the JWT used the other way: whiskers
- * has no keypair studio could verify against, and minting one for a
- * single-operator tool is ceremony without a threat it answers.
+ * network trust: the token both apps share, as studio sends it the other way.
  *
  * An unset token leaves the surface closed rather than open.
  */

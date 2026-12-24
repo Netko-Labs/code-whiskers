@@ -4,7 +4,7 @@ import { reviseReview } from '../../mutations'
 import { getLoopHistory, hasStandingVerdict, isReviewRunning } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { readDecisions } from '../decisions'
-import { fetchPrHead, type PrRef } from '../github'
+import { askInsider, fetchPrHead, type PrRef } from '../github'
 import { findingRows } from '../loop'
 import { suppressedFindings } from '../settle'
 import { followConsole, tellVerdict } from './tell'
@@ -43,7 +43,8 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
   const obstacle = await obstacleTo(ref, review)
   if (obstacle) return { state: obstacle }
 
-  const { threads, suppressions } = await readDecisions(ref)
+  // With a no for want of an answer, somebody's earlier decision would seem taken back.
+  const { threads, suppressions } = await readDecisions(ref, askInsider)
   if (!threads || !suppressions) return { state: 'unreachable' }
   const suppressed = suppressedFindings(suppressions)
   const weighed = weighAgain({ ref, review, history, threads, suppressed })

@@ -3,9 +3,9 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { PullRequest } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { addReviewedPullRequests, closeMissingPullRequest } from '../../mutations'
-import { getUnconfirmedPullRequests } from '../../queries'
+import { getUnconfirmedPullRequests, hasReviewToReplace } from '../../queries'
 import type { HttpFailure } from '../types'
-import { dropOutdated } from './admission'
+import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
 import { askGithub } from './pull-request'
 import { messageOf, refOfPull } from './utils'
@@ -18,8 +18,10 @@ const askAgainAt = new Map<string, number>()
 async function confirm(row: PullRequest, now: number): Promise<void> {
   const ref = refOfPull(row)
   try {
-    const { pull } = await askGithub(ref)
-    await dropOutdated(refOfPull(pull))
+    const news = await askGithub(ref)
+    const current = refOfPull(news.pull)
+    await dropOutdated(current)
+    if (news.isNewBase && (await hasReviewToReplace(current))) await admitPush(news)
   } catch (error) {
     askAgainAt.set(row.id, now + RECONCILE_BACKOFF_MS)
     if ((error as HttpFailure | null)?.status !== 404) {
@@ -35,7 +37,8 @@ async function confirm(row: PullRequest, now: number): Promise<void> {
 /**
  * Asks GitHub about the pull requests whose state we only guess, from before it was kept or out of
  * the App's sight, and about open ones that went quiet and may have closed while no webhook got
- * through. A few at a time. It only ever corrects what we know; it never starts a review.
+ * through. A few at a time. It corrects what we know and starts no review, but for a new base branch:
+ * there the last verdict is about another diff, and no webhook is going to say so any more.
  */
 export async function reconcilePullRequests(now = Date.now()): Promise<void> {
   // Without credentials GitHub denies every private repository exists.

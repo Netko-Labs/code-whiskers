@@ -1,0 +1,6 @@
+/**
+ * Above the longest wait a route allows itself (the reviewer test gives up after 120 s), below
+ * Bun's maximum of 255. Not 0, which is "never": the limit outlives the answer, and a proxy keeps
+ * the connection for its next caller.
+ */
+export const SLOW_ANSWER_SECONDS = 240

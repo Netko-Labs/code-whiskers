@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { loopReadiness, receivePullRequest } from '../../src/review'
+import { loopReadiness, loopStatus, receivePullRequest } from '../../src/review'
 import {
   allDone,
   allPulls,
@@ -137,7 +137,30 @@ describe('what GitHub says of a pull request', () => {
 })
 
 describe('a commit that comes back', () => {
-  test('still has its verdict, and nothing is paid for again', async () => {
+  test('is reviewed again when another push was reviewed in between', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    await pushed(pull, sha('b'))
+    await allDone()
+    // Read again against the new base branch, which the first verdict never heard of.
+    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await allDone()
+    model.hold()
+    expect(await pushed(pull, sha('a'))).toBeDefined()
+    await modelAsked(4)
+    expect(checkOf(sha('a'))).toMatchObject({ status: 'in_progress' })
+    expect(await loopStatus({ owner: 'acme', repo: 'shop', prNumber: 1 })).toMatchObject({
+      state: 'running',
+      head: sha('a'),
+    })
+    expect(await readinessOf(pull)).toMatchObject({ isReady: false, isCurrentHead: false })
+    model.release()
+    await allDone()
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 4 })
+  })
+
+  test('still has its verdict if none was, and nothing is paid for again', async () => {
     const pull = openPull()
     await opened(pull)
     await allDone()

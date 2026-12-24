@@ -35,6 +35,26 @@ export async function refuseCalls(
   return () => void reach.mockResolvedValue(octokit)
 }
 
+/** The next call `isHeld` picks reaches GitHub only when the function this returns is called. */
+export async function holdCall(isHeld: (route: string) => boolean) {
+  const octokit = await client.octokitFor('acme', 'shop')
+  const request = octokit.request as (route: string, params: Params) => Promise<unknown>
+  const { promise, resolve: release } = Promise.withResolvers<void>()
+  let isOnItsWay = false
+  const holding = {
+    ...octokit,
+    request: async (route: string, params: Params) => {
+      if (!isOnItsWay && isHeld(route)) {
+        isOnItsWay = true
+        await promise
+      }
+      return await request(route, params)
+    },
+  }
+  spyOn(client, 'octokitFor').mockResolvedValue(holding as never)
+  return { release, isOnItsWay: () => isOnItsWay }
+}
+
 /**
  * Stands in for every octokit the review uses: `routes` answers REST calls by route and GraphQL
  * by the name of the field asked for. A route with no answer fails the test that reached it.

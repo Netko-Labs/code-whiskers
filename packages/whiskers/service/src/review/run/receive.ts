@@ -1,8 +1,9 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
 import { isUndecided, recordPullRequest } from '../../mutations'
+import { hasReviewToReplace } from '../../queries'
 import type { PrRef } from '../github'
-import { repositorySettings } from '../watching'
+import { isRepositoryWatched } from '../watching'
 import { admitPush, dropOutdated } from './admission'
 import { askGithubInTime } from './pull-request'
 import { serveQueue } from './queue'
@@ -38,13 +39,16 @@ export async function receivePullRequest(
   const news = await newsIn(event)
   const ref = refOfPull(news.pull)
   await dropOutdated(ref)
-  if (wanted === 'none' && !news.isNewBase) return undefined
-  if (!(await repositorySettings(`${ref.owner}/${ref.repo}`)).isWatched) {
+  const isWholeDiff = wanted === 'whole_diff' || news.isNewBase
+  if (wanted === 'none' && !isWholeDiff) return undefined
+  const isWatched = await isRepositoryWatched(`${ref.owner}/${ref.repo}`)
+  if (!isWatched) {
     logger.info(ref, 'repository is paused in CodeWhiskers — review skipped')
-    return undefined
+    // A verdict about another diff must not stay the last word: it is replaced by a review that
+    // ends unread, and whoever is reviewed next here owes the whole diff.
+    if (!isWholeDiff || !(await hasReviewToReplace(ref))) return undefined
   }
-  const isWholeDiff = wanted === 'whole_diff'
   const { outcome } = await admitPush(news, { isForced: isWholeDiff, isReplacing: isWholeDiff })
   void serveQueue()
-  return outcome === 'outdated' || outcome === 'reviewed' ? undefined : ref
+  return !isWatched || outcome === 'outdated' || outcome === 'reviewed' ? undefined : ref
 }

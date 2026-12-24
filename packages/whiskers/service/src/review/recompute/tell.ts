@@ -34,7 +34,7 @@ export async function tellVerdict(
   const { contract, report } = weighed
   const completion = weighedCompletion(ref, weighed)
   const isPosted = await say(ref, 'check', async () => {
-    if (await isCheckCurrent(ref, contract.head, completion.output.text ?? '')) return false
+    if (await isCheckCurrent(ref, contract.head, completion)) return false
     await postCompletedCheckRun(ref, review, completion)
     return true
   })

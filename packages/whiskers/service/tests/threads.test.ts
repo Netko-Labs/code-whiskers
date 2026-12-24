@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { mayCommand } from '../src/mentions'
 import { renderAgentReply } from '../src/review/agent-reply'
 import { buildPrContext } from '../src/review/context'
 import { isInsider } from '../src/review/github'
@@ -235,6 +236,20 @@ describe('isInsider', () => {
     expect(await isInsider(ref, { login: 'mina' })).toBe(true)
     expect(await isInsider(ref, { login: 'Mina' })).toBe(true)
     expect(fake.to(PERMISSION)).toHaveLength(2)
+  })
+
+  test('who writes to the bot is not turned away for GitHub’s silence, only for its no', async () => {
+    let status = 502
+    fakeGithub({
+      [PERMISSION]: () => {
+        throw httpError(status)
+      },
+    })
+    const ref = { ...refFor('github-blips-again'), prNumber: 1 }
+    await expect(mayCommand(ref, { login: 'mina' })).rejects.toThrow()
+    status = 403
+    expect(await mayCommand(ref, { login: 'mina' })).toBe(false)
+    expect(await mayCommand(ref, { login: 'mina', association: 'MEMBER' })).toBe(true)
   })
 
   test('a bot is never one, even with write access', async () => {

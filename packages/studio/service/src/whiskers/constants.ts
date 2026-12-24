@@ -1,4 +1,9 @@
+export const WHISKERS_REFUSED_TOKEN =
+  'whiskers refused the console: INTERNAL_TOKEN has to be the same in both apps'
+
 export const WHISKERS_TIMEOUT_MS = 10_000
+/** For calls whiskers answers only after GitHub did, several times over. */
+export const WHISKERS_GITHUB_TIMEOUT_MS = 30_000
 export const WHISKERS_HEALTH_TIMEOUT_MS = 3_000
 export const REVIEWER_TEST_TIMEOUT_MS = 120_000
 export const DECISION_TIMEOUT_MS = 5_000

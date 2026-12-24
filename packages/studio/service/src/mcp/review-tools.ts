@@ -3,54 +3,44 @@ import {
   McpPrInputSchema,
   McpReplyInputSchema,
   McpWaitInputSchema,
+  WAIT_MAX_SECONDS,
 } from '@code-whiskers/studio-domain'
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { getMemoryForRepository } from '../queries/memory'
-import { fetchLoopReview, postLoopReply } from './loop-client'
-import type { McpCaller, PrRef, ToolResult } from './types'
-import { accessibleRepository, fail, ok, parsePrRef, renderDigest } from './utils'
-
-const POLL_MS = 5_000
+import { READ_ONLY_KEY } from './constants'
+import {
+  fetchLoopStatus,
+  fetchReviewAndStatus,
+  postLoopReply,
+  postLoopReviewRequest,
+} from './loop-client'
+import { nextStep, noteOn, statusReport } from './standing'
+import type { McpCaller, PrRef, ToolRegistry, ToolResult } from './types'
+import { accessiblePr, fail, failWith, nameOf, ok, reviewAnswer, withoutStop } from './utils'
+import { waitForReview } from './wait'
 
 async function withPr(
   caller: McpCaller,
   value: string,
   run: (pr: PrRef) => Promise<ToolResult>,
 ): Promise<ToolResult> {
-  const pr = parsePrRef(value)
-  if (!pr) return fail('Write the pull request as owner/repo#number.')
-  if (!(await accessibleRepository(caller.userId, pr.slug))) {
-    return fail(`No access to ${pr.slug}: the key's owner is not in the installation that has it.`)
-  }
-  return run(pr)
+  const found = await accessiblePr(caller.userId, value)
+  return 'error' in found ? fail(found.error) : run(found.ref)
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-export function registerReviewTools(server: McpServer, caller: McpCaller): void {
+export function registerReviewTools(server: ToolRegistry, caller: McpCaller): void {
   server.registerTool(
     'review_status',
     {
       title: 'Review status',
       description:
-        'Where the latest CodeWhiskers review of a pull request stands: verdict (mergeable, needs_changes, blocked, needs_human), round, and how many blockers are open. Cheap; call it first.',
+        'Where the newest push of a pull request stands (state: none, queued, running, completed, failed, superseded, paused or closed), why its review failed, and what the last finished review said: verdict (mergeable, needs_changes, blocked, needs_human), round, open blockers and the commit it read (reviewed_head). `next` says what to do now. Cheap; call it first.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
     ({ pr }) =>
       withPr(caller, pr, async (ref) => {
-        const answer = await fetchLoopReview(ref)
-        if ('error' in answer) return fail(answer.error)
-        if (!answer.review) return ok({ pr, reviewed: false })
-        const { head, round, verdict, blockers, suggestions } = answer.review
-        return ok({
-          pr,
-          head,
-          round,
-          verdict,
-          blockers: blockers.length,
-          suggestions: suggestions.length,
-        })
+        const answer = await fetchLoopStatus(ref)
+        return 'error' in answer ? failWith(answer) : ok(statusReport(answer.value))
       }),
   )
 
@@ -59,16 +49,19 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     {
       title: 'Get findings',
       description:
-        'The blockers and suggestions from the latest review. By default a to-fix digest: the verdict and round, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
+        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
       inputSchema: McpFindingsInputSchema,
       annotations: { readOnlyHint: true },
     },
     ({ pr, detail }) =>
       withPr(caller, pr, async (ref) => {
-        const answer = await fetchLoopReview(ref)
-        if ('error' in answer) return fail(answer.error)
-        if (!answer.review) return ok(`${pr} has not been reviewed yet.`)
-        return ok(detail === 'full' ? answer.review : renderDigest(answer.review))
+        const { review, status: answer } = await fetchReviewAndStatus(ref)
+        if ('error' in review) return failWith(review)
+        const status = 'error' in answer ? null : answer.value
+        if (review.value) {
+          return reviewAnswer(review.value, detail, status && noteOn(status, review.value.head))
+        }
+        return ok(`No finished review of ${nameOf(ref)}. ${status ? nextStep(status) : ''}`.trim())
       }),
   )
 
@@ -76,24 +69,30 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     'wait_for_review',
     {
       title: 'Wait for review',
-      description:
-        'After you push, blocks until CodeWhiskers has reviewed that commit (pushes start a review on their own), then returns the to-fix digest: verdict, round, and one line per blocker and suggestion — enough to start fixing without get_findings. detail "full" returns every field. Times out after timeoutSeconds.',
+      description: `After you push, waits until CodeWhiskers has reviewed that commit (a push starts its review by itself), then returns the to-fix digest: verdict, round, and one line per blocker and suggestion, enough to start fixing without get_findings. detail "full" returns every field. One call waits ${WAIT_MAX_SECONDS} seconds at most and a review takes minutes: while the answer says it is not done, call again with the same commit. An error means waiting longer is no use, and says what to do instead.`,
       inputSchema: McpWaitInputSchema,
       annotations: { readOnlyHint: true },
     },
-    ({ pr, sha, timeoutSeconds, detail }) =>
+    ({ pr, ...request }) => withPr(caller, pr, (ref) => waitForReview(ref, request)),
+  )
+
+  server.registerTool(
+    'request_review',
+    {
+      title: 'Request another review',
+      description:
+        'Asks for the newest push to be reviewed again after its review failed (review_status says "failed"). Not for a fresh push, which is reviewed by itself, nor to argue with a verdict: it refuses in every other state, and once the same push failed three times. Call wait_for_review afterwards.',
+      inputSchema: McpPrInputSchema,
+    },
+    ({ pr }) =>
       withPr(caller, pr, async (ref) => {
-        const deadline = Date.now() + timeoutSeconds * 1_000
-        while (Date.now() < deadline) {
-          const answer = await fetchLoopReview(ref)
-          if ('error' in answer) return fail(answer.error)
-          const review = answer.review
-          if (review?.head.startsWith(sha) || (review && sha.startsWith(review.head))) {
-            return ok(detail === 'full' ? review : renderDigest(review))
-          }
-          await sleep(POLL_MS)
-        }
-        return fail(`No review of ${sha.slice(0, 7)} yet after ${timeoutSeconds}s; call again.`)
+        if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
+        const answer = await postLoopReviewRequest(ref)
+        if ('error' in answer) return fail(`No new review: ${withoutStop(answer.error)}.`)
+        const { state, message } = answer.value
+        return state === 'started' || state === 'running'
+          ? ok(`${message} Call wait_for_review with the same commit.`)
+          : fail(`No new review: ${message}`)
       }),
   )
 
@@ -106,11 +105,16 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
       inputSchema: McpReplyInputSchema,
     },
     ({ pr, id, kind, message }) =>
-      withPr(caller, pr, async () => {
-        if (caller.scope !== 'loop')
-          return fail('This key is read-only; create one with the review-loop scope.')
-        const posted = await postLoopReply({ pr, id, kind, message, agent: caller.name })
-        return 'error' in posted ? fail(posted.error) : ok({ posted: posted.url })
+      withPr(caller, pr, async (ref) => {
+        if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
+        const reply = { pr: nameOf(ref), id, kind, message, agent: caller.name }
+        const posted = await postLoopReply(reply)
+        if ('value' in posted) return ok({ posted: posted.value.url })
+        return fail(
+          posted.isPassing
+            ? `${posted.error}, so the reply may or may not be on the thread: look there before you send it again.`
+            : posted.error,
+        )
       }),
   )
 
@@ -119,19 +123,20 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     {
       title: 'Pull request context',
       description:
-        'What the reviewer knows about this repository (team rules, things not to flag, lessons, how the code works) plus where the latest review stands. Read it before changing code so the first push already follows the rules.',
+        'What the reviewer knows about this repository (team rules, things not to flag, lessons, how the code works) plus where the newest push stands and what the latest finished review said. Read it before changing code so the first push already follows the rules.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
     ({ pr }) =>
       withPr(caller, pr, async (ref) => {
-        const [notes, answer] = await Promise.all([
+        const [notes, { status, review }] = await Promise.all([
           getMemoryForRepository(ref.slug),
-          fetchLoopReview(ref),
+          fetchReviewAndStatus(ref),
         ])
         return ok({
           memory: notes.map(({ id, kind, body, paths }) => ({ id, kind, body, paths })),
-          review: 'error' in answer ? { error: answer.error } : answer.review,
+          status: 'error' in status ? { error: status.error } : statusReport(status.value),
+          review: 'error' in review ? { error: review.error } : review.value,
         })
       }),
   )

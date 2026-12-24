@@ -1,6 +1,6 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import { isChangedIn, placeAfter } from '../delta'
-import { newSideLines, quotedAt } from '../grounding'
+import { newSideLines, unchangedAt } from '../grounding'
 import { BLOCKING_SEVERITIES } from '../render'
 import { closestTo, isOpenBlocker, isRowOf, threadClaim, threadOfRow } from '../settle'
 import type { PriorThread, ShownLine } from '../types'
@@ -24,7 +24,7 @@ function raisedAgain(
 
 /**
  * A blocker GitHub no longer shows on a current line, judged by the code: open until a push changes
- * its line. After a full read there is no push to look at, so the line it quotes speaks for it.
+ * its line. After a full read there is no push to look at: open while the line it quotes is there.
  */
 function judge(
   blocker: PriorThread,
@@ -37,7 +37,7 @@ function judge(
   if (!delta) {
     const lines = shown.get(row.file)
     if (!lines || !row.evidence) return {}
-    const line = quotedAt({ evidence: row.evidence, line: null }, lines)
+    const line = unchangedAt(row.evidence, lines)
     return line === null ? { fixed: blocker } : { open: { ...blocker, line } }
   }
   // The pull request no longer changes this file, so nothing in it is its own to fix.
