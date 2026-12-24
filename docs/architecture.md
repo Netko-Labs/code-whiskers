@@ -87,7 +87,8 @@ owner sees them all, so their sync prunes at once, and an organization's wait fo
 
 An installation outlives its last member, because memory, alert rules and destinations hang off
 it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
-of the same `account_id` (of the same login, for a row saved before the id was kept).
+of the same `account_id`. A row saved before the id was kept counts as the same account when the
+login matches and the new installation holds one of its repositories.
 
 **`repository`**
 

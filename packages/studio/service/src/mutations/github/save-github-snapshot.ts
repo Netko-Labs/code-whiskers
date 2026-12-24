@@ -9,7 +9,7 @@ export const saveGithubSnapshot = async (userId: string, snapshot: GithubSnapsho
   const installationIds = snapshot.organizations.map((o) => o.installationId)
   await db.transaction(async (tx) => {
     await upsertOrganizations(tx, snapshot.organizations)
-    await adoptReinstalled(tx, snapshot.organizations)
+    await adoptReinstalled(tx, snapshot)
     await upsertMemberships(tx, userId, installationIds)
     await upsertRepositories(tx, snapshot.repositories)
 

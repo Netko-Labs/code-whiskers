@@ -9,8 +9,8 @@ import {
   repository,
   triageState,
 } from '@code-whiskers/studio-domain'
-import { and, eq, isNull, ne, or, sql } from 'drizzle-orm'
-import type { OrganizationInput, Transaction } from './types'
+import { and, eq, exists, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import type { GithubSnapshot, OrganizationInput, Transaction } from './types'
 
 /** Tables whose rows simply follow the installation; none can collide with the new one's. */
 const FOLLOWERS = [repository, memoryNote, memoryActivity, integration, triageState] as const
@@ -47,28 +47,48 @@ async function moveInstallation(tx: Transaction, from: number, to: number): Prom
 }
 
 /**
+ * A row saved before account ids were kept, whose installation is gone, never gets one. The login
+ * alone could be someone else's by now; still holding one of its repositories proves the account.
+ */
+const isLegacyRowOf = (tx: Transaction, { login }: OrganizationInput, repositoryIds: number[]) =>
+  and(
+    isNull(organization.accountId),
+    eq(sql`lower(${organization.login})`, login.toLowerCase()),
+    exists(
+      tx
+        .select({ id: repository.id })
+        .from(repository)
+        .where(
+          and(
+            eq(repository.installationId, organization.installationId),
+            inArray(repository.id, repositoryIds),
+          ),
+        ),
+    ),
+  )
+
+/**
  * GitHub gives a reinstalled App a new installation id, and an account has only one at a time: any
  * other row for the same account is the one before, so what people set up there moves over. By
- * account id, since a login can be given up and taken by someone else; the login only speaks for
- * rows saved before the id was kept, which a removed installation never gets filled in.
+ * account id, since a login can be given up and taken by someone else.
  */
 export const adoptReinstalled = async (
   tx: Transaction,
-  organizations: OrganizationInput[],
+  { organizations, repositories }: GithubSnapshot,
 ): Promise<void> => {
-  for (const { installationId, accountId, login } of organizations) {
+  for (const current of organizations) {
+    const { installationId, accountId } = current
     if (!accountId) continue
-    const isSameAccount = or(
-      eq(organization.accountId, accountId),
-      and(
-        isNull(organization.accountId),
-        eq(sql`lower(${organization.login})`, login.toLowerCase()),
-      ),
-    )
+    const held = repositories.filter((r) => r.installationId === installationId).map((r) => r.id)
     const previous = await tx
       .select({ installationId: organization.installationId })
       .from(organization)
-      .where(and(isSameAccount, ne(organization.installationId, installationId)))
+      .where(
+        and(
+          ne(organization.installationId, installationId),
+          or(eq(organization.accountId, accountId), isLegacyRowOf(tx, current, held)),
+        ),
+      )
     for (const row of previous) await moveInstallation(tx, row.installationId, installationId)
   }
 }

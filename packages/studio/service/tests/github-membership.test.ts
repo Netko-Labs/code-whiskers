@@ -130,11 +130,25 @@ describe('saveGithubSnapshot', () => {
     expect(web).toMatchObject({ installationId: 2, isWatched: false })
   })
 
-  test('a reinstall finds an installation saved before account ids were kept', async () => {
-    await db.update(organization).set({ accountId: null, login: 'Netko' })
-    await saveGithubSnapshot('juan', snapshot({ organizations: [{ ...NETKO, installationId: 2 }] }))
-    expect(await configurationOf(2)).toEqual({ notes: 1, rules: 1, destinations: 1 })
-    expect((await db.select().from(organization)).map((o) => o.installationId)).toEqual([2])
+  describe('an installation saved before account ids were kept', () => {
+    const reinstalled = (repositories: GithubSnapshot['repositories']) =>
+      snapshot({ organizations: [{ ...NETKO, installationId: 2 }], repositories })
+
+    beforeEach(async () => {
+      await db.update(organization).set({ accountId: null, login: 'Netko' })
+    })
+
+    test('is adopted by the reinstall that still holds one of its repositories', async () => {
+      await saveGithubSnapshot('juan', reinstalled([{ ...API, installationId: 2 }]))
+      expect(await configurationOf(2)).toEqual({ notes: 1, rules: 1, destinations: 1 })
+      expect((await db.select().from(organization)).map((o) => o.installationId)).toEqual([2])
+    })
+
+    test('is left alone when only the login matches', async () => {
+      await saveGithubSnapshot('juan', reinstalled([{ ...API, id: 99, installationId: 2 }]))
+      expect(await configurationOf(1)).toEqual({ notes: 1, rules: 1, destinations: 1 })
+      expect(await configurationOf(2)).toEqual({ notes: 0, rules: 0, destinations: 0 })
+    })
   })
 
   test('an account that took over the login inherits nothing', async () => {
