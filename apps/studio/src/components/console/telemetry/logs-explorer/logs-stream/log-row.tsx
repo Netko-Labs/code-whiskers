@@ -1,9 +1,9 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { formatAge } from '@/shared/format-date'
-import { isPickingText } from '../../shared/copy-text'
+import { formatAgo } from '@/shared/format-date'
 import { levelInk } from '../../shared/telemetry-levels'
 import { formatClock, formatStamp } from '../../shared/telemetry-time'
 import { lineText } from '../../shared/telemetry-words'
+import { isPickingText } from '../../shared/text-selection'
 import { LINE_GRID, type LogRowProps } from './lib'
 import { LogRowDetail } from './log-row-detail'
 
@@ -33,7 +33,7 @@ export function LogRow({ line, isFresh, isOpen, onToggle, explorer }: LogRowProp
       >
         <time
           dateTime={line.timestamp.toISOString()}
-          title={`${formatStamp(line.timestamp)} · ${formatAge(line.timestamp)} ago`}
+          title={`${formatStamp(line.timestamp)} · ${formatAgo(line.timestamp)}`}
           className="tabular-nums"
         >
           {formatClock(line.timestamp)}

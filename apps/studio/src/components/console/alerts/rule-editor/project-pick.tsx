@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { LoadNote } from '@/components/shared/empty-state'
+import { Segmented } from '@/components/shared/toolbar'
 import { FieldProblem } from '../shared/form-field'
-import { Segmented } from '../shared/segmented'
 import type { StepProps } from './lib'
 
 /** Every project is a choice of its own: emptying the list asks for one, it never means "all". */
@@ -16,7 +16,9 @@ export function ProjectPick({ model }: StepProps) {
       <Segmented
         label="Projects"
         value={draft.isAnyProject ? 'any' : 'chosen'}
-        onChange={(value) => dispatch({ kind: 'set', patch: { isAnyProject: value === 'any' } })}
+        onValueChange={(value) =>
+          dispatch({ kind: 'set', patch: { isAnyProject: value === 'any' } })
+        }
         options={[
           { value: 'any', label: 'Any project' },
           { value: 'chosen', label: 'Only some' },
@@ -34,7 +36,7 @@ export function ProjectPick({ model }: StepProps) {
                 aria-invalid={problems.projects ? true : undefined}
                 onClick={() => dispatch({ kind: 'toggle-project', projectId: project.id })}
                 className={cn(
-                  'focus-ring inline-flex h-7 max-w-full items-center rounded-md border px-2.5 text-2xs transition-colors duration-fast',
+                  'focus-ring inline-flex h-control-sm max-w-full items-center rounded-md border px-2.5 text-2xs transition-colors duration-fast',
                   isChosen
                     ? 'border-foreground/40 bg-surface-selected font-medium text-foreground'
                     : 'border-border text-muted-foreground hover:text-foreground',

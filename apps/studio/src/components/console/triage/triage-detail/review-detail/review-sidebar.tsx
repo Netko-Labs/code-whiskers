@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { compactCount, type ReviewSidebarProps, reviewDuration, type SidebarRow } from './lib'
 import { ReviewOutcome } from './review-outcome'
 import { ReviewPushes } from './review-pushes'
@@ -62,7 +62,7 @@ export function ReviewSidebar({ item, detail, open }: ReviewSidebarProps) {
         {item.diff ?? '—'}
       </span>,
     ],
-    ['Reviewed', review ? `${formatAge(review.completedAt ?? review.createdAt)} ago` : item.age],
+    ['Reviewed', review ? formatAgo(review.completedAt ?? review.createdAt) : item.age],
     ['Took', review ? reviewDuration(review) : '—'],
     [
       'Model',

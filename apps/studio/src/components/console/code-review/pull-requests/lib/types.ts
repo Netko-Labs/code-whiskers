@@ -42,7 +42,7 @@ export type PullRequestListState = {
   arrivals: Set<string>
   isLoading: boolean
   isError: boolean
-  refetch: () => void
+  retry: () => void
 }
 
 export type PullRequestsPageProps = {

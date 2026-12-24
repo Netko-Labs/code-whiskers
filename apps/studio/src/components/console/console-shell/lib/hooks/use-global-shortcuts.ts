@@ -39,8 +39,6 @@ export function useGlobalShortcuts(): void {
       event.preventDefault()
       if ('bucket' in target) {
         void navigate({ to: '/console/triage/$bucket', params: { bucket: target.bucket } })
-      } else if ('section' in target) {
-        void navigate({ to: '/console/$section', params: { section: target.section } })
       } else {
         void navigate({ to: target.path })
       }

@@ -1,5 +1,5 @@
-import { formatAge } from '@/shared/format-date'
-import { type IssueStandingProps, stampOf, standingOf } from '../lib'
+import { formatAgo, formatDateTime } from '@/shared/format-date'
+import { type IssueStandingProps, standingOf } from '../lib'
 import { ReleaseLink } from '../shared/release-link'
 
 const RELEASE = 'text-foreground text-xs'
@@ -17,8 +17,8 @@ export function IssueStanding({ issue }: IssueStandingProps) {
       <span className="font-medium text-foreground">{lead}</span>
       {!isOnce && (
         <span className={CLAUSE}>
-          <time dateTime={lastSeen.toISOString()} title={stampOf(lastSeen)}>
-            last seen {formatAge(lastSeen)} ago
+          <time dateTime={lastSeen.toISOString()} title={formatDateTime(lastSeen)}>
+            last seen {formatAgo(lastSeen)}
           </time>
           {lastRelease && !isOneRelease && (
             <>
@@ -29,8 +29,8 @@ export function IssueStanding({ issue }: IssueStandingProps) {
         </span>
       )}
       <span className={CLAUSE}>
-        <time dateTime={firstSeen.toISOString()} title={stampOf(firstSeen)}>
-          {isOnce ? 'seen' : 'first seen'} {formatAge(firstSeen)} ago
+        <time dateTime={firstSeen.toISOString()} title={formatDateTime(firstSeen)}>
+          {isOnce ? 'seen' : 'first seen'} {formatAgo(firstSeen)}
         </time>
         {firstRelease && (
           <>

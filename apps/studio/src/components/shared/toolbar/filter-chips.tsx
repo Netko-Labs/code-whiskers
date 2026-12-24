@@ -4,7 +4,7 @@ import type { FilterChipProps, FilterChipsProps } from './lib'
 
 export function FilterChip({ label, value, onRemove }: FilterChipProps) {
   return (
-    <span className="inline-flex h-7 animate-enter-scale items-center overflow-hidden rounded-md border border-border bg-surface-subtle text-2xs">
+    <span className="inline-flex h-control-sm animate-enter-scale items-center overflow-hidden rounded-md border border-border bg-surface-subtle text-2xs">
       <span className="px-2 text-muted-foreground">{label}</span>
       <span className="max-w-48 truncate border-border border-l px-2 font-mono text-foreground">
         {value}

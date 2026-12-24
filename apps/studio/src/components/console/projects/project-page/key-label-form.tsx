@@ -36,7 +36,7 @@ export function KeyLabelForm({
         value={label}
         onFocus={(event) => event.target.select()}
         onChange={(event) => setLabel(event.target.value)}
-        className="h-7"
+        className="h-control-sm"
       />
       <Button type="submit" size="sm" variant="outline" disabled={!canSubmit}>
         {submitLabel}

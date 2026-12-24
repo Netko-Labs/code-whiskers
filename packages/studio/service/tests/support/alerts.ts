@@ -9,7 +9,8 @@ import {
   user,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
+import type { AlertRuleState } from '../../src/alerts'
 import { encrypt } from '../../src/shared'
 import { hookUrl } from './receiver'
 
@@ -71,3 +72,28 @@ export async function ruleOf(id: string): Promise<typeof alertRule.$inferSelect>
   if (!rule) throw new Error('the rule is gone')
   return rule
 }
+
+export const allRules = async () =>
+  (
+    await db
+      .select()
+      .from(alertRule)
+      .orderBy(alertRule.installationId, sql`${alertRule.projectIds}::text`)
+  ).map(({ installationId, projectIds, defaultFor, state }) => ({
+    installationId,
+    projectIds,
+    defaultFor,
+    state,
+  }))
+
+/** What `allRules` answers for a default rule nobody touched. */
+export const defaultRuleFor = (
+  projectId: string,
+  installationId: number,
+  state: AlertRuleState = 'muted',
+) => ({
+  installationId,
+  projectIds: [projectId],
+  defaultFor: projectId,
+  state,
+})

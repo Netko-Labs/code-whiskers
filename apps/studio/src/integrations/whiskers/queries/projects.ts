@@ -47,9 +47,6 @@ export const whiskersLatestIssueQuery = (projectId: string) =>
 export const createWhiskersProject = (name: string, repository: string | null) =>
   postWhiskers('/projects', { name, repository }, whiskersProjectSchema)
 
-export const setWhiskersProjectRepository = (projectId: string, repository: string | null) =>
-  postWhiskers(`${projectPath(projectId)}/repository`, { repository }, whiskersProjectSchema)
-
 export const updateWhiskersProject = (projectId: string, patch: ProjectPatch) =>
   sendWhiskers('PATCH', projectPath(projectId), patch, whiskersProjectSchema)
 

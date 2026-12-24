@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { undoMemoryActivity } from '@/integrations/studio-api'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import { useRefreshMemory } from './use-refresh-memory'
 

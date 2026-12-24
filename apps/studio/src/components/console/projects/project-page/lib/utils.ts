@@ -5,8 +5,8 @@ import {
   type WhiskersProjectKey,
   whiskersProjectsQuery,
 } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { formatAgo } from '@/shared/format-date'
-import { failureReason } from '../../../shared/failure-reason'
 import { isOnlyTested, isReceiving, isShut, lastSignalAt } from '../../../shared/ring-state'
 import type { KeyChange, SignalRow } from './types'
 
@@ -41,7 +41,7 @@ export function signalRowsOf(project: WhiskersProject, now = new Date()): Signal
       noun: 'error',
       at: lastEventAt,
       words: isOnlyTested(project) ? 'Only the test event' : lastOne(lastEventAt, now),
-      section: 'issues',
+      path: '/console/issues',
       action: openIssuesOf(project),
       platform: undefined,
     },
@@ -50,7 +50,7 @@ export function signalRowsOf(project: WhiskersProject, now = new Date()): Signal
       noun: 'log',
       at: lastLogAt,
       words: lastOne(lastLogAt, now),
-      section: 'logs',
+      path: '/console/live-logs',
       action: 'See logs',
       platform: 'otlp',
     },
@@ -59,7 +59,7 @@ export function signalRowsOf(project: WhiskersProject, now = new Date()): Signal
       noun: 'trace',
       at: lastSpanAt,
       words: lastOne(lastSpanAt, now),
-      section: 'traces',
+      path: '/console/traces',
       action: 'See traces',
       platform: 'otlp',
     },

@@ -10,5 +10,7 @@ describe('cn', () => {
   test('two sizes still resolve to the last one', () => {
     expect(cn('text-ui', 'text-2xs')).toBe('text-2xs')
     expect(cn('shadow-raised', 'shadow-overlay')).toBe('shadow-overlay')
+    expect(cn('text-lead', 'text-foreground')).toBe('text-lead text-foreground')
+    expect(cn('h-control', 'h-control-sm')).toBe('h-control-sm')
   })
 })

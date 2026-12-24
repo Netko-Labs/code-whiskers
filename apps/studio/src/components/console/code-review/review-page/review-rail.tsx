@@ -1,6 +1,6 @@
 import { KeyValue, KeyValueList, Section } from '@/components/shared/page'
 import { formatCost } from '@/shared/format-cost'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import {
   activityOf,
   diffLabel,
@@ -58,9 +58,7 @@ export function ReviewRail({ data }: ReviewRailProps) {
             {diff}
           </KeyValue>
         )}
-        <KeyValue label={WHEN_LABEL[selected.status]}>
-          {formatAge(activityOf(selected))} ago
-        </KeyValue>
+        <KeyValue label={WHEN_LABEL[selected.status]}>{formatAgo(activityOf(selected))}</KeyValue>
         {took && (
           <KeyValue label="Took" isMono>
             {took}

@@ -1,9 +1,10 @@
 import { IconAlertCircle, IconHash } from '@tabler/icons-react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { whiskersIssuesQuery } from '@/integrations/whiskers'
-import { formatAge } from '@/shared/format-date'
+import { useDebouncedValue } from '@/shared/debounced-text'
+import { formatAgo } from '@/shared/format-date'
 import type { PaletteCommand } from '../types'
 import { looksLikeIssueId } from '../utils'
 import { ISSUE_RESULTS, ISSUE_SEARCH_DEBOUNCE_MS, MIN_ISSUE_QUERY } from '../values'
@@ -11,13 +12,7 @@ import { ISSUE_RESULTS, ISSUE_SEARCH_DEBOUNCE_MS, MIN_ISSUE_QUERY } from '../val
 /** Title search runs on whiskers; a pasted id gets a direct jump even before results land. */
 export function useIssueCommands(query: string, close: () => void): PaletteCommand[] {
   const navigate = useNavigate()
-  const [needle, setNeedle] = useState('')
-
-  useEffect(() => {
-    const timer = setTimeout(() => setNeedle(query.trim()), ISSUE_SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [query])
-
+  const needle = useDebouncedValue(query.trim(), ISSUE_SEARCH_DEBOUNCE_MS)
   const { data } = useInfiniteQuery({
     ...whiskersIssuesQuery({ status: 'all', sort: 'last_seen', q: needle, limit: ISSUE_RESULTS }),
     enabled: needle.length >= MIN_ISSUE_QUERY,
@@ -37,7 +32,7 @@ export function useIssueCommands(query: string, close: () => void): PaletteComma
             group: 'Issues',
             label: issue.title,
             icon: IconAlertCircle,
-            hint: `${formatAge(issue.lastSeen)} ago`,
+            hint: formatAgo(issue.lastSeen),
             keywords: [needle, issue.id, issue.culprit ?? ''],
             run: open(issue.id),
           }))

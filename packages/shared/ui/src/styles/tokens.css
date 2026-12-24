@@ -89,6 +89,10 @@
   /* The sidebar sits a step under the page so the content leads (Linear, PostHog). */
   --text-nav: 12px;
   --text-nav--line-height: 16px;
+  /* What a dialog or an empty state calls itself. */
+  --text-lead: 15px;
+  --text-lead--line-height: 22px;
+  --text-lead--letter-spacing: -0.01em;
   --text-title: 20px;
   --text-title--line-height: 28px;
   --text-title--letter-spacing: -0.015em;
@@ -107,11 +111,18 @@
   --spacing-sidebar: 240px;
   --spacing-rail: 52px;
   --spacing-gutter: var(--gutter);
+  /* Controls: beside a row's text, in a toolbar or header, in a form. A finger gets more room. */
+  --spacing-control-xs: var(--control-xs);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control: var(--control);
 }
 
 :root {
   --radius: 0.5rem;
   --gutter: 24px;
+  --control-xs: 24px;
+  --control-sm: 28px;
+  --control: 32px;
 
   --canvas: #f6f6f7;
   --background: #ffffff;
@@ -237,5 +248,25 @@
 @media (width < 48rem) {
   :root {
     --gutter: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-xs: 32px;
+    --control-sm: 36px;
+    --control: 40px;
+  }
+}
+
+/* A link or an icon as small as its line answers a finger above and below it too. */
+@utility tap-area {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      position: absolute;
+      inset: -10px -8px;
+      content: "";
+    }
   }
 }

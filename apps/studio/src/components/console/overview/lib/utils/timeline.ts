@@ -86,7 +86,7 @@ export function lanesOf(
         !!totals?.events && newIssues + regressions === 0 && 'nothing new',
       ),
       isLoud: newIssues + regressions > 0,
-      section: 'issues',
+      path: '/console/issues',
     },
     {
       key: 'deploys',
@@ -94,7 +94,7 @@ export function lanesOf(
       total: count(deploys),
       facts: [],
       isLoud: false,
-      section: 'releases',
+      path: '/console/releases',
     },
     {
       key: 'reviews',
@@ -105,7 +105,7 @@ export function lanesOf(
         failedReviews > 0 && `${count(failedReviews)} failed`,
       ),
       isLoud: failedReviews > 0,
-      section: 'pull-requests',
+      path: '/console/pull-requests',
     },
     {
       key: 'alerts',
@@ -113,7 +113,7 @@ export function lanesOf(
       total: `${count(timeline.firings)}${timeline.isFiringsCapped ? '+' : ''}`,
       facts: alertFacts(signals),
       isLoud: !!signals.alertsFiring,
-      section: 'alerts',
+      path: '/console/alerts',
     },
   ]
 }

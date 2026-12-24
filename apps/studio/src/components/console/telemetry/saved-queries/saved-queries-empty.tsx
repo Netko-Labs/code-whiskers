@@ -11,11 +11,7 @@ export function SavedQueriesEmpty() {
       title="Nothing saved yet"
       description="Filter issues, logs or traces down to what you keep coming back to, then press Save view. It opens from here as you left it, for you or for your team."
       action={
-        <Link
-          to="/console/$section"
-          params={{ section: 'issues' }}
-          className={buttonVariants({ size: 'sm' })}
-        >
+        <Link to="/console/issues" className={buttonVariants({ size: 'sm' })}>
           Open issues
         </Link>
       }

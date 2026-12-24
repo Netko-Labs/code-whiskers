@@ -7,7 +7,7 @@ import {
   instanceQuery,
   updateInstanceSettings,
 } from '@/integrations/studio-api'
-import { failureReason } from '../../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import { formError } from '../../../../lib'
 import type { InstanceNameForm } from '../types'

@@ -1,5 +1,6 @@
+import { formatMessageTime, formatTimeOfDay } from '@/shared/format-date'
 import { columnAfter } from '../../../shared/chart-cursor'
-import { formatDay, formatMinute, formatSecond, formatWindow } from '../telemetry-time'
+import { formatDay, formatWindow } from '../telemetry-time'
 import type { ColumnSpan, CursorMove, CursorState, LaneScale, TimeColumns, TimeTick } from './types'
 import {
   CUT_AT,
@@ -81,7 +82,11 @@ export function timeTicks({ from, stepMs, count }: TimeColumns): TimeTick[] {
     if (position > LAST_TICK) return ticks
     if (position < 0) continue
     const isDay = step >= DAY || (at.getHours() === 0 && at.getMinutes() === 0 && step >= 60_000)
-    const label = isDay ? formatDay(at) : step < 60_000 ? formatSecond(at) : formatMinute(at)
+    const label = isDay
+      ? formatDay(at)
+      : step < 60_000
+        ? formatTimeOfDay(at)
+        : formatMessageTime(at)
     ticks.push({ at: at.getTime(), position, label })
   }
 }

@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { pushDot, type ReviewPushesProps, VERDICT_LABEL } from './lib'
 
 /** Every push on this pull request, newest first — whether the findings went up or down. */
@@ -39,7 +39,7 @@ export function ReviewPushes({ pushes, currentId }: ReviewPushesProps) {
               </span>
               <span className="text-[11px] text-faint">
                 {push.findingCount} finding{push.findingCount === 1 ? '' : 's'} ·{' '}
-                {formatAge(push.completedAt ?? push.createdAt)} ago
+                {formatAgo(push.completedAt ?? push.createdAt)}
               </span>
             </div>
           </li>

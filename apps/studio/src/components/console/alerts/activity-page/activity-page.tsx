@@ -2,7 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
-import { DataGroupHeader, DataList } from '@/components/shared/data-list'
+import { DataGroupHeader, DataList, DataListFooter } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { AlertListSkeleton } from '../shared/alert-list-skeleton'
@@ -68,9 +68,7 @@ function ActivityList({ model, isFiltered }: ActivityListProps) {
           </Fragment>
         ))}
       </DataList>
-      <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        {reachText(model.total, model.ruleName !== null)}
-      </p>
+      <DataListFooter>{reachText(model.total, model.ruleName !== null)}</DataListFooter>
     </>
   )
 }

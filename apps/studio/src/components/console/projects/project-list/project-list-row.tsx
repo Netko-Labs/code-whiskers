@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
+import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { lastSignalAt, projectRing } from '../../shared/ring-state'
@@ -31,7 +32,7 @@ export function ProjectListRow({ project }: ProjectListRowProps) {
       />
       <span className={cn(COLUMN.state, 'text-muted-foreground')}>{state}</span>
       <DataRowMeta className={COLUMN.issues}>
-        {last && project.openIssues?.toLocaleString()}
+        {last && project.openIssues !== undefined && formatInteger(project.openIssues)}
       </DataRowMeta>
       {signalsOf(project).map(({ label, at }) => (
         <DataRowMeta key={label} className={cn(COLUMN.signal, !at && 'text-faint')}>

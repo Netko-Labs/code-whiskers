@@ -1,7 +1,7 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { DataList } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { TopbarActions } from '../../console-topbar'
@@ -53,9 +53,9 @@ function RuleList() {
         ))}
       </DataList>
       {model.isWorkerReached && (
-        <p className="m-0 px-gutter py-4 text-2xs text-faint">
+        <DataListFooter>
           Checked every minute. A resolved issue that comes back is told at once.
-        </p>
+        </DataListFooter>
       )}
     </>
   )

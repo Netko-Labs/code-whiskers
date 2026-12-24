@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
+import { usePageKeydown } from '../../../../../shared/page-keys'
 import type { QueryInputState } from '../types'
 import { FOCUS_KEY } from '../values'
 
@@ -10,12 +10,13 @@ export function useQueryInput(
 ): QueryInputState {
   const [draft, setDraft] = useState(initial)
   const inputRef = useRef<HTMLInputElement>(null)
-  const focus = useCallback((event: KeyboardEvent) => {
-    if (event.key !== FOCUS_KEY || isTyping(event.target) || event.metaKey || event.ctrlKey) return
-    event.preventDefault()
-    inputRef.current?.focus()
-  }, [])
-  useDocumentKeydown(focus)
+  usePageKeydown(
+    useCallback((event) => {
+      if (event.key !== FOCUS_KEY) return
+      event.preventDefault()
+      inputRef.current?.focus()
+    }, []),
+  )
 
   return {
     draft,

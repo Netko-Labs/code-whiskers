@@ -53,3 +53,24 @@ export type SortMenuProps<Value extends string> = {
   onValueChange: (value: Value) => void
   className?: string
 }
+
+export type SegmentValue = string | number
+
+export type SegmentOption<Value extends SegmentValue = string> = {
+  value: Value
+  label: string
+  /** What a short label stands for, on hover. */
+  title?: string
+  /** How much is behind it. */
+  count?: string
+}
+
+export type SegmentedProps<Value extends SegmentValue> = {
+  label: string
+  options: readonly SegmentOption<Value>[]
+  /** Undefined while it is not known, which shows none of them as chosen. */
+  value: Value | undefined
+  onValueChange: (value: Value) => void
+  /** The labels are evidence, such as a range. */
+  isMono?: boolean
+}

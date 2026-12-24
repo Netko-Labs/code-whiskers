@@ -1,6 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Fragment } from 'react'
-import { DataGroupHeader, DataList, DataListHeader } from '@/components/shared/data-list'
+import {
+  DataGroupHeader,
+  DataList,
+  DataListFooter,
+  DataListHeader,
+} from '@/components/shared/data-list'
+import { formatInteger } from '@/components/shared/stats'
 import {
   groupByKind,
   KIND_META,
@@ -34,7 +40,7 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
                 <>
                   {KIND_META[group.kind].plural}
                   <span className="ml-2 font-mono font-normal text-muted-foreground tabular-nums">
-                    {group.notes.length.toLocaleString()}
+                    {formatInteger(group.notes.length)}
                   </span>
                   {tab === 'active' && (
                     <span className="ml-3 @max-2xl/list:hidden font-normal text-muted-foreground">
@@ -55,7 +61,7 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
           </Fragment>
         ))}
       </DataList>
-      <p className="m-0 px-gutter py-3 text-pretty text-2xs text-faint">{LIST_FOOTER[tab]}</p>
+      <DataListFooter>{LIST_FOOTER[tab]}</DataListFooter>
     </>
   )
 }

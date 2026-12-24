@@ -6,8 +6,8 @@ import {
   reviewerSettingsQuery,
   updateReviewerSettings,
 } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useRetryFailed } from '../../../../../shared/failed-reads'
-import { failureReason } from '../../../../../shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerEdits, ReviewerField, ReviewerSettingsForm } from '../types'
 import { activeProviders, draftFrom, parseDraft, withEdit } from '../utils'

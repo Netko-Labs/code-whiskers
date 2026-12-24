@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
-import { formatCompact, Sparkline } from '@/components/shared/stats'
+import { countOf, formatCompact, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { shortRelease } from '../../shared/issue-lifecycle'
@@ -11,7 +11,7 @@ import { COLUMN, outcomesOf, type ReleaseListRowProps, SPARK_HEIGHT, SPARK_WIDTH
 
 export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowProps) {
   const outcomes = outcomesOf(release)
-  const events = `${release.events.toLocaleString()} events, by day for two weeks`
+  const events = `${countOf(release.events, 'event')}, by day for two weeks`
 
   return (
     <DataRow

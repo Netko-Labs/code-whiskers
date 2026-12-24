@@ -2,8 +2,6 @@ import type { TriageBucket, TriageFilter } from '../console-model'
 import type {
   ConsoleScopeSearch,
   ConsoleScopeSearchInput,
-  SectionSearch,
-  SectionSearchInput,
   TriageSearch,
   TriageSearchInput,
 } from './types'
@@ -26,17 +24,6 @@ export function parseTriageSearch(search: TriageSearchInput): TriageSearch {
 export function searchText(value: unknown): string | undefined {
   const raw = typeof value === 'number' && Number.isFinite(value) ? String(value) : value
   return typeof raw === 'string' && raw.trim() ? raw.trim().slice(0, 200) : undefined
-}
-
-export function parseSectionTab(search: SectionSearchInput): SectionSearch {
-  const tab = Number(search.tab)
-  return {
-    tab: Number.isInteger(tab) && tab >= 0 ? tab : 0,
-    q: searchText(search.q),
-    service: searchText(search.service),
-    environment: searchText(search.environment),
-    project: searchText(search.project),
-  }
 }
 
 export function parseConsoleScope(search: ConsoleScopeSearchInput): ConsoleScopeSearch {

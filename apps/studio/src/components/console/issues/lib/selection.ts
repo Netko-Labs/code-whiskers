@@ -1,3 +1,4 @@
+import { ISSUE_ID_ATTRIBUTE } from './constants'
 import type { SelectionAction, SelectionState } from './types'
 
 export const EMPTY_SELECTION: SelectionState = { ids: [], anchor: null }
@@ -32,4 +33,16 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
     ? state.ids.filter((other) => other !== id)
     : [...state.ids, id]
   return { ids, anchor: id }
+}
+
+/**
+ * The issue of the row the keyboard is on, else of the one under the pointer. Focus is on the row
+ * itself, not on its link, once the row that had it was resolved away.
+ */
+export function issueAtHand(page: Pick<Document, 'activeElement' | 'querySelector'>) {
+  const link = `[${ISSUE_ID_ATTRIBUTE}]`
+  const row =
+    page.activeElement?.closest('[role="listitem"]')?.querySelector(link) ??
+    page.querySelector(`${link}:hover`)
+  return row?.getAttribute(ISSUE_ID_ATTRIBUTE) ?? null
 }

@@ -1,5 +1,5 @@
 import type { MemoryActivity, Repository } from '@/integrations/studio-api'
-import { failureReason } from '../../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
 import type { FieldChange, MemoryFilter, NoteChange, RepositoryNamer } from '../types'
 import { ACTION_VERB, KIND_META } from '../values'
 import { slugOf } from './drafts'

@@ -3,12 +3,10 @@ import { shortRelease } from '../../shared/issue-lifecycle'
 import type { Crumb, ProjectNameLookup } from './types'
 import { ALERT_CRUMBS, ALERTS_PATH, PROJECTS_PATH, SETTINGS_PATH, SHORT_ID } from './values'
 
-/** A section is reached through the generic route, or through a page of its own. */
-function sectionCrumbs(section: string): Crumb[] {
+/** A page the sidebar lists sits under its group there. */
+function listedCrumbs(area: string): Crumb[] {
   for (const group of NAV_GROUPS) {
-    const item = group.items.find(({ to, params }) =>
-      params && 'section' in params ? params.section === section : to === `/console/${section}`,
-    )
+    const item = group.items.find(({ to }) => to === `/console/${area}`)
     if (item) return [{ label: group.label }, { label: item.label, isHeading: true }]
   }
   return []
@@ -39,21 +37,21 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
   if (area === 'issues' && id) {
     return [
       { label: 'Errors' },
-      { label: 'Issues', section: 'issues' },
+      { label: 'Issues', to: '/console/issues' },
       { label: id.slice(0, SHORT_ID), isMono: true },
     ]
   }
   if (area === 'reviews' && id) {
     return [
       { label: 'Code review' },
-      { label: 'Pull requests', section: 'pull-requests' },
+      { label: 'Pull requests', to: '/console/pull-requests' },
       { label: id.slice(0, SHORT_ID), isMono: true },
     ]
   }
   if (area === 'releases' && id) {
     return [
       { label: 'Errors' },
-      { label: 'Releases', section: 'releases' },
+      { label: 'Releases', to: '/console/releases' },
       { label: shortRelease(decodedSegment(id)), isMono: true },
     ]
   }
@@ -68,7 +66,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
   if (area === 'traces' && id) {
     return [
       { label: 'Telemetry' },
-      { label: 'Traces', section: 'traces' },
+      { label: 'Traces', to: '/console/traces' },
       { label: id.slice(0, SHORT_ID), isMono: true },
     ]
   }
@@ -86,22 +84,26 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
       { label: settingsLabelFor(pathname) ?? 'General', isHeading: true },
     ]
   }
-  return sectionCrumbs(area)
+  return listedCrumbs(area)
 }
 
 /** Where "back" goes from a page: the nearest earlier crumb that links somewhere. */
 export function parentOf(crumbs: Crumb[]): Crumb | undefined {
-  const links = crumbs.slice(0, -1).filter((crumb) => crumb.section !== undefined || crumb.to)
-  return links.at(-1)
+  return crumbs
+    .slice(0, -1)
+    .filter((crumb) => crumb.to)
+    .at(-1)
 }
 
 /**
  * What a tab, a bookmark and the browser's history call a page: its name, then its place. `name` is
- * what a page has learned about itself; without it the address has to do.
+ * what a page has learned about itself, or about the project it belongs to; without it the address
+ * has to do.
  */
 export function titleFor(pathname: string, name?: string | null): string {
-  const crumbs = crumbsFor(pathname, () => undefined)
-  const own = name || (crumbs.at(-1)?.label ?? 'Console')
+  const crumbs = crumbsFor(pathname, () => name ?? undefined)
+  const isOfProject = pathname.startsWith(`${PROJECTS_PATH}/`)
+  const own = (!isOfProject && name) || (crumbs.at(-1)?.label ?? 'Console')
   const names = [own, parentOf(crumbs)?.label, 'CodeWhiskers']
   return names.filter(Boolean).join(' · ')
 }

@@ -26,7 +26,7 @@ export type RepositoryListState = {
   installUrl: string | undefined
   isLoading: boolean
   isError: boolean
-  refetch: () => void
+  retry: () => void
 }
 
 export type RepositoryActions = {

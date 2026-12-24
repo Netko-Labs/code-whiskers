@@ -3,14 +3,17 @@ import { useState } from 'react'
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
 import { Toolbar, ToolbarSearch, ToolbarSpacer } from '@/components/shared/toolbar'
 import { TopbarMeta } from '../../console-topbar'
+import { useRetryFailed } from '../../shared/failed-reads'
 import { groupsOf, matchesQuery, useSavedQueries } from './lib'
 import { SavedQueriesEmpty } from './saved-queries-empty'
 import { SavedQueryList } from './saved-query-list'
 
 export function SavedQueriesPage() {
-  const { data, isPending, isError, refetch, wordsOf } = useSavedQueries()
+  const { data, isPending, isError, wordsOf } = useSavedQueries()
+  const retry = useRetryFailed()
   const [query, setQuery] = useState('')
   const all = data ?? []
   const found = all.filter((saved) => matchesQuery(saved, wordsOf(saved), query.trim()))
@@ -20,7 +23,7 @@ export function SavedQueriesPage() {
       <ErrorState
         title="Saved queries did not load"
         description="Your views are safe; the server did not answer. Try again in a moment."
-        onRetry={() => void refetch()}
+        onRetry={retry}
       />
     )
   }
@@ -28,7 +31,7 @@ export function SavedQueriesPage() {
 
   return (
     <Page>
-      {!isPending && <TopbarMeta>{all.length}</TopbarMeta>}
+      {!isPending && <TopbarMeta>{formatInteger(all.length)}</TopbarMeta>}
       <Toolbar>
         <ToolbarSpacer />
         <ToolbarSearch

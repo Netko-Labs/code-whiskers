@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { useTabName } from '../../console-topbar'
 import { VERBATIM } from '../shared/telemetry-words'
 import { type TraceDetailPageProps, useTraceDetail } from './lib'
 import { TraceMissing } from './trace-missing'
@@ -11,6 +12,7 @@ import { TraceView } from './trace-view'
 export function TraceDetailPage({ traceId, spanId }: TraceDetailPageProps) {
   const detail = useTraceDetail(traceId)
   const { trace } = detail
+  useTabName(trace?.root.span.name)
 
   return (
     <Page className={cn('@container/trace', VERBATIM)}>

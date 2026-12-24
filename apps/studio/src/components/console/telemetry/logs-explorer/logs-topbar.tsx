@@ -28,7 +28,7 @@ export function LogsTopbar({ explorer, isUnused }: LogsTopbarProps) {
                 isLive ? boundsOf(search, LOG_RANGE_FALLBACK) : { from: undefined, to: undefined },
               )
             }
-            className="max-md:size-7 max-md:px-0"
+            className="max-md:size-control-sm max-md:px-0"
           >
             <Icon className="size-3.5" stroke={1.75} />
             <span className="max-md:hidden">{label}</span>

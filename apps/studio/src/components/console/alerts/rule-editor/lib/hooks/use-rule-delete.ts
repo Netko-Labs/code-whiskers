@@ -8,6 +8,7 @@ import {
   deleteAlertRule,
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 
 const flash = (message: string) => useConsoleStore.getState().flash(message)
@@ -29,7 +30,7 @@ export function useRuleDelete(rule: AlertRule): () => void {
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, key] })
       }
     },
-    onError: (error: Error) => flash(error.message),
+    onError: (error) => flash(`Not deleted: ${failureReason(error)}`),
   })
   return () => mutate()
 }

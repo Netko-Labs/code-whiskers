@@ -8,7 +8,7 @@ import { RepositoryRow } from './repository-row'
 export function RepositoriesBody({ state, isFiltered }: RepositoriesBodyProps) {
   if (state.isLoading) return <DataListSkeleton rows={6} density="auto" />
   if (state.isError) {
-    return <ErrorState description="Studio could not list repositories." onRetry={state.refetch} />
+    return <ErrorState description="Studio could not list repositories." onRetry={state.retry} />
   }
   if (state.total === 0) {
     return (

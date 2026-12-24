@@ -69,6 +69,25 @@ export type DataGroupHeaderProps = {
   className?: string
 }
 
+/** The way to the part of a list that is not on screen yet. */
+export type ListMore = {
+  /** Plural, for the sentence that says the next ones did not load: `issues`. */
+  noun: string
+  isLoading?: boolean
+  isError?: boolean
+  onMore: () => void
+  /** `Load more`, unless the list has better words. */
+  label?: string
+}
+
+export type DataListFooterProps = {
+  /** How much is on screen: `100 of 214 issues`. With nothing more to load, what to know of the list. */
+  children?: ReactNode
+  more?: ListMore | false
+  /** As on the `DataList` above it. */
+  isInset?: boolean
+}
+
 export type DataListSkeletonProps = {
   rows?: number
   density?: RowDensity

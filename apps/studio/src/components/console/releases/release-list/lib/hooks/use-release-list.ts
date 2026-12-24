@@ -1,12 +1,14 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { whiskersProjectsQuery, whiskersReleasePagesQuery } from '@/integrations/whiskers'
 import { isInScope, useConsoleScope } from '../../../../shared/console-scope'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { ReleaseListSearch, ReleaseListState } from '../types'
 import { isListFailed, projectIdsOf } from '../utils'
 
 /** Releases in the console scope, filtered and searched by the worker. */
 export function useReleaseList(search: ReleaseListSearch): ReleaseListState {
   const scope = useConsoleScope()
+  const retry = useRetryFailed()
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
   const pages = useInfiniteQuery({
     ...whiskersReleasePagesQuery({
@@ -33,10 +35,7 @@ export function useReleaseList(search: ReleaseListSearch): ReleaseListState {
     isLoading: pages.isPending || projects.isPending,
     isError: isListFailed(pages, projects, releases.length),
     isStale: pages.isPlaceholderData,
-    retry: () => {
-      if (projects.isError) void projects.refetch()
-      if (pages.isError) void pages.refetch()
-    },
+    retry,
     hasMore: pages.hasNextPage,
     isLoadingMore: pages.isFetchingNextPage,
     isMoreError: pages.isFetchNextPageError,

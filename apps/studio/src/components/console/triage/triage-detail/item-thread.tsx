@@ -1,7 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { triageCommentsQuery } from '@/integrations/studio-api'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { DRAFT_HINT, useViewer } from '../../shared/console-data'
 import { PersonAvatar } from '../../shared/console-ui'
 import { useConsoleStore } from '../../use-console-store'
@@ -37,7 +37,7 @@ export function ItemThread({ item, onPost }: ItemThreadProps) {
               <div className="flex items-baseline gap-2">
                 <span className="font-semibold text-[13px]">{who}</span>
                 <span className="text-[11px] text-muted-foreground">
-                  {formatAge(comment.createdAt)} ago
+                  {formatAgo(comment.createdAt)}
                 </span>
               </div>
               <span className="whitespace-pre-wrap text-[13px] text-body leading-[19px] text-pretty">

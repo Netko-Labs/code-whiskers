@@ -1,7 +1,7 @@
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
-import { type IssueTimelineProps, PERIOD_NAMES } from '../lib'
-import { PeriodPicker } from './period-picker'
+import { Segmented } from '@/components/shared/toolbar'
+import { type IssueTimelineProps, PERIOD_NAMES, PERIODS } from '../lib'
 import { TimelineLanes } from './timeline-lanes'
 import { TimelineSkeleton } from './timeline-skeleton'
 
@@ -17,7 +17,15 @@ export function IssueTimeline({
   return (
     <Section
       title={`Over ${PERIOD_NAMES[period]}`}
-      actions={<PeriodPicker period={period} onPeriod={onPeriod} />}
+      actions={
+        <Segmented
+          label="Time range"
+          value={period}
+          options={PERIODS}
+          onValueChange={onPeriod}
+          isMono
+        />
+      }
     >
       {detail && <TimelineLanes issue={issue} detail={detail} period={period} />}
       {!detail && isFailed && <LoadNote onRetry={onRetry}>The counts did not load.</LoadNote>}

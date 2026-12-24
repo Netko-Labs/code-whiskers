@@ -1,6 +1,6 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { SettingRow } from '@/components/shared/page'
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { CopyButton, SettingsSection, StateText } from '../../shared/settings-ui'
 import { InstanceName } from './instance-name'
 import { InstanceSetup } from './instance-setup'
@@ -39,7 +39,7 @@ export function InstanceDetails() {
         label="Whiskers"
         description={
           checkedAt
-            ? `Reviews, errors, logs and traces. Asked ${formatAge(checkedAt)} ago`
+            ? `Reviews, errors, logs and traces. Asked ${formatAgo(checkedAt)}`
             : 'Reviews, errors, logs and traces'
         }
         className="px-0"

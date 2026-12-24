@@ -1,14 +1,6 @@
 import { MOTION_ATTRIBUTE, MOTION_PREFERENCES, REDUCED_MOTION_QUERY } from './constants'
 import type { MotionPreference } from './types'
 
-export function easeOutQuart(progress: number): number {
-  return 1 - (1 - progress) ** 4
-}
-
-export function interpolate(from: number, to: number, progress: number): number {
-  return from + (to - from) * progress
-}
-
 export function parseMotionPreference(value: string | null | undefined): MotionPreference {
   return MOTION_PREFERENCES.find((preference) => preference === value) ?? 'system'
 }

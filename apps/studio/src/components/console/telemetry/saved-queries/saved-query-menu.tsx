@@ -5,7 +5,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconDots } from '@tabler/icons-react'
+import { ROW_CONTROL } from '@/components/shared/data-list'
 import type { SavedQueryMenuProps } from './lib'
 
 export function SavedQueryMenu({ saved, onEdit, onDelete }: SavedQueryMenuProps) {
@@ -17,7 +19,7 @@ export function SavedQueryMenu({ saved, onEdit, onDelete }: SavedQueryMenuProps)
             size="icon-sm"
             variant="ghost"
             aria-label={`Change ${saved.name}`}
-            className="relative z-[1] text-muted-foreground"
+            className={cn(ROW_CONTROL, 'text-muted-foreground')}
           />
         }
       >

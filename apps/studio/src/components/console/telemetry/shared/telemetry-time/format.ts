@@ -1,11 +1,14 @@
+import { formatMessageTime, formatTimeOfDay } from '@/shared/format-date'
+
 const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
 /** `h23`, not `hour12: false`: that can write the hour after midnight as 24. */
-const MINUTE_FORMAT: Intl.DateTimeFormatOptions = {
+const LINE_FORMAT: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
   hourCycle: 'h23',
 }
-const SECOND_FORMAT: Intl.DateTimeFormatOptions = { ...MINUTE_FORMAT, second: '2-digit' }
 
 /** Each unit ends where it would round up to the next, so that no minute has sixty seconds. */
 export function formatDuration(ms: number): string {
@@ -35,23 +38,15 @@ export function formatDayName(date: Date, now = new Date()): string {
   return isDaysAgo(1) ? 'Yesterday' : formatDay(date)
 }
 
-export function formatMinute(date: Date): string {
-  return date.toLocaleTimeString('en-US', MINUTE_FORMAT)
-}
-
-export function formatSecond(date: Date): string {
-  return date.toLocaleTimeString('en-US', SECOND_FORMAT)
-}
-
 /** `14:02:07.381`: what a log line shows; the day sits in its band and its tooltip. */
 export function formatClock(date: Date): string {
-  return date.toLocaleTimeString('en-US', { ...SECOND_FORMAT, fractionalSecondDigits: 3 })
+  return date.toLocaleTimeString('en-US', LINE_FORMAT)
 }
 
 /** When something happened, in a list: a clock time today, the day with it before that. */
 export function formatMoment(date: Date, now = new Date()): string {
-  if (date.toDateString() === now.toDateString()) return formatSecond(date)
-  return `${formatDay(date)} ${formatMinute(date)}`
+  if (date.toDateString() === now.toDateString()) return formatTimeOfDay(date)
+  return `${formatDay(date)} ${formatMessageTime(date)}`
 }
 
 export function formatStamp(date: Date): string {
@@ -61,7 +56,7 @@ export function formatStamp(date: Date): string {
 /** `Dec 23, 21:40 – 22:10`, naming the second day only when it is another one. */
 export function formatWindow(from: Date, to: Date): string {
   const isShort = to.getTime() - from.getTime() < 60_000
-  const time = isShort ? formatSecond : formatMinute
+  const time = isShort ? formatTimeOfDay : formatMessageTime
   const end = from.toDateString() === to.toDateString() ? time(to) : `${formatDay(to)}, ${time(to)}`
   return `${formatDay(from)}, ${time(from)} – ${end}`
 }

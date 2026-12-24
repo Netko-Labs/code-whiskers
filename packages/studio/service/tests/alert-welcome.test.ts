@@ -1,0 +1,147 @@
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { alertRule, type RuleProject } from '@code-whiskers/studio-domain'
+import { db } from '@code-whiskers/studio-repository'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { createDefaultRules, unseenInstallations, welcomeInstallations } from '../src/alerts'
+import { decideAndWelcome, saveAndWelcome } from '../src/github/save'
+import { seeInstallation } from '../src/mutations'
+import { addOrganizations, allRules, defaultRuleFor, NETKO } from './support'
+
+const fetched = spyOn(globalThis, 'fetch')
+const whiskersKnows = (...answers: (RuleProject[] | number)[]) => {
+  let call = 0
+  fetched.mockImplementation((async () => {
+    const answer = answers[Math.min(call++, answers.length - 1)]
+    return typeof answer === 'number'
+      ? new Response('down', { status: answer })
+      : Response.json(answer)
+  }) as unknown as typeof fetch)
+}
+
+beforeEach(async () => {
+  studioEnvConfig.whiskers.internalToken = 'test-token'
+  fetched.mockClear()
+  await emptyTestDatabase(db)
+  await addOrganizations()
+})
+afterAll(() => fetched.mockRestore())
+
+describe('an organization connected after its projects were made', () => {
+  const paws = { installationId: 3, accountId: 33, login: 'Paws' }
+  const known: RuleProject[] = [
+    { projectId: 'p1', name: 'shop', repository: 'paws/shop' },
+    { projectId: 'p2', name: 'site', repository: 'netko/site' },
+    { projectId: 'p3', name: 'lab', repository: null },
+  ]
+  const sync = (installationId = paws.installationId) =>
+    saveAndWelcome('juan', {
+      organizations: [
+        { installationId: NETKO, accountId: 11, login: 'Netko', accountType: 'Organization' },
+        { ...paws, installationId, accountType: 'Organization' },
+      ],
+      repositories: [],
+      installed: [],
+      unreadInstallationIds: [],
+    })
+  const letIn = (installationId = paws.installationId) =>
+    decideAndWelcome('juan', installationId, true)
+  const disconnect = () => decideAndWelcome('juan', paws.installationId, false)
+  const madeAt = (project: RuleProject, daysAgo: number): RuleProject => ({
+    ...project,
+    createdAt: new Date(Date.now() - daysAgo * 86_400_000),
+  })
+  /** Nobody waits for whiskers, so the test looks until the rules are there. */
+  async function rulesOnceThere(count: number) {
+    for (let tries = 0; tries < 200 && (await allRules()).length < count; tries += 1) {
+      await Bun.sleep(5)
+    }
+    return await allRules()
+  }
+  const expectNobodyAsked = async () => {
+    await Bun.sleep(20)
+    expect(fetched).not.toHaveBeenCalled()
+  }
+
+  test('gets the rules it missed once it is let in; nothing later brings back deleted ones', async () => {
+    whiskersKnows(known)
+    expect(await sync()).toMatchObject({ waiting: ['Paws'] })
+    await expectNobodyAsked()
+    await letIn()
+    expect(await rulesOnceThere(2)).toEqual([
+      defaultRuleFor('p1', paws.installationId),
+      defaultRuleFor('p3', paws.installationId),
+    ])
+
+    await db.delete(alertRule)
+    fetched.mockClear()
+    await sync()
+    expect(await letIn()).toBe('done')
+    await expectNobodyAsked()
+  })
+
+  test('comes back to the rules of what was made while it was away, not to one it deleted', async () => {
+    const shop = madeAt({ projectId: 'p1', name: 'shop', repository: 'paws/shop' }, 1)
+    const till = madeAt({ projectId: 'p4', name: 'till', repository: 'paws/till' }, -1)
+    whiskersKnows([shop])
+    await sync()
+    await letIn()
+    await rulesOnceThere(1)
+    await db.delete(alertRule)
+    await disconnect()
+    await createDefaultRules(till)
+    expect(await allRules()).toEqual([])
+
+    whiskersKnows([shop, till])
+    await letIn()
+    expect(await rulesOnceThere(1)).toEqual([defaultRuleFor('p4', paws.installationId)])
+  })
+
+  test('reinstalled while disconnected, keeps what people made of its rules', async () => {
+    const again = 4
+    const shop = madeAt({ projectId: 'p1', name: 'shop', repository: 'paws/shop' }, 1)
+    whiskersKnows([shop])
+    await sync()
+    await letIn()
+    await rulesOnceThere(1)
+    await db.update(alertRule).set({ name: 'Only the loud ones', minLevel: 'fatal' })
+    await disconnect()
+    await seeInstallation({
+      installationId: again,
+      account: { id: paws.accountId, login: paws.login, avatarUrl: null, type: 'Organization' },
+      installedBy: null,
+    })
+    await letIn(again)
+    while (fetched.mock.results.length < 2) await Bun.sleep(5)
+    await fetched.mock.results[1]?.value
+    await sync(again)
+    expect(await db.select().from(alertRule)).toMatchObject([
+      { installationId: again, name: 'Only the loud ones', minLevel: 'fatal', state: 'muted' },
+    ])
+  })
+
+  test('a reinstall is the same organization, a stranger with its name is not', async () => {
+    whiskersKnows([])
+    await sync()
+    await letIn()
+    expect(await unseenInstallations([{ ...paws, installationId: 4 }])).toEqual([])
+    expect(await unseenInstallations([{ ...paws, installationId: 5, accountId: 55 }])).toHaveLength(
+      1,
+    )
+  })
+
+  test('waits for whiskers to come back', async () => {
+    whiskersKnows(503, 503, known)
+    const waits: number[] = []
+    const options = { wait: async (ms: number) => waits.push(ms) }
+    expect(await welcomeInstallations([{ installationId: NETKO }], options)).toBe(2)
+    expect(waits).toEqual([5_000, 30_000])
+  })
+
+  test('one that GitHub names but studio did not connect gets none, and costs nobody theirs', async () => {
+    whiskersKnows(known)
+    const stranger = { installationId: 99 }
+    expect(await welcomeInstallations([stranger, { installationId: NETKO }])).toBe(2)
+    expect((await allRules()).every(({ installationId }) => installationId === NETKO)).toBe(true)
+  })
+})

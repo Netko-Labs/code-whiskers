@@ -18,7 +18,7 @@ export function RateFields({ model }: StepProps) {
           aria-describedby={problems.threshold ? 'rule-threshold-note' : undefined}
           value={draft.threshold}
           onChange={(event) => dispatch({ kind: 'set', patch: { threshold: event.target.value } })}
-          className="h-7 w-20 text-right font-mono tabular-nums"
+          className="h-control-sm w-20 text-right font-mono tabular-nums"
         />
         <span className="text-muted-foreground">
           {draft.triggers.includes('error_rate') ? 'errors' : 'events'} in

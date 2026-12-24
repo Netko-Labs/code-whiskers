@@ -16,10 +16,13 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMonitorRouteImport } from './routes/api/monitor'
 import { Route as ConsoleIndexRouteImport } from './routes/console/index'
-import { Route as ConsoleSectionRouteImport } from './routes/console/$section'
+import { Route as ConsoleAlertRulesRouteImport } from './routes/console/alert-rules'
+import { Route as ConsoleApiKeysRouteImport } from './routes/console/api-keys'
 import { Route as ConsoleCodebaseMapRouteImport } from './routes/console/codebase-map'
+import { Route as ConsoleInstanceRouteImport } from './routes/console/instance'
 import { Route as ConsoleIntegrationsRouteImport } from './routes/console/integrations'
 import { Route as ConsoleLiveLogsRouteImport } from './routes/console/live-logs'
+import { Route as ConsoleMembersRouteImport } from './routes/console/members'
 import { Route as ConsoleMemoryRouteImport } from './routes/console/memory'
 import { Route as ConsoleOverviewRouteImport } from './routes/console/overview'
 import { Route as ConsolePullRequestsRouteImport } from './routes/console/pull-requests'
@@ -92,14 +95,24 @@ const ConsoleIndexRoute = ConsoleIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ConsoleRoute,
 } as any)
-const ConsoleSectionRoute = ConsoleSectionRouteImport.update({
-  id: '/$section',
-  path: '/$section',
+const ConsoleAlertRulesRoute = ConsoleAlertRulesRouteImport.update({
+  id: '/alert-rules',
+  path: '/alert-rules',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleApiKeysRoute = ConsoleApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleCodebaseMapRoute = ConsoleCodebaseMapRouteImport.update({
   id: '/codebase-map',
   path: '/codebase-map',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleInstanceRoute = ConsoleInstanceRouteImport.update({
+  id: '/instance',
+  path: '/instance',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleIntegrationsRoute = ConsoleIntegrationsRouteImport.update({
@@ -110,6 +123,11 @@ const ConsoleIntegrationsRoute = ConsoleIntegrationsRouteImport.update({
 const ConsoleLiveLogsRoute = ConsoleLiveLogsRouteImport.update({
   id: '/live-logs',
   path: '/live-logs',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleMembersRoute = ConsoleMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleMemoryRoute = ConsoleMemoryRouteImport.update({
@@ -303,10 +321,13 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/monitor': typeof ApiMonitorRoute
-  '/console/$section': typeof ConsoleSectionRoute
+  '/console/alert-rules': typeof ConsoleAlertRulesRoute
+  '/console/api-keys': typeof ConsoleApiKeysRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/instance': typeof ConsoleInstanceRoute
   '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
+  '/console/members': typeof ConsoleMembersRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
@@ -351,10 +372,13 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/monitor': typeof ApiMonitorRoute
-  '/console/$section': typeof ConsoleSectionRoute
+  '/console/alert-rules': typeof ConsoleAlertRulesRoute
+  '/console/api-keys': typeof ConsoleApiKeysRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/instance': typeof ConsoleInstanceRoute
   '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
+  '/console/members': typeof ConsoleMembersRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
@@ -400,10 +424,13 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/monitor': typeof ApiMonitorRoute
-  '/console/$section': typeof ConsoleSectionRoute
+  '/console/alert-rules': typeof ConsoleAlertRulesRoute
+  '/console/api-keys': typeof ConsoleApiKeysRoute
   '/console/codebase-map': typeof ConsoleCodebaseMapRoute
+  '/console/instance': typeof ConsoleInstanceRoute
   '/console/integrations': typeof ConsoleIntegrationsRoute
   '/console/live-logs': typeof ConsoleLiveLogsRoute
+  '/console/members': typeof ConsoleMembersRoute
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
@@ -451,10 +478,13 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/health'
     | '/api/monitor'
-    | '/console/$section'
+    | '/console/alert-rules'
+    | '/console/api-keys'
     | '/console/codebase-map'
+    | '/console/instance'
     | '/console/integrations'
     | '/console/live-logs'
+    | '/console/members'
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
@@ -499,10 +529,13 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/health'
     | '/api/monitor'
-    | '/console/$section'
+    | '/console/alert-rules'
+    | '/console/api-keys'
     | '/console/codebase-map'
+    | '/console/instance'
     | '/console/integrations'
     | '/console/live-logs'
+    | '/console/members'
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
@@ -547,10 +580,13 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/api/health'
     | '/api/monitor'
-    | '/console/$section'
+    | '/console/alert-rules'
+    | '/console/api-keys'
     | '/console/codebase-map'
+    | '/console/instance'
     | '/console/integrations'
     | '/console/live-logs'
+    | '/console/members'
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
@@ -654,11 +690,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleIndexRouteImport
       parentRoute: typeof ConsoleRoute
     }
-    '/console/$section': {
-      id: '/console/$section'
-      path: '/$section'
-      fullPath: '/console/$section'
-      preLoaderRoute: typeof ConsoleSectionRouteImport
+    '/console/alert-rules': {
+      id: '/console/alert-rules'
+      path: '/alert-rules'
+      fullPath: '/console/alert-rules'
+      preLoaderRoute: typeof ConsoleAlertRulesRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/console/api-keys': {
+      id: '/console/api-keys'
+      path: '/api-keys'
+      fullPath: '/console/api-keys'
+      preLoaderRoute: typeof ConsoleApiKeysRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/console/codebase-map': {
@@ -666,6 +709,13 @@ declare module '@tanstack/react-router' {
       path: '/codebase-map'
       fullPath: '/console/codebase-map'
       preLoaderRoute: typeof ConsoleCodebaseMapRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/console/instance': {
+      id: '/console/instance'
+      path: '/instance'
+      fullPath: '/console/instance'
+      preLoaderRoute: typeof ConsoleInstanceRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/console/integrations': {
@@ -680,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/live-logs'
       fullPath: '/console/live-logs'
       preLoaderRoute: typeof ConsoleLiveLogsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/console/members': {
+      id: '/console/members'
+      path: '/members'
+      fullPath: '/console/members'
+      preLoaderRoute: typeof ConsoleMembersRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/console/memory': {
@@ -960,10 +1017,13 @@ const ConsoleSettingsRouteWithChildren = ConsoleSettingsRoute._addFileChildren(
 )
 
 interface ConsoleRouteChildren {
-  ConsoleSectionRoute: typeof ConsoleSectionRoute
+  ConsoleAlertRulesRoute: typeof ConsoleAlertRulesRoute
+  ConsoleApiKeysRoute: typeof ConsoleApiKeysRoute
   ConsoleCodebaseMapRoute: typeof ConsoleCodebaseMapRoute
+  ConsoleInstanceRoute: typeof ConsoleInstanceRoute
   ConsoleIntegrationsRoute: typeof ConsoleIntegrationsRoute
   ConsoleLiveLogsRoute: typeof ConsoleLiveLogsRoute
+  ConsoleMembersRoute: typeof ConsoleMembersRoute
   ConsoleMemoryRoute: typeof ConsoleMemoryRoute
   ConsoleOverviewRoute: typeof ConsoleOverviewRoute
   ConsolePullRequestsRoute: typeof ConsolePullRequestsRoute
@@ -994,10 +1054,13 @@ interface ConsoleRouteChildren {
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
-  ConsoleSectionRoute: ConsoleSectionRoute,
+  ConsoleAlertRulesRoute: ConsoleAlertRulesRoute,
+  ConsoleApiKeysRoute: ConsoleApiKeysRoute,
   ConsoleCodebaseMapRoute: ConsoleCodebaseMapRoute,
+  ConsoleInstanceRoute: ConsoleInstanceRoute,
   ConsoleIntegrationsRoute: ConsoleIntegrationsRoute,
   ConsoleLiveLogsRoute: ConsoleLiveLogsRoute,
+  ConsoleMembersRoute: ConsoleMembersRoute,
   ConsoleMemoryRoute: ConsoleMemoryRoute,
   ConsoleOverviewRoute: ConsoleOverviewRoute,
   ConsolePullRequestsRoute: ConsolePullRequestsRoute,

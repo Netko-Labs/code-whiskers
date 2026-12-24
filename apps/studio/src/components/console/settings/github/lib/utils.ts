@@ -1,7 +1,7 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { Installation, SyncResult } from '@/integrations/studio-api'
-import { formatAge } from '@/shared/format-date'
-import { failureReason } from '../../../shared/failure-reason'
+import { failureReason } from '@/shared/failure-reason'
+import { formatAge, formatAgo } from '@/shared/format-date'
 import { STALE_AFTER_MS } from './constants'
 import type { DecisionInput, InstallationState } from './types'
 
@@ -58,7 +58,7 @@ export function connectedState(installation: Installation, now = new Date()): In
     return {
       state: 'broken',
       tone: 'warning',
-      text: `Uninstalled on GitHub ${formatAge(uninstalledAt, now)} ago · nothing in it is reviewed`,
+      text: `Uninstalled on GitHub ${formatAgo(uninstalledAt, now)} · nothing in it is reviewed`,
     }
   }
   if (!syncedAt || members + repositories === 0) {
@@ -72,7 +72,7 @@ export function connectedState(installation: Installation, now = new Date()): In
     return {
       state: 'broken',
       tone: 'warning',
-      text: `GitHub last listed it ${formatAge(syncedAt, now)} ago; the App may be uninstalled`,
+      text: `GitHub last listed it ${formatAgo(syncedAt, now)}; the App may be uninstalled`,
     }
   }
   return {

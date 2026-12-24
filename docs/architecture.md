@@ -291,7 +291,9 @@ and is approved again gets those of the projects made while it was away, so a ru
 stays deleted.
 A rule saved without a destination on its installation starts muted and waits: the first destination
 added arms it, and a default rule also arms when it moves to an owner that has one. `updated_at =
-created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule.
+created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule. A
+disconnect mutes the account's rules like a person would, until someone turns them on; a default rule
+that leaves it with its project waits like a new one instead.
 
 **`saved_query`** — a view someone wants back: `user_id` (its owner), `name`, `section`
 (`live-logs` \| `traces` \| `issues`), `params` jsonb, `is_shared`, `installation_id`. `params` is the

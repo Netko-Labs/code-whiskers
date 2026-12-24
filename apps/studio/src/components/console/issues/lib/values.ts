@@ -49,7 +49,7 @@ export const STATUS_WORDS: Record<IssueStatusFilter, string> = {
   unresolved: 'unresolved',
   resolved: 'resolved',
   archived: 'archived',
-  all: 'every status',
+  all: 'any status',
 }
 
 /** The columns after the title, shared by the labels, the rows and their skeleton. */

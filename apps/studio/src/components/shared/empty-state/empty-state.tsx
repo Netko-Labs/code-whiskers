@@ -40,9 +40,7 @@ export function EmptyState({
         />
       )}
       <div className="flex max-w-[400px] flex-col gap-1.5">
-        <Title className="m-0 font-semibold text-[15px] text-foreground leading-[22px]">
-          {title}
-        </Title>
+        <Title className="m-0 font-semibold text-foreground text-lead">{title}</Title>
         {description && (
           <p className="m-0 text-pretty text-muted-foreground text-ui">{description}</p>
         )}

@@ -71,13 +71,13 @@ export function ApiKeyCreate({ form }: ApiKeyCreateProps) {
               aria-invalid={form.error ? true : undefined}
               aria-describedby={form.error ? 'api-key-name-error' : undefined}
               onChange={(event) => form.setName(event.target.value)}
-              className="h-8 min-w-48 flex-1 max-sm:basis-full"
+              className="min-w-48 flex-1 max-sm:basis-full"
             />
             <div className="ml-auto flex gap-2">
-              <Button type="button" size="sm" variant="ghost" className="h-8" onClick={form.close}>
+              <Button type="button" variant="ghost" onClick={form.close}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="h-8" disabled={form.isPending}>
+              <Button type="submit" disabled={form.isPending}>
                 {form.isPending ? 'Creating…' : 'Create key'}
               </Button>
             </div>

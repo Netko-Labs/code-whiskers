@@ -6,11 +6,11 @@ import {
   STUDIO_QUERY_KEY,
   testIntegration,
 } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { DestinationActions, DestinationTarget } from '../types'
 
 const flash = (message: string) => useConsoleStore.getState().flash(message)
-const flashError = (error: Error) => flash(error.message)
 
 export function useDestinationActions(): DestinationActions {
   const queryClient = useQueryClient()
@@ -27,13 +27,13 @@ export function useDestinationActions(): DestinationActions {
           ? `Test delivered to ${name}`
           : `The test did not arrive: ${name} ${result.error ?? 'did not take it'}`,
       ),
-    onError: flashError,
+    onError: (error) => flash(`The test was not sent: ${failureReason(error)}`),
     onSettled: refresh,
   })
   const remove = useMutation({
     mutationFn: ({ id }: DestinationTarget) => deleteIntegration(id),
     onSuccess: (_, { name }) => flash(`${name} removed`),
-    onError: flashError,
+    onError: (error, { name }) => flash(`${name} was not removed: ${failureReason(error)}`),
     onSettled: refresh,
   })
 

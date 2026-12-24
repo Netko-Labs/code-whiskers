@@ -24,6 +24,7 @@ export function CodebaseMapPage() {
       <PageHeader
         icon={<IconTopologyStar3 stroke={1.75} />}
         title="Codebase map"
+        titleAs="h2"
         description={
           state.total === 0 ? 'Where review findings land across your repositories' : undefined
         }

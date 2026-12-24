@@ -28,7 +28,7 @@ export function RangeChoices(props: RangeChoicesProps) {
             key={preset.key}
             aria-current={preset.key === current ? 'true' : undefined}
             onClick={() => onPick({ range: preset.key, from: undefined, to: undefined })}
-            className="focus-ring-inset flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-ui transition-colors hover:bg-surface-hover"
+            className="focus-ring-inset flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-ui pointer-coarse:py-2.5 transition-colors hover:bg-surface-hover"
           >
             <span className="flex-1">{preset.label}</span>
             <IconCheck className={cn('size-3.5', preset.key !== current && 'invisible')} />
@@ -51,7 +51,7 @@ export function RangeChoices(props: RangeChoicesProps) {
               aria-invalid={form.error ? true : undefined}
               aria-describedby={form.error ? `${id}-error` : undefined}
               onChange={(event) => form.setEnd(end, event.target.value)}
-              className="scheme-light dark:scheme-dark h-7 rounded-md px-2 font-mono text-xs tabular-nums md:text-xs"
+              className="scheme-light dark:scheme-dark h-control-sm rounded-md px-2 font-mono text-xs tabular-nums"
             />
           </label>
         ))}

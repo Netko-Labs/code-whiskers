@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ResponseError } from '@/integrations/observability'
 import { createIntegration, updateIntegration } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import type { DestinationFields, DestinationFormModel, DestinationFormProps } from '../types'
 import { kindOf, patchOf, problemsOf } from '../utils'
 
@@ -51,7 +52,7 @@ export function useDestinationForm({
       ...(error && isAddressRefused(error) && { url: error.message }),
       ...(isTried && found),
     },
-    failure: error && !isAddressRefused(error) ? error.message : null,
+    failure: error && !isAddressRefused(error) ? `Not saved: ${failureReason(error)}` : null,
     isPending,
     set: (change) => {
       if (error) reset()

@@ -11,22 +11,6 @@ export type TriageSearchInput = {
   filter?: TriageFilter
 } & SearchSchemaInput
 
-export type SectionSearch = {
-  tab: number
-  q?: string
-  service?: string
-  environment?: string
-  project?: string
-}
-
-export type SectionSearchInput = {
-  tab?: number
-  q?: string
-  service?: string
-  environment?: string
-  project?: string
-} & SearchSchemaInput
-
 export type ConsoleScopeSearch = {
   scope?: string
   /** The saved view the page was opened from; unlike the scope, it stays behind on the way out. */

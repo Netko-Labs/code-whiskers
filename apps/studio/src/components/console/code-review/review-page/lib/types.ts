@@ -35,7 +35,7 @@ export type ReviewPageState = {
   isLoading: boolean
   isMissing: boolean
   isError: boolean
-  refetch: () => void
+  retry: () => void
 }
 
 export type ReviewActions = {

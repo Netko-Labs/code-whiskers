@@ -1,8 +1,8 @@
 import { Prose } from '@/components/shared/prose'
 import { StateRing } from '@/components/shared/status'
-import { formatAge } from '@/shared/format-date'
+import { formatAge, formatDateTime } from '@/shared/format-date'
 import { PersonAvatar } from '../../shared/console-ui'
-import { type IssueActivityEntryProps, stampOf } from '../lib'
+import type { IssueActivityEntryProps } from '../lib'
 
 /** Who did what, as on the overview: people carry their face, Whiskers the ring of what it saw. */
 export function IssueActivityEntry({ view }: IssueActivityEntryProps) {
@@ -25,7 +25,7 @@ export function IssueActivityEntry({ view }: IssueActivityEntryProps) {
           </span>
           <time
             dateTime={at.toISOString()}
-            title={stampOf(at)}
+            title={formatDateTime(at)}
             className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums"
           >
             {formatAge(at)}

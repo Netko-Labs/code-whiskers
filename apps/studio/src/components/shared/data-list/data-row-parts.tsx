@@ -45,14 +45,6 @@ export function DataRowTitle({ children, className }: DataRowPartProps) {
   return <span className={cn('min-w-0 truncate font-medium', className)}>{children}</span>
 }
 
-export function DataRowDescription({ children, className }: DataRowPartProps) {
-  return (
-    <span className={cn('min-w-0 flex-1 truncate text-muted-foreground', className)}>
-      {children}
-    </span>
-  )
-}
-
 /** Evidence: ids, counts, shas, ages. Mono and tabular so columns of numbers align. */
 export function DataRowMeta({ children, isOptional, className }: DataRowMetaProps) {
   return (

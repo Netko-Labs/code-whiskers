@@ -2,6 +2,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { recordTriage, type TriageItemRef } from '@/integrations/studio-api'
 import { rerunReview, type WhiskersReview } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { findingRef, patchTriageCache, restoreTriageCache } from '../../../../shared/console-data'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { ReviewActions } from '../types'
@@ -37,7 +38,7 @@ export function useReviewActions(review: WhiskersReview | undefined): ReviewActi
           .then(({ message }) =>
             flash(message ?? `Reviewing #${prNumber} again, the whole diff this time`),
           )
-          .catch((error: Error) => flash(error.message))
+          .catch((error: unknown) => flash(`Not started: ${failureReason(error)}`))
       },
       toggleFinding: (finding, isDismissed) => {
         if (!review) return

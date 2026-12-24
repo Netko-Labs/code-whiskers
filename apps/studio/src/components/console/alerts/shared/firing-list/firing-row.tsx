@@ -1,5 +1,6 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
+import { DataRow, DataRowLead, DataRowMeta, ROW_CONTROL } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
 import { formatAge, formatDateTime } from '@/shared/format-date'
@@ -37,7 +38,10 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
             <Link
               to="/console/alerts/$ruleId"
               params={{ ruleId: firing.ruleId }}
-              className="focus-ring relative z-10 rounded-sm underline-offset-4 hover:text-foreground hover:underline"
+              className={cn(
+                ROW_CONTROL,
+                'focus-ring rounded-sm underline-offset-4 hover:text-foreground hover:underline',
+              )}
             >
               {firing.ruleName}
             </Link>
@@ -58,7 +62,10 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
       <FiringAction
         firing={firing}
         isRuleShown={isRuleShown}
-        className="relative z-10 col-start-2 justify-self-start @min-2xl/list:col-start-3 @min-2xl/list:row-start-1 @min-2xl/list:-my-0.5"
+        className={cn(
+          ROW_CONTROL,
+          'col-start-2 justify-self-start @min-2xl/list:col-start-3 @min-2xl/list:row-start-1 @min-2xl/list:-my-0.5',
+        )}
       />
     </DataRow>
   )

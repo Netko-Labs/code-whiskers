@@ -14,15 +14,14 @@ export function SignalLink({ projectId, signal }: SignalLinkProps) {
       </Link>
     )
   }
-  const section = signal.kind === 'trace' ? 'traces' : 'logs'
+  const isTrace = signal.kind === 'trace'
   return (
     <Link
-      to="/console/$section"
-      params={{ section }}
-      search={{ tab: 0, scope: projectScopeValue(projectId) }}
+      to={isTrace ? '/console/traces' : '/console/live-logs'}
+      search={{ scope: projectScopeValue(projectId) }}
       className={BUTTON}
     >
-      Open {section}
+      {isTrace ? 'Open traces' : 'Open logs'}
     </Link>
   )
 }

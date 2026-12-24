@@ -17,6 +17,7 @@ export function RepositoriesPage() {
       <PageHeader
         icon={<IconFolders stroke={1.75} />}
         title="Repositories"
+        titleAs="h2"
         description="Everything the GitHub App can see. Whiskers reviews pull requests in the watched ones."
         actions={<RepositoriesActions installUrl={state.installUrl} />}
         tabs={

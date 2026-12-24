@@ -34,6 +34,9 @@ const rulesOf = async (installationId: number) =>
 const projectCreated = (projectId: string, repository: string | null) =>
   createDefaultRules({ projectId, name: projectId, repository })
 
+const projectMoved = (projectId: string, repository: string, previousRepository: string) =>
+  createDefaultRules({ projectId, name: projectId, repository, previousRepository })
+
 beforeEach(async () => {
   await emptyTestDatabase(db)
   await db.insert(user).values({ id: 'juan', name: 'Juan', email: 'juan@netko.test' })
@@ -77,5 +80,21 @@ describe('a disconnected account', () => {
 
     await addDestination(ACME)
     expect(await rulesOf(ACME)).toMatchObject([{ state: 'armed' }])
+  })
+
+  test('leaves no mute behind on a project that goes to somebody else', async () => {
+    await addDestination(ACME)
+    await projectCreated('shop', 'acme/shop')
+    await projectCreated('till', 'acme/till')
+    await disconnect()
+
+    await projectMoved('shop', 'netko/shop', 'acme/shop')
+    expect(await rulesOf(NETKO)).toMatchObject([{ projectIds: ['shop'], state: 'muted' }])
+    await addDestination(NETKO)
+    expect(await rulesOf(NETKO)).toMatchObject([{ projectIds: ['shop'], state: 'armed' }])
+
+    await projectMoved('till', 'netko/till', 'acme/till')
+    expect((await rulesOf(NETKO)).map(({ state }) => state)).toEqual(['armed', 'armed'])
+    expect(await rulesOf(ACME)).toEqual([])
   })
 })

@@ -1,5 +1,5 @@
+import { Segmented } from '@/components/shared/toolbar'
 import { INTERVAL_OPTIONS, isThrottled, rhythmText, TRIGGER_COPY } from '../shared/rule-copy'
-import { Segmented } from '../shared/segmented'
 import { DestinationChoice } from './destination-choice'
 import { EditorStep } from './editor-step'
 import type { StepProps } from './lib'
@@ -17,7 +17,7 @@ export function ThenStep({ model }: StepProps) {
           <Segmented
             label="Quiet time between two alerts"
             value={draft.actionIntervalMinutes}
-            onChange={(actionIntervalMinutes) =>
+            onValueChange={(actionIntervalMinutes) =>
               dispatch({ kind: 'set', patch: { actionIntervalMinutes } })
             }
             options={INTERVAL_OPTIONS}

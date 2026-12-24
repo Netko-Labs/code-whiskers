@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { alertPreviewQuery } from '@/integrations/alerts-api'
+import { useDebouncedValue } from '@/shared/debounced-text'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { PreviewState, RuleDraft } from '../types'
 import { previewInputOf } from '../utils'
 import { PREVIEW_DEBOUNCE_MS } from '../values'
-import { useDebouncedValue } from './use-debounced-value'
 
 /** Last week with this rule in place, recounted when the condition holds still. */
 export function useRulePreview(draft: RuleDraft): PreviewState {

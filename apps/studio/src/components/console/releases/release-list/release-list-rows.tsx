@@ -1,6 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { DataList, DataListHeader } from '@/components/shared/data-list'
-import { ListRest } from '../shared/list-rest'
+import { DataList, DataListFooter, DataListHeader } from '@/components/shared/data-list'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { busiestDayOf, COLUMN, FOOTER_NOTE, type ReleaseListRowsProps } from './lib'
 import { ReleaseListRow } from './release-list-row'
 
@@ -33,17 +33,20 @@ export function ReleaseListRows({ list }: ReleaseListRowsProps) {
           />
         ))}
       </DataList>
-      <ListRest
-        shown={list.releases.length}
-        total={list.total}
-        noun="releases"
-        hasMore={list.hasMore}
-        isLoading={list.isLoadingMore}
-        isError={list.isMoreError}
-        onMore={list.showMore}
-        className="px-gutter pt-3"
-      />
-      <p className="m-0 px-gutter py-3 text-2xs text-faint">{FOOTER_NOTE}</p>
+      <DataListFooter
+        more={
+          list.hasMore && {
+            noun: 'releases',
+            isLoading: list.isLoadingMore,
+            isError: list.isMoreError,
+            onMore: list.showMore,
+          }
+        }
+      >
+        {list.hasMore
+          ? `${formatInteger(list.releases.length)} of ${countOf(list.total, 'release')}`
+          : FOOTER_NOTE}
+      </DataListFooter>
     </div>
   )
 }

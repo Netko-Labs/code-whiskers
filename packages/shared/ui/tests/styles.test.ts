@@ -74,6 +74,23 @@ describe('the stylesheet', () => {
     }
   })
 
+  test('a finger gets controls of 32px and up, and the same text link answers around its line', async () => {
+    const tokens = await read(join(STYLES, 'tokens.css'))
+    const heightsIn = (css: string) =>
+      Object.fromEntries(
+        [...css.matchAll(/--(control[\w-]*): (\d+)px/g)].map(([, name, px]) => [name, Number(px)]),
+      )
+    const [fine = '', coarse = ''] = tokens.split('@media (pointer: coarse) {')
+    const under = heightsIn(coarse)
+    expect(Object.keys(under)).toEqual(Object.keys(heightsIn(fine)))
+    for (const [name, height] of Object.entries(heightsIn(fine))) {
+      expect(under[name]).toBeGreaterThanOrEqual(Math.max(32, height + 8))
+    }
+    const css = await buildUtilities(['tap-area', 'h-control-sm'])
+    expect(css).toContain('height: var(--control-sm)')
+    expect(css.slice(css.indexOf('.tap-area'))).toContain('(pointer: coarse)')
+  })
+
   test('both reduced-motion switches turn every animation off', () => {
     const tokens = [...motion.matchAll(/(--animate-[\w-]+): (?!none)/g)].map((match) => match[1])
     const switches = motion

@@ -50,7 +50,8 @@ on ink in light mode.
 | Display 44/48 | `text-display font-bold` | marketing; no console page uses it |
 | Heading 30/36 | `text-heading font-semibold` | one sentence per app: the overview's answer |
 | Title 20/28 | `text-title font-semibold` | the name of one thing (`PageHeader`) |
-| UI 13/20 | `text-ui` | console body, rows, menus — the default |
+| Lead 15/22 | `text-lead font-semibold` | what a dialog or an empty state calls itself |
+| UI 13/20 | `text-ui` | console body, rows, menus, buttons, fields — the default |
 | Nav 12/16 | `text-nav` | sidebar rows, workspace switcher, search button, user menu — a step under the page |
 | Small 11/16 | `text-2xs` | labels, meta, column headers, hints |
 
@@ -62,6 +63,12 @@ Numbers that line up use `tabular-nums`. Sentence case everywhere.
 
 - Spacing tokens: `h-row` (36px list row), `h-row-compact` (30px), `h-topbar` (44px),
   `w-sidebar` (240px), `w-rail` (52px), `px-gutter` (the page gutter: 24px, 16px on a phone).
+- Controls have three heights, `h-control-xs` (24px, beside a row's text), `h-control-sm` (28px,
+  toolbars, headers, dialogs) and `h-control` (32px, forms); the sizes of `Button`, `Input`,
+  `NativeSelect` and `Segmented` are these, so never write an `h-7`. Under a finger
+  (`pointer: coarse`) each is 8px taller and the text of a field is 16px, because iOS zooms into a
+  smaller one. A text link or a small icon standing alone takes `tap-area`, which answers a finger
+  above and below its line and moves nothing.
 - Radius base 8px: `rounded-md` controls, `rounded-lg` menus/inputs, `rounded-xl` panels and
   dialogs. Pills `rounded-full`.
 - Elevation: `shadow-raised` (buttons, toggles), `shadow-panel` (the inset page panel),
@@ -91,11 +98,10 @@ Rules: motion explains a change (arrived, moved, opened); 120–240ms, ease-out,
 loops except waiting states (`skeleton`, `LiveDot`, a running ring, the mouse). Alerts arrive, they
 don't shake. Route changes cross-fade the page panel only (View Transitions, path changes only;
 search-param changes never animate). Reduced motion zeroes every token: nothing moves, fades
-become instant, `useCountUp` jumps, `EmptyState` keeps the mouse still. It comes from the OS
-setting or from Settings → Account → Motion, which sets `data-motion="reduce"` on `<html>`
-(`useMotionPreference`, restored by the shell with `useStoredMotion`); read it with
-`usePrefersReducedMotion`, never `matchMedia` directly. Never add an animation
-library; CSS and `@/shared/motion` (`useCountUp`, `usePrefersReducedMotion`) cover it.
+become instant, `EmptyState` keeps the mouse still. It comes from the OS setting or from Settings →
+Account → Motion, which sets `data-motion="reduce"` on `<html>` (`useMotionPreference`, restored by
+the shell with `useStoredMotion`); read it with `usePrefersReducedMotion` from `@/shared/motion`,
+never `matchMedia` directly. Never add an animation library; CSS covers it.
 
 ## Shell
 
@@ -129,9 +135,13 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 - **Toasts** (`useConsoleStore.getState().flash(message, onUndo?)`): words, no color, because one
   place says both "saved" and "refused". 3.6 s, 7 s with Undo, and longer while someone points at it.
 - The first Tab stop is **Skip to content**, past the nav and the top bar.
-- Adding a page: add its item to `NAV_GROUPS` (`shared/console-data/values/nav-groups.ts`) and it
-  appears in the sidebar, palette and breadcrumbs. A `g` jump goes in `GO_TARGETS`
-  (`components/console/lib/values.ts`), which also feeds the shortcuts sheet.
+- Adding a page: give it a route under `routes/console/`, then add its item to `NAV_GROUPS`
+  (`shared/console-data/values/nav-groups.ts`) and it appears in the sidebar, palette and
+  breadcrumbs. A `g` jump goes in `GO_TARGETS` (`components/console/lib/values.ts`), which also feeds
+  the shortcuts sheet. Addresses are typed `ConsolePath`, read off the route tree, so one that no
+  route answers fails the type check.
+- Moving a page: leave a route of only a `redirect` behind, as `routes/console/members.tsx` does, and
+  its line in `src/addresses.test.ts`. An address that is neither gets "not found".
 
 ## Components
 
@@ -168,13 +178,16 @@ description left, control right, `htmlFor` ties the label to it), skeletons `Pag
 ### Toolbar — `@/components/shared/toolbar`
 
 `Toolbar` (sticky row under the top bar: scope, tabs, filters, then search and sort), `ToolbarSpacer`
-(`className` hides it where the row wraps), `ToolbarSearch` (controlled; `/` focuses it),
+(`className` hides it where the row wraps), `ToolbarSearch` (controlled, its draft from
+`useDebouncedText` of `@/shared/debounced-text`; `/` focuses it),
 `FilterMenu` (multi-select facet; `emptyText` says why there is nothing to pick),
 `FilterChips`/`FilterChip` (applied filters, removable), `SortMenu` (hide its `span` where only the
 icon fits). `TOOLBAR_BUTTON` styles any extra trigger the same way.
 
-`SEGMENTED` around two to five choices and `SEGMENT` on each draw a segmented row (a range, a theme);
-the chosen look follows `aria-checked`, or the `aria-current` a router link sets on itself.
+`Segmented` is a choice of two to five, all in view (a theme, a period): one tab stop, and the arrow
+keys move and choose. `isMono` is for ranges, an option's `count` says how much is behind it. Where the
+choices are links, `SEGMENTED` goes around them and `SEGMENT` on each: the chosen look follows the
+`aria-current` a router link sets on itself.
 
 The toolbar reads its own width, not the window's: under 960px the tabs take the last row, on the hairline;
 under 672px the spacer goes and the search fills its row. Tabs that still don't fit scroll sideways
@@ -198,7 +211,15 @@ it a link or button; `isSelected`; `density`), row parts `DataRowLead` (the ring
 `DataRowTrail`, `DataRowActions` (hover/focus only), `DataListHeader` (column labels),
 `DataGroupHeader` (Linear group band, foldable), `DataListSkeleton`. A row that can be picked passes
 its checkbox as `control`: it is laid over the row, beside the link, because a control inside a link
-is invalid.
+is invalid. A row with a switch, a menu or a second link of its own takes no `render`: the link or
+button that fills it wears `ROW_LINK`, and the others sit beside it as `ROW_CONTROL`, over the link and
+under the toolbar.
+
+`DataListFooter` is the end of every list. While there is more than is on screen it says how much of
+it is there ("100 of 214 issues") and takes `more` (`noun`, `isLoading`, `isError`, `onMore`, and a
+`label` when "Load more" can be said better); a next page that did not load is named and asked for
+again in that same place. With everything on screen it holds the one thing to know about the list, or
+is left out.
 
 A list is a container (`@container/list`): under 672px of its own width a row folds to two lines,
 title over description, and optional evidence drops. That is how the same list works on a phone and
@@ -253,10 +274,10 @@ did, with its own retry (`isPending` while it is only slow).
 
 `Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row; `max` puts
 every row of a list on one scale, so a release with 3 errors looks quieter than one with 300),
-`CountUp` (rolls to new values), `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for
-"3 issues" and `nounFor` for the noun alone. A number labels the thing it counts: there is no page
-of loose stat cards, usage included (`settings/general/instance-usage`). Use recharts
-(`@code-whiskers/ui/components/chart`) only for real charts with axes.
+`formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and `nounFor` for the noun
+alone. A number labels the thing it counts: there is no page of loose stat cards, usage included
+(`settings/general/instance-usage`). Use recharts (`@code-whiskers/ui/components/chart`) only for
+real charts with axes.
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
 language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'` and
@@ -302,13 +323,15 @@ it to classes.
 ### Changes that fail, ask or can be taken back
 
 - **Failed**: say what was not done, then why: `` `Not saved: ${failureReason(error)}` ``
-  (`console/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
+  (`@/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
   with "the server did not answer". Never show a route or a status.
 - **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question first.
 - **Cannot**: `ConfirmDialog` (`console/shared/confirm-dialog`) names what stops working, with a verb
   for each answer ("Keep it", "Delete key"). `typed` also asks for the name, for what takes other
   people's data along.
-- **When**: `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence (`4m ago`, `just now`).
+- **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence
+  (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime` (`14:02`) or
+  `formatTimeOfDay` (`14:02:07`) for a clock alone.
 
 ### Prose — `@/components/shared/prose`
 
@@ -330,8 +353,8 @@ menu or dialog, and for the key after `g`.
 ## Page anatomy
 
 - **List page**: `Page` → `TopbarMeta` (the count) and `TopbarActions` (the primary action) →
-  `Toolbar` (scope, tabs, filters, then search and sort) → `DataList` edge to edge → footer line in
-  `text-2xs text-faint`. No title, no description: the top bar has the name. Loading:
+  `Toolbar` (scope, tabs, filters, then search and sort) → `DataList` edge to edge →
+  `DataListFooter`. No title, no description: the top bar has the name. Loading:
   `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to nothing: inline
   `EmptyState` "No matches" with a way to clear the filters (never the setup prompt).
 - **A page the scope narrows** has the `ScopePicker` first in its toolbar and its content inside a
@@ -515,7 +538,8 @@ belong to an organization and say whose they are; only their owner changes them.
    heard and offers a longer one; the set-up prompt is for a source that never sent anything.
 6. One outage is one message with one "Try again", which retries everything on the page that failed
    (`useRetryFailed` in `console/shared/failed-reads`). What was read before stays on screen. A chart
-   leaves together with its list; when only its own numbers failed, it says so in its place.
+   leaves together with its list; when only its own numbers failed, it says so in its place. Name what
+   did not load in the title and leave the reason to `ErrorState`, unless the page knows a better one.
 7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.
@@ -564,8 +588,7 @@ verbs ("Set up a project", not "Get started"). Numbers are real or absent; blank
 
 ## Code review
 
-`components/console/code-review/` owns the Code review group; each page has its own static route
-under `routes/console/` (they win over `$section`):
+`components/console/code-review/` owns the Code review group:
 
 - `/console/pull-requests` — one row per pull request, read from its newest push. `repo`, `state`,
   `verdict` (comma lists), `mine` and `sort` live in the URL; the search box filters as you type.

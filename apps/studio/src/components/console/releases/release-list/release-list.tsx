@@ -2,6 +2,7 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
 import { TopbarMeta } from '../../console-topbar'
 import { ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { isFiltered, type ReleaseListProps, useReleaseList, useReleaseUpdate } from './lib'
@@ -18,7 +19,7 @@ export function ReleaseList({ search }: ReleaseListProps) {
 
   return (
     <Page>
-      {hasRows && <TopbarMeta>{list.total.toLocaleString()}</TopbarMeta>}
+      {hasRows && <TopbarMeta>{formatInteger(list.total)}</TopbarMeta>}
       {isUnused ? (
         <ScopeOnlyToolbar />
       ) : (
@@ -32,11 +33,7 @@ export function ReleaseList({ search }: ReleaseListProps) {
       {list.isLoading ? (
         <DataListSkeleton rows={12} />
       ) : list.isError ? (
-        <ErrorState
-          title="Releases did not load"
-          description="Whiskers did not answer. Nothing is lost; try again in a moment."
-          onRetry={list.retry}
-        />
+        <ErrorState title="Releases did not load" onRetry={list.retry} />
       ) : hasRows ? (
         <ReleaseListRows list={list} />
       ) : isFiltered(search) && list.projects.length > 0 ? (

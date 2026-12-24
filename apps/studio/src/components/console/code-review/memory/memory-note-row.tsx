@@ -1,15 +1,8 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { DataRow } from '@/components/shared/data-list'
+import { DataRow, ROW_CONTROL, ROW_LINK } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
-import {
-  ABOVE_ROW,
-  type MemoryNoteRowProps,
-  NOTE_GRID,
-  noteTextId,
-  onFirstClick,
-  ROW_BUTTON,
-} from './lib'
+import { type MemoryNoteRowProps, NOTE_GRID, noteTextId, onFirstClick } from './lib'
 import { MemoryNoteMenu } from './memory-note-menu'
 import { NoteEvidence } from './note-evidence'
 import { NotePlace } from './note-place'
@@ -30,7 +23,11 @@ export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
           type="button"
           id={noteTextId(note)}
           onClick={onEdit}
-          className={cn(ROW_BUTTON, isRetired ? 'text-muted-foreground' : 'text-foreground')}
+          className={cn(
+            ROW_LINK,
+            'cursor-pointer whitespace-pre-line text-pretty text-left text-ui leading-5',
+            isRetired ? 'text-muted-foreground' : 'text-foreground',
+          )}
         >
           <CodeText>{note.body}</CodeText>
         </button>
@@ -39,7 +36,7 @@ export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
       <NoteEvidence note={note} />
       <div
         className={cn(
-          ABOVE_ROW,
+          ROW_CONTROL,
           'col-start-2 row-start-1 flex items-center justify-end gap-1 @min-2xl/list:col-start-4',
         )}
       >

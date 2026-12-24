@@ -3,9 +3,7 @@ export {
   formatDay,
   formatDayName,
   formatDuration,
-  formatMinute,
   formatMoment,
-  formatSecond,
   formatStamp,
   formatWindow,
 } from './format'

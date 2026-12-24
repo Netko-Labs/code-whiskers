@@ -6,8 +6,7 @@ import type { TimelineLaneLabelProps } from '../lib'
 export function TimelineLaneLabel({ lane }: TimelineLaneLabelProps) {
   return (
     <Link
-      to="/console/$section"
-      params={{ section: lane.section }}
+      to={lane.path}
       className="group focus-ring flex min-w-0 max-w-full items-baseline gap-x-2 rounded-sm md:flex-col"
     >
       <span className="flex shrink-0 items-baseline gap-1.5">

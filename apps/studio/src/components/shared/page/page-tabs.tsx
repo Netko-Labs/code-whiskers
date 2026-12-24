@@ -12,7 +12,7 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
     <nav
       aria-label={label}
       className={cn(
-        'flex min-w-0 scroll-px-gutter items-stretch gap-2 overflow-x-auto [scrollbar-width:none]',
+        'flex min-w-0 scroll-px-gutter items-stretch overflow-x-auto [scrollbar-width:none]',
         TABS_PLACEMENT[placement],
         className,
       )}
@@ -25,9 +25,9 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
           onClick={item.onSelect}
           aria-current={item.isActive ? 'page' : undefined}
           className={cn(
-            'focus-ring-inset relative flex shrink-0 items-center rounded-sm px-1 text-ui transition-colors',
+            'focus-ring-inset relative flex shrink-0 items-center rounded-sm px-2 text-ui transition-colors',
             item.isActive
-              ? 'font-medium text-foreground after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:animate-enter after:rounded-full after:bg-foreground'
+              ? 'font-medium text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:animate-enter after:rounded-full after:bg-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >

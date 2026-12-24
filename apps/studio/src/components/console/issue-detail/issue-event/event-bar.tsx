@@ -1,8 +1,8 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { IconGitCommit } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { formatAge } from '@/shared/format-date'
-import { type EventBarProps, eventNameOf, isOnlyEvent, stampOf } from '../lib'
+import { formatAgo, formatDateTime } from '@/shared/format-date'
+import { type EventBarProps, eventNameOf, isOnlyEvent } from '../lib'
 import { ReleaseLink } from '../shared/release-link'
 import { EventPicker } from './event-picker'
 import { EventSteps } from './event-steps'
@@ -22,8 +22,11 @@ export function EventBar({ issue, state }: EventBarProps) {
         {event && (
           <div className="flex min-w-0 whitespace-pre text-2xs text-muted-foreground">
             <span className="min-w-0 truncate">
-              <time dateTime={event.receivedAt.toISOString()} title={stampOf(event.receivedAt)}>
-                {formatAge(event.receivedAt)} ago
+              <time
+                dateTime={event.receivedAt.toISOString()}
+                title={formatDateTime(event.receivedAt)}
+              >
+                {formatAgo(event.receivedAt)}
               </time>
               {event.environment && (
                 <>

@@ -25,7 +25,7 @@ export function IssueDetailSkeleton() {
           <div className="flex flex-col gap-3">
             <div className="flex h-7 items-end justify-between">
               <Skeleton className="mb-0.5 h-4 w-32" />
-              <Skeleton className="h-7 w-20" />
+              <Skeleton className="h-control-sm w-20" />
             </div>
             <TimelineSkeleton />
           </div>

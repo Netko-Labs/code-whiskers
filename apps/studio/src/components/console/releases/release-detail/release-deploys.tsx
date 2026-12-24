@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { DataList } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
-import { countOf } from '@/components/shared/stats'
-import { ListRest } from '../shared/list-rest'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { INLINE_LINK, type ReleaseSectionProps, useReleaseDeploys } from './lib'
 import { ReleaseDeployRow } from './release-deploy-row'
 
@@ -40,15 +39,19 @@ export function ReleaseDeploys({ detail }: ReleaseSectionProps) {
           <ReleaseDeployRow key={deploy.id} deploy={deploy} />
         ))}
       </DataList>
-      <ListRest
-        shown={deploys.rows.length}
-        total={deploys.total}
-        noun="deploys"
-        hasMore={deploys.hasMore}
-        isLoading={deploys.isLoading}
-        isError={deploys.isError}
-        onMore={deploys.showMore}
-      />
+      {deploys.hasMore && (
+        <DataListFooter
+          isInset
+          more={{
+            noun: 'deploys',
+            isLoading: deploys.isLoading,
+            isError: deploys.isError,
+            onMore: deploys.showMore,
+          }}
+        >
+          {formatInteger(deploys.rows.length)} of {countOf(deploys.total, 'deploy')}
+        </DataListFooter>
+      )}
     </Section>
   )
 }

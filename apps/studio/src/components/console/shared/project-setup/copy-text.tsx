@@ -1,4 +1,5 @@
-import { type CopyTextProps, useCopy } from './lib'
+import { useCopy } from '../copy-text'
+import type { CopyTextProps } from './lib'
 
 export function CopyText({ value, label }: CopyTextProps) {
   const { isCopied, copy } = useCopy(value)
