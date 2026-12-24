@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   ALERT_FIRINGS_KEY,
   ALERTS_KEY,
@@ -8,7 +9,6 @@ import {
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../../use-console-store'
 import type { FiringResend } from '../types'
 
 /** The answer only says it is on its way; after that the firing says how it goes. */

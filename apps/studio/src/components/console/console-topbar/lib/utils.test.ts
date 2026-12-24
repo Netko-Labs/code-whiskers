@@ -27,6 +27,7 @@ describe('crumbsFor', () => {
       { label: 'Destinations', isHeading: true },
     ])
     expect(crumbsFor('/console/alerts/0b6f7c1e', names).at(-1)?.label).toBe('Rule')
+    expect(crumbsFor('/console/alerts/constructor', names).at(-1)?.label).toBe('Rule')
   })
 
   test('triage buckets', () => {

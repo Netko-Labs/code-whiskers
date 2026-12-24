@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
-import type { Viewer } from '@/integrations/studio-api'
+import { type Viewer, viewerQuery } from '@/integrations/studio-api'
 import { accessOf, checkStateOf } from './utils'
 
 const viewer: Viewer = {
@@ -29,6 +30,37 @@ describe('accessOf', () => {
     expect(accessOf({ viewer: undefined, error: null })).toBe('opening')
     expect(accessOf({ viewer: newcomer, error: null })).toBe('newcomer')
     expect(accessOf({ viewer, error: null })).toBe('member')
+  })
+})
+
+describe('a studio that does not say whether someone may come in', () => {
+  const { hasAccess: _, ...silent } = viewer
+  const answer = spyOn(globalThis, 'fetch')
+  beforeAll(() => {
+    Object.assign(globalThis, { window: {} })
+    answer.mockImplementation((async () => Response.json(silent)) as unknown as typeof fetch)
+  })
+  afterAll(() => {
+    answer.mockRestore()
+    Reflect.deleteProperty(globalThis, 'window')
+  })
+
+  async function accessAfterAsking(known?: Viewer) {
+    const client = new QueryClient()
+    const query = { ...viewerQuery(), staleTime: 0, retry: false }
+    client.setQueryData(query.queryKey, known)
+    await client.fetchQuery(query).catch(() => undefined)
+    const state = client.getQueryState(query.queryKey)
+    return accessOf({ viewer: state?.data, error: state?.error })
+  }
+
+  test('leaves everyone where its last clear answer put them', async () => {
+    expect(await accessAfterAsking(viewer)).toBe('member')
+    expect(await accessAfterAsking(newcomer)).toBe('newcomer')
+  })
+
+  test('has not answered someone who arrives', async () => {
+    expect(await accessAfterAsking()).toBe('unreachable')
   })
 })
 

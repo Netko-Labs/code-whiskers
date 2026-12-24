@@ -118,7 +118,7 @@ socket and the MCP server; a known caller without access gets a 403 whose body s
 | `login` `name` `avatar_url` | text | |
 | `account_type` | enum | `User` \| `Organization` |
 | `synced_at` | timestamp | the last time GitHub listed it for somebody |
-| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when GitHub names it again; only the settings page reads it |
+| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when a sync lists it or the account installs the App anew; only the settings page reads it |
 
 **`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users belong to
 which approved installation. GitHub decides: on a personal account its
@@ -221,10 +221,11 @@ rules among it are named on the review, its check and the merge brief, because n
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
 the note back the way it was before that one change; a deleted one returns with its use count and
-age. An undo is recorded as a change of its own, so it can be undone too. The route answers 409,
-with the reason, when the change was already taken back or the note's repository is not connected
-any more. `PATCH` and `DELETE /api/memory/:id` answer with the `activityId` of the change they made,
-null when a save changed nothing.
+age, and only through the change that took it away. An undo is recorded as a change of its own, so it
+can be undone too. The route answers 409, with the reason, when the change was already taken back, the
+note was deleted since or its repository is not connected any more. `PATCH` and
+`DELETE /api/memory/:id` answer with the `activityId` of the change they made, null when a save
+changed nothing.
 
 **`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
 
@@ -274,9 +275,9 @@ Slack and Discord, and unable to mention anyone. Every write publishes the `aler
 Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`, which
 carries title, level, environment and the project's repository) fires matching `issue_regressed`
 rules at once. The editor's preview is `POST /api/alerts/preview` → whiskers `POST
-/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers),
-answered as what the rule reads and where it would have fired, 28 buckets on one clock, plus the
-last three by name and the busiest window of a rate rule.
+/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers) and the
+same throttle, answered as what the rule reads and where it would have fired, 28 buckets on one
+clock, plus the last three by name and the busiest window of a rate rule.
 
 **Scoping.** A rule with no project filter counts the projects its installation owns: a
 project belongs to the installation whose account owns the project's linked repository
@@ -305,7 +306,8 @@ that leaves it with its project waits like a new one instead.
 page's whole search, range and `scope` included, restored verbatim when opened; `tab`, `query` and
 `service` are what views saved before `params` carried. A shared one opens for every member of its
 installation, and only its owner renames, updates or deletes it. It follows its installation through a
-reinstall; an uninstall leaves it to its owner.
+reinstall. An owner who is no longer a member there, as after an uninstall, has to stop sharing it or
+share it with another of theirs before anything else about it changes.
 
 ### Access
 

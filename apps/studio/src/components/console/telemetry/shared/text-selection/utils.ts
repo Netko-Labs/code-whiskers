@@ -39,8 +39,9 @@ function isPicked(node: Node, picked: Range): boolean {
 }
 
 /**
- * For `onCopy` on a list. A browser copies a grid one cell per line; several rows go out as one line
- * each instead, whole. An open row holds more than its line, so a selection with one stays as it is.
+ * For `onCopy` on a list whose rows are one element each, with the cells in it. A browser copies a
+ * grid one cell per line; several rows go out as one line each instead, whole. An open row holds
+ * more than its line, so a selection with one stays as it is.
  */
 export function copyRows(event: ClipboardEvent<HTMLElement>): void {
   const selection = getSelection()

@@ -186,6 +186,20 @@ describe('undoing an edit', () => {
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body, status: 'active', uses: 1 })
   })
 
+  test('does not bring back a note that was deleted since: undoing the deletion does', async () => {
+    const id = await addNote()
+    const edit = await updateMemoryNote('juan', id, { body: 'Reworded.' })
+    const deletion = await deleteMemoryNote('juan', id)
+    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('note-gone')
+    expect(await noteOf(id)).toBeUndefined()
+    expect(await undoneCount()).toBe(0)
+
+    expect(await undoMemoryActivity('juan', deletion?.activityId as string)).toBe('done')
+    expect(await noteOf(id)).toMatchObject({ body: 'Reworded.' })
+    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('done')
+    expect(await noteOf(id)).toMatchObject({ body: NOTE.body })
+  })
+
   test('of two edits at once, each remembers the text it replaced', async () => {
     const id = await addNote()
     await Promise.all(['First.', 'Second.'].map((body) => updateMemoryNote('juan', id, { body })))

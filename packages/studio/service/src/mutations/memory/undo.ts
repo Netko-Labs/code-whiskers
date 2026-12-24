@@ -51,8 +51,9 @@ async function putBack(
 
 /**
  * Puts a note back the way it was before one change: a creation is removed, a deletion or an edit
- * restores what was there. An undo is a change too, so what it replaced is never lost. The entry
- * stays locked until it is marked, so of two undos at once one happens.
+ * restores what was there. Only the change that took a note away brings it back, so an older edit
+ * never undoes a deletion on the side. An undo is a change too, so what it replaced is never lost.
+ * The entry stays locked until it is marked, so of two undos at once one happens.
  */
 export const undoMemoryActivity = async (
   userId: string,
@@ -70,11 +71,12 @@ export const undoMemoryActivity = async (
     const { installationId } = entry
     const before = entry.before as NoteSnapshot | null
     const current = await lockNote(entry.noteId, tx)
+    if (before && !(await repositoryBelongs(before.repositoryId, installationId, tx))) {
+      return 'repository-gone'
+    }
+    if (entry.after && !current) return 'note-gone'
     let after: Note | undefined
     if (before) {
-      if (!(await repositoryBelongs(before.repositoryId, installationId, tx))) {
-        return 'repository-gone'
-      }
       after = await putBack(tx, before, installationId, current)
     } else if (current && MAKES_A_NOTE.includes(entry.action)) {
       await tx.delete(memoryNote).where(eq(memoryNote.id, current.id))

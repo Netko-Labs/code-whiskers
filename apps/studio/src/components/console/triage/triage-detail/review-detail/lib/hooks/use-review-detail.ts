@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import type { ConsoleItem } from '@/components/console/shared/console-model'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import { rerunReview, whiskersReviewQuery, whiskersReviewsQuery } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
-import type { ConsoleItem } from '../../../../../shared/console-model'
-import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewDetailData } from '../types'
 import { pushesOf } from '../utils'
 

@@ -1,11 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { useRealtimeFallback } from '@/integrations/realtime'
 import { whiskersLogsQuery, whiskersOlderLogsQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { type LogsExplorerState, TAIL_FALLBACK_MS } from '../../../lib'
 import type { LogTail } from '../types'
-import { isFullPage, nextTail, startTail, waitingLines, withOlder, withToggled } from '../utils'
+import {
+  isFullPage,
+  nextTail,
+  startTail,
+  waitingLines,
+  withNewest,
+  withOlder,
+  withToggled,
+} from '../utils'
 import { useAwayFromTop } from './use-away-from-top'
 
 /**
@@ -43,6 +51,7 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
   }, [topRef, shownFilter, readWindow])
 
   const newestLines = tail.held ?? newest.data ?? []
+  const isStale = !isSettled && !tail.held
   const isEmptyPlaceholder = !isSettled && newestLines.length === 0
   const isOlderAsked = tail.before !== undefined
 
@@ -55,12 +64,12 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
     isPending: !tail.held && (newest.isPending || isEmptyPlaceholder),
     isError: newest.isError && newestLines.length === 0,
     isBehind: isLive && newest.isError && newestLines.length > 0,
-    isStale: !isSettled && !tail.held,
+    isStale,
     isFollowing: isLive && !tail.held,
     isAway,
     older: {
       hasMore: isOlderAsked ? older.hasNextPage || older.isPending : isFullPage(newestLines),
-      isLoading: isOlderAsked && older.isFetching,
+      isLoading: isStale || (isOlderAsked && older.isFetching),
       isError: isOlderAsked && older.isError,
       load: () => {
         if (!isOlderAsked) setState(withOlder(tail, newestLines))
@@ -70,7 +79,7 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
     },
     toggle: (id) => setState((current) => withToggled(current, id)),
     showNewest: () => {
-      setState((current) => ({ ...current, held: null, before: undefined, openIds: new Set() }))
+      setState(withNewest)
       topRef.current?.scrollIntoView({ block: 'end' })
     },
     retry,

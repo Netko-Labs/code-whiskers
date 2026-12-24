@@ -8,4 +8,4 @@ export type SavedQueryRecord = Omit<typeof savedQuery.$inferSelect, 'userId'> & 
   organization: string | null
 }
 
-export type SavedQueryOutcome = 'done' | 'missing' | 'not-a-member'
+export type SavedQueryOutcome = 'done' | 'missing' | 'no-team' | 'not-a-member'

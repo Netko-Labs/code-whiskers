@@ -7,7 +7,7 @@ import { EventSkeleton } from './event-skeleton'
 
 /** One event of the issue, the newest first; everything under the bar belongs to it. */
 export function IssueEvent({ issue, state }: IssueEventProps) {
-  const { event, status, isNewest } = state
+  const { event, status, isLatestAsked } = state
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -19,14 +19,14 @@ export function IssueEvent({ issue, state }: IssueEventProps) {
         <EmptyState
           size="inline"
           expression="sleeping"
-          title={isNewest ? 'No event is stored any more' : 'This event is gone'}
+          title={isLatestAsked ? 'No event is stored any more' : 'This event is gone'}
           description={
-            isNewest
+            isLatestAsked
               ? 'They expired. The issue stays, and the next event opens it again.'
               : 'It expired, or the link to it is incomplete.'
           }
           action={
-            !isNewest && (
+            !isLatestAsked && (
               <Button size="sm" onClick={() => state.goTo(null)}>
                 Show the latest
               </Button>

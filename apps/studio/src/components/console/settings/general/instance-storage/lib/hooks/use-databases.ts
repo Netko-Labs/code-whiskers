@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { studioStorageQuery } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import type { DatabaseState } from '../types'
 
 /** Two databases that answer apart: one being silent says nothing about the other. */

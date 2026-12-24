@@ -13,6 +13,12 @@ import type { RootCause } from './stack'
 /** `missing` is a 404; `failed` is no answer. */
 export type ReadStatus = 'pending' | 'missing' | 'failed' | 'ready'
 
+/** What a React Query result has to say about its read. */
+export type ReadResult = {
+  data: unknown
+  error: Error | null
+}
+
 export type IssueDetailProps = {
   issueId: string
   /** The row the inbox already has, so the header paints before the detail arrives. */

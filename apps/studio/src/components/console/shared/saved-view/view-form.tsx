@@ -9,7 +9,7 @@ import { ViewShareField } from './view-share-field'
 export function ViewForm({ preferredTeam, submitLabel, ...props }: ViewFormProps) {
   const ref = useRef<HTMLFormElement>(null)
   const { draft, problem, failure, isPending, update, submit } = useViewForm(props)
-  const { teams, isMissing, retry } = useViewTeams()
+  const { teams, isMissing, retry } = useViewTeams(props.initial)
 
   return (
     <form

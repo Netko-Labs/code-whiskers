@@ -3,7 +3,7 @@ import type { SavedQuery, SavedQuerySection } from '@/integrations/studio-api'
 import { formatLimit, parseRangeSearch, rangeLabel } from '../../../telemetry/shared/telemetry-time'
 import { PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import { shortRelease } from '../../issue-lifecycle'
-import type { FilterWords, ReadParams, ViewParams, ViewTeam } from './types'
+import type { FilterWords, ReadParams, ViewFormProps, ViewParams, ViewTeam } from './types'
 import { RANGE_FALLBACK, SORT_WORDS, STATUS_WORDS, VIEW_SECTION_LABEL } from './values'
 
 const isSet = (value: unknown): boolean =>
@@ -105,6 +105,16 @@ export function describeView(
 /** `acme-labs/checkout` belongs to `acme-labs`; a project scope names no organization. */
 export function scopeOwnerOf(scope: string | undefined): string | null {
   return scope?.includes('/') ? (scope.split('/')[0] ?? null) : null
+}
+
+/** Theirs, then the one a view is still shared with after its owner left it. */
+export function teamsFor(
+  theirs: ViewTeam[],
+  { isShared, installationId, organization }: ViewFormProps['initial'],
+): ViewTeam[] {
+  const isTheirs = theirs.some((team) => team.installationId === installationId)
+  if (!isShared || !installationId || !organization || isTheirs) return theirs
+  return [...theirs, { installationId, login: organization }]
 }
 
 /** The organization a view goes to when sharing is switched on. */

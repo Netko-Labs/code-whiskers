@@ -89,6 +89,16 @@ describe('issues picked by id', () => {
     },
   )
 
+  test('a part that holds the whole first hundred gives all of it, on later pages too', async () => {
+    const newestFirst = Array.from({ length: 250 }, (_, i) => 250 - i)
+    const { pages } = await new QueryClient().fetchInfiniteQuery({
+      ...whiskersIssuesQuery({ ...query(250), ids: newestFirst.map(idOf) }),
+      pages: 5,
+    })
+    expect(pages.flatMap((page) => numbersOf(page.issues) ?? [])).toEqual(newestFirst)
+    expect(requests.slice(-3).map((search) => search.get('limit'))).toEqual(['100', '100', '100'])
+  })
+
   test('the total of a long set reads no more than one row of each part', async () => {
     const total = await new QueryClient().fetchQuery(whiskersIssueTotalQuery(query(150)))
     expect(total).toBe(150)

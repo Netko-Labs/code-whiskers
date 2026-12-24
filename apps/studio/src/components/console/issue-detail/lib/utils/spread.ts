@@ -19,7 +19,7 @@ function rowOf(key: string, values: CountedValue[]): SpreadRow {
 
 /** What differs between the events, and what never does: the second is often where to look. */
 export function spreadOf(detail: WhiskersIssueDetail): IssueSpreadView {
-  const named = (rows: { name: string; count: number }[]) =>
+  const named = (rows: WhiskersIssueDetail['environments']) =>
     rows.map(({ name, count }) => ({ value: name, count }))
   const keys = [
     { key: 'environment', values: named(detail.environments) },

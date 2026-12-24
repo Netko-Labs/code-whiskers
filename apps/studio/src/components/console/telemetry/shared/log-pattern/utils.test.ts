@@ -10,6 +10,14 @@ describe('patterns', () => {
     expect(varying('<html> is not a placeholder')).toBe(0)
   })
 
+  test.each(['constructor', 'toString', '__proto__'])(
+    '%s in a line is a word like any other: not dimmed, and searched for',
+    (word) => {
+      expect(patternParts(word)).toEqual([{ text: word, isVariable: false }])
+      expect(patternFilter({ service: 'api', pattern: word })).toEqual({ service: 'api', q: word })
+    },
+  )
+
   test('the longest literal run becomes the search; too short means none', () => {
     expect(literalOf('user <n> failed to pay <hex>')).toBe('failed to pay')
     expect(literalOf('<n> ok <n>')).toBeUndefined()

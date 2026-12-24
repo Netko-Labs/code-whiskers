@@ -17,6 +17,7 @@ export function startTail(filterKey: string, window: WindowSpec): TailState {
     seenId: null,
     held: null,
     before: undefined,
+    isAskedAtTop: false,
     openIds: new Set(),
   }
 }
@@ -37,11 +38,17 @@ export function isPauseOf(before: WindowSpec, after: WindowSpec, now: number): b
   )
 }
 
+/** Until it has, the lines of the last filter are on screen, and those must not be held. */
+function hasOwnLines({ seenId }: TailState): boolean {
+  return seenId !== null
+}
+
 /** Applied on every render: returns the same state while there is nothing to change. */
 export function nextTail(tail: TailState, input: TailInput, now = Date.now()): TailState {
   const isSameFilter = tail.filterKey === input.filterKey
   if (!isSameFilter || !isSameWindow(tail.window, input.window)) {
-    if (isSameFilter && input.lines && isPauseOf(tail.window, input.window, now)) {
+    const canHold = isSameFilter && hasOwnLines(tail)
+    if (canHold && input.lines && isPauseOf(tail.window, input.window, now)) {
       return { ...tail, window: input.window, held: tail.held ?? input.lines }
     }
     return nextTail(startTail(input.filterKey, input.window), input, now)
@@ -50,9 +57,10 @@ export function nextTail(tail: TailState, input: TailInput, now = Date.now()): T
 
   const seen = tail.seenId === null ? { ...tail, seenId: newestId(input.lines) } : tail
   if (!('sinceMs' in input.window)) return seen
-  const isReading = input.isAway || seen.openIds.size > 0
-  if (isReading === (seen.held !== null)) return seen
-  return { ...seen, held: isReading ? input.lines : null, before: undefined }
+  const kept = seen.isAskedAtTop && input.isAway ? { ...seen, isAskedAtTop: false } : seen
+  const isReading = input.isAway || kept.isAskedAtTop || kept.openIds.size > 0
+  if (isReading === (kept.held !== null)) return kept
+  return { ...kept, held: isReading ? input.lines : null, before: undefined }
 }
 
 export function withToggled(tail: TailState, id: number): TailState {
@@ -63,8 +71,14 @@ export function withToggled(tail: TailState, id: number): TailState {
 
 /** Going back in time starts from what is on screen, which therefore has to stay. */
 export function withOlder(tail: TailState, lines: WhiskersLog[]): TailState {
+  if (!hasOwnLines(tail)) return tail
   const held = tail.held ?? lines
-  return { ...tail, held, before: held.at(-1)?.id }
+  return { ...tail, held, before: held.at(-1)?.id, isAskedAtTop: true }
+}
+
+/** Lets go of all that was held; what arrived meanwhile still counts as new. */
+export function withNewest(tail: TailState): TailState {
+  return { ...tail, held: null, before: undefined, isAskedAtTop: false, openIds: new Set() }
 }
 
 export function waitingLines(tail: TailState, newest: WhiskersLog[] | undefined): number {

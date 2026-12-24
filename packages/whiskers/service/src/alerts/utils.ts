@@ -28,29 +28,32 @@ export function cursorFor(rule: Pick<AlertRule, 'lastEvaluatedAt'>, now: Date): 
 
 /**
  * As many rows as one pass sends, oldest first. A capped pass resumes at the last of them, since
- * another may share its instant and studio drops the repeat; a storm goes out over the next
- * passes, and what `cursorFor` has left behind by then never does.
+ * another may share its instant and studio drops the repeat, but after an instant that all of them
+ * share: it would be read for ever. A storm goes out over the next passes, and what `cursorFor` has
+ * left behind by then never does.
  * Read one row more than `ALERT_MAX_FIRINGS` to know.
  */
 export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
   const shown = rows.slice(0, ALERT_MAX_FIRINGS)
-  const last = rows.length > ALERT_MAX_FIRINGS ? shown.at(-1) : undefined
-  return { shown, cursor: last ? new Date(last.at.getTime() - 1 + ALERT_OVERLAP_MS) : until }
+  if (rows.length === shown.length) return { shown, cursor: until }
+  const times = shown.map(({ at }) => at.getTime())
+  const resumeAt = Math.max(Math.min(...times), Math.max(...times) - 1)
+  return { shown, cursor: new Date(resumeAt + ALERT_OVERLAP_MS) }
 }
 
-/** Replays the per-subject action interval over windows that held, oldest first. */
+/** Studio's throttle, oldest first: one alert per subject and interval, across all triggers. */
 export function throttledFirings(
-  windows: PreviewFiring[],
+  matches: PreviewFiring[],
   intervalMinutes: number,
 ): PreviewFiring[] {
   const lastByRef = new Map<string, number>()
   const fired: PreviewFiring[] = []
-  for (const window of [...windows].sort((a, b) => a.at.getTime() - b.at.getTime())) {
-    const last = lastByRef.get(window.ref)
-    const at = window.at.getTime()
+  for (const match of [...matches].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const last = lastByRef.get(match.ref)
+    const at = match.at.getTime()
     if (last !== undefined && at - last < intervalMinutes * 60_000) continue
-    lastByRef.set(window.ref, at)
-    fired.push(window)
+    lastByRef.set(match.ref, at)
+    fired.push(match)
   }
   return fired
 }

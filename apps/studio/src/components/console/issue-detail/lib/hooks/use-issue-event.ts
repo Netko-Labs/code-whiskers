@@ -3,28 +3,23 @@ import { useCallback, useEffect, useState } from 'react'
 import { whiskersIssueEventQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../shared/failed-reads'
 import type { EventChoice, IssueEventState } from '../types'
-import { readStatusOf } from '../utils'
+import { askedEventOf, readStatusOf } from '../utils'
 
-const LATEST = 'latest'
-
-/**
- * One event at a time. The newest is held by its own id once it has loaded: `latest` would turn into
- * another event under whoever is reading it, each time one arrives.
- */
+/** One event at a time: the one picked, else the newest there was when the page opened. */
 export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEventState {
   const queryClient = useQueryClient()
   const [picked, setPicked] = useState<string | null>(null)
   const [heldId, setHeldId] = useState<string | null>(null)
   const { eventId, pick } = choice ?? { eventId: picked, pick: setPicked }
-  const shownId = eventId ?? heldId ?? LATEST
-  const query = useQuery({ ...whiskersIssueEventQuery(issueId, shownId), retry: false })
+  const { askedId, isLatestAsked } = askedEventOf(eventId, heldId)
+  const query = useQuery({ ...whiskersIssueEventQuery(issueId, askedId), retry: false })
   const { data: event, isFetching, isPlaceholderData } = query
 
   useEffect(() => {
-    if (shownId !== LATEST || isFetching || isPlaceholderData || !event?.id) return
+    if (!isLatestAsked || isFetching || isPlaceholderData || !event?.id) return
     queryClient.setQueryData(whiskersIssueEventQuery(issueId, event.id).queryKey, event)
     setHeldId(event.id)
-  }, [shownId, isFetching, isPlaceholderData, event, issueId, queryClient])
+  }, [isLatestAsked, isFetching, isPlaceholderData, event, issueId, queryClient])
 
   const goTo = useCallback(
     (next: string | null) => {
@@ -38,7 +33,7 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
   return {
     event,
     status: readStatusOf(query),
-    isNewest: shownId === LATEST,
+    isLatestAsked,
     isStepping: isPlaceholderData,
     goOlder: step(event?.prevId),
     goNewer: step(event?.nextId),

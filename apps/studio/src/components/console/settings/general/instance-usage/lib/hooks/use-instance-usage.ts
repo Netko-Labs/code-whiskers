@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { usageQuery, whiskersInstanceQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { USAGE_DAYS } from '../constants'
 import type { InstanceUsage } from '../types'
 import { lanesOf } from '../utils'

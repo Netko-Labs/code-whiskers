@@ -1,15 +1,10 @@
 import { formatAgo } from '@/shared/format-date'
-import { RUNS_SHOWN, runName, type ServiceRunsProps } from './lib'
+import { runName, runsInRow, type ServiceRunsProps } from './lib'
 
-/**
- * The version each environment runs: those last heard from, by name so that they hold still while
- * they take turns to report; the rest are named on hover.
- */
+/** The version each environment runs; the ones there is no room for are named on hover. */
 export function ServiceRuns({ runs }: ServiceRunsProps) {
-  const named = runs.filter((run) => run.environment || run.version)
-  if (named.length === 0) return null
-  const shown = named.slice(0, RUNS_SHOWN).sort((a, b) => runName(a).localeCompare(runName(b)))
-  const more = named.slice(RUNS_SHOWN)
+  const { shown, more } = runsInRow(runs)
+  if (shown.length === 0) return null
 
   return (
     <span className="flex min-w-0 flex-wrap gap-x-3 text-2xs text-muted-foreground">

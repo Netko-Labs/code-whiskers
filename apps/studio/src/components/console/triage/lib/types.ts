@@ -1,6 +1,6 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
-import type { Member } from '@/integrations/studio-api'
+import type { Member, TriageDecision } from '@/integrations/studio-api'
 import type { WhiskersFinding } from '@/integrations/whiskers'
 import type { CountSource, Unanswered } from '../../shared/console-data'
 import type {
@@ -24,6 +24,8 @@ export type DetailActions = {
   assignTo: (member: Member | null) => void
   postComment: () => void
 }
+
+export type DecisionExtra = Pick<TriageDecision, 'note' | 'snoozedUntil'>
 
 export type RecencyGroup = 'today' | 'week' | 'earlier'
 

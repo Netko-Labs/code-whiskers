@@ -69,6 +69,14 @@ describe('previewing a new-issue rule', () => {
     expect((await preview({ ...regressed, environment: 'staging' })).count).toBe(1)
     expect((await preview({ ...regressed, environment: 'production' })).count).toBe(0)
   })
+
+  test('an issue that came back within the interval of its first alert counts once', async () => {
+    const id = await addIssue({ firstSeen: ago(2 * HOUR), regressedAt: ago(HOUR) })
+    await addEvent(id, { receivedAt: ago(2 * HOUR) })
+    const both = { triggers: ['new_issue' as const, 'issue_regressed' as const] }
+    expect((await preview({ ...both, actionIntervalMinutes: 30 })).count).toBe(2)
+    expect((await preview({ ...both, actionIntervalMinutes: 180 })).count).toBe(1)
+  })
 })
 
 describe('previewing a rate rule', () => {

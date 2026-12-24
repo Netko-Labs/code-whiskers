@@ -1,4 +1,4 @@
-import { useConsoleScope } from '../../../../../shared/console-scope'
+import { useConsoleScope } from '@/components/console/shared/console-scope'
 import { useRetentionDays } from '../../../range-picker'
 import type { QuietSignal, QuietState } from '../types'
 import { quietReasonOf } from '../utils'

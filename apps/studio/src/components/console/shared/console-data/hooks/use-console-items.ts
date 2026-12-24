@@ -7,8 +7,7 @@ import {
   whiskersProjectsQuery,
   whiskersReviewsQuery,
 } from '@/integrations/whiskers'
-import type { ConsoleItem } from '../../console-model'
-import type { CountSource, SourceState } from '../types'
+import type { ConsoleItemsResult } from '../types'
 import {
   alertToConsoleItem,
   issueToConsoleItem,
@@ -19,14 +18,6 @@ import {
 } from '../utils'
 import { useInboxIssues } from './use-inbox-issues'
 import { useSources } from './use-sources'
-
-export type ConsoleItemsResult = {
-  items: ConsoleItem[]
-  /** Counting `items` is only a total once everything `countSources` names has answered. */
-  sources: Record<CountSource, SourceState>
-  /** Every unresolved issue; `items` holds the ones worth reading. */
-  unresolvedTotal: number
-}
 
 /** Triage reads unresolved issues only: resolving or archiving one takes it out of the inbox. */
 export function useConsoleItems(): ConsoleItemsResult {

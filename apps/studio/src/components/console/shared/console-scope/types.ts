@@ -1,4 +1,4 @@
-import type { ProjectScope } from '@/integrations/whiskers'
+import type { ProjectScope, WhiskersProject } from '@/integrations/whiskers'
 
 export type ConsoleScope = {
   value: string | null
@@ -18,6 +18,12 @@ export type ScopeReachState = {
   scope: ConsoleScope
   reach: ScopeReach
   retry: () => void
+}
+
+/** The projects, as far as they could be read. */
+export type ProjectsRead = {
+  data: WhiskersProject[] | undefined
+  isError: boolean
 }
 
 export type ScopedSubject = {

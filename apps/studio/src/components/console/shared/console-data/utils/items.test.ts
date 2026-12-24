@@ -5,21 +5,22 @@ import { issueToConsoleItem, logPatternToConsoleItem, reasonOf, reviewToConsoleI
 
 const AT = new Date('2026-10-05T12:00:00.000Z')
 
-const issue = (patch: Partial<WhiskersIssue>) =>
-  reasonOf(
-    issueToConsoleItem(
-      {
-        id: 'i',
-        projectId: '1',
-        lastSeen: AT,
-        level: 'error',
-        eventCount: 19,
-        badges: [],
-        ...patch,
-      } as WhiskersIssue,
-      undefined,
-    ),
+const issueItem = (patch: Partial<WhiskersIssue>) =>
+  issueToConsoleItem(
+    {
+      id: 'i',
+      projectId: '1',
+      status: 'unresolved',
+      lastSeen: AT,
+      level: 'error',
+      eventCount: 19,
+      badges: [],
+      ...patch,
+    } as WhiskersIssue,
+    undefined,
   )
+
+const issue = (patch: Partial<WhiskersIssue>) => reasonOf(issueItem(patch))
 
 const review = (patch: Partial<WhiskersReview>) =>
   reasonOf(
@@ -65,6 +66,12 @@ describe('reasonOf', () => {
       '#7 · waiting for its turn',
     )
   })
+})
+
+test('an issue is as severe as its level, and a level nobody knows is a warning', () => {
+  const severityAt = (level: string) => issueItem({ level }).severity
+  expect(['fatal', 'info'].map(severityAt)).toEqual(['critical', 'info'])
+  expect(['notice', 'constructor'].map(severityAt)).toEqual(['warning', 'warning'])
 })
 
 test('a log shape is read out with how many lines have it, one included', () => {

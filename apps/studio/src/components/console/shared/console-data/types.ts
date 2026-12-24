@@ -1,5 +1,6 @@
 import type { InfiniteData } from '@tanstack/react-query'
 import type { WhiskersIssue, WhiskersIssuePage } from '@/integrations/whiskers'
+import type { ConsoleItem, ConsoleOrg } from '../console-model'
 
 /**
  * `stale` still shows its last answer, `missing` never had one, `refused` was told no: none of them
@@ -20,6 +21,19 @@ export type ItemSource = 'issues' | 'reviews' | 'logs' | 'alerts'
 
 /** What else a count leans on: what was decided, which projects a repository has, who "me" is. */
 export type CountSource = ItemSource | 'decisions' | 'projects' | 'viewer'
+
+export type ConsoleItemsResult = {
+  items: ConsoleItem[]
+  /** Counting `items` is only a total once everything `countSources` names has answered. */
+  sources: Record<CountSource, SourceState>
+  /** Every unresolved issue; `items` holds the ones worth reading. */
+  unresolvedTotal: number
+}
+
+export type OrganizationsResult = {
+  orgs: ConsoleOrg[]
+  isLoading: boolean
+}
 
 export type CountReach = {
   /** The lists it adds up; all of them when left out. */

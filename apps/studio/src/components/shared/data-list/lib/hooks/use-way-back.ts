@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from 'react'
-import { historyKey, isFocusIn, rowAt, stopsIn } from '../utils'
+import { historyKey, isFocusIn, noteVisit, rowAt, stopsIn } from '../utils'
 
 /** The address of the row each entry of the history was left at. */
 const leftAt = new Map<string, string>()
@@ -16,7 +16,7 @@ export function useWayBack(ref: RefObject<HTMLElement | null>): void {
 
     const note = () => {
       const opens = stopsIn(list).find(isFocusIn)?.getAttribute('href')
-      if (opens) leftAt.set(historyKey(window.history.state), opens)
+      if (opens) noteVisit(leftAt, historyKey(window.history.state), opens)
     }
     list.addEventListener('focusin', note)
     return () => list.removeEventListener('focusin', note)

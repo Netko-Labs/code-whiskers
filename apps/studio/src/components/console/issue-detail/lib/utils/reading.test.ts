@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
-import { eventNameOf, isOnlyEvent, readStatusOf, storedNote } from './reading'
+import { askedEventOf, eventNameOf, isOnlyEvent, readStatusOf, storedNote } from './reading'
 import { eventWith } from './test-fixtures'
 
 describe('readStatusOf', () => {
@@ -15,6 +15,12 @@ describe('readStatusOf', () => {
   test('a refresh that failed leaves what was read on screen', () => {
     expect(readStatusOf({ data: {}, error: new ResponseError('down', 502) })).toBe('ready')
   })
+})
+
+test('once the newest has loaded it is asked for by its own id, like any other event', () => {
+  expect(askedEventOf(null, null)).toEqual({ askedId: 'latest', isLatestAsked: true })
+  expect(askedEventOf(null, 'newest')).toEqual({ askedId: 'newest', isLatestAsked: false })
+  expect(askedEventOf('older', 'newest')).toEqual({ askedId: 'older', isLatestAsked: false })
 })
 
 test('an event is named by where it stands among the others', () => {

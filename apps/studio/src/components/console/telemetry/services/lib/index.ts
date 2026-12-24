@@ -8,6 +8,7 @@ export {
   parseServicesSearch,
   readingOf,
   runName,
+  runsInRow,
   scalesOf,
   serviceColumns,
   servicesNote,
@@ -17,7 +18,6 @@ export {
 export {
   METRIC_CELL,
   NAME_CELL,
-  RUNS_SHOWN,
   SERVICE_GRID,
   SERVICE_SORTS,
   SERVICES_RANGE_FALLBACK,

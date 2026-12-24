@@ -86,6 +86,9 @@ export type TimeMomentProps = {
 
 export type TimeAxisProps = Pick<TimeChartProps, 'columns' | 'cursor' | 'describe' | 'isSelectable'>
 
+/** As a style: the edge a readout keeps to, and how far from it. */
+export type ReadoutPlace = { left: string } | { right: string }
+
 export type TimeReadoutProps = {
   columns: TimeColumns
   span: ColumnSpan

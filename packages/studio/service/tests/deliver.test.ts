@@ -108,13 +108,14 @@ describe('postNotice', () => {
   })
 
   test('no answer at all is worth another try', async () => {
-    const send = spyOn(globalThis, 'fetch')
-    send.mockRejectedValueOnce(new DOMException('late', 'TimeoutError'))
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    spyOn(AbortSignal, 'timeout').mockImplementationOnce((ms) => timeout(ms / 400))
+    receiver.answerWith(() => new Promise<Response>(() => {}))
     expect(await failure()).toMatchObject({
       message: 'did not answer within 8 s',
       isRetryable: true,
     })
-    send.mockRejectedValueOnce(new TypeError('connection refused'))
+    spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('connection refused'))
     expect(await failure()).toMatchObject({ message: 'could not be reached', isRetryable: true })
   })
 

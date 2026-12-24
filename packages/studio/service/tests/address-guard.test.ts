@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import {
   addressProblemOf,
-  assertPublicHost,
   isPrivateAddress,
+  publicAddressesOf,
 } from '../src/integrations/address-guard'
 
 describe('isPrivateAddress', () => {
@@ -21,6 +21,7 @@ describe('isPrivateAddress', () => {
       '::1',
       'fd00::1',
       'fe80::1%en0',
+      '2606:4700::1111%en0',
       'febf::1',
       'ff02::1',
       '::ffff:127.0.0.1',
@@ -50,13 +51,20 @@ describe('addressProblemOf', () => {
   })
 })
 
-describe('assertPublicHost', () => {
+describe('publicAddressesOf', () => {
   test('a literal private IP is refused without a lookup', async () => {
-    await expect(assertPublicHost('https://169.254.169.254/latest/meta-data')).rejects.toThrow()
-    await expect(assertPublicHost('https://[::1]/hook')).rejects.toThrow()
+    await expect(publicAddressesOf('https://169.254.169.254/latest/meta-data')).rejects.toThrow()
+    await expect(publicAddressesOf('https://[::1]/hook')).rejects.toThrow()
   })
 
   test('localhost resolves inward and is refused', async () => {
-    await expect(assertPublicHost('https://localhost/hook')).rejects.toThrow()
+    await expect(publicAddressesOf('https://localhost/hook')).rejects.toThrow()
+  })
+
+  test('an address in the URL is the one to send to', async () => {
+    expect(await publicAddressesOf('https://8.8.8.8/hook')).toEqual(['8.8.8.8'])
+    expect(await publicAddressesOf('https://[2606:4700::1111]:8443/hook')).toEqual([
+      '2606:4700::1111',
+    ])
   })
 })

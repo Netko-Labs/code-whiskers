@@ -1,5 +1,5 @@
 import type { MenuOption } from '@/components/shared/toolbar'
-import type { WindowSpec } from '@/integrations/whiskers'
+import type { WhiskersService, WindowSpec } from '@/integrations/whiskers'
 
 export type SourceSignal = 'logs' | 'spans'
 
@@ -25,6 +25,12 @@ export type EnvironmentMenuProps = {
 
 export type EnvironmentPickerProps = Omit<EnvironmentMenuProps, 'options'> & {
   window: WindowSpec
+}
+
+/** The services, as far as they could be read. */
+export type ServicesRead = {
+  data: WhiskersService[] | undefined
+  isError: boolean
 }
 
 export type Sources = {

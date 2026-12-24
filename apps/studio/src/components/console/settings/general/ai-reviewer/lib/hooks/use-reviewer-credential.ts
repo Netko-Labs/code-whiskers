@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type ReviewerCredentialInput,
@@ -8,7 +9,6 @@ import {
   setReviewerCredential,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerCredentialForm } from '../types'
 
 /** Write-only: the typed value is cleared the moment studio has it. */

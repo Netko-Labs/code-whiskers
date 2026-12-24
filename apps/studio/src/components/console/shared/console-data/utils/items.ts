@@ -9,12 +9,12 @@ import {
 import { formatAge, formatAgo, formatTimeOfDay } from '@/shared/format-date'
 import type { ConsoleItem, ConsoleSeverity } from '../../console-model'
 
-const ISSUE_SEVERITY: Record<string, ConsoleSeverity> = {
-  fatal: 'critical',
-  error: 'critical',
-  warning: 'warning',
-  info: 'info',
-}
+const ISSUE_SEVERITY = new Map<string, ConsoleSeverity>([
+  ['fatal', 'critical'],
+  ['error', 'critical'],
+  ['warning', 'warning'],
+  ['info', 'info'],
+])
 
 const VERDICT_SEVERITY: Record<string, ConsoleSeverity> = {
   request_changes: 'critical',
@@ -44,7 +44,7 @@ export function issueToConsoleItem(
   project: WhiskersProject | undefined,
 ): ConsoleItem {
   const isOpen = issue.status === 'unresolved'
-  const severity = isOpen ? (ISSUE_SEVERITY[issue.level] ?? 'warning') : 'ok'
+  const severity = isOpen ? (ISSUE_SEVERITY.get(issue.level) ?? 'warning') : 'ok'
   const name = projectLabel(issue.projectId, project)
   const scope = `project:${issue.projectId}`
   const where = issue.culprit ? ` · ${issue.culprit}` : ''

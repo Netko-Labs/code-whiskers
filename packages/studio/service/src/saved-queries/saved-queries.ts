@@ -59,7 +59,7 @@ export const createSavedQuery = async (userId: string, input: SavedQueryCreate) 
 
 /**
  * Its name, who can open it, or what it filters. Whoever does not own it is told it is not there,
- * and an owner who left the team can only stop sharing it: the team still opens it.
+ * and an owner who left the team can only take it away from there: the team still opens it.
  */
 export const updateSavedQuery = async (
   userId: string,
@@ -72,6 +72,9 @@ export const updateSavedQuery = async (
     .where(isOwn(userId, id))
   if (!current) return 'missing'
   const next = { ...current, ...patch }
+  // Without its installation's row a view stays marked as shared; its owner can still rename it.
+  const isAboutSharing = patch.isShared !== undefined || patch.installationId !== undefined
+  if (isAboutSharing && next.isShared && !next.installationId) return 'no-team'
   const team = patch.installationId ?? (next.isShared ? next.installationId : null)
   if (team && !(await isInstallationMember(userId, team))) return 'not-a-member'
   // A new filter replaces what an older view kept in columns.

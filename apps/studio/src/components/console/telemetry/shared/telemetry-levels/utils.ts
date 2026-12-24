@@ -1,5 +1,5 @@
 import { TELEMETRY_LEVELS, type TelemetryLevel } from '@/integrations/whiskers'
-import type { LevelBand } from './types'
+import type { ChosenBands, LevelBand } from './types'
 import { LEVEL_BANDS } from './values'
 
 export function isTelemetryLevel(value: unknown): value is TelemetryLevel {
@@ -17,8 +17,8 @@ export function sortedLevels(levels: TelemetryLevel[]): TelemetryLevel[] {
   return TELEMETRY_LEVELS.filter((level) => levels.includes(level)).reverse()
 }
 
-/** The bands a filter lets through; not whole when it splits one, e.g. `level:fatal` alone. */
-export function bandsOf(levels: TelemetryLevel[]): { bands: LevelBand[]; isWhole: boolean } {
+/** The bands a filter lets through. */
+export function bandsOf(levels: TelemetryLevel[]): ChosenBands {
   const touched = LEVEL_BANDS.filter((band) => band.levels.some((level) => levels.includes(level)))
   return {
     bands: touched.map((band) => band.key),

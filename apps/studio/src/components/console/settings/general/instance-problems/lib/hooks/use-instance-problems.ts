@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { instanceHealthQuery, instanceReviewerQuery } from '@/integrations/studio-api'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { useInstallations } from '../../../../shared/installations'
 import { SILENCE_RECHECK_MS } from '../constants'
 import type { InstanceProblems } from '../types'

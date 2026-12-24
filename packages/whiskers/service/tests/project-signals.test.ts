@@ -84,10 +84,12 @@ describe('when a project last sent something', () => {
   })
 
   test('an empty batch is not a sign of life', async () => {
-    await db.insert(projectTable).values({ id: 'empty', name: 'empty' })
-    await ingestLogs('empty', [])
-    await Bun.sleep(30)
-    expect((await getProjectSummary('empty'))?.lastLogAt).toBeNull()
+    const [empty, full] = [crypto.randomUUID(), crypto.randomUUID()]
+    await db.insert(projectTable).values([empty, full].map((id) => ({ id, name: id })))
+    await ingestLogs(empty, [])
+    await ingestLogs(full, [LOG])
+    await settled(full, 'lastLogAt')
+    expect((await getProjectSummary(empty))?.lastLogAt).toBeNull()
   })
 
   test('the first of a kind is written at once, a flood is not', () => {

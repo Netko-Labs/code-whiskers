@@ -19,11 +19,11 @@ import type {
   RingSpec,
 } from './types'
 
-const LEVEL_TONE: Record<string, Tone> = {
-  fatal: 'error',
-  error: 'error',
-  warning: 'warning',
-}
+const LEVEL_TONE = new Map<string, Tone>([
+  ['fatal', 'error'],
+  ['error', 'error'],
+  ['warning', 'warning'],
+])
 
 const VERDICT_FREE = ['pending', 'running', 'superseded'] as const
 
@@ -31,7 +31,7 @@ const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
 const FINISHED = { state: 'closed', tone: 'resolved' } as const
 
 export function levelTone(level: string): Tone {
-  return LEVEL_TONE[level] ?? 'info'
+  return LEVEL_TONE.get(level) ?? 'info'
 }
 
 /** Color is for what just changed: a known open issue waits in grey. */

@@ -7,8 +7,8 @@ import { upsertMemberships, upsertOrganizations, upsertRepositories } from './up
 
 /**
  * Makes studio match what GitHub says this user can see, additions and removals alike. An
- * installation no member approved stops here, so every table read by `installation_id` holds
- * approved ones only.
+ * installation no member approved stops here. The tables read by `installation_id` still hold the
+ * rows of one whose approval was taken back, for the day it is approved again.
  */
 export const saveGithubSnapshot = async (
   userId: string,

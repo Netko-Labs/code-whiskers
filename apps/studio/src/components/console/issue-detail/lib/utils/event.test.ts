@@ -46,6 +46,11 @@ describe('crumbView', () => {
     expect(crumb('error', 'GET /v1/cart → 200')).toBe('error')
   })
 
+  test('a level without a color of its own stays quiet, whatever word it is', () => {
+    expect(crumb('log', 'cart opened')).toBe('neutral')
+    expect(crumb('constructor', 'cart opened')).toBe('neutral')
+  })
+
   test('the trail ends under the level of the event, which need not be an error', () => {
     const end = lastCrumbOf(eventWith({ level: 'warning', message: 'Inventory sync is behind' }))
     expect(end).toMatchObject({ category: 'warning', tone: 'warning', offset: '0ms' })

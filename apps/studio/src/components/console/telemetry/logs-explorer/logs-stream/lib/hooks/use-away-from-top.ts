@@ -1,8 +1,9 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { LogTail } from '../types'
 import { TOP_MARGIN } from '../values'
 
 /** Whether the element at the top of the list has scrolled out of sight. */
-export function useAwayFromTop(): { topRef: RefObject<HTMLDivElement | null>; isAway: boolean } {
+export function useAwayFromTop(): Pick<LogTail, 'topRef' | 'isAway'> {
   const [isAway, setIsAway] = useState(false)
   const topRef = useRef<HTMLDivElement>(null)
 

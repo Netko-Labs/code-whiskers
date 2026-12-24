@@ -1,17 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { organizationsQuery, syncGithub } from '@/integrations/studio-api'
+import { type Organization, organizationsQuery, syncGithub } from '@/integrations/studio-api'
 import { formatNames } from '@/shared/format-names'
 import { useConsoleStore } from '../../../use-console-store'
 import type { ConsoleOrg } from '../../console-model'
+import type { OrganizationsResult } from '../types'
 import { refetchAfterSync } from '../utils'
 
 const TINTS = ['#e4e4e7', '#a3e635', '#93c5fd', '#fca5a5', '#fcd34d']
 
-function toConsoleOrg(
-  org: { login: string; name: string | null; accountType: string },
-  index: number,
-): ConsoleOrg {
+function toConsoleOrg(org: Organization, index: number): ConsoleOrg {
   return {
     login: org.login,
     isOrganization: org.accountType === 'Organization',
@@ -20,11 +18,6 @@ function toConsoleOrg(
     mono: org.login.slice(0, 2).toUpperCase(),
     tint: TINTS[index % TINTS.length] ?? '#e4e4e7',
   }
-}
-
-export type OrganizationsResult = {
-  orgs: ConsoleOrg[]
-  isLoading: boolean
 }
 
 /** Installations once the GitHub sync has run; empty until the App is installed somewhere. */

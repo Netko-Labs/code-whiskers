@@ -8,6 +8,7 @@ import {
   nextTail,
   startTail,
   waitingLines,
+  withNewest,
   withOlder,
   withToggled,
 } from './utils'
@@ -77,6 +78,28 @@ describe('reading', () => {
     const away = read(following, { isAway: true })
     expect(withOlder(away, lines(12, 11)).before).toBe(8)
   })
+
+  test('older lines asked for with the top in sight stay until the reader left it and is back', () => {
+    const asked = read(withOlder(following, lines(9, 8)), { lines: lines(12, 9, 8) })
+    expect(asked).toMatchObject({ held: lines(9, 8), before: 8 })
+    expect(read(asked)).toBe(asked)
+
+    const away = read(asked, { isAway: true })
+    expect(away).toMatchObject({ held: lines(9, 8), before: 8 })
+    expect(read(away)).toMatchObject({ held: null, before: undefined })
+  })
+
+  test('letting the new lines in lets go of the older ones, and the new still stand out', () => {
+    const asked = withOlder(read(withToggled(following, 8)), lines(9, 8))
+    const newest = read(withNewest(asked), { lines: lines(12, 9, 8) })
+    expect(newest).toMatchObject({ held: null, before: undefined, seenId: 9 })
+    expect(newest.openIds.size).toBe(0)
+  })
+
+  test('closing a line at the top leaves the older ones where they are', () => {
+    const open = withOlder(read(withToggled(following, 8)), lines(9, 8))
+    expect(read(withToggled(open, 8))).toMatchObject({ held: lines(9, 8), before: 8 })
+  })
 })
 
 describe('changing what is shown', () => {
@@ -94,6 +117,17 @@ describe('changing what is shown', () => {
     expect(next.held).toEqual(lines(9, 8))
     expect(next.before).toBe(8)
     expect(next.readWindow).toEqual(LIVE)
+  })
+
+  test('the lines of the last filter are not held while the next ones are on their way', () => {
+    const loading = { filterKey: 'b', isSettled: false }
+    const next = read(following, loading)
+    expect(withOlder(next, lines(9, 8))).toBe(next)
+
+    const window = { from: NOW - HOUR, to: NOW }
+    const paused = read(next, { ...loading, window })
+    expect(paused).toMatchObject({ window, held: null })
+    expect(read(paused, { filterKey: 'b', window, lines: lines(7, 5) }).held).toBeNull()
   })
 
   test('a range picked from the menu or the chart is not a pause', () => {

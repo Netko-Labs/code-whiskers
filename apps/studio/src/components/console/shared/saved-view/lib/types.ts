@@ -64,7 +64,8 @@ export type ViewDialogProps = Pick<
   'isOpen' | 'onClose' | 'title' | 'description' | 'returnTo'
 > & {
   submitLabel: string
-  initial: ViewDraft
+  /** `organization` names the one it is shared with: its owner may have left it since. */
+  initial: ViewDraft & Partial<Pick<SavedQuery, 'organization'>>
   /** Preselected when sharing is switched on. */
   preferredTeam?: string | null
   /** Rejects when it was not saved; the form says so beside its button. */

@@ -257,8 +257,9 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
 - **Controls**: a row that can be picked passes its checkbox as `control`: it is laid over the row,
   beside the link, because a control inside a link is invalid. A row with a switch, a menu or a second
   link of its own takes no `render`: the link or button that fills it wears `ROW_LINK`, and the others
-  sit beside it as `ROW_CONTROL`, over the link and under the toolbar. `DataRowActions` stay visible
-  where nothing hovers.
+  sit beside it as `ROW_CONTROL`, over the link and under the toolbar. One that waits still takes its
+  press there, or a double click would open the row. `DataRowActions` stay visible where nothing
+  hovers.
 - **A row's menu** is a `RowMenu` (`console/shared/row-menu`): its verbs in plain words, no dots after
   the one that opens a dialog, and `RowMenuDelete` last, under a line.
 

@@ -4,18 +4,21 @@ import type { LogsExplorerState } from '../../lib'
 
 /**
  * What the reader has on screen. The newest lines flow in at the top until the reader scrolls away,
- * opens a line or pauses: from then on the lines are held, and later ones wait to be let in.
+ * opens a line, asks for older ones or pauses: from then on the lines are held, and later ones wait
+ * to be let in.
  */
 export type TailState = {
   filterKey: string
   window: WindowSpec
   /** The window these lines were first read for; pausing pins `window` and leaves this one. */
   readWindow: WindowSpec
-  /** Anything above it arrived under the reader's eyes. */
+  /** Anything above it arrived under the reader's eyes. Null until this filter's own lines land. */
   seenId: number | null
   held: WhiskersLog[] | null
   /** The last held line, once older ones were asked for. */
   before: number | undefined
+  /** The top has not left sight since, so seeing it does not mean the reader came back to it. */
+  isAskedAtTop: boolean
   openIds: ReadonlySet<number>
 }
 

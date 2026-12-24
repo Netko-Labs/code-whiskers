@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { retryFailed } from '@/components/console/shared/failed-reads'
 import { whiskersLatestTelemetryQuery } from '@/integrations/whiskers'
-import { retryFailed } from '../../../../../shared/failed-reads'
 import type { WorkerPulse } from '../types'
 import { pulseOf } from '../utils'
 import { PULSE_MS, PULSE_RETRY_MS } from '../values'
