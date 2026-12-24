@@ -116,11 +116,12 @@ describe('SIGTERM', () => {
     during(VERDICT_GOES_OUT, () => answer.promise)
     await opened(openPull())
     await until('the verdict to go out', () => github.calls.some((c) => VERDICT_GOES_OUT.test(c)))
-    const timePasses = setInterval(() => setSystemTime(Date.now() + POSTING_PATIENCE_MS), 5)
+    const timePasses = setInterval(() => setSystemTime(Date.now() + POSTING_PATIENCE_MS), 60)
     await stopReviews()
     clearInterval(timePasses)
+    const quietSince = new Date(Date.now() + 1_000 - LOST_AFTER_MS)
     setSystemTime()
-    expect(await claimLostReviews(new Date(Date.now() - 1_000), [])).toMatchObject([
+    expect(await claimLostReviews(quietSince, [])).toMatchObject([
       { headSha: sha('a'), status: 'running' },
     ])
     answer.resolve()

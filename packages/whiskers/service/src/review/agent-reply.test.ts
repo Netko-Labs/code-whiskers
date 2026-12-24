@@ -35,7 +35,6 @@ describe('agent replies', () => {
           severity: 'high',
           isResolved: false,
           isOutdated: false,
-          isDownvoted: false,
           replies: [],
           agentReplies: [{ agent: 'laptop', kind: 'disagree', body: 'It is per request.' }],
         },

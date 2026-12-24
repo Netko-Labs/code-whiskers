@@ -1,0 +1,138 @@
+import { describe, expect, test } from 'bun:test'
+import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { PriorThread } from '../types'
+import { standingOf, suppressedFindings } from './standing'
+
+const FILE = 'src/auth/session.ts'
+const SIGN_IN = 'Session token is logged on sign in'
+const SIGN_OUT = 'Session token is logged on sign out'
+const url = (comment: number) => `https://github.com/acme/shop/pull/41#discussion_r${comment}`
+
+function row(title: string, patch: Partial<Finding> = {}): Finding {
+  return {
+    id: crypto.randomUUID(),
+    reviewId: 'round-1',
+    file: FILE,
+    line: 10,
+    severity: 'high',
+    category: 'security',
+    title,
+    body: '',
+    suggestion: null,
+    fingerprint: null,
+    doneWhen: null,
+    evidence: null,
+    sinceRound: 1,
+    threadUrl: null,
+    createdAt: new Date(),
+    ...patch,
+  }
+}
+
+function thread(title: string, patch: Partial<PriorThread> = {}): PriorThread {
+  return {
+    path: FILE,
+    line: 10,
+    title,
+    severity: 'high',
+    isResolved: false,
+    isOutdated: false,
+    replies: [],
+    ...patch,
+  }
+}
+
+const dismissed = (...titles: string[]) =>
+  suppressedFindings(
+    titles.map((title) => ({
+      itemKind: 'finding',
+      itemRef: `${FILE}:${title}`,
+      status: 'dismissed',
+      note: null,
+    })),
+  )
+
+const signIn = row(SIGN_IN, { fingerprint: 'wf_in', threadUrl: url(1) })
+const signOut = row(SIGN_OUT, { fingerprint: 'wf_out', threadUrl: url(2) })
+const threads = [
+  thread(SIGN_IN, { fingerprint: 'wf_in', url: url(1) }),
+  thread(SIGN_OUT, { fingerprint: 'wf_out', url: url(2) }),
+]
+
+describe('a console dismissal', () => {
+  test('covers the finding it names and leaves the one worded alike standing', () => {
+    const standing = standingOf({
+      threads,
+      rows: [signIn, signOut],
+      history: [signIn, signOut],
+      suppressed: dismissed(SIGN_IN),
+    })
+    expect(standing.threads.map(({ isDismissed }) => isDismissed)).toEqual([true, undefined])
+    expect([signIn, signOut].map(standing.isOpen)).toEqual([false, true])
+  })
+
+  test('follows the finding under the title a later round gave it', () => {
+    const reworded = {
+      ...signIn,
+      reviewId: 'round-2',
+      title: 'Signing in writes the token to logs',
+    }
+    const standing = standingOf({
+      threads,
+      rows: [reworded],
+      history: [signIn, reworded],
+      suppressed: dismissed(SIGN_IN),
+    })
+    expect(standing.isOpen(reworded)).toBe(false)
+  })
+
+  test('made on another pull request covers what is worded like it here', () => {
+    const standing = standingOf({
+      threads: [thread(SIGN_IN)],
+      rows: [],
+      history: [],
+      suppressed: dismissed('The session token is logged at sign in'),
+    })
+    expect(standing.threads[0]?.isDismissed).toBe(true)
+  })
+})
+
+describe('a stored finding stands', () => {
+  const standsWith = (own: Partial<PriorThread> | null) =>
+    standingOf({
+      threads: own ? [thread(SIGN_IN, { url: url(1), ...own })] : [],
+      rows: [signIn],
+      history: [signIn],
+      suppressed: [],
+    }).isOpen(signIn)
+
+  test('until somebody answers its thread or deletes the comment', () => {
+    expect(standsWith({})).toBe(true)
+    expect(standsWith({ replies: [{ author: 'ana', body: 'intended' }] })).toBe(false)
+    expect(standsWith({ isResolved: true })).toBe(false)
+    expect(standsWith(null)).toBe(false)
+  })
+
+  test('when it never got a thread', () => {
+    const standing = standingOf({ threads, rows: [], history: [], suppressed: [] })
+    expect(standing.isOpen(row('Cookie is not marked secure'))).toBe(true)
+  })
+
+  test('when the bot closed its thread as fixed: that is no one’s decision', () => {
+    expect(standsWith({ isResolved: true, isFixed: true })).toBe(true)
+  })
+
+  test('as unanswered while GitHub does not list the threads', () => {
+    const standing = standingOf({
+      threads: null,
+      rows: [signIn, signOut],
+      history: [signIn, signOut],
+      suppressed: dismissed(SIGN_OUT),
+    })
+    expect(standing.threads).toMatchObject([
+      { title: SIGN_IN, url: url(1), replies: [] },
+      { title: SIGN_OUT, isDismissed: true },
+    ])
+    expect([signIn, signOut].map(standing.isOpen)).toEqual([true, false])
+  })
+})

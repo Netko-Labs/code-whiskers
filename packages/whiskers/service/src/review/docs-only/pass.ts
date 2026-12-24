@@ -2,8 +2,10 @@ import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { clearFindings, completeReview, createFindings } from '../../mutations'
 import { getPreviousReview } from '../../queries'
+import { publishMergeBrief } from '../brief-publish'
 import { postCompletedCheckRun } from '../check-run'
-import { isPartialSummary } from '../delta'
+import { isPartialSummary } from '../coverage'
+import { dismissedAmong } from '../dismissed'
 import { octokitFor, type PrHead, type PrRef } from '../github'
 import { contractOfReview } from '../loop'
 import { hasStandingApproval } from '../review-state'
@@ -67,8 +69,13 @@ export async function passDocsOnly(
     diffScope: 'docs',
     deltaFrom: last.headSha,
     memoryApplied: last.memoryApplied,
+    memorySkipped: last.memorySkipped,
   } satisfies Partial<Review>
-  const contract = contractOfReview({ ...review, ...passed }, findings)
+  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, findings)
+  const contract = contractOfReview(
+    { ...review, ...passed },
+    findings.filter((finding) => !isDismissed(finding)),
+  )
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.
   await postCompletedCheckRun(
     ref,
@@ -78,6 +85,7 @@ export async function passDocsOnly(
     logger.warn({ ...ref, err: String(error) }, 'docs-only check run not posted')
   })
   await completeReview(review.id, passed)
+  await publishMergeBrief(ref)
   logger.info(
     {
       ...ref,

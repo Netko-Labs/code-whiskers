@@ -19,8 +19,11 @@ CodeWhiskers reviews every push and answers with a verdict. Needs the `code-whis
    `detail: "full"` (or call `get_findings`) only when a line is not enough to act on.
 4. Verdict `mergeable` → step 8. `needs_human` → stop and hand over with `get_merge_brief`.
 5. For each blocker, change the code until its `done_when` holds. If the finding is wrong, call
-   `reply_to_finding` with its id, kind `disagree` and concrete evidence (file:line, a test). Do
-   not argue twice; a separate checker rules on it next round.
+   `reply_to_finding` with its id, kind `disagree` and concrete evidence (file:line, a test). A
+   separate checker reads the code and answers on the finding's thread, once per round. Call
+   `get_findings` again after about two minutes: a finding that is gone was withdrawn, and the
+   verdict followed without a push; one still there stands, and its thread says why. Do not argue
+   twice in a round. No answer after five minutes: say it once more.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried. A push that changes only docs is not reviewed: its check

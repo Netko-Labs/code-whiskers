@@ -3,6 +3,7 @@ import { handleCheckRerun } from './check-run'
 import { CHECK_EVENTS, MENTION_EVENTS } from './constants'
 import { handleMention } from './mention'
 import { handlePullRequest } from './pull-request'
+import { handleReviewThread } from './review-thread'
 import { validSignature } from './signature'
 
 export const webhookRoutes = new Elysia({ name: 'webhooks', prefix: '/webhooks' })
@@ -15,6 +16,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', prefix: '/webhooks' 
     }
     const event = request.headers.get('x-github-event')
     if (event === 'pull_request') return handlePullRequest(raw)
+    if (event === 'pull_request_review_thread') return handleReviewThread(raw)
     if (event && MENTION_EVENTS.has(event)) {
       return handleMention(event, raw, request.headers.get('x-github-delivery'))
     }

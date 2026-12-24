@@ -1,8 +1,11 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { type FixTarget, isBotLogin, runFix } from '../fix'
-import { answerQuestion, ignoreFinding } from '../mentions'
+import { type FixTarget, isFixRunning, runFix } from '../fix'
+import { answerQuestion, ignoreFinding, tellFailure } from '../mentions'
 import {
+  commentIdOf,
+  fetchBotThreads,
+  isInsider,
   octokitFor,
   type PrRef,
   replyToReviewComment,
@@ -10,19 +13,14 @@ import {
   suppressedFindings,
 } from '../review'
 import { readFromStudio } from '../review/studio-client'
-import {
-  EXPLAIN_PROMPT,
-  MAX_ATTEMPTS,
-  PERMISSION_TTL_MS,
-  REACTION_EMOJI,
-  TRUSTED_PERMISSIONS,
-} from './constants'
-import type { CachedPermission, PendingReaction, ScannedComment } from './types'
-import { dismissalKey, pendingReactions, reactionMarker } from './utils'
+import { isBotLogin } from '../shared/bot'
+import { EXPLAIN_PROMPT, MAX_ATTEMPTS, REACTION_EMOJI } from './constants'
+import { threadWatch } from './threads'
+import type { PendingReaction, ScannedComment } from './types'
+import { dismissalKey, isOwnFinding, pendingReactions, reactionMarker } from './utils'
 
 const logger = createLogger('whiskers-reactions')
 const MAX_COMMENT_PAGES = 3
-const permissions = new Map<string, CachedPermission>()
 // A handler that keeps failing leaves no marker; stop retrying it every minute.
 const attempts = new Map<string, number>()
 
@@ -60,25 +58,6 @@ async function listReviewComments(ref: PrRef): Promise<ScannedComment[]> {
   return comments
 }
 
-/** A reaction is a command only from someone who could push to the repository. */
-async function isTrusted(ref: PrRef, login: string): Promise<boolean> {
-  const key = `${ref.owner}/${ref.repo}:${login}`.toLowerCase()
-  const cached = permissions.get(key)
-  if (cached && Date.now() - cached.at < PERMISSION_TTL_MS) return cached.isTrusted
-  const octokit = await octokitFor(ref.owner, ref.repo)
-  const permission = await octokit
-    .request('GET /repos/{owner}/{repo}/collaborators/{username}/permission', {
-      owner: ref.owner,
-      repo: ref.repo,
-      username: login,
-    })
-    .then(({ data }) => data.permission)
-    .catch(() => 'none')
-  const trusted = TRUSTED_PERMISSIONS.has(permission)
-  permissions.set(key, { isTrusted: trusted, at: Date.now() })
-  return trusted
-}
-
 async function reactorOf(ref: PrRef, pending: PendingReaction): Promise<string | null> {
   const octokit = await octokitFor(ref.owner, ref.repo)
   const { data } = await octokit.request(
@@ -88,11 +67,21 @@ async function reactorOf(ref: PrRef, pending: PendingReaction): Promise<string |
   const botHandle = whiskersEnvConfig.github.botHandle
   // The `content` filter is GitHub's; the check is ours — another emoji must never authorize this one.
   for (const reaction of data) {
-    const login = reaction.user?.login
+    const { login, type } = reaction.user ?? {}
     if (reaction.content !== pending.content || !login || isBotLogin(login, botHandle)) continue
-    if (await isTrusted(ref, login)) return login
+    if (await isInsider(ref, { login, isBot: type === 'Bot' })) return login
   }
   return null
+}
+
+/**
+ * Whose 👎 dismisses the finding: nobody's when it was brought back in the console since. The
+ * thread is still closed then for the old 👎, or says that it was opened again after it.
+ */
+async function downvoterOf(ref: PrRef, { rootId }: PendingReaction): Promise<string | undefined> {
+  const threads = await fetchBotThreads(ref, whiskersEnvConfig.github.botHandle)
+  const thread = threads.find(({ url }) => commentIdOf(url) === String(rootId))
+  return thread?.consoleClosing === 'closed' ? undefined : thread?.downvotedBy
 }
 
 function targetFor(pending: PendingReaction, author: string, body: string): FixTarget {
@@ -112,7 +101,7 @@ async function act(ref: PrRef, pending: PendingReaction, login: string) {
   if (pending.command === 'ignore') {
     await ignoreFinding(ref, targetFor(pending, login, ''), reason, marker, true)
   } else if (pending.command === 'explain') {
-    await answerQuestion(ref, targetFor(pending, login, ''), EXPLAIN_PROMPT, marker)
+    await answerQuestion(ref, targetFor(pending, login, ''), EXPLAIN_PROMPT, { marker })
   } else {
     // The marker goes first: a fix can take minutes, and the next scan must not start another.
     await replyToReviewComment(
@@ -121,6 +110,29 @@ async function act(ref: PrRef, pending: PendingReaction, login: string) {
       `Fixing — requested by @${login} with 🚀.${marker}`,
     )
     await runFix(ref, targetFor(pending, login, '@code-whiskers fix'))
+  }
+}
+
+/**
+ * A 🚀 is marked as handled before its fix starts, so its failure is said at once. The others are
+ * tried again by the next scans, and only the last failure is said, which marks them handled too.
+ */
+async function tryActing(ref: PrRef, pending: PendingReaction, login: string, isLast: boolean) {
+  try {
+    await act(ref, pending, login)
+  } catch (error) {
+    logger.warn(
+      {
+        ...ref,
+        command: pending.command,
+        err: error instanceof Error ? error.message : String(error),
+      },
+      'reaction command failed',
+    )
+    if (pending.command !== 'fix' && !isLast) return
+    const command = pending.command === 'explain' ? 'question' : pending.command
+    const asked = { commentId: pending.rootId, author: login }
+    await tellFailure(ref, asked, command, error, reactionMarker(pending.content))
   }
 }
 
@@ -134,9 +146,10 @@ export async function scanPullRequest(ref: PrRef): Promise<number> {
       null,
     ),
   ])
+  const { botHandle } = whiskersEnvConfig.github
   // Without studio there is no telling a handled 👎 from a new one; fix and explain still run.
   const dismissed = new Set(suppressedFindings(suppressions.value ?? []).map(dismissalKey))
-  const pending = pendingReactions(comments, whiskersEnvConfig.github.botHandle, dismissed).filter(
+  const pending = pendingReactions(comments, botHandle, dismissed).filter(
     (reaction) => suppressions.value !== null || reaction.command !== 'ignore',
   )
   let handled = 0
@@ -144,17 +157,17 @@ export async function scanPullRequest(ref: PrRef): Promise<number> {
     const key = `${reaction.rootId}:${reaction.content}`
     const tried = attempts.get(key) ?? 0
     if (tried >= MAX_ATTEMPTS) continue
-    const login = await reactorOf(ref, reaction)
+    // A fix somebody typed is under way; this one waits for the next scan rather than be refused.
+    if (reaction.command === 'fix' && isFixRunning(ref)) continue
+    const reactor = await reactorOf(ref, reaction)
+    const isDownvote = reactor !== null && reaction.command === 'ignore'
+    const login = isDownvote ? await downvoterOf(ref, reaction) : reactor
     if (!login) continue
     logger.info({ ...ref, command: reaction.command, login }, 'reaction command')
     attempts.set(key, tried + 1)
-    await act(ref, reaction, login).catch((error) =>
-      logger.warn(
-        { ...ref, err: error instanceof Error ? error.message : String(error) },
-        'reaction command failed',
-      ),
-    )
+    await tryActing(ref, reaction, login, tried + 1 >= MAX_ATTEMPTS)
     handled += 1
   }
+  if (comments.some((comment) => isOwnFinding(comment, botHandle))) await threadWatch.look(ref)
   return handled
 }

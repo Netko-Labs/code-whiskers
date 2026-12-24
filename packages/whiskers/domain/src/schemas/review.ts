@@ -87,3 +87,16 @@ export const LlmVerdictsSchema = z.object({
   ),
 })
 export type LlmVerdicts = z.infer<typeof LlmVerdictsSchema>
+
+/**
+ * A second look at one disputed finding. Whatever is not a clear "withdrawn" leaves it standing;
+ * `file`, `line` and `evidence` are the code that proves a withdrawal.
+ */
+export const LlmRulingSchema = z.object({
+  ruling: looseEnum(['stands', 'withdrawn'], 'stands'),
+  reason: z.string().trim().min(1),
+  file: z.string().nullable().default(null),
+  line: z.number().int().positive().nullable().catch(null).default(null),
+  evidence: z.string().nullable().default(null),
+})
+export type LlmRuling = z.infer<typeof LlmRulingSchema>

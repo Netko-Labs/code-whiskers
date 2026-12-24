@@ -58,6 +58,17 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown.endsWith(BRIEF_MARKER)).toBe(true)
   })
 
+  test('a blocker brought back in the console takes the word Mergeable off it at once', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [review('r1', 1, { loopVerdict: 'mergeable' })],
+      findings: [finding('r1', 'wf_a')],
+    })
+    expect(brief?.verdict).toBe('needs_changes')
+    expect(brief?.markdown).toContain('## Merge brief — Needs changes')
+    expect(brief?.markdown).toContain('1 blocker open')
+  })
+
   test('a handed-over PR says why and what still blocks', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
@@ -73,6 +84,34 @@ describe('buildMergeBrief', () => {
       'Handed over because two pushes in a row left the same blockers',
     )
     expect(brief?.markdown).toContain('done when verify rejects a foreign contact')
+  })
+
+  test('a review that could not read a file hands over and names it', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [review('r1', 1, { loopVerdict: 'needs_human', unreadFiles: ['src/big.ts'] })],
+      findings: [],
+    })
+    expect(brief?.humanReason).toBe('unread')
+    expect(brief?.unread).toEqual(['src/big.ts'])
+    expect(brief?.markdown).toContain('Handed over because the reviewer could not read all of it.')
+    expect(brief?.markdown).toContain('### Not read in full\n- `src/big.ts`')
+  })
+
+  test('a push that left nothing to read moves its round to the new head, listed once', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [
+        review('r1', 1),
+        review('r2', 2, { fixedSinceLastRound: ['wf_a'] }),
+        review('r3', 2, { loopVerdict: 'mergeable', diffScope: 'delta' }),
+      ],
+      findings: [finding('r1', 'wf_a')],
+    })
+    expect(brief?.rounds).toMatchObject([
+      { round: 1, fixed: [] },
+      { round: 2, head: 'r3aaaaaaa', verdict: 'mergeable', fixed: ['Title wf_a'] },
+    ])
   })
 
   test('a docs-only pass is no round of its own, but names the head and keeps what is open', () => {

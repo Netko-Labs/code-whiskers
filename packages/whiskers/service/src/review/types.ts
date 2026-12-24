@@ -6,12 +6,17 @@ import type {
 } from '@code-whiskers/whiskers-domain'
 import type { CheckOutput } from './github'
 import type { ReviewCoverage, ReviewReport } from './render'
+import type { Suppression } from './suppressions'
 
-/** `reviewed`/`attempted` count leaf sections, so a split chunk reports each half. */
+/**
+ * `reviewed`/`attempted` count leaf sections, so a split chunk reports each half; `failed` names
+ * the files of the ones nobody answered for.
+ */
 export type ChunkOutcome = {
   review: LlmReview | null
   reviewed: number
   attempted: number
+  failed: string[]
 }
 
 export type ReviewOutcome = {
@@ -26,24 +31,35 @@ export type ThreadReply = {
 
 export type AgentReplyKind = 'fixed' | 'disagree' | 'question'
 
-/** A coding agent's answer, posted through the App over MCP: never a human decision. */
+/**
+ * A coding agent's answer, posted through the App over MCP: never a human decision. `isRefuted`
+ * when the finding was checked against the code after it, and stands.
+ */
 export type AgentReply = {
   agent: string
   kind: AgentReplyKind
   body: string
+  isRefuted?: boolean
 }
 
-export type AgentReplyInput = {
-  pr: string
-  id: string
-  kind: AgentReplyKind
-  message: string
-  agent: string
+/** What a second look at a disputed finding came to; `failed` when it settled nothing. */
+export type RulingOutcome = 'stands' | 'withdrawn' | 'failed'
+
+export type PastRuling = {
+  outcome: RulingOutcome
+  round: number
 }
 
 /**
- * One inline comment CodeWhiskers left on this PR, and what people did with it since. The optional
- * fields come from GitHub only; a thread rebuilt from the last review's findings has none.
+ * What became of a thread the bot closed because the finding was dismissed in the console:
+ * `closed` as it left it, or `touched` by somebody who opened or closed it since.
+ */
+export type ConsoleClosing = 'closed' | 'touched'
+
+/**
+ * An inline comment of ours and what people did with it. `replies`, `isResolved` and `downvotedBy`
+ * count insiders only, `remarks` is what anyone else said, `isDismissed` is the console's word, and
+ * `isReopened` is a blocker somebody opened again. The other optional fields come from GitHub.
  */
 export type PriorThread = {
   path: string
@@ -52,15 +68,27 @@ export type PriorThread = {
   severity: LlmFinding['severity'] | null
   isResolved: boolean
   isOutdated: boolean
-  isDownvoted: boolean
   replies: ThreadReply[]
+  downvotedBy?: string
+  remarks?: ThreadReply[]
   agentReplies?: AgentReply[]
+  rulings?: PastRuling[]
   id?: string
   url?: string
   category?: string
   fingerprint?: string
   round?: number
   isFixed?: boolean
+  isReopened?: boolean
+  isDismissed?: boolean
+  consoleClosing?: ConsoleClosing
+  comment?: string
+}
+
+/** What people decided about a pull request's findings; null from whoever did not answer. */
+export type Decisions = {
+  threads: PriorThread[] | null
+  suppressions: Suppression[] | null
 }
 
 export type Suppressed = {
@@ -91,6 +119,7 @@ export type PipelineResult = {
   deltaFrom: string | null
   loop: ClosedRound
   memoryApplied: MemoryContext['applied']
+  memorySkipped: MemoryContext['skipped']
 }
 
 /** A finding with the identity it keeps across rounds. */
@@ -100,8 +129,8 @@ export type ReviewedFinding = LlmFinding & {
   threadUrl: string | null
 }
 
-/** Where this round leaves the fix loop. `findings` are every open one, carried blockers included. */
-export type HumanReason = 'round_limit' | 'stalled'
+/** `unread`: nothing blocks, but part of the change was too long for the reviewer to read. */
+export type HumanReason = 'round_limit' | 'stalled' | 'unread'
 
 export type CiState = 'green' | 'pending' | 'failing' | 'none'
 
@@ -118,6 +147,7 @@ export type LoopReadiness = {
   isReady: boolean
 }
 
+/** Where this round leaves the fix loop. `findings` are every open one, carried blockers included. */
 export type ClosedRound = {
   round: number
   verdict: LoopVerdict
@@ -172,23 +202,13 @@ export type PriorClaim = {
   title: string
 }
 
-export type VerdictInput = {
-  remaining: LlmFinding[]
-  priorThreads: PriorThread[]
-  isComplete: boolean
-}
-
-export type ReviewVerdict = {
-  verdict: LlmReview['verdict']
-  stillBlocking: PriorThread[]
-}
-
 /** One entry of GitHub's `GET /pulls/{n}/files` — the fields a unified diff is rebuilt from. */
 export type PrFile = {
   filename: string
   status: string
   previousFilename?: string
   patch?: string
+  changes?: number
 }
 
 export type MemoryKind = 'rule' | 'preference' | 'dont_flag' | 'context' | 'lesson'
@@ -202,11 +222,15 @@ export type MemoryNote = {
   rank: number
 }
 
+export type GivenNote = Pick<MemoryNote, 'kind' | 'body'>
+
+/** What a review is told of the team's notes, and those that apply to it but did not fit. */
 export type MemoryContext = {
   text: string
   noteIds: string[]
-  applied: { kind: MemoryKind; body: string }[]
-  dropped: number
+  applied: GivenNote[]
+  skipped: GivenNote[]
+  skippedIds: string[]
 }
 
 export type RepositoryIssueLike = {
@@ -230,6 +254,18 @@ export type RepositorySettings = {
   /** A push that touches only `docsPaths` since the last review passes without a model. */
   isDocsOnlySkipped: boolean
   docsPaths: string[]
+}
+
+/** `isWhole`: these are all there are, so a dismissal that is not among them was taken back. */
+export type SuppressionList = {
+  suppressions: Suppression[]
+  isWhole: boolean
+}
+
+export type StudioAnswer<T> = {
+  value: T
+  headers: Headers
+  isKnown: boolean
 }
 
 /** What became of a request to review a pull request's current head; `message` is for a person. */

@@ -1,0 +1,43 @@
+import type { Finding, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
+import type { PrRef } from '../github'
+import type { LoopHistory } from '../loop'
+import type { ReviewReport } from '../render'
+import type { PriorThread, ReviewedFinding, Suppressed } from '../types'
+
+/** `threads` and `suppressed` are what people decided by now, on GitHub and in the console. */
+export type WeighInput = {
+  ref: PrRef
+  review: Review
+  history: LoopHistory
+  threads: PriorThread[]
+  suppressed: Suppressed[]
+}
+
+/**
+ * A round weighed again. `answered` are rows to take off it, `reopened` blockers to put back;
+ * findings the console dismissed stay on the review, for the console to bring them back.
+ */
+export type WeighedRound = {
+  report: ReviewReport
+  contract: ReviewContract
+  answered: Finding[]
+  reopened: ReviewedFinding[]
+  threads: PriorThread[]
+  isChanged: boolean
+}
+
+/**
+ * Why there was nothing to correct yet, or ever: only the first two are worth asking again.
+ * `replaced`: the same commit was to be read again, and that review ended without a verdict.
+ */
+export type RecomputeObstacle =
+  | 'running'
+  | 'unreachable'
+  | 'no_review'
+  | 'moved'
+  | 'replaced'
+  | 'closed'
+
+export type Recomputed =
+  | { state: 'updated' | 'unchanged'; contract: ReviewContract }
+  | { state: RecomputeObstacle }

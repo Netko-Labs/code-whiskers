@@ -1,12 +1,18 @@
 import type { LlmFinding, ReviewContract } from '@code-whiskers/whiskers-domain'
+import { isOnlyTooLong, unreadList, unreadNextStep, withoutCoverage } from '../coverage'
+import type { PastRuling } from '../types'
 import {
   BLOCKING_SEVERITIES,
   BOT_NAME,
+  DISMISSED_MARKER,
+  FIXED_MARKER,
   LOOP_HEADLINE,
   MAX_CHECK_TEXT_CHARS,
   MAX_FAILURE_CHARS,
   MAX_HIGHLIGHTS,
+  MAX_NAMED_RULES,
   MAX_TABLE_ROWS,
+  RESTORED_MARKER,
   RUN_AGAIN_HINT,
   SEVERITY_LABEL,
   SEVERITY_ORDER,
@@ -41,7 +47,11 @@ function shortPath(file: string): string {
   return file.split('/').slice(-2).join('/')
 }
 
-function locationLink(finding: LlmFinding, target: ReviewTarget): string {
+/** A place in the code at one commit, as short as it can be told apart by. */
+export function locationLink(
+  finding: Pick<LlmFinding, 'file' | 'line'>,
+  target: ReviewTarget,
+): string {
   const anchor = finding.line === null ? '' : `#L${finding.line}`
   const label =
     finding.line === null ? shortPath(finding.file) : `${shortPath(finding.file)}:${finding.line}`
@@ -82,10 +92,34 @@ function verdictLine({ review, carried }: ReviewReport): string {
     : `**${headline}** · ${spread}, none blocking`
 }
 
-function coverageNote({ reviewed, total }: ReviewCoverage): string {
-  const skipped = total - reviewed
+function coverageNote(coverage: ReviewCoverage): string {
+  const skipped = coverage.total - coverage.reviewed
   if (skipped <= 0) return ''
-  return `_${skipped} of ${plural(total, 'section')} could not be reviewed (provider timed out). Everything here covers the rest._`
+  const names = unreadList(coverage, (file) => `\`${file}\``)
+  // Into how many sections a long file would have gone tells the reader nothing.
+  const count = isOnlyTooLong(coverage)
+    ? ''
+    : `${skipped} of ${plural(coverage.total, 'section')} could not be reviewed.`
+  const note = [
+    count,
+    names && `Not read in full: ${names}.`,
+    `Everything here covers the rest; ${unreadNextStep(coverage)}.`,
+  ]
+  return `_${note.filter(Boolean).join(' ')}_`
+}
+
+/** Breaking a team rule blocks a merge, so people have to know of one nobody checked. */
+function skippedRulesNote(rules: string[] = []): string {
+  if (rules.length === 0) return ''
+  const shown = rules
+    .slice(0, MAX_NAMED_RULES)
+    .map((rule) => `- ${rule.replace(/\s+/g, ' ').trim()}`)
+  const hidden = rules.length - shown.length
+  if (hidden > 0) shown.push(`- Plus ${hidden} more.`)
+  return collapsed(
+    `${plural(rules.length, 'team rule')} did not fit and ${rules.length === 1 ? 'was' : 'were'} not checked`,
+    `${shown.join('\n')}\n\nShorten rules, merge them or limit them to folders under Memory in the ${BOT_NAME} console.`,
+  )
 }
 
 function findingsTable(findings: LlmFinding[], target: ReviewTarget): string {
@@ -99,7 +133,7 @@ function findingsTable(findings: LlmFinding[], target: ReviewTarget): string {
 }
 
 function highlights(summary: string): string {
-  const lines = summaryLines(summary)
+  const lines = summaryLines(withoutCoverage(summary))
   if (lines.length === 0) return ''
   const shown = lines.slice(0, MAX_HIGHLIGHTS).map((line) => `- ${line}`)
   const hidden = lines.length - shown.length
@@ -137,8 +171,20 @@ export function renderFindingMarker(finding: ReportFinding): string {
   return `\n<!-- whiskers-finding ${finding.fingerprint} round=${finding.sinceRound} -->`
 }
 
+export function renderRulingMarker({ outcome, round }: PastRuling): string {
+  return `\n\n<!-- whiskers-ruling ${outcome} round=${round} -->`
+}
+
 export function renderFixedReply(headSha: string): string {
-  return `Fixed in ${headSha.slice(0, 7)}.`
+  return `Fixed in ${headSha.slice(0, 7)}.\n\n${FIXED_MARKER}`
+}
+
+export function renderDismissedReply(): string {
+  return `Dismissed in CodeWhiskers. Bring it back there to open it again.\n\n${DISMISSED_MARKER}`
+}
+
+export function renderRestoredReply(): string {
+  return `Open again: somebody brought it back in CodeWhiskers.\n\n${RESTORED_MARKER}`
 }
 
 export function renderLoopLine(contract: ReviewContract): string {
@@ -197,6 +243,7 @@ export function renderReviewBody(
   return [
     verdictLine(report),
     coverageNote(report.coverage),
+    skippedRulesNote(report.skippedRules),
     carriedNote(report),
     notable.length > 0 ? findingsTable(notable, target) : '',
     notes.length > 0

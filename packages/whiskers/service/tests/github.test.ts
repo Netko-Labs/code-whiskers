@@ -7,7 +7,7 @@ const TARGET = { owner: 'o', repo: 'r', headSha: 'abc1234' }
 const report = (review: LlmReview): ReviewReport => ({
   review,
   model: 'test/model',
-  coverage: { reviewed: 1, total: 1 },
+  coverage: { reviewed: 1, total: 1, unread: [] },
 })
 const contract = (patch: Partial<ReviewContract> = {}): ReviewContract => ({
   pr: 'o/r#1',

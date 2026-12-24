@@ -142,4 +142,13 @@ describe('a mention', () => {
     await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-2' })
     expect(mentions).toHaveLength(2)
   })
+
+  test('is answered once when both deliveries arrive before its author is looked up', async () => {
+    const same = { 'x-github-delivery': 'delivery-3' }
+    await Promise.all([
+      deliver('issue_comment', comment, same),
+      deliver('issue_comment', comment, same),
+    ])
+    expect(mentions).toHaveLength(1)
+  })
 })

@@ -1,8 +1,12 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { type FixTarget, isBotMention, runMention } from '@code-whiskers/whiskers-service'
-import { TRUSTED_ASSOCIATIONS } from './constants'
+import {
+  type FixTarget,
+  isBotMention,
+  isInsider,
+  runMention,
+} from '@code-whiskers/whiskers-service'
 
 const logger = createLogger('whiskers-webhooks')
 
@@ -13,7 +17,7 @@ const logger = createLogger('whiskers-webhooks')
 const taken = new Set<string>()
 
 // @<botHandle> in a PR comment or a review thread: fix, review, ignore, or a question.
-export function handleMention(event: string, raw: string, delivery: string | null) {
+export async function handleMention(event: string, raw: string, delivery: string | null) {
   const payload = JSON.parse(raw) as {
     action?: string
     comment?: {
@@ -37,12 +41,16 @@ export function handleMention(event: string, raw: string, delivery: string | nul
   if (payload.action !== 'created' || !owner || !repo || !prNumber || !body || !author) {
     return { ok: true }
   }
-  // Only PR conversations (issue_comment also fires on plain issues), never
-  // other bots, only repo insiders — and only when this bot is actually mentioned.
+  // Only PR conversations (issue_comment also fires on plain issues), only when this bot is
+  // actually mentioned, and only by repo insiders: answers and fixes spend money.
   if (event === 'issue_comment' && !payload.issue?.pull_request) return { ok: true }
-  if (payload.comment?.user?.type === 'Bot') return { ok: true }
-  if (!TRUSTED_ASSOCIATIONS.has(payload.comment?.author_association ?? '')) return { ok: true }
   if (!isBotMention(body, whiskersEnvConfig.github.botHandle)) return { ok: true }
+  const actor = {
+    login: author,
+    association: payload.comment?.author_association,
+    isBot: payload.comment?.user?.type === 'Bot',
+  }
+  if (!(await isInsider({ owner, repo }, actor))) return { ok: true }
 
   if (delivery && taken.has(delivery)) return { ok: true }
   if (delivery) taken.add(delivery)

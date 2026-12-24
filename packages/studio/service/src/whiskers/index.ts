@@ -1,4 +1,5 @@
 export * from './client'
+export * from './finding-decisions'
 export * from './health'
 export * from './reviewer'
 export type * from './types'

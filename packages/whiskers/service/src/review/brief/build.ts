@@ -1,5 +1,6 @@
-import type { Finding, LoopVerdict } from '@code-whiskers/whiskers-domain'
-import { MAX_ROUNDS } from '../loop/constants'
+import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import { MAX_ROUNDS, verdictOf } from '../loop'
+import { rulesAmong } from '../memory'
 import { BLOCKING_SEVERITIES } from '../render'
 import type { HumanReason } from '../types'
 import {
@@ -43,9 +44,33 @@ function hotspotsOf(findings: Finding[]) {
     .slice(0, HOTSPOT_LIMIT)
 }
 
-/** Not stored: the round limit is the only other way the loop hands over. */
-function humanReasonOf(verdict: LoopVerdict, round: number): HumanReason | null {
+/**
+ * A docs-only pass repeats the round before it and is none of its own; a push that left nothing to
+ * read shares its number, and is where that round stands now.
+ */
+function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
+  const titleOf = new Map(
+    findings.flatMap((f) => (f.fingerprint ? [[f.fingerprint, f.title] as const] : [])),
+  )
+  const rounds = new Map<number, BriefRound>()
+  const read = reviews.filter((review) => review.diffScope !== 'docs')
+  for (const [index, review] of read.entries()) {
+    const round = review.round ?? index + 1
+    const fixed = review.fixedSinceLastRound.map((id) => titleOf.get(id) ?? id)
+    rounds.set(round, {
+      round,
+      head: review.headSha,
+      verdict: review.loopVerdict,
+      fixed: [...(rounds.get(round)?.fixed ?? []), ...fixed],
+    })
+  }
+  return [...rounds.values()]
+}
+
+/** Not stored, so it is told from what is: see `limitLoop` for the ways the loop hands over. */
+function humanReasonOf(verdict: LoopVerdict, round: number, open: number): HumanReason | null {
   if (verdict !== 'needs_human') return null
+  if (open === 0) return 'unread'
   return round >= MAX_ROUNDS ? 'round_limit' : 'stalled'
 }
 
@@ -56,37 +81,32 @@ function humanReasonOf(verdict: LoopVerdict, round: number): HumanReason | null 
 export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const latest = input.reviews.at(-1)
   if (!latest?.loopVerdict) return null
-  const titleOf = new Map(
-    input.findings.flatMap((f) => (f.fingerprint ? [[f.fingerprint, f.title] as const] : [])),
-  )
-  // A docs-only pass repeats the round before it, so it is no round of its own; the latest one
-  // still names the current head.
-  const rounds: BriefRound[] = input.reviews
-    .filter((review) => review.diffScope !== 'docs')
-    .map((review, index) => ({
-      round: review.round ?? index + 1,
-      head: review.headSha,
-      verdict: review.loopVerdict,
-      fixed: review.fixedSinceLastRound.map((id) => titleOf.get(id) ?? id),
-    }))
+  const rounds = roundsOf(input.reviews, input.findings)
   const current = input.findings.filter((f) => f.reviewId === latest.id)
   const open = current.filter((f) => BLOCKING_SEVERITIES.has(f.severity))
   const suggestions = current.filter((f) => !BLOCKING_SEVERITIES.has(f.severity))
   const hotspots = hotspotsOf(input.findings)
   const memory = (latest.memoryApplied ?? []).slice(0, MEMORY_LIMIT)
+  const memorySkipped = latest.memorySkipped ?? []
+  const unread = latest.unreadFiles ?? []
   const round = latest.round ?? rounds.length
   const fixedCount = rounds.reduce((total, r) => total + r.fixed.length, 0)
 
-  const humanReason = humanReasonOf(latest.loopVerdict, round)
+  const verdict = verdictOf(latest, current)
+  const humanReason = humanReasonOf(verdict, round, open.length)
   const reason = humanReason ? `\n\nHanded over because ${HUMAN_REASON[humanReason]}.` : ''
   const markdown = [
-    `## Merge brief — ${HEADLINE[latest.loopVerdict]}`,
+    `## Merge brief — ${HEADLINE[verdict]}`,
     `\n\n\`${latest.headSha.slice(0, 7)}\` · round ${round} · ${fixedCount} fixed along the way · ${open.length} blocker${open.length === 1 ? '' : 's'} open${reason}`,
     list(
       'What the loop fixed',
       rounds.flatMap((r) => r.fixed.map((title) => `- round ${r.round}: ${title}`)),
     ),
     list('Still blocking', open.map(itemLine)),
+    list(
+      'Not read in full',
+      unread.map((file) => `- \`${file}\``),
+    ),
     list('Suggestions left (non-blocking)', suggestions.map(itemLine)),
     list(
       'Where to look',
@@ -96,6 +116,10 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
       'Team memory applied',
       memory.map((note) => `- (${note.kind}) ${note.body}`),
     ),
+    list(
+      'Team rules not checked (they did not fit)',
+      rulesAmong(memorySkipped).map((rule) => `- ${rule}`),
+    ),
     `\n\n${BRIEF_MARKER}`,
   ].join('')
 
@@ -103,13 +127,15 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     pr: input.pr,
     head: latest.headSha,
     round,
-    verdict: latest.loopVerdict,
+    verdict,
     humanReason,
     rounds,
     open,
     suggestions,
+    unread,
     hotspots,
     memory,
+    memorySkipped,
     markdown,
   }
 }

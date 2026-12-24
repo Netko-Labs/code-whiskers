@@ -1,0 +1,102 @@
+import type { Review } from '@code-whiskers/whiskers-domain'
+import type { ReviewCoverage, UnreadReason } from './render'
+
+const PARTIAL_PREFIX = 'Partial review'
+const PARTIAL_COUNTS = /^Partial review — (\d+) of (\d+) sections/
+const UNREAD_PREFIX = 'Not read in full: '
+const MAX_NAMED = 10
+
+const REASON: Record<UnreadReason, string> = {
+  failed: 'no answer from the model',
+  too_long: 'too long',
+}
+
+export function isWhole({ reviewed, total }: ReviewCoverage): boolean {
+  return reviewed === total
+}
+
+/** Nothing failed, so another review would leave the same files unread. */
+export function isOnlyTooLong({ unread }: ReviewCoverage): boolean {
+  return unread.length > 0 && unread.every(({ reason }) => reason === 'too_long')
+}
+
+/** What gets the missing sections read. */
+export function unreadNextStep(coverage: ReviewCoverage): string {
+  return isOnlyTooLong(coverage)
+    ? 'a person has to read what is missing'
+    : 'another review reads it again'
+}
+
+/** The files a review did not read whole, once each, as they are stored. */
+export function unreadPaths({ unread }: ReviewCoverage): string[] {
+  return [...new Set(unread.map(({ file }) => file))]
+}
+
+/** `src/big.ts (too long), src/api.ts (no answer from the model)`, or '' when none is named. */
+export function unreadList(coverage: ReviewCoverage, nameOf = (file: string) => file): string {
+  const paths = unreadPaths(coverage)
+  const named = paths.slice(0, MAX_NAMED).map((path) => {
+    const reasons = coverage.unread.filter(({ file }) => file === path).map(({ reason }) => reason)
+    return `${nameOf(path)} (${REASON[reasons.includes('failed') ? 'failed' : 'too_long']})`
+  })
+  const more = paths.length - named.length
+  return more > 0 ? `${named.join(', ')} and ${more} more` : named.join(', ')
+}
+
+/**
+ * A review that skipped sections says so in its summary, first line first: readers see it in the
+ * console, and the next push does not trust it as a base.
+ */
+export function partialSummary(summary: string, coverage: ReviewCoverage): string {
+  const skipped = coverage.total - coverage.reviewed
+  const names = unreadList(coverage)
+  return [
+    `${PARTIAL_PREFIX} — ${skipped} of ${coverage.total} sections could not be reviewed.`,
+    names && `${UNREAD_PREFIX}${names}.`,
+    summary,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export function isPartialSummary(summary: string | null): boolean {
+  return summary?.startsWith(PARTIAL_PREFIX) ?? false
+}
+
+/** What a stored review covered. Only the summary says how much, and why a file went unread. */
+export function coverageOf({
+  summary,
+  unreadFiles,
+}: Pick<Review, 'summary' | 'unreadFiles'>): ReviewCoverage {
+  if (!isPartialSummary(summary)) return { reviewed: 1, total: 1, unread: [] }
+  const [first = '', names = ''] = (summary ?? '').split('\n')
+  const [, missed, total] = PARTIAL_COUNTS.exec(first) ?? []
+  const sections = Number(total ?? 1)
+  return {
+    reviewed: sections - Number(missed ?? 1),
+    total: sections,
+    unread: unreadFiles.map((file) => ({
+      file,
+      reason: names.includes(`${file} (${REASON.failed})`) ? 'failed' : 'too_long',
+    })),
+  }
+}
+
+/** What the change does, without the lines `partialSummary` put above it. */
+export function withoutCoverage(summary: string): string {
+  if (!isPartialSummary(summary)) return summary
+  const [, ...rest] = summary.split('\n')
+  return (rest[0]?.startsWith(UNREAD_PREFIX) ? rest.slice(1) : rest).join('\n')
+}
+
+/**
+ * Whether the next push may be read as what changed since this review. A partial one is a base
+ * only when all it missed is still too long to read: reading the whole again would miss it too.
+ */
+export function isBase(
+  review: Pick<Review, 'summary' | 'unreadFiles'>,
+  tooLong: readonly string[],
+): boolean {
+  if (!isPartialSummary(review.summary)) return true
+  return review.unreadFiles.length > 0 && review.unreadFiles.every((file) => tooLong.includes(file))
+}

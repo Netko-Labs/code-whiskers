@@ -92,11 +92,14 @@ any dearer context tier; any id still saves.
 | `claude` | Claude Agent SDK over a read-only checkout of the PR head, 60k-char chunks, 2 in parallel | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
 
 Single-shot chunks get three jittered attempts (a timeout splits the chunk) before they are skipped;
-malformed JSON is repaired and missing fields default. Mentions and fix replies answer through the
-**Mention provider** (`MENTION_PROVIDER`, default `openrouter`; any of the four, `claude` as a plain
-Messages API call with `ANTHROPIC_API_KEY`) and the **Mention model**, else the review model while
-both use the same provider, else `MENTION_MODEL` (`OPENROUTER_MODEL` still works on OpenRouter),
-else that provider's default.
+malformed JSON is repaired and missing fields default. A file longer than a chunk is read in parts,
+eight at most. What nobody read — the rest of a longer file, one GitHub sends no patch for, a skipped
+chunk — is named in the review, and such a review never approves. The next review reads a skipped
+chunk again; a file that is too long waits for a person. Mentions, fix replies and, without a Claude
+checker, the check of a finding a coding agent disputes go through the **Mention provider**
+(`MENTION_PROVIDER`, default `openrouter`; any of the four, `claude` as a plain Messages API call with
+`ANTHROPIC_API_KEY`) and the **Mention model**, else the review model while both use the same provider,
+else `MENTION_MODEL` (`OPENROUTER_MODEL` still works on OpenRouter), else that provider's default.
 
 The `claude` agent may open files in the checkout to verify a claim before filing it; evidence must
 still quote changed lines. It gets `Read`, `Grep` and `Glob` only (every other tool removed),
@@ -120,7 +123,9 @@ review, Opus alone 82% at ~$0.27. For the cheap pairing set **Model** to `claude
 Team memory grows from the PR itself: `@code-whiskers ignore <why>` or a 👎 on a finding records
 a don't-flag note on that file, and `@code-whiskers remember [rule|preference|dont-flag|context|lesson]: <text>`
 saves a note for the repository (or, on an inline thread, that file). Both apply to the next
-review at once; the console's Memory → Activity shows and undoes every change.
+review at once; the console's Memory → Activity shows and undoes every change. A review is told the
+rules for the files the PR changes, up to 9,000 characters, best match first, and names on the PR any
+that did not fit: nobody checked those. Other notes share 2,000 characters.
 
 The harness runs in the worker process, no sandbox: the bot is read-only, and those tool limits,
 the path guard and the trimmed env are the boundary.
@@ -150,10 +155,13 @@ Tools: `get_pr_context`, `review_status`, `wait_for_review(pr, sha, detail?)`,
 `get_findings(pr, detail?)`, `reply_to_finding`, `memory_search`, `memory_write`, `merge_readiness`,
 `merge_pr(pr, method?, auto?)`, `get_merge_brief`. Every tool checks that the key's owner is in the installation
 that owns the repository. `reply_to_finding` posts on the finding's GitHub thread through the App,
-labelled as the agent, so the PR keeps the whole conversation; an agent's "disagree" never
-settles a finding or teaches memory — the next review re-checks the claim against the code.
-Agents may add context notes only. [`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a
-Claude Code skill for the loop (copy it to `~/.claude/skills/whiskers-loop/`).
+labelled as the agent, so the PR keeps the whole conversation, and the answer follows there within
+minutes. A "disagree" has the finding checked against the code, once per round: it is withdrawn
+only when a line in the code shows it wrong, and the verdict follows without a push; else it
+stands, with the reason. An agent's word alone never settles a finding or teaches memory, and a
+withdrawn finding somebody opens again waits for a person. Agents may add context notes only.
+[`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a Claude Code skill for the loop (copy it
+to `~/.claude/skills/whiskers-loop/`).
 
 `wait_for_review` and `get_findings` answer with a **to-fix digest** by default — the verdict,
 round and head on one line, then one line per blocker (`file:line · severity · claim · done when … ·
@@ -169,10 +177,11 @@ PR is always reviewed, a forced re-review always reads, and a lost approval gets
 to post it again. On by default; the file icon on each row of Repositories switches it, and
 `PATCH /api/repositories/:id` takes `docsPaths`.
 
-The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds or when two pushes
-in a row leave the same blockers standing. Either way a **merge brief** is posted on the PR (one
-comment, edited in place): what each round fixed, what still blocks, non-blocking suggestions,
-files the reviewer kept returning to, and the team notes it applied. A blocker a push fixes
+The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds, when two pushes in a
+row leave the same blockers standing, or when nothing blocks but a file is too long to read. Either
+way a **merge brief** is posted on the PR: what each round fixed, what still blocks, non-blocking
+suggestions, files the reviewer kept returning to, and the team notes it applied. It is one
+comment, which every later round, docs-only push and decision keeps current. A blocker a push fixes
 becomes a lesson note on that file. A person merges unless the repository's robot toggle
 (Repositories) lets agents merge; `merge_readiness` says `may_merge` only when the verdict on the
 current head is mergeable, every other check is green, and that toggle is on.
@@ -225,9 +234,11 @@ studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/ob
 
 ### On a pull request
 
-Every push is reviewed once: the first push reads the whole PR, later pushes only what changed
-since the last reviewed commit (a force-push or `@code-whiskers review` reads it all again). The
-PR description counts as intended design. When the head's typecheck-like CI check (`type`,
+Every push is reviewed once: the first push reads the whole PR, later pushes only what they change of
+it since the last reviewed commit (a force-push or `@code-whiskers review` reads it all again). What a
+merge from the base branch brings in is not read, and a push with nothing else in it is no round of the
+loop. A blocker stays open until its own line changes or somebody answers it, on the PR or by
+dismissing it in the console. The PR description counts as intended design. When the head's typecheck-like CI check (`type`,
 `tsc`, `check-types`, `quality`, `build`) is green, "callers not updated / missing / does not
 compile" findings are dropped. Once a commit reviews clean, the reviewer dismisses its own
 earlier "changes requested". Generator templates (`*.hbs`, `turbo/generators/templates/**`) are
@@ -255,12 +266,13 @@ Mention `@code-whiskers` in a PR comment or on one of its review threads (repo i
 
 | Mention | Does |
 | --- | --- |
-| `@code-whiskers fix` | replies with a committable suggestion for the thread, or a proposed diff for the PR — it never pushes |
+| `@code-whiskers fix` | on a thread: a committable suggestion for what the thread is about; on the PR: a proposed change for each open blocker, or for what you name after it — it never pushes |
 | `@code-whiskers review` | reviews the current head again, even if it was reviewed, or says why not (paused, closed) |
 | `@code-whiskers ignore [why]` | on a review thread: dismisses the finding for the whole repo and resolves the thread |
 | `@code-whiskers <question>` | answers from the finding, the file at head or the diff |
 
-Or skip typing — react on one of its review comments (checked every minute, insiders only):
+Or skip typing — react on one of its review comments (checked every minute for three days after the
+last review, write access needed):
 
 | React | Same as |
 | --- | --- |
@@ -268,7 +280,19 @@ Or skip typing — react on one of its review comments (checked every minute, in
 | 🚀 | `@code-whiskers fix` |
 | 😕 | `@code-whiskers why?` |
 
-A reply, a 👎 or a resolved thread counts as an answer: that finding is not raised again on the PR.
+A request that comes to nothing is answered too: what was not done, why, and what to do next.
+
+An insider's reply, 👎 or resolved thread counts as an answer: that finding is not raised again on the
+PR. Insiders are the repository's owners, members and collaborators and anyone with write access, never
+a bot. Asking for something (`fix`, `review`, a question) is not an answer, and what an outsider
+writes, reacts or resolves settles nothing: the finding stays open and the next review reads what was
+said. If the bot closed a conversation too early, open it again: the finding counts again, whatever is
+pushed next, until one of you resolves the conversation or reacts 👎. A reply there only says why.
+
+A decision needs no push to count. `ignore`, a 👎, a thread resolved or opened again, and a finding
+dismissed or brought back in the console update the check, the bot's own review and the merge brief
+without a model; when a review is running, right after it. A plain reply counts with the next of
+these, or with the next push.
 
 **For a coding agent in the loop.** The check run's title is the loop verdict and the round:
 `Mergeable` (success), `Needs changes` or `Blocked` (a critical; both failure). Its details end

@@ -10,8 +10,6 @@ export const REACTION_COMMANDS: Record<ReactionContent, ReactionCommand> = {
 export const SCAN_INTERVAL_MS = 60_000
 export const FIRST_SCAN_DELAY_MS = 20_000
 export const ACTIVE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
-export const PERMISSION_TTL_MS = 10 * 60 * 1000
-export const TRUSTED_PERMISSIONS = new Set(['admin', 'maintain', 'write'])
 export const EXPLAIN_PROMPT =
   'Explain why this finding holds, citing the code — or say plainly that it does not.'
 export const MAX_ATTEMPTS = 3
@@ -20,3 +18,11 @@ export const REACTION_EMOJI: Record<ReactionContent, string> = {
   rocket: '🚀',
   confused: '😕',
 }
+
+/** The latest of them: GitHub answers at most a hundred at once. */
+export const MAX_WATCHED_THREADS = 100
+export const RESOLVED_QUERY = `query($owner: String!, $repo: String!, $pr: Int!, $size: Int!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) { reviewThreads(last: $size) { nodes { id isResolved } } }
+  }
+}`

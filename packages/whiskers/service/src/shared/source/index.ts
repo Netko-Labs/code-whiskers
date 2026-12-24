@@ -1,0 +1,1 @@
+export { numberedExcerpt } from './utils'

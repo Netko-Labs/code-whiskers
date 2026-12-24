@@ -1,10 +1,13 @@
 import { postToStudio, readFromStudio } from './studio-client'
-import type { MemoryContext, MemoryKind, MemoryNote } from './types'
+import type { GivenNote, MemoryContext, MemoryKind, MemoryNote } from './types'
 
 /** Free text studio ranks notes against; long enough for a title and a page of file names. */
 const QUERY_CHARS = 2_000
-const RULES_BUDGET_CHARS = 1_600
+/** As much as the repository's own conventions get: a dozen rules of any length fit. */
+const RULES_BUDGET_CHARS = 9_000
 const NOTES_BUDGET_CHARS = 2_000
+/** Studio takes this many ids at once. */
+const USED_BATCH = 100
 
 const SECTIONS: { kind: MemoryKind; title: string }[] = [
   { kind: 'rule', title: 'Rules — a violation is a high-severity finding' },
@@ -43,6 +46,10 @@ function lineOf(note: MemoryNote): string {
   return `- ${where}${note.body.replace(/\s+/g, ' ').trim()}`
 }
 
+function byRelevance(a: MemoryNote, b: MemoryNote): number {
+  return b.rank - a.rank || specificity(b) - specificity(a)
+}
+
 function fill(notes: MemoryNote[], budget: number): MemoryNote[] {
   const kept: MemoryNote[] = []
   let used = 0
@@ -55,17 +62,25 @@ function fill(notes: MemoryNote[], budget: number): MemoryNote[] {
   return kept
 }
 
+const given = ({ kind, body }: MemoryNote): GivenNote => ({ kind, body })
+
+/** The rules among notes as a review stores them: breaking one blocks a merge. */
+export function rulesAmong(notes: { kind: string; body: string }[]): string[] {
+  return notes.flatMap(({ kind, body }) => (kind === 'rule' ? [body] : []))
+}
+
 /**
- * Rules ride with their own budget so ranking can never drop one a human wrote on purpose; the
- * rest compete for theirs, best full-text match and narrowest scope first.
+ * Best full-text match first, then the narrowest scope. Rules have room of their own, so no other
+ * note can push one out; what does not fit either way is `skipped`, for people to be told.
  */
 export function buildMemoryContext(notes: MemoryNote[]): MemoryContext {
-  const rules = notes.filter((note) => note.kind === 'rule')
-  const others = notes
-    .filter((note) => note.kind !== 'rule')
-    .sort((a, b) => b.rank - a.rank || specificity(b) - specificity(a))
+  const ranked = notes.toSorted(byRelevance)
+  const rules = ranked.filter((note) => note.kind === 'rule')
+  const others = ranked.filter((note) => note.kind !== 'rule')
   const kept = [...fill(rules, RULES_BUDGET_CHARS), ...fill(others, NOTES_BUDGET_CHARS)]
-  if (kept.length === 0) return { text: '', noteIds: [], applied: [], dropped: notes.length }
+  const skipped = [...rules, ...others].filter((note) => !kept.includes(note))
+  const left = { skipped: skipped.map(given), skippedIds: skipped.map((note) => note.id) }
+  if (kept.length === 0) return { text: '', noteIds: [], applied: [], ...left }
 
   const blocks = SECTIONS.map(({ kind, title }) => {
     const lines = kept.filter((note) => note.kind === kind).map(lineOf)
@@ -74,12 +89,14 @@ export function buildMemoryContext(notes: MemoryNote[]): MemoryContext {
   return {
     text: `## Team memory for this repository — follow it over your own defaults\n\n${blocks.join('\n\n')}`,
     noteIds: kept.map((note) => note.id),
-    applied: kept.map(({ kind, body }) => ({ kind, body })),
-    dropped: notes.length - kept.length,
+    applied: kept.map(given),
+    ...left,
   }
 }
 
 /** How often a note is read is how a human auditing memory tells signal from dead weight. */
 export function markMemoryUsed(noteIds: string[]): void {
-  if (noteIds.length > 0) void postToStudio('memory/used', { ids: noteIds })
+  for (let at = 0; at < noteIds.length; at += USED_BATCH) {
+    void postToStudio('memory/used', { ids: noteIds.slice(at, at + USED_BATCH) })
+  }
 }

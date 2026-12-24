@@ -1,0 +1,74 @@
+import { coverageOf, isOnlyTooLong, isWhole } from '../coverage'
+import {
+  buildReviewContract,
+  findingOfRow,
+  limitLoop,
+  loopVerdict,
+  reopenedFindings,
+  rowsBeforeRound,
+  rowsNewestFirst,
+  rowsOf,
+} from '../loop'
+import { rulesAmong } from '../memory'
+import { reviewVerdict, standingOf } from '../settle'
+import type { WeighedRound, WeighInput } from './types'
+
+/**
+ * Where the last round stands now that people have decided more. Nothing is read again: findings
+ * answered on GitHub are let go, and a blocker somebody opened again comes back.
+ */
+export function weighAgain(input: WeighInput): WeighedRound {
+  const { ref, review, history, suppressed } = input
+  const round = review.round ?? 1
+  const rows = rowsOf(history, review.id)
+  const { threads, isOpen, isDismissed } = standingOf({
+    threads: input.threads,
+    rows,
+    history: history.findings,
+    suppressed,
+  })
+  const answered = rows.filter((row) => !isOpen(row) && !isDismissed(row))
+  const reopened = reopenedFindings({
+    ref,
+    round,
+    threads,
+    rows,
+    previous: rowsNewestFirst(history),
+  })
+  const findings = [...rows.filter(isOpen).map((row) => findingOfRow(row, ref, round)), ...reopened]
+
+  const coverage = coverageOf(review)
+  const verdict = reviewVerdict(findings, isWhole(coverage))
+  const loop = limitLoop(
+    loopVerdict(findings, isWhole(coverage)),
+    round,
+    findings,
+    rowsBeforeRound(history, round).filter(isOpen),
+    isOnlyTooLong(coverage),
+  )
+  const open = new Set(reopened.map(({ fingerprint }) => fingerprint))
+  return {
+    report: {
+      review: { verdict, summary: review.summary ?? '', findings },
+      model: review.model ?? 'no model',
+      coverage,
+      skippedRules: rulesAmong(review.memorySkipped),
+    },
+    contract: buildReviewContract({
+      ref,
+      headSha: review.headSha,
+      round,
+      verdict: loop.verdict,
+      fixed: review.fixedSinceLastRound.filter((id) => !open.has(id)),
+      findings,
+    }),
+    answered,
+    reopened,
+    threads,
+    isChanged:
+      answered.length > 0 ||
+      reopened.length > 0 ||
+      verdict !== review.verdict ||
+      loop.verdict !== review.loopVerdict,
+  }
+}

@@ -1,5 +1,6 @@
 import type { TriageDecisionBody } from '@code-whiskers/studio-domain'
 import { authorizeTriageScope } from '../../queries/triage'
+import { announceFindingDecision } from '../../whiskers'
 import { setTriageState } from './set-triage-state'
 
 /**
@@ -20,5 +21,8 @@ export const recordTriageDecision = async (
     installationId: authorized.installationId,
     updatedBy: userId,
   })
+  if (decision.itemKind === 'finding') {
+    announceFindingDecision(authorized.scope, decision.itemRef)
+  }
   return true
 }

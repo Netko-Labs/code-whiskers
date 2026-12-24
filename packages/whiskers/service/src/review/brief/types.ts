@@ -30,7 +30,14 @@ export type MergeBrief = {
   rounds: BriefRound[]
   open: BriefItem[]
   suggestions: BriefItem[]
+  /** Changed files no model read, whole or in part. */
+  unread: string[]
   hotspots: { file: string; findings: number }[]
   memory: BriefNote[]
+  /** Notes that applied but did not fit what the reviewer is told. */
+  memorySkipped: BriefNote[]
   markdown: string
 }
+
+/** What became of the brief's comment; `skipped` while there is none and the loop goes on. */
+export type BriefPosting = 'created' | 'edited' | 'unchanged' | 'skipped'

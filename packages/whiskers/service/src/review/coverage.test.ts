@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  coverageOf,
+  isBase,
+  isOnlyTooLong,
+  isPartialSummary,
+  isWhole,
+  partialSummary,
+  unreadPaths,
+  withoutCoverage,
+} from './coverage'
+import type { ReviewCoverage } from './render'
+
+const coverage = (unread: ReviewCoverage['unread'], reviewed = 3, total = 5): ReviewCoverage => ({
+  reviewed,
+  total,
+  unread,
+})
+const LONG = { file: 'src/big.ts', reason: 'too_long' } as const
+const FAILED = { file: 'src/api.ts', reason: 'failed' } as const
+
+describe('partial reviews', () => {
+  test('open their summary with the gap and the files nobody read', () => {
+    const summary = partialSummary('Adds retries.', coverage([FAILED, LONG]))
+    expect(summary.split('\n')).toEqual([
+      'Partial review — 2 of 5 sections could not be reviewed.',
+      'Not read in full: src/api.ts (no answer from the model), src/big.ts (too long).',
+      'Adds retries.',
+    ])
+    expect(isPartialSummary(summary)).toBe(true)
+    expect(withoutCoverage(summary)).toBe('Adds retries.')
+    expect(isPartialSummary('Adds retries.')).toBe(false)
+    expect(isPartialSummary(null)).toBe(false)
+  })
+
+  test('name each file once, and only the first ten', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...LONG, file: `src/${i}.ts` }))
+    expect(unreadPaths(coverage([LONG, { ...LONG, reason: 'failed' }]))).toEqual(['src/big.ts'])
+    expect(partialSummary('', coverage(many))).toContain('src/9.ts (too long) and 2 more.')
+  })
+
+  test('are only too long when nothing failed', () => {
+    expect(isOnlyTooLong(coverage([LONG]))).toBe(true)
+    expect(isOnlyTooLong(coverage([LONG, FAILED]))).toBe(false)
+    expect(isOnlyTooLong(coverage([], 5))).toBe(false)
+  })
+})
+
+describe('isBase', () => {
+  const partial = partialSummary('Adds retries.', coverage([LONG]))
+
+  test('a whole review is one; a partial one is while what it missed is still too long', () => {
+    expect(isBase({ summary: 'Adds retries.', unreadFiles: [] }, [])).toBe(true)
+    expect(isBase({ summary: partial, unreadFiles: ['src/big.ts'] }, ['src/big.ts'])).toBe(true)
+    expect(isBase({ summary: partial, unreadFiles: ['src/big.ts'] }, [])).toBe(false)
+    expect(
+      isBase({ summary: partial, unreadFiles: ['src/big.ts', 'src/api.ts'] }, ['src/big.ts']),
+    ).toBe(false)
+  })
+
+  test('a partial one from before files were named is not', () => {
+    expect(isBase({ summary: partial, unreadFiles: [] }, ['src/big.ts'])).toBe(false)
+  })
+})
+
+describe('coverageOf', () => {
+  test('reads back what a stored review says it missed', () => {
+    const missed = coverage([FAILED, LONG])
+    const summary = partialSummary('Adds retries.', missed)
+    expect(coverageOf({ summary, unreadFiles: unreadPaths(missed) })).toEqual(missed)
+  })
+
+  test('is whole for a review that says nothing of it', () => {
+    expect(isWhole(coverageOf({ summary: 'Adds retries.', unreadFiles: [] }))).toBe(true)
+    expect(isWhole(coverageOf({ summary: null, unreadFiles: [] }))).toBe(true)
+  })
+
+  test('from before files were named still is not whole, nor called too long', () => {
+    const summary = partialSummary('', coverage([]))
+    const read = coverageOf({ summary, unreadFiles: [] })
+    expect(isWhole(read)).toBe(false)
+    expect(isOnlyTooLong(read)).toBe(false)
+  })
+})

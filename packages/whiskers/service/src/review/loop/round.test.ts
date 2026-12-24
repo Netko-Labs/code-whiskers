@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
 import type { PriorThread } from '../types'
 import { findingFingerprint } from './fingerprint'
-import { fixedThreads } from './fixed'
 import { limitLoop } from './limits'
 import { closeRound } from './round'
 import type { RoundInput } from './types'
@@ -12,16 +11,6 @@ const REF = { owner: 'acme', repo: 'shop', prNumber: 41 }
 const LINEAGE = 'acme/shop#41'
 const FILE = 'src/auth/verify-otp.ts'
 const URL = 'https://github.com/acme/shop/pull/41#discussion_r1'
-const DELTA = `diff --git a/${FILE} b/${FILE}
---- a/${FILE}
-+++ b/${FILE}
-@@ -86,3 +86,3 @@
- const contact = await findContact(id)
--if (!contact) throw new Error('missing')
-+if (!contact || contact.shopperId !== shopperId) throw new Error('missing')
- return contact
-`
-
 function finding(title: string, patch: Partial<LlmFinding> = {}): LlmFinding {
   return {
     file: FILE,
@@ -44,7 +33,6 @@ function thread(title: string, patch: Partial<PriorThread> = {}): PriorThread {
     severity: 'high',
     isResolved: false,
     isOutdated: false,
-    isDownvoted: false,
     replies: [],
     id: 'PRRT_1',
     url: URL,
@@ -79,12 +67,12 @@ function input(patch: Partial<RoundInput>): RoundInput {
     round: 2,
     fresh: [],
     repeated: [],
-    raised: [],
     priorThreads: [],
-    stillBlocking: [],
+    earlier: { open: [], fixed: [] },
     previous: [],
-    delta: null,
+    before: [],
     isComplete: true,
+    isTooLong: false,
     ...patch,
   }
 }
@@ -105,9 +93,7 @@ describe('closeRound — finding ids', () => {
 
   test('a repeat inherits the id and round its thread carries', () => {
     const open = thread(OTP, { fingerprint: 'wf_7c1e00', round: 1 })
-    const loop = closeRound(
-      input({ repeated: [finding(OTP_REWORDED)], priorThreads: [open], stillBlocking: [open] }),
-    )
+    const loop = closeRound(input({ repeated: [finding(OTP_REWORDED)], priorThreads: [open] }))
     expect(loop.findings[0]).toMatchObject({
       fingerprint: 'wf_7c1e00',
       sinceRound: 1,
@@ -122,7 +108,6 @@ describe('closeRound — finding ids', () => {
         round: 3,
         repeated: [finding(OTP_REWORDED)],
         priorThreads: [legacy],
-        stillBlocking: [legacy],
         previous: [row(OTP, { fingerprint: 'wf_aaaaaa', sinceRound: 1 })],
       }),
     )
@@ -160,7 +145,7 @@ describe('closeRound — carried blockers and the verdict', () => {
     const loop = closeRound(
       input({
         priorThreads: [open],
-        stillBlocking: [open],
+        earlier: { open: [open], fixed: [] },
         previous: [row(OTP, { fingerprint: 'wf_7c1e00', sinceRound: 1, doneWhen: 'it rejects' })],
       }),
     )
@@ -183,12 +168,25 @@ describe('closeRound — carried blockers and the verdict', () => {
       input({
         repeated: [finding(OTP, { severity: 'medium' })],
         priorThreads: [open],
-        stillBlocking: [open],
       }),
     )
     expect(loop.findings).toHaveLength(1)
     expect(loop.findings[0]?.severity).toBe('critical')
     expect(loop.verdict).toBe('blocked')
+  })
+
+  test('what the push fixed is named by the id it had', () => {
+    const closed = thread(OTP, { isOutdated: true, fingerprint: 'wf_19ab00', round: 1 })
+    const loop = closeRound(
+      input({ priorThreads: [closed], earlier: { open: [], fixed: [closed] } }),
+    )
+    expect(loop).toMatchObject({ verdict: 'mergeable', findings: [], fixed: [closed] })
+    expect(loop.fixedFingerprints).toEqual(['wf_19ab00'])
+  })
+
+  test('nothing open, but a file too long to read, is for a human to finish', () => {
+    const loop = closeRound(input({ isComplete: false, isTooLong: true }))
+    expect(loop).toMatchObject({ verdict: 'needs_human', humanReason: 'unread' })
   })
 
   test('nothing open on a complete review is mergeable', () => {
@@ -207,41 +205,6 @@ describe('loopVerdict', () => {
 
   test('a review that skipped sections never says mergeable', () => {
     expect(loopVerdict([], false)).toBe('needs_changes')
-  })
-})
-
-describe('fixedThreads', () => {
-  const outdated = thread(OTP, { isOutdated: true })
-  const base = { threads: [outdated], raised: [], delta: DELTA, isComplete: true }
-
-  test('an outdated blocker on a file the delta touched, not raised again, is fixed', () => {
-    expect(fixedThreads(base)).toEqual([outdated])
-  })
-
-  test('a fixed blocker is reported by id', () => {
-    const marked = thread(OTP, { isOutdated: true, fingerprint: 'wf_19ab00', round: 1 })
-    const loop = closeRound(input({ priorThreads: [marked], delta: DELTA }))
-    expect(loop.fixed).toEqual([marked])
-    expect(loop.fixedFingerprints).toEqual(['wf_19ab00'])
-  })
-
-  test('anything short of every signal leaves the thread open', () => {
-    expect(fixedThreads({ ...base, delta: null })).toEqual([])
-    expect(fixedThreads({ ...base, isComplete: false })).toEqual([])
-    expect(fixedThreads({ ...base, raised: [finding(OTP_REWORDED)] })).toEqual([])
-    expect(fixedThreads({ ...base, threads: [thread(OTP)] })).toEqual([])
-    expect(
-      fixedThreads({ ...base, threads: [thread(OTP, { isOutdated: true, path: 'b.ts' })] }),
-    ).toEqual([])
-    expect(
-      fixedThreads({
-        ...base,
-        threads: [thread(OTP, { isOutdated: true, replies: [{ author: 'ana', body: 'wontfix' }] })],
-      }),
-    ).toEqual([])
-    expect(
-      fixedThreads({ ...base, threads: [thread(OTP, { isOutdated: true, severity: 'medium' })] }),
-    ).toEqual([])
   })
 })
 
@@ -271,6 +234,20 @@ describe('limitLoop', () => {
       verdict: 'needs_human',
       humanReason: 'round_limit',
     })
+  })
+
+  test('a review that never got an answer for a section is handed over once the rounds are up', () => {
+    expect(limitLoop('needs_changes', 4, [], []).verdict).toBe('needs_changes')
+    expect(limitLoop('needs_changes', 5, [], [])).toEqual({
+      verdict: 'needs_human',
+      humanReason: 'unread',
+    })
+  })
+
+  test('an unread file changes nothing while a blocker is the agent’s to fix', () => {
+    expect(limitLoop('needs_changes', 2, [blocker('wf_a', 2)], [], true).verdict).toBe(
+      'needs_changes',
+    )
   })
 
   test('one push that leaves a blocker is still the agent’s to fix', () => {

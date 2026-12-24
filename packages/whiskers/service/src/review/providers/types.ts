@@ -1,5 +1,6 @@
 import type {
   LlmReview,
+  LlmRuling,
   ReviewerStatus,
   ReviewProviderId,
   WhiskersConfig,
@@ -29,6 +30,7 @@ export interface ReviewSession {
   close(): Promise<void>
 }
 
+/** `rule` is the checker's answer about one disputed finding, absent where there is no checker. */
 export interface ReviewProvider {
   id: ReviewProviderId
   model: string
@@ -37,6 +39,7 @@ export interface ReviewProvider {
   concurrency: number | undefined
   open(target: ReviewCommit): Promise<ReviewSession>
   probe(tokens: TokenTally): Promise<LlmReview>
+  rule?(target: ReviewCommit, question: string, tokens: TokenTally): Promise<LlmRuling>
   status(): Promise<ReviewerStatus>
 }
 

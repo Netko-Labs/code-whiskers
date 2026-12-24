@@ -166,8 +166,10 @@ to matching files. Notes apply as soon as they are written — by a person, or b
 | `search` | tsvector | generated from `body`, GIN-indexed |
 
 Retrieval is Postgres full text, not a vector store: whiskers asks `GET /api/internal/memory?repo=&q=`
-with the PR title and changed paths, filters by `paths` itself, always includes every `rule`
-(own 1.6k budget), and fills a 2k budget with the rest by rank, narrowest scope first.
+with the PR title and changed paths, filters by `paths` itself, and tells the reviewer what fits,
+best match first, then narrowest scope: rules in 9k characters of their own, so no other note can
+push one out, the rest in 2k. What applied but did not fit is kept in `review.memory_skipped`; the
+rules among it are named on the review, its check and the merge brief, because nobody checked them.
 
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
@@ -240,8 +242,9 @@ whole explorer search (levels, attributes, range), restored verbatim when opened
 session): memory tools read studio directly, review tools read whiskers'
 `GET /v1/reviews/pr/:owner/:repo/:number` on the internal network, and `reply_to_finding` goes
 through whiskers' `POST /internal/loop/reply`, which posts on the finding's thread as the App with
-a hidden `whiskers-agent-reply` marker. Bot-authored replies never settle a finding; the next
-review lists them as pushback to re-check.
+a hidden `whiskers-agent-reply` marker. An agent's word never settles a finding: a question is
+answered on the thread, an objection is ruled on there (*Disputed* below), and the next review
+lists either as pushback to re-check.
 
 ### Triage decisions
 
@@ -346,15 +349,17 @@ the `counts` per state and the `nextCursor`. Rows of `/v1/reviews` carry the pul
 `head_sha`, `head_ref` (the PR branch), `title`, `author`, `additions`, `deletions`, `status`
 (`pending` \| `running` \| `completed` \| `failed` \| `superseded`), `heartbeat_at`, `verdict`
 (`approve` \| `request_changes` \| `comment`), `summary` (starts `Partial review` when sections
-were skipped), `model`, `verify_model` (the checker, when it is another model), `diff_scope` (`full`
+were skipped), `unread_files` (whiskers 0013: the changed files no model read, whole or in part),
+`model`, `verify_model` (the checker, when it is another model), `diff_scope` (`full`
 \| `delta`; null on reviews before whiskers 0008), `delta_from` (the last reviewed sha a delta read
 from), token counts, `turns` (agents only), `cost_usd` (null: the provider named no price, which is
 not the same as free), `created_at`, `completed_at`. `GET /v1/reviews/:id/pull-request` returns the
 newest 100 reviews of that PR with their findings, and the `total`.
-The fix loop (whiskers 0011): `round` (1 + completed reviews of the PR before it, set when the
-review starts), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
+The fix loop (whiskers 0011): `round` (one more than the PR's last completed round; a push that
+left nothing to read repeats it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
 `fixed_since_last_round` (finding ids), `memory_applied` (jsonb, whiskers 0012: the team notes the
-review was given, for the merge brief). Null on older reviews; the contract derives them.
+review was given, for the merge brief) and `memory_skipped` (jsonb, whiskers 0013: those that
+applied but did not fit). Older reviews have none of these; the contract derives round and verdict.
 
 **The life of a review.** The `review` table is the queue. A webhook is answered once its push is in
 it, any worker may start what waits there, and a push survives the process that heard of it. Only the
@@ -407,8 +412,8 @@ stateDiagram-v2
 **`finding`** — `id`, `review_id` (FK, same DB), `file`, `line`, `severity`, `category`,
 `title`, `body`, `suggestion`, `fingerprint` (`wf_` + 6 hex, stable across rounds), `done_when`,
 `evidence`, `since_round`, `thread_url` (the inline comment on GitHub), `created_at`. A review's
-findings are every finding open at its head: fresh, repeated, and blockers carried from earlier
-rounds that the delta did not see.
+findings are every finding open at its head: fresh, repeated, and blockers of earlier rounds nobody
+answered, whether or not the delta shows them.
 
 **The fix loop.** A coding agent pushes, whiskers reviews, the agent reads the verdict and pushes
 again until the PR is `mergeable`; a human merges. The bot never pushes; the PR's threads stay the
@@ -419,26 +424,80 @@ record.
   it back from the thread; a finding settle matches to a thread (or, without one, to a row of the
   last review) inherits its id and `since_round`. Two findings never share an id in one round.
 - *Verdict.* Over every open finding: any `critical` → `blocked`; any `high` → `needs_changes`; a
-  review that skipped sections → `needs_changes`; else `mergeable`. A team rule marked `blocker`
-  makes its violation `high` (the rule a finding came from is not tracked yet), so it asks for
-  changes rather than blocking. A repeat the model now rates lower keeps the severity of its open
-  blocking thread. `needs_human` replaces any non-mergeable verdict at round 5, or when two pushes
-  in a row leave the same blockers (every open blocker raised by round N-2). Ending at
-  `mergeable` or `needs_human` upserts the merge brief comment (`GET /v1/reviews/pr/:owner/:repo/:number/brief`);
-  a fixed high/critical blocker becomes a `lesson` note. `GET /internal/loop/readiness?pr=` adds CI
-  on the current head; studio's `merge_readiness` combines it with `repository.is_agent_merge_allowed`.
-  `mergeable` is exactly when the GitHub review approves.
-- *Fixed.* An unanswered blocking thread is fixed when a complete delta review touched its file,
-  GitHub marks it outdated, and nothing raised this round matches it. Whiskers replies
-  `Fixed in <sha7>.` and resolves the thread (GraphQL `resolveReviewThread`, the App's pull
-  requests write permission); a failure is logged and the thread stays open. A thread closed that
-  way settles nothing: raised again, the finding is fresh and keeps its id.
-- *Contract.* The check run's title leads with the verdict and round, `failure` unless
-  `mergeable`; `output.text` holds the contract as fenced JSON. `GET /v1/reviews/pr/:owner/:repo/:number`
-  returns the same for the latest completed review (404 when there is none):
-  `{ pr, head, round, verdict, blockers[], suggestions[], fixed_since_last_round[] }`, each
-  finding `{ id, since_round, file, line, severity, title, done_when, evidence, thread }`.
-  Schema: `ReviewContractSchema` in `whiskers-domain`; builder: `getPullRequestContract`.
+  review that skipped sections → `needs_changes`, or `needs_human` when all it missed was too long
+  to read, which no push has to fix; else `mergeable`. A team rule marked `blocker` makes its
+  violation `high` (the rule a finding came from is not tracked yet), so it asks for changes rather
+  than blocking. A repeat the model now rates lower keeps the severity of its open blocking thread.
+  `needs_human` replaces any non-mergeable verdict at round 5, or when two pushes in a row leave
+  the same blockers (every open blocker raised by round N-2). Ending at `mergeable` or
+  `needs_human` posts the merge brief comment (`GET /v1/reviews/pr/:owner/:repo/:number/brief`);
+  once there, every round, docs-only pass and recompute edits it, whatever the verdict. A fixed
+  high/critical blocker becomes a `lesson` note. `GET /internal/loop/readiness?pr=` adds CI on the
+  current head; studio's `merge_readiness` combines it with `repository.is_agent_merge_allowed`.
+  `mergeable` is exactly when the GitHub review approves; a review that did not read everything
+  posts a comment and withdraws the bot's approval of an earlier push.
+- *Coverage.* `planChunks` cuts a file longer than the provider's chunk on its hunks, and inside a
+  hunk when it has to, repeating the file header: 8 parts a file at most. Unread are the parts past
+  that, a line longer than a chunk, a file GitHub reports changed lines for but sends no patch, the
+  files past the 3,000 it lists, and a section no attempt got an answer for. Binaries, renames and
+  long deleted files are not. After a partial review the next push reads the whole pull request
+  again, unless every file it missed is still too long: then it reads its delta and those files stay
+  unread.
+- *Delta.* GitHub's compare of the last reviewed sha to the head also holds what a merge from the
+  base branch brought in, so `narrowDelta` keeps the hunks that change a line the PR's own diff
+  shows. Nothing left means no model call and no round: the review is stored as an empty delta with
+  the number of the round it leaves standing.
+- *Carried.* A blocker GitHub still shows on a current line is open. For one it calls outdated, or
+  that never got a thread, whiskers looks at the code (`earlierBlockers`): open while the push left
+  its line as it was, wherever that line is now; fixed once the push changed it and nobody raised it
+  again. After a full read, the line it quotes decides. A file this review could not read decides
+  nothing. One a person opened again after its line had changed has nothing left to look at: it stays
+  open until a person settles it, or a later round raises it on a line.
+- *Fixed.* Whiskers resolves a fixed blocker's thread (GraphQL `resolveReviewThread`, which takes the
+  App's contents write permission) and then replies `Fixed in <sha7>.`; a failure is logged and the
+  thread stays open, without a word, and blocks nothing. A thread closed that way settles nothing,
+  nor does one the bot closed with no word from anybody on why: raised again, the finding is fresh
+  and keeps its id.
+- *Answers.* `isInsider` is the one rule for who settles a finding or commands the bot, shared by
+  threads, reactions and mentions: GitHub's `OWNER`, `MEMBER` or `COLLABORATOR` association, else
+  write permission (GitHub names no association for whoever reacted or resolved, and hides private
+  members), never a bot. An insider's reply, 👎 or resolved thread is an answer; a mention that asks
+  for a fix, a review or an explanation is not. Everybody else's words reach the next review as
+  remarks that settle nothing. A thread with the bot's closing word on it that is open was opened
+  again: what was said before no longer settles it, and a plain reply since then is the reason. A
+  console dismissal is an answer too: by `file:title`, under any title the finding has had on the
+  PR, else to whatever is worded like it. Decisions are read when a review starts and again when the
+  model is done.
+- *Disputed.* A coding agent's `disagree` has the finding checked against the code right away
+  (`agent-replies`, `review/ruling`): by the Claude checker in a checkout of its own where a checker
+  model is set, else by the mention model over the finding's file, the places the objection names
+  and what the PR changes there. A withdrawal counts only with a quoted line that is in the code at
+  the head; then the thread is resolved and a recompute corrects the verdict. Anything else leaves
+  the finding open. The answer on the thread carries a hidden `<!-- whiskers-ruling … round=N -->`
+  mark, which is how one ruling per finding and round is kept; a check that failed may be asked for
+  once more. A withdrawn finding leaves no don't-flag note, and one somebody opens again is not
+  ruled on again: a person settles it. The spend is logged, not stored.
+- *Recompute.* A decision made later counts without a push or a model (`review/recompute`). It is
+  asked for by `ignore`, a 👎, a finding's thread resolved or opened again (the
+  `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it) and
+  by studio after a finding is dismissed or brought back in the console: `POST
+  /internal/reviews/recompute` `{ repo, file?, title? }`, in the background, never holding up the
+  click. After every start of the worker the scan asks once for each PR it watches (those reviewed in
+  the last three days), for what it was told while it was away. A recompute weighs the last completed
+  round again and corrects the check, the bot's own review, the stored findings and verdicts, the
+  threads of console dismissals and the merge brief. While a review of the PR waits or runs it waits
+  for that. It does nothing once the PR closed, the head moved, or the commit was to be read again and
+  that review ended without a verdict: the next review counts the decision. A finding answered on
+  GitHub leaves the review; one dismissed in the console keeps its row, to be brought back there, and
+  is left out of the contract, the check and the brief.
+- *Contract.* The check run's title leads with the verdict and round, `failure` unless `mergeable`;
+  `output.text` holds the contract as fenced JSON. `GET /v1/reviews/pr/:owner/:repo/:number` returns
+  the same for the latest completed review (404 when there is none): `{ pr, head, round, verdict,
+  blockers[], suggestions[], fixed_since_last_round[] }`, each finding `{ id, since_round, file,
+  line, severity, title, done_when, evidence, thread }`. A blocker brought back in the console is
+  listed at once, and neither this nor the brief says `mergeable` beside one, even before the
+  recompute is done. Schema: `ReviewContractSchema` in `whiskers-domain`; builder:
+  `getPullRequestContract`.
 
 **Review providers.** The reviewer settings (studio `setting` rows `reviewer.settings` and
 `reviewer.credential.*`, keys AES-GCM encrypted with `ENCRYPTION_KEY`) select one implementation of
@@ -597,9 +656,9 @@ Timescale is the natural first move because nothing above the driver changes.
    `review_rule`, `api_key`, `integration`, `alert_rule`, `saved_query`. No commercial tables —
    this is a self-hosted tool.
 5. ~~`/api/internal/*` appears on studio.~~ Done: `GET /api/internal/suppressions?scope=`
-   returns what a human dismissed, resolved or snoozed; whiskers caches it for 60s and
+   returns the findings a human dismissed, resolved or snoozed; whiskers caches it for 60s and
    feeds it into the review preamble. An unreachable studio degrades to "nothing
-   suppressed" rather than failing the review. Newest 200 only; past that studio sets
+   suppressed" rather than failing the review. Newest 1,000 only; past that studio sets
    `x-suppressions-truncated: true` and whiskers logs it. `POST /api/triage` only
    writes under an `owner/repo` scope the caller is a member of. Since then:
    `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched?),

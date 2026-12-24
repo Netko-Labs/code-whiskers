@@ -5,11 +5,11 @@ import type { SuppressionPage } from './types'
 
 const SILENCING = ['dismissed', 'resolved', 'snoozed'] as const
 
-export const SUPPRESSION_LIMIT = 200
+export const SUPPRESSION_LIMIT = 1_000
 
 /**
- * Decisions that should stop the reviewer raising something again on this repo,
- * newest first so a cap drops the stalest. An expired snooze no longer silences.
+ * Findings the reviewer should not raise again on this repo, newest decision first so a cap drops
+ * the stalest. An expired snooze no longer silences.
  */
 export const getSuppressions = async (scope: string): Promise<SuppressionPage> => {
   const rows = await db
@@ -23,6 +23,7 @@ export const getSuppressions = async (scope: string): Promise<SuppressionPage> =
     .where(
       and(
         eq(triageState.scope, scope),
+        eq(triageState.itemKind, 'finding'),
         inArray(triageState.status, [...SILENCING]),
         or(isNull(triageState.snoozedUntil), gt(triageState.snoozedUntil, new Date())),
       ),

@@ -98,6 +98,12 @@ export const allDone = () =>
     return ownReviewIds().length === 0
   })
 
+/** For after a test: a review that hangs fails its own test, and not every test after it. */
+export async function endReviews(): Promise<void> {
+  acceptReviews()
+  await allDone().finally(() => ownFlights().forEach(land))
+}
+
 /** Until this many calls to the model were made, answered or not. */
 export const modelAsked = (times: number) =>
   until(`call ${times} to the model`, () => model.prompts.length >= times)
@@ -148,9 +154,7 @@ export function useFakeWorld(): void {
   })
   afterEach(async () => {
     model.release()
-    acceptReviews()
-    // A review that hangs fails its own test, and not every test after it.
-    await allDone().finally(() => ownFlights().forEach(land))
+    await endReviews()
   })
   afterAll(() => {
     globalThis.fetch = reach

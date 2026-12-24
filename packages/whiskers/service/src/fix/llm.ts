@@ -1,30 +1,28 @@
 import { type LlmFix, LlmFixSchema } from '@code-whiskers/whiskers-domain'
-import { generateObject, type LanguageModel } from 'ai'
+import { generateObject } from 'ai'
 import { mentionModel } from '../review/providers'
 import { repairText } from '../shared/llm'
 import { LLM_TIMEOUT_MS } from './constants'
 
-export const fixModel = (): Promise<LanguageModel> => mentionModel()
+export const ANCHORED_SYSTEM = `You are the code-whiskers PR review agent. A maintainer asked you
+to fix what a review comment says. You get that comment — a finding of the reviewer, or a
+person's remark — the lines it is on, and a numbered excerpt of the file at the PR head. Fix
+what the comment describes and nothing else. Return "suggestion" as the exact replacement for
+those lines — complete lines with correct indentation, no markdown fences, no line numbers.
+Keep the change minimal. If replacing those lines cannot fix it (the change belongs elsewhere,
+or the request is a question), set suggestion to null and say in "explanation" where and what
+to change. Otherwise keep the explanation to one or two sentences.`
 
-export const ANCHORED_SYSTEM = `You are the code-whiskers PR review agent. A user mentioned
-you on a review comment and asked you to fix the issue discussed there. You get a
-numbered excerpt of the file at the PR head and the commented line range. Return
-"suggestion" as the exact replacement for that line range — complete lines with
-correct indentation, no markdown fences, no line numbers. Keep the change minimal
-and in scope. If no code change applies (a question, or the fix belongs elsewhere),
-set suggestion to null and answer in "explanation". Keep the explanation to one or
-two sentences.`
-
-export const UNANCHORED_SYSTEM = `You are the code-whiskers PR review agent. A user
-mentioned you on a pull request and asked you to fix something. You get the PR
-diff. Set "suggestion" to null — there is no anchored line range — and answer in
-"explanation" with short markdown: name the file paths and show the proposed
-change in fenced code blocks. Stay minimal and in scope; if the request is not
-actionable from the diff, say what is missing.`
+export const UNANCHORED_SYSTEM = `You are the code-whiskers PR review agent. A maintainer asked
+you to fix something on a pull request. You get what to fix, when it is known — the comment
+they replied to, or the reviewer's open findings — and the PR diff. Set "suggestion" to null —
+there is no line range to replace — and answer in "explanation" with short markdown: for each
+thing to fix, name the file and show the proposed change in a fenced code block. Stay minimal
+and in scope; if something cannot be fixed from the diff, say what is missing.`
 
 export async function generateFix(system: string, prompt: string): Promise<LlmFix> {
   const { object } = await generateObject({
-    model: await fixModel(),
+    model: await mentionModel(),
     schema: LlmFixSchema,
     system,
     prompt,

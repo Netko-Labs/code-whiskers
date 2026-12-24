@@ -1,10 +1,20 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { type FixTarget, isBotLogin } from '../fix'
-import { type PrRef, postPrComment, replyToReviewComment, resolveThreadForComment } from '../review'
+import type { FixTarget } from '../fix'
+import {
+  applyDecision,
+  DISMISSED_MARKER,
+  fetchThreadRoot,
+  findingTitleOf,
+  type PrRef,
+  postPrComment,
+  replyToReviewComment,
+  resolveThreadForComment,
+  UNRECORDED_MARKER,
+  whatIsLeft,
+} from '../review'
 import { postToStudio } from '../review/studio-client'
-import { IGNORE_OUTSIDE_THREAD } from './constants'
-import { fetchThreadRoot } from './thread'
-import { findingTitleOf } from './utils'
+import { isBotLogin } from '../shared/bot'
+import { IGNORE_OUTSIDE_THREAD, NOT_RECORDED } from './constants'
 
 const MAX_NOTE_CHARS = 500
 const MAX_MEMORY_CHARS = 600
@@ -50,19 +60,21 @@ export async function ignoreFinding(
     sourceUrl: `https://github.com/${repo}/pull/${ref.prNumber}`,
     actor: target.author,
   })
+  // Said before the thread closes: one closed without a word reads as recorded in the console.
+  if (!isRecorded) {
+    await replyToReviewComment(ref, root.id, `${NOT_RECORDED}\n\n${UNRECORDED_MARKER}${marker}`)
+  }
   const isResolved = await resolveThreadForComment(ref, root.id)
     .then(() => true)
     .catch(() => false)
+  const left = whatIsLeft(await applyDecision(ref))
   // A 👎 needs no answer — every reply lands on the PR as one more "commented" review — unless
   // something failed and the thread would otherwise sit open with no word on why.
-  if (isSilent && isRecorded && isResolved) return
+  if (!isRecorded || (isSilent && isResolved)) return
+  const said = `Dismissed — not raised again on \`${repo}\`.`
   await replyToReviewComment(
     ref,
     root.id,
-    `${
-      isRecorded
-        ? `Dismissed — not raised again on \`${repo}\`.`
-        : 'Resolved on this PR. The console could not record the dismissal, so other PRs may still raise it.'
-    }${marker}`,
+    `${[said, left].filter(Boolean).join(' ')}\n\n${DISMISSED_MARKER}${marker}`,
   )
 }
