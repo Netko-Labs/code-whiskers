@@ -119,6 +119,17 @@ describe('changing what is shown', () => {
     expect(next.readWindow).toEqual(LIVE)
   })
 
+  test('the lines of the last filter are not held while the next ones are on their way', () => {
+    const loading = { filterKey: 'b', isSettled: false }
+    const next = read(following, loading)
+    expect(withOlder(next, lines(9, 8))).toBe(next)
+
+    const window = { from: NOW - HOUR, to: NOW }
+    const paused = read(next, { ...loading, window })
+    expect(paused).toMatchObject({ window, held: null })
+    expect(read(paused, { filterKey: 'b', window, lines: lines(7, 5) }).held).toBeNull()
+  })
+
   test('a range picked from the menu or the chart is not a pause', () => {
     expect(isPauseOf(LIVE, { from: NOW - HOUR, to: NOW - 200 }, NOW)).toBe(true)
     expect(isPauseOf(LIVE, { from: NOW - 5 * HOUR, to: NOW }, NOW)).toBe(false)

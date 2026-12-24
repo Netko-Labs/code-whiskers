@@ -51,6 +51,7 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
   }, [topRef, shownFilter, readWindow])
 
   const newestLines = tail.held ?? newest.data ?? []
+  const isStale = !isSettled && !tail.held
   const isEmptyPlaceholder = !isSettled && newestLines.length === 0
   const isOlderAsked = tail.before !== undefined
 
@@ -63,12 +64,12 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
     isPending: !tail.held && (newest.isPending || isEmptyPlaceholder),
     isError: newest.isError && newestLines.length === 0,
     isBehind: isLive && newest.isError && newestLines.length > 0,
-    isStale: !isSettled && !tail.held,
+    isStale,
     isFollowing: isLive && !tail.held,
     isAway,
     older: {
       hasMore: isOlderAsked ? older.hasNextPage || older.isPending : isFullPage(newestLines),
-      isLoading: isOlderAsked && older.isFetching,
+      isLoading: isStale || (isOlderAsked && older.isFetching),
       isError: isOlderAsked && older.isError,
       load: () => {
         if (!isOlderAsked) setState(withOlder(tail, newestLines))

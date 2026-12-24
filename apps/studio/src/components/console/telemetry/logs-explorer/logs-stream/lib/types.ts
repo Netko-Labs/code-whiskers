@@ -12,7 +12,7 @@ export type TailState = {
   window: WindowSpec
   /** The window these lines were first read for; pausing pins `window` and leaves this one. */
   readWindow: WindowSpec
-  /** Anything above it arrived under the reader's eyes. */
+  /** Anything above it arrived under the reader's eyes. Null until this filter's own lines land. */
   seenId: number | null
   held: WhiskersLog[] | null
   /** The last held line, once older ones were asked for. */
