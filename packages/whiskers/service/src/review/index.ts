@@ -163,7 +163,13 @@ async function reviewHead(
   if (!review) return undefined
   logger.info({ ...ref, headSha, reviewId: review.id }, 'review started')
   // The visible face in the PR's checks section — App auth only, null under PAT.
-  const checkRunId = await startCheckRun(ref, headSha).catch(() => null)
+  const checkRunId = await startCheckRun(ref, headSha).catch((error: unknown) => {
+    logger.warn(
+      { ...ref, headSha, err: messageOf(error) },
+      'no check on this push — a 403 means the GitHub App lacks Checks: read and write',
+    )
+    return null
+  })
   const tokens = createTokenTally()
   const usage = (): ReviewUsage => ({
     model: review.model,

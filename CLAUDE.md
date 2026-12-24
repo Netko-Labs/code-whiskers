@@ -81,6 +81,8 @@ Coolify + Railpack, built from the repo root. `bun run repo build --app {app}` e
 - Queries and mutations are tested against a real Postgres that runs inside `bun test`
   (`packages/shared/test-db`, wired by each service package's `bunfig.toml`): no Docker, real
   migrations. Start from `packages/studio/service/tests/github-membership.test.ts`.
+- The worker's public doors (webhooks, ingest) are tested over HTTP in `apps/whiskers/tests`: same
+  database, GitHub and studio answered in-process, and no test can reach a model.
 - If you cannot run a command, document the reason and note the remaining risk.
 
 ## Handoff Notes
