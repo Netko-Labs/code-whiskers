@@ -48,21 +48,20 @@ async function moveInstallation(tx: Transaction, from: number, to: number): Prom
 
 /**
  * GitHub gives a reinstalled App a new installation id, and an account has only one at a time: any
- * other row under the same login is the one before, so what people set up there moves over.
+ * other row for the same account is the one before, so what people set up there moves over. By
+ * account id, since a login can be given up and taken by someone else.
  */
 export const adoptReinstalled = async (
   tx: Transaction,
   organizations: OrganizationInput[],
 ): Promise<void> => {
-  for (const { installationId, login } of organizations) {
+  for (const { installationId, accountId } of organizations) {
+    if (!accountId) continue
     const previous = await tx
       .select({ installationId: organization.installationId })
       .from(organization)
       .where(
-        and(
-          eq(sql`lower(${organization.login})`, login.toLowerCase()),
-          ne(organization.installationId, installationId),
-        ),
+        and(eq(organization.accountId, accountId), ne(organization.installationId, installationId)),
       )
     for (const row of previous) await moveInstallation(tx, row.installationId, installationId)
   }

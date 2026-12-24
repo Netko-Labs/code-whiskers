@@ -21,6 +21,7 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
 
     organizations.push({
       installationId: installation.id,
+      accountId: owner.id,
       login: owner.login,
       name: 'name' in owner ? (owner.name ?? null) : null,
       avatarUrl: owner.avatar_url,

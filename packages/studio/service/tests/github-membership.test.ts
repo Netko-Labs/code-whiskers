@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import {
+  account,
   alertRule,
   integration,
   memoryNote,
@@ -15,7 +16,12 @@ import { saveGithubSnapshot } from '../src/mutations'
 import type { GithubSnapshot } from '../src/mutations/github/types'
 import { getStaleMembers, hasInstanceAccess } from '../src/queries'
 
-const NETKO = { installationId: 1, login: 'netko', accountType: 'Organization' as const }
+const NETKO = {
+  installationId: 1,
+  accountId: 900,
+  login: 'netko',
+  accountType: 'Organization' as const,
+}
 const API = { id: 10, installationId: 1, owner: 'netko', name: 'api' }
 const WEB = { id: 11, installationId: 1, owner: 'netko', name: 'web' }
 
@@ -111,7 +117,7 @@ describe('saveGithubSnapshot', () => {
     await saveGithubSnapshot(
       'juan',
       snapshot({
-        organizations: [{ ...NETKO, installationId: 2, login: 'Netko' }],
+        organizations: [{ ...NETKO, installationId: 2, login: 'netko-labs' }],
         repositories: [moved(API), moved(WEB)],
         installed: [{ installationId: 2, repositoryIds: [API.id, WEB.id] }],
       }),
@@ -122,6 +128,14 @@ describe('saveGithubSnapshot', () => {
     expect(await hasInstanceAccess('ana')).toBe(true)
     const [web] = await db.select().from(repository).where(eq(repository.id, WEB.id))
     expect(web).toMatchObject({ installationId: 2, isWatched: false })
+  })
+
+  test('an account that took over the login inherits nothing', async () => {
+    await addUser('stranger')
+    const taken = { ...NETKO, installationId: 2, accountId: 901 }
+    await saveGithubSnapshot('stranger', snapshot({ organizations: [taken] }))
+    expect(await configurationOf(1)).toEqual({ notes: 1, rules: 1, destinations: 1 })
+    expect(await configurationOf(2)).toEqual({ notes: 0, rules: 0, destinations: 0 })
   })
 
   test('a default rule the new installation already made wins over the old one', async () => {
@@ -136,10 +150,13 @@ describe('saveGithubSnapshot', () => {
 
 describe('getStaleMembers', () => {
   test('names each person once, by the last time GitHub vouched for them', async () => {
+    await db
+      .insert(account)
+      .values({ id: 'a1', userId: 'juan', providerId: 'github', accountId: '101' })
     const hour = 60 * 60_000
     expect(await getStaleMembers(new Date(Date.now() - hour))).toEqual([])
     expect(await getStaleMembers(new Date(Date.now() + hour))).toEqual([
-      { userId: 'juan', githubLogin: 'juan' },
+      { userId: 'juan', githubAccountId: '101' },
     ])
   })
 })

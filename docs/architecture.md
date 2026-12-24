@@ -71,6 +71,7 @@ Keyed by installation: an org we can see but are not installed on has nothing to
 | column | type | note |
 | --- | --- | --- |
 | `installation_id` | bigint PK | GitHub App installation |
+| `account_id` | bigint | GitHub's id for the account; a login can change hands |
 | `login` `name` `avatar_url` | text | |
 | `account_type` | enum | `User` \| `Organization` |
 | `synced_at` | timestamp | |
@@ -84,7 +85,8 @@ answer for an installation, nothing about it changes. A repository row goes only
 installation no longer holds it, never because one member cannot see it.
 
 An installation outlives its last member, because memory, alert rules and destinations hang off
-it. A reinstall gets a new `installation_id`: the next sync moves everything from the old row over.
+it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
+of the same `account_id`.
 
 **`repository`**
 

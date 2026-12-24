@@ -4,6 +4,7 @@ import {
   AgentMergeBodySchema,
   AgentReplyBodySchema,
   AlertPreviewBodySchema,
+  GithubAccessQuerySchema,
   IssueLifecycleBodySchema,
 } from '@code-whiskers/whiskers-domain'
 import {
@@ -74,22 +75,22 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     if ('error' in outcome) set.status = 409
     return outcome
   })
-  // (・ω・)ノ what a GitHub user can reach through this App
+  // (・ω・)ノ what a GitHub account can reach through this App
   .get('/github/access', async ({ request, query, set }) => {
     if (!authorized(request.headers.get('authorization'))) {
       set.status = 401
       return { error: 'unauthorized' }
     }
-    const login = typeof query.login === 'string' ? query.login.trim() : ''
-    if (!login) {
+    const { data: asked } = GithubAccessQuerySchema.safeParse(query)
+    if (!asked) {
       set.status = 400
-      return { error: 'login is required' }
+      return { error: 'account must be a GitHub account id' }
     }
     if (!hasGithubApp()) {
       set.status = 501
       return { error: 'this worker runs without GitHub App credentials' }
     }
-    return githubAccessFor(login, { isFresh: query.fresh === '1' })
+    return githubAccessFor(asked.account, { isFresh: asked.fresh })
   })
   // (￣ー￣)ゞ a human resolved or archived issues in studio; mirror it so ingest can act on it
   .post('/issues/lifecycle', { body: IssueLifecycleBodySchema }, async ({ request, body, set }) => {

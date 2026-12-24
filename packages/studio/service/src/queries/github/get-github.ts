@@ -15,6 +15,7 @@ export const getOrganizationsForUser = async (userId: string): Promise<Organizat
   return await db
     .select({
       installationId: organization.installationId,
+      accountId: organization.accountId,
       login: organization.login,
       name: organization.name,
       avatarUrl: organization.avatarUrl,

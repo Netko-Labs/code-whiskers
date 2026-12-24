@@ -3,11 +3,12 @@ import { z } from 'zod'
 /** `fresh=1`: a person asked, so the worker must not answer from its cache. */
 export const GithubSyncQuerySchema = z.object({ fresh: z.stringbool().optional() })
 
-/** What the worker answers for one GitHub login at `/internal/github/access`. */
+/** What the worker answers for one GitHub account at `/internal/github/access`. */
 export const GithubAccessSchema = z.object({
   organizations: z.array(
     z.object({
       installationId: z.number(),
+      accountId: z.number(),
       login: z.string(),
       name: z.string().nullable(),
       avatarUrl: z.string().nullable(),

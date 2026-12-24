@@ -3,33 +3,49 @@ import { App } from 'octokit'
 import { ACCESS_CACHE_MS } from './constants'
 import { readAccess } from './read-access'
 import type { AccessSnapshot } from './types'
-import { isSettled } from './utils'
+import { maxAgeOf } from './utils'
 
 const { appId, appPrivateKey } = whiskersEnvConfig.github
 const app = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
-const cache = new Map<string, { at: number; value: AccessSnapshot }>()
+const recent = new Map<number, { at: number; value: AccessSnapshot }>()
+const running = new Map<number, Promise<AccessSnapshot>>()
 
 export const hasGithubApp = (): boolean => app !== null
 
+async function askGithub(app: App, accountId: number): Promise<AccessSnapshot> {
+  let asked = 0
+  const value = await readAccess(accountId, {
+    installations: () => app.octokit.paginate('GET /app/installations', { per_page: 100 }),
+    octokitFor: (installationId) => {
+      asked += 1
+      return app.getInstallationOctokit(installationId)
+    },
+  })
+  const now = Date.now()
+  for (const [id, { at }] of recent) if (now - at > ACCESS_CACHE_MS) recent.delete(id)
+  // Before anyone installs the App there was nothing to ask, so there is nothing to spare.
+  if (asked > 0) recent.set(accountId, { at: now, value })
+  return value
+}
+
 /**
- * What a GitHub user can reach through this App, answered with the App's own credentials, for
+ * What a GitHub account can reach through this App, answered with the App's own credentials, for
  * sign-ins whose token cannot list installations (an OAuth App rather than the GitHub App's own
- * OAuth). `isFresh` skips the cache: a person asked, having just changed something on GitHub.
+ * OAuth) and for people who are not here to ask.
  */
 export async function githubAccessFor(
-  login: string,
+  accountId: number,
   { isFresh = false }: { isFresh?: boolean } = {},
 ): Promise<AccessSnapshot | null> {
   if (!app) return null
-  const key = login.toLowerCase()
-  const hit = cache.get(key)
-  if (!isFresh && hit && Date.now() - hit.at < ACCESS_CACHE_MS) return hit.value
+  const hit = recent.get(accountId)
+  if (hit && Date.now() - hit.at < maxAgeOf(hit.value, isFresh)) return hit.value
 
-  const value = await readAccess(login, {
-    installations: () => app.octokit.paginate('GET /app/installations', { per_page: 100 }),
-    octokitFor: (installationId) => app.getInstallationOctokit(installationId),
-  })
-  if (isSettled(value)) cache.set(key, { at: Date.now(), value })
-  else cache.delete(key)
-  return value
+  const answer =
+    running.get(accountId) ??
+    askGithub(app, accountId).finally(() => {
+      running.delete(accountId)
+    })
+  running.set(accountId, answer)
+  return answer
 }

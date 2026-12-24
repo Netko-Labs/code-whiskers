@@ -16,6 +16,7 @@ export const upsertOrganizations = async (
     .onConflictDoUpdate({
       target: organization.installationId,
       set: {
+        accountId: sqlExcluded('account_id'),
         login: sqlExcluded('login'),
         name: sqlExcluded('name'),
         avatarUrl: sqlExcluded('avatar_url'),

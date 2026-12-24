@@ -26,5 +26,6 @@ export interface MemberRow {
 
 export interface StaleMember {
   userId: string
-  githubLogin: string | null
+  /** GitHub's numeric account id, as better-auth stored it at sign-in. */
+  githubAccountId: string
 }

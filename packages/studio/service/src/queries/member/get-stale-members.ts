@@ -1,12 +1,15 @@
-import { organizationMember, user } from '@code-whiskers/studio-domain'
+import { account, organizationMember } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { eq, lt } from 'drizzle-orm'
+import { and, eq, lt } from 'drizzle-orm'
 import type { StaleMember } from './types'
 
 /** Everyone with an installation GitHub last vouched for before this moment. */
 export const getStaleMembers = async (before: Date): Promise<StaleMember[]> =>
   await db
-    .selectDistinct({ userId: user.id, githubLogin: user.githubLogin })
+    .selectDistinct({ userId: account.userId, githubAccountId: account.accountId })
     .from(organizationMember)
-    .innerJoin(user, eq(user.id, organizationMember.userId))
+    .innerJoin(
+      account,
+      and(eq(account.userId, organizationMember.userId), eq(account.providerId, 'github')),
+    )
     .where(lt(organizationMember.syncedAt, before))

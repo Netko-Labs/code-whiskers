@@ -2,6 +2,8 @@ import type { Octokit } from 'octokit'
 
 export interface AccessOrganization {
   installationId: number
+  /** GitHub's id for the account. Logins change hands; this does not. */
+  accountId: number
   login: string
   name: string | null
   avatarUrl: string | null

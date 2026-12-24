@@ -10,18 +10,18 @@ export function isOauthAppRefusal(error: unknown): boolean {
 }
 
 /**
- * The worker holds the App's own credentials, so it answers for a GitHub login where the person's
+ * The worker holds the App's own credentials, so it answers for a GitHub account where the person's
  * token cannot: an OAuth App's token may not list installations, and a re-check has none.
  */
 export async function fetchSnapshotViaWhiskers(
-  login: string,
+  accountId: number,
   { isFresh = false }: SyncOptions = {},
 ): Promise<GithubSnapshot> {
   const token = studioEnvConfig.whiskers.internalToken
   if (!token) throw new Error('INTERNAL_TOKEN is not set — the worker cannot answer for GitHub')
 
   const url = new URL('/internal/github/access', studioEnvConfig.whiskers.url)
-  url.searchParams.set('login', login)
+  url.searchParams.set('account', String(accountId))
   if (isFresh) url.searchParams.set('fresh', '1')
   const response = await fetch(url, {
     headers: { authorization: `Bearer ${token}`, accept: 'application/json' },

@@ -30,7 +30,7 @@ export async function syncGithubInstallations(
       if (!isOauthAppRefusal(error)) throw error
       logger.info({ userId }, 'sign-in token cannot list installations — asking the worker')
       const { data: me } = await octokit.request('GET /user')
-      return fetchSnapshotViaWhiskers(me.login, options)
+      return fetchSnapshotViaWhiskers(Number(me.id), options)
     }),
     recordGithubLogin(userId, octokit),
   ])
