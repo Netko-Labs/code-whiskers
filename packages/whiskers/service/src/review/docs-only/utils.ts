@@ -19,9 +19,15 @@ export function isDocsOnly(files: readonly string[], patterns: readonly string[]
   return files.every((file) => isDocsPath(file, patterns))
 }
 
+/** What the last read round said, marked as not read again: once, however many docs pushes follow. */
+export function docsOnlySummary(said: string | null): string {
+  const mark = `${DOCS_ONLY_TITLE}.`
+  return said?.startsWith(mark) ? said : `${mark} ${said ?? ''}`.trim()
+}
+
 /**
  * The check a docs-only push gets: the last round's verdict carried over, unreviewed. Green only
- * when that round was mergeable — a docs push must never turn open blockers into a green check.
+ * when nothing of that round blocks: a docs push must never turn open blockers into a green check.
  */
 export function docsOnlyCompletion(contract: ReviewContract, fromSha: string): CheckCompletion {
   const isGreen = contract.verdict === 'mergeable'
@@ -31,7 +37,7 @@ export function docsOnlyCompletion(contract: ReviewContract, fromSha: string): C
     : `${DOCS_ONLY_TITLE} · ${open} ${open === 1 ? 'blocker' : 'blockers'} from round ${contract.round} still open`
   const output: CheckOutput = {
     title,
-    summary: `Every file changed since ${fromSha.slice(0, 7)}, the last reviewed commit, is docs, so no model read this push. The last round still stands.\n\n${renderLoopLine(contract)}`,
+    summary: `Every file changed since ${fromSha.slice(0, 7)}, the last reviewed commit, is docs, so no model read this push. The last round stands, with what people decided since.\n\n${renderLoopLine(contract)}`,
     text: renderContractText(contract),
     annotations: [],
   }

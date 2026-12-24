@@ -8,10 +8,10 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview, createFindings } from '../src/mutations'
 import {
-  getActivePullRequests,
   getPullRequestsOfFinding,
   getReviewedPullRequests,
   getReviewRound,
+  getWatchedPullRequests,
   isReviewRunning,
 } from '../src/queries'
 import { insertReview } from './support/reviews'
@@ -88,8 +88,29 @@ describe('the pull requests whose comments are looked at for reactions', () => {
     await pull(4, 'closed')
     await insertReview({ ...PR, prNumber: 5, headSha: 'aaaaaaa1', createdAt: hoursAgo(50) })
     await insertReview({ ...PR, prNumber: 6, headSha: 'aaaaaaa1', createdAt: hoursAgo(90) })
-    const active = await getActivePullRequests(hoursAgo(72), hoursAgo(24))
-    expect(active.map(({ prNumber }) => prNumber).sort()).toEqual([1, 2, 5])
+    const watched = await getWatchedPullRequests(hoursAgo(72), hoursAgo(24))
+    const isOpen = watched.map((found): [number, boolean] => [found.prNumber, found.isOpen])
+    expect(isOpen.sort(([a], [b]) => a - b)).toEqual([
+      [1, true],
+      [2, false],
+      [5, true],
+    ])
+  })
+
+  test('are named once, the last one reviewed first, with when that was', async () => {
+    const ending = hoursAgo(1)
+    await insertReview({ ...PR, prNumber: 1, headSha: 'aaaaaaa1', createdAt: hoursAgo(40) })
+    await insertReview({ ...PR, prNumber: 2, headSha: 'aaaaaaa1', createdAt: hoursAgo(20) })
+    await insertReview({
+      ...PR,
+      prNumber: 1,
+      headSha: 'aaaaaaa2',
+      createdAt: hoursAgo(30),
+      completedAt: ending,
+    })
+    const watched = await getWatchedPullRequests(hoursAgo(72), hoursAgo(24))
+    expect(watched.map(({ prNumber }) => prNumber)).toEqual([1, 2])
+    expect(watched[0]?.reviewedAt).toEqual(ending)
   })
 })
 

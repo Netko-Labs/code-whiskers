@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import type { Mention } from '@code-whiskers/whiskers-service'
 
 const SECRET = 'webhook-secret-for-tests'
 whiskersEnvConfig.github.webhookSecret = SECRET
@@ -9,6 +10,7 @@ const { botHandle } = whiskersEnvConfig.github
 const received: { action: string; wanted: string }[] = []
 const rerun: unknown[] = []
 const mentions: unknown[] = []
+const read: Mention[] = []
 const decided: unknown[] = []
 let isDatabaseDown = false
 let isGithubDown = false
@@ -28,9 +30,11 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     rerun.push(event)
     return { state: 'started', message: 'Reviewing abc1234.' }
   },
-  mayCommand: async () => {
+  readMention: async (_ref: unknown, mention: Mention) => {
     if (isGithubDown) throw new Error('no answer from GitHub in 8s')
-    return true
+    read.push(mention)
+    const { by, body } = mention
+    return by.association === 'NONE' ? null : { author: by.login, body, thread: null }
   },
   runMention: async (ref: unknown) => {
     mentions.push(ref)
@@ -70,7 +74,7 @@ const pullRequest = (action: string, patch: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
-  for (const calls of [received, rerun, mentions, decided]) calls.length = 0
+  for (const calls of [received, rerun, mentions, read, decided]) calls.length = 0
   isDatabaseDown = false
   isGithubDown = false
   isMentionBroken = false
@@ -176,6 +180,24 @@ describe('a mention', () => {
     isGithubDown = false
     expect((await deliver('issue_comment', comment, same)).status).toBe(200)
     expect(mentions).toHaveLength(1)
+  })
+
+  test('on a line comes with the thread it was typed on', async () => {
+    const typed = { ...comment.comment, path: 'src/cart.ts', line: 11, in_reply_to_id: 40 }
+    const { issue: _, ...rest } = comment
+    const event = { ...rest, pull_request: { number: 7 }, comment: typed }
+    await deliver('pull_request_review_comment', event)
+    expect(read[0]?.comment).toMatchObject({ path: 'src/cart.ts', line: 11, in_reply_to_id: 40 })
+    await deliver('issue_comment', comment)
+    expect(read[1]?.comment).toBeNull()
+  })
+
+  test('from anybody but an insider is refused, and GitHub is told so', async () => {
+    const stranger = { ...comment.comment, author_association: 'NONE' }
+    const response = await deliver('issue_comment', { ...comment, comment: stranger })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ ok: true, refused: expect.any(String) })
+    expect(mentions).toEqual([])
   })
 
   test('is answered once when both deliveries arrive before its author is looked up', async () => {

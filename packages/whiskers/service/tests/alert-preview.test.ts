@@ -117,4 +117,12 @@ describe('previewing a review rule', () => {
     expect(volumeOf(result)).toBe(4)
     expect(result.recent[0]?.title).toBe('acme/shop#7 · Retry webhooks')
   })
+
+  test('a push that a newer one replaced is not one of the week’s reviews', async () => {
+    await addReview({ status: 'superseded', completedAt: ago(2 * DAY) })
+    await addReview({ status: 'failed', completedAt: ago(1 * DAY) })
+    const result = await preview({ triggers: ['review_failed'] })
+    expect(result.count).toBe(1)
+    expect(volumeOf(result)).toBe(1)
+  })
 })

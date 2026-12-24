@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { mayCommand } from '../src/mentions'
+import { readMention } from '../src/mentions'
 import { renderAgentReply } from '../src/review/agent-reply'
 import { buildPrContext } from '../src/review/context'
 import { isInsider } from '../src/review/github'
@@ -246,10 +246,12 @@ describe('isInsider', () => {
       },
     })
     const ref = { ...refFor('github-blips-again'), prNumber: 1 }
-    await expect(mayCommand(ref, { login: 'mina' })).rejects.toThrow()
+    const asks = (by: { login: string; association?: string }) =>
+      readMention(ref, { by, body: '@code-whiskers why?', comment: null })
+    await expect(asks({ login: 'mina' })).rejects.toThrow()
     status = 403
-    expect(await mayCommand(ref, { login: 'mina' })).toBe(false)
-    expect(await mayCommand(ref, { login: 'mina', association: 'MEMBER' })).toBe(true)
+    expect(await asks({ login: 'mina' })).toBeNull()
+    expect(await asks({ login: 'mina', association: 'MEMBER' })).toMatchObject({ author: 'mina' })
   })
 
   test('a bot is never one, even with write access', async () => {

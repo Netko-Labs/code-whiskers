@@ -1,5 +1,5 @@
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
-import { and, eq, type SQL, sql } from 'drizzle-orm'
+import { and, eq, or, type SQL, sql } from 'drizzle-orm'
 import { REVIEW_STATE_LOCK } from './constants'
 import type { ReviewedPull, Transaction } from './types'
 
@@ -19,6 +19,16 @@ export function only<T>(rows: T[]): T {
 
 export const isReviewOf = ({ owner, repo, prNumber }: ReviewedPull): SQL | undefined =>
   and(eq(reviewTable.owner, owner), eq(reviewTable.repo, repo), eq(reviewTable.prNumber, prNumber))
+
+/**
+ * A review that says something about every commit of its pull request: it was finished, and holds
+ * what people had decided by then, or it was to read the whole diff, and no verdict from before
+ * that counts. An unfinished review has its scope from whoever asked for it.
+ */
+export const isWordOnEveryCommit = or(
+  eq(reviewTable.status, 'completed'),
+  eq(reviewTable.diffScope, 'full'),
+)
 
 export const isPullRequest = ({ owner, repo, prNumber }: ReviewedPull): SQL | undefined =>
   and(

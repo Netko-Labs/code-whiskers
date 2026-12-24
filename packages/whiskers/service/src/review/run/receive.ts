@@ -3,6 +3,7 @@ import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
 import { isUndecided, recordPullRequest } from '../../mutations'
 import { hasReviewToReplace } from '../../queries'
 import type { PrRef } from '../github'
+import { applyDecision } from '../recompute'
 import { isRepositoryWatched } from '../watching'
 import { admitPush, dropOutdated } from './admission'
 import { askGithubInTime } from './pull-request'
@@ -49,6 +50,8 @@ export async function receivePullRequest(
     if (!isWholeDiff || !(await hasReviewToReplace(ref))) return undefined
   }
   const { outcome } = await admitPush(news, { isForced: isWholeDiff, isReplacing: isWholeDiff })
+  // Reopened, or a push was taken back: what people decided meanwhile is not in that verdict.
+  if (outcome === 'reviewed') void applyDecision(ref)
   void serveQueue()
   return !isWatched || outcome === 'outdated' || outcome === 'reviewed' ? undefined : ref
 }

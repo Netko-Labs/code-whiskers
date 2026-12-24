@@ -3,6 +3,7 @@ import { reportError } from '@code-whiskers/observability/server'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { maxConcurrentReviews } from '../../limits'
 import { claimNextReview } from '../../mutations'
+import { tryAgainNow } from '../recompute'
 import { LOST_AFTER_MS } from './constants'
 import { isShuttingDown, land, takeOff } from './flights'
 import { reviewPush } from './review-push'
@@ -23,6 +24,7 @@ async function fly(review: Review): Promise<void> {
     reportError(error, { tags: { task: 'review', repo: `${review.owner}/${review.repo}` } })
   } finally {
     land(flight)
+    tryAgainNow(flight.ref)
     void serveQueue()
   }
 }

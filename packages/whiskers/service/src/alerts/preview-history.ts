@@ -1,6 +1,6 @@
 import { eventTable, issueTable, projectTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, gt, inArray, lte, sql } from 'drizzle-orm'
+import { and, count, gt, inArray, lte, ne, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import {
   NO_MESSAGE,
@@ -28,7 +28,10 @@ async function volumes(condition: AlertCondition, isReview: boolean, range: Time
   const { since, until } = range
   const table = isReview ? reviewTable : eventTable
   const column = isReview ? reviewTable.completedAt : eventTable.receivedAt
-  const filters = isReview ? reviewFilters(condition) : eventFilters(condition)
+  // A push that a newer one replaced ends too, but nobody read it.
+  const filters = isReview
+    ? [...reviewFilters(condition), ne(reviewTable.status, 'superseded')]
+    : eventFilters(condition)
   const bucket = bucketOf(column, since)
   const rows = await db
     .select({ bucket, value: count() })

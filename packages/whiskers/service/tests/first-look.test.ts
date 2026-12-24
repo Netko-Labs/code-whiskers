@@ -3,7 +3,6 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { findingTable, type LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequestContract } from '../src/queries'
-import { scanPullRequest } from '../src/reactions/scan'
 import { createThreadWatch } from '../src/reactions/threads'
 import { ReviewProviderError } from '../src/review'
 import { retryCheckRuns } from '../src/review/check-run'
@@ -12,6 +11,7 @@ import { CART_DIFF, cartFinding, nameOf, SKIPS } from './support/cart'
 import { deliver } from './support/deliver'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { scan } from './support/scan'
 
 let pull: PullRequest
 
@@ -43,7 +43,7 @@ async function pushedWhen(head: string, raises: PullRequest['raises']) {
   await allDone()
 }
 /** The first scan of a worker that has just started. */
-const scanAfterRestart = () => scanPullRequest(REF, createThreadWatch())
+const scanAfterRestart = () => scan(createThreadWatch())
 const onGithub = () =>
   structuredClone([pull.checks, pull.reviews, pull.comments, pull.threads] as const)
 const verdict = async () =>
@@ -140,11 +140,11 @@ describe('the first look of a worker that has just started', () => {
   test('and every other one leaves the conversations of a closed pull request alone', async () => {
     await pushed('aaaaaaa1', SKIPS)
     const watch = createThreadWatch()
-    await scanPullRequest(REF, watch)
+    await scan(watch)
     pull.state = 'closed'
     await deliver(pull, 'closed', 'none')
     const asked = pull.github.calls.length
-    await scanPullRequest(REF, watch)
+    await scan(watch)
     await scanAfterRestart()
     // The list of comments, twice: people still react to findings after a merge.
     expect(pull.github.calls.length).toBe(asked + 2)
@@ -153,9 +153,9 @@ describe('the first look of a worker that has just started', () => {
   test('is the only one while there is no conversation to watch', async () => {
     await pushed('aaaaaaa1')
     const watch = createThreadWatch()
-    await scanPullRequest(REF, watch)
+    await scan(watch)
     const asked = pull.github.calls.length
-    await scanPullRequest(REF, watch)
+    await scan(watch)
     // The list of comments, which says whether there is one.
     expect(pull.github.calls.length).toBe(asked + 1)
   })

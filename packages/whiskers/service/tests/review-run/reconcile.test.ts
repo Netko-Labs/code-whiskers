@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { type PullRequest, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import * as access from '../../src/github-access'
 import { receivePullRequest } from '../../src/review'
 import {
   RECONCILE_BACKOFF_MS,
@@ -172,8 +173,8 @@ describe('a new base branch whose webhook got lost', () => {
 
 describe('a pull request out of our sight', () => {
   test('is taken for closed, until the App is back in its repository', async () => {
-    openPull()
-    await believe(1)
+    const { updatedAt } = openPull()
+    await believe(1, { updatedAt, syncedAt: new Date(Date.now() - 2 * SILENT_AFTER_MS) })
     refuse(/\/pulls\/1$/, 404, 1)
     await reconcilePullRequests()
     expect(await allPulls()).toMatchObject([{ state: 'closed' }])
@@ -181,6 +182,26 @@ describe('a pull request out of our sight', () => {
     await reconcilePullRequests()
     expect(asked()).toHaveLength(1)
     await reconcilePullRequests(Date.now() + RECONCILE_BACKOFF_MS)
+    expect(await allPulls()).toMatchObject([{ state: 'open' }])
+  })
+
+  test('stays open when GitHub refuses for another reason, and its review keeps its place', async () => {
+    const { updatedAt } = openPull()
+    await believe(1, { updatedAt, syncedAt: new Date(Date.now() - 2 * SILENT_AFTER_MS) })
+    const waiting = { prNumber: 1, headSha: sha('a'), status: 'pending' } as const
+    await db.insert(reviewTable).values({ owner: 'acme', repo: 'shop', ...waiting })
+    refuse(/\/pulls\/1$/, 403, 1)
+    await reconcilePullRequests()
+    expect(asked()).toHaveLength(1)
+    expect(await allPulls()).toMatchObject([{ state: 'open' }])
+    expect(await statuses()).toEqual(['a:pending'])
+  })
+
+  test('stays open while the worker has no credentials: GitHub then denies it exists', async () => {
+    await believe(1)
+    const credentials = spyOn(access, 'hasGithubApp').mockReturnValue(false)
+    await reconcilePullRequests().finally(() => credentials.mockRestore())
+    expect(asked()).toEqual([])
     expect(await allPulls()).toMatchObject([{ state: 'open' }])
   })
 

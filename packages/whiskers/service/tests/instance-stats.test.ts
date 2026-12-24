@@ -50,3 +50,10 @@ describe('a week of reviews', () => {
     expect(reviewer).toMatchObject({ costUsd7d: 0.1 })
   })
 })
+
+test('what waits for its turn is under way as much as what is being read', async () => {
+  await reviewed({ status: 'pending' })
+  await reviewed({ status: 'running' })
+  await reviewed({ status: 'failed' })
+  expect((await getInstanceStats()).activity.inFlight).toBe(2)
+})

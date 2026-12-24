@@ -25,25 +25,33 @@ async function say<T>(ref: PrRef, what: string, telling: () => Promise<T>): Prom
   }
 }
 
+/** The bot's own review follows a verdict that people changed. */
+export async function followVerdict(
+  ref: PrRef,
+  review: Review,
+  { contract, report }: WeighedRound,
+): Promise<void> {
+  const { verdict } = report.review
+  if (verdict === review.verdict) return
+  await say(ref, 'verdict', () =>
+    restateVerdict(ref, contract.head, verdict, restatement(contract)),
+  )
+}
+
 /** Puts the round's verdict on GitHub, the check and the bot's own review; says whether it was news. */
 export async function tellVerdict(
   ref: PrRef,
   review: Review,
   weighed: WeighedRound,
 ): Promise<boolean> {
-  const { contract, report } = weighed
+  const { contract } = weighed
   const completion = weighedCompletion(ref, weighed)
   const isPosted = await say(ref, 'check', async () => {
     if (await isCheckCurrent(ref, contract.head, completion)) return false
     await postCompletedCheckRun(ref, review, completion)
     return true
   })
-  const { verdict } = report.review
-  if (verdict !== review.verdict) {
-    await say(ref, 'verdict', () =>
-      restateVerdict(ref, contract.head, verdict, restatement(contract)),
-    )
-  }
+  await followVerdict(ref, review, weighed)
   return isPosted ?? false
 }
 

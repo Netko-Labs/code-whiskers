@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { pullRequestTable } from '@code-whiskers/whiskers-domain'
+import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { mergePullRequest } from '../src/review'
 import { respond, signInAnswer } from './support/signed-in-github'
+import { threadsPage } from './support/threads'
 
 const HEAD = 'a'.repeat(40)
 const MERGED_AS = 'c'.repeat(40)
@@ -25,6 +26,8 @@ function answer(url: URL, method: string): Response {
     // GitHub says 405, which Octokit repeats for fourteen seconds before it passes it on.
     return respond(url, { message: REFUSAL }, 422)
   }
+  if (url.pathname === '/graphql') return respond(url, { data: threadsPage([]) })
+  if (url.pathname.endsWith('/check-runs')) return respond(url, { check_runs: [] })
   if (url.pathname === REPO) return respond(url, { allow_squash_merge: true })
   if (url.pathname === `${REPO}/pulls/418`) {
     return respond(url, {
@@ -34,15 +37,20 @@ function answer(url: URL, method: string): Response {
       mergeable: true,
       mergeable_state: 'clean',
       head: { sha: HEAD },
-      base: { ref: 'main' },
+      base: { ref: 'main', repo: { full_name: 'acme-labs/checkout' } },
     })
   }
   return respond(url, url.pathname === `${REPO}/branches/main` ? {} : [])
 }
 
 const github = spyOn(globalThis, 'fetch')
+const REVIEW = { owner: 'acme-labs', repo: 'checkout', prNumber: 418, headSha: HEAD } as const
+
 beforeEach(async () => {
   await emptyTestDatabase(db)
+  await db
+    .insert(reviewTable)
+    .values({ ...REVIEW, status: 'completed', loopVerdict: 'mergeable', round: 1 })
   isTaken = false
   isMerged = false
   github.mockImplementation((async (input: Request | URL | string, init?: RequestInit) =>
@@ -72,6 +80,30 @@ describe('mergePullRequest', () => {
     },
     TWO_MERGES_MS,
   )
+
+  test('a verdict that ended since the caller asked merges nothing', async () => {
+    isTaken = true
+    const refusal = {
+      error: 'the verdict on this commit no longer stands; ask whether it is ready again',
+    }
+    const summary = 'Partial review — 1 of 2 sections could not be reviewed.'
+    await db.update(reviewTable).set({ loopVerdict: 'needs_human', summary })
+    expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual(refusal)
+    await db.update(reviewTable).set({ loopVerdict: 'mergeable', summary: null })
+    const later = new Date(Date.now() + 60_000)
+    await db.insert(reviewTable).values({ ...REVIEW, status: 'pending', createdAt: later })
+    expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual(refusal)
+    expect(isMerged).toBe(false)
+  })
+
+  test('a push that came since the caller asked is not merged, cleared or not', async () => {
+    isTaken = true
+    const asked = { ...ORDER, method: 'squash', head: 'b'.repeat(40) } as const
+    expect(await mergePullRequest(asked)).toEqual({
+      error: 'a newer commit was pushed after the review; wait for its review',
+    })
+    expect(isMerged).toBe(false)
+  })
 
   test('a base branch our verdict knows nothing of is not merged into, nor left to GitHub', async () => {
     isTaken = true

@@ -2,16 +2,14 @@ import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { alertOnRevisedReview } from '../../alerts'
 import { reviseReview } from '../../mutations'
-import { getLoopHistory, hasStandingVerdict, isReviewRunning } from '../../queries'
+import { getLoopHistory, getStandingReview, isReviewRunning } from '../../queries'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
-import { readDecisions } from '../decisions'
-import { askInsider, fetchPrHead, type PrRef } from '../github'
+import { fetchPrHead, type PrRef } from '../github'
 import { findingRows } from '../loop'
-import { suppressedFindings } from '../settle'
 import { followConsole, tellVerdict } from './tell'
 import type { Recomputed, RecomputeObstacle } from './types'
-import { weighAgain } from './weigh'
+import { weighNow } from './weigh'
 
 const logger = createLogger('whiskers-review')
 
@@ -31,7 +29,10 @@ async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle
   if (!head) return 'unreachable'
   if (head.state !== 'open') return 'closed'
   if (head.sha !== review.headSha) return 'moved'
-  return (await hasStandingVerdict(ref, review.headSha)) ? null : 'replaced'
+  const standing = await getStandingReview(ref, review.headSha)
+  if (!standing) return 'replaced'
+  // Another one ended since the rounds were read, and is weighed at the next try.
+  return standing.id === review.id ? null : 'running'
 }
 
 /**
@@ -39,17 +40,16 @@ async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle
  * since, without a model. Safe to run again: what already says so stays.
  */
 export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
+  // Before the rounds are read: the first one is not among them until its verdict is out.
+  if (await isReviewRunning(ref)) return { state: 'running' }
   const history = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
   const review = history.reviews.at(-1)
   if (!review) return { state: 'no_review' }
   const obstacle = await obstacleTo(ref, review)
   if (obstacle) return { state: obstacle }
 
-  // With a no for want of an answer, somebody's earlier decision would seem taken back.
-  const { threads, suppressions } = await readDecisions(ref, askInsider)
-  if (!threads || !suppressions) return { state: 'unreachable' }
-  const suppressed = suppressedFindings(suppressions)
-  const weighed = weighAgain({ ref, review, history, threads, suppressed })
+  const weighed = await weighNow(ref, review, history)
+  if (!weighed) return { state: 'unreachable' }
 
   // Asking around took a moment, and a review that started meanwhile has the later word.
   const latest = await obstacleTo(ref, review)

@@ -1,5 +1,6 @@
+import type { HttpFailure } from '../types'
 import { octokitFor } from './client'
-import type { Asked, PrRef, ThreadRoot } from './types'
+import type { Asked, PrRef } from './types'
 
 export async function postPrComment({ owner, repo, prNumber }: PrRef, body: string): Promise<void> {
   const octokit = await octokitFor(owner, repo)
@@ -24,38 +25,30 @@ export async function replyToReviewComment(
   return data.html_url
 }
 
-/** GitHub replies attach to the first comment of a thread, never to a reply. */
-export async function fetchThreadRoot(ref: PrRef, commentId: number): Promise<ThreadRoot> {
-  const octokit = await octokitFor(ref.owner, ref.repo)
-  const read = async (id: number) =>
-    (
-      await octokit.request('GET /repos/{owner}/{repo}/pulls/comments/{comment_id}', {
-        owner: ref.owner,
-        repo: ref.repo,
-        comment_id: id,
-      })
-    ).data
-  const comment = await read(commentId)
-  const root = comment.in_reply_to_id ? await read(Number(comment.in_reply_to_id)) : comment
-  return {
-    id: Number(root.id),
-    path: root.path,
-    startLine: root.start_line ?? root.original_start_line ?? null,
-    line: root.line ?? root.original_line ?? null,
-    isOutdated: !root.line && !!root.original_line,
-    body: root.body,
-    author: root.user?.login ?? '',
-  }
+/** The thread's first comment is gone, and nothing can be attached to it any more. */
+function isThreadGone(error: unknown): boolean {
+  const { status } = (error ?? {}) as HttpFailure
+  return status === 404 || status === 422
 }
 
-/** Answers a request where it was made: on its thread, or in the conversation by name. */
-export async function replyWhereAsked(ref: PrRef, asked: Asked, body: string): Promise<void> {
-  if (asked.commentId === null) {
-    await postPrComment(ref, `@${asked.author} ${body}`)
-    return
+/**
+ * Answers a request where it was made: on its thread, or in the conversation by name. There too when
+ * the thread was deleted meanwhile, except for a coding agent, whose name is nobody's on GitHub.
+ */
+export async function replyWhereAsked(
+  ref: PrRef,
+  { author, isAgent = false, thread }: Asked,
+  body: string,
+): Promise<void> {
+  if (thread) {
+    try {
+      await replyToReviewComment(ref, thread.id, body)
+      return
+    } catch (error) {
+      if (isAgent || !isThreadGone(error)) throw error
+    }
   }
-  const root = await fetchThreadRoot(ref, asked.commentId)
-  await replyToReviewComment(ref, root.id, body)
+  await postPrComment(ref, `@${author} ${body}`)
 }
 
 export async function acknowledge(ref: PrRef, commentId: number, isReviewComment: boolean) {

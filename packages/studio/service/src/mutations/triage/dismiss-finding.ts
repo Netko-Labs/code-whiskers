@@ -1,6 +1,7 @@
 import { type FindingDismissBody, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, sql } from 'drizzle-orm'
+import { realtimeBus } from '../../realtime'
 import { setTriageState } from './set-triage-state'
 
 /**
@@ -35,5 +36,6 @@ export const dismissFinding = async (body: FindingDismissBody): Promise<boolean>
     installationId: repo.installationId,
     updatedBy: null,
   })
+  realtimeBus.publish(['reviews'])
   return true
 }

@@ -5,12 +5,13 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview } from '../src/mutations'
 import { getReview } from '../src/queries'
 import { applyConsoleDecision, applyDecision } from '../src/review'
+import { tryAgainNow } from '../src/review/recompute'
 import * as recompute from '../src/review/recompute/recompute'
 import * as studio from '../src/review/studio-client'
 import { CART, CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
 import { eventually } from './support/eventually'
-import { refuseCalls } from './support/github'
+import { holdCall, refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { insertReview } from './support/reviews'
@@ -63,6 +64,19 @@ describe('a decision that comes at a bad moment', () => {
     await tick()
     await verdictBecomes('approve')
     expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('is looked at once more when the review ends during a look', async () => {
+    const { tick } = holdLongWaits()
+    let looks = 0
+    spyOn(recompute, 'recomputeReview').mockImplementation(async () => {
+      looks += 1
+      if (looks === 2) tryAgainNow(REF)
+      return { state: looks < 3 ? 'running' : 'moved' }
+    })
+    expect(await applyDecision(REF)).toEqual({ state: 'running' })
+    await tick()
+    await eventually(() => expect(looks).toBe(3))
   })
 
   test('stores nothing while GitHub is down, and tells the whole of it later', async () => {
@@ -135,13 +149,16 @@ describe('a decision that comes at a bad moment', () => {
   })
 })
 
-test('decisions made at once are weighed one after the other, the last ones together', async () => {
+test('decisions made while one is told are weighed after it, all of them together', async () => {
   await reviewed(SKIPS, ROUNDS)
   resolve(11)
+  const check = await holdCall((route) => route.startsWith('POST') && route.endsWith('/check-runs'))
   const first = applyDecision(REF)
+  await eventually(() => expect(check.isOnItsWay()).toBe(true))
+  resolve(12)
   const second = applyDecision(REF)
   const third = applyDecision(REF)
-  resolve(12)
+  check.release()
   await Promise.all([first, second, third])
   expect(await second).toBe(await third)
   expect((await stored()).review.verdict).toBe('approve')

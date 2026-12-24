@@ -1,7 +1,11 @@
+import type { Review } from '@code-whiskers/whiskers-domain'
 import { coverageOf, isOnlyTooLong, isWhole } from '../coverage'
+import { readDecisions } from '../decisions'
+import { askInsider, type PrRef } from '../github'
 import {
   buildReviewContract,
   findingOfRow,
+  type LoopHistory,
   limitLoop,
   loopVerdict,
   reopenedFindings,
@@ -10,14 +14,14 @@ import {
   rowsOf,
 } from '../loop'
 import { rulesAmong } from '../memory'
-import { reviewVerdict, standingOf } from '../settle'
+import { reviewVerdict, standingOf, suppressedFindings } from '../settle'
 import type { WeighedRound, WeighInput } from './types'
 
 /**
  * Where the last round stands now that people have decided more. Nothing is read again: findings
  * answered on GitHub are let go, and a blocker somebody opened again comes back.
  */
-export function weighAgain(input: WeighInput): WeighedRound {
+function weighAgain(input: WeighInput): WeighedRound {
   const { ref, review, history, suppressed } = input
   const round = review.round ?? 1
   const rows = rowsOf(history, review.id)
@@ -71,4 +75,16 @@ export function weighAgain(input: WeighInput): WeighedRound {
       verdict !== review.verdict ||
       loop.verdict !== review.loopVerdict,
   }
+}
+
+/** The same with what people decided by now; null when GitHub or studio does not say. */
+export async function weighNow(
+  ref: PrRef,
+  review: Review,
+  history: LoopHistory,
+): Promise<WeighedRound | null> {
+  const { threads, suppressions } = await readDecisions(ref, askInsider)
+  // With a no for want of an answer, somebody's earlier decision would seem taken back.
+  if (!threads || !suppressions) return null
+  return weighAgain({ ref, review, history, threads, suppressed: suppressedFindings(suppressions) })
 }

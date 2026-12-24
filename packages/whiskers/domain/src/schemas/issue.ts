@@ -11,7 +11,7 @@ import {
   RESOLVE_MODES,
 } from '../values'
 import { OverviewQuerySchema } from './overview'
-import { ProjectScopeSchema } from './project'
+import { ProjectScopeSchema, QueryTextSchema } from './project'
 
 export const IssueStatusSchema = z.enum(ISSUE_STATUSES)
 export type IssueStatus = z.infer<typeof IssueStatusSchema>
@@ -49,9 +49,9 @@ const PageLimitSchema = z.coerce
 
 export const IssueListQuerySchema = ProjectScopeSchema.extend({
   status: z.enum(ISSUE_LIST_STATUSES).default('unresolved'),
-  environment: z.string().max(200).optional(),
-  release: z.string().max(200).optional(),
-  q: z.string().max(200).optional(),
+  environment: QueryTextSchema.max(200).optional(),
+  release: QueryTextSchema.max(200).optional(),
+  q: QueryTextSchema.max(200).optional(),
   /** Only issues that came back from resolved within the badge window. */
   regressed: z.enum(['true', 'false']).optional(),
   sort: z.enum(ISSUE_SORTS).default('last_seen'),

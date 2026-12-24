@@ -14,9 +14,11 @@ export const MEMORY_ACTIONS = [
 
 export const MEMORY_BODY_MAX = 600
 export const MEMORY_PATHS_MAX = 10
+/** Of a file whose finding can be dismissed: the dismissal leaves a note on it. */
+export const MEMORY_PATH_MAX = 400
 
 const body = z.string().trim().min(3).max(MEMORY_BODY_MAX)
-const paths = z.array(z.string().trim().min(1).max(200)).max(MEMORY_PATHS_MAX)
+const paths = z.array(z.string().trim().min(1).max(MEMORY_PATH_MAX)).max(MEMORY_PATHS_MAX)
 
 export const MemoryNoteCreateSchema = z.object({
   installationId: z.coerce.number().int().positive(),

@@ -1,5 +1,51 @@
-import { describe, expect, test } from 'bun:test'
-import { directoryOf, logPattern, ownersOf, parseCodeOwners } from '../src/queries/insights'
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { findingTable } from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
+import {
+  directoryOf,
+  getHotspots,
+  logPattern,
+  ownersOf,
+  parseCodeOwners,
+} from '../src/queries/insights'
+import { fakeGithub } from './support/github'
+import { insertReview } from './support/reviews'
+
+describe('where findings concentrate', () => {
+  beforeEach(async () => {
+    await emptyTestDatabase(db)
+    fakeGithub({})
+  })
+  afterEach(() => mock.restore())
+
+  test.each(['failed', 'superseded', 'running'] as const)(
+    'is what the last review that read something says, also when a newer push is %s',
+    async (status) => {
+      const pull = { owner: 'acme', repo: 'hotspots', prNumber: 1 }
+      const createdAt = new Date(Date.now() - 60_000)
+      const read = await insertReview({
+        ...pull,
+        headSha: 'aaaaaaa1',
+        status: 'completed',
+        createdAt,
+      })
+      await insertReview({ ...pull, headSha: 'bbbbbbb2', status })
+      await db.insert(findingTable).values({
+        reviewId: read.id,
+        file: 'src/cart/total.ts',
+        line: 1,
+        severity: 'high',
+        category: 'bug',
+        title: 'Totals skip the last item',
+        body: 'The first item is sliced away.',
+      })
+      expect(await getHotspots()).toMatchObject([
+        { repository: 'acme/hotspots', directory: 'src/cart', findings: 1, high: 1 },
+      ])
+    },
+  )
+})
 
 describe('directoryOf', () => {
   test('keeps the first three directory levels', () => {

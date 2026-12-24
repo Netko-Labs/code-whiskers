@@ -1,4 +1,4 @@
-import type { GithubPullRequest, PullRequest, Review } from '@code-whiskers/whiskers-domain'
+import type { GithubPullRequest, PullRequest } from '@code-whiskers/whiskers-domain'
 import type { PullRequestFacts, ReviewPush, ReviewUsage } from '../../mutations'
 import type { TokenTally } from '../../shared/llm'
 import type { PrHead, PrRef } from '../github'
@@ -80,5 +80,3 @@ export const usageOf = (tokens: TokenTally): ReviewUsage =>
         costUsd: tokens.costUsd,
         verifyModel: tokens.verifyModel,
       }
-
-export const asksForWholeDiff = ({ diffScope }: Review): boolean => diffScope === 'full'

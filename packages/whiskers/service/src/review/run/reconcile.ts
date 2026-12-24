@@ -3,7 +3,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { PullRequest } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { addReviewedPullRequests, closeMissingPullRequest } from '../../mutations'
-import { getUnconfirmedPullRequests, hasReviewToReplace } from '../../queries'
+import { getUnconfirmedPullRequests } from '../../queries'
 import type { HttpFailure } from '../types'
 import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
@@ -19,9 +19,8 @@ async function confirm(row: PullRequest, now: number): Promise<void> {
   const ref = refOfPull(row)
   try {
     const news = await askGithub(ref)
-    const current = refOfPull(news.pull)
-    await dropOutdated(current)
-    if (news.isNewBase && (await hasReviewToReplace(current))) await admitPush(news)
+    await dropOutdated(refOfPull(news.pull))
+    if (news.replacement) await admitPush(news)
   } catch (error) {
     askAgainAt.set(row.id, now + RECONCILE_BACKOFF_MS)
     if ((error as HttpFailure | null)?.status !== 404) {

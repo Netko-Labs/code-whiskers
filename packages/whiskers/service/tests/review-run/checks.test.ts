@@ -20,9 +20,13 @@ import {
   openPull,
   refuse,
   sha,
+  statuses,
   until,
   useFakeWorld,
 } from './support'
+
+/** Longer than it takes to ask which checks are open. */
+const A_LIST_READ_MS = 50
 
 useFakeWorld()
 
@@ -183,6 +187,26 @@ describe('the last word on a review', () => {
 })
 
 describe('the check of a push that waits', () => {
+  test('is finished though two reviews of it end while GitHub is still opening it', async () => {
+    const pull = openPull()
+    model.hold()
+    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await modelAsked(1)
+    const slow = Promise.withResolvers<void>()
+    during(/POST .*\/check-runs$/, () => slow.promise)
+    // The first review hears of both itself, before their webhooks come.
+    change(pull, { base: 'release', state: 'closed' })
+    model.release()
+    await until('the first to stop', async () => (await statuses())[0] === 'a:superseded')
+    await receivePullRequest(eventOf(pull, 'closed'), 'none')
+    await until('the second to be dropped', async () => (await statuses())[1] === 'a:superseded')
+    await Bun.sleep(A_LIST_READ_MS)
+    slow.resolve()
+    await until('both checks', () => github.checks.length === 2)
+    await until('both to be finished', () => !conclusions().includes(null))
+    expect(conclusions()).toEqual(['cancelled', 'cancelled'])
+  })
+
   test('is finished once, also when the next push comes before GitHub had it', async () => {
     const pull = openPull()
     const pushed = (headSha: string) =>

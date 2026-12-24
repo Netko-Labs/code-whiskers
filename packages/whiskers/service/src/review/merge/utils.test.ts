@@ -61,6 +61,17 @@ describe('pickMergeMethod', () => {
     ).toEqual({ method: 'merge' })
   })
 
+  test('what the history shows is not chosen where it is not allowed any more', () => {
+    for (const [method, history] of [
+      ['merge', { merges: 9, squashes: 0 }],
+      ['squash', { merges: 0, squashes: 9 }],
+    ] as const) {
+      const repoAllows = { ...ALL, [method]: false }
+      const choice = pickMergeMethod({ repoAllows, rulesetAllows: null, history })
+      expect('error' in choice && choice.error).toContain('pass method')
+    }
+  })
+
   test('the caller chooses among allowed methods, never outside them', () => {
     expect(
       pickMergeMethod({

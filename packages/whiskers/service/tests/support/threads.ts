@@ -23,6 +23,9 @@ type ThreadSpec = {
   downvotedBy?: string[]
 }
 
+/** 🚀 or 😕 on a thread's first comment; its 👎 are the thread's own. */
+export type Reacted = { on: number; content: 'rocket' | 'confused'; by: string }
+
 export const threadUrl = (comment: number) =>
   `https://github.com/acme/shop/pull/41#discussion_r${comment}`
 export const commentIdOf = (url: string) => Number(/\d+$/.exec(url)?.[0])
@@ -97,6 +100,32 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
       nodes: [root, ...(spec.said ?? []).map((said, at) => commentOf(said, id * 100 + at))],
     },
   }
+}
+
+/** A thread as GitHub's REST API lists it: its comments one by one, each naming the first. */
+export function restComments(node: ThreadNode, reacted: Reacted[] = []) {
+  const [root] = node.root.nodes
+  if (!root) return []
+  const first = commentIdOf(root.url)
+  const count = (content: string) =>
+    reacted.filter((reaction) => reaction.on === first && reaction.content === content).length
+  const reactions = {
+    '-1': root.reactions.nodes.length,
+    rocket: count('rocket'),
+    confused: count('confused'),
+  }
+  return node.latest.nodes.map((said) => {
+    const id = commentIdOf(said.url)
+    return {
+      id,
+      path: node.path,
+      line: node.isOutdated ? null : node.line,
+      original_line: node.originalLine,
+      body: said.body,
+      user: { login: said.author?.login },
+      ...(id === first ? { reactions } : { in_reply_to_id: first }),
+    }
+  })
 }
 
 /** Every shape of the question at once: `comments` is how a thread is found by one of its own. */

@@ -26,15 +26,13 @@ let isAway = false
 let credentials: Record<string, string> = {}
 let cap: number | null = null
 
-/** What a person sets in the console; the worker's minute of cache is over at once. */
+/** What a person sets in the console; a minute of the worker's cache is over at once. */
 export const studio = {
   pause: (repository: string) => {
     paused.add(repository)
-    dropStudioCache('repository')
   },
   resumeAll: () => {
     paused.clear()
-    dropStudioCache('repository')
   },
   /** It stops answering, and the worker remembers as little of it as one that has just started. */
   leave: () => {
@@ -73,6 +71,7 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   if (pathname === '/api/internal/reviewer') {
     return Response.json({ settings: {}, credentials, limits: { maxConcurrentReviews: cap } })
   }
+  if (pathname === '/api/internal/suppressions') return Response.json([])
   if (pathname !== '/api/internal/repository') return new Response(null, { status: 404 })
   return Response.json({
     isWatched: !paused.has(searchParams.get('repo') ?? ''),
@@ -105,6 +104,16 @@ export const allDone = () =>
     await serveQueue()
     return ownReviewIds().length === 0
   })
+
+/** The next attempt is so far away that only news of the pull request can end the wait for it. */
+export async function withSlowRetries(run: () => Promise<void>): Promise<void> {
+  const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
+  try {
+    await run()
+  } finally {
+    RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...quick)
+  }
+}
 
 /** For after a test: a review that hangs fails its own test, and not every test after it. */
 export async function endReviews(): Promise<void> {

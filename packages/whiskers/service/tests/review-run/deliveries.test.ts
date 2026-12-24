@@ -125,7 +125,12 @@ describe('the loop', () => {
     const lost = attempt(-700)
     const arrived = Array.from({ length: 250 }, () => attempt(-701, { statusCode: 200 }))
     github.deliveries = [...arrived, lost]
+    const pages = () => github.calls.filter((call) => call.endsWith('/app/hook/deliveries')).length
     await redeliverLostWebhooks(NOW + 720 * MINUTE)
     expect(github.redelivered).toContain(Number(lost.id))
+    expect(pages()).toBe(3)
+    // All of them are known now.
+    await redeliverLostWebhooks(NOW + 722 * MINUTE)
+    expect(pages()).toBe(4)
   })
 })

@@ -3,6 +3,7 @@ import {
   ProjectKeyCreateSchema,
   ProjectKeyParamsSchema,
   ProjectKeyUpdateSchema,
+  ProjectParamsSchema,
   ProjectRepositorySchema,
   ProjectUpdateSchema,
 } from '@code-whiskers/whiskers-domain'
@@ -30,36 +31,44 @@ export const projectRoutes = new Elysia({ name: 'projects', prefix: '/v1/project
   .post('', { body: ProjectCreateSchema }, ({ body }) =>
     createProject(body.name, body.repository ?? null),
   )
-  .get('/:projectId', async ({ params, status }) => {
+  .get('/:projectId', { params: ProjectParamsSchema }, async ({ params, status }) => {
     const project = await getProjectSummary(params.projectId)
     return project ?? status(404, NO_PROJECT)
   })
-  .patch('/:projectId', { body: ProjectUpdateSchema }, async ({ params, body, status }) => {
-    const project = await updateProject(params.projectId, body)
-    return (project && (await getProjectSummary(project.id))) ?? status(404, NO_PROJECT)
-  })
+  .patch(
+    '/:projectId',
+    { params: ProjectParamsSchema, body: ProjectUpdateSchema },
+    async ({ params, body, status }) => {
+      const project = await updateProject(params.projectId, body)
+      return (project && (await getProjectSummary(project.id))) ?? status(404, NO_PROJECT)
+    },
+  )
   .post(
     '/:projectId/repository',
-    { body: ProjectRepositorySchema },
+    { params: ProjectParamsSchema, body: ProjectRepositorySchema },
     async ({ params, body, status }) => {
       const project = await setProjectRepository(params.projectId, body.repository)
       return (project && (await getProjectSummary(project.id))) ?? status(404, NO_PROJECT)
     },
   )
   // (╯°□°)╯ the project, its keys and everything it sent
-  .delete('/:projectId', async ({ params, status }) =>
+  .delete('/:projectId', { params: ProjectParamsSchema }, async ({ params, status }) =>
     (await deleteProject(params.projectId)) ? { deleted: true } : status(404, NO_PROJECT),
   )
   // (・ω・)ノ a synthetic error through the real ingest path — proof without an SDK
-  .post('/:projectId/test-event', async ({ params, status }) => {
+  .post('/:projectId/test-event', { params: ProjectParamsSchema }, async ({ params, status }) => {
     const result = await sendTestEvent(params.projectId)
     return result ?? status(404, NO_PROJECT)
   })
-  .post('/:projectId/keys', { body: ProjectKeyCreateSchema }, async ({ params, body, status }) => {
-    if (!(await getProject(params.projectId))) return status(404, NO_PROJECT)
-    const key = await createProjectKey(params.projectId, body.label)
-    return key ?? status(409, { error: 'this project has as many keys as it can hold' })
-  })
+  .post(
+    '/:projectId/keys',
+    { params: ProjectParamsSchema, body: ProjectKeyCreateSchema },
+    async ({ params, body, status }) => {
+      if (!(await getProject(params.projectId))) return status(404, NO_PROJECT)
+      const key = await createProjectKey(params.projectId, body.label)
+      return key ?? status(409, { error: 'this project has as many keys as it can hold' })
+    },
+  )
   .patch(
     '/:projectId/keys/:keyId',
     { params: ProjectKeyParamsSchema, body: ProjectKeyUpdateSchema },

@@ -14,3 +14,6 @@ export const BLOCKED_REASONS: Record<string, string> = {
 }
 
 export const GRAPHQL_METHOD = { merge: 'MERGE', squash: 'SQUASH', rebase: 'REBASE' } as const
+
+/** How long a merge waits for decisions to be counted. Studio hangs up after thirty seconds. */
+export const COUNTING_MS = 20_000

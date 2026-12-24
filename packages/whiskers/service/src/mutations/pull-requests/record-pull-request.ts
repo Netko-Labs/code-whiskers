@@ -8,6 +8,7 @@ import {
   only,
   type RepositoryName,
 } from '../../shared/review-state'
+import { replaceReviews } from '../reviews'
 import { followRepository, underCurrentName } from './follow-repository'
 import type { PullRequestFacts, RecordedPullRequest } from './types'
 
@@ -41,7 +42,9 @@ export const recordPullRequest = async (
       .where(isPullRequest({ ...facts, prNumber: facts.number }))
     const isLate =
       known && (known.updatedAt > facts.updatedAt || (!askedAs && isUndecided(known, facts)))
-    if (known?.syncedAt && isLate) return { pull: known, isNewBase: false, isNews: false }
+    if (known?.syncedAt && isLate) {
+      return { pull: known, isNewBase: false, replacement: null, isNews: false }
+    }
     const values = {
       ...facts,
       installationId: facts.installationId ?? known?.installationId ?? null,
@@ -56,9 +59,11 @@ export const recordPullRequest = async (
             .returning()
         : await tx.insert(pullRequestTable).values(values).returning(),
     )
+    const isNewBase = (known?.baseRef ?? pull.baseRef) !== pull.baseRef
     return {
       pull,
-      isNewBase: (known?.baseRef ?? pull.baseRef) !== pull.baseRef,
+      isNewBase,
+      replacement: isNewBase ? await replaceReviews(tx, pull) : null,
       isNews: !known || SHOWN_IN_CONSOLE.some((field) => known[field] !== pull[field]),
     }
   })

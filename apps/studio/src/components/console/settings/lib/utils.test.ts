@@ -4,10 +4,10 @@ import { formError, githubPeopleUrl, installationSettingsUrl } from './utils'
 
 describe('formError', () => {
   test('reports the domain message, or null when the value parses', () => {
-    expect(formError(InstanceSettingsSchema, { name: '  ' })).toBe('Give the instance a name')
+    expect(formError(InstanceSettingsSchema, { name: '  ' })).toBe('Give the instance a name.')
     expect(formError(InstanceSettingsSchema, { name: 'Netko' })).toBeNull()
     expect(formError(ApiKeyCreateSchema, { name: 'x'.repeat(81) })).toBe(
-      'Keep it under 80 characters',
+      'Keep it under 80 characters.',
     )
   })
 })

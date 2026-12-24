@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+/** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
+export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
+
 export const RepositorySlugSchema = z
   .string()
   .trim()
@@ -34,16 +37,11 @@ export const ProjectKeyUpdateSchema = z
   })
   .refine(hasAnyField, 'nothing to change')
 
-export const ProjectKeyParamsSchema = z.object({
-  projectId: z.string().min(1).max(200),
-  keyId: z.guid(),
-})
+export const ProjectParamsSchema = z.object({ projectId: QueryTextSchema.min(1).max(200) })
+export const ProjectKeyParamsSchema = ProjectParamsSchema.extend({ keyId: z.guid() })
 export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
 
 export const ProjectRepositorySchema = z.object({ repository: RepositorySlugSchema.nullable() })
-
-/** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
-export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
 
 /** Comma-separated project ids: a repository scope can span more than one project. */
 export const ProjectScopeSchema = z.object({ projectId: QueryTextSchema.max(400).optional() })

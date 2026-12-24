@@ -8,10 +8,15 @@ import {
   MAX_VERSION_LENGTH,
   RELEASE_ISSUE_LISTS,
 } from '../values'
-import { ProjectScopeSchema, RepositorySlugSchema } from './project'
+import {
+  ProjectParamsSchema,
+  ProjectScopeSchema,
+  QueryTextSchema,
+  RepositorySlugSchema,
+} from './project'
 
-const VersionSchema = z.string().trim().min(1).max(MAX_VERSION_LENGTH)
-const EnvironmentSchema = z.string().trim().min(1).max(MAX_ENVIRONMENT_LENGTH)
+const VersionSchema = QueryTextSchema.trim().min(1).max(MAX_VERSION_LENGTH)
+const EnvironmentSchema = QueryTextSchema.trim().min(1).max(MAX_ENVIRONMENT_LENGTH)
 const CursorTokenSchema = z.string().max(400).optional()
 const PageLimitSchema = z.coerce.number().int().min(1).max(MAX_RELEASE_PAGE)
 
@@ -33,9 +38,9 @@ export type DeployBody = z.infer<typeof DeployBodySchema>
 
 export const ReleaseListQuerySchema = ProjectScopeSchema.extend({
   /** Part of a version, or of the commit it was built from. */
-  q: z.string().max(200).optional(),
+  q: QueryTextSchema.max(200).optional(),
   /** One environment, or several separated by commas: releases that reached any of them. */
-  environment: z.string().max(MAX_ENVIRONMENT_LIST_LENGTH).optional(),
+  environment: QueryTextSchema.max(MAX_ENVIRONMENT_LIST_LENGTH).optional(),
   /** Only releases that still have an unresolved issue they brought, or brought back. */
   open: z.enum(['true', 'false']).optional(),
   cursor: CursorTokenSchema,
@@ -44,10 +49,7 @@ export const ReleaseListQuerySchema = ProjectScopeSchema.extend({
 })
 export type ReleaseListQuery = z.infer<typeof ReleaseListQuerySchema>
 
-export const ReleaseDetailQuerySchema = z.object({
-  projectId: z.string().min(1).max(200),
-  version: VersionSchema,
-})
+export const ReleaseDetailQuerySchema = ProjectParamsSchema.extend({ version: VersionSchema })
 export type ReleaseDetailQuery = z.infer<typeof ReleaseDetailQuerySchema>
 
 export const ReleaseDeploysQuerySchema = ReleaseDetailQuerySchema.extend({

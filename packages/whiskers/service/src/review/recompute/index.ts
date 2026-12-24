@@ -1,4 +1,6 @@
 export { applyConsoleDecision } from './console'
-export { applyDecision } from './queue'
+export { applyDecision, tryAgainNow } from './queue'
+export { followVerdict } from './tell'
 export type { Recomputed } from './types'
 export { whatIsLeft } from './utils'
+export { weighNow } from './weigh'

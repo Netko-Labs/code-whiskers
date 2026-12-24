@@ -31,11 +31,15 @@ their own GitHub installations. That is a design constraint, not a footnote:
    network boundary is a lie; whiskers rows referencing a deleted studio row are
    reaped by a job, not by a constraint.
 2. **Neither app opens the other's connection.** Studio reads whiskers through
-   `/v1/*`. Whiskers reads studio through `/api/internal/*`, and announces what changed
-   through `POST /api/internal/events` — a refetch hint, never the data. Studio pushes it to
-   open consoles over `/realtime`, a burst as at most one message a second each; the browser then
-   reads through `/v1` as before. The one exception to "whiskers only reads" is the **issue
-   lifecycle mirror** below.
+   `/v1/*`, and through `/internal/*` what no browser or script may ask. Whiskers reads studio
+   through `/api/internal/*`, and announces what changed through `POST /api/internal/events` — a
+   refetch hint, never the data. Studio pushes it to open consoles over `/realtime`, a burst as at
+   most one message a second each; the browser then reads through `/v1` as before. What studio
+   stores itself, a decision about a finding among it, it announces the same way. What only the
+   other may write, each posts there: whiskers a dismissal made on GitHub, a note it learned, an
+   alert to deliver, an installation or a project studio has not met; studio a decision about a
+   finding, and the review, reply or merge an agent asks for. One decision is stored on both sides,
+   the **issue lifecycle mirror** below.
 3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
    `authorization: Bearer …`; the other side compares it in constant time, and an unset token
    leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
@@ -43,8 +47,9 @@ their own GitHub installations. That is a design constraint, not a footnote:
    they are and that they may read; `/internal/*` it never forwards. Webhooks, ingest, OTLP and
    deploys pass through with their sender's own key. A shared secret rather than signed tokens: one
    operator sets both apps up, and a keypair per app is ceremony without a threat behind it.
-4. **Whiskers caches studio config** (watched repos, memory notes, project keys) with a
-   short TTL. A webhook must not block on a studio round trip per event.
+4. **Whiskers caches studio config** (approved installations, reviewer settings, memory notes)
+   with a short TTL. A webhook must not block on a studio round trip per event; what a pause or a
+   dismissal must change at once is asked afresh by the review itself.
 5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
    an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
    `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
@@ -88,9 +93,9 @@ socket and the MCP server; a known caller without access gets a 403 whose body s
   `organization_member` or `repository`, so what waits is never in those tables. An account whose
   approval was taken back keeps its rows there, without members: a read that does not start from a
   member asks `isApprovedInstallation`, as the default rules of a new project do. The worker asks
-  `GET /api/internal/installation?id=` before it acts on a webhook (a yes is cached for a minute, a
-  no never) and posts the ones studio does not know to `/api/internal/installations`; while studio is
-  silent, its last clear answer stands. An install or a removal studio did not hear is a lost webhook,
+  `GET /api/internal/installation?id=` before it acts on a webhook or on a reaction (a yes is cached
+  for a minute, a no never) and posts the ones studio does not know to `/api/internal/installations`;
+  while studio is silent, its last clear answer stands. An install or a removal studio did not hear is a lost webhook,
   so GitHub is asked for it again.
 - *A missing row means nobody decided yet*: everything connected counts, and the next sync writes the
   row with exactly that. This is how an instance from before approvals keeps everyone in.
@@ -432,11 +437,13 @@ the `counts` per state and the `nextCursor`. Rows of `/v1/reviews` carry the pul
 (`pending` \| `running` \| `completed` \| `failed` \| `superseded`), `heartbeat_at`, `verdict`
 (`approve` \| `request_changes` \| `comment`), `summary` (starts `Partial review` when sections
 were skipped), `unread_files` (whiskers 0013: the changed files no model read, whole or in part),
-`model`, `verify_model` (the checker, when it is another model), `diff_scope` (`full`
-\| `delta`; null on reviews before whiskers 0008), `delta_from` (the last reviewed sha a delta read
-from), token counts, `turns` (agents only), `cost_usd` (null: the provider named no price, which is
-not the same as free), `created_at`, `completed_at`. `GET /v1/reviews/:id/pull-request` returns the
-newest 100 reviews of that PR with their findings, and the `total`.
+`model`, `verify_model` (the checker, when it is another model), `diff_scope` (what was read: `full`
+\| `delta` \| `docs`, a push that only changed documentation and asked no model; null on reviews
+before whiskers 0008; until a review finishes, `full` says that the whole diff was asked for),
+`delta_from` (the last reviewed sha a delta read from), token counts, `turns` (agents only),
+`cost_usd` (null: the provider named no price, which is not the same as free), `created_at`,
+`completed_at`. `GET /v1/reviews/:id/pull-request` returns the newest 100 reviews of that PR with
+their findings, and the `total`.
 The fix loop (whiskers 0011): `round` (one more than the PR's last completed round; a push that
 left nothing to read repeats it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
 `fixed_since_last_round` (finding ids), `memory_applied` (jsonb, whiskers 0012: the team notes the
@@ -489,15 +496,19 @@ stateDiagram-v2
   `rerequested`) and `@code-whiskers review` read the whole diff again.
 - *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base
   branch is a new diff and has it read whole, whichever webhook or answer names it first: the one
-  that is about it (`edited`) may come after a push, or never. Until one does, no merge goes through
-  on the old verdict: `isCurrentHead` also compares the base branch GitHub names with the one we know.
-  In a paused repository the reading it asks for ends unread, and the old verdict with it.
+  that is about it (`edited`) may come after a push, or never. The branch and the review it asks for
+  are stored in one transaction, so a push heard of in the same moment finds both. Until one does, no
+  merge goes through on the old verdict: `isCurrentHead` also compares the base branch GitHub names
+  with the one we know. In a paused repository the reading it asks for ends unread, and the old
+  verdict with it.
 - *The last word on a commit is its newest review.* While a second reading waits or runs, and also
   when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead` is false) and
-  a reopened pull request is reviewed again. A whole read that was asked for stays owed: if a push
-  comes first, its review reads everything instead of only what changed. A push back to a commit
-  reviewed before is reviewed again once another one was reviewed in between: decisions made since
-  are kept with the newest round alone, and the base branch may have changed.
+  a reopened pull request is reviewed again. A whole read that was asked for stays owed until a
+  review finishes: if a push comes first, its review reads everything instead of only what changed,
+  and no other commit has a verdict meanwhile. One that was reviewed before, or whose review still
+  waits or runs, is reviewed anew when it is pushed again.
+  A push back to a commit reviewed before is reviewed again as well once another one was reviewed in
+  between: decisions made since are kept with the newest round alone.
 
 **`finding`** — `id`, `review_id` (FK, same DB), `file`, `line`, `severity`, `category`,
 `title`, `body`, `suggestion`, `fingerprint` (`wf_` + 6 hex, stable across rounds), `done_when`,
@@ -557,7 +568,9 @@ bot never pushes; the PR's threads stay the record.
 - *Answers.* `isInsider` is the one rule for who settles a finding or commands the bot, shared by
   threads, reactions and mentions: GitHub's `OWNER`, `MEMBER` or `COLLABORATOR` association, else
   write permission (GitHub names no association for whoever reacted or resolved, and hides private
-  members), never a bot. An insider's reply, 👎 or resolved thread is an answer; a mention that asks
+  members), never a bot. A mention's author and thread are looked up before the webhook is answered,
+  so a GitHub that says nothing makes it a failed delivery, which is asked for again; a refusal is
+  logged. An insider's reply, 👎 or resolved thread is an answer; a mention that asks
   for a fix, a review or an explanation is not. Everybody else's words reach the next review as
   remarks that settle nothing. A thread with the bot's closing word on it that is open was opened
   again: what was said before no longer settles it, and a plain reply since then is the reason. A
@@ -575,18 +588,27 @@ bot never pushes; the PR's threads stay the record.
   ruled on again: a person settles it. The spend is logged, not stored.
 - *Recompute.* A decision made later counts without a push or a model (`review/recompute`). It is
   asked for by `ignore`, a 👎, a finding's thread resolved or opened again (the
-  `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it) and
-  by studio after a finding is dismissed or brought back in the console: `POST
+  `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it, and
+  compares with what was counted last as well as with its last look: a merge may have been asked for
+  in between) and by studio after a finding is dismissed or brought back in the console: `POST
   /internal/reviews/recompute` `{ repo, file?, title? }`, in the background, never holding up the
-  click. After every start of the worker the scan asks once for each PR it watches (those reviewed in
-  the last three days): for what it was told while it was away, and for a check GitHub did not take
-  from the worker before it. A recompute weighs the last completed round again and corrects the check,
-  the bot's own review, the stored findings and verdicts, the threads of console dismissals and the
-  merge brief. While a review of the PR waits or runs it waits for that. It does nothing once the PR
-  closed, the head moved, or the commit was to be read again and that review ended without a verdict:
-  the next review counts the decision. A finding answered on GitHub leaves the review; one dismissed
-  in the console keeps its row, to be brought back there, and is left out of the contract, the check
-  and the brief.
+  click. After every start of the worker the scan asks once for each open PR it watches (those
+  reviewed in the last 30 days): for what it was told while it was away, and for a check GitHub did
+  not take from the worker before it. A recompute weighs the last completed round again and corrects
+  the check, the bot's own review, the stored findings and verdicts, the threads of console
+  dismissals and the merge brief. While a review of the PR waits or runs it waits for that, and
+  counts as soon as that ends: an agent merges on a verdict within seconds. It does nothing once the
+  PR closed, the head moved, or the commit was to be read again and that review ended without a
+  verdict: the next review counts the decision. Where none comes, as the commit already has its
+  verdict (the PR was reopened, or a push taken back), that verdict is weighed again. So it is before
+  `merge_pr` merges: the worker may not have heard of a decision yet, or still be telling GitHub. A
+  docs-only pass does so without a model: it weighs the last round the same way before it says
+  anything, and has the push read when GitHub or studio does not tell what was decided. A finding
+  answered on GitHub leaves the review; one dismissed in the console keeps its row, to be brought
+  back there, and is left out of the contract, the check and the brief. `ignore` and a 👎 are
+  recorded in the console first, and a scan records every 👎 of a PR before it asks for one
+  recompute: a 👎 the console has not heard of is an answer like any other, and its finding would
+  leave the review.
 - *Status.* `GET /internal/loop/status?pr=owner/repo#n&sha=` says where the newest push stands:
   `queued`, `running`, `completed`, `failed` (with `error`), `none` (nothing started yet), `paused`
   (the repository is, so nothing will), `closed`, or `superseded` when a newer push took over and
@@ -722,8 +744,22 @@ each safe to run in two containers at once:
 | Pull request state | 5 min | Adds a row for pull requests that only the release before migration 0013 reviewed. Asks GitHub about 25 at most: those whose state is a guess, and open ones that were silent for a day. Corrects rows; never starts a review |
 | Lost webhooks | 2 min | Reads the App's delivery log (GitHub keeps three days) and asks again for events that never arrived, after 1, 2, 4… minutes. The only way a push nobody heard of gets reviewed |
 | Alerts | 1 min | Evaluates the rules studio keeps |
-| Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and until GitHub sends their events which conversations were resolved, on pull requests reviewed in the last three days that did not close more than a day ago |
+| Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and until GitHub sends their events which conversations were resolved, on pull requests reviewed in the last 30 days that did not close more than a day ago. One takes its turn every 15 min only once its last review is three days old, once it is closed, and while it has no finding or GitHub refuses to show it |
 | Retention | 1 h | Deletes telemetry past its days |
+
+**GitHub's hour.** An installation may ask GitHub 5,000 things an hour, GraphQL counted apart, and
+Octokit does not fail after the last one: it sleeps until the hour is over. So what only looks around
+asks for little. The reaction scan lists comments with the `ETag` of the last answer, and GitHub does
+not count one that says nothing changed; whether conversations were resolved is one GraphQL question
+for up to 50 pull requests, and none once the App is sent `pull_request_review_thread`. With less than
+a fifth of its hour left, an account's scans wait for the next one: the rest is for reviews and for
+people who asked for something. Accounts are scanned side by side, so one that waits holds up no other.
+
+**A client that went stale.** Which installation holds a repository is remembered for an hour. When
+GitHub refuses its token (401), or knows nothing of the repository and that was not checked within the
+last minute (404), the worker asks again and repeats the request once: the App removed and installed
+again, or a repository moved to another account, needs no restart. It also asks again when studio says
+that the remembered installation is not approved.
 
 ## Telemetry at volume, on Postgres
 
@@ -801,12 +837,13 @@ Timescale is the natural first move because nothing above the driver changes.
    `review_rule`, `api_key`, `integration`, `alert_rule`, `saved_query`. No commercial tables —
    this is a self-hosted tool.
 5. ~~`/api/internal/*` appears on studio.~~ Done: `GET /api/internal/suppressions?scope=`
-   returns the findings a human dismissed, resolved or snoozed; whiskers caches it for 60s and
-   feeds it into the review preamble. An unreachable studio degrades to "nothing
+   returns the findings a human dismissed, resolved or snoozed; whiskers reads it afresh for every
+   review and feeds it into the preamble. An unreachable studio degrades to "nothing
    suppressed" rather than failing the review. Newest 1,000 only; past that studio sets
    `x-suppressions-truncated: true` and whiskers logs it. `POST /api/triage` only
    writes under an `owner/repo` scope the caller is a member of. Since then:
-   `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched?),
+   `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched? asked afresh for
+   every push, so a pause and its end count from the next one on),
    `/api/internal/installation` and `/api/internal/installations` (is it approved?, above),
    `/api/internal/alert-rules`, `/api/internal/alert-rules/:id/fire|quiet`,
    `/api/internal/alert-rules/evaluated` and `/api/internal/projects/created` — whiskers

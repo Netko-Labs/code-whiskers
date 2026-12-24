@@ -42,7 +42,7 @@ New GitHub App.
 | Pull request | A review when a pull request opens and on every push | Reviews happen only when someone asks for one |
 | Issue comment | `@<slug>` in the conversation. GitHub lists it once Issues is granted | The bot does not hear mentions there |
 | Pull request review comment | `@<slug>` on a review thread | The bot does not hear mentions there |
-| Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts within about a minute, for three days after the last review |
+| Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts within about a minute, or a quarter of an hour once the last review is three days old, and the worker spends some of GitHub's hourly quota on looking |
 | Check run | *Re-run* on the check reviews the push again | Nothing to tick: GitHub sends it to every App that may write checks |
 
 A permission added later counts once every organization has accepted it: GitHub emails the owners,

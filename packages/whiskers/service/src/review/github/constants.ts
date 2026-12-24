@@ -13,3 +13,11 @@ export const INSIDER_ASSOCIATIONS: ReadonlySet<string> = new Set([
 export const WRITE_PERMISSIONS: ReadonlySet<string> = new Set(['admin', 'maintain', 'write'])
 export const PERMISSION_TTL_MS = 10 * 60 * 1000
 export const PERMISSION_CACHE_CAP = 2_000
+
+/** GitHub is asked again now and then: it also says which events the App is sent. */
+export const INSTALLATION_CACHE_MS = 60 * 60_000
+/** A repository that answers 404 may be under another installation, unless that was just checked. */
+export const RECONFIRMED_AFTER_MS = 60_000
+/** The share of an installation's hour that looking around never touches. */
+export const QUOTA_RESERVE = 0.2
+export const MAX_KEPT_ANSWERS = 1_000

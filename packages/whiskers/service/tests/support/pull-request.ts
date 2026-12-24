@@ -3,12 +3,21 @@ import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import * as access from '../../src/github-access'
 import type { CheckOutput, PrRef } from '../../src/review'
 import * as factory from '../../src/review/providers/factory'
+import { forgetDecisions } from '../../src/review/recompute/queue'
 import * as studio from '../../src/review/studio-client'
 import type { ThreadNode } from '../../src/review/threads'
 import type { MemoryNote, RepositorySettings } from '../../src/review/types'
 import { type FakeGithub, fakeGithub, httpError } from './github'
 import { providerFor } from './provider'
-import { BOT, COMMENTED_AT, commentIdOf, sayOn, threadsPage, threadUrl } from './threads'
+import {
+  BOT,
+  COMMENTED_AT,
+  type Reacted,
+  restComments,
+  sayOn,
+  threadsPage,
+  threadUrl,
+} from './threads'
 
 const REVIEW_STATE: Record<string, string> = {
   APPROVE: 'APPROVED',
@@ -38,7 +47,7 @@ export type PullRequest = {
   state: 'open' | 'closed'
   threads: ThreadNode[]
   /** 🚀 and 😕 on a thread's first comment; its 👎 are the thread's own. */
-  reacted: { on: number; content: 'rocket' | 'confused'; by: string }[]
+  reacted: Reacted[]
   /** The files at the head, by path. */
   files: Record<string, string>
   reviews: { id: number; state: string; body: string; user: { login: string } }[]
@@ -79,36 +88,12 @@ function threadOf(comment: PostedComment, id: number): ThreadNode {
   }
 }
 
-/** A thread as GitHub's REST API lists it: its comments one by one, each naming the first. */
-function restComments(node: ThreadNode, reacted: PullRequest['reacted']) {
-  const [root] = node.root.nodes
-  if (!root) return []
-  const first = commentIdOf(root.url)
-  const count = (content: string) =>
-    reacted.filter((reaction) => reaction.on === first && reaction.content === content).length
-  const reactions = {
-    '-1': root.reactions.nodes.length,
-    rocket: count('rocket'),
-    confused: count('confused'),
-  }
-  return node.latest.nodes.map((said) => {
-    const id = commentIdOf(said.url)
-    return {
-      id,
-      path: node.path,
-      line: node.isOutdated ? null : node.line,
-      original_line: node.originalLine,
-      body: said.body,
-      user: { login: said.author?.login },
-      ...(id === first ? { reactions } : { in_reply_to_id: first }),
-    }
-  })
-}
-
 /** The pull request as GitHub describes it, in its API and in its webhooks. */
 export const describePull = (pull: PullRequest) => ({
   number: REF.prNumber,
   state: pull.state,
+  closed_at: pull.state === 'closed' ? new Date().toISOString() : null,
+  mergeable: true,
   mergeable_state: 'clean',
   title: 'Cart totals',
   body: '',
@@ -123,6 +108,7 @@ export const describePull = (pull: PullRequest) => ({
 let lastId = 0
 
 export function openPullRequest(): PullRequest {
+  forgetDecisions()
   const posted = new Map<number, unknown[]>()
   const threadById = (id: unknown) => {
     const node = pull.threads.find((thread) => thread.id === id)
@@ -219,11 +205,16 @@ export function openPullRequest(): PullRequest {
     'GET /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions': (params) => {
       const { comment_id: id, content } = params
       const node = pull.threads.find(({ root }) => root.nodes[0]?.url === threadUrl(Number(id)))
-      const downvoters = node?.root.nodes[0]?.reactions.nodes.map(({ user }) => user?.login) ?? []
+      const downvotes = node?.root.nodes[0]?.reactions.nodes ?? []
       const others = pull.reacted.filter((reaction) => reaction.on === id)
       return [
-        ...downvoters.map((login) => ({ content: '-1', user: { login, type: 'User' } })),
-        ...others.map((reaction) => ({
+        ...downvotes.map(({ createdAt, user }) => ({
+          id: createdAt,
+          content: '-1',
+          user: { login: user?.login, type: 'User' },
+        })),
+        ...others.map((reaction, at) => ({
+          id: at,
           content: reaction.content,
           user: { login: reaction.by, type: 'User' },
         })),
@@ -246,6 +237,7 @@ export function openPullRequest(): PullRequest {
     resolveReviewThread: (params) => changeThread(params, true),
     addPullRequestReviewThreadReply: ({ id, body }) =>
       sayOn(threadById(id), { by: BOT, kind: 'Bot', body: String(body) }),
+    ResolvedThreads: () => ({ pull0: threadsPage(pull.threads).repository }),
     reviewThreads: () => threadsPage(pull.threads),
   })
 

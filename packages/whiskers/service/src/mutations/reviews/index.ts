@@ -1,4 +1,4 @@
-export { admitReview } from './admit-review'
+export { admitReview, replaceReviews } from './admit-review'
 export * from './claim-review'
 export * from './complete-review'
 export * from './create-findings'

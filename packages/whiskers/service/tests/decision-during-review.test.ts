@@ -10,7 +10,7 @@ import { CART, CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
 import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
-import { refuseCalls } from './support/github'
+import { holdCall, refuseCalls } from './support/github'
 import { tooManyRules } from './support/memory'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { insertReview } from './support/reviews'
@@ -90,6 +90,27 @@ describe('a decision while the same commit is read again', () => {
     expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'success' })
     await tick()
     expect((await applyDecision(REF)).state).toBe('unchanged')
+  })
+
+  test('made as its verdict goes out is counted when that is out, not at the next try', async () => {
+    dismiss(SKIPS)
+    await applyDecision(REF)
+    expect(await loopReadiness(REF)).toMatchObject({ isReady: true })
+    holdLongWaits()
+    const { answer, asked } = holdModel()
+    await requestReview(REF)
+    await asked()
+    const verdict = await holdCall((route) => route.startsWith('PATCH') && route.includes('check'))
+    answer([SKIPS])
+    await eventually(() => expect(verdict.isOnItsWay()).toBe(true))
+    dismiss()
+    expect(await applyDecision(REF)).toEqual({ state: 'running' })
+    verdict.release()
+    await allDone()
+    await eventually(async () => {
+      expect(await loopReadiness(REF)).toMatchObject({ isReady: false, isCurrentHead: true })
+    })
+    expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'failure' })
   })
 
   test('does not bring the old verdict back once the new reading broke', async () => {
@@ -185,34 +206,93 @@ describe('what the queue stores of a round', () => {
   })
 })
 
-test('a docs-only push leaves out what was dismissed while it waited', async () => {
-  pull.raises = () => [SKIPS, ROUNDS]
-  await pushed()
-  pull.settings = { isDocsOnlySkipped: true }
-  pull.changedSince = ['README.md']
-  pull.head = 'bbbbbbb1'
-  dismiss(SKIPS)
-  await pushed()
-  expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', diffScope: 'docs', round: 1 })
-  expect(pull.checks.at(-1)?.output.title).toEndWith('1 blocker from round 1 still open')
+describe('a docs-only push', () => {
+  const docsPushed = async (head: string) => {
+    pull.settings = { isDocsOnlySkipped: true }
+    pull.changedSince = ['README.md']
+    pull.head = head
+    pull.slices.length = 0
+    await pushed()
+  }
+  const states = () => pull.reviews.map(({ state }) => state)
+  const answered = (by: string | null) =>
+    Object.assign(pull.threads[0] ?? {}, {
+      isResolved: by !== null,
+      resolvedBy: by === null ? null : { login: by },
+    })
 
-  dismiss(SKIPS, ROUNDS)
-  await applyDecision(REF)
-  expect(await contract()).toMatchObject({ head: 'bbbbbbb1', verdict: 'mergeable' })
-  expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'success' })
-  expect(pull.files[CART]).toBeUndefined()
-})
+  test('leaves out what was dismissed while it waited', async () => {
+    pull.raises = () => [SKIPS, ROUNDS]
+    await pushed()
+    dismiss(SKIPS)
+    await docsPushed('bbbbbbb1')
+    expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', diffScope: 'docs', round: 1 })
+    expect(pull.checks.at(-1)?.output.title).toEndWith('1 blocker from round 1 still open')
 
-test('a docs-only push after a round that left something unread does not pass on it', async () => {
-  pull.diff = `${CART_DIFF}${TOO_LONG}`
-  pull.raises = () => []
-  await pushed()
-  pull.settings = { isDocsOnlySkipped: true }
-  pull.changedSince = ['README.md']
-  pull.head = 'bbbbbbb1'
-  pull.slices.length = 0
-  await pushed()
-  expect(pull.slices.length).toBeGreaterThan(0)
-  expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', status: 'completed' })
-  expect((await newest())?.diffScope).not.toBe('docs')
+    dismiss(SKIPS, ROUNDS)
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({ head: 'bbbbbbb1', verdict: 'mergeable' })
+    expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'success' })
+    expect(pull.files[CART]).toBeUndefined()
+  })
+
+  test('is mergeable once the last blocker was answered on GitHub, also without a model', async () => {
+    await pushed()
+    answered('ana')
+    await docsPushed('bbbbbbb1')
+    expect(pull.slices).toEqual([])
+    expect(await newest()).toMatchObject({ diffScope: 'docs', verdict: 'approve' })
+    expect(await contract()).toMatchObject({ head: 'bbbbbbb1', verdict: 'mergeable', blockers: [] })
+    expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'success' })
+    expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('never passes on a verdict somebody took the ground from', async () => {
+    await pushed()
+    answered('ana')
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({ verdict: 'mergeable' })
+    answered(null)
+    await docsPushed('bbbbbbb1')
+    expect(pull.slices).toEqual([])
+    expect(await contract()).toMatchObject({
+      head: 'bbbbbbb1',
+      verdict: 'needs_changes',
+      blockers: [{ title: SKIPS.title }],
+    })
+    expect(lastCheck()).toEqual({ status: 'completed', conclusion: 'failure' })
+    expect(states().at(-1)).toBe('CHANGES_REQUESTED')
+    expect(await loopReadiness(REF)).toMatchObject({ isReady: false })
+  })
+
+  test('says once that nobody read it, also when another one follows', async () => {
+    await pushed()
+    const said = (await newest())?.summary
+    await docsPushed('bbbbbbb1')
+    await docsPushed('ccccccc1')
+    expect(await newest()).toMatchObject({
+      headSha: 'ccccccc1',
+      summary: `Docs only, not reviewed. ${said}`,
+    })
+  })
+
+  test('is read when GitHub does not say whose answer it was', async () => {
+    await pushed()
+    pull.insiders.push('juno')
+    answered('juno')
+    await refuseCalls((route) => route.endsWith('/permission'), 502)
+    await docsPushed('bbbbbbb1')
+    expect(pull.slices).toHaveLength(1)
+    expect(await contract()).toMatchObject({ head: 'bbbbbbb1', verdict: 'needs_changes' })
+  })
+
+  test('after a round that left something unread does not pass on it', async () => {
+    pull.diff = `${CART_DIFF}${TOO_LONG}`
+    pull.raises = () => []
+    await pushed()
+    await docsPushed('bbbbbbb1')
+    expect(pull.slices.length).toBeGreaterThan(0)
+    expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', status: 'completed' })
+    expect((await newest())?.diffScope).not.toBe('docs')
+  })
 })

@@ -26,6 +26,7 @@ const thread = (over: Partial<ThreadRoot> = {}): ThreadRoot => ({
   isOutdated: false,
   body: `${renderFinding(finding)}\n\n${REACTION_HINT}${renderFindingMarker(finding)}`,
   author: 'code-whiskers[bot]',
+  finding: finding.title,
   ...over,
 })
 const request = { author: 'ana', body: '@code-whiskers fix' }

@@ -1,13 +1,11 @@
 import {
   type Finding,
   findingTable,
-  pullRequestTable,
   type Review,
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm'
-import { isPullRequestOfReview } from '../../shared/review-state'
+import { and, desc, eq, lt } from 'drizzle-orm'
 
 export type PreviousReview = { review: Review; findings: Finding[] }
 
@@ -63,27 +61,3 @@ export const countReviews = async (
     )
   return rows.length
 }
-
-/**
- * Pull requests reviewed since `since`: where a reaction on the reviewer's comments can matter. After
- * `closedSince` a closed one is not looked at any more: each look costs a request to GitHub.
- */
-export const getActivePullRequests = async (since: Date, closedSince: Date) =>
-  await db
-    .selectDistinct({
-      owner: reviewTable.owner,
-      repo: reviewTable.repo,
-      prNumber: reviewTable.prNumber,
-    })
-    .from(reviewTable)
-    .leftJoin(pullRequestTable, isPullRequestOfReview)
-    .where(
-      and(
-        gt(reviewTable.createdAt, since),
-        or(
-          isNull(pullRequestTable.id),
-          eq(pullRequestTable.state, 'open'),
-          gt(pullRequestTable.closedAt, closedSince),
-        ),
-      ),
-    )

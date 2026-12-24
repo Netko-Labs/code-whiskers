@@ -6,7 +6,7 @@ import {
   describeReview,
   supersedePausedReview,
 } from '../../mutations'
-import { getReviewRound, isOvertaken } from '../../queries'
+import { getReviewRound, isOvertaken, isWholeReadOwed } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { beginCheckRun, completeCheckRun } from '../check-run'
 import { unreadPaths } from '../coverage'
@@ -21,7 +21,7 @@ import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
-import { asksForWholeDiff, headOf, messageOf, usageOf } from './utils'
+import { headOf, messageOf, usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -64,14 +64,14 @@ async function prepare(flight: Flight): Promise<PreparedReview> {
     model: reviewer.model,
   })
   await assertKeyIsKnown(reviewer)
-  return { head, settings }
+  return { head, settings, isWholeDiff: await isWholeReadOwed(flight.review) }
 }
 
 async function passedAsDocs(
   { ref, review }: Flight,
-  { head, settings }: PreparedReview,
+  { head, settings, isWholeDiff }: PreparedReview,
 ): Promise<boolean> {
-  if (asksForWholeDiff(review)) return false
+  if (isWholeDiff) return false
   return await passDocsOnly(ref, head, settings, review).catch((error: unknown) => {
     logger.warn({ ...ref, err: messageOf(error) }, 'docs-only check failed — reviewing')
     return false
@@ -126,7 +126,7 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
         const prepared = await prepare(flight)
         if (await passedAsDocs(flight, prepared)) return
         const { ref, review, tokens } = flight
-        const options = { force: asksForWholeDiff(review) }
+        const options = { force: prepared.isWholeDiff }
         result = await runPipeline(ref, prepared.head, review, tokens, progress, options)
       }
       return await conclude(flight, result)

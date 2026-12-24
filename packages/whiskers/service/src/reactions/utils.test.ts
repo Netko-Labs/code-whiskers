@@ -9,16 +9,21 @@ function comment(extra: Partial<ScannedComment> & { id: number }): ScannedCommen
     inReplyToId: null,
     author: 'code-whiskers[bot]',
     path: 'a.ts',
+    startLine: null,
     line: 10,
-    body: '**High · bug** — Cursor skips the last page\n\nBody',
+    isOutdated: false,
+    body: 'Body',
+    finding: null,
     reactions: {},
     ...extra,
   }
 }
+const finding = (extra: Partial<ScannedComment> & { id: number }) =>
+  comment({ finding: 'Cursor skips the last page', ...extra })
 
 describe('pendingReactions', () => {
   test('each command reaction on a finding is pending until a bot reply carries its marker', () => {
-    const root = comment({ id: 1, reactions: { '-1': 1, rocket: 2, confused: 0 } })
+    const root = finding({ id: 1, reactions: { '-1': 1, rocket: 2, confused: 0 } })
     expect(pendingReactions([root], BOT).map((p) => p.command)).toEqual(['ignore', 'fix'])
 
     const handled = comment({
@@ -36,7 +41,7 @@ describe('pendingReactions', () => {
   })
 
   test('a marker from a human reply does not count as handled', () => {
-    const root = comment({ id: 5, reactions: { confused: 1 } })
+    const root = finding({ id: 5, reactions: { confused: 1 } })
     const spoof = comment({
       id: 6,
       inReplyToId: 5,
@@ -47,7 +52,7 @@ describe('pendingReactions', () => {
   })
 
   test('a recorded dismissal has handled its 👎 — resolving the thread by hand has not', () => {
-    const root = comment({ id: 7, reactions: { '-1': 1, confused: 1 } })
+    const root = finding({ id: 7, reactions: { '-1': 1, confused: 1 } })
     const recorded = new Set(['a.ts:Cursor skips the last page'])
     expect(pendingReactions([root], BOT, recorded).map((p) => p.command)).toEqual(['explain'])
     expect(pendingReactions([root], BOT, new Set()).map((p) => p.command)).toEqual([

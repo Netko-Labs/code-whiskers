@@ -1,11 +1,81 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App, Octokit } from 'octokit'
-import { INSTALLATION_CACHE_MS } from '../constants'
+import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
+import { noteQuota } from './quota'
+import type { FailedRequest, Installation, Repository } from './types'
 
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
 const githubApp = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
 const patOctokit = new Octokit({ auth: token })
-const installationCache = new Map<string, { octokit: Octokit; expiresAt: number }>()
+/** By repository, in lower case: GitHub does not mind how a name is spelled. */
+const installations = new Map<string, Installation>()
+
+const keyOf = ({ owner, repo }: Repository) => `${owner}/${repo}`.toLowerCase()
+const isTokenRequest = (url: string | undefined) => url?.endsWith('/access_tokens') ?? false
+
+/**
+ * An App that was removed from an account and installed again has another installation there, and
+ * GitHub knows nothing of the old one: neither its tokens, nor, once those run out, how to make one.
+ * A 404 is mostly just that, so it is only asked about when the answer may have changed.
+ */
+function isMaybeStale({ confirmedAt }: Installation, error: unknown): boolean {
+  const { status, request } = (error ?? {}) as FailedRequest
+  if (status === 401) return true
+  if (status !== 404) return false
+  return isTokenRequest(request?.url) || Date.now() - confirmedAt > RECONFIRMED_AFTER_MS
+}
+
+/** Null when GitHub names the same installation as before and it still has a valid token. */
+async function successorOf(
+  app: App,
+  repository: Repository,
+  stale: Installation,
+  status: number | undefined,
+): Promise<Installation | null> {
+  const key = keyOf(repository)
+  if (installations.get(key) === stale) installations.delete(key)
+  const found = await installationOf(app, repository)
+  if (found.id !== stale.id) return found
+  if (status !== 401) return null
+  await found.octokit.auth({ type: 'installation', refresh: true })
+  return found
+}
+
+/** Repeats what a stale client could not do with the one that took its place, once. */
+function healing(app: App, repository: Repository, installation: Installation): void {
+  installation.octokit.hook.wrap('request', async (request, options) => {
+    if (isTokenRequest(options.url)) return await request(options)
+    try {
+      const response = await request(options)
+      noteQuota(repository.owner, response.headers)
+      return response
+    } catch (error) {
+      const { status, response } = error as FailedRequest
+      noteQuota(repository.owner, response?.headers)
+      if (options.request?.isRepeated || !isMaybeStale(installation, error)) throw error
+      const successor = await successorOf(app, repository, installation, status).catch(() => null)
+      if (!successor) throw error
+      const { hook: _, ...rest } = options.request ?? {}
+      return await successor.octokit.request({ ...options, request: { ...rest, isRepeated: true } })
+    }
+  })
+}
+
+async function installationOf(app: App, repository: Repository): Promise<Installation> {
+  const key = keyOf(repository)
+  const known = installations.get(key)
+  if (known && Date.now() - known.confirmedAt < INSTALLATION_CACHE_MS) return known
+  const { data } = await app.octokit.request('GET /repos/{owner}/{repo}/installation', repository)
+  const installation: Installation = {
+    id: data.id,
+    octokit: (await app.getInstallationOctokit(data.id)) as unknown as Octokit,
+    events: new Set(data.events),
+    confirmedAt: Date.now(),
+  }
+  healing(app, repository, installation)
+  installations.set(key, installation)
+  return installation
+}
 
 /**
  * App installation auth when GITHUB_APP_ID + key are configured (reviews post
@@ -13,19 +83,27 @@ const installationCache = new Map<string, { octokit: Octokit; expiresAt: number 
  */
 export async function octokitFor(owner: string, repo: string): Promise<Octokit> {
   if (!githubApp) return patOctokit
-  const key = `${owner}/${repo}`
-  const cached = installationCache.get(key)
-  if (cached && cached.expiresAt > Date.now()) return cached.octokit
-  const { data } = await githubApp.octokit.request('GET /repos/{owner}/{repo}/installation', {
-    owner,
-    repo,
-  })
-  const installed = (await githubApp.getInstallationOctokit(data.id)) as unknown as Octokit
-  installationCache.set(key, {
-    octokit: installed,
-    expiresAt: Date.now() + INSTALLATION_CACHE_MS,
-  })
-  return installed
+  return (await installationOf(githubApp, { owner, repo })).octokit
+}
+
+/**
+ * The installation that lets the App into this repository; null with a personal token. `isFresh`
+ * asks GitHub again: an App that was installed anew has another one.
+ */
+export async function installationIdOf(
+  owner: string,
+  repo: string,
+  isFresh = false,
+): Promise<number | null> {
+  if (!githubApp) return null
+  const repository = { owner, repo }
+  if (isFresh) installations.delete(keyOf(repository))
+  return (await installationOf(githubApp, repository)).id
+}
+
+/** Whether GitHub said it sends the App this event for a repository; unknown counts as no. */
+export function isSubscribed(repository: Repository, event: string): boolean {
+  return installations.get(keyOf(repository))?.events.has(event) ?? false
 }
 
 /**

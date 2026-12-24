@@ -1,4 +1,5 @@
 import type { PullRequest } from '@code-whiskers/whiskers-domain'
+import type { ReviewAdmission } from '../reviews'
 
 /**
  * What GitHub says about a pull request, true as of `updatedAt` on GitHub's own clock. The
@@ -10,4 +11,6 @@ export type RecordedPullRequest = {
   pull: PullRequest
   /** Until now we knew it against another base branch: its commits are another diff. */
   isNewBase: boolean
+  /** The review of that diff, already in the queue; null when there was no other to replace. */
+  replacement: ReviewAdmission | null
 }
