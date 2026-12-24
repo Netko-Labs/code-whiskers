@@ -227,3 +227,9 @@ export type RepositorySettings = {
   isDocsOnlySkipped: boolean
   docsPaths: string[]
 }
+
+/** What became of a request to review a pull request's current head; `message` is for a person. */
+export type ReviewRequest = {
+  state: 'started' | 'running' | 'paused' | 'closed' | 'unreachable'
+  message: string
+}

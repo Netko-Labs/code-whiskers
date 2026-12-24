@@ -22,9 +22,9 @@ mock.module('@code-whiskers/whiskers-service', () => ({
   },
 }))
 
-const { insightRoutes } = await import('../src/routes/insights')
+const { reviewRoutes } = await import('../src/routes/reviews')
 
-const get = (path: string) => insightRoutes.handle(new Request(`http://whiskers.test${path}`))
+const get = (path: string) => reviewRoutes.handle(new Request(`http://whiskers.test${path}`))
 
 describe('GET /v1/reviews/pr/:owner/:repo/:number', () => {
   test('the latest completed review as the loop contract', async () => {

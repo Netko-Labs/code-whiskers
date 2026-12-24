@@ -1,7 +1,7 @@
 // conventions: >300 lines — the review's GitHub calls (check runs moved out); split when next touched
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App, Octokit } from 'octokit'
-import { CHECK_NAME } from './constants'
+import { CHECK_NAME, INSTALLATION_CACHE_MS } from './constants'
 import { diffFromFiles } from './files-diff'
 import {
   REACTION_HINT,
@@ -15,7 +15,7 @@ import type { HttpFailure } from './types'
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
 const githubApp = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
 const patOctokit = new Octokit({ auth: token })
-const installationCache = new Map<string, Octokit>()
+const installationCache = new Map<string, { octokit: Octokit; expiresAt: number }>()
 
 /**
  * App installation auth when GITHUB_APP_ID + key are configured (reviews post
@@ -25,13 +25,16 @@ export async function octokitFor(owner: string, repo: string): Promise<Octokit> 
   if (!githubApp) return patOctokit
   const key = `${owner}/${repo}`
   const cached = installationCache.get(key)
-  if (cached) return cached
+  if (cached && cached.expiresAt > Date.now()) return cached.octokit
   const { data } = await githubApp.octokit.request('GET /repos/{owner}/{repo}/installation', {
     owner,
     repo,
   })
   const installed = (await githubApp.getInstallationOctokit(data.id)) as unknown as Octokit
-  installationCache.set(key, installed)
+  installationCache.set(key, {
+    octokit: installed,
+    expiresAt: Date.now() + INSTALLATION_CACHE_MS,
+  })
   return installed
 }
 

@@ -12,6 +12,7 @@ import { issueRoutes } from './routes/issues'
 import { otlpRoutes } from './routes/otlp'
 import { projectRoutes } from './routes/projects'
 import { releaseRoutes } from './routes/releases'
+import { reviewRoutes } from './routes/reviews'
 import { telemetryRoutes } from './routes/telemetry'
 import { webhookRoutes } from './routes/webhooks'
 
@@ -64,6 +65,7 @@ export const app = new Elysia()
   .use(ingestRoutes)
   .use(deployRoutes)
   .use(insightRoutes)
+  .use(reviewRoutes)
   .use(releaseRoutes)
   .use(telemetryRoutes)
   .use(projectRoutes)
