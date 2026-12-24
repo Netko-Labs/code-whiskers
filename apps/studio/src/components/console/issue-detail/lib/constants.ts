@@ -3,6 +3,8 @@ export const MINUTE_MS = 60 * SECOND_MS
 export const HOUR_MS = 60 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
 
+/** What whiskers calls the newest event it has stored. */
+export const LATEST_EVENT = 'latest'
 /** Seen within this long, an issue is still happening. */
 export const ACTIVE_WINDOW_MS = DAY_MS
 /** Breadcrumbs shown at first: the ones right before the error. */

@@ -33,6 +33,11 @@ export type IssueEventState = {
   retry: () => void
 }
 
+/** The event to read: a row id, `oldest`, or `latest`. */
+export type AskedEvent = Pick<IssueEventState, 'isLatestAsked'> & {
+  askedId: string
+}
+
 export type IssueEventsState = {
   events: WhiskersIssueEventSummary[]
   total: number | null

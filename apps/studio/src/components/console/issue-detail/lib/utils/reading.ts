@@ -2,13 +2,23 @@ import { countOf, formatInteger } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
 import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
-import type { IssueEventSearch, ReadResult, ReadStatus } from '../types'
+import { LATEST_EVENT } from '../constants'
+import type { AskedEvent, IssueEventSearch, ReadResult, ReadStatus } from '../types'
 
 /** Only a 404 says a thing is gone; a worker that did not answer says nothing about it. */
 export function readStatusOf({ data, error }: ReadResult): ReadStatus {
   if (data !== undefined) return 'ready'
   if (!error) return 'pending'
   return error instanceof ResponseError && error.status === 404 ? 'missing' : 'failed'
+}
+
+/**
+ * The event picked, else the newest: by its own id once it has loaded, or `latest` would turn into
+ * another event under whoever is reading it, each time one arrives.
+ */
+export function askedEventOf(eventId: string | null, heldId: string | null): AskedEvent {
+  const askedId = eventId ?? heldId ?? LATEST_EVENT
+  return { askedId, isLatestAsked: askedId === LATEST_EVENT }
 }
 
 /** The only one stored can be the last of many that expired, so the issue's own count decides. */
