@@ -27,7 +27,7 @@ the frame and the scale, never the drawing.
 | Cut | Use | Code | Asset |
 | --- | --- | --- | --- |
 | Icon | 64px and up: stores, OG images, marketing | `<CatMark cut="icon" />` | `apps/studio/public/icon.svg`, `icon-dark.svg`, `logo192.png`, `logo512.png` |
-| Favicon | below 64px: tabs, sidebar header, wordmark lockup. The icon without whiskers | `<CatMark cut="favicon" />` | `apps/studio/public/favicon.svg` |
+| Favicon | below 64px: browser tabs, the sign-in header, wordmark lockup. The icon without whiskers | `<CatMark cut="favicon" />` | `apps/studio/public/favicon.svg` |
 | Round | bot avatar on GitHub, Slack, in-app comments | `<CatMark cut="round" tone="dark" />` inside a circle | `apps/studio/public/avatar.svg` |
 
 At 24px and below `CatMark` switches to the optical cut the 16px `favicon.ico` layer uses: heavier
@@ -61,7 +61,7 @@ UI tokens:
 | Paper | `#FFFFFF` | `paper` | background, cards |
 | Fog | `#F5F5F5` | `fog` | muted fills, hover, code chips |
 | Hairline | `#E5E5E5` | `hairline` | every border, removed diff lines |
-| Ash | `#737373` | `ash` | secondary text, timestamps |
+| Ash | `#737373` | `ash` | secondary text on white: badges, marketing. The console's greys are the `muted-foreground` and `faint` tokens, a step darker so 11px text passes 4.5:1 on every ground it sits on |
 
 Severity is one name per meaning, two values per ground — the original palette was tuned for ink and
 washes out on paper, so the light column is the console's. Tokens resolve by theme; nothing in code
@@ -70,11 +70,12 @@ picks a hex.
 | Token | Light ground | Dark ground | Tailwind | Use |
 | --- | --- | --- | --- | --- |
 | Error | `#E7000B` | `#FF4D4D` | `severity-error` | blockers, unhandled exceptions, failing checks |
-| Warning | `#F59E0B` | `#FFB020` | `severity-warning` | review suggestions, degraded, rate spikes |
-| Resolved | `#16A34A` | `#2EE59D` | `severity-resolved` | approved, fixed, healthy; once per screen at most |
+| Warning | `#BD7100` | `#FFB020` | `severity-warning` | review suggestions, degraded, rate spikes |
+| Resolved | `#15963F` | `#2EE59D` | `severity-resolved` | approved, fixed, healthy: a closed ring, never a fill |
 | Info | `#2B7FFF` | `#5B9BFF` | `severity-info` | links in logs, informational badges |
 
-The fill values above are for dots, rules and bars. Severity *text* needs more contrast than a dot,
+The fill values above are for rings, dots and bars and clear 3:1 on every ground of their theme
+(`packages/shared/ui/tests/tokens.test.ts` holds them to it). Severity *text* needs more contrast,
 so it has its own token — `severity-{name}-ink`, `#B91C1C`/`#92400E`/`#166534`/`#1E40AF` on light
 and `#FCA5A5`/`#FCD34D`/`#4ADE80`/`#93C5FD` on dark.
 
@@ -85,8 +86,9 @@ hairline `ink-hairline` `#262626`, removed line `ink-removed` `#404040`, muted t
 console's log, trace, stack and toast panes all do. The console sidebar follows the theme; its
 tokens and layout live in `docs/design-system.md`.
 
-Severity is a dot or a 1px left rule on a row, never a filled card. Badge text stays ink; the color
-sits in the dot. Blue is never branding, only focus and data. Charts use the five system blues; an
+A state is a ring: the ensō from the mark, small, in the severity's color. Open, part-drawn, closed,
+broken, dashed or turning says what the state is without the color (`StateRing`, table in
+`docs/design-system.md`). Never a filled card. Badge text stays ink; the color sits in the ring. Blue is never branding, only focus and data. Charts use the five system blues; an
 error series alone may use Error red. shadcn `--primary` is ink (light) / paper (dark).
 
 ## Type
@@ -94,7 +96,7 @@ error series alone may use Error red. shadcn `--primary` is ink (light) / paper 
 Inter for the interface, JetBrains Mono for the evidence (paths, stack frames, log lines, diffs,
 commands, counts in tables). Both load from `@fontsource-variable/*` in `globals.css`.
 
-Scale: Display 44/48 700 · Heading 30/36 700 · Title 20/28 600 · Control 14/20 500 · Body 14/20
+Scale: Display 44/48 700 · Heading 30/36 600 · Title 20/28 600 · Control 14/20 500 · Body 14/20
 400 · Small 12/16 400 · Label 11 600 tracked 0.12em. Sentence case everywhere. Tight tracking above
 20px, none below. Tables use `tabular-nums`.
 
@@ -125,15 +127,15 @@ the status and stays put; the mouse carries the mood: pose, ear, tail, whiskers,
 | `sleeping` | nothing to review, paused, 404 | lies down and breathes | dims | z's float |
 | `confused` | failed connection, missing permissions | head tilts, eye darts, wavy mouth | wobbles | `?` |
 
-Sizes: 112px in empty states, 48px inline next to headings, 24px in toasts. Below 48px use the
-static expression, and below 48px never animate; below 48px prefer the favicon cut. Face details
+Sizes: 112px on an empty page, 84px beside the overview's answer, 48px and still in an empty panel.
+A toast carries no mouse. Below 48px prefer the favicon cut and never animate. Face details
 register from about 64px; below that, pose and the ensō carry the state. `crop` trims the frame to
 the drawing (1010×800) for hero placements.
 
 ## Rules
 
 1. The mascot uses its own palette only: ink, paper, vermilion. No gradients, no 3D.
-2. One mouse per screen: icon in chrome, expression in empty states, not both.
+2. One mouse per screen: icon in chrome, expression in empty states and the overview's hero, not both.
 3. Chromatic color only signals severity or data; vermilion lives inside the mark.
 4. Backgrounds are flat. Depth is a hairline and a soft shadow.
 5. Evidence in mono, product in Inter.

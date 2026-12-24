@@ -13,6 +13,9 @@ export const NAV_ICON_BUTTON =
   'focus-ring flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground'
 export const RAIL_BUTTON =
   'focus-ring relative flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-foreground'
+export const NAV_TAB =
+  'focus-ring-inset flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 font-medium text-2xs text-muted-foreground transition-colors data-[status=active]:text-foreground'
+export const NAV_TAB_ICON = 'size-5'
 export const MENU_ROW =
   'focus-ring flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-ui transition-colors hover:bg-surface-hover'
 

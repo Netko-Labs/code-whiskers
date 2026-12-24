@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { KeydownHandler, ResizeHandler, VisibilityHandler } from '../types'
+import type { KeydownHandler, PointerDownHandler, ResizeHandler, VisibilityHandler } from '../types'
 
 export function useDocumentKeydown(handler: KeydownHandler, enabled = true) {
   useEffect(() => {
@@ -8,6 +8,17 @@ export function useDocumentKeydown(handler: KeydownHandler, enabled = true) {
     document.addEventListener('keydown', handler)
     return () => {
       document.removeEventListener('keydown', handler)
+    }
+  }, [enabled, handler])
+}
+
+export function useDocumentPointerDown(handler: PointerDownHandler, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return
+
+    document.addEventListener('pointerdown', handler)
+    return () => {
+      document.removeEventListener('pointerdown', handler)
     }
   }, [enabled, handler])
 }

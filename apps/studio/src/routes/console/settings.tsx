@@ -10,6 +10,5 @@ function SettingsRoute() {
 }
 
 export const Route = createFileRoute('/console/settings')({
-  head: () => ({ meta: [{ title: 'Settings · CodeWhiskers' }] }),
   component: SettingsRoute,
 })

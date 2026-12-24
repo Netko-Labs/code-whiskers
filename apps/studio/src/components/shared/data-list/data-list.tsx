@@ -1,12 +1,13 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
-import { type DataListProps, useRovingFocus } from './lib'
+import { type DataListProps, INSET_LIST, useRovingFocus } from './lib'
 
 export function DataList({
   children,
   label,
   isAnimated = true,
   isDivided = false,
+  isInset = false,
   className,
 }: DataListProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -19,9 +20,10 @@ export function DataList({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
-        'flex flex-col',
+        '@container/list flex flex-col',
         isAnimated && 'stagger',
         isDivided && 'divide-y divide-rule-soft',
+        isInset && INSET_LIST,
         className,
       )}
     >

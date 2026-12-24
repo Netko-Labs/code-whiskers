@@ -25,13 +25,16 @@ export function CatMark({
   // Same optical cut as the 16px favicon: heavier ensō and tail, no face, no whiskers
   const isSmall = typeof size === 'number' && size <= CAT_SMALL_SIZE
 
+  const isDecorative = label === ''
+
   return (
     <svg
       viewBox={CAT_VIEWBOX}
       width={size}
       height={size}
-      role="img"
-      aria-label={label}
+      role={isDecorative ? undefined : 'img'}
+      aria-hidden={isDecorative || undefined}
+      aria-label={isDecorative ? undefined : label}
       className={className}
       style={{ ...paletteStyle(tone, { ink, paper, accent }), ...style }}
     >

@@ -1,26 +1,119 @@
 import { describe, expect, test } from 'bun:test'
-import { QueryClient } from '@tanstack/react-query'
-import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import {
+  instanceHealthQuery,
+  instanceQuery,
+  integrationsQuery,
+  membersQuery,
+  memoryActivityQuery,
+  memoryQuery,
+  organizationsQuery,
+  recentTriageActivityQuery,
+  repositoriesQuery,
+  STUDIO_QUERY_KEY,
+  studioStorageQuery,
+  triageCommentsQuery,
+  triageQuery,
+} from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
 import { refetchAfterSync } from './github-sync'
 
+const org = (installationId: number, login = `org-${installationId}`) => ({ installationId, login })
+const repo = (name: string) => ({ installationId: 1, owner: 'org-1', name })
+
+const ORGS = organizationsQuery().queryKey
+const REPOSITORIES = repositoriesQuery().queryKey
+const TRIAGE = triageQuery().queryKey
+
+const quietClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+/** Keeps a read open as a mounted page does; each request takes the next answer, then the last one. */
+function openRead(client: QueryClient, queryKey: readonly unknown[], ...answers: unknown[]) {
+  let asked = 0
+  const queryFn = () => {
+    const answer = answers[Math.min(asked, answers.length - 1)]
+    asked += 1
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
+  }
+  new QueryObserver(client, { queryKey, queryFn }).subscribe(() => undefined)
+  return () => asked
+}
+
+const everyRead = (client: QueryClient) =>
+  Promise.allSettled(
+    client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.promise),
+  )
+
 describe('refetchAfterSync', () => {
   test('retries what the worker refused and leaves what it answered alone', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const refused = [WHISKERS_QUERY_KEY, 'issues']
-    const answered = [WHISKERS_QUERY_KEY, 'services']
-    const orgs = [STUDIO_QUERY_KEY, 'orgs']
-    await client.prefetchQuery({
-      queryKey: refused,
-      queryFn: () => Promise.reject(new Error('401')),
-    })
-    client.setQueryData(answered, [])
-    client.setQueryData(orgs, [])
+    const client = quietClient()
+    const refused = openRead(client, [WHISKERS_QUERY_KEY, 'issues'], new Error('401'), [])
+    const answered = openRead(client, [WHISKERS_QUERY_KEY, 'services'], [])
+    await everyRead(client)
 
     await refetchAfterSync(client)
 
-    expect(client.getQueryState(refused)?.isInvalidated).toBe(true)
-    expect(client.getQueryState(answered)?.isInvalidated).toBe(false)
-    expect(client.getQueryState(orgs)?.isInvalidated).toBe(true)
+    expect(refused()).toBe(2)
+    expect(answered()).toBe(1)
+  })
+
+  test('a sync that found nothing new asks again only for what a sync writes', async () => {
+    const client = quietClient()
+    const written = [
+      openRead(client, ORGS, [org(1), org(2)], [org(2), org(1)]),
+      openRead(client, REPOSITORIES, [repo('api')]),
+      openRead(client, membersQuery().queryKey, []),
+      openRead(client, [STUDIO_QUERY_KEY, 'a-read-added-later'], []),
+    ]
+    const byAccess = [
+      TRIAGE,
+      recentTriageActivityQuery().queryKey,
+      triageCommentsQuery({ scope: 'org-1/api', itemKind: 'review', itemRef: '#1' }).queryKey,
+      alertRulesQuery().queryKey,
+      alertFiringsQuery().queryKey,
+      integrationsQuery().queryKey,
+      memoryQuery().queryKey,
+      memoryActivityQuery().queryKey,
+      instanceQuery().queryKey,
+      instanceHealthQuery().queryKey,
+      studioStorageQuery().queryKey,
+    ].map((queryKey) => openRead(client, queryKey, []))
+    await everyRead(client)
+
+    await refetchAfterSync(client)
+
+    expect(written.map((asked) => asked())).toEqual([2, 2, 2, 2])
+    expect(byAccess.map((asked) => asked())).toEqual(byAccess.map(() => 1))
+  })
+
+  test.each([
+    ['let someone in', ORGS, [], [org(1)]],
+    ['took someone out', ORGS, [org(1), org(2)], [org(1)]],
+    ['renamed an organization', ORGS, [org(1)], [org(1, 'renamed')]],
+    ['added a repository', REPOSITORIES, [repo('api')], [repo('api'), repo('web')]],
+  ])('a sync that %s asks for every decision again', async (_, queryKey, before, after) => {
+    const client = quietClient()
+    openRead(client, queryKey, before, after)
+    const triage = openRead(client, TRIAGE, [])
+    await everyRead(client)
+
+    await refetchAfterSync(client)
+
+    expect(triage()).toBe(2)
+  })
+
+  test('a decision that was refused starts over even when nothing new was found', async () => {
+    const client = quietClient()
+    openRead(client, ORGS, [org(1)])
+    const triage = openRead(client, TRIAGE, new Error('403'), [])
+    await everyRead(client)
+
+    await refetchAfterSync(client)
+
+    expect(triage()).toBe(2)
   })
 })

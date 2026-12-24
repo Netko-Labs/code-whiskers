@@ -9,6 +9,7 @@ export const insightRoutes = new Elysia({ name: 'insights', prefix: '/v1' })
   .get('/overview', { query: OverviewQuerySchema }, ({ query }) =>
     getOverview({
       range: query.range,
+      offset: query.offset,
       projectIds: projectIdsOf(query.projectId),
       repository: query.repository?.trim() || undefined,
     }),

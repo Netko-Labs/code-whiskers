@@ -152,6 +152,8 @@ export interface OverviewWindow {
 
 export interface OverviewScope {
   range: OverviewRange
+  /** Minutes west of UTC, as `getTimezoneOffset()` reports them. */
+  offset?: number
   projectIds?: string[]
   repository?: string
 }
@@ -159,13 +161,30 @@ export interface OverviewScope {
 export interface OverviewBucket {
   bucket: Date
   events: number
+  /** Of `events`: those of an open issue that first showed up, or came back, in this bucket. */
+  newEvents: number
   newIssues: number
   regressions: number
+  /** All of them; `deploys` lists the newest only. */
+  deployCount: number
+  /** By when they finished, without the ones a newer push overtook. */
   reviews: number
+  /** Asked for changes. */
+  blockingReviews: number
   failedReviews: number
 }
 
-export type OverviewTotals = Omit<OverviewBucket, 'bucket'> & { unresolved: number }
+export interface OverviewDeploy {
+  id: string
+  projectId: string
+  version: string
+  environment: string
+  deployedAt: Date
+}
+
+export type OverviewCount = Exclude<keyof OverviewBucket, 'bucket'>
+
+export type OverviewTotals = Record<OverviewCount, number> & { unresolved: number }
 
 export interface Overview {
   /** All-time and unscoped: what the instance holds. */
@@ -173,6 +192,8 @@ export interface Overview {
   range: OverviewRange
   stepMs: number
   series: OverviewBucket[]
+  /** Newest first. */
+  deploys: OverviewDeploy[]
   totals: OverviewTotals
 }
 

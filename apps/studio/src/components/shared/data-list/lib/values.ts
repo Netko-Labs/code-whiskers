@@ -19,9 +19,16 @@ export const DATA_ROW =
 export const ROW_RULE =
   'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full'
 
+/** Rows pad by the gutter token, so narrowing it here keeps every part of the list in line. */
+export const INSET_LIST = '-mx-2 [--gutter:8px] [&_[data-slot=data-row]]:rounded-md'
+
+/** Below 672px of the list's own width a row is two lines: what it is, then the quieter one. */
+export const ROW_TEXT =
+  'flex min-w-0 flex-1 items-baseline gap-3 @max-2xl/list:flex-col @max-2xl/list:items-stretch @max-2xl/list:gap-0'
+
 export const ROW_DENSITY: Record<RowDensity, string> = {
-  default: 'h-row',
-  compact: 'h-row-compact',
+  default: 'h-row @max-2xl/list:h-auto @max-2xl/list:min-h-row @max-2xl/list:py-2',
+  compact: 'h-row-compact @max-2xl/list:h-auto @max-2xl/list:min-h-row @max-2xl/list:py-2',
   auto: 'min-h-row py-2',
 }
 

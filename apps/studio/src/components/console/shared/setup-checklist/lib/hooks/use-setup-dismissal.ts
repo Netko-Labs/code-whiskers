@@ -10,7 +10,7 @@ function readDismissed(): boolean {
   }
 }
 
-/** A per-browser preference. Hidden until mount reads it, so a dismissed card never flashes. */
+/** A per-browser preference. Hidden until mount reads it, so a dismissed chip never flashes. */
 export function useSetupDismissal(): SetupDismissal {
   const [isDismissed, setDismissed] = useState(true)
 
@@ -21,7 +21,7 @@ export function useSetupDismissal(): SetupDismissal {
     try {
       window.localStorage.setItem(SETUP_DISMISSED_KEY, '1')
     } catch {
-      // Private windows can refuse storage; the card stays hidden for this visit.
+      // Private windows can refuse storage; the chip stays hidden for this visit.
     }
   }, [])
 

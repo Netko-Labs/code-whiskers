@@ -1,4 +1,5 @@
 import type { AlertTrigger } from '@/integrations/alerts-api'
+import { ITEM_SOURCES, type ItemSource, LATEST_ISSUES_ONLY } from '../../shared/console-data'
 import type { TriageBucket, TriageFilter } from '../../shared/console-model'
 import type { RecencyGroup } from './types'
 
@@ -9,6 +10,14 @@ export const TRIAGE_FILTERS: { value: TriageFilter; label: string }[] = [
   { value: 'logs', label: 'Logs' },
   { value: 'alerts', label: 'Alerts' },
 ]
+
+export const FILTER_SOURCES: Record<TriageFilter, ItemSource[]> = {
+  all: ITEM_SOURCES,
+  errors: ['issues'],
+  reviews: ['reviews'],
+  logs: ['logs'],
+  alerts: ['alerts'],
+}
 
 export const RECENCY_LABELS: Record<RecencyGroup, string> = {
   today: 'Today',
@@ -39,9 +48,10 @@ export const EMPTY_BUCKET: Record<TriageBucket, { title: string; description: st
   },
 }
 export const NO_MATCHES = 'Nothing here matches that filter.'
-export const UNREACHABLE_TITLE = 'Whiskers is not answering'
+export const EMPTY_CUT = { title: 'Nothing recent needs you', description: LATEST_ISSUES_ONLY }
 export const UNREACHABLE_DESCRIPTION =
   'The worker behind errors, reviews and logs did not respond. Check WHISKERS_URL and the worker logs.'
+export const UNDECIDED_DESCRIPTION = 'They say what is assigned, snoozed and done.'
 export const NOTHING_TO_DECIDE = 'Nothing to decide on this item yet'
 export const NO_COMMENTS_NOTE = 'Comments open once this item is tracked.'
 

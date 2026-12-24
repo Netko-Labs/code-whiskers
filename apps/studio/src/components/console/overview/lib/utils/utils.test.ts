@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { WhiskersInstance, WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
-import type { ConsoleItem } from '../../shared/console-model'
-import type { OverviewSearchInput } from './types'
+import type { ConsoleItem } from '../../../shared/console-model'
+import type { OverviewSearchInput } from '../types'
 import {
   activityIssueIds,
-  greetingFor,
+  activitySubject,
+  breakdownOf,
+  expressionOf,
+  headlineOf,
   isFreshInstance,
   parseOverviewSearch,
   rankAttention,
-  statsFor,
   toFeedEntries,
-} from './utils'
+} from '.'
 
 const ISSUE_ID = '6762076c-880a-40ba-ac33-2830f16207d5'
 const at = (minute: number) => new Date(Date.UTC(2026, 9, 5, 12, minute))
@@ -59,32 +61,70 @@ describe('parseOverviewSearch', () => {
   })
 })
 
-describe('greetingFor', () => {
-  test('first name and the part of the day', () => {
-    expect(greetingFor('Juan Pérez', new Date(2026, 9, 5, 9))).toBe('Good morning, Juan')
-    expect(greetingFor(undefined, new Date(2026, 9, 5, 20))).toBe('Good evening')
-  })
-})
-
 describe('toFeedEntries', () => {
+  const feed = (activity: RecentTriageActivity[], reviews: WhiskersReview[] = []) =>
+    toFeedEntries({ activity, reviews, titles: new Map([[ISSUE_ID, 'TypeError in checkout']]) }, 10)
+  const said = ({ person, verb, reference }: ReturnType<typeof feed>[number]) =>
+    [person?.name, verb, reference].filter(Boolean).join(' ')
+
   test('merges decisions and finished reviews newest first', () => {
-    const entries = toFeedEntries(
-      [activity('resolved', 'u1', 3), activity('regressed', null, 9)],
+    const entries = feed(
+      [
+        activity('resolved', 'u1', 3),
+        { ...activity('regressed', null, 9), data: { release: 'a'.repeat(40) } },
+      ],
       [review('completed', 'request_changes'), review('running', null)],
-      new Map([[ISSUE_ID, 'TypeError in checkout']]),
-      10,
     )
-    expect(entries.map((entry) => [entry.actor.name, entry.verb, entry.subject])).toEqual([
-      ['Whiskers', 'saw a regression in', 'TypeError in checkout'],
-      ['Whiskers', 'requested changes on', 'acme/web#7 · Login'],
-      ['Juan Pérez', 'resolved', 'TypeError in checkout'],
+    expect(entries.map((entry) => [said(entry), entry.subject])).toEqual([
+      ['Regressed in aaaaaaa', 'TypeError in checkout'],
+      ['Requested changes on #7', 'web · Login'],
+      ['Juan Pérez resolved', 'TypeError in checkout'],
     ])
-    expect(entries[0]?.link).toEqual({ kind: 'issue', issueId: ISSUE_ID })
+    expect(entries.map((entry) => entry.link)).toEqual([
+      { kind: 'issue', issueId: ISSUE_ID },
+      { kind: 'review', reviewId: 'r-completed' },
+      { kind: 'issue', issueId: ISSUE_ID },
+    ])
+  })
+
+  test('an assignment says to whom, and taking it away is not an assignment', () => {
+    const assigned = (data: Record<string, unknown>) =>
+      feed([{ ...activity('assigned', 'u1', 1), data }]).map(said)
+    expect(assigned({ assigneeUserId: 'u2', assigneeName: 'Ines Duarte' })).toEqual([
+      'Juan Pérez assigned Ines Duarte to',
+    ])
+    expect(assigned({ assigneeUserId: 'u1', assigneeName: 'Juan Pérez' })).toEqual([
+      'Juan Pérez picked up',
+    ])
+    expect(assigned({ assigneeUserId: null, assigneeName: null })).toEqual([
+      'Juan Pérez unassigned',
+    ])
+  })
+
+  test('a decision on a pull request opens its review', () => {
+    const [entry] = feed(
+      [{ ...activity('commented', 'u1', 9), scope: 'acme/web', itemKind: 'review', itemRef: '#7' }],
+      [review('completed', 'approve')],
+    )
+    expect(entry).toMatchObject({
+      subject: 'web #7',
+      link: { kind: 'review', reviewId: 'r-completed' },
+    })
   })
 
   test('an issue whiskers no longer has keeps its short id', () => {
-    const [entry] = toFeedEntries([activity('archived', 'u1', 1)], [], new Map(), 5)
+    const [entry] = toFeedEntries(
+      { activity: [activity('archived', 'u1', 1)], reviews: [], titles: new Map() },
+      5,
+    )
     expect(entry?.subject).toBe('issue 6762076c')
+  })
+})
+
+describe('activitySubject', () => {
+  test('an issue belongs to its project, a review to its repository', () => {
+    expect(activitySubject({ scope: 'project:3' })).toEqual({ projectId: '3' })
+    expect(activitySubject({ scope: 'acme/web' })).toEqual({ repository: 'acme/web' })
   })
 })
 
@@ -120,43 +160,27 @@ describe('rankAttention', () => {
   })
 })
 
-describe('statsFor', () => {
-  const signals = {
-    attention: [],
-    blockingReviews: 2,
-    alertsFiring: 0,
-    alertsArmed: 3,
-    isLoading: false,
-  }
+describe('the hero sentence', () => {
+  const issue = (badge: 'new' | 'regressed') =>
+    item(badge, { issue: { badges: [badge] } as WhiskersIssue })
 
-  test('ranged numbers carry their series; right-now numbers do not', () => {
-    const series = [
-      { bucket: at(0), events: 4, newIssues: 1, regressions: 0, reviews: 2, failedReviews: 0 },
-      { bucket: at(1), events: 6, newIssues: 0, regressions: 1, reviews: 1, failedReviews: 1 },
+  test('counts, then names what they are, loudest first', () => {
+    const items = [
+      issue('new'),
+      issue('new'),
+      item('pr', { kind: 'review', badge: 'REVIEW' }),
+      issue('regressed'),
     ]
-    const stats = statsFor(
-      '24h',
-      {
-        summary: { events: 10, issues: 3 },
-        range: '24h',
-        stepMs: 3_600_000,
-        series,
-        totals: {
-          events: 10,
-          newIssues: 1,
-          regressions: 1,
-          reviews: 3,
-          failedReviews: 1,
-          unresolved: 5,
-        },
-      },
-      signals,
-    )
-    const byKey = new Map(stats.map((stat) => [stat.key, stat]))
-    expect(byKey.get('events')?.trend).toEqual([4, 6])
-    expect(byKey.get('unresolved')?.value).toBe(5)
-    expect(byKey.get('blocking')).toMatchObject({ value: 2, tone: 'warning' })
-    expect(byKey.get('alerts')).toMatchObject({ value: 0, tone: 'neutral', hint: '3 armed' })
+    expect(headlineOf(items.length)).toBe('4 things need you.')
+    expect(breakdownOf(items)).toBe('1 regression, 1 blocked pull request, and 2 new issues.')
+    expect(expressionOf(items)).toBe('found')
+  })
+
+  test('an alert breaks the ring, an empty inbox closes it', () => {
+    expect(headlineOf(1)).toBe('One thing needs you.')
+    expect(expressionOf([issue('new'), item('rule', { kind: 'alert' })])).toBe('blocker')
+    expect(headlineOf(0)).toBe('Nothing needs you.')
+    expect(expressionOf([])).toBe('approved')
   })
 })
 

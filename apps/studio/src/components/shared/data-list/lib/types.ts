@@ -12,6 +12,8 @@ export type DataListProps = {
   /** Rows stagger in on mount; turn off for lists that re-key on every keystroke. */
   isAnimated?: boolean
   isDivided?: boolean
+  /** Inside a padded page: text lines up with the heading above, only the hover reaches past it. */
+  isInset?: boolean
   className?: string
 }
 
@@ -39,6 +41,17 @@ export type DataRowPartProps = {
   className?: string
 }
 
+export type DataRowTextProps = {
+  title: ReactNode
+  description?: ReactNode
+  className?: string
+}
+
+export type DataRowMetaProps = DataRowPartProps & {
+  /** The first thing to go when the list is narrow. */
+  isOptional?: boolean
+}
+
 export type DataGroupHeaderProps = {
   label: ReactNode
   count?: number
@@ -51,5 +64,7 @@ export type DataGroupHeaderProps = {
 export type DataListSkeletonProps = {
   rows?: number
   density?: RowDensity
+  /** As on the `DataList` it stands in for. */
+  isInset?: boolean
   className?: string
 }

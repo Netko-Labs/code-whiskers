@@ -1,36 +1,37 @@
-import { useQuery } from '@tanstack/react-query'
-import { whiskersInstanceQuery } from '@/integrations/whiskers'
-import { SetupChecklistCard } from '../shared/setup-checklist'
-import {
-  isFreshInstance,
-  type OverviewBoardProps,
-  useOverviewData,
-  useOverviewSignals,
-} from './lib'
+import { TopbarActions } from '../console-topbar'
+import { SetupChip } from '../shared/setup-checklist'
+import { isWorkerDown, type OverviewBoardProps, useOverview } from './lib'
 import { OverviewActivity } from './overview-activity'
-import { OverviewAttention } from './overview-attention'
-import { OverviewChart } from './overview-chart'
+import { OverviewHero } from './overview-hero'
+import { OverviewQueue } from './overview-queue'
 import { OverviewSetup } from './overview-setup'
-import { OverviewStats } from './overview-stats'
+import { OverviewTimeline } from './overview-timeline'
 
 /** Until the first review or error arrives there is nothing to chart: the setup steps lead. */
 export function OverviewBoard({ range }: OverviewBoardProps) {
-  const { data: worker } = useQuery({ ...whiskersInstanceQuery(), retry: false })
-  const data = useOverviewData(range)
-  const signals = useOverviewSignals()
+  const { isFresh, signals, data, timeline, feed } = useOverview(range)
 
-  if (isFreshInstance(worker)) return <OverviewSetup />
+  if (isFresh) return <OverviewSetup />
+  // Nothing under the headline would load for someone GitHub does not let in.
+  if (signals.gaps.isRefused) return <OverviewHero signals={signals} />
+  // The hero says it once, and its retry asks for everything below it.
+  const isWorkerSilent = isWorkerDown(signals.gaps)
 
   return (
     <>
-      <OverviewStats range={range} data={data} signals={signals} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <OverviewChart range={range} data={data} />
-        <OverviewActivity />
-      </div>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <OverviewAttention signals={signals} />
-        <SetupChecklistCard className="shrink-0 animate-enter-up lg:w-[320px]" />
+      <TopbarActions>
+        <SetupChip />
+      </TopbarActions>
+      <OverviewHero signals={signals} />
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-10 empty:hidden">
+          <OverviewQueue signals={signals} />
+          {/* The queue's length decides where the evidence starts, so it waits for the count. */}
+          {!signals.isLoading && !isWorkerSilent && (
+            <OverviewTimeline range={range} data={data} timeline={timeline} signals={signals} />
+          )}
+        </div>
+        {!signals.isLoading && <OverviewActivity feed={feed} isWorkerSilent={isWorkerSilent} />}
       </div>
     </>
   )

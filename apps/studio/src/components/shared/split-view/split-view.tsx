@@ -3,18 +3,39 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from '@code-whiskers/ui/components/resizable'
+import { useIsMobile } from '@code-whiskers/ui/hooks/use-mobile'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import type { SplitViewProps } from './lib'
+import { SplitCover } from './split-cover'
 
-/** List + detail. The list panel keeps its identity when the detail opens, so scroll survives. */
+/**
+ * List + detail. The list panel keeps its identity when the detail opens, so scroll survives. A
+ * phone shows one at a time, the detail with a way back.
+ */
 export function SplitView({
   list,
   detail,
+  onBack,
+  backLabel,
   listDefaultSize = '42',
   listMinSize = 280,
   detailMinSize = 360,
   className,
 }: SplitViewProps) {
+  const isMobile = useIsMobile()
+
+  if (isMobile) {
+    return (
+      <SplitCover
+        list={list}
+        detail={detail}
+        onBack={onBack}
+        backLabel={backLabel}
+        className={className}
+      />
+    )
+  }
+
   return (
     <ResizablePanelGroup orientation="horizontal" className={cn('min-h-0 flex-1', className)}>
       <ResizablePanel

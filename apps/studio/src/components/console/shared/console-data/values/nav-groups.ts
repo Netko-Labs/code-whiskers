@@ -120,6 +120,18 @@ export const NAV_GROUPS: ConsoleNavGroup[] = [
   },
 ]
 
+/** A phone's thumb row: the four places you go to act; the rest is one tap further, under More. */
+export const TAB_ITEMS: ConsoleNavItem[] = [
+  ...NAV_PRIMARY.slice(0, 2),
+  { label: 'Issues', icon: IconAlertCircle, to: SECTION_ROUTE, params: { section: 'issues' } },
+  {
+    label: 'Reviews',
+    icon: IconGitPullRequest,
+    to: SECTION_ROUTE,
+    params: { section: 'pull-requests' },
+  },
+]
+
 /** The collapsed rail keeps one door into each surface. */
 export const RAIL_ITEMS: ConsoleNavItem[] = [
   ...NAV_PRIMARY.slice(0, 3),

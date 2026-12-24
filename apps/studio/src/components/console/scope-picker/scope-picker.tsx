@@ -3,6 +3,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconBox, IconBrandGithub, IconCheck, IconSelector, IconStack2 } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from '@/components/shared/toolbar'
 import { type ScopeChoice, type ScopePickerProps, useScopeChoices } from './lib'
 
 const ICON = { all: IconStack2, repository: IconBrandGithub, project: IconBox } as const
@@ -32,6 +33,7 @@ export function ScopePicker({ className }: ScopePickerProps) {
       <button
         type="button"
         key={choice.value ?? 'all'}
+        aria-pressed={isCurrent}
         onClick={() => choose(choice.value)}
         className="flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left hover:bg-rule-soft"
       >
@@ -42,9 +44,10 @@ export function ScopePicker({ className }: ScopePickerProps) {
             {choice.detail}
           </span>
         </span>
-        {choice.count > 0 && (
+        {!!choice.count && (
           <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-            {choice.count}
+            {choice.count.toLocaleString()}
+            <span className="sr-only">{choice.count === 1 ? ' needs you' : ' need you'}</span>
           </span>
         )}
         <IconCheck className={cn('size-3.5 shrink-0', !isCurrent && 'invisible')} />
@@ -59,19 +62,24 @@ export function ScopePicker({ className }: ScopePickerProps) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          'flex h-8 min-w-0 items-center gap-2 rounded-[10px] border border-border bg-background px-2.5 text-[13px] shadow-sm transition-colors hover:bg-surface-subtle aria-expanded:border-ring',
-          current.value && 'border-foreground/40',
+          TOOLBAR_BUTTON,
+          'min-w-0 max-w-[220px] shrink',
+          current.value && TOOLBAR_BUTTON_ACTIVE,
           className,
         )}
       >
-        <CurrentIcon className="size-4 shrink-0 text-muted-foreground" stroke={1.75} />
-        <span className="min-w-0 truncate font-medium">
+        <CurrentIcon className="size-3.5 shrink-0" stroke={1.75} />
+        <span className="min-w-0 truncate">
           {current.kind === 'all' ? 'All repos' : current.label}
         </span>
-        <IconSelector className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+        <IconSelector className="ml-auto size-3 shrink-0" stroke={1.75} />
       </PopoverTrigger>
 
-      <PopoverContent align="start" sideOffset={6} className="w-[300px] gap-0 p-1.5">
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        className="w-[max(300px,var(--anchor-width))] gap-0 p-1.5"
+      >
         {repositories.length + projects.length >= SEARCHABLE_FROM && (
           <input
             value={query}
@@ -84,7 +92,14 @@ export function ScopePicker({ className }: ScopePickerProps) {
         <div className="flex max-h-[360px] flex-col overflow-auto">
           {!query && row(all)}
           {shownRepositories.length > 0 && (
-            <span className="px-2.5 pt-2 pb-1 text-[11px] text-muted-foreground">Repositories</span>
+            <span className="flex justify-between px-2.5 pt-2 pb-1 text-[11px] text-muted-foreground">
+              Repositories
+              {!!all.count && (
+                <span aria-hidden className="pr-6">
+                  Need you
+                </span>
+              )}
+            </span>
           )}
           {shownRepositories.map(row)}
           {shownProjects.length > 0 && (

@@ -10,4 +10,6 @@ export type ConsoleScope = {
 export type ScopedSubject = {
   repository?: string | null
   projectId?: string | null
+  /** An alert rule watches the projects it names, or all of its organization's when it names none. */
+  alert?: { projectIds: string[]; organization: string }
 }

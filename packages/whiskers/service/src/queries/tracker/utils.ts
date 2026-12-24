@@ -1,6 +1,7 @@
 import { CursorSchema, type OverviewRange } from '@code-whiskers/whiskers-domain'
 import {
   DAY_MS,
+  MINUTE_MS,
   NEW_ISSUE_WINDOW_MS,
   OVERVIEW_WINDOWS,
   REGRESSED_WINDOW_MS,
@@ -56,10 +57,14 @@ export function trendStartOf(now: Date, days = TREND_DAYS): Date {
   return new Date(startOfUtcDay(now).getTime() - (days - 1) * DAY_MS)
 }
 
-/** The range's buckets end with the one holding `now`; the oldest starts `length - 1` steps back. */
-export function overviewWindowOf(range: OverviewRange, now: Date): OverviewWindow {
+/**
+ * The range's buckets end with the one holding `now`; the oldest starts `length - 1` steps back.
+ * `offset` minutes west of UTC line the steps up with the reader's midnight.
+ */
+export function overviewWindowOf(range: OverviewRange, now: Date, offset = 0): OverviewWindow {
   const { stepMs, length } = OVERVIEW_WINDOWS[range]
-  const current = Math.floor(now.getTime() / stepMs) * stepMs
+  const shift = offset * MINUTE_MS
+  const current = Math.floor((now.getTime() - shift) / stepMs) * stepMs + shift
   return { start: new Date(current - (length - 1) * stepMs), stepMs, length }
 }
 

@@ -5,19 +5,22 @@ import { ScopePicker } from '../../scope-picker'
 import { TRIAGE_TITLES } from '../../shared/console-data'
 import { TRIAGE_FILTERS, type TriageListHeaderProps } from '../lib'
 
-export function TriageListHeader({ bucket, filter, count, query, onQuery }: TriageListHeaderProps) {
+export function TriageListHeader(props: TriageListHeaderProps) {
+  const { bucket, filter, count, isCut, query, onQuery } = props
   const heading = TRIAGE_TITLES[bucket]
 
   return (
     <div className="flex shrink-0 flex-col gap-3 border-border border-b px-gutter pt-5 pb-3">
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="m-0 font-semibold text-foreground text-title">{heading.title}</h1>
-        <span
-          key={count}
-          className="animate-enter font-mono text-2xs text-muted-foreground tabular-nums"
-        >
-          {count.toLocaleString()}
-        </span>
+        {count !== null && (
+          <span
+            key={count}
+            className="animate-enter font-mono text-2xs text-muted-foreground tabular-nums"
+          >
+            {`${count.toLocaleString()}${isCut ? '+' : ''}`}
+          </span>
+        )}
       </div>
       <div className="flex gap-2">
         <ScopePicker className="max-w-[48%] shrink-0" />

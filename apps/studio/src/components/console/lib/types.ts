@@ -16,6 +16,8 @@ export type ConsoleStore = {
   isShortcutsOpen: boolean
   /** Where `TopbarActions` portals page actions; registered by the top bar on mount. */
   actionsSlot: HTMLElement | null
+  /** Where `TopbarMeta` portals the count beside the page's name. */
+  metaSlot: HTMLElement | null
   toast: ConsoleToast | null
   setNavCollapsed: (isCollapsed: boolean) => void
   toggleNav: () => void
@@ -26,6 +28,7 @@ export type ConsoleStore = {
   setPaletteOpen: (isOpen: boolean) => void
   setShortcutsOpen: (isOpen: boolean) => void
   setActionsSlot: (slot: HTMLElement | null) => void
+  setMetaSlot: (slot: HTMLElement | null) => void
   flash: (message: string, onUndo?: () => void) => void
   clearToast: () => void
 }

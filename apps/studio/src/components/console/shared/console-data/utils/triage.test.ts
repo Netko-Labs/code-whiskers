@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { TriageRecord } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../console-model'
-import { inBucket, needsAttention, statusFor, triageKey } from './triage'
+import { inBucket, inboxItems, needsAttention, statusFor, triageKey } from './triage'
 
 const NOW = new Date('2026-10-05T12:00:00.000Z')
 const HOUR = 60 * 60 * 1000
@@ -95,5 +95,21 @@ describe('inBucket', () => {
     const status = statusFor(item, records('archived', NOW), NOW)
     expect(inBucket(item, status, 'inbox', 'u1')).toBe(false)
     expect(inBucket(item, status, 'assigned', 'u1')).toBe(false)
+  })
+})
+
+describe('inboxItems', () => {
+  const blocked = review(ago(HOUR))
+  const items = [blocked, review(ago(HOUR), 'warning'), issue(['regressed']), issue([])]
+  const kinds = (...args: Parameters<typeof inboxItems>) => inboxItems(...args).map((i) => i.kind)
+
+  test('a scope counts what waits for someone, not every review and issue in it', () => {
+    expect(kinds(items, new Map(), null, NOW)).toEqual(['review', 'error'])
+  })
+
+  test('what was decided, and what another organization owns, is not counted', () => {
+    expect(kinds(items, records('archived', NOW), null, NOW)).toEqual(['error'])
+    expect(kinds([blocked], new Map(), 'acme', NOW)).toEqual(['review'])
+    expect(kinds([blocked], new Map(), 'other', NOW)).toEqual([])
   })
 })

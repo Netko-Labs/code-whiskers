@@ -13,7 +13,7 @@ export function PageHeaderSkeleton() {
 
 export function KeyValueSkeleton({ rows = 5, className }: SkeletonRowsProps) {
   return (
-    <div aria-hidden className={cn('flex flex-col gap-3 py-1.5', className)}>
+    <div aria-hidden className={cn('flex flex-col gap-4 py-[7px]', className)}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="grid grid-cols-[112px_1fr] gap-3">
           <Skeleton className="h-3.5 w-16" />

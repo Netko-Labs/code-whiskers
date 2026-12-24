@@ -7,6 +7,7 @@ export {
   DataRowDescription,
   DataRowLead,
   DataRowMeta,
+  DataRowText,
   DataRowTitle,
   DataRowTrail,
 } from './data-row-parts'
@@ -14,9 +15,11 @@ export type {
   DataGroupHeaderProps,
   DataListProps,
   DataListSkeletonProps,
+  DataRowMetaProps,
   DataRowPartProps,
   DataRowProps,
   DataRowRenderProps,
+  DataRowTextProps,
   RowDensity,
 } from './lib'
 export { useRovingFocus } from './lib'

@@ -20,7 +20,7 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label="Account"
+        aria-label={isCompact || !name ? 'Account' : undefined}
         className={cn(
           'focus-ring flex min-w-0 items-center gap-2 rounded-md transition-colors hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
           isCompact ? 'size-9 justify-center' : 'h-9 w-full px-1.5',
@@ -28,7 +28,10 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
       >
         <PersonAvatar name={name} image={viewer?.image} isSelf className="size-6 text-[9px]" />
         {!isCompact && (
-          <span className="min-w-0 flex-1 truncate text-left font-medium text-nav">{name}</span>
+          <span className="min-w-0 flex-1 truncate text-left font-medium text-nav">
+            <span className="sr-only">Account, </span>
+            {name}
+          </span>
         )}
       </PopoverTrigger>
 

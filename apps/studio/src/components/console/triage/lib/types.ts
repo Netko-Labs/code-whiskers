@@ -2,6 +2,7 @@ import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { Member } from '@/integrations/studio-api'
 import type { WhiskersFinding } from '@/integrations/whiskers'
+import type { CountSource, Unanswered } from '../../shared/console-data'
 import type {
   ConsoleItem,
   TriageBucket,
@@ -51,8 +52,11 @@ export type SelectionAnchor = {
 export type TriageItemsResult = {
   items: ConsoleItem[]
   selected: ConsoleItem | undefined
-  unreachable: boolean
-  isLoading: boolean
+  /** What this view reads that gave no answer: without it `items` is not all there is. */
+  gaps: Unanswered<CountSource>
+  /** There are more issues than were read, and some of them may belong here. */
+  isCut: boolean
+  retry: () => void
 }
 
 export type TriageViewProps = {
@@ -66,20 +70,26 @@ export type TriageListProps = {
   filter: TriageFilter
   items: ConsoleItem[]
   selectedId: string
-  isLoading: boolean
-  isUnreachable: boolean
+  gaps: Unanswered<CountSource>
+  isCut: boolean
+  onRetry: () => void
 }
 
 export type TriageListEmptyProps = {
   bucket: TriageBucket
   isFiltered: boolean
-  isUnreachable: boolean
+  missing: CountSource[]
+  isCut: boolean
+  onRetry: () => void
 }
 
 export type TriageListHeaderProps = {
   bucket: TriageBucket
   filter: TriageFilter
-  count: number
+  /** `null` until every list behind it has answered. */
+  count: number | null
+  /** The least it can be, so it reads "151+". */
+  isCut: boolean
   query: string
   onQuery: (query: string) => void
 }
@@ -88,6 +98,7 @@ export type TriageGroupListProps = {
   bucket: TriageBucket
   groups: TriageGroup[]
   selectedId: string
+  isCut: boolean
 }
 
 export type TriageRowProps = {

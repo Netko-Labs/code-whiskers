@@ -1,5 +1,7 @@
 import type { Icon } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
+import type { TriageRecord } from '@/integrations/studio-api'
+import type { ConsoleItemsResult, CountSource } from '../../shared/console-data'
 import type {
   ConsoleNavItem,
   ConsoleNotification,
@@ -14,7 +16,7 @@ export type ConsoleNavItemProps = {
 
 export type ConsoleNavGroupProps = {
   group: NavGroup
-  counts: Record<string, number>
+  counts: Record<string, string>
   isCollapsed: boolean
   onToggle: () => void
   /** A small icon button on the header row, e.g. "new project". */
@@ -57,7 +59,26 @@ export type NavProjects = {
   total: number
 }
 
+export type NavSheetProps = {
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+}
+
 export type UserMenuProps = {
   /** The rail: the avatar alone, the menu opening to the side. */
   isCompact?: boolean
+}
+
+export type NavCountInputs = ConsoleItemsResult & {
+  records: Map<string, TriageRecord>
+  viewerId: string | undefined
+}
+
+export type NavCount = {
+  key: string
+  /** Until each of these has answered, the number is not known. */
+  reads: CountSource[]
+  value: number
+  /** There may be more of them than were read. */
+  isFloor?: boolean
 }

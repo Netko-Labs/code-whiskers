@@ -46,6 +46,16 @@ export function resolveScope(value: string | null, projects: WhiskersProject[]):
 
 export function isInScope(scope: ConsoleScope, subject: ScopedSubject): boolean {
   if (!scope.value) return true
+  if (subject.alert) return isAlertInScope(scope, subject.alert)
   if (subject.projectId && scope.projectIds?.includes(subject.projectId)) return true
   return !!scope.repository && sameRepository(subject.repository, scope.repository)
+}
+
+function isAlertInScope(
+  { repository, projectIds }: ConsoleScope,
+  alert: NonNullable<ScopedSubject['alert']>,
+): boolean {
+  if (alert.projectIds.length > 0) return alert.projectIds.some((id) => projectIds?.includes(id))
+  const owner = repository?.split('/')[0]
+  return !owner || owner.toLowerCase() === alert.organization.toLowerCase()
 }
