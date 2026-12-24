@@ -43,3 +43,21 @@ test('a rule is one row to the arrow keys, its switch beside the link and under 
   expect(html).toContain('role="switch"')
   expect(html).not.toContain('z-10')
 })
+
+test('its switch is named after the rule, and only its state says whether it is armed', async () => {
+  const switchOf = async (state: AlertRule['state']) => {
+    const html = await renderPage(
+      <RuleRow
+        entry={{ rule: { ...RULE, state }, names: { projects: [], destinations: [] } }}
+        isOwnerShown={false}
+        onMutedChange={() => {}}
+      />,
+    )
+    return html.match(/<[^>]*role="switch"[^>]*>/)?.[0]
+  }
+  const [armed, muted] = await Promise.all([switchOf('armed'), switchOf('muted')])
+  expect(armed).toContain('aria-label="Arm Production issues"')
+  expect(armed).toContain('aria-checked="true"')
+  expect(muted).toContain('aria-label="Arm Production issues"')
+  expect(muted).toContain('aria-checked="false"')
+})
