@@ -51,7 +51,8 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
-      // Most are disabled while their own answer is on its way; a native one would drop the focus.
+      // Most are disabled while their own answer is on its way: a native one would drop the focus,
+      // this one keeps it and drops the press.
       focusableWhenDisabled
       className={buttonVariants({ variant, size, className })}
       {...props}
