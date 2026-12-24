@@ -65,11 +65,10 @@ password the first time, to trust its certificate and take port 443. `PORTLESS=0
 
 ## Reviews
 
-Install the GitHub App on the organization with **Pull request**, **Issue comment** and **Pull
-request review comment** events, webhook URL `https://whiskers.netko.dev/webhooks/github`. On every
-PR the worker chunks the diff (generated, vendored and binary files skipped), reviews the chunks
-with the configured provider and posts a review plus a check run. Mentioning the bot on a review
-thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
+Create a GitHub App and install it on the organization: [`docs/github-app.md`](docs/github-app.md)
+has its permissions, events and URLs. On every PR the worker chunks the diff (generated, vendored
+and binary files skipped), reviews the chunks with the configured provider and posts a review plus a
+check run. Mentioning the bot on a review thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
 files from this instance's own error tracking, description, file
 list, delta note, PR history) and its findings go through the same grounding, settling and verdict.
 Each `review completed` log line carries the review's token tally (and turns and cost for an agent).
@@ -216,7 +215,8 @@ encrypts webhook URLs and reviewer keys — changing it means re-entering them),
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,
 `INTERNAL_TOKEN` (also switches on alert evaluation and reading the reviewer settings),
-`TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default 90).
+`TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default 90). Where the GitHub
+values come from: [`docs/github-app.md`](docs/github-app.md).
 
 code-whiskers reports its own errors to a code-whiskers project when `SENTRY_DSN` is set (both apps;
 studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/observability.md`.

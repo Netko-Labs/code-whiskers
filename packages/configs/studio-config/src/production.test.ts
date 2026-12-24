@@ -9,6 +9,8 @@ const PRODUCTION = {
   ENCRYPTION_KEY: 'k',
   WHISKERS_URL: 'http://x',
   INTERNAL_TOKEN: 't',
+  GITHUB_CLIENT_ID: 'id',
+  GITHUB_CLIENT_SECRET: 'secret',
 } as const
 
 describe('assertProductionEnv', () => {
@@ -21,6 +23,12 @@ describe('assertProductionEnv', () => {
   test('a weak AUTH_SECRET warns, and never stops a server that already runs with it', () => {
     expect(assertProductionEnv(PRODUCTION)).toEqual([])
     expect(assertProductionEnv({ ...PRODUCTION, AUTH_SECRET: 'x'.repeat(40) })).toHaveLength(1)
+  })
+
+  test('says at boot that nobody can sign in, rather than on the first try', () => {
+    expect(assertProductionEnv({ ...PRODUCTION, GITHUB_CLIENT_SECRET: '' })).toEqual([
+      'nobody can sign in: set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET',
+    ])
   })
 
   test('the token everyone can read in sample.env is not a secret', async () => {

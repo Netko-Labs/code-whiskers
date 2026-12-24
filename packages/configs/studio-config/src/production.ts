@@ -22,6 +22,9 @@ export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): strin
   const isWeak =
     secret.length < MIN_AUTH_SECRET_LENGTH || new Set(secret).size < MIN_AUTH_SECRET_DISTINCT_CHARS
   const warnings = isWeak ? ['AUTH_SECRET is weak: generate one with openssl rand -base64 32'] : []
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    warnings.push('nobody can sign in: set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET')
+  }
   for (const name of DSN_ENV) {
     const dsn = env[name]
     if (dsn && !isValidDsn(dsn))
