@@ -1,6 +1,6 @@
 /**
  * What grouping writes in place of the parts that vary, and what each one stands for. A map, because
- * every word of a line is looked up here, and an object would answer to `constructor`.
+ * the text between them is looked up here too, and an object would answer to `constructor`.
  */
 export const PLACEHOLDER_WORDS = new Map([
   ['<n>', 'a number'],
