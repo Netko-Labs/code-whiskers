@@ -1,5 +1,5 @@
 import type { RovingMove, RowPlace } from './types'
-import { FOCUSABLE_ROW, ROW_SELECTOR } from './values'
+import { FOCUSABLE_ROW, LONGEST_HISTORY, ROW_SELECTOR } from './values'
 
 /** Clamps at both ends: Linear-style lists stop at the edge rather than wrap. */
 export function nextIndex(current: number, move: RovingMove, length: number): number {
@@ -66,6 +66,14 @@ export const rowAt = (container: HTMLElement, address: string): HTMLElement | un
 /** The router's name for an entry of the history: kept by Back, new on every visit. */
 export function historyKey(state: unknown): string {
   return state && typeof state === 'object' && '__TSR_key' in state ? String(state.__TSR_key) : ''
+}
+
+/** Keeps the latest visits, as far back as Back can go. */
+export function noteVisit(visits: Map<string, string>, key: string, address: string): void {
+  visits.delete(key)
+  visits.set(key, address)
+  const [oldest] = visits.keys()
+  if (visits.size > LONGEST_HISTORY && oldest !== undefined) visits.delete(oldest)
 }
 
 /** One tab stop per list: the focused row, else the selected one, else the first. */

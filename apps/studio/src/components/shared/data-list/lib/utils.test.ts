@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { entryOf, historyKey, nextIndex, rowAt, rowInPlace, stopsIn } from './utils'
+import { entryOf, historyKey, nextIndex, noteVisit, rowAt, rowInPlace, stopsIn } from './utils'
+import { LONGEST_HISTORY } from './values'
 
 describe('nextIndex', () => {
   test('steps and clamps at both ends', () => {
@@ -93,5 +94,20 @@ describe('historyKey', () => {
   test('is the entry’s own, and nothing to go by without the router', () => {
     expect(historyKey(JSON.parse('{"__TSR_key":"k1"}'))).toBe('k1')
     expect([historyKey(null), historyKey({}), historyKey('k1')]).toEqual(['', '', ''])
+  })
+})
+
+describe('noteVisit', () => {
+  test('forgets the oldest visit, and not one that was just used again', () => {
+    const visits = new Map<string, string>()
+    for (let visit = 0; visit < LONGEST_HISTORY; visit += 1) {
+      noteVisit(visits, `visit-${visit}`, `/console/issues/${visit}`)
+    }
+    noteVisit(visits, 'visit-0', '/console/issues/another')
+    noteVisit(visits, 'new', '/console/issues/new')
+    expect(visits.size).toBe(LONGEST_HISTORY)
+    expect(visits.get('visit-0')).toBe('/console/issues/another')
+    expect(visits.has('visit-1')).toBe(false)
+    expect(visits.has('visit-2')).toBe(true)
   })
 })

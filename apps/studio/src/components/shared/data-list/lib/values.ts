@@ -14,6 +14,9 @@ export const ROVING_KEYS: Record<string, RovingMove> = {
   End: 'last',
 }
 
+/** How many pages of a tab Safari goes back; other browsers keep fewer. */
+export const LONGEST_HISTORY = 100
+
 /** The arrows scroll the page until the focus is in the list. */
 export const ENTRY_KEYS = ['j', 'k']
 
