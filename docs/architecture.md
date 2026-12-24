@@ -71,12 +71,24 @@ Keyed by installation: an org we can see but are not installed on has nothing to
 | column | type | note |
 | --- | --- | --- |
 | `installation_id` | bigint PK | GitHub App installation |
+| `account_id` | bigint | GitHub's id for the account; a login can change hands |
 | `login` `name` `avatar_url` | text | |
 | `account_type` | enum | `User` \| `Organization` |
 | `synced_at` | timestamp | |
 
 **`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users see
-which installation; written by the sync on login.
+which installation, and with it the whole instance. GitHub decides: on a personal account its
+owner, in an organization whoever is a collaborator on one of the installed repositories (being
+able to read a public one is not enough). Written by the sync on every console load and re-checked
+within a day by a sweep, so an API key does not outlive its holder's access. When GitHub will not
+answer for an installation, nothing about it changes. A repository row goes only when its
+installation no longer holds it, never because one member cannot see it: a personal account's
+owner sees them all, so their sync prunes at once, and an organization's wait for the sweep.
+
+An installation outlives its last member, because memory, alert rules and destinations hang off
+it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
+of the same `account_id`. A row saved before the id was kept counts as the same account when the
+login matches and the new installation holds one of its repositories.
 
 **`repository`**
 

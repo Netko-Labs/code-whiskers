@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { STUDIO_QUERY_KEY, syncGithub } from '@/integrations/studio-api'
+import { syncGithub } from '@/integrations/studio-api'
+import { refetchAfterSync } from '../../../../shared/console-data'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { GithubSyncNow } from '../types'
 import { syncMessage } from '../utils'
@@ -8,9 +9,9 @@ import { syncMessage } from '../utils'
 export function useGithubSyncNow(): GithubSyncNow {
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: syncGithub,
+    mutationFn: () => syncGithub({ isFresh: true }),
     onSuccess: (result) => {
-      void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY] })
+      void refetchAfterSync(queryClient)
       useConsoleStore.getState().flash(syncMessage(result))
     },
     onError: (error: Error) => useConsoleStore.getState().flash(error.message),

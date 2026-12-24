@@ -22,6 +22,8 @@ mock.module('@code-whiskers/studio-service', () => ({
     renames.push({ userId, name: input.name })
     return { name: input.name, updatedAt: new Date('2026-10-05T00:00:00Z') }
   },
+  getReviewerSettings: async () => ({ model: 'claude-sonnet-5-6' }),
+  getStudioStorage: async () => ({ databaseBytes: 1 }),
   probeWhiskers: async () => ({
     status: 'unreachable',
     latencyMs: null,
@@ -92,5 +94,23 @@ describe('GET /instance/health', () => {
     expect((await (await request('GET', '/health')).json()).status).toBe('unreachable')
     sessionUser = null
     expect((await request('GET', '/health')).status).toBe(401)
+  })
+})
+
+describe('what only a member reads', () => {
+  test.each(['/reviewer/settings', '/reviewer', '/reviewer/models?provider=openai', '/storage'])(
+    'GET %s refuses someone who only signed in',
+    async (path) => {
+      sessionUser = { id: 'stranger' }
+      expect((await request('GET', path)).status).toBe(403)
+    },
+  )
+
+  test('a member reads the reviewer settings; a stranger still learns which App to install', async () => {
+    expect(await (await request('GET', '/reviewer/settings')).json()).toEqual({
+      model: 'claude-sonnet-5-6',
+    })
+    sessionUser = { id: 'stranger' }
+    expect((await request('GET')).status).toBe(200)
   })
 })

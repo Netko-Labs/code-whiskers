@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { STUDIO_QUERY_KEY, syncGithub } from '@/integrations/studio-api'
+import { syncGithub } from '@/integrations/studio-api'
+import { refetchAfterSync } from '../../../../shared/console-data'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { GithubSyncState } from '../types'
 
 export function useGithubSyncAction(): GithubSyncState {
   const queryClient = useQueryClient()
   const { mutate, isPending } = useMutation({
-    mutationFn: syncGithub,
+    mutationFn: () => syncGithub({ isFresh: true }),
     onSuccess: (result) => {
       useConsoleStore
         .getState()
@@ -15,7 +16,7 @@ export function useGithubSyncAction(): GithubSyncState {
             ? 'This session has no GitHub token; sign in with GitHub to sync'
             : `Synced ${result.organizations} installations, ${result.repositories} repositories`,
         )
-      return queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY] })
+      return refetchAfterSync(queryClient)
     },
     onError: (error: Error) => useConsoleStore.getState().flash(error.message),
   })

@@ -23,3 +23,9 @@ export interface MemberRow {
   accountType: 'User' | 'Organization'
   syncedAt: Date
 }
+
+export interface StaleMember {
+  userId: string
+  /** GitHub's numeric account id, as better-auth stored it at sign-in. */
+  githubAccountId: string
+}

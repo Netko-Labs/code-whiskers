@@ -9,6 +9,8 @@ import { user } from './auth'
  */
 export const organization = pgTable('organization', {
   installationId: bigint('installation_id', { mode: 'number' }).primaryKey(),
+  // GitHub's id for the account: what a reinstall is recognized by. Null until the next sync.
+  accountId: bigint('account_id', { mode: 'number' }),
   login: text('login').notNull(),
   name: text('name'),
   avatarUrl: text('avatar_url'),

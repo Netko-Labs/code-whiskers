@@ -1,0 +1,21 @@
+{
+  "name": "@code-whiskers/test-db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@code-whiskers/typescript-config": "workspace:*",
+    "@types/bun": "^1.4.2"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  }
+}

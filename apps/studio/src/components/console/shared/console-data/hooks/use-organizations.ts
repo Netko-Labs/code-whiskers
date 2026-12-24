@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { organizationsQuery, syncGithub } from '@/integrations/studio-api'
 import type { ConsoleOrg } from '../../console-model'
+import { refetchAfterSync } from '../utils'
 
 const TINTS = ['#e4e4e7', '#a3e635', '#93c5fd', '#fca5a5', '#fcd34d']
 
@@ -34,10 +35,8 @@ export function useOrganizations(): OrganizationsResult {
 export function useGithubSync(): void {
   const queryClient = useQueryClient()
   const { mutate } = useMutation({
-    mutationFn: syncGithub,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['studio'] })
-    },
+    mutationFn: () => syncGithub(),
+    onSuccess: () => refetchAfterSync(queryClient),
   })
 
   useEffect(() => {

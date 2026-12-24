@@ -19,6 +19,7 @@ export {
   patchTriageCache,
   readTriage,
   reasonOf,
+  refetchAfterSync,
   restoreTriageCache,
   reviewToConsoleItem,
   settingsLabelFor,

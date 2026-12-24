@@ -3,15 +3,10 @@ import type { Octokit } from 'octokit'
 import { saveGithubSnapshot, setGithubLogin } from '../mutations'
 import { octokitForUser } from './client'
 import { fetchGithubSnapshot } from './snapshot'
+import type { SyncOptions, SyncResult } from './types'
 import { fetchSnapshotViaWhiskers, isOauthAppRefusal } from './via-whiskers'
 
 const logger = createLogger('studio-github-sync')
-
-export interface SyncResult {
-  organizations: number
-  repositories: number
-  skipped?: 'no-github-account'
-}
 
 /** Members show their GitHub handle; a failure here must never fail the sync. */
 async function recordGithubLogin(userId: string, octokit: Octokit): Promise<void> {
@@ -23,15 +18,19 @@ async function recordGithubLogin(userId: string, octokit: Octokit): Promise<void
   }
 }
 
-export async function syncGithubInstallations(userId: string): Promise<SyncResult> {
+export async function syncGithubInstallations(
+  userId: string,
+  options: SyncOptions = {},
+): Promise<SyncResult> {
   const octokit = await octokitForUser(userId)
   if (!octokit) return { organizations: 0, repositories: 0, skipped: 'no-github-account' }
 
   const [snapshot] = await Promise.all([
-    fetchGithubSnapshot(octokit).catch((error) => {
+    fetchGithubSnapshot(octokit).catch(async (error) => {
       if (!isOauthAppRefusal(error)) throw error
       logger.info({ userId }, 'sign-in token cannot list installations — asking the worker')
-      return fetchSnapshotViaWhiskers(octokit)
+      const { data: me } = await octokit.request('GET /user')
+      return fetchSnapshotViaWhiskers(Number(me.id), options)
     }),
     recordGithubLogin(userId, octokit),
   ])

@@ -13,7 +13,7 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
   const installations = await octokit.paginate('GET /user/installations', { per_page: 100 })
   const organizations: OrganizationInput[] = []
   const repositories: RepositoryInput[] = []
-  const listedInstallationIds: number[] = []
+  const installed: GithubSnapshot['installed'] = []
 
   for (const installation of installations) {
     const owner = installation.account
@@ -21,6 +21,7 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
 
     organizations.push({
       installationId: installation.id,
+      accountId: owner.id,
       login: owner.login,
       name: 'name' in owner ? (owner.name ?? null) : null,
       avatarUrl: owner.avatar_url,
@@ -40,7 +41,14 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
         return null
       })
     if (!repos) continue
-    listedInstallationIds.push(installation.id)
+    // Only the owner of a personal account is sure to see every repository installed there. What an
+    // organization lets go of is pruned by the membership sweep, which asks as the App.
+    if (owner.type !== 'Organization') {
+      installed.push({
+        installationId: installation.id,
+        repositoryIds: repos.map((repo) => Number(repo.id)),
+      })
+    }
 
     for (const repo of repos) {
       repositories.push({
@@ -57,5 +65,5 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
     }
   }
 
-  return { organizations, repositories, listedInstallationIds }
+  return { organizations, repositories, installed, unreadInstallationIds: [] }
 }
