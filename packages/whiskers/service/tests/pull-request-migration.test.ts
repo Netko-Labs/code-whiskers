@@ -10,6 +10,9 @@ const HELD_LOCKS = `
   from pg_locks l join pg_class c on c.oid = l.relation
   where l.pid = pg_backend_pid() and c.relname in ('review', 'finding')`
 
+// A Postgres of its own and every migration: more than a hook's five seconds on a busy machine.
+const START_TIMEOUT_MS = 60_000
+
 const steps: Step[] = []
 let database: SQL
 
@@ -69,7 +72,7 @@ beforeAll(async () => {
       steps.push({ statement, locks: locks.map(({ held }) => held) })
     }
   })
-})
+}, START_TIMEOUT_MS)
 
 test('reviews can be read while pull requests are copied from them, and none slips past the copy', () => {
   const copy = steps.find(({ statement }) => statement.includes('INSERT INTO "pull_request"'))
