@@ -59,7 +59,7 @@ export const createSavedQuery = async (userId: string, input: SavedQueryCreate) 
 
 /**
  * Its name, who can open it, or what it filters. Whoever does not own it is told it is not there,
- * and an owner who left the team can only stop sharing it: the team still opens it.
+ * and an owner who left the team can only take it away from there: the team still opens it.
  */
 export const updateSavedQuery = async (
   userId: string,

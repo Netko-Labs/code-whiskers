@@ -156,6 +156,18 @@ describe('who changes a view', () => {
     expect(await namesFor('mina')).toEqual([])
   })
 
+  test('whoever left the team can give it to another of theirs, renamed at once', async () => {
+    const id = await save('juan', { isShared: true, installationId: NETKO })
+    await db
+      .update(organizationMember)
+      .set({ installationId: ACME })
+      .where(eq(organizationMember.userId, 'juan'))
+    const elsewhere = { name: 'Pay', isShared: true, installationId: ACME }
+    expect(await change('juan', id, elsewhere)).toBe('done')
+    expect(await namesFor('ana')).toEqual(['Pay'])
+    expect(await namesFor('mina')).toEqual([])
+  })
+
   test('taking it back hides it from the team', async () => {
     const id = await save('juan', { isShared: true, installationId: NETKO })
     await updateSavedQuery('juan', id, { isShared: false, installationId: null })
