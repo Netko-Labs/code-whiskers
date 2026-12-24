@@ -12,8 +12,10 @@ on:
 permissions:
   contents: read
 
+# Editing a pull request after its merge starts this too, when its commits may already be gone.
 jobs:
   quality:
+    if: github.event.pull_request.state != 'closed'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +35,7 @@ jobs:
           test -z "$drift" || { echo "$drift"; echo 'schema changed without a committed migration'; exit 1; }
 
   production:
+    if: github.event.pull_request.state != 'closed'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     services:
@@ -67,7 +70,7 @@ jobs:
           bun run repo smoke --app made-by-ci
 
   commitlint:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && github.event.pull_request.state != 'closed'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
