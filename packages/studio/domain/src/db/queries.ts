@@ -33,7 +33,6 @@ export const savedQuery = pgTable(
     params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
     /** Opens for every member of `installation_id`; only the owner changes or deletes it. */
     isShared: boolean('is_shared').notNull().default(false),
-    /** Uninstalling leaves the view to its owner alone. */
     installationId: bigint('installation_id', { mode: 'number' }).references(
       () => organization.installationId,
       { onDelete: 'set null' },

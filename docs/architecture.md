@@ -306,7 +306,8 @@ that leaves it with its project waits like a new one instead.
 page's whole search, range and `scope` included, restored verbatim when opened; `tab`, `query` and
 `service` are what views saved before `params` carried. A shared one opens for every member of its
 installation, and only its owner renames, updates or deletes it. It follows its installation through a
-reinstall; an uninstall leaves it to its owner.
+reinstall. An owner who is no longer a member there, as after an uninstall, has to stop sharing it or
+share it with another of theirs before anything else about it changes.
 
 ### Access
 

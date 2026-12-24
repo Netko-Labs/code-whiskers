@@ -10,7 +10,7 @@ import {
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { eq } from 'drizzle-orm'
-import { saveGithubSnapshot } from '../src/mutations'
+import { forgetInstallation, saveGithubSnapshot } from '../src/mutations'
 import {
   createSavedQuery,
   deleteSavedQuery,
@@ -193,7 +193,25 @@ describe('when the installation changes', () => {
     expect(await getSavedQueries('mina')).toMatchObject([{ installationId: 3, isShared: true }])
   })
 
-  test('an uninstall leaves it to its owner, who still names it and changes what it filters', async () => {
+  test('an uninstall hides it from the team; its owner stops sharing it, then changes it', async () => {
+    const id = await save('juan', { isShared: true, installationId: NETKO })
+    await forgetInstallation(NETKO)
+    for (const member of ['juan', 'mina']) {
+      await saveGithubSnapshot(member, {
+        organizations: [],
+        repositories: [],
+        installed: [],
+        unreadInstallationIds: [],
+      })
+    }
+    expect(await namesFor('mina')).toEqual([])
+    expect(await change('juan', id, { name: 'Pay' })).toBe('not-a-member')
+    expect(await change('juan', id, { isShared: false, installationId: null })).toBe('done')
+    expect(await change('juan', id, { name: 'Pay' })).toBe('done')
+    expect(await namesFor('juan')).toEqual(['Pay'])
+  })
+
+  test('a deleted installation leaves it to its owner, who can still change it', async () => {
     const id = await save('juan', { isShared: true, installationId: NETKO })
     await db.delete(organization).where(eq(organization.installationId, NETKO))
     expect(await getSavedQueries('juan')).toMatchObject([{ organization: null }])
