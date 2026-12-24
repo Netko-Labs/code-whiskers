@@ -191,6 +191,10 @@
         "elysia": "2.0.0-beta.14",
         "zod": "^4.6.5",
       },
+      "devDependencies": {
+        "@code-whiskers/studio-repository": "workspace:*",
+        "@code-whiskers/test-db": "workspace:*",
+      },
     },
     "packages/studio/domain": {
       "name": "@code-whiskers/studio-domain",

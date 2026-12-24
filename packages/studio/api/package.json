@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test --isolate"
   },
   "dependencies": {
     "@code-whiskers/logger": "workspace:*",
@@ -19,5 +19,9 @@
     "@code-whiskers/typescript-config": "workspace:*",
     "elysia": "2.0.0-beta.14",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@code-whiskers/studio-repository": "workspace:*",
+    "@code-whiskers/test-db": "workspace:*"
   }
 }
