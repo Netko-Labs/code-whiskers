@@ -33,11 +33,11 @@ describe('assertProductionEnv', () => {
 
   test('the token everyone can read in sample.env is not a secret', async () => {
     const sample = await Bun.file(`${import.meta.dir}/../../../../apps/studio/sample.env`).text()
-    const InternalToken = sample.match(/^INTERNAL_TOKEN=(.+)$/m)?.[1]
+    const sampleToken = sample.match(/^INTERNAL_TOKEN=(.+)$/m)?.[1]
 
-    expect(() => assertProductionEnv({ ...PRODUCTION, INTERNAL_TOKEN: InternalToken })).toThrow(
+    expect(() => assertProductionEnv({ ...PRODUCTION, INTERNAL_TOKEN: sampleToken })).toThrow(
       'INTERNAL_TOKEN',
     )
-    expect(assertProductionEnv({ INTERNAL_TOKEN: InternalToken })).toEqual([])
+    expect(assertProductionEnv({ INTERNAL_TOKEN: sampleToken })).toEqual([])
   })
 })
