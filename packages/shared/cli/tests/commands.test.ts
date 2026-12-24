@@ -37,9 +37,7 @@ describe('clean', () => {
 })
 
 describe('rename', () => {
-  test('covers what git would commit, not what was installed or built', () => {
-    Bun.spawnSync(['git', 'init', '--quiet'], { cwd: repo.path('.') })
-    repo.write('.gitignore', 'node_modules\ndist\n')
+  test('covers the sources, not what was installed or built', () => {
     const importing = [
       'apps/demo/src/index.ts',
       'apps/demo/node_modules/lib/index.js',

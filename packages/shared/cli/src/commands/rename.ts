@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { getRootDir, runQuiet } from '../utils/shell'
+import { getRootDir } from '../utils/shell'
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* RENAME PROJECT COMMAND *:･ﾟ✧*:･ﾟ✧
@@ -9,21 +9,16 @@ import { getRootDir, runQuiet } from '../utils/shell'
  */
 
 const CURRENT_SCOPE = '@code-whiskers'
-const SOURCE_FILES = ['ts', 'tsx', 'js', 'jsx', 'json', 'hbs', 'md', 'yml', 'yaml'].map(
-  (extension) => `*.${extension}`,
-)
+const SOURCE_FILE = /\.(tsx?|jsx?|json|hbs|md|ya?ml)$/
+const INSTALLED_OR_BUILT = ['node_modules', 'dist']
 
-/** What git tracks or would track, so what was installed or built is never even walked. */
-async function filesToScan(rootDir: string): Promise<string[]> {
-  const listed = await runQuiet(
-    ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...SOURCE_FILES],
-    { cwd: rootDir },
-  )
-  return listed
-    .split('\0')
-    .filter(Boolean)
-    .map((file) => path.join(rootDir, file))
-    .filter((file) => fs.existsSync(file))
+function filesToScan(folder: string): string[] {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(folder, entry.name)
+    if (entry.name.startsWith('.') || INSTALLED_OR_BUILT.includes(entry.name)) return []
+    if (entry.isDirectory()) return filesToScan(entryPath)
+    return entry.isFile() && SOURCE_FILE.test(entry.name) ? [entryPath] : []
+  })
 }
 
 /**
@@ -70,7 +65,7 @@ export async function renameProject(args: string[]) {
 
   console.log('\n🔍 Finding files to update...\n')
 
-  const filesToUpdate = await filesToScan(rootDir)
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Found ${filesToUpdate.length} files to scan\n`)
 
@@ -138,7 +133,7 @@ export async function previewRename(args: string[]) {
 
   const rootDir = getRootDir()
 
-  const filesToUpdate = await filesToScan(rootDir)
+  const filesToUpdate = filesToScan(rootDir)
 
   console.log(`📝 Scanning ${filesToUpdate.length} files...\n`)
 
