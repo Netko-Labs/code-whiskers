@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
+import { recordPullRequest } from '../../src/mutations'
 import { receivePullRequest } from '../../src/review'
 import { waitForRetry } from '../../src/review/run/checkpoint'
 import { land, takeOff } from '../../src/review/run/flights'
 import { serveQueue } from '../../src/review/run/queue'
+import { factsOf } from '../../src/review/run/utils'
 import {
   allDone,
   allReviews,
@@ -164,6 +166,32 @@ describe('a push', () => {
       { status: 'completed', round: 2, diffScope: 'delta', deltaFrom: sha('a') },
     ])
     expect(github.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'success'])
+  })
+
+  test('does not go on with a review from before everything was to be read again', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    model.hold()
+    for (const number of [2, 3, 4]) await opened(openPull({ number, head: sha(`${number}`) }))
+    await modelAsked(4)
+    await pushed(pull, sha('b'))
+    // A new base comes with the next push, and the worker dies before it clears what waits.
+    const { pull_request } = eventOf(change(pull, { head: sha('c'), base: 'release' }), 'edited')
+    if (pull_request) await recordPullRequest(factsOf(pull_request))
+    await pushed(pull, sha('b'))
+    model.release()
+    await allDone()
+
+    const ofPull = (await allReviews()).filter(({ prNumber }) => prNumber === 1)
+    expect(ofPull).toMatchObject([
+      { headSha: sha('a'), status: 'completed' },
+      { headSha: sha('b'), status: 'superseded' },
+      { headSha: sha('c'), status: 'superseded' },
+      { headSha: sha('b'), status: 'completed', diffScope: 'full', deltaFrom: null },
+    ])
+    // The one it left waiting is closed before a model is paid.
+    expect(model.prompts).toHaveLength(5)
   })
 
   test('waits while GitHub does not say what is in it, instead of getting lost', async () => {
