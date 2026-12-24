@@ -1,3 +1,4 @@
+import { INLINE_LINK } from '@/components/shared/text-link'
 import type { SpanProps, SpansProps } from './lib'
 
 function Span({ span }: SpanProps) {
@@ -30,12 +31,7 @@ function Span({ span }: SpanProps) {
       )
     case 'link':
       return (
-        <a
-          href={span.href}
-          target="_blank"
-          rel="noreferrer"
-          className="focus-ring rounded-sm text-foreground underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-foreground"
-        >
+        <a href={span.href} target="_blank" rel="noreferrer" className={INLINE_LINK}>
           <ProseSpans spans={span.spans} />
         </a>
       )

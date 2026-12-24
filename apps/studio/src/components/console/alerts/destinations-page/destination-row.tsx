@@ -1,13 +1,19 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
-import { DataRow, DataRowLead, DataRowMeta, DataRowTrail } from '@/components/shared/data-list'
+import {
+  DataRow,
+  DataRowLead,
+  DataRowNote,
+  DataRowTitle,
+  DataRowTrail,
+} from '@/components/shared/data-list'
 import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { destinationRing } from '../../shared/ring-state'
 import { DestinationLine } from '../shared/destination-line'
+import { DeleteDestinationDialog } from './delete-destination-dialog'
 import { DestinationMenu } from './destination-menu'
 import type { DestinationRowProps } from './lib'
-import { RemoveDestinationDialog } from './remove-destination-dialog'
 
 export function DestinationRow({
   entry,
@@ -16,27 +22,25 @@ export function DestinationRow({
   isOwnerShown,
   onTest,
   onEdit,
-  onRemove,
+  onDelete,
 }: DestinationRowProps) {
-  const [isRemoving, setRemoving] = useState(false)
+  const [isAsked, setAsked] = useState(false)
   const { destination, rules } = entry
 
   return (
-    <DataRow density="auto" className="py-2.5">
-      <DataRowLead className="h-5 self-start">
+    <DataRow density="auto">
+      <DataRowLead>
         <StateRing {...destinationRing(destination)} />
       </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate font-medium @max-2xl/list:whitespace-normal @max-2xl/list:break-words">
-          {destination.name}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <DataRowTitle>{destination.name}</DataRowTitle>
         <DestinationLine destination={destination} isOwnerShown={isOwnerShown} />
       </span>
       <DataRowTrail>
         {rules && (
-          <DataRowMeta isOptional>
+          <DataRowNote isOptional>
             {rules.length === 0 ? 'no rule tells it' : countOf(rules.length, 'rule')}
-          </DataRowMeta>
+          </DataRowNote>
         )}
         <Button
           size="xs"
@@ -53,14 +57,14 @@ export function DestinationRow({
           isTesting={isTesting}
           onTest={onTest}
           onEdit={onEdit}
-          onRemove={() => setRemoving(true)}
+          onDelete={() => setAsked(true)}
         />
-        <RemoveDestinationDialog
+        <DeleteDestinationDialog
           destination={destination}
           aftermath={aftermath}
-          isOpen={isRemoving}
-          onOpenChange={setRemoving}
-          onRemove={onRemove}
+          isOpen={isAsked}
+          onOpenChange={setAsked}
+          onDelete={onDelete}
         />
       </DataRowTrail>
     </DataRow>

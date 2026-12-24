@@ -13,7 +13,7 @@ export function ReleaseListEmpty({ scope, projects }: ReleaseListEmptyProps) {
     return (
       <NoProjectInScope
         scope={scope}
-        reason="A release comes from a project's events and deploys."
+        reason="A release comes from a project’s events and deploys."
       />
     )
   }

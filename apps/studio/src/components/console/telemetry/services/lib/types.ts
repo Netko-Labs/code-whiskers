@@ -5,16 +5,21 @@ import type {
   WhiskersServiceStatsPage,
   WindowSpec,
 } from '@/integrations/whiskers'
+import type { ListSearch } from '../../../shared/list-search'
 import type { RangeSearch } from '../../shared/telemetry-time'
-import type { ColumnSpan, LaneScale, TimeColumns, TimeCursor } from '../../shared/time-chart'
+import type { LaneScale, TimeColumns, TimeCursor } from '../../shared/time-chart'
 
 /** `failing` is where the page starts, so the URL never says it. */
 export type ServiceSort = 'failing' | 'busiest' | 'slowest' | 'name'
 
-export type ServicesSearch = RangeSearch & {
-  environment?: string
-  sort?: Exclude<ServiceSort, 'failing'>
-}
+export type ServicesSearch = RangeSearch &
+  ListSearch & {
+    environment?: string
+    sort?: Exclude<ServiceSort, 'failing'>
+  }
+
+/** What a service's row passes on: its page's own order and search words mean nothing elsewhere. */
+export type ServicesWindow = Omit<ServicesSearch, 'sort' | 'q'>
 
 export type ServicesPageProps = {
   search: ServicesSearch
@@ -62,12 +67,13 @@ export type ServicesTableProps = {
 }
 
 export type ServicesHeaderProps = {
-  scales: ServiceScales
-  columns: TimeColumns
-  cursor: TimeCursor
-  whole: string
-  describe: (span: ColumnSpan | null) => string
+  /** Unknown while the services are on their way. */
+  scales?: ServiceScales
+  /** The time the numbers are from. */
+  children: ReactNode
 }
+
+export type ServicesSkeletonProps = Pick<ServicesState, 'search'>
 
 export type ServiceRowProps = {
   service: WhiskersServiceStats
@@ -88,7 +94,7 @@ export type ServiceRunsProps = {
 }
 
 /** This service, in this window and environment: what every number of its row links with. */
-export type ServiceLink = Omit<ServicesSearch, 'sort'> & {
+export type ServiceLink = ServicesWindow & {
   service: string
 }
 
@@ -108,6 +114,13 @@ export type ServiceMetricProps = {
   columns: TimeColumns
   cursor: TimeCursor
   children: ReactNode
+}
+
+export type MetricFigureProps = {
+  value: string
+  /** What the number counts; a rate has it in its unit. */
+  word?: string
+  isFailed?: boolean
 }
 
 export type MetricAbsentProps = {

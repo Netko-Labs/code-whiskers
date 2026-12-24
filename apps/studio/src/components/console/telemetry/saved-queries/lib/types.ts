@@ -20,7 +20,8 @@ export type SavedQueryGroup = {
 
 export type SavedQueryActions = {
   isDeleting: boolean
-  update: (saved: SavedQuery, patch: SavedQueryChange) => Promise<boolean>
+  /** Rejects when it was not saved. */
+  update: (saved: SavedQuery, patch: SavedQueryChange) => Promise<void>
   remove: (saved: SavedQuery) => Promise<boolean>
 }
 
@@ -33,8 +34,16 @@ export type SavedQueryChange = {
 export type SavedQueryRowProps = {
   saved: SavedQuery
   words: string
+  isDeleting: boolean
   onEdit: (saved: SavedQuery) => void
-  onDelete: (saved: SavedQuery) => void
+  /** Whether it is gone. */
+  onDelete: (saved: SavedQuery) => Promise<boolean>
+}
+
+export type DeleteQueryDialogProps = Pick<SavedQueryRowProps, 'saved' | 'onDelete'> & {
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+  isPending: boolean
 }
 
 export type SavedQueryLinkProps = {
@@ -48,4 +57,6 @@ export type SavedQueryListProps = {
   wordsOf: (saved: SavedQuery) => string
 }
 
-export type SavedQueryMenuProps = Omit<SavedQueryRowProps, 'words'>
+export type SavedQueryMenuProps = Pick<SavedQueryRowProps, 'saved' | 'onEdit'> & {
+  onDelete: () => void
+}

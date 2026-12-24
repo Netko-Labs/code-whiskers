@@ -97,7 +97,7 @@ describe('describeView', () => {
         { errors: true, minMs: 1500, sort: 'slowest', scope: 'project:7' },
         projectName,
       ),
-    ).toBe('Traces: with errors, slower than 1.50s, slowest first, last 24 hours, in checkout-api')
+    ).toBe('Traces: failed, slower than 1.5s, slowest first, last 24 hours, in checkout-api')
   })
 
   test('a filter it has not heard of is named, not left out', () => {

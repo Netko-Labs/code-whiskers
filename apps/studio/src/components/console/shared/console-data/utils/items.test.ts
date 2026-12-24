@@ -40,8 +40,8 @@ const review = (patch: Partial<WhiskersReview>) =>
 
 describe('reasonOf', () => {
   test('an issue gives its loudest reason once, whatever order the worker sent them in', () => {
-    expect(issue({ badges: ['new', 'regressed'] })).toBe('Regressed · 19 events')
-    expect(issue({ badges: ['new', 'spiking'] })).toBe('Spiking · 19 events')
+    expect(issue({ badges: ['new', 'regressed'] })).toBe('regressed · 19 events')
+    expect(issue({ badges: ['new', 'spiking'] })).toBe('spiking · 19 events')
     expect(issue({ badges: [], eventCount: 1 })).toBe('1 event')
   })
 
@@ -54,12 +54,15 @@ describe('reasonOf', () => {
 
   test('an alert says it is firing, not only that it is an alert', () => {
     const alert = { kind: 'alert', subtitle: '20 errors in 10m' } as ConsoleItem
-    expect(reasonOf(alert)).toBe('Alert firing · 20 errors in 10m')
+    expect(reasonOf(alert)).toBe('alert firing · 20 errors in 10m')
   })
 
   test('a review still reading has found nothing yet, which is not "no findings"', () => {
     expect(review({ status: 'running', verdict: null, findingCount: 0 })).toBe(
       '#7 · still reviewing',
+    )
+    expect(review({ status: 'pending', verdict: null, findingCount: 0 })).toBe(
+      '#7 · waiting for its turn',
     )
   })
 })

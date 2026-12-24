@@ -40,7 +40,13 @@ export type ArchiveGroup = {
 export type ResolveOption = {
   mode: ResolveMode
   label: string
-  shortcut: string
+  keys: string[]
+}
+
+export type ChangeFailure = {
+  failed: number
+  asked: number
+  error: unknown
 }
 
 export type IssueCacheSnapshot = [

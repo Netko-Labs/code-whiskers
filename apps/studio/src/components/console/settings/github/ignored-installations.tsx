@@ -1,7 +1,8 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { formatNames } from '@/shared/format-names'
+import { ConfirmAction } from '../../shared/confirm-dialog'
+import { Fold, SettingsRows } from '../../shared/settings-ui'
 import { accountKind } from '../shared/installations'
-import { ConfirmAction, Fold, SettingsRows } from '../shared/settings-ui'
 import { InstallationRow } from './installation-row'
 import { APPROVE_CONSEQUENCE, type InstallationListProps } from './lib'
 
@@ -26,10 +27,12 @@ export function IgnoredInstallations({ installations, decision }: InstallationLi
                 </Button>
               }
               title={`Approve ${installation.login}?`}
-              description={APPROVE_CONSEQUENCE}
               confirmLabel="Approve"
+              isDestructive={false}
               onConfirm={() => decision.approve(installation)}
-            />
+            >
+              {APPROVE_CONSEQUENCE}
+            </ConfirmAction>
           </InstallationRow>
         ))}
       </SettingsRows>

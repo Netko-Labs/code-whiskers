@@ -1,4 +1,4 @@
-import type { DestinationDialogState, DestinationKindOption } from './types'
+import type { DestinationKindOption } from './types'
 
 export const DESTINATION_KINDS: DestinationKindOption[] = [
   {
@@ -25,6 +25,3 @@ export const SLACK_HOST = /^hooks\.slack(-gov)?\.com$/
 export const DISCORD_HOST = /^((ptb|canary)\.)?discord(app)?\.com$/
 
 export const NAME_MAX = 80
-
-export const NEW_DESTINATION: DestinationDialogState = { isOpen: true, destination: null }
-export const DIALOG_CLOSED: DestinationDialogState = { isOpen: false, destination: null }

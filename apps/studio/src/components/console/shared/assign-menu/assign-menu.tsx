@@ -40,13 +40,7 @@ export function AssignMenu({
       >
         {trigger?.props.children ?? (
           <>
-            {assignee && (
-              <PersonAvatar
-                name={assignee.name}
-                image={assignee.image}
-                className="size-4 text-[7px]"
-              />
-            )}
+            {assignee && <PersonAvatar name={assignee.name} image={assignee.image} size="xs" />}
             <span aria-hidden className="max-w-32 truncate">
               {assigneeText(assignee, assigneeUserId)}
             </span>
@@ -70,11 +64,7 @@ export function AssignMenu({
                 closeOnClick
                 onClick={() => onAssign(member)}
               >
-                <PersonAvatar
-                  name={member.name}
-                  image={member.image}
-                  className="size-5 text-[8px]"
-                />
+                <PersonAvatar name={member.name} image={member.image} size="sm" />
                 <span className="truncate">{member.name}</span>
                 {member.id === viewerId && (
                   <span className="text-2xs text-muted-foreground">you</span>

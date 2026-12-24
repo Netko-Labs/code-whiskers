@@ -22,6 +22,9 @@ export type LogChip = {
   without: Partial<LogSearch>
 }
 
+/** Each is a step Back undoes, but for words still being typed, which `replace` the last. */
+export type LogUpdate = (patch: Partial<LogSearch>, options?: { replace?: boolean }) => void
+
 /** What every part of the explorer reads: the URL search, and the queries it resolves to. */
 export type LogsExplorerState = {
   search: LogSearch
@@ -29,7 +32,7 @@ export type LogsExplorerState = {
   window: WindowSpec
   isLive: boolean
   isFiltered: boolean
-  update: (patch: Partial<LogSearch>) => void
+  update: LogUpdate
   /** One `key:value`, the way it would be typed: a click on an attribute lands here. */
   narrow: (key: string, value: string) => void
   clearFilters: () => void

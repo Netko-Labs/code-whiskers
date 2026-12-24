@@ -22,13 +22,16 @@ export type QuietWindowProps = {
   signal: QuietSignal
   search: RangeSearch
   fallback: RangeKey
+  /** The words searched for. */
+  query?: string
+  /** Something else narrows the list too. */
   isFiltered: boolean
   onClear: () => void
   onRange: (patch: RangePatch) => void
 }
 
 export type QuietCopy = {
-  /** What is missing, in the plural. */
+  /** One of what is missing. */
   noun: string
   /** What the newest one is called: "The newest line is 3h old". */
   newest: string

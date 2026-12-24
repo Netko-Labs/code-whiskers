@@ -24,7 +24,7 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
     mutationFn: (id: string) => updateSavedQuery(id, { params: current }),
     onSuccess: async () => {
       await refresh()
-      say(`${saved?.name ?? 'The view'} updated`)
+      say(`${saved?.name ?? 'The query'} updated`)
     },
     onError: (error) => say(`Not updated: ${failureReason(error)}`),
   })
@@ -36,21 +36,15 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
     isUpdating: updating.isPending,
     update: () => saved && updating.mutate(saved.id),
     create: async (draft: ViewDraft) => {
-      try {
-        const { id } = await createSavedQuery({ ...draft, section, params: current })
-        await refresh()
-        say(`${draft.name} saved`)
-        void navigate({
-          to: '.',
-          search: (previous) => ({ ...previous, saved: id }),
-          replace: true,
-          resetScroll: false,
-        })
-        return true
-      } catch (error) {
-        say(`Not saved: ${failureReason(error)}`)
-        return false
-      }
+      const { id } = await createSavedQuery({ ...draft, section, params: current })
+      await refresh()
+      say(`${draft.name} saved`)
+      await navigate({
+        to: '.',
+        search: (previous) => ({ ...previous, saved: id }),
+        replace: true,
+        resetScroll: false,
+      })
     },
   }
 }

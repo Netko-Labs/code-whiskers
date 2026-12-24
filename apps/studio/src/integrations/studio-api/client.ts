@@ -4,9 +4,9 @@ import { ResponseError } from '@/integrations/observability'
 export const STUDIO_QUERY_KEY = 'studio'
 
 const STATUS_MESSAGE: Record<number, string> = {
-  401: 'Your session ended — sign in again',
-  403: 'You do not have access to that',
-  404: 'That no longer exists',
+  401: 'your session ended. Sign in again.',
+  403: 'you have no access to it',
+  404: 'it is not there any more',
 }
 
 /**
@@ -16,7 +16,7 @@ const STATUS_MESSAGE: Record<number, string> = {
 async function failureMessage(response: Response): Promise<string> {
   const known = STATUS_MESSAGE[response.status]
   const unexplained =
-    known ?? (response.status < 500 ? 'The server refused it' : 'The server did not answer')
+    known ?? (response.status < 500 ? 'the server refused it' : 'the server did not answer')
   const text = await response.text().catch(() => '')
   try {
     const body = JSON.parse(text) as { detail?: string; message?: string; summary?: string }

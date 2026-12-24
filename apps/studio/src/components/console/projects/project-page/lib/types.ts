@@ -89,7 +89,8 @@ export type KeyLabelFormProps = {
   placeholder?: string
   submitLabel: string
   isPending: boolean
-  onSubmit: (label: string) => void
+  /** `clear` empties the field for the next one, with the focus where it is. */
+  onSubmit: (label: string, clear: () => void) => void
   /** Without it the form stays: it adds rather than renames. */
   onCancel?: () => void
 }

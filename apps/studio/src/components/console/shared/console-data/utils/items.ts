@@ -24,9 +24,9 @@ const VERDICT_SEVERITY: Record<string, ConsoleSeverity> = {
 
 /** Loudest first: an issue that came back within its first day says so, not that it is new. */
 const ISSUE_BADGE_WORDS = [
-  ['regressed', 'Regressed'],
-  ['spiking', 'Spiking'],
-  ['new', 'New'],
+  ['regressed', 'regressed'],
+  ['spiking', 'spiking'],
+  ['new', 'new'],
 ] as const
 
 const NO_READ = 'Whiskers has not written a read for this one yet.'
@@ -75,7 +75,8 @@ export function issueToConsoleItem(
 
 function reviewOutcome({ status, findingCount }: WhiskersReview): string {
   if (status === 'failed') return 'review failed'
-  if (status === 'pending' || status === 'running') return 'still reviewing'
+  if (status === 'pending') return 'waiting for its turn'
+  if (status === 'running') return 'still reviewing'
   return findingCount === 0 ? 'no findings' : countOf(findingCount, 'finding')
 }
 
@@ -203,7 +204,7 @@ export function logPatternToConsoleItem(
   }
 }
 
-/** Why the row is here, in a few words: the badge, the verdict, the rate, the condition. */
+/** Why the row is here, in a few words that follow where it is: `checkout-api · regressed · 19 events`. */
 export function reasonOf(item: ConsoleItem): string {
   if (item.issue) {
     const { badges } = item.issue
@@ -214,6 +215,6 @@ export function reasonOf(item: ConsoleItem): string {
     const isBlocked = item.severity === 'critical' && item.badge !== 'FAILED'
     return [item.handle, isBlocked && 'changes requested', item.meta].filter(Boolean).join(' · ')
   }
-  if (item.kind === 'log') return `Log pattern · ${item.metricDelta ?? item.meta}`
-  return `Alert firing · ${item.subtitle}`
+  if (item.kind === 'log') return `log pattern · ${item.metricDelta ?? item.meta}`
+  return `alert firing · ${item.subtitle}`
 }

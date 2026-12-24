@@ -1,9 +1,10 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { ROW_CONTROL } from '@/components/shared/data-list'
+import { INLINE_LINK } from '@/components/shared/text-link'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
 import { type NoteEvidenceProps, originOf, readsOf } from './lib'
 
-const WIDE = '@min-2xl/list:flex @min-2xl/list:flex-col @min-2xl/list:gap-1'
+const WIDE = '@min-2xl/list:flex @min-2xl/list:flex-col'
 const LEAD = '@min-2xl/list:text-ui @min-2xl/list:leading-5'
 const DETAIL = '@min-2xl/list:text-faint'
 const COMMA = '@min-2xl/list:hidden'
@@ -26,10 +27,7 @@ export function NoteEvidence({ note }: NoteEvidenceProps) {
                 href={source.href}
                 target="_blank"
                 rel="noreferrer"
-                className={cn(
-                  ROW_CONTROL,
-                  'focus-ring rounded-sm underline underline-offset-2 hover:text-foreground',
-                )}
+                className={cn(ROW_CONTROL, INLINE_LINK, 'tap-area')}
               >
                 {source.label}
               </a>

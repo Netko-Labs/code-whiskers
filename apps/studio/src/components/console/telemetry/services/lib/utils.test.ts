@@ -178,7 +178,7 @@ describe('search', () => {
   })
 
   test('a link to another page keeps the window on screen, not that page’s own', () => {
-    expect(windowSearch({ sort: 'name' })).toEqual({ range: '24h' })
+    expect(windowSearch({ sort: 'name', q: 'cart' })).toEqual({ range: '24h' })
     expect(windowSearch({ from: 1, to: 2, environment: 'staging' })).toEqual({
       range: '24h',
       from: 1,

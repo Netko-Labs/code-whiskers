@@ -1,3 +1,4 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
 import { type IssueStandingProps, standingOf } from '../lib'
 import { ReleaseLink } from '../shared/release-link'
@@ -11,9 +12,15 @@ const CLAUSE =
 export function IssueStanding({ issue }: IssueStandingProps) {
   const { lead, isOnce, isOneRelease } = standingOf(issue, new Date())
   const { projectId, firstSeen, lastSeen, firstRelease, lastRelease } = issue
+  const isTwoLinks = !isOnce && !isOneRelease && !!firstRelease && !!lastRelease
 
   return (
-    <span className="flex flex-wrap gap-x-3 overflow-x-clip">
+    <span
+      className={cn(
+        'flex flex-wrap gap-x-3 overflow-x-clip',
+        isTwoLinks && 'pointer-coarse:gap-y-2',
+      )}
+    >
       <span className="font-medium text-foreground">{lead}</span>
       {!isOnce && (
         <span className={CLAUSE}>

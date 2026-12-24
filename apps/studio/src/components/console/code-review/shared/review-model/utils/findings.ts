@@ -23,8 +23,9 @@ export function titleSimilarity(a: string, b: string): number {
   return shared / (left.size + right.size - shared)
 }
 
-/** Same file, and either a similar title or a looser one a few lines away. */
+/** By the worker's id; without one, the same file and a similar title, or a looser one close by. */
 export function isSameFinding(a: FindingClaim, b: FindingClaim): boolean {
+  if (a.fingerprint && b.fingerprint) return a.fingerprint === b.fingerprint
   if (a.file !== b.file) return false
   const score = titleSimilarity(a.title, b.title)
   if (score >= SAME_TITLE) return true
@@ -35,6 +36,11 @@ export function isSameFinding(a: FindingClaim, b: FindingClaim): boolean {
 /** A complete full read vouches for what it no longer reports; a delta or partial one does not. */
 function isFullRead(push: WhiskersReview): boolean {
   return push.diffScope === 'full' && !isPartialReview(push.summary)
+}
+
+/** The worker carries an open blocker from push to push: one the next push lacks is settled. */
+function isCarried({ fingerprint, severity }: WhiskersFinding): boolean {
+  return !!fingerprint && (severity === 'critical' || severity === 'high')
 }
 
 /** The push whose findings a page shows: the chosen one once done, else the last done before it. */
@@ -51,8 +57,9 @@ export function basisPush(
 }
 
 /**
- * Every finding as of `basis`: its own are open; an earlier push's finding nobody re-reported is
- * resolved when a complete full read came after it, outdated when only deltas did.
+ * Every finding as of `basis`: its own are open. An earlier push's finding nobody re-reported is
+ * resolved when it was a blocker or a complete full read came after it, outdated when only deltas
+ * did.
  */
 export function findingsAsOf(
   pushes: WhiskersReview[],
@@ -70,11 +77,13 @@ export function findingsAsOf(
   done.forEach((push, index) => {
     if (push.id === basis.id) return
     const later = done.slice(0, index).reverse()
-    const settledBy = later.find(isFullRead) ?? later[0] ?? null
+    const next = later[0] ?? null
+    const fullRead = later.find(isFullRead)
     for (const finding of findings) {
       if (finding.reviewId !== push.id) continue
       if (result.some((known) => isSameFinding(known.finding, finding))) continue
-      const status = later.some(isFullRead) ? 'resolved' : 'outdated'
+      const settledBy = isCarried(finding) ? next : (fullRead ?? next)
+      const status = isCarried(finding) || fullRead ? 'resolved' : 'outdated'
       result.push({ finding, status, reportedBy: push, settledBy })
     }
   })

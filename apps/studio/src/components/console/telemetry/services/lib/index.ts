@@ -16,6 +16,7 @@ export {
 } from './utils'
 export {
   METRIC_CELL,
+  NAME_CELL,
   RUNS_SHOWN,
   SERVICE_GRID,
   SERVICE_SORTS,

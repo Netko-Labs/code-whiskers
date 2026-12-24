@@ -1,20 +1,27 @@
-import type { AriaAttributes, ReactElement, ReactNode } from 'react'
+import type { AriaAttributes, KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react'
 import type { Tone } from '@/components/shared/status'
 
-export type RowDensity = 'default' | 'compact' | 'auto'
+/** `columns` is one line beside several columns of its own; `auto` has two lines at any width. */
+export type RowDensity = 'default' | 'compact' | 'columns' | 'auto'
 
 /** -1/1 step; `first`/`last` jump. */
 export type RovingMove = -1 | 1 | 'first' | 'last'
 
-/** Where focus last was in a list, and what held it there. */
-export type RowPlace = { held: Element; row: HTMLElement; index: number }
+/** Where focus last was among the rows of that moment, and what held it there. */
+export type RowPlace = { held: Element; rows: HTMLElement[]; index: number }
+
+export type ListKeys = {
+  ref: RefObject<HTMLDivElement | null>
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+}
 
 export type DataListProps = {
   children: ReactNode
   label: string
+  /** The page walks it itself, as the inbox does by address: `j` from elsewhere is not the list's. */
+  hasOwnKeys?: boolean
   /** Rows stagger in on mount; turn off for lists that re-key on every keystroke. */
   isAnimated?: boolean
-  isDivided?: boolean
   /** Inside a padded page: text lines up with the heading above, only the hover reaches past it. */
   isInset?: boolean
   className?: string
@@ -52,6 +59,8 @@ export type DataRowPartProps = {
 export type DataRowTextProps = {
   title: ReactNode
   description?: ReactNode
+  /** In a narrow row the description takes the lines it needs: there is nowhere else to read it. */
+  isWhole?: boolean
   className?: string
 }
 
@@ -90,7 +99,10 @@ export type DataListFooterProps = {
 
 export type DataListSkeletonProps = {
   rows?: number
+  /** `auto` is two lines however wide the list is, like the rows that have it. */
   density?: RowDensity
+  /** The rows start with a ring, an avatar or an icon. */
+  hasLead?: boolean
   /** As on the `DataList` it stands in for. */
   isInset?: boolean
   className?: string

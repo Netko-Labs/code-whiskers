@@ -1,9 +1,9 @@
-import { Button } from '@code-whiskers/ui/components/button'
+import { INSTANCE_NAME_MAX } from '@code-whiskers/studio-domain'
 import { Input } from '@code-whiskers/ui/components/input'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { instanceQuery } from '@/integrations/studio-api'
-import { SettingField } from '../../shared/settings-ui'
+import { SaveBar, SettingField } from '../../../shared/settings-ui'
 import { useInstanceName } from './lib'
 
 const FIELD_ID = 'instance-name'
@@ -13,47 +13,45 @@ export function InstanceName() {
   const form = useInstanceName(instance)
 
   return (
-    <SettingField
-      id={FIELD_ID}
-      label="Name"
-      description="Shown to everyone who signs in"
-      error={form.error}
+    <form
+      className="border-rule-soft border-b"
+      onSubmit={(event) => {
+        event.preventDefault()
+        form.save()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') form.reset()
+      }}
     >
-      {isPending ? (
-        <Skeleton className="h-control w-full" />
-      ) : (
-        <form
-          className="flex w-full items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            form.save()
-          }}
-        >
+      <SettingField
+        id={FIELD_ID}
+        label="Name"
+        description="Shown to everyone who signs in"
+        error={form.error}
+      >
+        {isPending ? (
+          <Skeleton className="h-control w-full" />
+        ) : (
           <Input
             id={FIELD_ID}
             value={form.name}
+            maxLength={INSTANCE_NAME_MAX}
             autoComplete="off"
             disabled={!instance}
             aria-invalid={form.error ? true : undefined}
             aria-describedby={form.error ? `${FIELD_ID}-error` : undefined}
             onChange={(event) => form.setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') form.reset()
-            }}
-            className="min-w-0 flex-1"
           />
-          {form.isDirty && (
-            <Button
-              type="submit"
-              size="sm"
-              className="animate-enter-scale"
-              disabled={!!form.error || form.isPending}
-            >
-              Save
-            </Button>
-          )}
-        </form>
+        )}
+      </SettingField>
+      {form.isDirty && (
+        <SaveBar
+          isPending={form.isPending}
+          error={form.error && 'Not without a name'}
+          onSave={form.save}
+          onReset={form.reset}
+        />
       )}
-    </SettingField>
+    </form>
   )
 }

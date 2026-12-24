@@ -1,9 +1,7 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link } from '@tanstack/react-router'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState, NotFound } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { useTabName } from '../../console-topbar'
-import { ConnectGithub } from '../shared/connect-github'
+import { ConnectGithub } from '../../shared/connect-github'
 import { type RuleEditorPageProps, useRuleSource } from './lib'
 import { RuleEditor } from './rule-editor'
 import { RuleEditorSkeleton } from './rule-editor-skeleton'
@@ -18,23 +16,26 @@ export function RuleEditorPage({ ruleId, template }: RuleEditorPageProps) {
       <RuleEditor key={ruleId ?? template ?? 'new'} initial={source.initial} rule={source.rule} />
     )
   }
+  if (source.status === 'missing') {
+    return (
+      <NotFound
+        noun="Rule"
+        description="It was deleted, or it belongs to an organization you are not in."
+        back={{ to: '/console/alerts', label: 'All rules' }}
+      />
+    )
+  }
+  if (source.status === 'error') {
+    const title = ruleId ? 'The rule did not load' : 'Your organizations did not load'
+    return <ErrorState isPageTitle title={title} onRetry={source.retry} />
+  }
   return (
-    <Page>
+    <Page className="@container">
       <h1 className="sr-only">{ruleId ? 'Rule' : 'New rule'}</h1>
-      {source.status === 'loading' && <RuleEditorSkeleton isNew={!ruleId} />}
-      {source.status === 'error' && <ErrorState onRetry={source.retry} />}
-      {source.status === 'unconnected' && <ConnectGithub subject="Alert rules" />}
-      {source.status === 'missing' && (
-        <EmptyState
-          expression="confused"
-          title="There is no such rule"
-          description="It was deleted, or it belongs to an organization you are not in."
-          action={
-            <Link to="/console/alerts" className={buttonVariants({ size: 'sm' })}>
-              See all rules
-            </Link>
-          }
-        />
+      {source.status === 'loading' ? (
+        <RuleEditorSkeleton isNew={!ruleId} />
+      ) : (
+        <ConnectGithub subject="Alert rules" />
       )}
     </Page>
   )

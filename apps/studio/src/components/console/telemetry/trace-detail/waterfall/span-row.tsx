@@ -45,7 +45,9 @@ export function SpanRow({
       }}
       onKeyDown={onKeyDown}
       className={cn(
-        'group/row focus-ring-inset relative scroll-mt-8 cursor-default @max-xl/list:scroll-mt-14 transition-colors duration-fast [contain-intrinsic-size:auto_30px] [content-visibility:auto] hover:bg-surface-hover',
+        'group/row focus-ring-inset relative scroll-mt-8 cursor-default @max-xl/list:scroll-mt-14 transition-colors duration-fast hover:bg-surface-hover',
+        /* Contained, a row would keep what it opens under the line that reads the time. */
+        !isPicked && '[contain-intrinsic-size:auto_30px] [content-visibility:auto]',
         isSelected && 'bg-surface-selected hover:bg-surface-selected',
       )}
     >
@@ -75,7 +77,7 @@ export function SpanRow({
       {isPicked && (
         <div
           ref={detailRef}
-          className="animate-enter border-rule-soft border-t bg-background px-3 pt-3 pb-5 @5xl/trace:hidden"
+          className="relative z-[2] animate-enter border-rule-soft border-t bg-background px-3 pt-3 pb-5 @5xl/trace:hidden"
         >
           <SpanDetail node={node} trace={trace} />
         </div>

@@ -1,10 +1,6 @@
 import { hashKey } from '@tanstack/react-query'
 import type { SavedQuery, SavedQuerySection } from '@/integrations/studio-api'
-import {
-  formatDuration,
-  parseRangeSearch,
-  rangeLabel,
-} from '../../../telemetry/shared/telemetry-time'
+import { formatLimit, parseRangeSearch, rangeLabel } from '../../../telemetry/shared/telemetry-time'
 import { PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import { shortRelease } from '../../issue-lifecycle'
 import type { FilterWords, ReadParams, ViewParams, ViewTeam } from './types'
@@ -48,7 +44,7 @@ const WORDS: Record<string, FilterWords> = {
   regressed: () => 'regressions',
   status: (value) => STATUS_WORDS[text(value)] ?? null,
   levels: (value) => (Array.isArray(value) ? value.map(text).join(' and ') : text(value)),
-  errors: () => 'with errors',
+  errors: () => 'failed',
   mine: () => 'assigned to you',
   service: (value) => `service ${text(value)}`,
   environment: (value) => `in ${text(value).replaceAll(',', ' or ')}`,
@@ -58,7 +54,7 @@ const WORDS: Record<string, FilterWords> = {
     Object.entries((value ?? {}) as ViewParams)
       .map(([key, wanted]) => `${key} = ${text(wanted)}`)
       .join(', '),
-  minMs: (value) => `slower than ${formatDuration(Number(value))}`,
+  minMs: (value) => `slower than ${formatLimit(Number(value))}`,
   q: quoted,
   view: (value) => (value === 'patterns' ? 'grouped into patterns' : null),
   sort: (value) => SORT_WORDS[text(value)] ?? null,

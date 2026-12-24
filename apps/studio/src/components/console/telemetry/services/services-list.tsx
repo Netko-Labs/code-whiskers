@@ -1,5 +1,4 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { QuietWindow } from '../shared/quiet-window'
 import {
   busiestOnly,
@@ -14,8 +13,10 @@ import { ServicesTable } from './services-table'
 export function ServicesList({ state, needle, onNeedle }: ServicesToolbarProps) {
   const { search, page, isPending, isError, isStale, update, retry } = state
 
-  if (isPending || (isStale && page?.services.length === 0)) return <ServicesSkeleton />
-  if (isError || !page) return <ErrorState onRetry={retry} />
+  if (isPending || (isStale && page?.services.length === 0)) {
+    return <ServicesSkeleton search={search} />
+  }
+  if (isError || !page) return <ErrorState title="Services did not load" onRetry={retry} />
   if (page.services.length === 0) {
     return (
       <QuietWindow
@@ -33,16 +34,10 @@ export function ServicesList({ state, needle, onNeedle }: ServicesToolbarProps) 
   if (services.length === 0) {
     const busiest = busiestOnly(page)
     return (
-      <EmptyState
-        size="inline"
-        expression="sleeping"
-        title="No service matches"
-        description={busiest && `Searched ${busiest}.`}
-        action={
-          <Button size="sm" variant="outline" onClick={() => onNeedle('')}>
-            Clear search
-          </Button>
-        }
+      <NoMatches
+        noun={busiest ? `service among ${busiest}` : 'service'}
+        query={needle}
+        onClear={() => onNeedle('')}
       />
     )
   }

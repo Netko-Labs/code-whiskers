@@ -75,6 +75,16 @@ describe('summarizePullRequests', () => {
     expect(rows[0]?.verdict).toBe('approved')
   })
 
+  test('a commit that was read twice is one push', () => {
+    const { headSha } = review('a', 1)
+    const [row] = summarizePullRequests([
+      review('a', 1),
+      review('b', 2, { headSha }),
+      review('c', 3),
+    ])
+    expect(row?.pushes).toBe(2)
+  })
+
   test('a done review without a verdict reads as a comment', () => {
     expect(pullRequestVerdict(review('a', 1, { verdict: null }))).toBe('commented')
     expect(pullRequestVerdict(review('a', 1, { status: 'failed' }))).toBe('failed')
@@ -110,6 +120,14 @@ describe('isSameFinding', () => {
     )
     expect(isSameFinding(a, finding('b', 'Missing null check'))).toBe(false)
   })
+
+  test('the id the worker gave decides, whatever the two are called', () => {
+    const a = finding('a', 'Unchecked refund total', { fingerprint: 'wf_1' })
+    const reworded = { file: 'src/refund.ts', fingerprint: 'wf_1' }
+    expect(isSameFinding(a, finding('b', 'Refund can exceed the order', reworded))).toBe(true)
+    expect(isSameFinding(a, finding('b', a.title, { fingerprint: 'wf_2' }))).toBe(false)
+    expect(isSameFinding(a, finding('b', a.title))).toBe(true)
+  })
 })
 
 describe('findingsAsOf', () => {
@@ -131,6 +149,20 @@ describe('findingsAsOf', () => {
       'Unchecked refund total': 'outdated',
       'Race in retry loop': 'resolved',
     })
+  })
+
+  test('a blocker the next push lacks was fixed or answered, also when that push read a delta', () => {
+    const delta = { diffScope: 'delta' } as const
+    const pushes = [review('c', 3, delta), review('b', 2, delta), review('a', 1)]
+    const findings = [
+      finding('a', 'The first item is free', { fingerprint: 'wf_1' }),
+      finding('a', 'The tax replaces the total', { fingerprint: 'wf_2', severity: 'medium' }),
+    ]
+    const entries = findingsAsOf(pushes, findings, pushes[0] as WhiskersReview, never)
+    expect(entries.map(({ status, settledBy }) => [status, settledBy?.id])).toEqual([
+      ['resolved', 'b'],
+      ['outdated', 'b'],
+    ])
   })
 
   test('a re-reported finding stays open once; dismissals win', () => {
@@ -169,7 +201,7 @@ describe('push helpers', () => {
 
   test('partial coverage and summary bullets', () => {
     const summary = 'Partial review — 2 of 9 sections could not be reviewed.\n- one\n• two'
-    expect(pushCoverage(summary)).toEqual({ skipped: 2, total: 9 })
+    expect(pushCoverage(summary)).toEqual({ skipped: 2, total: 9, isOnlyTooLong: false })
     expect(pushCoverage('fine')).toBeNull()
     expect(summaryLines(summary)).toEqual(['one', 'two'])
   })

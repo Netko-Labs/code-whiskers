@@ -13,7 +13,7 @@ export function TriageRow({ bucket, entry, isSelected }: TriageRowProps) {
   const status = useItemStatus(item)
   const tone = SEVERITY_TONE[item.severity]
   const reason = status.snoozedUntil
-    ? `Snoozed until ${formatUntil(status.snoozedUntil)}`
+    ? `snoozed until ${formatUntil(status.snoozedUntil)}`
     : reasonOf(item)
 
   return (

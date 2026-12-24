@@ -28,7 +28,7 @@ export type DestinationRowProps = {
   isOwnerShown: boolean
   onTest: () => void
   onEdit: () => void
-  onRemove: () => void
+  onDelete: () => void
 }
 
 export type DestinationMenuProps = {
@@ -36,16 +36,16 @@ export type DestinationMenuProps = {
   isTesting: boolean
   onTest: () => void
   onEdit: () => void
-  onRemove: () => void
+  onDelete: () => void
 }
 
-export type RemoveDestinationDialogProps = {
+export type DeleteDestinationDialogProps = {
   destination: Integration
   /** Undefined when the rules did not load. */
   aftermath: Aftermath | undefined
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
-  onRemove: () => void
+  onDelete: () => void
 }
 
 export type AftermathGroupProps = {

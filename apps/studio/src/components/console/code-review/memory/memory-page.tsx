@@ -1,6 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Page } from '@/components/shared/page'
-import { TopbarActions } from '../../console-topbar'
+import { NewLabel, TopbarActions } from '../../console-topbar'
 import { type MemoryPageProps, useMemory, useMemoryView, useNoteDialog } from './lib'
 import { MemoryBody } from './memory-body'
 import { MemoryNoteDialog } from './memory-note-dialog'
@@ -12,13 +12,19 @@ export function MemoryPage({ search }: MemoryPageProps) {
   const view = useMemoryView(search, state)
   const dialog = useNoteDialog()
   const isEmptyInUse = view.isKnown && view.tab === 'active' && view.inScope.active.length === 0
+  const { isLoading } = state
 
   return (
     <Page>
-      {view.canWrite && !isEmptyInUse && (
+      {(isLoading || (view.canWrite && !isEmptyInUse)) && (
         <TopbarActions>
-          <Button ref={dialog.addButton} size="sm" onClick={() => dialog.open(view.blank())}>
-            Add a note
+          <Button
+            ref={dialog.addButton}
+            size="sm"
+            disabled={isLoading}
+            onClick={() => dialog.open(view.blank())}
+          >
+            <NewLabel thing="note" />
           </Button>
         </TopbarActions>
       )}

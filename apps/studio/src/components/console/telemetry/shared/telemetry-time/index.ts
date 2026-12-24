@@ -3,6 +3,7 @@ export {
   formatDay,
   formatDayName,
   formatDuration,
+  formatLimit,
   formatMoment,
   formatStamp,
   formatWindow,

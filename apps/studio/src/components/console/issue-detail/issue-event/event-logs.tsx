@@ -1,16 +1,8 @@
-import { IconArrowRight } from '@tabler/icons-react'
-import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Section } from '@/components/shared/page'
 import { formatInteger } from '@/components/shared/stats'
-import {
-  type EventProps,
-  errorInstantOf,
-  LOG_WINDOW_MS,
-  logsAround,
-  NEAREST_LOGS,
-  QUIET_LINK,
-} from '../lib'
+import { WayOn } from '@/components/shared/text-link'
+import { type EventProps, errorInstantOf, LOG_WINDOW_MS, logsAround, NEAREST_LOGS } from '../lib'
 import { ShowMore } from '../shared/show-more'
 import { EventLogRow } from './event-log-row'
 
@@ -29,20 +21,18 @@ export function EventLogs({ event }: EventProps) {
       title="Logs from the same trace"
       actions={
         traceId && (
-          <Link
+          <WayOn
             to="/console/live-logs"
             search={{
               traceId,
               from: receivedAt.getTime() - LOG_WINDOW_MS,
               to: receivedAt.getTime() + LOG_WINDOW_MS,
             }}
-            className={QUIET_LINK}
           >
             {totalLogs > logs.length
               ? `All ${formatInteger(totalLogs)} in Live logs`
               : 'Open in Live logs'}
-            <IconArrowRight className="size-3" stroke={1.75} />
-          </Link>
+          </WayOn>
         )
       }
     >

@@ -1,1 +1,1 @@
-export { failRead } from './utils'
+export { failRead, failReads } from './utils'

@@ -1,4 +1,4 @@
-import { DataList, DataListFooter, DataListSkeleton } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import {
   ACTIVITY_LIMIT,
@@ -10,6 +10,7 @@ import {
   useMemoryActivity,
 } from '../lib'
 import { MemoryNoMatch } from '../memory-empty'
+import { MemorySkeleton } from '../memory-skeleton'
 import { MemoryActivityRow } from './memory-activity-row'
 
 /** Every change to a note, by a person or by Whiskers, and the way to take it back. */
@@ -19,11 +20,11 @@ export function MemoryActivityList({ view, state }: MemoryActivityListProps) {
   const shown = activity.entries.filter((entry) => isEntryShown(entry, view.filter, nameOf))
   const noteIds = new Set(state.notes.map(({ id }) => id))
 
-  if (activity.isLoading) return <DataListSkeleton rows={6} density="auto" />
+  if (activity.isLoading) return <MemorySkeleton tab="activity" />
   if (activity.isError) {
     return <ErrorState title="Activity did not load" onRetry={activity.retry} />
   }
-  if (shown.length === 0 && view.isFiltered) return <MemoryNoMatch view={view} what="change" />
+  if (shown.length === 0 && view.isFiltered) return <MemoryNoMatch view={view} />
   if (shown.length === 0) {
     return (
       <EmptyState
@@ -37,7 +38,7 @@ export function MemoryActivityList({ view, state }: MemoryActivityListProps) {
 
   return (
     <>
-      <DataList label="Changes to notes" isDivided>
+      <DataList label="Changes to notes">
         {shown.map((entry) => (
           <MemoryActivityRow
             key={entry.id}

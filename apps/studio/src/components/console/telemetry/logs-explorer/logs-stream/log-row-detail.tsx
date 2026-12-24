@@ -2,7 +2,7 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { formatAgo } from '@/shared/format-date'
-import { copyAndSay } from '../../../shared/copy-text'
+import { CopyButton } from '../../../shared/copy-text'
 import { AttributeList } from '../../shared/attribute-list'
 import { formatStamp } from '../../shared/telemetry-time'
 import { lineText } from '../../shared/telemetry-words'
@@ -38,9 +38,7 @@ export function LogRowDetail({ line, explorer }: LogRowDetailProps) {
           Show the minute around it
         </Button>
         {text && (
-          <Button size="sm" variant="ghost" onClick={() => copyAndSay(text, 'Line')}>
-            Copy line
-          </Button>
+          <CopyButton value={text} what={formatStamp(line.timestamp)} label="Copy line" size="sm" />
         )}
       </div>
       <p className="m-0 font-mono text-muted-foreground text-xs tabular-nums">

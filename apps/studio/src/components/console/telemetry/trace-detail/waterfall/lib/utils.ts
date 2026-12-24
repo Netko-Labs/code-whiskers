@@ -1,8 +1,24 @@
 import { formatInteger } from '@/components/shared/stats'
 import { formatDuration } from '../../../shared/telemetry-time'
 import { type Interval, mergeIntervals, type SpanNode, type Trace } from '../../lib'
-import type { AxisTick, LineWords, SpanRowShape, TreeMove, WaterfallRow } from './types'
-import { CLOCK_STEPS_MS, LAST_LABEL_PERCENT, MAX_TICKS, MIN_REPEATS, THINNEST_MARK } from './values'
+import type {
+  AxisReading,
+  AxisTick,
+  LineWords,
+  SpanRowShape,
+  TreeMove,
+  WaterfallRow,
+} from './types'
+import {
+  AXIS_CHARACTER,
+  AXIS_LABEL_INSET,
+  CLOCK_STEPS_MS,
+  LAST_LABEL_PERCENT,
+  MAX_TICKS,
+  MIN_REPEATS,
+  READING_TURNS_AT,
+  THINNEST_MARK,
+} from './values'
 
 function callOf({ span }: SpanNode): string {
   return `${span.service}\n${span.name}`
@@ -211,6 +227,22 @@ export function axisTicks(durationMs: number): AxisTick[] {
       percent > LAST_LABEL_PERCENT ? { percent } : { percent, label: tickLabel(step * index) },
     )
   }
+}
+
+/** The reading lies over the labels: half of `100ms` left beside `90ms` would be a third time. */
+export function ticksBeside(
+  ticks: AxisTick[],
+  { share, axisWidth }: AxisReading,
+  reading: string,
+): AxisTick[] {
+  const width = reading.length * AXIS_CHARACTER + 2 * AXIS_LABEL_INSET
+  const from = share * axisWidth - (share > READING_TURNS_AT ? width : 0)
+  return ticks.map((tick) => {
+    if (!tick.label) return tick
+    const start = (tick.percent / 100) * axisWidth + AXIS_LABEL_INSET
+    const end = start + tick.label.length * AXIS_CHARACTER
+    return end < from || start > from + width ? tick : { percent: tick.percent }
+  })
 }
 
 /** The failed span after (or before) this one in the order they began, round and round. */

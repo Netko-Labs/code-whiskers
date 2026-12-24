@@ -9,7 +9,7 @@ export function WindowStatus({ search }: WindowStatusProps) {
   const connection = useRealtimeState()
 
   return (
-    <span role="status" className="font-sans">
+    <span role="status" className="inline-flex">
       <LiveDot {...windowStatusOf(isFixed, connection, pulse)} />
     </span>
   )

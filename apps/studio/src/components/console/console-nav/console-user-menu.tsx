@@ -26,7 +26,7 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
           isCompact ? 'size-9 justify-center' : 'h-9 w-full px-1.5',
         )}
       >
-        <PersonAvatar name={name} image={viewer?.image} isSelf className="size-6 text-[9px]" />
+        <PersonAvatar name={name} image={viewer?.image} isSelf />
         {!isCompact && (
           <span className="min-w-0 flex-1 truncate text-left font-medium text-nav">
             <span className="sr-only">Account, </span>

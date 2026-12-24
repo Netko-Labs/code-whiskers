@@ -1,7 +1,8 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { SettingRow } from '@/components/shared/page'
 import { formatAgo } from '@/shared/format-date'
-import { CopyButton, SettingsSection, StateText } from '../../shared/settings-ui'
+import { CopyButton } from '../../../shared/copy-text'
+import { SettingsSection, StateText } from '../../../shared/settings-ui'
 import { InstanceName } from './instance-name'
 import { InstanceSetup } from './instance-setup'
 import { InstanceVersions } from './instance-versions'
@@ -20,14 +21,13 @@ export function InstanceDetails() {
             From <span className="font-mono">BASE_URL</span>. Sign-in, webhooks and DSNs use it
           </>
         }
-        className="px-0"
       >
         {baseUrl ? (
           <>
             <span className="min-w-0 truncate font-mono text-xs [font-variant-ligatures:none]">
               {baseUrl}
             </span>
-            <CopyButton value={baseUrl} label="Address" />
+            <CopyButton value={baseUrl} what="Address" />
           </>
         ) : isLoading ? (
           <Skeleton className="h-4 w-48" />
@@ -42,7 +42,6 @@ export function InstanceDetails() {
             ? `Reviews, errors, logs and traces. Asked ${formatAgo(checkedAt)}`
             : 'Reviews, errors, logs and traces'
         }
-        className="px-0"
       >
         {worker ? (
           <StateText state={worker.state} tone={worker.tone} className="text-ui">

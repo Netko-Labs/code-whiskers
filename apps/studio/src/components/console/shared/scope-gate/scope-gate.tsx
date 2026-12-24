@@ -8,7 +8,7 @@ export function ScopeGate({ reason, skeleton, children }: ScopeGateProps) {
   const { scope, reach, retry } = useScopeReach()
 
   if (reach === 'resolving') return skeleton
-  if (reach === 'failed') return <ErrorState onRetry={retry} />
+  if (reach === 'failed') return <ErrorState title="Projects did not load" onRetry={retry} />
   if (reach === 'none') return <NoProjectInScope scope={scope} reason={reason} />
   return children
 }

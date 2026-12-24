@@ -131,7 +131,8 @@ describe('error SDKs', () => {
     expect(errorsConnection([off, project('web')])).toMatchObject({
       isConnected: true,
       ring: { state: 'broken', label: 'Events turned away' },
-      state: 'checkout turns every event away: no key is enabled',
+      state: null,
+      trouble: 'checkout turns every event away: no key is enabled',
       seen: { at: LATER },
     })
   })
@@ -193,11 +194,13 @@ describe('alert destinations', () => {
     expect(destinationsConnection([destination('#ops'), failing])).toMatchObject({
       isConnected: true,
       ring: { state: 'broken' },
-      state: '1 of 2 failing · PagerDuty answered 503',
+      state: '1 of 2 failing',
+      trouble: 'PagerDuty answered 503',
     })
     expect(destinationsConnection([failing])).toMatchObject({
       isConnected: false,
-      state: 'PagerDuty answered 503',
+      state: null,
+      trouble: 'PagerDuty answered 503',
     })
   })
 
@@ -205,7 +208,8 @@ describe('alert destinations', () => {
     const fresh = destination('#ops', { lastDeliveredAt: null })
     expect(destinationsConnection([fresh]).ring.label).toBe('Not used yet')
     const failing = destination('PagerDuty', { lastError: 'answered 503' })
-    expect(destinationsConnection([fresh, failing]).state).not.toContain('work')
+    const { state, trouble } = destinationsConnection([fresh, failing])
+    expect(`${state} ${trouble}`).not.toContain('work')
   })
 })
 

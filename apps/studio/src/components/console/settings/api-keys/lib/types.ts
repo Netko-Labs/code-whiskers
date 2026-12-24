@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
-import type { RingState } from '@/components/shared/status'
+import type { RefObject } from 'react'
 import type { ApiKey } from '@/integrations/studio-api'
+import type { DialogSubject } from '../../../shared/form-dialog'
 
 export type ApiKeyScope = ApiKey['scope']
 
@@ -10,19 +10,30 @@ export type CreatedSecret = {
   scope: ApiKeyScope
 }
 
-export type ApiKeyCreateForm = {
-  isOpen: boolean
-  open: () => void
-  close: () => void
-  name: string
-  setName: (name: string) => void
-  scope: ApiKeyScope
-  setScope: (scope: ApiKeyScope) => void
-  error: string | null
+export type ApiKeyDraft = Omit<CreatedSecret, 'key'>
+
+export type ApiKeyFormProps = {
+  onCreated: (secret: CreatedSecret) => void
+}
+
+export type ApiKeyFormModel = {
+  draft: ApiKeyDraft
+  /** Shown once it was sent, then kept up to date while typing. */
+  problem?: string
+  failure: string | null
   isPending: boolean
+  update: (patch: Partial<ApiKeyDraft>) => void
   submit: () => void
-  secret: CreatedSecret | null
-  dismissSecret: () => void
+}
+
+export type KeyDialogs = {
+  /** Has the focus afterwards: the first key takes the empty page's own button along. */
+  addButton: RefObject<HTMLButtonElement | null>
+  isNaming: boolean
+  name: () => void
+  cancel: () => void
+  show: (created: CreatedSecret) => void
+  secret: DialogSubject<CreatedSecret>
 }
 
 export type ApiKeyGroups = {
@@ -40,30 +51,8 @@ export type ApiKeyRevoke = {
   revoke: (key: ApiKey) => void
 }
 
-export type ApiKeyUse = {
-  state: RingState
-  text: string
-}
-
-export type ScopeChoice = {
-  value: ApiKeyScope
-  label: string
-  description: ReactNode
-}
-
-export type ApiKeyCreateProps = {
-  form: ApiKeyCreateForm
-}
-
-export type ScopeCardProps = {
-  choice: ScopeChoice
-  isSelected: boolean
-  onSelect: () => void
-}
-
 export type ApiKeySecretDialogProps = {
-  secret: CreatedSecret | null
-  onClose: () => void
+  dialogs: KeyDialogs
 }
 
 export type ApiKeyRowProps = {
@@ -77,13 +66,8 @@ export type ApiKeysListProps = {
   onRevoke?: (key: ApiKey) => void
 }
 
-export type CommandLineProps = {
-  label: string
-  command: string
-}
-
 export type ApiKeysBodyProps = {
   keys: ApiKeyListState
-  form: ApiKeyCreateForm
+  onCreate: () => void
   onRevoke: (key: ApiKey) => void
 }

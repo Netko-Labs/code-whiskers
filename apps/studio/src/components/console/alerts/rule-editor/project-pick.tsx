@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Segmented } from '@/components/shared/toolbar'
-import { FieldProblem } from '../shared/form-field'
+import { FieldProblem } from '../../shared/form-field'
 import type { StepProps } from './lib'
 
 /** Every project is a choice of its own: emptying the list asks for one, it never means "all". */

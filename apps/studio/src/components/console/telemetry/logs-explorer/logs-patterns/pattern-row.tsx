@@ -21,7 +21,7 @@ export function PatternRow({ pattern, isOpen, onToggle, explorer }: PatternRowPr
   const level = loudestLevel(pattern.samples)
 
   return (
-    <div role="listitem" className={cn('border-rule-soft border-b', isOpen && 'bg-surface-subtle')}>
+    <div role="listitem" className={cn(isOpen && 'bg-surface-subtle')}>
       <button
         type="button"
         data-slot="data-row"

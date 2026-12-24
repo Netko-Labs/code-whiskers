@@ -18,7 +18,7 @@ export function entriesOf(
   }))
 }
 
-/** What removing a destination does to the rules that tell it. */
+/** What deleting a destination does to the rules that tell it. */
 export function aftermathOf(
   { destination, rules }: DestinationEntry,
   destinations: Integration[],

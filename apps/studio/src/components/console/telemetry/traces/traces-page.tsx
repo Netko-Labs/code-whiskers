@@ -1,5 +1,5 @@
 import { Page } from '@/components/shared/page'
-import { TopbarActions, TopbarMeta } from '../../console-topbar'
+import { TopbarActions, TopbarNote } from '../../console-topbar'
 import { SaveViewButton } from '../../shared/saved-view'
 import { ScopeGate, ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { useIsUnused } from '../shared/quiet-window'
@@ -18,9 +18,9 @@ export function TracesPage({ search }: TracesPageProps) {
 
   return (
     <Page className={VERBATIM}>
-      <TopbarMeta>
+      <TopbarNote>
         <WindowStatus search={search} />
-      </TopbarMeta>
+      </TopbarNote>
       {!isUnused && (
         <TopbarActions>
           <SaveViewButton
@@ -32,7 +32,7 @@ export function TracesPage({ search }: TracesPageProps) {
         </TopbarActions>
       )}
       {isUnused ? <ScopeOnlyToolbar /> : <TracesToolbar state={state} />}
-      <ScopeGate reason="Traces arrive with a project's key." skeleton={<TracesSkeleton />}>
+      <ScopeGate reason="Traces arrive with a project’s key." skeleton={<TracesSkeleton />}>
         <TracesChart state={state} />
         <TracesList state={state} />
       </ScopeGate>

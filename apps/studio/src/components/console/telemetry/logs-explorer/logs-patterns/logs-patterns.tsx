@@ -5,9 +5,9 @@ import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { TELEMETRY_LEVELS, whiskersExplorerPatternsQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../shared/failed-reads'
-import { QuietWindow } from '../../shared/quiet-window'
 import { copyRows } from '../../shared/text-selection'
-import { type ExplorerPartProps, LOG_RANGE_FALLBACK } from '../lib'
+import type { ExplorerPartProps } from '../lib'
+import { LogsQuiet } from '../logs-quiet'
 import { LogsVolume } from '../logs-volume'
 import { PatternRow } from './pattern-row'
 import { PatternsFooter } from './patterns-footer'
@@ -26,17 +26,9 @@ export function LogsPatterns({ explorer }: ExplorerPartProps) {
   return (
     <>
       <LogsVolume explorer={explorer} hasLines={!!data} />
-      {!data && (isError ? <ErrorState onRetry={retry} /> : <DataListSkeleton rows={10} />)}
-      {data?.length === 0 && (
-        <QuietWindow
-          signal="logs"
-          search={explorer.search}
-          fallback={LOG_RANGE_FALLBACK}
-          isFiltered={explorer.isFiltered}
-          onClear={explorer.clearFilters}
-          onRange={explorer.update}
-        />
-      )}
+      {!data && isError && <ErrorState title="Patterns did not load" onRetry={retry} />}
+      {!data && !isError && <DataListSkeleton rows={10} hasLead={false} />}
+      {data?.length === 0 && <LogsQuiet explorer={explorer} />}
       {!!data?.length && (
         <section aria-label="Patterns" onCopy={copyRows} className="min-w-0">
           <DataList

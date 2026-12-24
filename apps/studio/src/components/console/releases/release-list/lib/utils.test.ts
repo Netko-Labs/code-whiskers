@@ -4,7 +4,7 @@ import { UNSCOPED } from '../../../shared/console-scope'
 import type { ReleaseListSearchInput } from './types'
 import {
   busiestDayOf,
-  isFiltered,
+  isNarrowed,
   outcomesOf,
   parseReleaseListSearch,
   projectIdsOf,
@@ -25,8 +25,8 @@ describe('the address of the release list', () => {
       environment: 'production,staging',
       q: 'web@',
     })
-    expect(isFiltered(parse({ tab: 0 }))).toBe(false)
-    expect(isFiltered(parse({ show: 'open' }))).toBe(true)
+    expect(isNarrowed(parse({ tab: 0 }))).toBe(false)
+    expect(isNarrowed(parse({ show: 'open' }))).toBe(true)
   })
 
   test('an older tab leaves the address, or the list could never be widened again', () => {

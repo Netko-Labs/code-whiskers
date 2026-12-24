@@ -144,3 +144,8 @@ export function failedIssueIds(
     results[index]?.status === 'rejected' ? request.issueIds : [],
   )
 }
+
+/** Many requests of one change fail for one reason, so the first of them speaks for all. */
+export function firstError(results: PromiseSettledResult<unknown>[]): unknown {
+  return results.find((result) => result.status === 'rejected')?.reason
+}

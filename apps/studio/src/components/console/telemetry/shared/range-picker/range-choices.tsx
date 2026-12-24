@@ -4,6 +4,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconCheck } from '@tabler/icons-react'
 import { useId } from 'react'
 import { countOf } from '@/components/shared/stats'
+import { EVIDENCE_FIELD } from '../../../shared/form-field'
 import { isPinned, presetsWithin } from '../telemetry-time'
 import { type RangeChoicesProps, useRangeForm, useRetentionDays } from './lib'
 
@@ -51,7 +52,10 @@ export function RangeChoices(props: RangeChoicesProps) {
               aria-invalid={form.error ? true : undefined}
               aria-describedby={form.error ? `${id}-error` : undefined}
               onChange={(event) => form.setEnd(end, event.target.value)}
-              className="scheme-light dark:scheme-dark h-control-sm rounded-md px-2 font-mono text-xs tabular-nums"
+              className={cn(
+                EVIDENCE_FIELD,
+                'scheme-light dark:scheme-dark h-control-sm rounded-md px-2 tabular-nums',
+              )}
             />
           </label>
         ))}

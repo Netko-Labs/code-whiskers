@@ -88,12 +88,6 @@ export type RepositoryChoice = {
   retry: () => void
 }
 
-export type CopyTextProps = {
-  value: string
-  /** What is copied, for the reader who hears "Copy" ten times on one page. */
-  label: string
-}
-
 export type CodeBlockProps = {
   snippet: CodeSnippet
   className?: string

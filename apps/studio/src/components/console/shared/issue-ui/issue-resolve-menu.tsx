@@ -2,9 +2,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
+import { Shortcut } from '@/components/shared/kbd'
 import { RESOLVE_OPTIONS } from '../issue-lifecycle'
 import type { IssueResolveMenuProps } from './lib'
 
@@ -22,7 +22,7 @@ export function IssueResolveMenu({
         {RESOLVE_OPTIONS.map((option) => (
           <DropdownMenuItem key={option.mode} onClick={() => onSelect(option.mode)}>
             {option.label}
-            <DropdownMenuShortcut>{option.shortcut}</DropdownMenuShortcut>
+            <Shortcut keys={option.keys} className="ml-auto" />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

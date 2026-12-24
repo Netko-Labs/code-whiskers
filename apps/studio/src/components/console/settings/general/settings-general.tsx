@@ -1,4 +1,4 @@
-import { SettingsPage } from '../shared/settings-ui'
+import { SettingsPage } from '../../shared/settings-ui'
 import { AiReviewer } from './ai-reviewer'
 import { InstanceDetails } from './instance-details'
 import { InstanceLimits } from './instance-limits'

@@ -1,12 +1,6 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@code-whiskers/ui/components/dropdown-menu'
-import { IconDots } from '@tabler/icons-react'
+import { DropdownMenuItem } from '@code-whiskers/ui/components/dropdown-menu'
 import { useRef } from 'react'
+import { RowMenu, RowMenuDelete } from '../../shared/row-menu'
 import type { ProjectKeyMenuProps } from './lib'
 
 export function ProjectKeyMenu({
@@ -22,40 +16,25 @@ export function ProjectKeyMenu({
   const isRenaming = useRef(false)
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            autoFocus={hasFocus}
-            aria-label={`Change the key ${projectKey.label}`}
-            className="text-muted-foreground"
-          />
-        }
+    <RowMenu
+      name={`the key ${projectKey.label}`}
+      hasFocus={hasFocus}
+      finalFocus={() => !isRenaming.current}
+    >
+      <DropdownMenuItem
+        onClick={() => {
+          isRenaming.current = true
+          onRename()
+        }}
       >
-        <IconDots className="size-4" stroke={1.75} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="w-auto min-w-44"
-        finalFocus={() => !isRenaming.current}
-      >
-        <DropdownMenuItem
-          onClick={() => {
-            isRenaming.current = true
-            onRename()
-          }}
-        >
-          Rename
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onToggle}>
-          {projectKey.isEnabled ? 'Disable' : 'Enable'}
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" disabled={isLastEnabled} onClick={onDelete}>
-          {isLastEnabled ? 'Delete (add another key first)' : 'Delete…'}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        Rename
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={onToggle}>
+        {projectKey.isEnabled ? 'Disable' : 'Enable'}
+      </DropdownMenuItem>
+      <RowMenuDelete disabled={isLastEnabled} onClick={onDelete}>
+        {isLastEnabled ? 'Delete (add another key first)' : undefined}
+      </RowMenuDelete>
+    </RowMenu>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { draftError, draftOf, inputOf, newDraft, parsePaths, repositoryChoicesOf } from './drafts'
+import { draftOf, inputOf, newDraft, parsePaths, problemsOf, repositoryChoicesOf } from './drafts'
 import { noteWith, repositoryWith, scopeOf } from './fixtures'
 
 const SHOP = repositoryWith(42, 'shop')
@@ -56,11 +56,11 @@ test('a note goes into the form and back unchanged', () => {
 
 test('what studio would refuse is said before asking it', () => {
   const draft = { ...draftOf(noteWith()), id: undefined }
-  expect(draftError(draft)).toBeNull()
-  expect(draftError({ ...draft, body: 'ok' })).toMatch(/sentence/)
-  expect(draftError({ ...draft, body: 'a'.repeat(601) })).toMatch(/600/)
-  expect(draftError({ ...draft, paths: Array(11).fill('a').join(',') })).toMatch(/folders/)
-  expect(draftError({ ...draft, installationId: '' })).toMatch(/organization/)
+  expect(problemsOf(draft)).toEqual({})
+  expect(problemsOf({ ...draft, body: 'ok' }).body).toMatch(/sentence/)
+  expect(problemsOf({ ...draft, body: 'a'.repeat(601) }).body).toMatch(/601 .* 600/)
+  expect(problemsOf({ ...draft, paths: Array(11).fill('a').join(',') }).paths).toMatch(/11 folders/)
+  expect(problemsOf({ ...draft, installationId: '' })).toHaveProperty('installationId')
 })
 
 test('the repository of a note stays on offer when GitHub no longer lists it', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { formatClock, formatDuration, formatWindow } from './format'
+import { formatClock, formatDuration, formatLimit, formatWindow } from './format'
 import { boundsOf, parseRangeSearch, presetReaching, presetsWithin, windowSpecOf } from './utils'
 import { DAY_MS } from './values'
 
@@ -71,6 +71,17 @@ describe('formatting', () => {
   test('a duration that rounds up to the next unit is written in it', () => {
     const written = [0.002, 0.999, 9.96, 999.6, 59_999, 119_999, 3_599_999].map(formatDuration)
     expect(written).toEqual(['<0.01ms', '1.0ms', '10ms', '1.00s', '1m 0s', '2m 0s', '1h 0m'])
+  })
+
+  test('a limit somebody chose is written as they would say it', () => {
+    expect([100, 500, 1000, 1500, 5000, 90_000].map(formatLimit)).toEqual([
+      '100ms',
+      '500ms',
+      '1s',
+      '1.5s',
+      '5s',
+      '1m 30s',
+    ])
   })
 
   test('the hour after midnight is 00, not 24', () => {

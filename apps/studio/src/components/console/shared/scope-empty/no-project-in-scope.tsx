@@ -24,7 +24,7 @@ export function NoProjectInScope({ scope, reason }: NoProjectInScopeProps) {
       }
       action={
         <Link to="/console/projects/new" className={buttonVariants({ size: 'sm' })}>
-          New project
+          Set up a project
         </Link>
       }
       secondary={<ShowAllRepositories />}

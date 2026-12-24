@@ -1,5 +1,5 @@
 import { IconServer2 } from '@tabler/icons-react'
-import { FacetMenu } from '../facet-menu'
+import { FacetMenu } from '@/components/shared/toolbar'
 import type { EnvironmentMenuProps } from './lib'
 
 /** Only there once an exporter names an environment, or while one is chosen. */

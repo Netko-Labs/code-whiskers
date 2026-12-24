@@ -12,7 +12,9 @@ export type ConnectionLink = { label: string; isStep?: boolean } & (
 export type Connection = {
   isConnected: boolean
   ring: RingSpec
-  state: string
+  state: string | null
+  /** What does not work, in the words of whoever answered; in the color of the ring. */
+  trouble?: string
   /** The last sign of life with its verb, "last event": what "connected" rests on. */
   seen: { verb: string; at: Date } | null
   link: ConnectionLink

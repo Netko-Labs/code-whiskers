@@ -1,7 +1,6 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { KeyValueSkeleton, PageHeaderSkeleton } from '@/components/shared/page'
-import { TRACE_COLUMNS } from './lib'
+import { KeyValueSkeleton, PAGE_COLUMNS, PageHeaderSkeleton } from '@/components/shared/page'
 
 /** Offset and width of each bar, the way a request usually falls apart. */
 const BARS = [
@@ -16,8 +15,8 @@ const BARS = [
 export function TraceSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      <PageHeaderSkeleton />
-      <div className={cn(TRACE_COLUMNS, 'px-gutter pt-2')}>
+      <PageHeaderSkeleton hasDescription={false} />
+      <div className={PAGE_COLUMNS}>
         <div className="flex flex-col rounded-xl border border-border">
           <span className="h-8 border-border border-b" />
           {BARS.map((bar, index) => (

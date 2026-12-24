@@ -13,7 +13,7 @@ export function LogRow({ line, isFresh, isOpen, onToggle, explorer }: LogRowProp
     <div
       role="listitem"
       className={cn(
-        'border-rule-soft border-b [contain-intrinsic-size:auto_30px] [content-visibility:auto]',
+        '[contain-intrinsic-size:auto_30px] [content-visibility:auto]',
         isFresh && 'animate-highlight',
         isOpen && 'bg-surface-subtle',
       )}

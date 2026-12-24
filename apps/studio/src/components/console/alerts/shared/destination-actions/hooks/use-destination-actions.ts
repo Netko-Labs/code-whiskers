@@ -32,8 +32,8 @@ export function useDestinationActions(): DestinationActions {
   })
   const remove = useMutation({
     mutationFn: ({ id }: DestinationTarget) => deleteIntegration(id),
-    onSuccess: (_, { name }) => flash(`${name} removed`),
-    onError: (error, { name }) => flash(`${name} was not removed: ${failureReason(error)}`),
+    onSuccess: (_, { name }) => flash(`${name} deleted`),
+    onError: (error, { name }) => flash(`${name} was not deleted: ${failureReason(error)}`),
     onSettled: refresh,
   })
 

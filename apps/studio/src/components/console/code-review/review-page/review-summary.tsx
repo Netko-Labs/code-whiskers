@@ -31,7 +31,7 @@ export function ReviewSummary({ data }: ReviewSummaryProps) {
   }
   if (selected.status === 'failed') {
     return (
-      <Section title="Summary" description="The review failed after its retries.">
+      <Section title="Summary" description="Whiskers could not read this push.">
         <pre className="m-0 whitespace-pre-wrap rounded-lg border border-border bg-surface-subtle px-3 py-2 font-mono text-muted-foreground text-xs">
           {selected.summary ?? 'No error was recorded.'}
         </pre>
@@ -70,8 +70,10 @@ export function ReviewSummary({ data }: ReviewSummaryProps) {
         {coverage && (
           <span className="inline-flex items-center gap-1.5">
             <SeverityDot tone="warning" size="sm" />
-            Partial: {coverage.skipped} of {coverage.total} sections could not be read; the next
-            push reads it all again
+            Partial: {coverage.skipped} of {coverage.total} sections could not be read;{' '}
+            {coverage.isOnlyTooLong
+              ? 'a person has to read what is missing'
+              : 'the next push reads it all again'}
           </span>
         )}
       </p>

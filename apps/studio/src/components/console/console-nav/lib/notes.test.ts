@@ -252,5 +252,5 @@ describe('read marks', () => {
 test('a commented review says how many findings once', () => {
   const item = review({ verdict: 'comment' })
   const [note] = notesFrom([item], decided(item, { assigneeUserId: ME }), READER, NOW)
-  expect(note?.reason).toBe('Assigned to you · #12 · 3 findings · web')
+  expect(note?.reason).toBe('Assigned to you · web · #12 · 3 findings')
 })

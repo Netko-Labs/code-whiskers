@@ -23,7 +23,7 @@ export function FeedEntry({ entry, isFresh }: FeedEntryProps) {
     <DataRow render={rowLink(entry.link)} className={cn(isFresh && 'animate-highlight')}>
       <DataRowLead className="w-5">
         {person ? (
-          <PersonAvatar name={person.name} image={person.image} className="size-5 text-[8px]" />
+          <PersonAvatar name={person.name} image={person.image} size="sm" />
         ) : (
           ring && <StateRing {...ring} label="Whiskers" size="lg" />
         )}

@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { Page } from '@/components/shared/page'
-import { TopbarMeta } from '../../console-topbar'
+import { TopbarNote } from '../../console-topbar'
+import { useListSearch } from '../../shared/list-search'
 import { ScopeGate, ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { useIsUnused } from '../shared/quiet-window'
 import { VERBATIM } from '../shared/telemetry-words'
@@ -13,14 +13,14 @@ import { ServicesToolbar } from './services-toolbar'
 /** The page to see which service is in trouble, next to the ones that are not. */
 export function ServicesPage({ search }: ServicesPageProps) {
   const state = useServices(search)
-  const [needle, setNeedle] = useState('')
+  const [needle, setNeedle] = useListSearch()
   const isUnused = useIsUnused('services')
 
   return (
     <Page className={VERBATIM}>
-      <TopbarMeta>
+      <TopbarNote>
         <WindowStatus search={search} />
-      </TopbarMeta>
+      </TopbarNote>
       {isUnused ? (
         <ScopeOnlyToolbar />
       ) : (
@@ -28,7 +28,7 @@ export function ServicesPage({ search }: ServicesPageProps) {
       )}
       <ScopeGate
         reason="Services are read from the logs and traces of a project."
-        skeleton={<ServicesSkeleton />}
+        skeleton={<ServicesSkeleton search={search} />}
       >
         <ServicesList state={state} needle={needle} onNeedle={setNeedle} />
       </ScopeGate>

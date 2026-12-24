@@ -1,22 +1,25 @@
 import { countOf } from '@/components/shared/stats'
 import type { WhiskersIssue } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { formatAgo, formatMessageTime } from '@/shared/format-date'
 import { DAY_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
-import type { ArchiveChoice, LifecycleAction } from '../types'
+import type { ArchiveChoice, ChangeFailure, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
-function failureMessage(verb: string, failed: number, asked: number): string {
-  if (asked === 1) return `Could not ${verb} the issue — nothing changed`
+/** What was not done, to how many, and why. */
+export function failureMessage(change: string, { failed, asked, error }: ChangeFailure): string {
+  const reason = failureReason(error)
+  if (asked === 1) return `Not ${change}: ${reason}`
   const count =
     failed === asked ? countOf(asked, 'issue') : `${failed} of ${countOf(asked, 'issue')}`
-  return `Could not ${verb} ${count} — ${failed === 1 ? 'it is' : 'they are'} back as before`
+  return `${count} ${failed === 1 ? 'was' : 'were'} not ${change}: ${reason}`
 }
 
-export const lifecycleFailureMessage = (failed: number, asked: number): string =>
-  failureMessage('save', failed, asked)
-
-export const assignFailureMessage = (failed: number, asked: number): string =>
-  failureMessage('assign', failed, asked)
+export function changeOf(action: LifecycleAction): string {
+  if (action.kind === 'unresolve') return 'reopened'
+  if (action.kind === 'resolve') return 'resolved'
+  return action.choice.kind === 'for' ? 'snoozed' : 'archived'
+}
 
 /** Releases named by commit read like git does: seven characters. */
 export function shortRelease(release: string): string {

@@ -11,7 +11,7 @@ export function ActivityEmpty({ hasRules }: ActivityEmptyProps) {
       description="Once one is, every alert it sends lands here, with who it reached."
       action={
         <Link to="/console/alerts" className={buttonVariants({ size: 'sm' })}>
-          Set up a rule
+          Create a rule
         </Link>
       }
     />

@@ -14,7 +14,11 @@ export const SERVICE_SORTS: MenuOption<ServiceSort>[] = [
   { value: 'name', label: 'Name' },
 ]
 
-/** Who; how much and how much of it failed; how slow; what it logged; when it was last heard. */
+/**
+ * Who; how much and how much of it failed; how slow; what it logged; when it was last heard. Under
+ * 896px the three measures stand under the name, side by side until there is no room for that either.
+ */
 export const SERVICE_GRID =
-  'grid grid-cols-[minmax(180px,1.1fr)_repeat(3,minmax(0,1fr))_56px] items-start gap-x-6 px-gutter @max-4xl/list:grid-cols-[minmax(0,1fr)_auto] @max-4xl/list:gap-y-2'
-export const METRIC_CELL = 'min-w-0 @max-4xl/list:col-span-2'
+  'grid grid-cols-[minmax(180px,1.1fr)_repeat(3,minmax(0,1fr))_56px] items-start gap-x-6 px-gutter @max-4xl/list:grid-cols-3 @max-4xl/list:gap-y-2 @max-2xl/list:grid-cols-[minmax(0,1fr)_auto]'
+export const NAME_CELL = 'min-w-0 @max-4xl/list:col-span-2 @max-2xl/list:col-span-1'
+export const METRIC_CELL = 'min-w-0 @max-2xl/list:col-span-2'

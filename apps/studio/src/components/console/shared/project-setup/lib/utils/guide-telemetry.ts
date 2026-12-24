@@ -7,7 +7,7 @@ import { otlpEnv } from './otlp'
 export const otherSdkGuide = ({ dsn }: GuideContext): GuideStep[] => {
   const { origin, publicKey, projectId } = dsnPartsOf(dsn)
   return [
-    { title: "Give the DSN to your SDK's init", code: dsn },
+    { title: 'Give the DSN to your SDK’s init', code: dsn },
     {
       title: 'Or report a test error without an SDK',
       code: [

@@ -49,6 +49,7 @@ export const whiskersFindingSchema = z.object({
   title: z.string(),
   body: z.string(),
   suggestion: z.string().nullable(),
+  fingerprint: z.string().nullish(),
   createdAt: z.coerce.date(),
 })
 

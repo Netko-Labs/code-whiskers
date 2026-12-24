@@ -2,11 +2,12 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { PageHeader } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
 import { projectScopeValue } from '../../shared/console-scope'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { releaseRing } from '../../shared/ring-state'
-import { outcomeSentence, type ReleaseHeaderProps, TEXT_LINK, whereSentence } from './lib'
+import { outcomeSentence, type ReleaseHeaderProps, whereSentence } from './lib'
 
 /** The answer first: did it break something, and is it out. */
 export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
@@ -15,11 +16,7 @@ export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
   return (
     <PageHeader
       lead={
-        <StateRing
-          {...releaseRing({ ...stats, environments: detail.environments })}
-          size="lg"
-          className="mt-1.5"
-        />
+        <StateRing {...releaseRing({ ...stats, environments: detail.environments })} size="lg" />
       }
       title={
         <span className="break-all font-mono" title={release.version}>
@@ -32,7 +29,7 @@ export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
           <Link
             to="/console/projects/$projectId"
             params={{ projectId: release.projectId }}
-            className={TEXT_LINK}
+            className={QUIET_LINK}
           >
             {projectName ?? `Project ${release.projectId}`}
           </Link>

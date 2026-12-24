@@ -29,6 +29,8 @@ export type SettingsNavEntry = {
   to: ConsolePath
   /** Lives outside the settings layout; the rail row shows an arrow. */
   isElsewhere?: boolean
+  /** What else the command menu finds it by. */
+  keywords?: string[]
 }
 
 export type SettingsNavGroup = {

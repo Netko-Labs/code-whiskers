@@ -35,6 +35,10 @@ describe('topicKeys', () => {
     expect(keys).not.toContainEqual([WHISKERS_QUERY_KEY, 'reviews'])
   })
 
+  test('a review that changed refreshes what people decided about its findings as well', () => {
+    expect(topicKeys(['reviews'])).toContainEqual([STUDIO_QUERY_KEY, 'triage'])
+  })
+
   test('a key two topics share is asked for once', () => {
     const services = topicKeys(['logs', 'traces']).filter((key) => key[1] === 'services')
     expect(services).toHaveLength(1)

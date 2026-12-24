@@ -1,4 +1,4 @@
-import { ValueOrigin } from '../../shared/settings-ui'
+import { ValueOrigin } from '../../../shared/settings-ui'
 import type { FieldCaptionProps } from './lib'
 
 export function FieldCaption({ note }: FieldCaptionProps) {

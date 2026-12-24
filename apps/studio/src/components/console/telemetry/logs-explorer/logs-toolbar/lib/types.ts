@@ -1,15 +1,6 @@
-import type { RefObject } from 'react'
-
-export type QueryInputState = {
+export type LogsQuery = {
   draft: string
-  inputRef: RefObject<HTMLInputElement | null>
   setDraft: (draft: string) => void
-  submit: () => void
-  clear: () => void
-}
-
-export type LogsQueryInputProps = {
-  initial: string
-  /** Applies the text and returns what stays in the field (the free-text part). */
-  onSubmit: (text: string) => string
+  /** Turns the typed `key:value` words into filters; there while there are any. */
+  onEnter?: () => void
 }

@@ -10,6 +10,7 @@ import type {
 import { searchText } from '../../../shared/console-routing'
 import {
   formatDuration,
+  formatLimit,
   parseRangeSearch,
   searchNumber,
   WITHOUT_TAB,
@@ -69,7 +70,7 @@ export function suggestTraceViewName(search: TraceSearch): string {
     search.service,
     search.environment,
     search.errors && 'failed',
-    search.minMs && `over ${formatDuration(search.minMs)}`,
+    search.minMs && `over ${formatLimit(search.minMs)}`,
     search.q && `“${search.q}”`,
   ]
   return (parts.filter(Boolean).join(' · ') || 'All traces').slice(0, 80)
@@ -80,7 +81,7 @@ export function minDurationOptions(minMs: number | undefined): MenuOption[] {
   const steps = [...new Set([...MIN_DURATIONS_MS, ...(minMs ? [minMs] : [])])]
   return steps
     .sort((a, b) => a - b)
-    .map((ms) => ({ value: String(ms), label: `Over ${formatDuration(ms)}` }))
+    .map((ms) => ({ value: String(ms), label: `Over ${formatLimit(ms)}` }))
 }
 
 /** A page may repeat a trace that was still running when the one before it was read. */

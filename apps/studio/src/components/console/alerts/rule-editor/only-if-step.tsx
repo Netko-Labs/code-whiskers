@@ -1,6 +1,6 @@
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
-import { FormField } from '../shared/form-field'
+import { FormField } from '../../shared/form-field'
 import { LEVEL_OPTIONS, subjectOf } from '../shared/rule-copy'
 import { EditorStep } from './editor-step'
 import {

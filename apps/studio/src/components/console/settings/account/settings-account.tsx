@@ -1,4 +1,4 @@
-import { SettingsPage } from '../shared/settings-ui'
+import { SettingsPage } from '../../shared/settings-ui'
 import { AccountBrowser } from './account-browser'
 import { AccountProfile } from './account-profile'
 

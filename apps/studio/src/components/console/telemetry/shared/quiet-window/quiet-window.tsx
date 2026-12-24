@@ -1,11 +1,12 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
-import { EmptyState } from '@/components/shared/empty-state'
+import { EmptyState, NoMatches } from '@/components/shared/empty-state'
 import { OtlpSetup } from '../otlp-setup'
 import {
   QUIET_COPY,
   type QuietWindowProps,
   quietDescription,
+  quietSpan,
   quietTitle,
   useQuietWindow,
   widerPreset,
@@ -21,11 +22,12 @@ export function QuietWindow({
   signal,
   search,
   fallback,
+  query,
   isFiltered,
   onClear,
   onRange,
 }: QuietWindowProps) {
-  const { reason, retentionDays, projectId } = useQuietWindow(signal, isFiltered)
+  const { reason, retentionDays, projectId } = useQuietWindow(signal, isFiltered || !!query)
   const copy = QUIET_COPY[signal]
 
   if (!reason) return null
@@ -33,26 +35,32 @@ export function QuietWindow({
     return <OtlpSetup title={copy.setupTitle} description={copy.setupDescription} />
   }
 
-  const isFilteredOut = reason.kind === 'filtered'
   const preset =
     reason.kind === 'earlier' ? reason.preset : widerPreset(search, fallback, retentionDays)
   const widen = preset && (
     <Button
       size="sm"
-      variant={isFilteredOut ? 'ghost' : 'outline'}
+      variant="outline"
       onClick={() => onRange({ range: preset.key, from: undefined, to: undefined })}
     >
       Show the {preset.label.toLowerCase()}
     </Button>
   )
-  const clear = (
-    <Button size="sm" variant="outline" onClick={onClear}>
-      Clear filters
-    </Button>
-  )
+  if (reason.kind === 'filtered') {
+    return (
+      <NoMatches
+        noun={`${copy.noun} ${quietSpan(search, fallback)}`}
+        query={query}
+        isFiltered={isFiltered}
+        onClear={onClear}
+        secondary={widen}
+      />
+    )
+  }
+
   const checkKey = projectId ? (
     <Link to="/console/projects/$projectId" params={{ projectId }} className={LINK}>
-      Check the project's key
+      Check the project’s key
     </Link>
   ) : (
     <Link to="/console/projects" className={LINK}>
@@ -62,12 +70,10 @@ export function QuietWindow({
 
   return (
     <EmptyState
-      size={isFilteredOut ? 'inline' : 'page'}
       expression="sleeping"
-      title={isFilteredOut ? `No ${copy.noun} match` : quietTitle(signal, search, fallback)}
+      title={quietTitle(signal, search, fallback)}
       description={quietDescription(signal, reason, retentionDays)}
-      action={isFilteredOut ? clear : reason.kind === 'expired' ? checkKey : widen}
-      secondary={isFilteredOut && widen}
+      action={reason.kind === 'expired' ? checkKey : widen}
     />
   )
 }

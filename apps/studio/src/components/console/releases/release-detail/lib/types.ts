@@ -51,7 +51,7 @@ export type ReleaseSectionProps = {
   detail: WhiskersReleaseDetail
 }
 
-export type ReleaseIssuesProps = {
+export type ReleaseIssueListProps = {
   detail: WhiskersReleaseDetail
   list: ReleaseIssueList
 }
@@ -66,7 +66,7 @@ export type ReleaseDeployRowProps = {
 
 export type IssueListCopy = {
   title: string
-  empty: string
+  none: string
 }
 
 export type IssueTotals = {

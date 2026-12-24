@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import type { LogSearch } from './types'
 import {
   applyQuery,
   bandTotals,
@@ -12,7 +11,7 @@ import {
   parseLogSearch,
   parseQueryText,
   suggestViewName,
-  withoutChips,
+  wordsOf,
 } from './utils'
 
 describe('logPatternSearch', () => {
@@ -150,6 +149,13 @@ describe('query text', () => {
     ).toEqual({ service: 'api', environment: 'production' })
   })
 
+  test('words narrow the list while they are typed, half a filter never does', () => {
+    expect(wordsOf('card declined ')).toBe('card declined')
+    expect(wordsOf('declined status:')).toBe('declined')
+    expect(wordsOf('declined status:5')).toBe('declined')
+    expect(wordsOf('https://x.io/a')).toBe('https://x.io/a')
+  })
+
   test('applying merges levels and attributes into the search', () => {
     const next = applyQuery(
       { levels: ['warn'], attrs: { region: 'eu' }, q: 'old' },
@@ -169,22 +175,6 @@ describe('chips and cleaning', () => {
   test('what a control already shows gets no chip; a level finer than the chart does', () => {
     expect(logChips({ service: 'api', levels: ['fatal', 'error'] })).toEqual([])
     expect(logChips({ levels: ['fatal'] })).toMatchObject([{ label: 'level', value: 'fatal' }])
-  })
-
-  test('clearing them all takes every chip, and no filter that has none', () => {
-    const search: LogSearch = {
-      q: 'declined',
-      service: 'web',
-      levels: ['fatal'],
-      attrs: { region: 'eu', plan: 'pro' },
-      traceId: 't1',
-    }
-    const cleared = { ...search, ...withoutChips(logChips(search)) }
-    expect(cleanLogSearch(cleared)).toEqual({ q: 'declined', service: 'web' })
-
-    const errors: LogSearch = { levels: ['error', 'fatal'], attrs: { region: 'eu', plan: 'pro' } }
-    const kept = { ...errors, ...withoutChips(logChips(errors)) }
-    expect(cleanLogSearch(kept)).toEqual({ levels: ['error', 'fatal'] })
   })
 
   test('empty values vanish so equal searches compare equal', () => {

@@ -24,19 +24,14 @@ describe('lastUseOf', () => {
   const now = new Date('2026-10-11T00:00:00Z')
 
   test('a key nobody ever sent reads differently from one in use', () => {
-    expect(lastUseOf(key('a'), now)).toEqual({
-      state: 'progress',
-      text: 'Never used, created 10d ago',
-    })
-    expect(lastUseOf({ ...key('a'), lastUsedAt: new Date('2026-10-10T22:00:00Z') }, now)).toEqual({
-      state: 'closed',
-      text: 'Used 2h ago',
-    })
+    expect(lastUseOf(key('a'), now)).toBe('Never used, created 10d ago')
+    const used = { ...key('a'), lastUsedAt: new Date('2026-10-10T22:00:00Z') }
+    expect(lastUseOf(used, now)).toBe('Last used 2h ago')
   })
 
   test('a revoked key says when, whatever it was used for', () => {
     const revoked = { ...key('a', new Date('2026-10-08T00:00:00Z')), lastUsedAt: now }
-    expect(lastUseOf(revoked, now)).toEqual({ state: 'dashed', text: 'Revoked 3d ago' })
+    expect(lastUseOf(revoked, now)).toBe('Revoked 3d ago')
   })
 })
 

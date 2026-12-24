@@ -20,7 +20,7 @@ export function ProjectPage({ projectId }: ProjectPageProps) {
       {(project) => (
         <ProjectColumn>
           <ProjectHeader project={project} />
-          <PageBody className="animate-enter-up gap-10 pt-2">
+          <PageBody className="animate-enter-up gap-12 pt-2">
             <ProjectSignals project={project} />
             <ProjectConnect project={project} />
             <ProjectGeneral project={project} />

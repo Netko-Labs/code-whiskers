@@ -2,6 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/empty-state'
+import { INLINE_LINK } from '@/components/shared/text-link'
 import { CodeBlock, otlpEnv, PROTOBUF_ONLY_NOTE } from '../../../shared/project-setup'
 import { type OtlpSetupProps, useOtlpTarget } from './lib'
 
@@ -40,7 +41,7 @@ export function OtlpSetup({ title, description }: OtlpSetupProps) {
           <Link
             to="/console/projects/$projectId"
             params={{ projectId: target.project.id }}
-            className="focus-ring rounded-sm text-foreground underline underline-offset-2"
+            className={INLINE_LINK}
           >
             {target.project.name}
           </Link>

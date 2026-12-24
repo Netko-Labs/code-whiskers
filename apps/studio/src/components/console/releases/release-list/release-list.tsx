@@ -1,12 +1,13 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import { DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { formatInteger } from '@/components/shared/stats'
 import { TopbarMeta } from '../../console-topbar'
 import { ScopeOnlyToolbar } from '../../shared/scope-gate'
-import { isFiltered, type ReleaseListProps, useReleaseList, useReleaseUpdate } from './lib'
+import { isNarrowed, type ReleaseListProps, useReleaseList, useReleaseUpdate } from './lib'
 import { ReleaseListEmpty } from './release-list-empty'
+import { ReleaseListHeader } from './release-list-header'
+import { ReleaseListNoMatch } from './release-list-no-match'
 import { ReleaseListRows } from './release-list-rows'
 import { ReleaseListToolbar } from './release-list-toolbar'
 
@@ -15,7 +16,7 @@ export function ReleaseList({ search }: ReleaseListProps) {
   const list = useReleaseList(search)
   const update = useReleaseUpdate()
   const hasRows = list.releases.length > 0
-  const isUnused = !(hasRows || list.isLoading || list.isError || isFiltered(search))
+  const isUnused = !(hasRows || list.isLoading || list.isError || isNarrowed(search))
 
   return (
     <Page>
@@ -31,34 +32,16 @@ export function ReleaseList({ search }: ReleaseListProps) {
         />
       )}
       {list.isLoading ? (
-        <DataListSkeleton rows={12} />
+        <>
+          <ReleaseListHeader />
+          <DataListSkeleton rows={12} density="columns" />
+        </>
       ) : list.isError ? (
         <ErrorState title="Releases did not load" onRetry={list.retry} />
       ) : hasRows ? (
         <ReleaseListRows list={list} />
-      ) : isFiltered(search) && list.projects.length > 0 ? (
-        <EmptyState
-          size="inline"
-          expression="sleeping"
-          title="No matches"
-          description="No release fits these filters."
-          action={
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                update({
-                  show: undefined,
-                  environment: undefined,
-                  project: undefined,
-                  q: undefined,
-                })
-              }
-            >
-              Clear filters
-            </Button>
-          }
-        />
+      ) : isNarrowed(search) && list.projects.length > 0 ? (
+        <ReleaseListNoMatch search={search} update={update} />
       ) : (
         <ReleaseListEmpty scope={list.scope} projects={list.projects} />
       )}

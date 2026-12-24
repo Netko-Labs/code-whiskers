@@ -1,11 +1,24 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { StateRing } from '@/components/shared/status'
+import { INLINE_LINK } from '@/components/shared/text-link'
 import { type LoadNoteProps, RETRY_LABEL } from './lib'
 
 /** What part of a page did not load, or is still on its way, beside its ring and without a mouse. */
-export function LoadNote({ children, isPending = false, onRetry, className }: LoadNoteProps) {
+export function LoadNote({
+  children,
+  isPending = false,
+  isStrip = false,
+  onRetry,
+  className,
+}: LoadNoteProps) {
   return (
-    <p className={cn('m-0 flex items-start gap-2 text-muted-foreground text-ui', className)}>
+    <p
+      className={cn(
+        'm-0 flex items-start gap-2 text-muted-foreground text-ui',
+        isStrip && 'border-border border-b px-gutter py-2.5',
+        className,
+      )}
+    >
       <span className="flex h-lh shrink-0 items-center">
         <StateRing
           state={isPending ? 'running' : 'broken'}
@@ -21,7 +34,7 @@ export function LoadNote({ children, isPending = false, onRetry, className }: Lo
             <button
               type="button"
               onClick={onRetry}
-              className="focus-ring ml-1 whitespace-nowrap rounded-sm font-medium text-foreground underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-foreground"
+              className={cn(INLINE_LINK, 'tap-area ml-1 whitespace-nowrap font-medium')}
             >
               {RETRY_LABEL}
             </button>

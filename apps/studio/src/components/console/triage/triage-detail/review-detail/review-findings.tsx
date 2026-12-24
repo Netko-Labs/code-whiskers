@@ -1,8 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
+import { FIX_HINT } from '../../../shared/console-ui'
 import {
   blobUrl,
-  FIX_HINT,
   groupByFile,
   type ReviewFindingsProps,
   SEVERITY_DOT,

@@ -1,3 +1,4 @@
+import type { FacetMenuProps } from '@/components/shared/toolbar'
 import type { Member } from '@/integrations/studio-api'
 import type {
   IssueListParams,
@@ -7,6 +8,7 @@ import type {
   WhiskersProject,
 } from '@/integrations/whiskers'
 import type { ConsoleScope } from '../../shared/console-scope'
+import type { AvatarSize } from '../../shared/console-ui'
 
 /** Regressions is the issue list with one state picked, on an address of its own. */
 export type IssueListKind = 'issues' | 'regressions'
@@ -97,12 +99,17 @@ export type IssueListState = {
 /** The filters whose values come from the events themselves. */
 export type IssueFacet = 'environment' | 'release'
 
+export type IssueFacetMenu = Pick<FacetMenuProps, 'label' | 'allLabel' | 'icon'> & {
+  key: IssueFacet
+}
+
 export type FacetValues = {
   environments: string[]
   releases: string[]
 }
 
-export type FilterOptions = Record<IssueFacet, { values: string[]; emptyText: string }>
+/** `note` says why there is nothing to choose, while there is not. */
+export type FilterOptions = Record<IssueFacet, { values: string[]; note: string | undefined }>
 
 export type SelectionState = {
   ids: string[]
@@ -133,8 +140,6 @@ export type IssueListToolbarProps = {
   search: IssueSearch
   update: IssueSearchUpdate
 }
-
-export type IssueListChipsProps = Omit<IssueListToolbarProps, 'kind'>
 
 export type IssueListTopbarProps = SavedIssueView & {
   list: IssueListState
@@ -168,7 +173,7 @@ export type IssueAssignee = Pick<Member, 'id' | 'name' | 'image'>
 
 export type IssueAssigneeProps = {
   assignee: IssueAssignee | null
-  className?: string
+  size: AvatarSize
 }
 
 export type AssigneeLookup = (issue: WhiskersIssue) => IssueAssignee | null

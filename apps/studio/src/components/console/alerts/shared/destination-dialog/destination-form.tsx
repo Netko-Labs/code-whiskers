@@ -1,10 +1,9 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { DialogFooter } from '@code-whiskers/ui/components/dialog'
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
 import { useRef } from 'react'
 import { Segmented } from '@/components/shared/toolbar'
-import { FormField, focusFirstProblem } from '../form-field'
+import { FormDialogFooter } from '../../../shared/form-dialog'
+import { EVIDENCE_FIELD, FormField, focusFirstProblem } from '../../../shared/form-field'
 import { DESTINATION_KINDS, type DestinationFormProps, NAME_MAX, useDestinationForm } from './lib'
 
 export function DestinationForm(props: DestinationFormProps) {
@@ -39,7 +38,7 @@ export function DestinationForm(props: DestinationFormProps) {
           spellCheck={false}
           value={form.fields.url}
           placeholder={option?.placeholder}
-          className="font-mono"
+          className={EVIDENCE_FIELD}
           onChange={(event) => form.set({ url: event.target.value })}
         />
       </FormField>
@@ -73,22 +72,17 @@ export function DestinationForm(props: DestinationFormProps) {
           >
             {installations.map((org) => (
               <NativeSelectOption key={org.installationId} value={String(org.installationId)}>
-                {org.name ?? org.login}
+                {org.login}
               </NativeSelectOption>
             ))}
           </NativeSelect>
         </FormField>
       )}
-      {form.failure && (
-        <p role="alert" className="m-0 text-2xs text-severity-error-ink">
-          {form.failure}
-        </p>
-      )}
-      <DialogFooter>
-        <Button type="submit" size="sm" disabled={form.isPending}>
-          {form.isPending ? 'Saving…' : form.isUnproven ? `${verb} and send a test` : verb}
-        </Button>
-      </DialogFooter>
+      <FormDialogFooter
+        submitLabel={form.isUnproven ? `${verb} and send a test` : verb}
+        isPending={form.isPending}
+        failure={form.failure}
+      />
     </form>
   )
 }

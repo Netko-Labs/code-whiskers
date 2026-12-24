@@ -22,7 +22,7 @@ export function KeyLabelForm({
       className="flex w-full max-w-sm items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault()
-        if (canSubmit) onSubmit(next)
+        if (canSubmit) onSubmit(next, () => setLabel(''))
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel?.()

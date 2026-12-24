@@ -4,7 +4,8 @@ import { useConsoleStore } from '../use-console-store'
 
 /**
  * A dark pane in both themes, with words and no color: the same place says "saved" and "refused".
- * The region is there before any toast, because a screen reader skips one that arrives with it.
+ * The region is there before any toast, because a screen reader skips one that arrives with it. It
+ * stands above dialogs, and `aria-live` keeps them from hiding it: a refusal often comes with one open.
  */
 export function ConsoleToast() {
   const toast = useConsoleStore((s) => s.toast)
@@ -28,7 +29,8 @@ export function ConsoleToast() {
     <div
       ref={regionRef}
       role="status"
-      className="pointer-events-none absolute inset-x-4 bottom-5 z-20 flex justify-center"
+      aria-live="polite"
+      className="pointer-events-none absolute inset-x-4 bottom-5 z-60 flex justify-center"
     >
       {toast && (
         <div

@@ -70,7 +70,7 @@ export function CodebaseMapBody({ state, isFiltered }: CodebaseMapBodyProps) {
         ))}
       </DataList>
       <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        Newest review of each pull request, last 90 days · owners from each repository's CODEOWNERS
+        Newest review of each pull request, last 90 days · owners from each repository’s CODEOWNERS
       </p>
     </>
   )

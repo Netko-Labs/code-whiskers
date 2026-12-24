@@ -1,23 +1,29 @@
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
+import { LoadNote } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
-import { TONE_INK } from '@/components/shared/status'
-import { TopbarMeta } from '../console-topbar'
+import { countOf } from '@/components/shared/stats'
+import { TopbarNote } from '../console-topbar'
+import { useRetryFailed } from '../shared/failed-reads'
 import { ConnectionRow } from './connection-row'
 import { summaryOf, useConnections } from './lib'
 
 /** The map of what is connected. Every line leads to the page that manages it; none does here. */
 export function IntegrationsPage() {
   const groups = useConnections()
-  const summary = summaryOf(groups.flatMap((group) => group.entries))
+  const retry = useRetryFailed()
+  const entries = groups.flatMap((group) => group.entries)
+  const summary = summaryOf(entries)
+  const failed = entries.filter((entry) => entry.status === 'failed').length
 
   return (
     <Page>
-      {summary && (
-        <TopbarMeta>
-          <span className={summary.isTrouble ? TONE_INK.error : undefined}>{summary.text}</span>
-        </TopbarMeta>
+      {summary && <TopbarNote isTrouble={summary.isTrouble}>{summary.text}</TopbarNote>}
+      {failed > 0 && (
+        <LoadNote isStrip onRetry={retry}>
+          {failed} of {countOf(entries.length, 'connection')} did not load.
+        </LoadNote>
       )}
-      <DataList label="Integrations" isDivided>
+      <DataList label="Integrations">
         {groups.map((group) => [
           <DataGroupHeader key={group.label} label={group.label} count={group.entries.length} />,
           ...group.entries.map((entry) => <ConnectionRow key={entry.name} entry={entry} />),

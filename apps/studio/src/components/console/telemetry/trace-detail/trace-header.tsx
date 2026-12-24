@@ -1,7 +1,6 @@
-import { IconCopy } from '@tabler/icons-react'
 import { PageHeader } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
-import { copyAndSay } from '../../shared/copy-text'
+import { CopyButton } from '../../shared/copy-text'
 import { traceRing } from '../../shared/ring-state'
 import { formatDuration, formatStamp } from '../shared/telemetry-time'
 import { sizeNote, type TraceHeaderProps } from './lib'
@@ -13,7 +12,7 @@ export function TraceHeader({ traceId, trace, stored }: TraceHeaderProps) {
 
   return (
     <PageHeader
-      lead={<StateRing {...ring} label={undefined} size="lg" className="mt-1" />}
+      lead={<StateRing {...ring} label={undefined} size="lg" />}
       title={
         <span title={root.span.name} className="line-clamp-3">
           {root.span.name}
@@ -27,15 +26,10 @@ export function TraceHeader({ traceId, trace, stored }: TraceHeaderProps) {
           <time dateTime={startedAt.toISOString()} className="font-mono tabular-nums">
             {formatStamp(startedAt)}
           </time>
-          <button
-            type="button"
-            title="Copy the trace id"
-            onClick={() => copyAndSay(traceId, 'Trace id')}
-            className="focus-ring inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm font-mono hover:text-foreground"
-          >
+          <span className="inline-flex min-w-0 max-w-full items-center gap-0.5 font-mono">
             <span className="truncate">{traceId}</span>
-            <IconCopy className="size-3 shrink-0" stroke={1.75} />
-          </button>
+            <CopyButton value={traceId} what="Trace id" className="-my-1.5" />
+          </span>
           {isCutOff && <span>It began under a span that never arrived here</span>}
         </>
       }

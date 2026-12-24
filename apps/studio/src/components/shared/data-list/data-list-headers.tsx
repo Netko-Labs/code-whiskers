@@ -1,17 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
 import { formatInteger } from '@/components/shared/stats'
-import type { DataGroupHeaderProps, DataRowPartProps } from './lib'
+import { COLUMN_LABELS, type DataGroupHeaderProps, type DataRowPartProps } from './lib'
 
 /** Column labels above a list that reads as a table. */
 export function DataListHeader({ children, className }: DataRowPartProps) {
   return (
-    <div
-      className={cn(
-        'flex h-8 shrink-0 items-center gap-3 border-border border-b px-gutter font-medium text-2xs text-muted-foreground',
-        className,
-      )}
-    >
+    <div className={cn(COLUMN_LABELS, 'flex h-8 shrink-0 items-center gap-3 px-gutter', className)}>
       {children}
     </div>
   )

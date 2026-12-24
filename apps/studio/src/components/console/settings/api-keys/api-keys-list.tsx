@@ -1,4 +1,4 @@
-import { SettingsRows } from '../shared/settings-ui'
+import { SettingsRows } from '../../shared/settings-ui'
 import { ApiKeyRow } from './api-key-row'
 import type { ApiKeysListProps } from './lib'
 

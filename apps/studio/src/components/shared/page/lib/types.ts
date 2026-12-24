@@ -45,16 +45,6 @@ export type PageTabsProps = {
   className?: string
 }
 
-export type PanelProps = {
-  title?: ReactNode
-  description?: ReactNode
-  actions?: ReactNode
-  children: ReactNode
-  /** Drops the body padding for lists and tables that run edge to edge. */
-  isFlush?: boolean
-  className?: string
-}
-
 export type SectionProps = {
   title: ReactNode
   description?: ReactNode
@@ -81,6 +71,18 @@ export type SettingRowProps = {
   /** Makes the label a <label> for the control on the right. */
   htmlFor?: string
   children?: ReactNode
+  className?: string
+}
+
+/** The parts the page's header will have. */
+export type PageHeaderSkeletonProps = {
+  hasLead?: boolean
+  hasDescription?: boolean
+  hasMeta?: boolean
+}
+
+export type SectionSkeletonProps = {
+  children: ReactNode
   className?: string
 }
 

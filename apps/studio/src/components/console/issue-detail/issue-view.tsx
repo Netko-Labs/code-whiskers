@@ -1,4 +1,4 @@
-import { Page } from '@/components/shared/page'
+import { PAGE_COLUMNS, Page } from '@/components/shared/page'
 import { useTabName } from '../console-topbar'
 import { IssueEvent } from './issue-event'
 import { IssueHeader } from './issue-header'
@@ -20,7 +20,7 @@ export function IssueView({ issueId, seed, eventChoice, isPage = false }: IssueV
   return (
     <Page className="@container">
       <IssueHeader issue={issue} event={eventState.event} isPage={isPage} />
-      <div className="grid gap-x-12 gap-y-8 px-gutter pb-10 @5xl:grid-cols-[minmax(0,1fr)_280px] @6xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={PAGE_COLUMNS}>
         <div className="flex min-w-0 flex-col gap-8">
           <IssueTimeline
             issue={issue}

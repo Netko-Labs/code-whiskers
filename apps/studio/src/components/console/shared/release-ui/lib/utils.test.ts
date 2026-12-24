@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { commitSubject, deployCurl, verdictLook } from './utils'
+import { commitSubject, deployCurl, verdictRing } from './utils'
 
 describe('deployCurl', () => {
   test('one line, client key in the DSN header, version from the build environment', () => {
@@ -33,15 +33,8 @@ describe('commits', () => {
     expect(commitSubject('revert (#420) for now', 421)).toBe('revert (#420) for now')
   })
 
-  test('a verdict reads as a status; a running or failed review says so', () => {
-    expect(verdictLook({ id: 'r', status: 'completed', verdict: 'approve' })).toEqual({
-      tone: 'resolved',
-      label: 'Approved',
-    })
-    expect(verdictLook({ id: 'r', status: 'completed', verdict: 'request_changes' }).tone).toBe(
-      'error',
-    )
-    expect(verdictLook({ id: 'r', status: 'running', verdict: null }).label).toBe('Reviewing…')
-    expect(verdictLook({ id: 'r', status: 'failed', verdict: null }).label).toBe('Review failed')
+  test('a review that failed is not a commit that failed', () => {
+    expect(verdictRing({ id: 'r', status: 'failed', verdict: null }).label).toBe('Review failed')
+    expect(verdictRing({ id: 'r', status: 'completed', verdict: 'approve' }).label).toBe('Approved')
   })
 })

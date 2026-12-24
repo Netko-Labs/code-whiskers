@@ -6,7 +6,7 @@ import { placeIn, rowInPlace } from '../utils'
  * Retiring a note takes its row off the list, an undo its button off the row, and focus with it.
  * It then stays at that place: on the row, not on its link or button, so a key held down acts once.
  */
-export function useKeptPlace(ref: RefObject<HTMLElement | null>): void {
+export function useKeptPlace(ref: RefObject<HTMLElement | null>): RefObject<RowPlace | null> {
   const place = useRef<RowPlace | null>(null)
 
   useEffect(() => {
@@ -23,4 +23,6 @@ export function useKeptPlace(ref: RefObject<HTMLElement | null>): void {
     if (place.current.held.isConnected) return
     rowInPlace(ref.current, place.current)?.focus({ preventScroll: true })
   })
+
+  return place
 }

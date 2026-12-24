@@ -1,7 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { DataList, DataListFooter, DataListHeader } from '@/components/shared/data-list'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { countOf, formatInteger } from '@/components/shared/stats'
-import { busiestDayOf, COLUMN, FOOTER_NOTE, type ReleaseListRowsProps } from './lib'
+import { busiestDayOf, FOOTER_NOTE, type ReleaseListRowsProps } from './lib'
+import { ReleaseListHeader } from './release-list-header'
 import { ReleaseListRow } from './release-list-row'
 
 export function ReleaseListRows({ list }: ReleaseListRowsProps) {
@@ -13,16 +14,7 @@ export function ReleaseListRows({ list }: ReleaseListRowsProps) {
       aria-busy={list.isStale}
       className={cn('transition-opacity duration-base', list.isStale && 'opacity-60')}
     >
-      <div aria-hidden className="@container/list">
-        <DataListHeader className="@max-2xl/list:hidden">
-          <span className="w-4 shrink-0" />
-          <span className="flex-1">Version</span>
-          <span className={COLUMN.outcome}>Issues</span>
-          <span className={COLUMN.events}>Events, 14 days</span>
-          <span className={COLUMN.places}>Where it runs</span>
-          <span className={COLUMN.age}>Age</span>
-        </DataListHeader>
-      </div>
+      <ReleaseListHeader />
       <DataList label="Releases">
         {list.releases.map((release) => (
           <ReleaseListRow

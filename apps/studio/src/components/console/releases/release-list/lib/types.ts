@@ -73,6 +73,8 @@ export type ReleaseListToolbarProps = {
   projectName: (projectId: string) => string
 }
 
+export type ReleaseListNoMatchProps = Pick<ReleaseListToolbarProps, 'search' | 'update'>
+
 export type ReleaseListEmptyProps = {
   scope: ConsoleScope
   projects: WhiskersProject[]

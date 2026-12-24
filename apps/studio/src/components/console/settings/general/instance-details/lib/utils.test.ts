@@ -27,7 +27,7 @@ describe('workerState', () => {
     expect(workerState({ status: 'ok', latencyMs: 9 })).toEqual({
       state: 'closed',
       tone: 'neutral',
-      text: 'Answers in 9 ms',
+      text: 'Answers in 9ms',
     })
     expect(workerState({ status: 'degraded', latencyMs: 9 }).tone).toBe('error')
     expect(workerState({ status: 'unreachable', latencyMs: null }).state).toBe('broken')

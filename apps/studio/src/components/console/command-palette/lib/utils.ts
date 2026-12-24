@@ -2,9 +2,10 @@ import { GO_TARGETS } from '../../lib'
 import type { PaletteCommand, PaletteSection } from './types'
 import { PALETTE_GROUPS } from './values'
 
-/** Issue ids are opaque tokens: one word, no spaces, long enough not to be a title. */
+const ISSUE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 export function looksLikeIssueId(query: string): boolean {
-  return /^[\w-]{12,}$/.test(query.trim())
+  return ISSUE_ID.test(query.trim())
 }
 
 export function groupCommands(commands: PaletteCommand[]): PaletteSection[] {

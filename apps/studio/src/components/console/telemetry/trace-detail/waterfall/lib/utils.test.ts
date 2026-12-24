@@ -12,6 +12,7 @@ import {
   rowsOf,
   spokenLine,
   tickLabel,
+  ticksBeside,
   treeMove,
   withRow,
 } from './utils'
@@ -193,6 +194,18 @@ describe('axis', () => {
     expect(axisTicks(7_300).map((tick) => tick.label)).toEqual(['0', '2s', '4s', '6s'])
     expect(axisTicks(200_000).map((tick) => tick.label)).toEqual(['0', '1m', '2m', '3m'])
     expect(axisTicks(12_600_000).map((tick) => tick.label)).toEqual(['0', '1h', '2h', '3h'])
+  })
+
+  test('a reading never covers half a label: one it would touch is not drawn', () => {
+    const ticks = axisTicks(182)
+    const labelsAt = (share: number, reading: string) =>
+      ticksBeside(ticks, { share, axisWidth: 390 }, reading).map((tick) => tick.label)
+
+    expect(ticks.map((tick) => tick.label)).toEqual(['0', '50ms', '100ms', '150ms'])
+    expect(labelsAt(90 / 182, '90ms')).toEqual(['0', '50ms', undefined, '150ms'])
+    expect(labelsAt(96 / 182, '96ms')).toEqual(['0', '50ms', '100ms', '150ms'])
+    expect(labelsAt(0, '0ms')).toEqual([undefined, '50ms', '100ms', '150ms'])
+    expect(labelsAt(1, '182ms')).toEqual(['0', '50ms', '100ms', undefined])
   })
 
   test('a trace without any length has a beginning', () => {

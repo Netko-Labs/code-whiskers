@@ -5,13 +5,10 @@ import { IssueListEmpty } from './issue-list-empty'
 import { IssueListFooter } from './issue-list-footer'
 import { IssueListSkeleton } from './issue-list-skeleton'
 import { IssueRow } from './issue-row'
-import { type IssueListBodyProps, LIST_NAMES, useAssignees, useListEntry } from './lib'
-
-const NOTE = 'border-border border-b px-gutter py-2.5'
+import { type IssueListBodyProps, LIST_NAMES, useAssignees } from './lib'
 
 export function IssueListBody({ kind, search, update, list, selection }: IssueListBodyProps) {
   const assignees = useAssignees()
-  useListEntry()
 
   if (list.view === 'loading') return <IssueListSkeleton />
   if (list.view === 'failed') {
@@ -24,22 +21,18 @@ export function IssueListBody({ kind, search, update, list, selection }: IssueLi
   return (
     <>
       {list.isRefreshFailed && (
-        <LoadNote onRetry={list.retry} className={NOTE}>
+        <LoadNote isStrip onRetry={list.retry}>
           These issues may be out of date: the last refresh did not go through.
         </LoadNote>
       )}
       {assignees.isFailed && (
-        <LoadNote onRetry={assignees.retry} className={NOTE}>
+        <LoadNote isStrip onRetry={assignees.retry}>
           Who has each issue did not load.
         </LoadNote>
       )}
       <DataList
-        isDivided
         label={LIST_NAMES[kind]}
-        className={cn(
-          'border-rule-soft border-b transition-opacity duration-base',
-          list.isStale && 'opacity-60',
-        )}
+        className={cn('transition-opacity duration-base', list.isStale && 'opacity-60')}
       >
         {list.rows.map((issue) => (
           <IssueRow

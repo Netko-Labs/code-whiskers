@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { ResponseError } from '@/integrations/observability'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import {
-  assignFailureMessage,
-  lifecycleFailureMessage,
-  lifecycleMessage,
-  shortRelease,
-  stateNote,
-} from './copy'
+import { changeOf, failureMessage, lifecycleMessage, shortRelease, stateNote } from './copy'
 
 const NOW = new Date(2026, 9, 4, 9, 0)
 
@@ -99,17 +94,28 @@ describe('lifecycle copy', () => {
 })
 
 describe('failure messages', () => {
-  test('a bulk change says how many of how many did not save', () => {
-    expect(lifecycleFailureMessage(100, 150)).toBe(
-      'Could not save 100 of 150 issues — they are back as before',
+  const error = new ResponseError('your organization is paused', 403)
+
+  test('a bulk change says what was not done to how many of how many, and why', () => {
+    expect(failureMessage('resolved', { failed: 100, asked: 150, error })).toBe(
+      '100 of 150 issues were not resolved: your organization is paused.',
     )
-    expect(assignFailureMessage(1, 3)).toBe('Could not assign 1 of 3 issues — it is back as before')
+    expect(failureMessage('assigned', { failed: 1, asked: 3, error })).toBe(
+      '1 of 3 issues was not assigned: your organization is paused.',
+    )
   })
 
   test('when nothing landed, all of them are counted and a single one is not', () => {
-    expect(lifecycleFailureMessage(150, 150)).toBe(
-      'Could not save 150 issues — they are back as before',
+    expect(failureMessage('archived', { failed: 150, asked: 150, error })).toBe(
+      '150 issues were not archived: your organization is paused.',
     )
-    expect(assignFailureMessage(1, 1)).toBe('Could not assign the issue — nothing changed')
+    expect(failureMessage('put back', { failed: 1, asked: 1, error })).toBe(
+      'Not put back: your organization is paused.',
+    )
+  })
+
+  test('a snooze that failed is not called an archive', () => {
+    expect(changeOf({ kind: 'archive', choice: { kind: 'for', ms: 1 } })).toBe('snoozed')
+    expect(changeOf({ kind: 'archive', choice: { kind: 'forever' } })).toBe('archived')
   })
 })

@@ -1,12 +1,11 @@
-import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
+import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
-import { StateRing } from '@/components/shared/status'
+import { DataRow, DataRowLead, DataRowNote } from '@/components/shared/data-list'
+import { StateRing, TONE_INK } from '@/components/shared/status'
 import { formatAgo } from '@/shared/format-date'
-import { useRetryFailed } from '../shared/failed-reads'
 import {
   type Connection,
   type ConnectionRowProps,
@@ -14,6 +13,7 @@ import {
   ROW_GRID,
   ROW_SEEN,
   ROW_STATE,
+  ROW_STEP,
 } from './lib'
 
 function targetOf({ link }: Connection) {
@@ -27,36 +27,22 @@ function targetOf({ link }: Connection) {
 }
 
 export function ConnectionRow({ entry }: ConnectionRowProps) {
-  const retry = useRetryFailed()
   if (entry.status !== 'ready') {
     const isFailed = entry.status === 'failed'
     return (
       <DataRow density="auto" className={cn(ROW_GRID, 'hover:bg-transparent')}>
         <DataRowLead>
-          <StateRing
-            state="dashed"
-            tone="neutral"
-            label={isFailed ? 'Could not be read' : 'Loading'}
-          />
+          <StateRing state="dashed" tone="neutral" label={isFailed ? 'Did not load' : 'Loading'} />
         </DataRowLead>
         <span className="truncate font-medium">{entry.name}</span>
         <span className={ROW_STATE}>
-          {isFailed ? (
-            'Could not be read, so its state is not known right now.'
-          ) : (
-            <Skeleton className="h-4 w-3/5" />
-          )}
+          {isFailed ? 'Did not load' : <Skeleton className="h-4 w-3/5" />}
         </span>
-        {isFailed && (
-          <Button size="xs" variant="outline" className={ROW_ACTION} onClick={retry}>
-            Try again
-          </Button>
-        )}
       </DataRow>
     )
   }
 
-  const { ring, state, seen, link } = entry
+  const { ring, state, trouble, seen, link } = entry
   const Arrow = 'href' in link ? IconArrowUpRight : IconArrowRight
   return (
     <DataRow density="auto" className={ROW_GRID} render={targetOf(entry)}>
@@ -64,21 +50,25 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
         <StateRing {...ring} />
       </DataRowLead>
       <span className="truncate font-medium">{entry.name}</span>
-      <span className={ROW_STATE}>{state}</span>
+      <span className={cn(ROW_STATE, link.isStep && 'col-span-1')}>
+        {state}
+        {state && trouble && ' · '}
+        {trouble && <span className={TONE_INK[ring.tone]}>{trouble}</span>}
+      </span>
       {seen && (
-        <DataRowMeta isOptional className={ROW_SEEN}>
+        <DataRowNote isOptional className={ROW_SEEN}>
           {seen.verb} {formatAgo(seen.at)}
-        </DataRowMeta>
+        </DataRowNote>
       )}
       {link.isStep ? (
-        <span className={cn(buttonVariants({ size: 'xs', variant: 'outline' }), ROW_ACTION)}>
+        <span className={cn(buttonVariants({ size: 'xs', variant: 'outline' }), ROW_STEP)}>
           {link.label}
         </span>
       ) : (
         <span
           className={cn(
             ROW_ACTION,
-            'flex items-center gap-1 text-2xs text-muted-foreground transition-colors group-hover/row:text-foreground',
+            'flex h-5 items-center gap-1 text-2xs text-muted-foreground transition-colors group-hover/row:text-foreground',
           )}
         >
           {link.label}

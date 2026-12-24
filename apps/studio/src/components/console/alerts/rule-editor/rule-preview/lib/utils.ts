@@ -41,7 +41,7 @@ export function quietReason(
 /** The tallest column, with the hours it covers: a rule's own window is another one. */
 export function peakText({ buckets, stepMs }: WeekHistory): string {
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.volume))
-  return `peak ${formatInteger(peak)} in ${stepMs / HOUR_MS} h`
+  return `peak ${formatInteger(peak)} in ${stepMs / HOUR_MS}h`
 }
 
 /** The midnights the chart runs past, by the reader's clock. */

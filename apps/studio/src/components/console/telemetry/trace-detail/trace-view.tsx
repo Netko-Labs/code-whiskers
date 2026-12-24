@@ -1,4 +1,6 @@
-import { TRACE_COLUMNS, type TraceViewProps, useSpanSelection } from './lib'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { PAGE_COLUMNS, RAIL_STICKY } from '@/components/shared/page'
+import { type TraceViewProps, useSpanSelection } from './lib'
 import { failuresOf, SpanDetail, SpanFailures } from './span-detail'
 import { TraceErrors } from './trace-errors'
 import { TraceHeader } from './trace-header'
@@ -14,7 +16,7 @@ export function TraceView({ traceId, spanId, trace, detail }: TraceViewProps) {
   return (
     <>
       <TraceHeader traceId={traceId} trace={trace} stored={detail.context?.spans} />
-      <div className={`${TRACE_COLUMNS} animate-enter-up px-gutter pt-2 pb-10`}>
+      <div className={cn(PAGE_COLUMNS, 'animate-enter-up')}>
         <div className="flex min-w-0 flex-col gap-8">
           <div className="flex min-w-0 flex-col gap-4">
             {failure && !picked && (
@@ -42,7 +44,10 @@ export function TraceView({ traceId, spanId, trace, detail }: TraceViewProps) {
         <aside
           ref={asideRef}
           aria-label="Selected span"
-          className="hidden min-w-0 @5xl/trace:sticky @5xl/trace:top-4 @5xl/trace:block @5xl/trace:max-h-[calc(100dvh-var(--spacing-topbar)-2.5rem)] @5xl/trace:self-start @5xl/trace:overflow-y-auto"
+          className={cn(
+            RAIL_STICKY,
+            'hidden min-w-0 @5xl/trace:block @5xl/trace:max-h-[calc(100dvh-var(--spacing-topbar)-3rem)] @5xl/trace:overflow-y-auto',
+          )}
         >
           <SpanDetail key={current.span.spanId} node={current} trace={trace} />
         </aside>

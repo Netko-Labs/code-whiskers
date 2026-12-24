@@ -1,6 +1,6 @@
+import { ExternalLink } from '@/components/shared/text-link'
 import { useViewer } from '../../shared/console-data'
 import { PersonAvatar } from '../../shared/console-ui'
-import { ExternalLink } from '../shared/settings-ui'
 
 /** Read-only on purpose: GitHub owns the name and the picture. */
 export function AccountProfile() {
@@ -9,7 +9,7 @@ export function AccountProfile() {
 
   return (
     <div className="flex items-start gap-4">
-      <PersonAvatar name={viewer.name} image={viewer.image} isSelf className="size-14 text-title" />
+      <PersonAvatar name={viewer.name} image={viewer.image} isSelf size="xl" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h2 className="m-0 truncate font-semibold text-title">{viewer.name}</h2>
         <span className="truncate text-muted-foreground text-ui">

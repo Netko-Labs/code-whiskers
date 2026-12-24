@@ -15,6 +15,7 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
 
   return (
     <DataRow
+      density="columns"
       render={
         <Link
           to="/console/releases/$version"
@@ -27,23 +28,24 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
         <StateRing {...releaseRing(release)} />
       </DataRowLead>
       <DataRowText
+        isWhole
         title={
-          <span className="font-mono" title={release.release}>
+          <span className="font-mono leading-none" title={release.release}>
             {shortRelease(release.release)}
           </span>
         }
         description={
-          <span className="@max-2xl/list:whitespace-normal">
+          <>
             <span className="@min-2xl/list:hidden">
               {outcomes.map(({ text }) => text).join(' · ')}
               {projectName && ' · '}
             </span>
             {projectName}
-            <ReleasePlaces
-              environments={release.environments}
-              className="block @min-2xl/list:hidden"
-            />
-          </span>
+            <span className="@max-2xl/list:block @min-4xl/list:hidden">
+              {projectName && <span className="@max-2xl/list:hidden"> · </span>}
+              <ReleasePlaces environments={release.environments} />
+            </span>
+          </>
         }
       />
       <span className={cn(COLUMN.outcome, 'text-muted-foreground')}>

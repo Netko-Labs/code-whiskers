@@ -20,10 +20,8 @@ export function CommandPalette() {
   return (
     <CommandDialog
       open={isOpen}
-      onOpenChange={(next) => {
-        useConsoleStore.getState().setPaletteOpen(next)
-        if (!next) setQuery('')
-      }}
+      onOpenChange={useConsoleStore.getState().setPaletteOpen}
+      onOpenChangeComplete={(next) => !next && setQuery('')}
       title="Command menu"
       description="Search issues, jump to a page or run an action"
     >
@@ -55,7 +53,7 @@ export function CommandPalette() {
             </CommandGroup>
           ))}
         </CommandList>
-        <div className="flex items-center gap-4 border-border border-t px-4 py-2 text-2xs text-muted-foreground">
+        <div className="flex items-center gap-4 border-border border-t px-4 py-2 text-2xs text-muted-foreground pointer-coarse:hidden">
           <span className="flex items-center gap-1.5">
             <Shortcut keys={['up']} />
             <Shortcut keys={['down']} />

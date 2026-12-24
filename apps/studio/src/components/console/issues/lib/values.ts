@@ -1,6 +1,7 @@
+import { IconServer2, IconTag } from '@tabler/icons-react'
 import type { MenuOption } from '@/components/shared/toolbar'
 import type { IssueSort, IssueStatusFilter } from '@/integrations/whiskers'
-import type { IssueFacet, IssueListKind, IssueSearch, IssueTab } from './types'
+import type { IssueFacetMenu, IssueListKind, IssueSearch, IssueTab } from './types'
 
 export const ISSUE_TABS: IssueTab[] = [
   { label: 'Unresolved', status: 'unresolved' },
@@ -23,9 +24,21 @@ export const UNSET_SEARCH = {
   tab: undefined,
 } satisfies Record<keyof IssueSearch | 'tab', undefined>
 
-export const FACETS: { key: IssueFacet; label: string }[] = [
-  { key: 'environment', label: 'Environment' },
-  { key: 'release', label: 'Release' },
+export const NO_ISSUE_FILTERS = {
+  q: undefined,
+  environment: undefined,
+  release: undefined,
+  mine: undefined,
+} as const satisfies Partial<IssueSearch>
+
+export const FACETS: IssueFacetMenu[] = [
+  {
+    key: 'environment',
+    label: 'Environment',
+    allLabel: 'All environments',
+    icon: IconServer2,
+  },
+  { key: 'release', label: 'Release', allLabel: 'All releases', icon: IconTag },
 ]
 
 export const SORT_OPTIONS: MenuOption<IssueSort>[] = [

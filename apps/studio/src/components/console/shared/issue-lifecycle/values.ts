@@ -2,8 +2,8 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from './constants'
 import type { ArchiveGroup, ArchiveOption, ResolveOption } from './types'
 
 export const RESOLVE_OPTIONS: ResolveOption[] = [
-  { mode: 'now', label: 'Resolve', shortcut: 'E' },
-  { mode: 'next_release', label: 'Resolve in next release', shortcut: '⇧E' },
+  { mode: 'now', label: 'Resolve', keys: ['e'] },
+  { mode: 'next_release', label: 'Resolve in next release', keys: ['shift', 'e'] },
 ]
 
 /** Snoozing is archiving for a while: the first event after that brings the issue back. */
@@ -37,4 +37,4 @@ export const ARCHIVE_GROUPS: ArchiveGroup[] = [
   },
 ]
 
-export const LIFECYCLE_UNMIRRORED_NOTE = 'Saved — the lists catch up once whiskers answers again'
+export const LIFECYCLE_UNMIRRORED_NOTE = 'Saved. The lists catch up once Whiskers answers again.'

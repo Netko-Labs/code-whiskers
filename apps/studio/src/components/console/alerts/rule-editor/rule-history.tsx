@@ -1,9 +1,8 @@
-import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
+import { WayOn } from '@/components/shared/text-link'
 import { alertFiringsQuery } from '@/integrations/alerts-api'
 import { useRetryFailed } from '../../shared/failed-reads'
 import { FiringList } from '../shared/firing-list'
@@ -20,14 +19,9 @@ export function RuleHistory({ ruleId }: RuleHistoryProps) {
       actions={
         firings.data &&
         firings.data.length > 0 && (
-          <Link
-            to="/console/alerts/activity"
-            search={{ rule: ruleId }}
-            className="focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <WayOn to="/console/alerts/activity" search={{ rule: ruleId }}>
             All of them
-            <IconArrowRight className="size-3" stroke={1.75} />
-          </Link>
+          </WayOn>
         )
       }
     >

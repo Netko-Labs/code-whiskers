@@ -54,6 +54,7 @@ export function usePullRequestList(search: PullRequestSearch, query: string): Pu
         search.sort ?? 'activity',
       ),
       total: all.length,
+      reviewed: all.filter((row) => row.settled).length,
       running: all.filter((row) => row.verdict === 'running').length,
       blocked: all.filter((row) => blockerCount(row) > 0).length,
       isTruncated,

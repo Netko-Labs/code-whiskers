@@ -5,10 +5,12 @@ import type {
   WhiskersReleaseCommit,
   WhiskersReleaseDetail,
 } from '@/integrations/whiskers'
+import { formatNames } from '@/shared/format-names'
 import { searchText } from '../../../shared/console-routing'
 import { placesOf } from '../../shared/release-places'
 import { COMMIT_PREVIEW } from './constants'
 import type { IssueTotals, ReleaseSearch, ReleaseSearchInput } from './types'
+import { ISSUE_LISTS } from './values'
 
 export function parseReleaseSearch(search: ReleaseSearchInput): ReleaseSearch {
   return { project: searchText(search.project) ?? '' }
@@ -25,7 +27,8 @@ export function firstIssuesOf(
 
 export function issueTotalsOf(detail: WhiskersReleaseDetail, list: ReleaseIssueList): IssueTotals {
   const { stats } = detail
-  if (list === 'new') return { total: stats.newIssues, open: stats.openNewIssues }
+  // How many of these are open is the page's first sentence already.
+  if (list === 'new') return { total: stats.newIssues }
   if (list === 'regressed') {
     return {
       total: stats.regressedIssues ?? detail.regressedIssues.length,
@@ -42,6 +45,15 @@ export function totalsLabel({ total, open }: IssueTotals): string {
   if (open === 0) return `${issues}, none still open`
   if (open < total) return `${issues}, ${formatInteger(open)} still open`
   return total === 1 ? `${issues}, still open` : `${issues}, all still open`
+}
+
+/** What it did not do, in one line: an empty section for each is louder than the ones that matter. */
+export function quietSentence(quiet: ReleaseIssueList[]): string | null {
+  if (quiet.length === 0) return null
+  const parts = quiet.map((list, index) =>
+    [index === 0 ? 'No issue' : 'none', ISSUE_LISTS[list].none].join(' '),
+  )
+  return `${formatNames(parts)}.`
 }
 
 /** Did it break something? The page's answer, before its evidence. */

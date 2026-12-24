@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
 import { countOf, formatInteger } from '@/components/shared/stats'
-import { INLINE_LINK, type ReleaseSectionProps, useReleaseDeploys } from './lib'
+import { INLINE_LINK } from '@/components/shared/text-link'
+import { type ReleaseSectionProps, useReleaseDeploys } from './lib'
 import { ReleaseDeployRow } from './release-deploy-row'
 
 export function ReleaseDeploys({ detail }: ReleaseSectionProps) {

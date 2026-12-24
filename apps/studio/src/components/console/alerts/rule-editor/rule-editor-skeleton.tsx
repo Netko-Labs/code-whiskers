@@ -59,7 +59,7 @@ export function RuleEditorSkeleton({ isNew }: RuleEditorSkeletonProps) {
             </div>
           </EditorStep>
         </div>
-        <Section title="The last 7 days" className="max-lg:py-6 lg:pt-1.5">
+        <Section title="The last 7 days" className="@max-5xl:py-6 @5xl:pt-0.5">
           <PreviewSkeleton />
         </Section>
       </div>

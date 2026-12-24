@@ -1,10 +1,9 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { useState } from 'react'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Segmented } from '@/components/shared/toolbar'
+import { FieldProblem } from '../../shared/form-field'
 import { useDestinationActions } from '../shared/destination-actions'
-import { DestinationDialog, DIALOG_CLOSED, NEW_DESTINATION } from '../shared/destination-dialog'
-import { FieldProblem } from '../shared/form-field'
+import { DestinationDialog, useDestinationDialog } from '../shared/destination-dialog'
 import { DestinationPick } from './destination-pick'
 import type { StepProps } from './lib'
 
@@ -12,7 +11,7 @@ import type { StepProps } from './lib'
 export function DestinationChoice({ model }: StepProps) {
   const { draft, dispatch, destinations, problems } = model
   const { test, testingId } = useDestinationActions()
-  const [dialog, setDialog] = useState(DIALOG_CLOSED)
+  const dialog = useDestinationDialog()
   const isEmpty = destinations?.length === 0
 
   return (
@@ -57,18 +56,17 @@ export function DestinationChoice({ model }: StepProps) {
       {!destinations && <LoadNote onRetry={model.retry}>The destinations did not load.</LoadNote>}
       {problems.destinations && <FieldProblem>{problems.destinations}</FieldProblem>}
       {destinations && (
-        <Button size="xs" variant="outline" onClick={() => setDialog(NEW_DESTINATION)}>
+        <Button size="xs" variant="outline" onClick={dialog.add}>
           Add a destination
         </Button>
       )}
       <DestinationDialog
-        state={dialog}
+        dialog={dialog}
         installations={model.installations.filter(
           (org) => org.installationId === draft.installationId,
         )}
-        onOpenChange={(isOpen) => setDialog((current) => ({ ...current, isOpen }))}
         onSaved={(saved) => {
-          setDialog(DIALOG_CLOSED)
+          dialog.close()
           if (!draft.notifyAll) {
             dispatch({ kind: 'toggle-destination', destinationId: saved.id })
           }

@@ -1,21 +1,23 @@
 import { useState } from 'react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
+import { FIX_HINT } from '../../shared/console-ui'
 import { groupByFile, shortSha } from '../shared/review-model'
 import { FindingFilterBar } from './finding-filter-bar'
 import {
-  FIX_HINT,
+  type FindingFilter,
   type ReviewFindingsProps,
-  type SeverityFilter,
-  type StatusFilter,
+  reachableFilter,
   visibleFindings,
 } from './lib'
 import { ReviewFile } from './review-file'
 
 export function ReviewFindings({ data, actions }: ReviewFindingsProps) {
-  const [status, setStatus] = useState<StatusFilter>('open')
-  const [severity, setSeverity] = useState<SeverityFilter>('all')
+  const [chosen, setChosen] = useState<FindingFilter>({ status: 'open', severity: 'all' })
   const { basis, selected, findings, slug } = data
+  const filter = reachableFilter(findings, chosen)
+  const { status, severity } = filter
+  if (status !== chosen.status || severity !== chosen.severity) setChosen(filter)
 
   if (!basis) {
     return (
@@ -31,7 +33,7 @@ export function ReviewFindings({ data, actions }: ReviewFindingsProps) {
     )
   }
 
-  const groups = groupByFile(visibleFindings(findings, status, severity))
+  const groups = groupByFile(visibleFindings(findings, filter))
   const isOwnPush = basis.id === selected.id
 
   return (
@@ -47,11 +49,8 @@ export function ReviewFindings({ data, actions }: ReviewFindingsProps) {
         findings={findings}
         status={status}
         severity={severity}
-        onStatus={(next) => {
-          setStatus(next)
-          setSeverity('all')
-        }}
-        onSeverity={setSeverity}
+        onStatus={(next) => setChosen({ status: next, severity: 'all' })}
+        onSeverity={(next) => setChosen({ status, severity: next })}
       />
       {groups.length === 0 ? (
         <EmptyState

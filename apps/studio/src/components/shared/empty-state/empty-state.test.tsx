@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { EmptyState } from './empty-state'
 import { ErrorState } from './error-state'
 import { LoadNote } from './load-note'
+import { NoMatches } from './no-matches'
 
 const wordsOf = (html: string) =>
   html
@@ -32,7 +34,24 @@ describe('EmptyState', () => {
     expect(headingsOf(renderToStaticMarkup(<EmptyState title="No releases yet" />))).toEqual([
       '<h2',
     ])
-    expect(headingsOf(renderToStaticMarkup(<ErrorState />))).toEqual(['<h2'])
+    expect(headingsOf(renderToStaticMarkup(<ErrorState title="Releases did not load" />))).toEqual([
+      '<h2',
+    ])
+  })
+})
+
+describe('NoMatches', () => {
+  const buttonsOf = (elsewhere: ReactNode) =>
+    renderToStaticMarkup(
+      <NoMatches noun="issue" query="tax" onClear={() => {}} action={elsewhere} />,
+    ).match(/(?<=<button[^>]*>)[^<]+/g)
+
+  test('there is always a way back to the whole list, after the way to a match', () => {
+    expect(buttonsOf(false)).toEqual(['Clear search'])
+    expect(buttonsOf(<button type="button">Look in every status</button>)).toEqual([
+      'Look in every status',
+      'Clear search',
+    ])
   })
 })
 

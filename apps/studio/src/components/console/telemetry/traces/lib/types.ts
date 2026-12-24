@@ -63,6 +63,11 @@ export type DurationMark = {
   isCut: boolean
 }
 
+export type TracesHeaderProps = {
+  /** Unknown while the traces are on their way. */
+  scale?: DurationScale
+}
+
 export type TraceRowProps = {
   trace: WhiskersTrace
   scale: DurationScale

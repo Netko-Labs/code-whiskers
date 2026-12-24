@@ -45,6 +45,12 @@ export type AxisTick = {
   label?: string
 }
 
+/** Where the pointer reads the time: its share of the axis, and how long the axis is on screen. */
+export type AxisReading = {
+  share: number
+  axisWidth: number
+}
+
 /** What a key does to a tree; an index is a place among the rows on screen. */
 export type TreeMove = { kind: 'focus'; index: number } | { kind: 'toggle' } | { kind: 'select' }
 

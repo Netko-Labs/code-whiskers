@@ -1,6 +1,5 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { formatInteger } from '@/components/shared/stats'
 import { ToolbarSearch } from '@/components/shared/toolbar'
 import { TopbarMeta } from '../../console-topbar'
@@ -18,8 +17,8 @@ export function MemberList({ directory }: MemberListProps) {
   if (isError) {
     return (
       <ErrorState
-        title="The members did not load"
-        description="Studio did not answer. Nobody lost access."
+        title="Members did not load"
+        description="The server did not answer. Nobody lost access."
         onRetry={retry}
       />
     )
@@ -30,19 +29,10 @@ export function MemberList({ directory }: MemberListProps) {
     <div className="flex flex-col gap-4">
       <TopbarMeta>{formatInteger(members.length)}</TopbarMeta>
       {members.length > MEMBER_SEARCH_FROM && (
-        <ToolbarSearch value={query} onValueChange={setQuery} placeholder="Find a person…" />
+        <ToolbarSearch value={query} onValueChange={setQuery} placeholder="Name or GitHub login…" />
       )}
       {shown.length === 0 ? (
-        <EmptyState
-          size="inline"
-          expression="sleeping"
-          title={`Nobody matches “${query.trim()}”`}
-          action={
-            <Button size="sm" variant="outline" onClick={() => setQuery('')}>
-              Show everyone
-            </Button>
-          }
-        />
+        <NoMatches noun="member" query={query} onClear={() => setQuery('')} />
       ) : (
         <ul
           aria-label="Members"

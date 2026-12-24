@@ -48,7 +48,7 @@ export type ReviewedFinding = {
   settledBy: WhiskersReview | null
 }
 
-export type FindingClaim = Pick<WhiskersFinding, 'file' | 'line' | 'title'>
+export type FindingClaim = Pick<WhiskersFinding, 'file' | 'line' | 'title' | 'fingerprint'>
 
 export type FileGroup = {
   file: string
@@ -56,8 +56,12 @@ export type FileGroup = {
   worst: FindingSeverity
 }
 
-/** A partial review: `skipped` of `total` diff sections could not be read. */
+/**
+ * A partial review: `skipped` of `total` diff sections could not be read. Where that is only because
+ * files are too long, no later review reads them either.
+ */
 export type PushCoverage = {
   skipped: number
   total: number
+  isOnlyTooLong: boolean
 }

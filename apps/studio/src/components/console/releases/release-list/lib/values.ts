@@ -1,8 +1,16 @@
+import type { ReleaseListSearch } from './types'
+
+export const NO_RELEASE_FILTERS = {
+  environment: undefined,
+  project: undefined,
+  q: undefined,
+} as const satisfies Partial<ReleaseListSearch>
+
 /** Trailing column widths, shared by the header and every row so they line up. */
 export const COLUMN = {
-  outcome: 'w-48 shrink-0 truncate @max-4xl/list:w-40 @max-2xl/list:hidden',
-  events: 'flex w-32 shrink-0 items-center justify-end gap-2.5 @max-2xl/list:hidden',
-  places: 'w-56 shrink-0 truncate @max-4xl/list:w-40 @max-2xl/list:hidden',
+  outcome: 'w-44 shrink-0 self-center truncate @max-2xl/list:hidden',
+  events: 'flex w-32 shrink-0 items-center justify-end gap-2.5 self-center @max-2xl/list:hidden',
+  places: 'w-50 shrink-0 truncate pl-3 @max-4xl/list:hidden',
   age: 'w-9 text-right',
 } as const
 

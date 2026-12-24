@@ -1,8 +1,10 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { deployRing } from '../../shared/ring-state'
-import { hostOf, type ReleaseDeployRowProps, TEXT_LINK } from './lib'
+import { hostOf, type ReleaseDeployRowProps } from './lib'
 
 export function ReleaseDeployRow({ deploy }: ReleaseDeployRowProps) {
   const { label, ...ring } = deployRing(deploy)
@@ -22,7 +24,7 @@ export function ReleaseDeployRow({ deploy }: ReleaseDeployRowProps) {
           target="_blank"
           rel="noreferrer"
           title={deploy.url}
-          className={`${TEXT_LINK} max-w-40 truncate text-2xs text-muted-foreground hover:text-foreground`}
+          className={cn(QUIET_LINK, 'tap-room max-w-40 truncate text-2xs text-muted-foreground')}
         >
           {hostOf(deploy.url)}
         </a>

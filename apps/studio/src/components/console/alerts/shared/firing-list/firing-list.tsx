@@ -9,7 +9,7 @@ export function FiringList({
   isInset = false,
 }: FiringListProps) {
   return (
-    <DataList label={label} isInset={isInset} isDivided={!isInset}>
+    <DataList label={label} isInset={isInset}>
       {firings.map((firing) => (
         <FiringRow key={firing.id} firing={firing} isRuleShown={isRuleShown} />
       ))}

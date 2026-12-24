@@ -21,7 +21,7 @@ export function EventBar({ issue, state }: EventBarProps) {
         </h2>
         {event && (
           <div className="flex min-w-0 whitespace-pre text-2xs text-muted-foreground">
-            <span className="min-w-0 truncate">
+            <span className="tap-room min-w-0 truncate">
               <time
                 dateTime={event.receivedAt.toISOString()}
                 title={formatDateTime(event.receivedAt)}

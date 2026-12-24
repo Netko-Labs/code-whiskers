@@ -1,8 +1,15 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta, ROW_CONTROL } from '@/components/shared/data-list'
+import {
+  DataRow,
+  DataRowLead,
+  DataRowMeta,
+  DataRowText,
+  ROW_CONTROL,
+} from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { firingRing } from '../../../shared/ring-state'
 import { FiringAction } from './firing-action'
@@ -16,32 +23,25 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
 
   return (
     <DataRow density="auto" className={ROW_GRID}>
-      <DataRowLead className="h-5">
+      <DataRowLead>
         <StateRing {...firingRing(firing)} />
       </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-baseline gap-x-3 @max-2xl/list:flex-col @max-2xl/list:items-stretch">
-          <FiringSubject
-            target={target}
-            className="min-w-0 shrink-0 truncate font-medium @min-2xl/list:max-w-[60%]"
-          >
-            {firing.title}
-          </FiringSubject>
-          {detail && (
-            <CodeText className="min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs">
-              {detail}
-            </CodeText>
-          )}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <DataRowText
+          title={
+            /* Room above, so the link's own box is 24px and keeps clear of the rule's link below. */
+            <FiringSubject target={target} className="pt-2">
+              {firing.title}
+            </FiringSubject>
+          }
+          description={detail && <CodeText className="block truncate">{detail}</CodeText>}
+        />
         <span className="text-pretty text-2xs text-muted-foreground">
           {isRuleShown && (
             <Link
               to="/console/alerts/$ruleId"
               params={{ ruleId: firing.ruleId }}
-              className={cn(
-                ROW_CONTROL,
-                'focus-ring rounded-sm underline-offset-4 hover:text-foreground hover:underline',
-              )}
+              className={cn(ROW_CONTROL, QUIET_LINK)}
             >
               {firing.ruleName}
             </Link>
@@ -54,7 +54,7 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
           ))}
         </span>
       </span>
-      <DataRowMeta className="flex h-5 items-center justify-end @min-2xl/list:col-start-4">
+      <DataRowMeta className="text-right @min-2xl/list:col-start-4">
         <time dateTime={firing.createdAt.toISOString()} title={formatDateTime(firing.createdAt)}>
           {formatAge(firing.createdAt)}
         </time>
@@ -64,7 +64,7 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
         isRuleShown={isRuleShown}
         className={cn(
           ROW_CONTROL,
-          'col-start-2 justify-self-start @min-2xl/list:col-start-3 @min-2xl/list:row-start-1 @min-2xl/list:-my-0.5',
+          'col-start-2 justify-self-start @min-2xl/list:col-start-3 @min-2xl/list:row-start-1 @min-2xl/list:self-center',
         )}
       />
     </DataRow>

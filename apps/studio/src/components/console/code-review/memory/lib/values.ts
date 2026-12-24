@@ -9,9 +9,9 @@ export const KIND_META: Record<MemoryKind, KindMeta> = {
     hint: 'Must hold. Breaking one blocks the merge.',
   },
   dont_flag: {
-    label: "Don't flag",
-    plural: "Don't flag",
-    noun: "don't-flag note",
+    label: 'Don’t flag',
+    plural: 'Don’t flag',
+    noun: 'don’t-flag note',
     hint: 'Never raised again.',
   },
   lesson: {

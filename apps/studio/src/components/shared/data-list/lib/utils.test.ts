@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { nextIndex, rowInPlace, stopsIn } from './utils'
+import { entryOf, historyKey, nextIndex, rowAt, rowInPlace, stopsIn } from './utils'
 
 describe('nextIndex', () => {
   test('steps and clamps at both ends', () => {
@@ -46,17 +46,52 @@ describe('rows on the page', () => {
 
   test('focus stays with a row that only lost its button', () => {
     const [first, undone] = [row('first'), row('undone')]
-    const place = { held: first, row: undone, index: 0 }
+    const place = { held: first, rows: [undone, first], index: 0 }
     expect(rowInPlace(listOf(row('new on top'), first, undone), place)).toBe(
       named('the item of undone'),
     )
   })
 
-  test('a row that is gone hands focus to the one in its place, or to the last', () => {
+  test('a row that is gone hands focus to the next one down, or up when it was the last', () => {
     const [gone, next, link] = [row('gone'), row('next'), row('a link', { isLink: true })]
-    const place = { held: gone, row: gone, index: 1 }
+    const place = { held: gone, rows: [link, gone, next], index: 1 }
     expect(rowInPlace(listOf(link, next), place)).toBe(named('the item of next'))
+    expect(rowInPlace(listOf(row('new on top'), link, next), place)).toBe(named('the item of next'))
     expect(rowInPlace(listOf(link), place)).toBe(named('the item of a link'))
     expect(rowInPlace(listOf(), place)).toBeUndefined()
+  })
+
+  test('the keys go into a list at its tab stop, and back to where it was left', () => {
+    const link = (name: string, tabIndex = -1) =>
+      Object.assign(row(name, { isLink: true }), { tabIndex })
+    const [first, chosen, third] = [link('first'), link('chosen', 0), link('third')]
+    expect(entryOf(listOf(first, chosen, third), null)).toBe(chosen)
+    const place = { held: third, rows: [first, chosen, third], index: 2 }
+    expect(entryOf(listOf(first, chosen, third), place)).toBe(third)
+    expect(entryOf(listOf(first, chosen), place)).toBe(chosen)
+    expect(entryOf(listOf(), null)).toBeUndefined()
+  })
+
+  test('after another search the keys start at the next match, not at an old number', () => {
+    const link = (name: string) => row(name, { isLink: true })
+    const [above, left, below, last] = [link('above'), link('left'), link('below'), link('last')]
+    const place = { held: left, rows: [above, left, below, last], index: 1 }
+    expect(entryOf(listOf(below, last), place)).toBe(below)
+    expect(entryOf(listOf(link('new'), above), place)).toBe(above)
+  })
+
+  test('Back finds the row by what it opens, wherever it stands now', () => {
+    const to = (address: string) =>
+      Object.assign(row(address, { isLink: true }), { getAttribute: () => address })
+    const [first, second] = [to('/console/issues/1'), to('/console/issues/2')]
+    expect(rowAt(listOf(first, second), '/console/issues/2')).toBe(second)
+    expect(rowAt(listOf(first), '/console/issues/2')).toBeUndefined()
+  })
+})
+
+describe('historyKey', () => {
+  test('is the entry’s own, and nothing to go by without the router', () => {
+    expect(historyKey(JSON.parse('{"__TSR_key":"k1"}'))).toBe('k1')
+    expect([historyKey(null), historyKey({}), historyKey('k1')]).toEqual(['', '', ''])
   })
 })

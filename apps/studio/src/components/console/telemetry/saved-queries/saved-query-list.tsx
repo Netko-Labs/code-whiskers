@@ -1,14 +1,14 @@
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import type { SavedQuery } from '@/integrations/studio-api'
-import { ConfirmDialog } from '../../shared/confirm-dialog'
+import { useDialogSubject } from '../../shared/form-dialog'
 import { ViewDialog } from '../../shared/saved-view'
 import { type SavedQueryListProps, useSavedQueryActions } from './lib'
 import { SavedQueryRow } from './saved-query-row'
 
 export function SavedQueryList({ groups, wordsOf }: SavedQueryListProps) {
-  const [editing, setEditing] = useState<SavedQuery | null>(null)
-  const [deleting, setDeleting] = useState<SavedQuery | null>(null)
+  const editing = useDialogSubject<SavedQuery>()
+  const { subject: saved } = editing
   const actions = useSavedQueryActions()
   const isMineOnly = groups.length === 1 && groups[0]?.key === 'mine'
 
@@ -18,46 +18,31 @@ export function SavedQueryList({ groups, wordsOf }: SavedQueryListProps) {
         {groups.map((group) => (
           <Fragment key={group.key}>
             {!isMineOnly && <DataGroupHeader label={group.label} count={group.views.length} />}
-            {group.views.map((saved) => (
+            {group.views.map((view) => (
               <SavedQueryRow
-                key={saved.id}
-                saved={saved}
-                words={wordsOf(saved)}
-                onEdit={setEditing}
-                onDelete={setDeleting}
+                key={view.id}
+                saved={view}
+                words={wordsOf(view)}
+                isDeleting={actions.isDeleting}
+                onEdit={editing.open}
+                onDelete={actions.remove}
               />
             ))}
           </Fragment>
         ))}
       </DataList>
-      {editing && (
+      {saved && (
         <ViewDialog
-          isOpen
-          onClose={() => setEditing(null)}
+          isOpen={editing.isOpen}
+          onClose={editing.close}
           title="Rename or share"
-          description={`${wordsOf(editing)}.`}
-          submitLabel="Save"
-          initial={editing}
+          description={`${wordsOf(saved)}.`}
+          submitLabel="Save query"
+          initial={saved}
           onSubmit={({ name, isShared, installationId }) =>
-            actions.update(editing, { name, isShared, installationId })
+            actions.update(saved, { name, isShared, installationId })
           }
         />
-      )}
-      {deleting && (
-        <ConfirmDialog
-          isOpen
-          onOpenChange={(isOpen) => !isOpen && setDeleting(null)}
-          title={`Delete ${deleting.name}?`}
-          confirmLabel="Delete view"
-          isPending={actions.isDeleting}
-          onConfirm={() =>
-            void actions.remove(deleting).then((isDone) => isDone && setDeleting(null))
-          }
-        >
-          {deleting.isShared && deleting.organization
-            ? `Everyone in ${deleting.organization} loses it too. This cannot be undone.`
-            : 'Only the view goes; what it shows stays. This cannot be undone.'}
-        </ConfirmDialog>
       )}
     </>
   )

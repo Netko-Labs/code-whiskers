@@ -4,7 +4,7 @@
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
-  --default-transition-duration: 150ms;
+  --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
 
   --animate-enter: enter-fade 180ms var(--ease-out-quart) both;
@@ -158,16 +158,6 @@
   );
   background-size: 200% 100%;
   animation: var(--animate-skeleton);
-}
-
-@utility hover-lift {
-  transition-property: transform, box-shadow, border-color, background-color;
-  transition-duration: var(--motion-base);
-  transition-timing-function: var(--ease-out-quart);
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--elevation-raised);
-  }
 }
 
 @utility focus-ring {

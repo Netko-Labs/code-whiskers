@@ -1,4 +1,4 @@
-import { FieldProblem } from '../shared/form-field'
+import { FieldProblem } from '../../shared/form-field'
 import { RATE_TRIGGERS, TRIGGER_GROUPS } from '../shared/rule-copy'
 import { EditorStep } from './editor-step'
 import type { StepProps } from './lib'

@@ -38,7 +38,7 @@ export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
           </GuideNote>
           {platformOf(platform).isBundled && (
             <GuideNote term="A minified build sends minified stacks">
-              CodeWhiskers reads no source maps yet, so a browser frame shows the bundle's own line
+              CodeWhiskers reads no source maps yet, so a browser frame shows the bundle’s own line
               and column.
             </GuideNote>
           )}

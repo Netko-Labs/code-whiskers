@@ -1,5 +1,6 @@
+import { ExternalLink } from '@/components/shared/text-link'
+import { SettingsRow, SettingsRows, SettingsSection } from '../../shared/settings-ui'
 import { githubPeopleUrl } from '../lib'
-import { ExternalLink, SettingsRows, SettingsSection } from '../shared/settings-ui'
 import type { MembersAccessProps } from './lib'
 
 /** There is no invite here: GitHub decides who belongs, and studio asks it every day. */
@@ -13,12 +14,9 @@ export function MembersAccess({ accounts }: MembersAccessProps) {
         {accounts.map((account) => {
           const isOrganization = account.accountType === 'Organization'
           return (
-            <li
-              key={account.installationId}
-              className="flex items-center justify-between gap-4 border-rule-soft border-b py-3 text-ui last:border-b-0"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">{account.login}</span>
+            <SettingsRow key={account.installationId}>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium text-ui">{account.login}</span>
                 <span className="text-2xs text-muted-foreground">
                   {isOrganization
                     ? 'Lets in everyone with access to one of its repositories'
@@ -28,12 +26,12 @@ export function MembersAccess({ accounts }: MembersAccessProps) {
               {isOrganization && (
                 <ExternalLink
                   href={githubPeopleUrl(account.login)}
-                  className="shrink-0 font-medium"
+                  className="shrink-0 font-medium text-ui"
                 >
                   People
                 </ExternalLink>
               )}
-            </li>
+            </SettingsRow>
           )
         })}
       </SettingsRows>

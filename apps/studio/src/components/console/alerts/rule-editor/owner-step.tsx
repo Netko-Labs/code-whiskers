@@ -1,5 +1,5 @@
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
-import { FormField } from '../shared/form-field'
+import { FormField } from '../../shared/form-field'
 import { EditorStep } from './editor-step'
 import type { StepProps } from './lib'
 
@@ -18,7 +18,7 @@ export function OwnerStep({ model }: StepProps) {
         >
           {installations.map((org) => (
             <NativeSelectOption key={org.installationId} value={String(org.installationId)}>
-              {org.name ?? org.login}
+              {org.login}
             </NativeSelectOption>
           ))}
         </NativeSelect>

@@ -4,6 +4,7 @@ export {
   describePoints,
   durationMark,
   durationScale,
+  isTraceSearchFiltered,
   minDurationOptions,
   parseTraceSearch,
   suggestTraceViewName,
