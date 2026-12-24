@@ -8,12 +8,19 @@ import { publishMergeBrief } from './brief-publish'
 import { completeCheckRun } from './check-run'
 import { passDocsOnly } from './docs-only'
 import { fetchPrHead, type PrHead, type PrRef, postPrComment, startCheckRun } from './github'
+import { fetchHeadInTime } from './head-in-time'
 import { contractOfRound, learnFromFixed, resolveFixedThreads } from './loop'
 import { runPipeline } from './pipeline'
 import { reviewProvider } from './providers'
 import { renderFailureComment } from './render'
-import { RETRY_DELAYS_MS, retryDelayFor } from './retry'
-import type { PipelineAttempt, ReviewRequest, ReviewUsage, RunReviewOptions } from './types'
+import { isTransient, RETRY_DELAYS_MS, retryDelayFor } from './retry'
+import type {
+  PipelineAttempt,
+  RepositorySettings,
+  ReviewRequest,
+  ReviewUsage,
+  RunReviewOptions,
+} from './types'
 import { repositorySettings } from './watching'
 
 export * from './agent-reply'
@@ -62,20 +69,25 @@ function headKeyOf(ref: PrRef, headSha: string): string {
 
 /** Reviews the current head again and says what became of the request; the review runs on its own. */
 export async function requestReview(ref: PrRef): Promise<ReviewRequest> {
-  const { isWatched } = await repositorySettings(`${ref.owner}/${ref.repo}`)
-  if (!isWatched) return { state: 'paused', message: 'Reviews are paused for this repository.' }
-  const head = await fetchPrHead(ref).catch((error: unknown) => {
-    logger.warn({ ...ref, err: messageOf(error) }, 'review requested, but GitHub did not answer')
-    return null
-  })
-  if (!head) {
-    return { state: 'unreachable', message: 'GitHub did not answer for this pull request.' }
+  const settings = await repositorySettings(`${ref.owner}/${ref.repo}`)
+  if (!settings.isWatched) {
+    return { state: 'paused', message: 'Reviews are paused for this repository.' }
+  }
+  let head: PrHead
+  try {
+    head = await fetchHeadInTime(ref)
+  } catch (error) {
+    logger.warn({ ...ref, err: messageOf(error) }, 'review requested, but GitHub gave no head')
+    const message = isTransient(error)
+      ? 'GitHub is not answering right now. Try again in a minute.'
+      : 'GitHub does not show this pull request. Check that CodeWhiskers still has access to it.'
+    return { state: 'unreachable', message }
   }
   if (head.state !== 'open') return { state: 'closed', message: 'This pull request is closed.' }
   if (inFlight.has(headKeyOf(ref, head.sha))) {
     return { state: 'running', message: 'This push is already being reviewed.' }
   }
-  void runReview(ref, { force: true }).catch((error: unknown) => {
+  void reviewOnce(ref, head, settings, { force: true }).catch((error: unknown) => {
     logger.error({ ...ref, err: messageOf(error) }, 'requested review crashed')
     reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
   })
@@ -92,7 +104,16 @@ export async function runReview(
     logger.info(ref, 'repository is paused in CodeWhiskers — review skipped')
     return undefined
   }
-  const head = await fetchPrHead(ref)
+  return await reviewOnce(ref, await fetchPrHead(ref), settings, options)
+}
+
+/** Takes the head before anything is awaited, so two requests at the same moment start one review. */
+async function reviewOnce(
+  ref: PrRef,
+  head: PrHead,
+  settings: RepositorySettings,
+  options: RunReviewOptions,
+): Promise<Review | undefined> {
   const headKey = headKeyOf(ref, head.sha)
   if (inFlight.has(headKey)) {
     logger.info({ ...ref, headSha: head.sha }, 'this head is already being reviewed — skipped')
