@@ -32,6 +32,7 @@ export const seeInstallation = async ({
 }: InstallationSeen): Promise<void> => {
   await db.transaction(async (tx) => {
     const approved = await lockApprovals(tx)
+    // An uninstalled mark stays: GitHub gives no id twice, so this webhook is older than the mark.
     if (approved.includes(installationId)) return
     const isReinstall = await isApprovedAccount(tx, account.id)
     const isFirst = approved.length === 0 && !(await isInstanceClaimed(tx))

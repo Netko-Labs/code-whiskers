@@ -118,7 +118,7 @@ socket and the MCP server; a known caller without access gets a 403 whose body s
 | `login` `name` `avatar_url` | text | |
 | `account_type` | enum | `User` \| `Organization` |
 | `synced_at` | timestamp | the last time GitHub listed it for somebody |
-| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when GitHub names it again; only the settings page reads it |
+| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when a sync lists it or the account installs the App anew; only the settings page reads it |
 
 **`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users belong to
 which approved installation. GitHub decides: on a personal account its

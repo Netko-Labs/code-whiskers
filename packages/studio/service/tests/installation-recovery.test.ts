@@ -13,6 +13,7 @@ beforeEach(async () => {
 
 describe('an approved App that is reinstalled', () => {
   const reinstalled = { ...NETKO, id: 11 }
+  const uninstalledAt = async () => (await getInstallations('juan')).map((i) => i.uninstalledAt)
   beforeEach(async () => {
     await signsIn('juan', NETKO)
     await signsIn('ana', NETKO)
@@ -27,8 +28,7 @@ describe('an approved App that is reinstalled', () => {
     expect((await db.select().from(organization)).map((o) => o.installationId)).toEqual([11])
   })
 
-  test('reads as uninstalled until GitHub names it again, whichever way it does', async () => {
-    const uninstalledAt = async () => (await getInstallations('juan')).map((i) => i.uninstalledAt)
+  test('reads as uninstalled until a sync lists it or its new id shows up', async () => {
     await forgetInstallation(NETKO.id)
     expect(await uninstalledAt()).toEqual([expect.any(Date)])
     expect(await hasInstanceAccess('ana')).toBe(true)
@@ -38,6 +38,12 @@ describe('an approved App that is reinstalled', () => {
     await forgetInstallation(NETKO.id)
     await seeInstallation(webhookFrom(reinstalled, 'juan'))
     expect(await uninstalledAt()).toEqual([null])
+  })
+
+  test('reads as uninstalled still when a late webhook names the id that is gone', async () => {
+    await forgetInstallation(NETKO.id)
+    await seeInstallation(webhookFrom(NETKO, 'juan'))
+    expect(await uninstalledAt()).toEqual([expect.any(Date)])
   })
 
   test('is reviewed again from its first webhook, before anyone opens the console', async () => {
