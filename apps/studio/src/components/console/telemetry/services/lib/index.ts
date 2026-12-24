@@ -1,4 +1,23 @@
-export { useServiceStats } from './hooks/use-service-stats'
+export { useServices } from './hooks/use-services'
 export type * from './types'
-export { errorRate, formatPercent, formatRate, healthTone, perMinute, seriesOf } from './utils'
-export * from './values'
+export {
+  busiestOnly,
+  describeServices,
+  isAnonymous,
+  matchingServices,
+  parseServicesSearch,
+  readingOf,
+  runName,
+  scalesOf,
+  serviceColumns,
+  servicesNote,
+  sortedServices,
+  windowSearch,
+} from './utils'
+export {
+  METRIC_CELL,
+  RUNS_SHOWN,
+  SERVICE_GRID,
+  SERVICE_SORTS,
+  SERVICES_RANGE_FALLBACK,
+} from './values'

@@ -53,7 +53,12 @@ export function ToolbarSearch({
           <IconX className="size-3.5" stroke={1.75} />
         </button>
       ) : (
-        focusKey && <Shortcut keys={[focusKey]} className="group-focus-within/search:hidden" />
+        focusKey && (
+          <Shortcut
+            keys={[focusKey]}
+            className="group-focus-within/search:hidden pointer-coarse:hidden"
+          />
+        )
       )}
     </label>
   )

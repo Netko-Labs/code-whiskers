@@ -1,4 +1,4 @@
-import type { logLineTable, spanTable } from '@code-whiskers/whiskers-domain'
+import type { LogLine, logLineTable, spanTable } from '@code-whiskers/whiskers-domain'
 
 export type OtlpValue = {
   stringValue?: string
@@ -16,7 +16,7 @@ export type OtlpResource = { attributes?: OtlpAttribute[] }
 export type OtlpLogRecord = {
   timeUnixNano?: string
   observedTimeUnixNano?: string
-  severityNumber?: number
+  severityNumber?: number | string
   severityText?: string
   body?: OtlpValue
   attributes?: OtlpAttribute[]
@@ -57,5 +57,16 @@ export type OtlpTraces = {
   }[]
 }
 
+/** What to store, and what will not be: OTLP reports the rest as a partial success. */
+export type ParsedBatch<Row> = {
+  rows: Row[]
+  rejected: number
+  reason: string | null
+}
+
+/** Characters a row may still take. */
+export type Room = { left: number }
+
+export type Identity = Pick<LogLine, 'environment' | 'version' | 'owner'>
 export type LogLineInput = Omit<typeof logLineTable.$inferInsert, 'projectId'>
-export type SpanInput = Omit<typeof spanTable.$inferInsert, 'projectId'>
+export type SpanInput = Omit<typeof spanTable.$inferInsert, 'projectId'> & { startMicros?: number }

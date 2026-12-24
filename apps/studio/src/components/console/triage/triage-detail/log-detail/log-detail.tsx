@@ -1,5 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { Link } from '@tanstack/react-router'
 import { LogLines } from '../../../shared/console-ui'
+import { logPatternSearch } from '../../../telemetry'
 import type { TriageDetailProps } from '../../lib'
 
 const AXIS = ['-60m', '-45m', '-30m', '-15m', 'now']
@@ -35,9 +37,20 @@ export function LogDetail({ item }: TriageDetailProps) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border">
-        <div className="flex items-center justify-between border-border border-b bg-surface-subtle px-3.5 py-2.5">
-          <span className="font-semibold text-ui">Matched lines</span>
-          <span className="font-mono text-2xs text-muted-foreground">{item.matchCount}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-border border-b bg-surface-subtle px-3.5 py-2.5">
+          <span className="flex items-baseline gap-2">
+            <span className="font-semibold text-ui">Matched lines</span>
+            <span className="font-mono text-2xs text-muted-foreground">{item.matchCount}</span>
+          </span>
+          {item.log && (
+            <Link
+              to="/console/live-logs"
+              search={logPatternSearch(item.log)}
+              className="focus-ring rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Open in Live logs →
+            </Link>
+          )}
         </div>
         <LogLines lines={item.lines ?? []} />
       </div>

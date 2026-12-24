@@ -19,6 +19,7 @@ import {
 } from '../../../shared/console-scope'
 import { useConsoleStore } from '../../../use-console-store'
 import type { ScopeChoice, ScopeChoices } from '../types'
+import { currentChoice } from '../utils'
 
 /** Repositories from the GitHub sync plus any a review names; projects only when unlinked. */
 export function useScopeChoices(): ScopeChoices {
@@ -76,16 +77,11 @@ export function useScopeChoices(): ScopeChoices {
       detail: 'Everything this instance sees',
       count: countIn(null),
     }
-    const current =
-      [...repositories, ...unlinked].find(
-        (choice) => choice.value?.toLowerCase() === scope.value?.toLowerCase(),
-      ) ?? (scope.value ? { ...all, value: scope.value, label: scope.label } : all)
-
     return {
       repositories,
       projects: unlinked,
       all,
-      current,
+      current: currentChoice(scope, [...repositories, ...unlinked], all),
       pick: (value) =>
         navigate({ to: '.', search: (prev) => ({ ...prev, scope: value ?? undefined }) }),
     }

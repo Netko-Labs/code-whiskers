@@ -34,7 +34,7 @@ They resolve by theme; a component never picks a hex. Use the Tailwind names bel
 | Text | `text-foreground`, `text-body`, `text-muted-foreground`, `text-faint` | primary → hint; all four pass 4.5:1 on every ground, so never fade text with opacity |
 | Severity fill (rings, dots, bars) | `bg-severity-{error,warning,resolved,info}` | never a filled card |
 | Severity text | `text-severity-{name}-ink` | contrast-safe in both themes |
-| Charts | `chart-1` … `chart-5` | the five system blues; an error series alone may be red |
+| Charts | `chart-1` … `chart-5` | the five system blues; an error series alone may be red. A chart of log levels keeps the levels' own colors: errors red, warnings amber |
 | Focus | `ring` (blue) | via `focus-ring` utilities, never custom outlines |
 
 `ink`, `paper`, `fog`, `hairline`, `ash` and `ink-*` are fixed brand constants for surfaces that
@@ -164,8 +164,9 @@ description left, control right, `htmlFor` ties the label to it), skeletons `Pag
 
 ### Toolbar — `@/components/shared/toolbar`
 
-`Toolbar` (sticky row under the top bar: scope, tabs, filters, then search and sort), `ToolbarSpacer`, `ToolbarSearch` (controlled; `/`
-focuses it), `FilterMenu` (multi-select facet; `emptyText` says why there is nothing to pick),
+`Toolbar` (sticky row under the top bar: scope, tabs, filters, then search and sort), `ToolbarSpacer`
+(`className` hides it where the row wraps), `ToolbarSearch` (controlled; `/` focuses it),
+`FilterMenu` (multi-select facet; `emptyText` says why there is nothing to pick),
 `FilterChips`/`FilterChip` (applied filters, removable), `SortMenu` (hide its `span` where only the
 icon fits). `TOOLBAR_BUTTON` styles any extra trigger the same way.
 
@@ -267,16 +268,19 @@ page that is only about usage; anywhere else a number labels the thing it counts
 only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
 the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
 headers). Never pick a state in a component: the mapping
-from a real issue, review, alert or inbox item lives in `console/shared/ring-state` (`issueRing`,
-`reviewRing`, `alertRing`, `firingRing`, `destinationRing`, `itemRing`) with tests, and gives the
-`label` too. The words beside a ring always say the state; without them pass `label`.
+from a real issue, review, alert, trace or inbox item lives in `console/shared/ring-state`
+(`issueRing`, `reviewRing`, `alertRing`, `firingRing`, `destinationRing`, `traceRing`, `itemRing`)
+with tests, and gives the `label` too. The words beside a ring always say the state; without them
+pass `label`.
 
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
 
 `StatusBadge` (hairline pill, ink text) takes `ring` for work states and keeps a dot for plain
-settings ("Set", "Missing"). `LiveDot` is a pulsing "Live" / grey "Paused". `SeverityDot` is left
-for what has a severity and no state: a log line's level, a chart key. `Tone` is
+settings ("Set", "Missing"). `LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes
+itself shows `LiveStatus` (`console/shared/live-status`), the same dot reading the real connection
+("Connecting", "Reconnecting"), never a fixed "Live". `SeverityDot` is left for what has a severity
+and no state: a log line's level, a chart key. `Tone` is
 `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
 it to classes.
 
@@ -304,6 +308,11 @@ menu or dialog, and for the key after `g`.
   `text-2xs text-faint`. No title, no description: the top bar has the name. Loading:
   `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to nothing: inline
   `EmptyState` "No matches" with a way to clear the filters (never the setup prompt).
+- **A page the scope narrows** has the `ScopePicker` first in its toolbar and its content inside a
+  `ScopeGate` (`console/shared/scope-gate`), which answers for a scope that covers no project with
+  `NoProjectInScope` and the `reason` you give it. With nothing to filter yet, `ScopeOnlyToolbar`
+  leaves just the scope, and `EmptyInScope` says what is missing in it, offers every repository with
+  `ShowAllRepositories` and names a project that is gone (`console/shared/scope-empty`).
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) → two
   columns at `@5xl`: evidence left (`Section`s, code in dark panes), context right (`KeyValueList`,
@@ -427,7 +436,12 @@ last row that leads to Issues.
    inbox items needs and `unansweredOf(useConsoleItems().sources, names)` what is missing from it;
    `useSources` does the same for your own queries.
 4. Skeletons mirror the real layout (row height, column widths) so nothing jumps.
-5. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
+5. Quiet is not empty. A window without data from a source that has reported says when it was last
+   heard and offers a longer one; the set-up prompt is for a source that never sent anything.
+6. One outage is one message with one "Try again", which retries everything on the page that failed.
+   What was read before stays on screen. A chart leaves together with its list; when only its own
+   numbers failed, it says so in its place.
+7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.
 
@@ -460,6 +474,8 @@ verbs ("Set up a project", not "Get started"). Numbers are real or absent; blank
 - Something two features share: `components/shared/{module}/` (cross-app: `packages/shared/ui`).
 - Console-wide coordination state: `components/console/use-console-store.ts` (narrow selectors,
   `getState()` in handlers). Server state stays in React Query.
+- What a page says when it is empty, quiet, scoped or did not load is tested with `renderPage`
+  (`@/shared/render-page`): seed the query cache, read the HTML. No effect runs, nothing is fetched.
 - Gotchas: `DataRow`'s `render` element receives `className`, `data-slot` and `children` by
   `cloneElement`, so pass a bare `<Link …/>`; `SplitView` sizes are percent strings or pixel
   numbers; `TopbarActions` renders nothing until the shell mounts; `CatExpression` in an
@@ -491,6 +507,35 @@ page reads), **dismissed** (studio triage), **resolved** (an earlier push's find
 complete full read no longer reports), **outdated** (not re-reported, but only delta or partial
 reads came after). Whiskers drops findings a human answered on GitHub before saving, so "answered"
 is not shown. Shared pieces: `shared/review-model` (pure logic), `VerdictBadge`, `SeverityCounts`.
+
+## Telemetry
+
+`components/console/telemetry/` owns the Telemetry group. The whole search of a page is its URL, so
+anything elsewhere links to exactly what it counted (`logPatternSearch`, a service's numbers).
+
+- `/console/live-logs` — lines by the time they were written, newest first, also while live. The
+  chart's key is the level filter. A click on an attribute narrows to it; a row's text can be
+  selected, and several rows are copied as a line each (`copyRows`). `?view=patterns` groups lines
+  that differ only in ids and numbers.
+- `/console/traces` — pages of whole traces; the count, the failures, p50 and p95 above them are of
+  the whole window. Durations share one scale with a rule at p95.
+- `/console/traces/$traceId` — one axis over a tree: firm where a span worked, pale where it waited
+  for the spans under it. Repeated calls are one line, failures never are. The details stand beside
+  the tree and open inside it where there is no room.
+- `/console/services` — every service on the same scales, so the table is its own readout.
+
+Shared by all four, in `telemetry/shared`:
+
+- **`range-picker`, `telemetry-time`**: `range` up to the retention, or `from`/`to`. A fixed window
+  does not move: "Paused".
+- **`time-chart`**: `TimeChart` gives its lanes one set of columns and one cursor. Pointing, a tap or
+  ←→ reads a column, dragging or Enter makes it the window, and `describe` says the numbers to a
+  screen reader. A tapped column stays until the next press beside the plots. Where one outlier
+  would flatten the rest the scale is cut, and says so.
+- **`window-status`**: "Live" once the socket is up and the worker has answered, "Connecting" until
+  then, "Not updating" when it stops answering. The page tries again by itself.
+- **`quiet-window`, `failed-reads`**: "Quiet is not empty" and "One outage is one message" under
+  *Empty, loading and error*.
 
 ## References
 

@@ -1,71 +1,62 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { DataList, DataListSkeleton } from '@/components/shared/data-list'
+import { ErrorState } from '@/components/shared/empty-state'
 import { TELEMETRY_LEVELS, whiskersExplorerPatternsQuery } from '@/integrations/whiskers'
-import type { ExplorerPartProps } from '../lib'
-import { LogsEmpty } from '../logs-empty'
-import { literalOf, PATTERN_GRID } from './lib'
+import { copyRows } from '../../shared/copy-text'
+import { useRetryFailed } from '../../shared/failed-reads'
+import { QuietWindow } from '../../shared/quiet-window'
+import { type ExplorerPartProps, LOG_RANGE_FALLBACK } from '../lib'
+import { LogsVolume } from '../logs-volume'
 import { PatternRow } from './pattern-row'
+import { PatternsFooter } from './patterns-footer'
 
-const HEADER = ['Lines', 'Trend', 'Pattern', 'Service', 'Last']
-
-/** Lines grouped by shape, every level unless the level filter narrows it. */
+/** What kinds of line there are, the most common first, whatever their level. */
 export function LogsPatterns({ explorer }: ExplorerPartProps) {
-  const levels = explorer.filter.levels?.length ? explorer.filter.levels : [...TELEMETRY_LEVELS]
-  const { data, isPending, isError, refetch } = useQuery({
-    ...whiskersExplorerPatternsQuery({ ...explorer.filter, levels }, explorer.window),
+  const { filter, window } = explorer
+  const levels = filter.levels?.length ? filter.levels : [...TELEMETRY_LEVELS]
+  const { data, isError, isPlaceholderData } = useQuery({
+    ...whiskersExplorerPatternsQuery({ ...filter, levels }, window),
     retry: false,
   })
   const [openHash, setOpenHash] = useState<string | null>(null)
-  const patterns = data ?? []
-
-  if (isPending) return <DataListSkeleton rows={10} />
-  if (isError) return <ErrorState size="inline" onRetry={() => void refetch()} />
-  if (patterns.length === 0) {
-    return explorer.isFiltered ? (
-      <EmptyState size="inline" expression="sleeping" title="No patterns match" />
-    ) : (
-      <LogsEmpty explorer={explorer} />
-    )
-  }
+  const retry = useRetryFailed()
 
   return (
-    <section aria-label="Log patterns" className="flex flex-col">
-      <div
-        aria-hidden
-        className={cn(
-          'grid gap-x-4 border-border border-b px-gutter py-1.5 text-2xs text-faint',
-          PATTERN_GRID,
-        )}
-      >
-        {HEADER.map((label, index) => (
-          <span key={label} className={cn((index === 0 || index === 4) && 'text-right')}>
-            {label}
-          </span>
-        ))}
-      </div>
-      <div role="list" aria-label="Log patterns" className="stagger">
-        {patterns.map((pattern) => (
-          <PatternRow
-            key={pattern.hash}
-            pattern={pattern}
-            isExpanded={openHash === pattern.hash}
-            onToggle={(hash) => setOpenHash((current) => (current === hash ? null : hash))}
-            onShowLines={(chosen) =>
-              explorer.update({
-                view: undefined,
-                service: chosen.service,
-                q: literalOf(chosen.pattern),
-              })
-            }
-          />
-        ))}
-      </div>
-      <p className="m-0 px-gutter py-3 text-2xs text-faint">
-        Grouped from the newest 5,000 matching lines; ids, numbers and quoted values are folded.
-      </p>
-    </section>
+    <>
+      <LogsVolume explorer={explorer} hasLines={!!data} />
+      {!data && (isError ? <ErrorState onRetry={retry} /> : <DataListSkeleton rows={10} />)}
+      {data?.length === 0 && (
+        <QuietWindow
+          signal="logs"
+          search={explorer.search}
+          fallback={LOG_RANGE_FALLBACK}
+          isFiltered={explorer.isFiltered}
+          onClear={explorer.clearFilters}
+          onRange={explorer.update}
+        />
+      )}
+      {!!data?.length && (
+        <section aria-label="Patterns" onCopy={copyRows} className="min-w-0">
+          <DataList
+            label="Log patterns, the most common first"
+            isAnimated={false}
+            className={cn('transition-opacity duration-base', isPlaceholderData && 'opacity-50')}
+          >
+            {data.map((pattern) => (
+              <PatternRow
+                key={pattern.hash}
+                pattern={pattern}
+                isOpen={openHash === pattern.hash}
+                onToggle={(hash) => setOpenHash((current) => (current === hash ? null : hash))}
+                explorer={explorer}
+              />
+            ))}
+          </DataList>
+          <PatternsFooter count={data.length} explorer={explorer} />
+        </section>
+      )}
+    </>
   )
 }

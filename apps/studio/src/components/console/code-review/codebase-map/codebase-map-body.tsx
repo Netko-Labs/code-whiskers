@@ -3,13 +3,25 @@ import { Link } from '@tanstack/react-router'
 import { DataList, DataListHeader, DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { SeverityDot } from '@/components/shared/status'
+import { useConsoleScope } from '../../shared/console-scope'
+import { EmptyInScope } from '../../shared/scope-gate'
 import { HotspotRow } from './hotspot-row'
 import type { CodebaseMapBodyProps } from './lib'
 
 export function CodebaseMapBody({ state, isFiltered }: CodebaseMapBodyProps) {
+  const scope = useConsoleScope()
+
   if (state.isLoading) return <DataListSkeleton rows={8} density="auto" />
   if (state.isError) {
     return <ErrorState title="Whiskers did not answer" onRetry={state.refetch} />
+  }
+  if (state.total === 0 && scope.value) {
+    return (
+      <EmptyInScope
+        title={`Nothing mapped in ${scope.label} yet`}
+        description="The map fills in from the review findings of the last 90 days."
+      />
+    )
   }
   if (state.total === 0) {
     return (

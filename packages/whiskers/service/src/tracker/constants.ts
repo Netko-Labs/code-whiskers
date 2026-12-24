@@ -1,9 +1,15 @@
+import type { BodyLimits } from './types'
+
 export const NEWLINE = 0x0a
 export const MIB = 1024 * 1024
 export const MAX_COMPRESSED_BODY_BYTES = 1 * MIB
 export const MAX_DECOMPRESSED_BODY_BYTES = 20 * MIB
-/** SDKs stop at a handful of levels; Postgres and a call stack both give up on thousands. */
-export const MAX_NESTING = 100
+export const EVENT_BODY_LIMITS: BodyLimits = {
+  sent: MAX_COMPRESSED_BODY_BYTES,
+  decoded: MAX_DECOMPRESSED_BODY_BYTES,
+}
+/** A client may pack a body and a proxy once more; each layer past that only costs an unpacking. */
+export const MAX_ENCODINGS = 2
 /** Sentry's "infer the IP server-side" placeholder: every browser sends it, so it names nobody. */
 export const AUTO_IP_ADDRESS = '{{auto}}'
 /** `last_used_at` is a hint for a human, so ingest writes it at most once a minute per key. */

@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { ConsoleItem, TriageStatus } from '../console-model'
-import { alertRing, destinationRing, firingRing, issueRing, itemRing, reviewRing } from './utils'
+import {
+  alertRing,
+  destinationRing,
+  firingRing,
+  issueRing,
+  itemRing,
+  reviewRing,
+  traceRing,
+} from './utils'
 
 const review = (overrides: Partial<ConsoleItem>) =>
   ({ kind: 'review', badge: 'REVIEW', severity: 'critical', ...overrides }) as ConsoleItem
@@ -54,6 +62,20 @@ describe('reviewRing', () => {
       tone: 'neutral',
       label: 'Not reviewed',
     })
+  })
+})
+
+describe('traceRing', () => {
+  test('a failed request is louder than one that got past a failure', () => {
+    expect(traceRing({ isRootFailed: true, errors: 2 })).toMatchObject({
+      state: 'broken',
+      tone: 'error',
+    })
+    expect(traceRing({ isRootFailed: false, errors: 1 })).toMatchObject({
+      state: 'broken',
+      tone: 'warning',
+    })
+    expect(traceRing({ isRootFailed: false, errors: 0 }).state).toBe('closed')
   })
 })
 

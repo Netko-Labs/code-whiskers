@@ -125,7 +125,7 @@ login matches and the new installation holds one of its repositories.
 | --- | --- | --- |
 | `id` | uuid PK | |
 | `project_id` | text FK → project, cascade | |
-| `public_key` | text unique | what SDKs send as `sentry_key`, OTLP as a bearer |
+| `public_key` | text unique | what SDKs send as `sentry_key`, OTLP exporters as `x-codewhiskers-key` or a bearer |
 | `label` | text | `Default` for the migrated key |
 | `is_enabled` | boolean | any enabled key ingests; a disabled one 401s |
 | `created_at` `last_used_at` | timestamp | `last_used_at` written at most once a minute per key |
@@ -349,14 +349,6 @@ Exists since migration 0012. Knobs: `instance.name` (Settings → General; a mis
 "CodeWhiskers"), `reviewer.settings` (provider, models, effort, limits; null fields inherit the
 worker's env) and one `reviewer.credential.<NAME>` row per stored key, encrypted. Env-driven values
 (base URL, release) stay read-only.
-
-**`usage_rollup`** — `(meter, period_start)` PK, `meter`
-(`events` \| `log_lines` \| `spans` \| `reviews`), `count`, `bytes`, `updated_at`.
-
-**Decision: whiskers pushes rollups into studio.** Not for billing — so the operator can
-see ingest volume against their configured retention and disk, and so that view still
-works when the worker is wedged. Cost is one row per meter per period. Whiskers keeps
-raw counts locally and pushes on a schedule.
 
 ## whiskers-db
 
@@ -628,14 +620,28 @@ its in-app frames.
 ### Telemetry
 
 **`log_line`** — partitioned daily. `ts`, `project_id`, `level`, `service`, `message`,
-`trace_id`, `attributes` jsonb.
+`trace_id`, `environment`, `version`, `owner`, `attributes` jsonb.
 
 **`span`** — partitioned daily. `trace_id`, `span_id`, `parent_span_id`, `project_id`,
-`service`, `name`, `duration_ms`, `status`, `ts`, `attributes` jsonb, `events` jsonb (OTLP
+`service`, `name`, `duration_ms`, `status`, `ts` (microseconds, which order the spans of a short
+trace), `environment`, `version`, `owner`, `attributes` jsonb, `events` jsonb (OTLP
 span events, capped at 32; the status message lands in `otel.status_description`).
 
-**`service`** — rollup. `(project_id, name)` PK, `p95_ms`, `throughput_per_day`,
-`error_rate`, `version`, `owner_team`, `last_seen`.
+There is no `service` table: a service is whatever name its rows carry. Its version, environment and
+owner are columns on each row because the console filters and groups by them (ten times faster than
+reading them out of `attributes`), and its owner's repository is the one linked to the project.
+
+**`usage_day`** — `(day, kind, project_id)` PK, `kind` (`event` \| `log` \| `span` \| `review`),
+`count`, `updated_at`. Rows stored per UTC day, so an operator can hold volume against retention and
+disk after the rows themselves are gone. A review counts on the day it ended, a push nobody read
+never does. An hourly pass counts yesterday and today, further back after the worker was down, and
+everything still stored the first time. Retention never deletes it and a count never shrinks. A
+counted day has a row even at zero; a day without one is unknown. Read by `GET /v1/usage?days=30`,
+one entry per day.
+
+**Decision: the worker keeps its own usage.** The first plan pushed it into studio, to survive a
+wedged worker. But machines produce it at volume, which is whiskers' side of the one rule, and a
+copy that stops moving would read as a quiet day instead of a broken worker.
 
 ### Work
 
@@ -675,6 +681,13 @@ install. Everything below stays inside the database they already run.
 4. **Short raw retention, long rollup retention.** 7 days raw, 90 days rolled up. Raw
    footprint stays ~26 GB; rollups are megabytes.
 
+**Every query is planned with its own values** (`plan_cache_mode=force_custom_plan`, sent by
+`whiskers-repository` when it connects). Postgres otherwise settles on one plan after five runs of a
+statement, without looking at the time window: over 3M spans, a week of traces took 600 ms instead
+of 13, and their figures for one service never came back. The same hello sets the session to UTC:
+timestamps carry no zone, and `now()` on a server set to another one stamps rows hours off. A
+connection pooler in between has to let both parameters through.
+
 **If that stops being enough**, the ladder — cheapest first, ClickHouse last:
 
 | Step | What | Cost |
@@ -703,14 +716,13 @@ Timescale is the natural first move because nothing above the driver changes.
 | Members | `user` `organization_member` | — |
 | Integrations | `organization` `repository` `integration` `api_key` | `project` and the last day of `log_line` `span` |
 | API keys | `api_key` | — |
-| Instance | `setting` `usage_rollup` | raw counts, pushed |
+| Instance | `setting` | `usage_day`, live counts |
 
 ## Migration path from today
 
 0. ~~Drop the billing and quota surfaces from the console.~~ Done: `Billing` deleted,
    `Usage & quota` is now `Instance`. Sixteen sections, and the numbers on it are disk,
-   retention, ingest rate and queue depth — still fixtures until `setting` and `usage_rollup`
-   exist.
+   retention, ingest rate and queue depth, from `GET /v1/instance` and `GET /v1/usage`.
 1. `project` moves studio-ward; whiskers keeps a cached copy for ingest.
 2. ~~`issue.status` drops in favour of `triage_state`.~~ Superseded: `triage_state` decides,
    and `issue.status` became its mirror (whiskers 0006, studio 0011) so ingest can reopen.
@@ -733,10 +745,32 @@ Timescale is the natural first move because nothing above the driver changes.
 6. Telemetry landed on Postgres as planned: `log_line` and `span` in whiskers (migration 0002),
    BRIN on time, deleted by age after `TELEMETRY_RETENTION_DAYS` (default 7) by an hourly
    pass. Ingest is OTLP/HTTP JSON at `/otlp/v1/logs|traces`, authenticated by the project's
-   public key. No partitioning or rollups yet; that is the next step if volume asks for it.
-   Reads live in `routes/telemetry.ts`: `/v1/logs` (window, levels, text, trace id,
-   `attrs` key:value), `/v1/logs/volume` (lines per bucket and level band),
-   `/v1/log-patterns`, `/v1/traces` (+ `/:traceId`, `/:traceId/context` for its log count
-   and error events), `/v1/services` and `/v1/services/stats` (request rate, errors,
-   p50/p95 per bucket; a request is a server span or a trace root). All aggregate raw rows
+   public key: at most 5 MiB sent, 20 MiB unpacked and 10,000 records per request, and whatever is
+   left out comes back as OTLP's `partialSuccess`. A row whose own time is over an hour ahead takes
+   the time it came in: from the future it would lead every list and outlive retention. A value is
+   cut where it nests more than 100 deep, in an error event as well: Postgres stores one nested by
+   the thousands, then fails every query that opens it. A span that claims more than 30 days keeps
+   no duration and one whose id is over 200 characters is refused, because Postgres cannot add up
+   the first or index the second. A list sends its rows whole, so a row has a size: 8,000 characters
+   of message, 1,000 of span name and 64,000 of attributes (as many again of a span's events); what
+   goes past that is cut and ends in `…`. An export is stored in one transaction, so one that failed
+   can be sent again; while the worker or its database is away the answer is a 503, because an
+   exporter drops a batch that got a 500. Of the resource, `service.name` becomes the service and version,
+   environment and owner are copied onto each row, as a column and in its `attributes`
+   (`service.version`, `deployment.environment.name`, `service.owner`). No partitioning yet, and no
+   rollup behind these reads; that is the next step if volume asks for it.
+   Reads live in `routes/telemetry.ts`: `/v1/logs` (window, levels, text, trace and span id, environment,
+   `attrs` key:value; ordered by the line's own time, and because a BRIN index does not order, the
+   newest slice of the window is read first and widened until the page is full),
+   `/v1/logs/volume` (lines per bucket and level band),
+   `/v1/log-patterns` (lines grouped by shape, `sort=recent|frequent`), `/v1/traces` (whole traces
+   that began in the window; `before=<trace id>` pages on in either order; `errors=true` with a
+   service or an environment means something failed there), `/v1/traces/stats` (count, failures,
+   p50/p95 of all of them, per bucket and for the window), `/v1/traces/:traceId` (its first 10,000 spans; + `/context` for how
+   many it has, its log count and the issues it ran into, each with how often), `/v1/services` (who
+   logged or traced in the window, and in which environments), `/v1/services/stats` (requests, errors,
+   p50/p95 and log lines per bucket, and the newest version per environment; a request is a server span
+   or a trace root; both answer with the 200 busiest, the second with how many there were) and `/v1/telemetry/latest`
+   (when the newest line and span are from, over everything stored: null means nothing was ever
+   sent, which is the only time the console shows the set-up). All aggregate raw rows
    inside the asked window; they are the queries a rollup would replace.

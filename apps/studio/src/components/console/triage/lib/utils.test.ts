@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import { logPatternToConsoleItem } from '../../shared/console-data'
 import type { ConsoleItem } from '../../shared/console-model'
 import {
   goneRows,
   groupByRecency,
+  itemPage,
   matchesFilter,
   mergeLeaving,
   nextSelection,
@@ -111,5 +113,50 @@ describe('matchesFilter', () => {
     expect(matchesFilter(item('x', undefined, 'alert'), 'alerts')).toBe(true)
     expect(matchesFilter(item('x', undefined, 'alert'), 'errors')).toBe(false)
     expect(matchesFilter(item('x', undefined, 'log'), 'all')).toBe(true)
+  })
+})
+
+describe('itemPage', () => {
+  test('an issue, an alert and a review each open on their own page in the console', () => {
+    const review = { ...item('r'), sourceId: 'rev1', url: 'https://github.com/acme/web/pull/7' }
+    expect(itemPage({ ...item('i', undefined, 'error'), issue: { id: 'iss1' } as never })).toEqual({
+      to: '/console/issues/$issueId',
+      params: { issueId: 'iss1' },
+    })
+    expect(itemPage({ ...item('a', undefined, 'alert'), alert: { id: 'rule1' } as never })).toEqual(
+      {
+        to: '/console/alerts/$ruleId',
+        params: { ruleId: 'rule1' },
+      },
+    )
+    expect(itemPage(review)).toEqual({
+      to: '/console/reviews/$reviewId',
+      params: { reviewId: 'rev1' },
+    })
+  })
+
+  test('a log pattern opens the explorer on its own lines, not on every line there is', () => {
+    const at = new Date(2026, 9, 5, 14)
+    const pattern = {
+      hash: 'a1b2c3d4',
+      projectId: '7',
+      service: 'checkout-api',
+      pattern: 'charge <id> timed out after <n>ms',
+      count: 1,
+      firstSeen: at,
+      lastSeen: at,
+      hourly: [1],
+      samples: [{ timestamp: at, level: 'ERROR', message: 'charge ch_9 timed out after 30ms' }],
+    }
+    expect(itemPage(logPatternToConsoleItem(pattern, undefined))).toEqual({
+      to: '/console/live-logs',
+      search: {
+        service: 'checkout-api',
+        q: 'timed out after',
+        levels: ['fatal', 'error'],
+        range: '24h',
+        scope: 'project:7',
+      },
+    })
   })
 })

@@ -7,6 +7,19 @@ export type ConsoleScope = {
   label: string
 }
 
+/**
+ * A repository reads the projects linked to it, so what it covers is only known once those are:
+ * `resolving` until then, `failed` when they could not be read, `none` when no project is left,
+ * because none is linked or the one in the address was deleted.
+ */
+export type ScopeReach = 'resolving' | 'failed' | 'none' | 'ready'
+
+export type ScopeReachState = {
+  scope: ConsoleScope
+  reach: ScopeReach
+  retry: () => void
+}
+
 export type ScopedSubject = {
   repository?: string | null
   projectId?: string | null

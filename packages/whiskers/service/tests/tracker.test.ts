@@ -68,6 +68,13 @@ describe('parseEnvelope', () => {
     )
     expect(parseEnvelope(raw).map((e) => e.event_id)).toEqual(['e4'])
   })
+
+  test('text the database cannot hold is cleaned, not a reason to lose the event', () => {
+    const sent = String.raw`{"message":"a\u0000b","tags":{"user":"\ud83d"}}`
+    const cleaned = { message: 'ab', tags: { user: '\ufffd' } }
+    expect(parseStoreEvent(bytesOf(sent))).toMatchObject(cleaned)
+    expect(parseEnvelope(bytesOf(`{}\n{"type":"event"}\n${sent}`))).toMatchObject([cleaned])
+  })
 })
 
 describe('parseStoreEvent', () => {
@@ -96,6 +103,14 @@ describe('parseStoreEvent', () => {
       JSON.stringify(parseStoreEvent(bytesOf(`{"message":"m","extra":${nested(levels)}}`))?.extra)
     expect(read(20)).toBe(nested(20))
     expect(read(20_000).length).toBeLessThan(1_000)
+  })
+
+  test('is cleaned and cut in one go when it needs both', () => {
+    const nested = `${'{"a":'.repeat(20_000)}1${'}'.repeat(20_000)}`
+    const event = parseStoreEvent(
+      bytesOf(String.raw`{"message":"a\u0000b","extra":{"deep\u0000":${nested}}}`),
+    )
+    expect(event).toMatchObject({ message: 'ab', extra: { deep: { a: { a: {} } } } })
   })
 
   test('a release cut inside an emoji is still text Postgres takes', () => {
@@ -145,6 +160,14 @@ describe('readIngestBody', () => {
 
   test('unknown encodings are refused', async () => {
     expect(await readIngestBody(post(json, 'zstd'))).toMatchObject({ ok: false, status: 415 })
+  })
+
+  test('a body packed over and over is refused before it is unpacked', async () => {
+    const layers = 3
+    let body: Uint8Array = json
+    for (let layer = 0; layer < layers; layer += 1) body = gzipSync(body)
+    const encoding = Array.from({ length: layers }, () => 'gzip').join()
+    expect(await readIngestBody(post(body, encoding))).toMatchObject({ ok: false, status: 415 })
   })
 
   test('corrupt compressed bodies are a 400', async () => {

@@ -1,4 +1,4 @@
-import type { TELEMETRY_LEVELS, TRACE_SORTS } from '@code-whiskers/whiskers-domain'
+import type { Span, TELEMETRY_LEVELS, TRACE_SORTS } from '@code-whiskers/whiskers-domain'
 import type { LEVEL_BANDS } from './constants'
 
 export type TelemetryLevel = (typeof TELEMETRY_LEVELS)[number]
@@ -10,15 +10,21 @@ export interface TimeWindow {
   to: Date
 }
 
-export interface LogFilter {
+/** What every telemetry read can be narrowed by; an open end falls back to its default window. */
+export interface TelemetryScope {
   projectIds?: string[]
+  environment?: string
+  from?: Date
+  to?: Date
+}
+
+export interface LogFilter extends TelemetryScope {
   service?: string
   levels?: TelemetryLevel[]
   query?: string
   traceId?: string
+  spanId?: string
   attrs?: Record<string, string>
-  from?: Date
-  to?: Date
 }
 
 export interface LogPage extends LogFilter {
@@ -41,15 +47,17 @@ export interface LogVolume {
   buckets: VolumeBucket[]
 }
 
-export interface TraceFilter {
-  projectIds?: string[]
+export interface TraceFilter extends TelemetryScope {
   service?: string
   query?: string
   hasErrors?: boolean
   minMs?: number
+}
+
+export interface TracePage extends TraceFilter {
   sort: TraceSort
-  from?: Date
-  to?: Date
+  before?: string
+  limit?: number
 }
 
 export interface TraceSummary {
@@ -62,17 +70,48 @@ export interface TraceSummary {
   errors: number
 }
 
+export interface TracePoint {
+  start: Date
+  count: number
+  errors: number
+  p50Ms: number | null
+  p95Ms: number | null
+}
+
+export type TracePointRow = Omit<TracePoint, 'start'> & { bucket: number }
+
+export interface TraceStats extends Omit<TracePoint, 'start'> {
+  from: Date
+  to: Date
+  stepMs: number
+  slowestMs: number | null
+  points: TracePoint[]
+}
+
+export type TraceSpan = Span & { offsetMs: number }
+
+export interface LatestTelemetry {
+  lastLogAt: Date | null
+  lastSpanAt: Date | null
+}
+
+/** An issue the trace ran into: its first event there, and how many there were. */
 export interface TraceError {
   eventId: string
   issueId: string
   title: string
   level: string
   receivedAt: Date
+  count: number
 }
 
 export interface TraceContext {
+  /** Every row the trace has, also past those `getTrace` answers with. */
+  spans: number
   logs: number
+  /** The first issues it ran into; `issues` says how many there were. */
   errors: TraceError[]
+  issues: number
 }
 
 export interface ServiceSummary {
@@ -84,6 +123,26 @@ export interface ServiceSummary {
   p50Ms: number | null
   p95Ms: number | null
   lastSeen: Date | null
+  environments: string[]
+}
+
+export interface ServiceRunRow {
+  service: string
+  environment: string | null
+  version: string | null
+  owner: string | null
+  repository: string | null
+  lastSeen: Date
+}
+
+/** The newest version seen in one environment; null for exporters that name neither. */
+export type ServiceRun = Pick<ServiceRunRow, 'environment' | 'version' | 'lastSeen'>
+
+export interface ServiceIdentity {
+  owner: string | null
+  /** The repositories linked to the projects this service reports to. */
+  repositories: string[]
+  runs: ServiceRun[]
 }
 
 export interface ServicePoint {
@@ -92,9 +151,11 @@ export interface ServicePoint {
   errors: number
   p50Ms: number | null
   p95Ms: number | null
+  logs: number
+  logErrors: number
 }
 
-export interface ServiceStats {
+export interface ServiceStats extends ServiceIdentity {
   service: string
   requests: number
   errors: number
@@ -110,6 +171,8 @@ export interface ServiceStatsPage {
   from: Date
   to: Date
   stepMs: number
+  /** How many reported; `services` holds the busiest of them. */
+  total: number
   services: ServiceStats[]
 }
 
@@ -131,8 +194,10 @@ export interface ServiceTotalRow {
   lastSeen: Date | null
 }
 
+/** One bucket of one service's lines. */
 export interface ServiceLogRow {
   service: string
+  bucket: number
   logs: number
   logErrors: number
   lastSeen: Date | null

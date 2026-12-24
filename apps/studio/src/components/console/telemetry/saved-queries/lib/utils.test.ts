@@ -21,7 +21,7 @@ describe('destinationOf', () => {
     )
     expect(destination).toEqual({
       section: 'live-logs',
-      search: { levels: ['error'], attrs: { region: 'eu' }, range: '6h', live: true },
+      search: { levels: ['error'], attrs: { region: 'eu' }, range: '6h' },
     })
     expect(summaryOf(destination)).toBe('level:error · region:eu · last 6 hours')
   })
@@ -29,7 +29,7 @@ describe('destinationOf', () => {
   test('an old view is read through its tab, search and service', () => {
     expect(destinationOf(saved({ tab: 1, query: 'timeout', service: 'api' }))).toEqual({
       section: 'live-logs',
-      search: { q: 'timeout', service: 'api', levels: ['error', 'fatal'] },
+      search: { q: 'timeout', service: 'api', levels: ['fatal', 'error'] },
     })
     expect(destinationOf(saved({ section: 'traces', tab: 2 }))).toEqual({
       section: 'traces',

@@ -1,5 +1,10 @@
-import { OverviewQuerySchema } from '@code-whiskers/whiskers-domain'
-import { getHotspots, getInstanceStats, getOverview } from '@code-whiskers/whiskers-service'
+import { OverviewQuerySchema, UsageQuerySchema } from '@code-whiskers/whiskers-domain'
+import {
+  getHotspots,
+  getInstanceStats,
+  getOverview,
+  getUsage,
+} from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { projectIdsOf } from '../shared'
 
@@ -16,5 +21,7 @@ export const insightRoutes = new Elysia({ name: 'insights', prefix: '/v1' })
   )
   // (￣ー￣) what the worker holds and whether it keeps up
   .get('/instance', () => getInstanceStats())
+  // (￣ー￣) how much arrived per day, kept past retention
+  .get('/usage', { query: UsageQuerySchema }, ({ query }) => getUsage(query.days))
   // (・_・ヾ where findings keep landing
   .get('/hotspots', () => getHotspots())

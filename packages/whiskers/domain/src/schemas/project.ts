@@ -42,8 +42,11 @@ export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
 
 export const ProjectRepositorySchema = z.object({ repository: RepositorySlugSchema.nullable() })
 
+/** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
+export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
+
 /** Comma-separated project ids: a repository scope can span more than one project. */
-export const ProjectScopeSchema = z.object({ projectId: z.string().max(400).optional() })
+export const ProjectScopeSchema = z.object({ projectId: QueryTextSchema.max(400).optional() })
 
 export const ReviewRerunSchema = z.object({
   owner: z.string().min(1).max(100),

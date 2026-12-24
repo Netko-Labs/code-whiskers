@@ -4,6 +4,7 @@ import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page, PageHeader, PageTabs } from '@/components/shared/page'
 import { formatAge } from '@/shared/format-date'
 import { shortRelease } from '../../shared/issue-lifecycle'
+import { ScopeGate, ScopeOnlyToolbar } from '../../shared/scope-gate'
 import {
   RELEASE_TABS,
   RELEASES_DESCRIPTION,
@@ -55,39 +56,46 @@ export function ReleaseList({ tab, filters }: ReleaseListProps) {
         }
         tabs={list.inScope.length > 0 && <PageTabs label="Release filter" items={tabs} />}
       />
-      {list.inScope.length > 0 && (
+      {list.inScope.length > 0 ? (
         <ReleaseListToolbar tab={tab} filters={filters} facets={list.facets} />
-      )}
-      {list.isLoading ? (
-        <DataListSkeleton />
-      ) : list.isError ? (
-        <ErrorState
-          title="Releases did not load"
-          description="Whiskers did not answer."
-          onRetry={list.retry}
-        />
-      ) : list.inScope.length === 0 ? (
-        <ReleaseListEmpty projects={list.projects} />
-      ) : list.releases.length === 0 ? (
-        <EmptyState size="inline" expression="sleeping" title="No matches" />
       ) : (
-        <>
-          <ReleaseListHead />
-          <DataList label="Releases">
-            {list.releases.map((release) => (
-              <ReleaseListRow
-                key={release.id}
-                release={release}
-                projectName={list.projectName(release.projectId)}
-                hasProjectColumn={hasManyProjects}
-              />
-            ))}
-          </DataList>
-          <p className="m-0 px-gutter py-3 text-2xs text-faint">
-            An issue is new in the release of its first event. Newest 100 releases.
-          </p>
-        </>
+        <ScopeOnlyToolbar />
       )}
+      <ScopeGate
+        reason="A release comes from a project's events and deploys."
+        skeleton={<DataListSkeleton />}
+      >
+        {list.isLoading ? (
+          <DataListSkeleton />
+        ) : list.isError ? (
+          <ErrorState
+            title="Releases did not load"
+            description="Whiskers did not answer."
+            onRetry={list.retry}
+          />
+        ) : list.inScope.length === 0 ? (
+          <ReleaseListEmpty projects={list.projects} />
+        ) : list.releases.length === 0 ? (
+          <EmptyState size="inline" expression="sleeping" title="No matches" />
+        ) : (
+          <>
+            <ReleaseListHead />
+            <DataList label="Releases">
+              {list.releases.map((release) => (
+                <ReleaseListRow
+                  key={release.id}
+                  release={release}
+                  projectName={list.projectName(release.projectId)}
+                  hasProjectColumn={hasManyProjects}
+                />
+              ))}
+            </DataList>
+            <p className="m-0 px-gutter py-3 text-2xs text-faint">
+              An issue is new in the release of its first event. Newest 100 releases.
+            </p>
+          </>
+        )}
+      </ScopeGate>
     </Page>
   )
 }

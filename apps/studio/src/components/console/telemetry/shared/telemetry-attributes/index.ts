@@ -1,1 +1,0 @@
-export { attributeEntries } from './utils'

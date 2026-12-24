@@ -1,6 +1,6 @@
 import type { WhiskersProject } from '@/integrations/whiskers'
 import { PROJECT_SCOPE_PREFIX } from './constants'
-import type { ConsoleScope, ScopedSubject } from './types'
+import type { ConsoleScope, ScopedSubject, ScopeReach } from './types'
 
 export const UNSCOPED: ConsoleScope = {
   value: null,
@@ -42,6 +42,19 @@ export function resolveScope(value: string | null, projects: WhiskersProject[]):
       .map((project) => project.id),
     label: repositoryName(value),
   }
+}
+
+export function scopeReachOf(
+  { projectIds }: ConsoleScope,
+  projects: { data: WhiskersProject[] | undefined; isError: boolean },
+): ScopeReach {
+  if (!projectIds) return 'ready'
+  if (projects.data) {
+    return projects.data.some(({ id }) => projectIds.includes(id)) ? 'ready' : 'none'
+  }
+  // One project can be read before anybody knows its name.
+  if (projectIds.length > 0) return 'ready'
+  return projects.isError ? 'failed' : 'resolving'
 }
 
 export function isInScope(scope: ConsoleScope, subject: ScopedSubject): boolean {

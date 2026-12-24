@@ -1,5 +1,9 @@
-import type { LogFilterQuery } from '@code-whiskers/whiskers-domain'
-import type { LogFilter } from '@code-whiskers/whiskers-service'
+import type {
+  LogFilterQuery,
+  TelemetryRangeQuery,
+  TraceFilterQuery,
+} from '@code-whiskers/whiskers-domain'
+import type { LogFilter, TelemetryScope, TraceFilter } from '@code-whiskers/whiskers-service'
 
 const MAX_PROJECTS = 20
 
@@ -26,15 +30,33 @@ export function clientKeyFrom(
   return request.headers.get('x-sentry-auth')?.match(/sentry_key=([^,\s]+)/)?.[1]
 }
 
-export function logFilterOf(query: LogFilterQuery): LogFilter {
+export function telemetryScopeOf(query: TelemetryRangeQuery): TelemetryScope {
   return {
     projectIds: projectIdsOf(query.projectId),
+    environment: query.environment,
+    from: query.from,
+    to: query.to,
+  }
+}
+
+export function logFilterOf(query: LogFilterQuery): LogFilter {
+  return {
+    ...telemetryScopeOf(query),
     service: query.service,
     levels: query.levels,
     query: query.q,
     traceId: query.traceId,
+    spanId: query.spanId,
     attrs: query.attrs,
-    from: query.from,
-    to: query.to,
+  }
+}
+
+export function traceFilterOf(query: TraceFilterQuery): TraceFilter {
+  return {
+    ...telemetryScopeOf(query),
+    service: query.service,
+    query: query.q,
+    hasErrors: query.errors === 'true',
+    minMs: query.minMs,
   }
 }

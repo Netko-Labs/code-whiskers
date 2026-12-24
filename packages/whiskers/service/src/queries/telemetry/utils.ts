@@ -1,14 +1,19 @@
-import { MIN_STEP_MS } from './constants'
+import { UNSTORABLE_ESCAPE } from '../../shared/jsonb'
+import { MIN_STEP_MS, WINDOW_SLICES } from './constants'
 import type {
   BucketPlan,
   LevelBand,
+  ServiceIdentity,
   ServiceLogRow,
   ServicePoint,
   ServicePointRow,
+  ServiceRunRow,
   ServiceStats,
   ServiceTotalRow,
   TelemetryLevel,
   TimeWindow,
+  TracePoint,
+  TracePointRow,
   VolumeBucket,
   VolumeRow,
 } from './types'
@@ -23,6 +28,12 @@ export function windowOf(
   const end = to ?? now
   const start = from ?? new Date(end.getTime() - fallbackMs)
   return start <= end ? { from: start, to: end } : { from: end, to: start }
+}
+
+/** Where each wider read of the newest end starts; the last one is the whole window. */
+export function sliceStarts({ from, to }: TimeWindow): Date[] {
+  const span = Math.max(0, to.getTime() - from.getTime())
+  return span === 0 ? [from] : WINDOW_SLICES.map((share) => new Date(to.getTime() - span / share))
 }
 
 export function bucketPlan(window: TimeWindow, count: number): BucketPlan {
@@ -45,6 +56,16 @@ export function storedLevels(levels: TelemetryLevel[]): string[] {
 /** `%` and `_` are ILIKE wildcards; a search for them means the characters. */
 export function containsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`
+}
+
+/** An object or a list Postgres can read as jsonb; anything else is compared as plain text. */
+export function isStructured(value: string): boolean {
+  if (!/^\s*[[{]/.test(value) || UNSTORABLE_ESCAPE.test(value)) return false
+  try {
+    return typeof JSON.parse(value) === 'object'
+  } catch {
+    return false
+  }
 }
 
 function startOf(plan: BucketPlan, index: number): Date {
@@ -71,19 +92,32 @@ export function fillVolume(rows: VolumeRow[], plan: BucketPlan): VolumeBucket[] 
   return buckets
 }
 
-function fillPoints(rows: ServicePointRow[], plan: BucketPlan): ServicePoint[] {
-  const points: ServicePoint[] = Array.from({ length: plan.count }, (_, index) => ({
+function fillPoints(
+  requests: ServicePointRow[],
+  logs: ServiceLogRow[],
+  plan: BucketPlan,
+): ServicePoint[] {
+  return Array.from({ length: plan.count }, (_, index) => {
+    const request = requests.find((row) => row.bucket === index)
+    const log = logs.find((row) => row.bucket === index)
+    return {
+      start: startOf(plan, index),
+      requests: request?.requests ?? 0,
+      errors: request?.errors ?? 0,
+      p50Ms: request?.p50Ms ?? null,
+      p95Ms: request?.p95Ms ?? null,
+      logs: log?.logs ?? 0,
+      logErrors: log?.logErrors ?? 0,
+    }
+  })
+}
+
+export function fillTracePoints(rows: TracePointRow[], plan: BucketPlan): TracePoint[] {
+  const found = new Map(rows.map(({ bucket, ...figures }) => [bucket, figures]))
+  return Array.from({ length: plan.count }, (_, index) => ({
     start: startOf(plan, index),
-    requests: 0,
-    errors: 0,
-    p50Ms: null,
-    p95Ms: null,
+    ...(found.get(index) ?? { count: 0, errors: 0, p50Ms: null, p95Ms: null }),
   }))
-  for (const row of rows) {
-    if (!inPlan(plan, row.bucket)) continue
-    points[row.bucket] = { ...row, start: startOf(plan, row.bucket) }
-  }
-  return points
 }
 
 function latest(a: Date | null, b: Date | null): Date | null {
@@ -92,39 +126,67 @@ function latest(a: Date | null, b: Date | null): Date | null {
   return a > b ? a : b
 }
 
+function distinct(values: (string | null)[]): string[] {
+  return [...new Set(values.filter((value) => value !== null))]
+}
+
+export function environmentsOf(runs: ServiceRunRow[]): string[] {
+  return distinct(runs.map((run) => run.environment)).sort()
+}
+
+/** `runs` newest first, as the query returns them: the first of each kind is the current one. */
+export function identityOf(runs: ServiceRunRow[]): ServiceIdentity {
+  return {
+    owner: runs.find((run) => run.owner)?.owner ?? null,
+    repositories: distinct(runs.map((run) => run.repository)).sort(),
+    runs: [...Map.groupBy(runs, (run) => run.environment)].flatMap(([environment, own]) => {
+      const [newest] = own
+      if (!newest) return []
+      const version = own.find((run) => run.version)?.version ?? null
+      return [{ environment, version, lastSeen: newest.lastSeen }]
+    }),
+  }
+}
+
 /**
  * Spans give requests, errors and latency; logs give volume. A service that only logs still
- * gets a card, with no request series.
+ * gets a row, with an empty request series.
  */
 export function mergeServiceStats(
   totals: ServiceTotalRow[],
   points: ServicePointRow[],
   logs: ServiceLogRow[],
   plan: BucketPlan,
+  runs: ServiceRunRow[] = [],
 ): ServiceStats[] {
-  const names = new Set([...totals.map((row) => row.service), ...logs.map((row) => row.service)])
-  return [...names]
+  const totalOf = new Map(totals.map((row) => [row.service, row]))
+  const pointsOf = Map.groupBy(points, (row) => row.service)
+  const linesOf = Map.groupBy(logs, (row) => row.service)
+  const runsOf = Map.groupBy(runs, (row) => row.service)
+  return [...new Set([...totalOf.keys(), ...linesOf.keys()])]
     .map((service) => {
-      const total = totals.find((row) => row.service === service)
-      const log = logs.find((row) => row.service === service)
+      const total = totalOf.get(service)
+      const lines = linesOf.get(service) ?? []
       return {
         service,
         requests: total?.requests ?? 0,
         errors: total?.errors ?? 0,
         p50Ms: total?.p50Ms ?? null,
         p95Ms: total?.p95Ms ?? null,
-        logs: log?.logs ?? 0,
-        logErrors: log?.logErrors ?? 0,
-        lastSeen: latest(total?.lastSeen ?? null, log?.lastSeen ?? null),
-        points: fillPoints(
-          points.filter((row) => row.service === service),
-          plan,
-        ),
+        logs: lines.reduce((sum, row) => sum + row.logs, 0),
+        logErrors: lines.reduce((sum, row) => sum + row.logErrors, 0),
+        lastSeen: lines.reduce((seen, row) => latest(seen, row.lastSeen), total?.lastSeen ?? null),
+        ...identityOf(runsOf.get(service) ?? []),
+        points: fillPoints(pointsOf.get(service) ?? [], lines, plan),
       }
     })
     .sort(
       (a, b) => b.requests + b.logs - (a.requests + a.logs) || a.service.localeCompare(b.service),
     )
+}
+
+export function textOrNull(value: unknown): string | null {
+  return value === null || value === undefined ? null : String(value)
 }
 
 export function numberOrNull(value: unknown): number | null {

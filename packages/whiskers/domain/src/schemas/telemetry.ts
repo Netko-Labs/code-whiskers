@@ -1,21 +1,27 @@
 import { z } from 'zod'
 import {
+  LOG_PATTERN_SORTS,
   MAX_ATTRIBUTE_FILTERS,
   MAX_BUCKETS,
   MAX_LOG_PAGE,
+  MAX_TRACE_PAGE,
   MIN_BUCKETS,
   TELEMETRY_LEVELS,
   TRACE_SORTS,
 } from '../values'
-import { ProjectScopeSchema } from './project'
+import { ProjectScopeSchema, QueryTextSchema } from './project'
+
+/** An ISO date past this has more digits in its year than Postgres reads. */
+const LAST_EPOCH_MS = Date.UTC(9999, 11, 31)
 
 const EpochMsSchema = z.coerce
   .number()
   .int()
   .positive()
+  .max(LAST_EPOCH_MS)
   .transform((ms) => new Date(ms))
 
-const TextSchema = z.string().trim().min(1).max(200)
+const TextSchema = QueryTextSchema.trim().min(1).max(200)
 
 const LevelListSchema = z
   .string()
@@ -42,7 +48,7 @@ const AttributeFilterSchema = z
   })
   .pipe(
     z
-      .record(z.string().trim().min(1).max(120), z.string().max(200))
+      .record(TextSchema, QueryTextSchema.max(200))
       .refine((attrs) => Object.keys(attrs).length <= MAX_ATTRIBUTE_FILTERS, 'too many attrs'),
   )
 
@@ -53,13 +59,16 @@ const bucketCount = (fallback: number) =>
 export const TelemetryRangeSchema = ProjectScopeSchema.extend({
   from: EpochMsSchema.optional(),
   to: EpochMsSchema.optional(),
+  environment: TextSchema.optional(),
 })
+export type TelemetryRangeQuery = z.infer<typeof TelemetryRangeSchema>
 
 export const LogFilterSchema = TelemetryRangeSchema.extend({
   service: TextSchema.optional(),
   levels: LevelListSchema.optional(),
   q: TextSchema.optional(),
   traceId: TextSchema.optional(),
+  spanId: TextSchema.optional(),
   attrs: AttributeFilterSchema.optional(),
 })
 export type LogFilterQuery = z.infer<typeof LogFilterSchema>
@@ -73,16 +82,30 @@ export type LogQuery = z.infer<typeof LogQuerySchema>
 export const LogVolumeQuerySchema = LogFilterSchema.extend({ buckets: bucketCount(60) })
 export type LogVolumeQuery = z.infer<typeof LogVolumeQuerySchema>
 
-export const TraceQuerySchema = TelemetryRangeSchema.extend({
+export const LogPatternQuerySchema = LogFilterSchema.extend({
+  sort: z.enum(LOG_PATTERN_SORTS).default('recent'),
+})
+export type LogPatternQuery = z.infer<typeof LogPatternQuerySchema>
+
+export const TraceFilterSchema = TelemetryRangeSchema.extend({
   service: TextSchema.optional(),
   q: TextSchema.optional(),
   errors: z.enum(['true', 'false']).optional(),
   minMs: z.coerce.number().min(0).optional(),
+})
+export type TraceFilterQuery = z.infer<typeof TraceFilterSchema>
+
+export const TraceQuerySchema = TraceFilterSchema.extend({
   sort: z.enum(TRACE_SORTS).default('recent'),
+  before: TextSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_TRACE_PAGE).optional(),
 })
 export type TraceQuery = z.infer<typeof TraceQuerySchema>
+
+export const TraceStatsQuerySchema = TraceFilterSchema.extend({ buckets: bucketCount(48) })
+export type TraceStatsQuery = z.infer<typeof TraceStatsQuerySchema>
 
 export const ServiceStatsQuerySchema = TelemetryRangeSchema.extend({ buckets: bucketCount(24) })
 export type ServiceStatsQuery = z.infer<typeof ServiceStatsQuerySchema>
 
-export const TraceParamsSchema = z.object({ traceId: z.string().trim().min(1).max(200) })
+export const TraceParamsSchema = z.object({ traceId: TextSchema })

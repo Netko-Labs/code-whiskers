@@ -9,6 +9,7 @@ import {
   startReactionLoop,
   startRetentionLoop,
   startReviewLoops,
+  startUsageLoop,
   stopReviews,
 } from '@code-whiskers/whiskers-service'
 
@@ -33,6 +34,7 @@ reviewProvider()
   .catch((error: Error) => logger.warn({ err: error.message }, 'reviewer status unavailable'))
 startAlertLoop()
 startRetentionLoop()
+startUsageLoop()
 startReactionLoop()
 startReviewLoops()
 

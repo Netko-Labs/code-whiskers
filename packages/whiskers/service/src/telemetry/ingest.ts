@@ -8,7 +8,7 @@ import {
   spanTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq, lt } from 'drizzle-orm'
+import { and, eq, lt, type SQL, sql } from 'drizzle-orm'
 import { announce } from '../realtime'
 import { touchKey } from '../tracker/key-usage'
 import { INSERT_BATCH } from './constants'
@@ -31,26 +31,41 @@ export async function projectForKey(key: string | undefined): Promise<Project | 
   return row.project
 }
 
+/** All or nothing: after a failure the exporter sends the whole export again. */
 async function insertInBatches<T>(
   rows: T[],
-  insert: (batch: T[]) => Promise<unknown>,
+  insert: (tx: Pick<typeof db, 'insert'>, batch: T[]) => Promise<unknown>,
 ): Promise<void> {
-  for (let index = 0; index < rows.length; index += INSERT_BATCH) {
-    await insert(rows.slice(index, index + INSERT_BATCH))
-  }
+  await db.transaction(async (tx) => {
+    for (let index = 0; index < rows.length; index += INSERT_BATCH) {
+      await insert(tx, rows.slice(index, index + INSERT_BATCH))
+    }
+  })
 }
 
 export async function ingestLogs(projectId: string, rows: LogLineInput[]): Promise<number> {
-  await insertInBatches(rows, (batch) =>
-    db.insert(logLineTable).values(batch.map((row) => ({ ...row, projectId }))),
+  await insertInBatches(rows, (tx, batch) =>
+    tx.insert(logLineTable).values(batch.map((row) => ({ ...row, projectId }))),
   )
   announce('logs')
   return rows.length
 }
 
+/** Postgres keeps microseconds; the driver would write a Date's milliseconds. */
+function startOf({ startTime, startMicros = 0 }: SpanInput): SQL {
+  const micros = String(startMicros).padStart(3, '0')
+  return sql`${startTime.toISOString().replace('Z', micros)}::timestamp`
+}
+
 export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise<number> {
-  await insertInBatches(rows, (batch) =>
-    db.insert(spanTable).values(batch.map((row) => ({ ...row, projectId }))),
+  await insertInBatches(rows, (tx, batch) =>
+    tx.insert(spanTable).values(
+      batch.map(({ startMicros, ...row }) => ({
+        ...row,
+        projectId,
+        startTime: startOf({ ...row, startMicros }),
+      })),
+    ),
   )
   announce('traces')
   return rows.length

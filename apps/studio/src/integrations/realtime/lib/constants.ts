@@ -3,6 +3,10 @@ import type { RealtimeTopic } from './types'
 export const REALTIME_PATH = '/realtime'
 export const RECONNECT_BASE_MS = 1_000
 export const RECONNECT_MAX_MS = 30_000
+/** The server pings every 30 s; quieter than this, the connection is gone. */
+export const SILENCE_LIMIT_MS = 45_000
+/** How soon a query that was still answering when a change came in is looked at again. */
+export const RECHECK_MS = 200
 export const CLOSE_NORMAL = 1000
 export const CLOSE_SESSION_EXPIRED = 4001
 export const PONG = JSON.stringify({ type: 'pong' })
@@ -21,8 +25,8 @@ export const TOPIC_QUERY_KEYS: Record<RealtimeTopic, string[]> = {
     'project',
     'latest-issue',
   ],
-  logs: ['logs', 'log-patterns', 'services'],
-  traces: ['traces', 'trace', 'services'],
+  logs: ['logs', 'log-patterns', 'services', 'latest-telemetry'],
+  traces: ['traces', 'trace', 'services', 'latest-telemetry'],
   alerts: [],
   memory: [],
 }

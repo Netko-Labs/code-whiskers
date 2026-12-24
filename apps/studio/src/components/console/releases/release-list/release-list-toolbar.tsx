@@ -7,6 +7,7 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
+import { ScopePicker } from '../../scope-picker'
 import type { SectionFilters } from '../../shared/console-model'
 import { listOf, optionLabel, type ReleaseListToolbarProps, toggled } from './lib'
 
@@ -37,6 +38,7 @@ export function ReleaseListToolbar({ tab, filters, facets }: ReleaseListToolbarP
 
   return (
     <Toolbar>
+      <ScopePicker />
       {facets.projects.length > 1 && (
         <FilterMenu
           label="Project"

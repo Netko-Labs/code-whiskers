@@ -1,3 +1,6 @@
+import type { LOG_PATTERN_SORTS } from '@code-whiskers/whiskers-domain'
+import type { LogFilter } from '../telemetry/types'
+
 export interface Hotspot {
   repository: string
   directory: string
@@ -45,6 +48,11 @@ export interface InstanceStats {
     /** Null unless an agent reviewed. */
     turnsPerReview7d: number | null
   }
+}
+
+/** `recent` keeps the shapes seen last, `frequent` the ones with the most lines. */
+export interface LogPatternFilter extends LogFilter {
+  sort?: (typeof LOG_PATTERN_SORTS)[number]
 }
 
 export interface LogPattern {

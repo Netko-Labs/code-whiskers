@@ -1,0 +1,105 @@
+import { describe, expect, mock, test } from 'bun:test'
+import { gzipSync } from 'node:zlib'
+
+const KEY = 'k'.repeat(32)
+const stored: { signal: string; rows: number }[] = []
+const database = { isAway: false }
+
+// Bun keeps a module mock for the rest of the process: spread the real module.
+const realService = await import('@code-whiskers/whiskers-service')
+const store = (signal: string) => async (_projectId: string, rows: unknown[]) => {
+  if (database.isAway) throw new Error('insert into "span" failed: connection closed')
+  stored.push({ signal, rows: rows.length })
+  return rows.length
+}
+mock.module('@code-whiskers/whiskers-service', () => ({
+  ...realService,
+  projectForKey: async (key: string | undefined) => (key === KEY ? { id: '7' } : undefined),
+  ingestLogs: store('logs'),
+  ingestSpans: store('spans'),
+}))
+
+const { otlpRoutes } = await import('../src/routes/otlp')
+
+const post = (path: string, body: BodyInit, headers: Record<string, string> = {}) =>
+  otlpRoutes.handle(
+    new Request(`http://whiskers.test/otlp/v1${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}`, ...headers },
+      body,
+    }),
+  )
+
+const SPAN = { traceId: 't1', spanId: 's1', name: 'GET /' }
+const traces = (...spans: object[]) =>
+  JSON.stringify({ resourceSpans: [{ scopeSpans: [{ spans }] }] })
+
+describe('POST /otlp/v1/*', () => {
+  test('a batch stored whole answers without a partial success', async () => {
+    const response = await post('/traces', traces(SPAN))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({})
+    expect(stored.at(-1)).toEqual({ signal: 'spans', rows: 1 })
+  })
+
+  test('what is left out is reported to the exporter, with the reason', async () => {
+    const response = await post('/traces', traces(SPAN, { name: 'no ids' }))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      partialSuccess: {
+        rejectedSpans: 1,
+        errorMessage: '1 span without a valid trace id and span id',
+      },
+    })
+  })
+
+  test('log records past the cap come back as rejected', async () => {
+    const logRecords = Array.from({ length: 10_002 }, () => ({}))
+    const response = await post(
+      '/logs',
+      JSON.stringify({ resourceLogs: [{ scopeLogs: [{ logRecords }] }] }),
+    )
+    const answer = (await response.json()) as { partialSuccess: Record<string, unknown> }
+    expect(answer.partialSuccess.rejectedLogRecords).toBe(2)
+    expect(stored.at(-1)).toEqual({ signal: 'logs', rows: 10_000 })
+  })
+
+  test('a small gzip that unpacks past the limit is refused, not unpacked', async () => {
+    const before = stored.length
+    const bomb = gzipSync(new Uint8Array(21 * 1024 * 1024))
+    expect(bomb.byteLength).toBeLessThan(64 * 1024)
+    const response = await post('/logs', bomb, { 'content-encoding': 'gzip' })
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({
+      error: "body over 5 MiB sent or 20 MiB decoded; lower the exporter's batch size",
+    })
+    expect(stored).toHaveLength(before)
+  })
+
+  test('gzip within the limit is read', async () => {
+    const response = await post('/traces', gzipSync(traces(SPAN)), { 'content-encoding': 'gzip' })
+    expect(response.status).toBe(200)
+  })
+
+  test('while the database is away a batch is to be sent again, not dropped', async () => {
+    database.isAway = true
+    const response = await post('/traces', traces(SPAN))
+    database.isAway = false
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({
+      error: 'the export could not be stored, send it again',
+    })
+  })
+
+  test('protobuf, a wrong key and a body that is not an object are refused with a reason', async () => {
+    const protobuf = await post('/logs', 'x', { 'content-type': 'application/x-protobuf' })
+    expect(protobuf.status).toBe(415)
+    expect(((await protobuf.json()) as { error: string }).error).toContain('Collector')
+    expect((await post('/logs', '{}', { authorization: 'Bearer nope' })).status).toBe(401)
+    for (const body of ['null', '[]', '{nope', '{"resourceLogs":{}}', '{"resourceLogs":[null]}']) {
+      const refused = await post('/logs', body)
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toEqual({ error: 'body is not an OTLP export of logs in JSON' })
+    }
+  })
+})

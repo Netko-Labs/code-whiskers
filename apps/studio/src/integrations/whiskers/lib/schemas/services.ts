@@ -9,6 +9,7 @@ export const whiskersServiceSchema = z.object({
   p50Ms: z.number().nullable(),
   p95Ms: z.number().nullable(),
   lastSeen: z.coerce.date().nullable(),
+  environments: z.array(z.string()).default([]),
 })
 
 export const whiskersServiceListSchema = z.array(whiskersServiceSchema)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersProject } from '@/integrations/whiskers'
-import { isInScope, resolveScope, UNSCOPED } from './utils'
+import { isInScope, resolveScope, scopeReachOf, UNSCOPED } from './utils'
 
 function project(id: string, repository: string | null): WhiskersProject {
   return {
@@ -37,6 +37,28 @@ describe('resolveScope', () => {
     expect(scope.projectIds).toEqual(['1'])
     expect(scope.repository).toBe('Acme/Web')
     expect(scope.label).toBe('app-1')
+  })
+})
+
+describe('scopeReachOf', () => {
+  const unlinked = resolveScope('acme/api', PROJECTS)
+
+  test('a repository is only said to have no project once the projects were read', () => {
+    expect(scopeReachOf(unlinked, { data: PROJECTS, isError: false })).toBe('none')
+    expect(scopeReachOf(unlinked, { data: undefined, isError: false })).toBe('resolving')
+    expect(scopeReachOf(unlinked, { data: undefined, isError: true })).toBe('failed')
+  })
+
+  test('a project that was deleted covers nothing', () => {
+    const known = { data: PROJECTS, isError: false }
+    expect(scopeReachOf(resolveScope('project:1', PROJECTS), known)).toBe('ready')
+    expect(scopeReachOf(resolveScope('project:99', PROJECTS), known)).toBe('none')
+  })
+
+  test('everything, and a single project, need no projects to be known', () => {
+    const pending = { data: undefined, isError: false }
+    expect(scopeReachOf(UNSCOPED, pending)).toBe('ready')
+    expect(scopeReachOf(resolveScope('project:1', []), pending)).toBe('ready')
   })
 })
 

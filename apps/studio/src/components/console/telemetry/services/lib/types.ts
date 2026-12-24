@@ -1,39 +1,115 @@
-import type { Tone } from '@/components/shared/status'
-import type { WhiskersServiceStats } from '@/integrations/whiskers'
+import type { ReactNode } from 'react'
+import type {
+  WhiskersServicePoint,
+  WhiskersServiceStats,
+  WhiskersServiceStatsPage,
+  WindowSpec,
+} from '@/integrations/whiskers'
 import type { RangeSearch } from '../../shared/telemetry-time'
+import type { ColumnSpan, LaneScale, TimeColumns, TimeCursor } from '../../shared/time-chart'
 
-export type ServicesSearch = RangeSearch
+/** `failing` is where the page starts, so the URL never says it. */
+export type ServiceSort = 'failing' | 'busiest' | 'slowest' | 'name'
+
+export type ServicesSearch = RangeSearch & {
+  environment?: string
+  sort?: Exclude<ServiceSort, 'failing'>
+}
 
 export type ServicesPageProps = {
   search: ServicesSearch
 }
 
-export type ServiceStatsState = {
-  services: WhiskersServiceStats[]
-  windowMs: number
+export type ServicesState = {
+  search: ServicesSearch
+  window: WindowSpec
+  page: WhiskersServiceStatsPage | undefined
   isPending: boolean
   isError: boolean
+  /** Still the services of the previous window or environment. */
+  isStale: boolean
+  update: (patch: Partial<ServicesSearch>) => void
   retry: () => void
 }
 
-export type ServiceCardProps = {
-  stats: WhiskersServiceStats
-  windowMs: number
+/** The highest column of any service: what a full-height mark stands for all the way down. */
+export type ServiceScales = {
+  requests: number
+  /** Cut where a few columns are so slow that the rest would lie flat. */
+  p95Ms: LaneScale
+  logs: number
+}
+
+/** What a service did in the time its numbers are read for. */
+export type ServiceReading = Pick<
+  WhiskersServicePoint,
+  'requests' | 'errors' | 'p95Ms' | 'logs' | 'logErrors'
+> & {
+  lengthMs: number
+}
+
+export type ServicesToolbarProps = {
+  state: ServicesState
+  needle: string
+  onNeedle: (needle: string) => void
+}
+
+export type ServicesTableProps = {
+  state: ServicesState
+  page: WhiskersServiceStatsPage
+  /** Those the search box lets through, in the order to show them. */
+  services: WhiskersServiceStats[]
+}
+
+export type ServicesHeaderProps = {
+  scales: ServiceScales
+  columns: TimeColumns
+  cursor: TimeCursor
+  whole: string
+  describe: (span: ColumnSpan | null) => string
+}
+
+export type ServiceRowProps = {
+  service: WhiskersServiceStats
+  scales: ServiceScales
+  columns: TimeColumns
+  cursor: TimeCursor
   search: ServicesSearch
 }
 
-export type ServiceMetricProps = {
-  label: string
-  value: string
-  hint?: string
-  values: number[]
-  tone: Tone
-  variant: 'line' | 'bars'
+export type ServiceIdentityProps = {
+  service: WhiskersServiceStats
 }
 
-export type ServiceSeries = {
-  requests: number[]
-  errors: number[]
-  p50: number[]
-  p95: number[]
+export type ServiceRun = WhiskersServiceStats['runs'][number]
+
+export type ServiceRunsProps = {
+  runs: ServiceRun[]
+}
+
+/** This service, in this window and environment: what every number of its row links with. */
+export type ServiceLink = Omit<ServicesSearch, 'sort'> & {
+  service: string
+}
+
+export type ServiceCellProps = {
+  service: WhiskersServiceStats
+  reading: ServiceReading
+  /** What a full-height mark stands for. */
+  peak: number
+  columns: TimeColumns
+  cursor: TimeCursor
+  link: ServiceLink
+}
+
+export type ServiceMetricProps = {
+  /** The numbers, each a way to what it was counted from. */
+  figures: ReactNode
+  columns: TimeColumns
+  cursor: TimeCursor
+  children: ReactNode
+}
+
+export type MetricAbsentProps = {
+  children: ReactNode
 }

@@ -10,3 +10,8 @@ export const ISSUE_ID_BATCH = 100
 export const NO_PROJECT = '-'
 /** Commits are being read from GitHub: ask again this often until they land. */
 export const COMMIT_SYNC_POLL_MS = 4_000
+/** Sliding windows move in sixtieths of their length: a minute for an hour, 24 for a day. */
+export const WINDOW_GRAINS = 60
+export const REFRESH_CHART_MAX_MS = 15_000
+/** Names in a menu, and windows that are over, change too rarely to follow every line. */
+export const REFRESH_MAX_MS = 60_000

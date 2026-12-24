@@ -9,6 +9,7 @@ export const whiskersLogSchema = z.object({
   attributes: z.record(z.string(), z.unknown()).default({}),
   traceId: z.string().nullable(),
   spanId: z.string().nullable(),
+  environment: z.string().nullable().default(null),
   timestamp: z.coerce.date(),
 })
 

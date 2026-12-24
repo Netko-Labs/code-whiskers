@@ -11,11 +11,14 @@ import {
   LOG_PATTERN_SCAN_LIMIT,
   LOG_PATTERN_WINDOW_HOURS,
 } from './constants'
-import type { LogPattern } from './types'
+import type { LogPattern, LogPatternFilter } from './types'
 import { logPattern } from './utils'
 
 const HOUR_MS = 3_600_000
 const DEFAULT_LEVELS: LogFilter['levels'] = ['error', 'fatal']
+
+const byLastSeen = (a: LogPattern, b: LogPattern) => b.lastSeen.getTime() - a.lastSeen.getTime()
+const byCount = (a: LogPattern, b: LogPattern) => b.count - a.count || byLastSeen(a, b)
 
 /**
  * Lines grouped by service and message shape — error and fatal over the last day unless the
@@ -23,7 +26,7 @@ const DEFAULT_LEVELS: LogFilter['levels'] = ['error', 'fatal']
  * sampled. `hourly` is 24 equal buckets across the window: hours for the default day.
  */
 export const getLogPatterns = async (
-  filter: LogFilter = {},
+  { sort = 'recent', ...filter }: LogPatternFilter = {},
   now = new Date(),
 ): Promise<LogPattern[]> => {
   const window = windowOf(filter.from, filter.to, LOG_PATTERN_WINDOW_HOURS * HOUR_MS, now)
@@ -74,6 +77,6 @@ export const getLogPatterns = async (
   }
 
   return [...groups.values()]
-    .sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime())
+    .sort(sort === 'frequent' ? byCount : byLastSeen)
     .slice(0, LOG_PATTERN_LIMIT)
 }

@@ -44,13 +44,24 @@ describe('snippetsFor', () => {
     expect(curl).toContain(`sentry_key=${'a'.repeat(32)}`)
   })
 
-  test('OTLP gets exporter variables with the key as a bearer, and no init', () => {
+  test('OTLP gets exporter variables with the key in a header, and no init', () => {
     const { env, init, install } = snippetsFor('otlp', DSN)
-    expect(env.code).toContain('OTEL_EXPORTER_OTLP_ENDPOINT=https://whiskers.example.com/otlp')
+    expect(env.code).toContain('OTEL_EXPORTER_OTLP_ENDPOINT=https://whiskers.example.com/otlp\n')
     expect(env.code).toContain('OTEL_EXPORTER_OTLP_PROTOCOL=http/json')
-    expect(env.code).toContain(`Authorization=Bearer ${'a'.repeat(32)}`)
+    expect(env.code).toContain(`OTEL_EXPORTER_OTLP_HEADERS=x-codewhiskers-key=${'a'.repeat(32)}`)
     expect(init).toBeNull()
     expect(install).toBeNull()
+  })
+
+  test('OTLP sends no metrics, says which version runs where, and what cannot send JSON', () => {
+    const { env, note } = snippetsFor('otlp', DSN)
+    expect(env.code).toContain('OTEL_METRICS_EXPORTER=none')
+    expect(env.code).toMatch(/service\.version=.+,deployment\.environment\.name=/)
+    expect(note).toMatch(/Java, \.NET.+Collector/)
+  })
+
+  test('no exporter variable holds a space, which some SDKs refuse unless it is escaped', () => {
+    expect(snippetsFor('otlp', DSN).env.code).not.toContain(' ')
   })
 })
 

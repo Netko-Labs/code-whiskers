@@ -84,7 +84,7 @@ describe('summaryOf', () => {
     destinationsConnection([destination('#ops'), destination('pager', { lastError: 'refused' })]),
   )
   const waiting = entryOf('Logs and traces', [{ ...read, isPending: true }], () =>
-    telemetryConnection([]),
+    telemetryConnection([], undefined),
   )
 
   test('counts what is connected once every line is known', () => {
@@ -162,12 +162,40 @@ describe('error SDKs', () => {
   })
 })
 
-test('a quiet day of telemetry is a quiet day, not proof that nothing was ever sent', () => {
-  expect(telemetryConnection([]).state).toStartWith('Nothing in the last 24 hours.')
-  const service = (name: string) => ({ service: name, lastSeen: AT }) as WhiskersService
-  expect(telemetryConnection([service('web'), service('api')]).state).toBe(
-    '2 services in the last 24 hours: api and web',
-  )
+describe('logs and traces', () => {
+  const service = (name: string, lastSeen = AT) => ({ service: name, lastSeen }) as WhiskersService
+
+  test('a quiet day of telemetry is a quiet day, not proof that nothing was ever sent', () => {
+    expect(telemetryConnection([], { lastLogAt: AT, lastSpanAt: null })).toMatchObject({
+      isConnected: true,
+      ring: { label: 'Quiet' },
+      state: 'Nothing in the last 24 hours',
+      seen: { verb: 'last seen', at: AT },
+      link: { label: 'Services' },
+    })
+    expect(telemetryConnection([], { lastLogAt: null, lastSpanAt: null })).toMatchObject({
+      isConnected: false,
+      seen: null,
+      link: { label: 'Set it up', isStep: true },
+    })
+  })
+
+  test('names who reported today, and goes by the later of a line and a span', () => {
+    const latest = { lastLogAt: AT, lastSpanAt: LATER }
+    expect(telemetryConnection([service('web'), service('api')], latest)).toMatchObject({
+      isConnected: true,
+      state: '2 services in the last 24 hours: api and web',
+      seen: { at: LATER },
+    })
+  })
+
+  test('a batch that arrived late does not make the rest look older than it is', () => {
+    const late = { lastLogAt: AT, lastSpanAt: null }
+    expect(telemetryConnection([service('web', LATER), service('api', AT)], late).seen).toEqual({
+      verb: 'last seen',
+      at: LATER,
+    })
+  })
 })
 
 describe('alert destinations', () => {

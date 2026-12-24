@@ -2,10 +2,14 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { useConsoleScope } from '../../shared/console-scope'
+import { EmptyInScope } from '../../shared/scope-gate'
 import { type PullRequestsBodyProps, TRUNCATED_NOTE } from './lib'
 import { PullRequestRow } from './pull-request-row'
 
 export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
+  const scope = useConsoleScope()
+
   if (state.isLoading) return <DataListSkeleton rows={8} density="auto" />
   if (state.isError) {
     return (
@@ -16,7 +20,20 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
       />
     )
   }
-  if (state.total === 0 && !state.isTruncated) {
+  if (state.total === 0 && scope.value) {
+    return state.isTruncated ? (
+      <EmptyInScope
+        title={`No recent reviews in ${scope.label}`}
+        description={`${TRUNCATED_NOTE}.`}
+      />
+    ) : (
+      <EmptyInScope
+        title={`No reviews in ${scope.label} yet`}
+        description="Whiskers reviews each push to a pull request once the repository is watched."
+      />
+    )
+  }
+  if (state.total === 0) {
     return (
       <EmptyState
         title="No reviews yet"
@@ -48,7 +65,7 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
             ? `${TRUNCATED_NOTE}.`
             : isFiltered
               ? 'No pull request fits these filters.'
-              : 'Nothing reviewed in this scope yet.'
+              : undefined
         }
       />
     )

@@ -9,6 +9,8 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
+import { ScopePicker } from '../../scope-picker'
+import { ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { CodebaseMapBody } from './codebase-map-body'
 import { useHotspotMap } from './lib'
 
@@ -47,8 +49,10 @@ export function CodebaseMapPage() {
           )
         }
       />
+      {state.total === 0 && <ScopeOnlyToolbar />}
       {state.total > 0 && (
         <Toolbar>
+          <ScopePicker />
           <button
             type="button"
             aria-pressed={isBlockingOnly}

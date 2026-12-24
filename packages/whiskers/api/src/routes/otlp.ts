@@ -2,90 +2,101 @@ import { createLogger } from '@code-whiskers/logger'
 import {
   ingestLogs,
   ingestSpans,
+  type LogLineInput,
+  OTLP_BODY_LIMITS,
   type OtlpLogs,
   type OtlpTraces,
+  type ParsedBatch,
   parseLogs,
   parseTraces,
+  payloadOf,
   projectForKey,
+  readIngestBody,
+  type SpanInput,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
+import type { OtlpSignal, RouteContext } from '../shared'
 
 const logger = createLogger('whiskers-otlp')
+
+const NOT_JSON =
+  'this endpoint reads OTLP as JSON, not protobuf: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json. ' +
+  'The Java, .NET and Ruby SDKs cannot send JSON; export to an OpenTelemetry Collector and ' +
+  'give its otlp_http exporter `encoding: json`'
+
+const LOGS: OtlpSignal<OtlpLogs, LogLineInput> = {
+  name: 'logs',
+  rejectedField: 'rejectedLogRecords',
+  parse: parseLogs,
+  ingest: ingestLogs,
+}
+const SPANS: OtlpSignal<OtlpTraces, SpanInput> = {
+  name: 'spans',
+  rejectedField: 'rejectedSpans',
+  parse: parseTraces,
+  ingest: ingestSpans,
+}
 
 function keyFrom(request: Request): string | undefined {
   const bearer = request.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1]
   return bearer ?? request.headers.get('x-codewhiskers-key') ?? undefined
 }
 
-// Parsing happens before the per-request record cap, so the body itself must be bounded.
-const MAX_BODY_BYTES = 5 * 1024 * 1024
-
-class BodyTooLarge extends Error {}
-
-async function jsonBody(request: Request): Promise<unknown> {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) throw new BodyTooLarge()
-  const buffer = new Uint8Array(await request.arrayBuffer())
-  if (buffer.byteLength > MAX_BODY_BYTES) throw new BodyTooLarge()
-  const bytes = request.headers.get('content-encoding') === 'gzip' ? Bun.gunzipSync(buffer) : buffer
-  if (bytes.byteLength > MAX_BODY_BYTES) throw new BodyTooLarge()
-  return JSON.parse(new TextDecoder().decode(bytes))
+/** Null for a body that is no export: not an object, or one whose lists are something else. */
+function batchOf<Payload extends object, Row>(
+  signal: OtlpSignal<Payload, Row>,
+  payload: object | null,
+): ParsedBatch<Row> | null {
+  try {
+    return payload && signal.parse(payload as Payload)
+  } catch {
+    return null
+  }
 }
 
-async function readPayload(request: Request, set: { status?: number | string }) {
-  try {
-    return { payload: await jsonBody(request) }
-  } catch (error) {
-    set.status = error instanceof BodyTooLarge ? 413 : 400
-    return {
-      error:
-        error instanceof BodyTooLarge
-          ? 'OTLP body over 5 MB — lower the exporter batch size'
-          : 'body is not valid JSON',
-    }
+async function receive<Payload extends object, Row>(
+  { request, set }: RouteContext,
+  signal: OtlpSignal<Payload, Row>,
+) {
+  const refuse = (status: number, error: string) => {
+    set.status = status
+    return { error }
   }
+  if (!request.headers.get('content-type')?.includes('application/json'))
+    return refuse(415, NOT_JSON)
+  const project = await projectForKey(keyFrom(request))
+  if (!project) return refuse(401, 'unknown or missing project key')
+  const body = await readIngestBody(request, OTLP_BODY_LIMITS)
+  if (!body.ok) {
+    const advice = body.status === 413 ? "; lower the exporter's batch size" : ''
+    return refuse(body.status, `${body.error}${advice}`)
+  }
+  const batch = batchOf(signal, payloadOf(body.bytes))
+  if (!batch) return refuse(400, `body is not an OTLP export of ${signal.name} in JSON`)
+
+  const { rows, rejected, reason } = batch
+  await signal.ingest(project.id, rows)
+  const about = { projectId: project.id, signal: signal.name, stored: rows.length }
+  if (!rejected) {
+    logger.info(about, 'otlp ingested')
+    return {}
+  }
+  logger.warn({ ...about, rejected, reason }, 'otlp stored in part')
+  return { partialSuccess: { [signal.rejectedField]: rejected, errorMessage: reason } }
 }
 
 /**
  * OTLP/HTTP with JSON bodies. Protobuf is refused with a pointer to the setting that switches an
- * exporter to JSON, rather than half-parsed.
+ * exporter to JSON, rather than half-parsed. The handlers destructure on purpose: given the whole
+ * context, Elysia reads the body first and leaves nothing to bound.
  */
 export const otlpRoutes = new Elysia({ name: 'otlp', prefix: '/otlp/v1' })
+  // Only the database can fail here, and an exporter sends a batch again after a 503, not a 500.
+  .error(({ set }) => {
+    set.status = 503
+    return { error: 'the export could not be stored, send it again' }
+  })
   // (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ log records in
-  .post('/logs', async ({ request, set }) => {
-    const refusal = await refuse(request, set)
-    if (refusal) return refusal
-    const project = await projectForKey(keyFrom(request))
-    if (!project) {
-      set.status = 401
-      return { error: 'unknown or missing project key' }
-    }
-    const read = await readPayload(request, set)
-    if ('error' in read) return read
-    const rows = parseLogs(read.payload as OtlpLogs)
-    await ingestLogs(project.id, rows)
-    logger.info({ projectId: project.id, logs: rows.length }, 'otlp logs ingested')
-    return { partialSuccess: {} }
-  })
+  .post('/logs', ({ request, set }) => receive({ request, set }, LOGS))
   // (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ spans in
-  .post('/traces', async ({ request, set }) => {
-    const refusal = await refuse(request, set)
-    if (refusal) return refusal
-    const project = await projectForKey(keyFrom(request))
-    if (!project) {
-      set.status = 401
-      return { error: 'unknown or missing project key' }
-    }
-    const read = await readPayload(request, set)
-    if ('error' in read) return read
-    const rows = parseTraces(read.payload as OtlpTraces)
-    await ingestSpans(project.id, rows)
-    logger.info({ projectId: project.id, spans: rows.length }, 'otlp spans ingested')
-    return { partialSuccess: {} }
-  })
-
-async function refuse(request: Request, set: { status?: number | string }) {
-  const type = request.headers.get('content-type') ?? ''
-  if (type.includes('application/json')) return null
-  set.status = 415
-  return { error: 'send OTLP as JSON: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json' }
-}
+  .post('/traces', ({ request, set }) => receive({ request, set }, SPANS))

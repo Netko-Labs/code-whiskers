@@ -1,4 +1,4 @@
-import { MAX_NESTING } from '../../../tracker'
+import { MAX_VALUE_DEPTH } from '../../../shared/jsonb'
 import { HIDDEN, MAX_KEYS, MAX_VALUE_CHARS } from './constants'
 import { cut, record } from './loose'
 import type { Loose } from './types'
@@ -45,7 +45,7 @@ function maskedText(text: string, isCredential: boolean, level: number): unknown
 }
 
 function masked(value: unknown, isCredential: boolean, level = 0, group = ''): unknown {
-  if (level > MAX_NESTING) return '…'
+  if (level > MAX_VALUE_DEPTH) return '…'
   const inside = (entry: unknown, isNamed = false, name = '') =>
     masked(entry, isCredential || isNamed, level + 1, name)
   if (typeof value === 'string') return maskedText(value, isCredential, level)

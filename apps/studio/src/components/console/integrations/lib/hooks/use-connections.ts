@@ -6,7 +6,12 @@ import {
   organizationsQuery,
   repositoriesQuery,
 } from '@/integrations/studio-api'
-import { whiskersProjectsQuery, whiskersServicesQuery } from '@/integrations/whiskers'
+import {
+  whiskersLatestTelemetryQuery,
+  whiskersProjectsQuery,
+  whiskersServicesQuery,
+} from '@/integrations/whiskers'
+import { LAST_DAY } from '../constants'
 import type { ConnectionGroup } from '../types'
 import {
   agentsConnection,
@@ -23,7 +28,8 @@ export function useConnections(): ConnectionGroup[] {
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const repositories = useQuery({ ...repositoriesQuery(), retry: false })
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
-  const services = useQuery({ ...whiskersServicesQuery(), retry: false })
+  const services = useQuery({ ...whiskersServicesQuery(undefined, LAST_DAY), retry: false })
+  const telemetry = useQuery({ ...whiskersLatestTelemetryQuery(undefined), retry: false })
   const destinations = useQuery({ ...integrationsQuery(), retry: false })
   const keys = useQuery({ ...apiKeysQuery(), retry: false })
 
@@ -39,7 +45,9 @@ export function useConnections(): ConnectionGroup[] {
           ),
         ),
         entryOf('Error SDKs', [projects], () => errorsConnection(projects.data ?? [])),
-        entryOf('Logs and traces', [services], () => telemetryConnection(services.data ?? [])),
+        entryOf('Logs and traces', [services, telemetry], () =>
+          telemetryConnection(services.data ?? [], telemetry.data),
+        ),
       ],
     },
     {

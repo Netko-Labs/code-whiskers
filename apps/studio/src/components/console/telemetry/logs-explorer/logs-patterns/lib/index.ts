@@ -1,3 +1,3 @@
 export type * from './types'
-export { literalOf, patternParts } from './utils'
-export * from './values'
+export { loudestLevel, patternsNote } from './utils'
+export { PATTERN_GRID, PATTERN_INDENT } from './values'

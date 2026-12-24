@@ -5,7 +5,6 @@ export {
   MAX_DECOMPRESSED_BODY_BYTES,
   MAX_ISSUE_TITLE,
   MAX_KEY_BYTES,
-  MAX_NESTING,
   UNTITLED_EVENT,
 } from './constants'
 export { culpritFrameOf } from './culprit'
