@@ -71,7 +71,8 @@ and binary files skipped), reviews the chunks with the configured provider and p
 check run. Mentioning the bot on a review thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
 files from this instance's own error tracking, description, file
 list, delta note, PR history) and its findings go through the same grounding, settling and verdict.
-Each `review completed` log line carries the review's token tally (and turns and cost for an agent).
+Each review keeps its tokens, an agent's turns and its cost where the provider names one (`openai`
+does not): the review page shows them, Settings → General adds up the last seven days.
 
 Settings → General → **Reviewer settings** picks the provider, models and limits, and **Provider
 keys** stores the keys — encrypted with studio's `ENCRYPTION_KEY`, never shown again, and sent only
@@ -86,7 +87,7 @@ any dearer context tier; any id still saves.
 | provider | how it reviews | key | default model |
 | --- | --- | --- | --- |
 | `openrouter` (default) | one structured call per 14k-char chunk, 6 in parallel, medium reasoning | `OPENROUTER_API_KEY` | `openai/gpt-6-luna` |
-| `ai-gateway` | the same, through Vercel AI Gateway; cost lands in the tally | `AI_GATEWAY_API_KEY` | `openai/gpt-6-luna` |
+| `ai-gateway` | the same, through Vercel AI Gateway | `AI_GATEWAY_API_KEY` | `openai/gpt-6-luna` |
 | `openai` | the same, straight to OpenAI | `OPENAI_API_KEY` | `gpt-6-luna` |
 | `claude` | Claude Agent SDK over a read-only checkout of the PR head, 60k-char chunks, 2 in parallel | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
 
@@ -183,7 +184,8 @@ commits decide (merge commits vs `(#N)` squashes), or the agent passes `method`.
 when GitHub calls the PR `clean` (or `has_hooks`/`unstable`) and never bypasses a ruleset; a
 refusal returns GitHub's reason. `auto: true` turns on GitHub auto-merge instead, before the
 review lands, only where the base branch requires the `code-whiskers review` check, so GitHub
-itself waits for a green review; never once a review handed the PR to a human. The App needs
+itself waits for a green review (one that breaks is `action_required`, which is not green); never once
+a review handed the PR to a human. The App needs
 **Contents: read & write** and **Pull requests: read & write** for it.
 
 ## Error tracking
@@ -231,15 +233,30 @@ compile" findings are dropped. Once a commit reviews clean, the reviewer dismiss
 earlier "changes requested". Generator templates (`*.hbs`, `turbo/generators/templates/**`) are
 not reviewed as text. The reviewer reads the repository's `CLAUDE.md` and `AGENTS.md` (the
 root one and any above the changed files, plus what they `@import`) and flags violations as
-`convention` findings. A failed review retries twice (after 30 s and 2 min) before it posts the
-failure; an alert rule of kind "A review fails" delivers that to Slack, Discord or a webhook.
+`convention` findings.
+
+One review runs per pull request and three across the instance; the others wait their turn, and their
+check says `queued` meanwhile. The newest push wins: a review still waiting for an older one is
+dropped, and a running one stops before its next step. Neither posts anything or counts as a round.
+Closing the pull request does the same. A new base branch has the whole diff read again, and until
+that is done the verdict on the old one clears no merge. A review cut off by a deploy or a crash
+starts again on its own, twice per push at most.
+
+A failed review retries twice (after 30 s and 2 min) before it posts the failure, once per push. Its
+check ends as `action_required`, which never satisfies a required check: press **Re-run** on it, or
+mention the bot, to try again. An alert rule of kind "A review fails" delivers the failure to Slack,
+Discord or a webhook.
+
+A push that arrives while the worker is down is reviewed once it is back: GitHub keeps failed
+deliveries for three days, and the worker asks for them again. It never goes looking for work beyond
+that. A pull request that was open before the App came is read when somebody pushes to it or asks.
 
 Mention `@code-whiskers` in a PR comment or on one of its review threads (repo insiders only):
 
 | Mention | Does |
 | --- | --- |
 | `@code-whiskers fix` | replies with a committable suggestion for the thread, or a proposed diff for the PR — it never pushes |
-| `@code-whiskers review` | reviews the current head again, even if it was reviewed |
+| `@code-whiskers review` | reviews the current head again, even if it was reviewed, or says why not (paused, closed) |
 | `@code-whiskers ignore [why]` | on a review thread: dismisses the finding for the whole repo and resolves the thread |
 | `@code-whiskers <question>` | answers from the finding, the file at head or the diff |
 

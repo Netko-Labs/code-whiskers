@@ -34,7 +34,9 @@ export function useReviewActions(review: WhiskersReview | undefined): ReviewActi
         if (!review) return
         const { owner, repo, prNumber } = review
         rerunReview({ owner, repo, prNumber })
-          .then(() => flash(`Reviewing #${prNumber} again, the whole diff this time`))
+          .then(({ message }) =>
+            flash(message ?? `Reviewing #${prNumber} again, the whole diff this time`),
+          )
           .catch((error: Error) => flash(error.message))
       },
       toggleFinding: (finding, isDismissed) => {

@@ -1,13 +1,25 @@
-import type { WhiskersFinding, WhiskersPullRequestReviews } from '@/integrations/whiskers'
+import type {
+  WhiskersFinding,
+  WhiskersPullRequestReviews,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 import {
   basisPush,
   findingsAsOf,
   newFindingCount,
   pushCoverage,
   type ReviewedFinding,
+  shortSha,
   slugOf,
 } from '../../shared/review-model'
-import type { ReviewPageData, SeverityFilter, StatusFilter, SuggestionBlock } from './types'
+import type {
+  OlderReviewNotice,
+  ReviewPageData,
+  SeverityFilter,
+  StatusFilter,
+  SuggestionBlock,
+  TimelinePush,
+} from './types'
 
 /** The pushes come newest first; the page reads as of the chosen one. */
 export function reviewPageData(
@@ -41,7 +53,29 @@ export function reviewPageData(
           : 0,
       isSelected: push.id === selectedId,
     })),
+    total: thread.total ?? pushes.length,
   }
+}
+
+/** A commit can have several reviews: one that was run again, or one that lost its worker. */
+export function olderReviewNotice(
+  selected: WhiskersReview,
+  latest: WhiskersReview,
+): OlderReviewNotice | null {
+  if (selected.id === latest.id) return null
+  return selected.headSha === latest.headSha
+    ? { reading: 'Reading an earlier review of', newest: 'Newest review', newestSha: null }
+    : {
+        reading: 'Reading an older push,',
+        newest: 'Newest push',
+        newestSha: shortSha(latest.headSha),
+      }
+}
+
+export function timelineLabel(timeline: TimelinePush[], total: number): string {
+  if (total > timeline.length) return `The newest ${timeline.length} of ${total}`
+  const reviewed = timeline.filter(({ push }) => push.status === 'completed').length
+  return `${reviewed} reviewed${timeline.length === 1 ? '' : ', newest first'}`
 }
 
 export function visibleFindings(

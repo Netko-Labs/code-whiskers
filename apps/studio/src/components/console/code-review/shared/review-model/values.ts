@@ -18,8 +18,10 @@ export const SEVERITY_TONE: Record<FindingSeverity, Tone> = {
 }
 
 export const VERDICT_META: Record<PullRequestVerdict, VerdictMeta> = {
+  queued: { label: 'Queued', tone: 'info' },
   running: { label: 'Reviewing…', tone: 'info' },
   failed: { label: 'Failed', tone: 'error' },
+  superseded: { label: 'Not reviewed', tone: 'neutral' },
   approved: { label: 'Approved', tone: 'resolved' },
   changes_requested: { label: 'Changes requested', tone: 'error' },
   commented: { label: 'Commented', tone: 'warning' },
@@ -29,8 +31,10 @@ export const VERDICT_ORDER: PullRequestVerdict[] = [
   'changes_requested',
   'commented',
   'approved',
+  'queued',
   'running',
   'failed',
+  'superseded',
 ]
 
 export const FINDING_STATUS_LABEL: Record<FindingStatus, string> = {

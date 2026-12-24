@@ -47,7 +47,7 @@ network call. The code lives in `packages/shared/observability` (`.` pure config
 | studio server routes, SSR throws, server functions | `apps/studio/src/start.ts` middleware (not redirect/notFound) |
 | studio browser | route boundaries (`defaultOnCatch`), global handlers, query/mutation errors the server never answered (`ResponseError` marks answered ones) |
 | whiskers HTTP | error hook in `packages/whiskers/api/src/app.ts`, 5xx and unexpected only |
-| whiskers background | review/mention crashes, terminal review failures, alert/reaction/retention loops, stale-review sweep |
+| whiskers background | review/mention crashes, terminal review failures, alert/reaction/retention loops, the review loops (once per outage, not once per pass) |
 | both servers | uncaught exceptions and unhandled rejections (SDK defaults) |
 
 `reportError` reports the innermost `cause` (drizzle wrappers carry SQL params) once per error object.

@@ -29,6 +29,9 @@ export const whiskersInstanceSchema = z.object({
       inputTokens7d: z.number(),
       outputTokens7d: z.number(),
       reasoningTokens7d: z.number(),
+      costUsd7d: z.number().nullish(),
+      pricedReviews7d: z.number().optional(),
+      turnsPerReview7d: z.number().nullish(),
     })
     .nullable()
     .default(null),

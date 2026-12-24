@@ -24,7 +24,7 @@
         "include": ["apps/whiskers/dist"]
       }
     ],
-    "startCommand": "bun --no-install apps/whiskers/dist/migrate/migrate.js && bun --no-install apps/whiskers/dist/index.js",
+    "startCommand": "bun --no-install apps/whiskers/dist/migrate/migrate.js && exec bun --no-install apps/whiskers/dist/index.js",
     "aptPackages": ["curl", "git"],
     "variables": {
       "CI": ""

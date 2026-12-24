@@ -54,7 +54,7 @@ async function reviewRows(scope: OverviewScope, window: OverviewWindow): Promise
   return (await db.execute(sql`
     select ${bucketOf('created_at', window)} as bucket, count(*)::int as n,
       (count(*) filter (where status = 'failed'))::int as failed
-    from review where ${sinceOf('created_at', window)} ${repository}
+    from review where status <> 'superseded' and ${sinceOf('created_at', window)} ${repository}
     group by 1`)) as Row[]
 }
 

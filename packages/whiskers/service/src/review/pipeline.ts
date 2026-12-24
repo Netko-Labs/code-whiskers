@@ -23,7 +23,7 @@ import { resolveOutcome, reviewChunks } from './outcome'
 import { buildProductionContext, productionSignals } from './production'
 import { reviewProvider } from './providers'
 import type { ReviewReport } from './render'
-import { dismissStaleBlocks, hasStandingApproval, isStillHead } from './review-state'
+import { dismissStaleBlocks, hasStandingApproval } from './review-state'
 import { reviewVerdict, settleFindings, suppressedFindings } from './settle'
 import { fetchSuppressions } from './suppressions'
 import { fetchBotThreads } from './threads'
@@ -143,6 +143,7 @@ export async function runPipeline(
 
   const provider = await reviewProvider()
   const chunks = chunkDiff(delta ?? diff, provider.chunkChars)
+  await attempt.checkpoint('model')
   const outcomes = await reviewChunks(
     provider,
     { owner: ref.owner, repo: ref.repo, headSha },
@@ -199,11 +200,9 @@ export async function runPipeline(
     previous !== undefined &&
     previous.review.verdict === merged.verdict &&
     !isApprovalLost
-  const isCurrent = await isStillHead(ref, headSha)
+  await attempt.checkpoint('post')
   if (attempt.isPosted) {
     logger.info({ ...ref, headSha }, 'an earlier attempt already posted this review')
-  } else if (!isCurrent) {
-    logger.info({ ...ref, headSha }, 'a newer commit was pushed — its review speaks for the PR')
   } else if (isUnchanged) {
     logger.info({ ...ref, headSha }, 'nothing new since the last review — no GitHub review posted')
   } else {
@@ -226,12 +225,7 @@ export async function runPipeline(
     )
   }
   // Only a complete, posted (or unchanged) clean review may lift the bot's own earlier blocks.
-  if (
-    merged.verdict === 'approve' &&
-    isComplete &&
-    isCurrent &&
-    (attempt.isPosted || isUnchanged)
-  ) {
+  if (merged.verdict === 'approve' && isComplete && (attempt.isPosted || isUnchanged)) {
     await dismissStaleBlocks(ref, headSha).catch(warnWithout('stale review dismissal', 0))
   }
   logger.info(

@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconFolders, IconGavel, IconUser } from '@tabler/icons-react'
+import { IconFolders, IconGavel, IconGitMerge, IconUser } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
 import {
   type FilterChipItem,
@@ -18,6 +18,8 @@ import {
   PULL_REQUEST_SORTS,
   type PullRequestSearch,
   type PullRequestsToolbarProps,
+  STATE_LABEL,
+  statesOf,
   toggledList,
   verdictsOf,
 } from './lib'
@@ -39,6 +41,12 @@ export function PullRequestsToolbar({ search, query, onQuery, state }: PullReque
       value: repo,
       onRemove: () => set({ repo: toggledList(search.repo, repo) }),
     })),
+    ...statesOf(search.state).map((state) => ({
+      key: `state:${state}`,
+      label: 'State',
+      value: STATE_LABEL[state],
+      onRemove: () => set({ state: toggledList(search.state, state) }),
+    })),
     ...verdictsOf(search.verdict).map((verdict) => ({
       key: `verdict:${verdict}`,
       label: 'Verdict',
@@ -56,6 +64,13 @@ export function PullRequestsToolbar({ search, query, onQuery, state }: PullReque
         options={state.repoOptions}
         selected={listOf(search.repo)}
         onToggle={(repo) => set({ repo: toggledList(search.repo, repo) })}
+      />
+      <FilterMenu
+        label="State"
+        icon={IconGitMerge}
+        options={state.stateOptions}
+        selected={listOf(search.state)}
+        onToggle={(value) => set({ state: toggledList(search.state, value) })}
       />
       <FilterMenu
         label="Verdict"
@@ -83,7 +98,10 @@ export function PullRequestsToolbar({ search, query, onQuery, state }: PullReque
         <IconUser className="size-3.5" stroke={1.75} />
         Mine
       </button>
-      <FilterChips chips={chips} onClearAll={() => set({ repo: undefined, verdict: undefined })} />
+      <FilterChips
+        chips={chips}
+        onClearAll={() => set({ repo: undefined, state: undefined, verdict: undefined })}
+      />
       <ToolbarSpacer />
       <ToolbarSearch value={query} onValueChange={onQuery} placeholder="Title, number, author…" />
       <SortMenu

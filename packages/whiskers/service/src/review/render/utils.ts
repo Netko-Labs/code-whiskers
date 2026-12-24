@@ -7,6 +7,7 @@ import {
   MAX_FAILURE_CHARS,
   MAX_HIGHLIGHTS,
   MAX_TABLE_ROWS,
+  RUN_AGAIN_HINT,
   SEVERITY_LABEL,
   SEVERITY_ORDER,
 } from './constants'
@@ -219,6 +220,6 @@ export function renderFailureComment(headSha: string, message: string): string {
   return [
     `**Review failed** on \`${headSha.slice(0, 7)}\``,
     quote(message.slice(0, MAX_FAILURE_CHARS)),
-    'Usually a transient provider error. Push a commit to run the review again.',
+    `Usually a transient provider error. ${RUN_AGAIN_HINT}`,
   ].join('\n\n')
 }

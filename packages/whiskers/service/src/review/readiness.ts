@@ -1,4 +1,4 @@
-import { getPullRequestContract } from '../queries'
+import { getPullRequestContract, hasStandingVerdict } from '../queries'
 import { CHECK_NAME } from './constants'
 import { octokitFor, type PrRef } from './github'
 import type { CiState, LoopReadiness } from './types'
@@ -26,6 +26,7 @@ async function ciOf(ref: PrRef, headSha: string): Promise<{ state: CiState; fail
 /**
  * Can this pull request be merged right now, as far as the loop knows: the latest review is of
  * the current head, its verdict, and CI on that head. Whether an agent may merge is studio's call.
+ * A verdict that was to be replaced clears nothing, also when the review meant to replace it broke.
  */
 export async function loopReadiness(ref: PrRef): Promise<LoopReadiness | null> {
   const contract = await getPullRequestContract(ref.owner, ref.repo, ref.prNumber)
@@ -37,7 +38,8 @@ export async function loopReadiness(ref: PrRef): Promise<LoopReadiness | null> {
     pull_number: ref.prNumber,
   })
   const ci = await ciOf(ref, pull.head.sha)
-  const isCurrentHead = pull.head.sha === contract.head
+  const isCurrentHead =
+    pull.head.sha === contract.head && (await hasStandingVerdict(ref, contract.head))
   return {
     pr: contract.pr,
     head: pull.head.sha,

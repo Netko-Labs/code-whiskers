@@ -1,9 +1,10 @@
 import { KeyValue, KeyValueList, Panel } from '@/components/shared/page'
-import { type InstanceReviewerProps, perReview } from './lib'
+import { type InstanceReviewerProps, perReview, weeklyCost } from './lib'
 
-/** Tokens the reviewer spent this week, counted across chunks, retries and splits. */
+/** What the reviewer spent this week, counted across chunks, retries and splits. */
 export function InstanceReviewer({ reviewer }: InstanceReviewerProps) {
   const reviews = reviewer.meteredReviews7d
+  const cost = weeklyCost(reviewer)
   const rows = [
     { label: 'Input', total: reviewer.inputTokens7d },
     { label: 'Output', total: reviewer.outputTokens7d },
@@ -27,6 +28,18 @@ export function InstanceReviewer({ reviewer }: InstanceReviewerProps) {
             </span>
           </KeyValue>
         ))}
+        {reviewer.turnsPerReview7d != null && (
+          <KeyValue label="Agent turns" isMono>
+            {Math.round(reviewer.turnsPerReview7d)}
+            <span className="ml-2 text-muted-foreground">per review</span>
+          </KeyValue>
+        )}
+        {cost && (
+          <KeyValue label="Cost" isMono>
+            {cost.total}
+            <span className="ml-2 text-muted-foreground">{cost.detail}</span>
+          </KeyValue>
+        )}
       </KeyValueList>
     </Panel>
   )

@@ -59,6 +59,12 @@ export type SingleShotSpec = {
   values: ReviewerCredentials
 }
 
+/** Where the providers that name a price put it in a call's metadata. */
+export type CostMetadata = {
+  gateway?: { cost?: unknown }
+  openrouter?: { usage?: { cost?: unknown; costDetails?: { upstreamInferenceCost?: unknown } } }
+}
+
 /** Credential name → value, studio's over the worker's env. Never logged, never returned. */
 export type ReviewerCredentials = Readonly<Record<string, string>>
 

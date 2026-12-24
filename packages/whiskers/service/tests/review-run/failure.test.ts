@@ -1,0 +1,191 @@
+import { describe, expect, test } from 'bun:test'
+import { type CheckRerunEvent, CheckRerunEventSchema } from '@code-whiskers/whiskers-domain'
+import { receivePullRequest, rerunCheck } from '../../src/review'
+import { CHECK_NAME } from '../../src/review/constants'
+import {
+  allDone,
+  allReviews,
+  blocker,
+  change,
+  checkOf,
+  eventOf,
+  failureComments,
+  github,
+  MODEL_KEY,
+  model,
+  openPull,
+  refuse,
+  setWorkerKey,
+  sha,
+  statuses,
+  studio,
+  useFakeWorld,
+} from './support'
+
+useFakeWorld()
+
+/** Enough for a review and its two retries. */
+const EVERY_ATTEMPT = 3
+
+const openAndReview = async () => {
+  const pull = openPull()
+  await receivePullRequest(eventOf(pull, 'opened'), 'push')
+  await allDone()
+  return pull
+}
+
+// What GitHub sends has no pull request in it when the branch lives in a fork.
+const pressedRerun = (headSha: string, name = CHECK_NAME): CheckRerunEvent =>
+  CheckRerunEventSchema.parse({
+    action: 'rerequested',
+    check_run: { name, head_sha: headSha },
+    repository: { id: 900, full_name: 'acme/shop' },
+  })
+
+describe('a review that breaks', () => {
+  test('holds the merge, and says how to ask again', async () => {
+    model.failures = EVERY_ATTEMPT
+    await openAndReview()
+    const [review] = await allReviews()
+    expect(review).toMatchObject({ status: 'failed', verdict: null })
+    // GitHub lets a merge through a required check that is `neutral`, `skipped` or `success`.
+    expect(checkOf(sha('a'))).toMatchObject({
+      status: 'completed',
+      conclusion: 'action_required',
+      detailsUrl: `https://studio.test/console/reviews/${review?.id}`,
+      output: {
+        title: 'Review failed, not a verdict',
+        summary: expect.stringContaining('press Re-run'),
+      },
+    })
+    expect(failureComments()).toHaveLength(1)
+    expect(github.reviews).toEqual([])
+  })
+
+  test('says so also when GitHub never told what is in the push', async () => {
+    refuse(/GET .*\/pulls\/1$/, 502)
+    await openAndReview()
+    expect(await statuses()).toEqual(['a:failed'])
+    expect(model.prompts).toEqual([])
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
+    expect(failureComments()).toHaveLength(1)
+  })
+
+  test('comments once per push, however often it is asked for', async () => {
+    model.failures = 2 * EVERY_ATTEMPT
+    const pull = await openAndReview()
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'started' })
+    await allDone()
+    expect(await statuses()).toEqual(['a:failed', 'a:failed'])
+    expect(failureComments()).toHaveLength(1)
+
+    model.failures = EVERY_ATTEMPT
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await allDone()
+    expect(failureComments()).toHaveLength(2)
+  })
+
+  test('is not reported when a newer push had already replaced it', async () => {
+    const pull = openPull()
+    model.failures = EVERY_ATTEMPT - 1
+    refuse(/\/pulls\/1\/reviews$/, 422, 1)
+    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    change(pull, { head: sha('b') })
+    await allDone()
+    expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
+    expect(failureComments()).toEqual([])
+  })
+})
+
+describe('studio, which keeps the key', () => {
+  test('is waited for while it does not answer, and named when it stays away', async () => {
+    studio.leave()
+    await openAndReview()
+    expect(github.calls.filter((call) => /GET .*\/pulls\/1$/.test(call))).toHaveLength(
+      EVERY_ATTEMPT,
+    )
+    expect(model.prompts).toEqual([])
+    expect(await allReviews()).toMatchObject([
+      { status: 'failed', summary: expect.stringContaining('the console did not answer') },
+    ])
+
+    studio.comeBack()
+    await rerunCheck(pressedRerun(sha('a')))
+    await allDone()
+    expect(await statuses()).toEqual(['a:failed', 'a:completed'])
+  })
+
+  test('is not needed by a worker that has a key of its own', async () => {
+    studio.leave()
+    setWorkerKey(MODEL_KEY)
+    await openAndReview()
+    expect(await statuses()).toEqual(['a:completed'])
+  })
+
+  test('is not blamed for a key that nobody ever set', async () => {
+    studio.setKey(undefined)
+    await openAndReview()
+    expect(await allReviews()).toMatchObject([
+      { status: 'failed', summary: expect.not.stringContaining('did not answer') },
+    ])
+  })
+
+  test('is not blamed by a worker that never asks it', async () => {
+    studio.disconnect()
+    await openAndReview()
+    expect(await allReviews()).toMatchObject([
+      { status: 'failed', summary: expect.not.stringContaining('did not answer') },
+    ])
+  })
+})
+
+describe('Re-run on GitHub', () => {
+  test('reads the whole diff again and replaces the verdict on the commit', async () => {
+    model.findings = [blocker('Money as floats')]
+    await openAndReview()
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'failure' })
+    await rerunCheck(pressedRerun(sha('a')))
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { status: 'completed', round: 1 },
+      { status: 'completed', round: 2, diffScope: 'full' },
+    ])
+    expect(github.checks).toHaveLength(2)
+  })
+
+  test('is ours only on our own check, and only on the newest commit', async () => {
+    const pull = await openAndReview()
+    expect(await rerunCheck(pressedRerun(sha('a'), 'ci / test'))).toBeUndefined()
+    expect(await rerunCheck(pressedRerun(sha('f')))).toBeUndefined()
+    change(pull, { head: sha('b') })
+    expect(await rerunCheck(pressedRerun(sha('a')))).toBeUndefined()
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed'])
+  })
+
+  test('answers for a paused repository, and leaves a verdict that stands alone', async () => {
+    model.failures = EVERY_ATTEMPT
+    const pull = await openAndReview()
+    studio.pause('acme/shop')
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'paused' })
+    expect(checkOf(sha('a'))).toMatchObject({
+      conclusion: 'cancelled',
+      output: { summary: 'Reviews are paused for this repository.' },
+    })
+
+    studio.resumeAll()
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await allDone()
+    studio.pause('acme/shop')
+    expect(await rerunCheck(pressedRerun(sha('b')))).toMatchObject({ state: 'paused' })
+    expect(checkOf(sha('b'))).toMatchObject({ conclusion: 'success' })
+  })
+
+  test('is delivered again when GitHub is down, and forgotten when it says no', async () => {
+    await openAndReview()
+    refuse(/GET .*\/pulls\/1$/, 503, 1)
+    await expect(rerunCheck(pressedRerun(sha('a')))).rejects.toThrow()
+    refuse(/GET .*\/pulls\/1$/, 403, 1)
+    expect(await rerunCheck(pressedRerun(sha('a')))).toBeUndefined()
+  })
+})

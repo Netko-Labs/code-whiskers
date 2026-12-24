@@ -1,4 +1,10 @@
-import type { LogFilterParams, ProjectScope, WindowSpec } from './types'
+import type {
+  LogFilterParams,
+  ProjectScope,
+  PullRequestState,
+  WhiskersReview,
+  WindowSpec,
+} from './types'
 
 /** Epoch-millisecond bounds for a request made at `now`; a relative window has no upper bound. */
 export function windowParams(spec: WindowSpec, now = Date.now()): Record<string, string> {
@@ -38,4 +44,9 @@ export function scopedOr<T>(
 
 export function scopeKey(projectIds: ProjectScope): string | null {
   return projectIds ? projectIds.join(',') || '-' : null
+}
+
+/** Open until the worker says otherwise: one from before it knew names no state. */
+export function pullRequestState(review: Pick<WhiskersReview, 'pullRequest'>): PullRequestState {
+  return review.pullRequest?.state ?? 'open'
 }

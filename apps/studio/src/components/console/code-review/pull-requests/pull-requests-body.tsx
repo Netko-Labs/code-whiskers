@@ -2,7 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import type { PullRequestsBodyProps } from './lib'
+import { type PullRequestsBodyProps, TRUNCATED_NOTE } from './lib'
 import { PullRequestRow } from './pull-request-row'
 
 export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
@@ -16,7 +16,7 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
       />
     )
   }
-  if (state.total === 0) {
+  if (state.total === 0 && !state.isTruncated) {
     return (
       <EmptyState
         title="No reviews yet"
@@ -44,7 +44,11 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
         expression="sleeping"
         title="No matches"
         description={
-          isFiltered ? 'No pull request fits these filters.' : 'Nothing reviewed in this scope yet.'
+          state.isTruncated
+            ? `${TRUNCATED_NOTE}.`
+            : isFiltered
+              ? 'No pull request fits these filters.'
+              : 'Nothing reviewed in this scope yet.'
         }
       />
     )
@@ -63,6 +67,7 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
       </DataList>
       <p className="m-0 px-gutter py-4 text-2xs text-faint">
         One row per pull request, read from its newest push · Whiskers comments, it never merges
+        {state.isTruncated && ` · ${TRUNCATED_NOTE}`}
       </p>
     </>
   )

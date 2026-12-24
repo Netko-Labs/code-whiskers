@@ -1,18 +1,15 @@
 import { createLogger } from '@code-whiskers/logger'
-import {
-  initServerTelemetry,
-  reportError,
-  shutdownTelemetry,
-} from '@code-whiskers/observability/server'
+import { initServerTelemetry, shutdownTelemetry } from '@code-whiskers/observability/server'
 import { app } from '@code-whiskers/whiskers-api'
 import { assertProductionEnv, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { closeDb } from '@code-whiskers/whiskers-repository'
 import {
-  failStaleReviews,
   reviewProvider,
   startAlertLoop,
   startReactionLoop,
   startRetentionLoop,
+  startReviewLoops,
+  stopReviews,
 } from '@code-whiskers/whiskers-service'
 
 const logger = createLogger('whiskers')
@@ -36,16 +33,13 @@ reviewProvider()
 startAlertLoop()
 startRetentionLoop()
 startReactionLoop()
-failStaleReviews()
-  .then((count) => count > 0 && logger.info({ count }, 'stale reviews marked failed'))
-  .catch((error: Error) => {
-    logger.warn({ err: error.message }, 'stale review sweep failed')
-    reportError(error, { tags: { task: 'stale-review-sweep' } })
-  })
+startReviewLoops()
 
-// A review cut off here is marked failed by the next boot's stale sweep.
 const shutdown = async (signal: string) => {
   logger.info({ signal }, 'shutting down')
+  await stopReviews().catch((error: Error) => {
+    logger.warn({ err: error.message }, 'reviews not handed over; they count as lost in minutes')
+  })
   await app.stop()
   await closeDb()
   await shutdownTelemetry()

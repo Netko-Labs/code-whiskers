@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'bun:test'
+import { runMention } from '../../src/mentions'
+import { receivePullRequest } from '../../src/review'
+import {
+  allDone,
+  allReviews,
+  change,
+  eventOf,
+  github,
+  openPull,
+  statuses,
+  studio,
+  useFakeWorld,
+} from './support'
+
+useFakeWorld()
+
+const ask = (commentId: number, isReviewComment: boolean) =>
+  runMention(
+    { owner: 'acme', repo: 'shop', prNumber: 1 },
+    {
+      commentId: isReviewComment ? commentId : null,
+      path: null,
+      startLine: null,
+      line: null,
+      body: '@code-whiskers review',
+      author: 'ana',
+    },
+    { commentId, isReviewComment },
+  )
+
+const replies = () => github.comments.filter(({ body }) => !body.includes('Merge brief'))
+
+describe('@code-whiskers review', () => {
+  test('reads the whole diff of a push that was already reviewed', async () => {
+    const pull = openPull()
+    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await allDone()
+    await ask(5, false)
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'a:completed'])
+    expect((await allReviews()).at(-1)).toMatchObject({ round: 2, diffScope: 'full' })
+    expect(replies()).toEqual([])
+  })
+
+  test('says why no review is coming, where it was asked', async () => {
+    const pull = openPull()
+    studio.pause('acme/shop')
+    await ask(5, false)
+    studio.resumeAll()
+    change(pull, { state: 'closed' })
+    await ask(6, true)
+    expect(replies()).toEqual([
+      { number: 1, body: 'Reviews are paused for this repository.' },
+      { number: 1, body: 'This pull request is closed.' },
+    ])
+    expect(github.calls).toContain('POST /repos/acme/shop/issues/1/comments')
+    expect(github.calls).toContain('POST /repos/acme/shop/pulls/1/comments/6/replies')
+    expect(await allReviews()).toEqual([])
+  })
+})

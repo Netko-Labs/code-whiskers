@@ -1,37 +1,30 @@
 import { createLogger } from '@code-whiskers/logger'
-import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { isBotLogin, runReview } from '@code-whiskers/whiskers-service'
+import { type PullRequestEvent, PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
+import { isBotLogin, receivePullRequest, type WantedReview } from '@code-whiskers/whiskers-service'
 import { REVIEWED_ACTIONS } from './constants'
 
 const logger = createLogger('whiskers-webhooks')
 
-export function handlePullRequest(raw: string) {
-  const payload = JSON.parse(raw) as {
-    action?: string
-    number?: number
-    repository?: { name?: string; owner?: { login?: string } }
-    sender?: { login?: string }
-  }
-  const owner = payload.repository?.owner?.login
-  const repo = payload.repository?.name
-  const prNumber = payload.number
-  if (!payload.action || !REVIEWED_ACTIONS.has(payload.action) || !owner || !repo || !prNumber) {
-    return { ok: true }
-  }
-  // A synchronize fired by the bot's own fix push needs no self-review —
-  // the fix already answers a review thread on this PR.
-  if (
-    payload.action === 'synchronize' &&
-    isBotLogin(payload.sender?.login, whiskersEnvConfig.github.botHandle)
-  ) {
-    return { ok: true }
-  }
+function wantedReview({ action, changes, sender }: PullRequestEvent): WantedReview {
+  // The same commits against another base branch are another diff.
+  if (action === 'edited') return changes?.base ? 'whole_diff' : 'none'
+  // A push of the bot's own answers a review thread on this PR; it needs no self-review.
+  const isOwnPush =
+    action === 'synchronize' && isBotLogin(sender?.login, whiskersEnvConfig.github.botHandle)
+  return REVIEWED_ACTIONS.has(action) && !isOwnPush ? 'push' : 'none'
+}
 
-  // Ack the webhook immediately; the review runs in the background.
-  void runReview({ owner, repo, prNumber }).catch((error) => {
-    logger.error({ err: error instanceof Error ? error.message : String(error) }, 'review crashed')
-    reportError(error, { tags: { task: 'review', repo: `${owner}/${repo}` } })
-  })
-  return { ok: true, queued: { owner, repo, prNumber } }
+/**
+ * Answers once the event is in the database; the review runs on its own. A throw is a 500, which
+ * GitHub lists as a failed delivery, and those are asked for again.
+ */
+export async function handlePullRequest(raw: string) {
+  const event = PullRequestEventSchema.safeParse(JSON.parse(raw))
+  if (!event.success) {
+    logger.warn({ err: event.error.message }, 'pull request webhook not understood')
+    return { ok: true }
+  }
+  const queued = await receivePullRequest(event.data, wantedReview(event.data))
+  return { ok: true, ...(queued && { queued }) }
 }

@@ -1,5 +1,4 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { z } from 'zod'
 import { fetchWhiskers, postWhiskers } from '../client'
 import {
   WHISKERS_QUERY_KEY,
@@ -7,6 +6,7 @@ import {
   whiskersPullRequestReviewsSchema,
   whiskersReviewDetailSchema,
   whiskersReviewListSchema,
+  whiskersReviewRerunSchema,
   whiskersReviewSchema,
 } from '../lib'
 
@@ -47,4 +47,4 @@ export const whiskersHotspotsQuery = () =>
   })
 
 export const rerunReview = (target: { owner: string; repo: string; prNumber: number }) =>
-  postWhiskers('/reviews/rerun', target, z.object({ queued: z.boolean() }))
+  postWhiskers('/reviews/rerun', target, whiskersReviewRerunSchema)

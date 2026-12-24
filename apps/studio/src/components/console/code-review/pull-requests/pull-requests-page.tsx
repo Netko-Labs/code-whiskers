@@ -9,7 +9,13 @@ import { PullRequestsToolbar } from './pull-requests-toolbar'
 export function PullRequestsPage({ search }: PullRequestsPageProps) {
   const [query, setQuery] = useState('')
   const state = usePullRequestList(search, query)
-  const isFiltered = !!(search.repo || search.verdict || search.mine || query.trim())
+  const isFiltered = !!(
+    search.repo ||
+    search.state ||
+    search.verdict ||
+    search.mine ||
+    query.trim()
+  )
 
   return (
     <Page>
@@ -25,6 +31,7 @@ export function PullRequestsPage({ search }: PullRequestsPageProps) {
               <span className="animate-enter">
                 <span className="font-medium font-mono text-foreground tabular-nums">
                   {state.total}
+                  {state.isTruncated && '+'}
                 </span>{' '}
                 reviewed
               </span>

@@ -39,6 +39,11 @@ export interface InstanceStats {
     inputTokens7d: number
     outputTokens7d: number
     reasoningTokens7d: number
+    /** What the providers that name a price asked for, or null when none did. */
+    costUsd7d: number | null
+    pricedReviews7d: number
+    /** Null unless an agent reviewed. */
+    turnsPerReview7d: number | null
   }
 }
 

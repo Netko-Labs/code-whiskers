@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
-import { groupByFile, readBullets, reviewOutcome } from './utils'
+import { groupByFile, pushesOf, readBullets, reviewOutcome } from './utils'
 
 function finding(
   file: string,
@@ -76,6 +76,39 @@ describe('reviewOutcome', () => {
   test('nothing open is clean, and a running review says so', () => {
     expect(reviewOutcome(REVIEW, []).tone).toBe('ok')
     expect(reviewOutcome({ ...REVIEW, status: 'running' }, []).tone).toBe('info')
+  })
+
+  test('a push that waits or was dropped is not one being read', () => {
+    expect(reviewOutcome({ ...REVIEW, status: 'pending' }, []).title).toBe('Waiting for its turn')
+    const summary = 'Reviews were paused for this repository before this push was reviewed.'
+    expect(reviewOutcome({ ...REVIEW, status: 'superseded', summary }, [])).toEqual({
+      tone: 'info',
+      title: 'Not reviewed',
+      note: summary,
+    })
+  })
+})
+
+describe('pushesOf', () => {
+  const push = (id: string, minute: number, extra: Partial<WhiskersReview> = {}) => ({
+    ...REVIEW,
+    id,
+    headSha: `${id[0]}`.repeat(40),
+    createdAt: new Date(minute * 60_000),
+    ...extra,
+  })
+
+  test('each push once, as its newest review left it, and none that nobody read', () => {
+    const reviews = [
+      push('a1', 1),
+      push('b1', 2, { status: 'superseded' }),
+      push('c1', 3, { status: 'failed' }),
+      push('c2', 4),
+      push('a2', 5, { status: 'superseded' }),
+      push('d1', 6, { prNumber: 2 }),
+    ]
+    const pushes = pushesOf(reviews, { repository: 'Acme/Web', handle: '#1' })
+    expect(pushes.map(({ id }) => id)).toEqual(['c2', 'a1'])
   })
 })
 

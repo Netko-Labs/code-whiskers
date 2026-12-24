@@ -44,6 +44,11 @@ export type InstanceReviewerProps = {
   reviewer: NonNullable<WhiskersInstance['reviewer']>
 }
 
+export type WeeklyCost = {
+  total: string
+  detail: string
+}
+
 export type AiReviewer = {
   reviewer: InstanceReviewer | undefined
   isLoading: boolean

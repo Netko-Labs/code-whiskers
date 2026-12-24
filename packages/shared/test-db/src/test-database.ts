@@ -20,11 +20,17 @@ export async function startTestDatabase({ maxConnections = 1 } = {}): Promise<vo
   process.env.DATABASE_URL = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`
 }
 
-export const migrateTestDatabase = (db: BunSQLDatabase, migrationsFolder: string): Promise<void> =>
-  migrate(db, { migrationsFolder })
+export async function migrateTestDatabase(
+  db: BunSQLDatabase,
+  migrationsFolder: string,
+): Promise<void> {
+  await assertIsTestDatabase(db)
+  await migrate(db, { migrationsFolder })
+}
 
 /** For a `beforeEach`: every table empty again. */
 export async function emptyTestDatabase(db: BunSQLDatabase): Promise<void> {
+  await assertIsTestDatabase(db)
   await db.execute(sql`
     DO $$ BEGIN
       EXECUTE (
@@ -33,4 +39,15 @@ export async function emptyTestDatabase(db: BunSQLDatabase): Promise<void> {
       );
     END $$
   `)
+}
+
+/**
+ * `bun test` in another folder than the package's skips the preload, and without the flags of its
+ * `test` script something else may open `db` first. Then it is a developer's own database.
+ */
+async function assertIsTestDatabase(db: BunSQLDatabase): Promise<void> {
+  const [server] = await db.execute<{ version: string }>(sql`select version()`)
+  if (!server?.version.includes('PGlite')) {
+    throw new Error('not a test database: use `bun run test` in the folder of the package')
+  }
 }

@@ -12,6 +12,9 @@ const running = new Map<number, Promise<AccessSnapshot>>()
 
 export const hasGithubApp = (): boolean => app !== null
 
+/** Signed in as the App itself rather than as one of its installations. */
+export const githubAppOctokit = (): App['octokit'] | null => app?.octokit ?? null
+
 async function askGithub(app: App, accountId: number): Promise<AccessSnapshot> {
   let asked = 0
   const value = await readAccess(accountId, {

@@ -1,5 +1,5 @@
-import type { WhiskersReview } from '@/integrations/whiskers'
-import type { PullRequestSummary, PullRequestVerdict, SeverityCounts } from '../types'
+import { pullRequestState, type WhiskersReview } from '@/integrations/whiskers'
+import type { PullRequestSummary, PullRequestVerdict } from '../types'
 import { EMPTY_COUNTS } from '../values'
 
 export function pullRequestKey(review: Pick<WhiskersReview, 'owner' | 'repo' | 'prNumber'>) {
@@ -11,15 +11,16 @@ export function slugOf(review: Pick<WhiskersReview, 'owner' | 'repo'>): string {
 }
 
 export function pullRequestVerdict(review: WhiskersReview): PullRequestVerdict {
-  if (review.status === 'pending' || review.status === 'running') return 'running'
-  if (review.status === 'failed') return 'failed'
+  if (review.status === 'pending') return 'queued'
+  if (review.status !== 'completed') return review.status
   if (review.verdict === 'approve') return 'approved'
   if (review.verdict === 'request_changes') return 'changes_requested'
   return 'commented'
 }
 
-export function blockerCount(counts: SeverityCounts): number {
-  return counts.critical + counts.high
+/** What holds a merge: once merged or closed, a pull request has findings but no blockers. */
+export function blockerCount({ state, counts }: PullRequestSummary): number {
+  return state === 'open' ? counts.critical + counts.high : 0
 }
 
 export function activityOf(review: WhiskersReview): Date {
@@ -50,6 +51,7 @@ export function summarizePullRequests(reviews: WhiskersReview[]): PullRequestSum
         prNumber: latest.prNumber,
         title: sorted.find((push) => push.title)?.title ?? null,
         author: sorted.find((push) => push.author)?.author ?? null,
+        state: pullRequestState(latest),
         latest,
         settled,
         verdict: pullRequestVerdict(latest),

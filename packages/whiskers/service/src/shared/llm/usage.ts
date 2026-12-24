@@ -2,7 +2,21 @@ import type { LanguageModelUsage } from 'ai'
 import type { TokenSpend, TokenTally } from './types'
 
 export function createTokenTally(): TokenTally {
-  return { calls: 0, input: 0, cachedInput: 0, output: 0, reasoning: 0, turns: 0, costUsd: 0 }
+  return {
+    calls: 0,
+    input: 0,
+    cachedInput: 0,
+    output: 0,
+    reasoning: 0,
+    turns: 0,
+    costUsd: null,
+    verifyModel: null,
+  }
+}
+
+/** A provider that does not know its price, or bills elsewhere, says zero: that is not free. */
+export function addCost(tally: TokenTally, costUsd: number | null | undefined): void {
+  if (costUsd) tally.costUsd = (tally.costUsd ?? 0) + costUsd
 }
 
 /** Mutates `tally` — one per review, shared by every chunk and retry that spends against it. */
@@ -22,5 +36,5 @@ export function addSpend(tally: TokenTally, spend: TokenSpend): void {
   tally.output += spend.output ?? 0
   tally.reasoning += spend.reasoning ?? 0
   tally.turns += spend.turns ?? 0
-  tally.costUsd += spend.costUsd ?? 0
+  addCost(tally, spend.costUsd)
 }

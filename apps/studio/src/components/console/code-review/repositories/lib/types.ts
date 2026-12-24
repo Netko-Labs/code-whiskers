@@ -22,6 +22,7 @@ export type RepositoryListState = {
   groups: RepositoryGroup[]
   counts: Record<RepositoryTab, number>
   total: number
+  isTruncated: boolean
   installUrl: string | undefined
   isLoading: boolean
   isError: boolean
@@ -36,6 +37,7 @@ export type RepositoryActions = {
 
 export type RepositoryRowProps = {
   row: RepositoryRow
+  isTruncated: boolean
 }
 
 export type RepositoriesBodyProps = {

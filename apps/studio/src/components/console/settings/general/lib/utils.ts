@@ -1,6 +1,7 @@
 import type { StudioStorage } from '@/integrations/studio-api'
 import type { WhiskersInstance } from '@/integrations/whiskers'
-import type { StoreRow } from './types'
+import { formatCost } from '@/shared/format-cost'
+import type { InstanceReviewerProps, StoreRow, WeeklyCost } from './types'
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
@@ -37,4 +38,16 @@ export function formatSeconds(seconds: number): string {
 
 export function perReview(total: number, reviews: number): string {
   return reviews > 0 ? Math.round(total / reviews).toLocaleString() : '—'
+}
+
+/** What the week's reviews cost, as far as the providers said; null while none has. */
+export function weeklyCost(reviewer: InstanceReviewerProps['reviewer']): WeeklyCost | null {
+  const { costUsd7d, pricedReviews7d, meteredReviews7d } = reviewer
+  if (costUsd7d == null || !pricedReviews7d) return null
+  const each = `${formatCost(costUsd7d / pricedReviews7d)} per review`
+  const isWhole = pricedReviews7d >= meteredReviews7d
+  return {
+    total: formatCost(costUsd7d),
+    detail: isWhole ? each : `${each}, known for ${pricedReviews7d} of ${meteredReviews7d}`,
+  }
 }

@@ -4,8 +4,9 @@ import { rerunReview, whiskersReviewQuery, whiskersReviewsQuery } from '@/integr
 import type { ConsoleItem } from '../../../../../shared/console-model'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewDetailData } from '../types'
+import { pushesOf } from '../utils'
 
-/** This push's review and findings, plus every other push on the same pull request, once each. */
+/** This push's review and findings, plus every other push on the same pull request. */
 export function useReviewDetail(item: ConsoleItem): ReviewDetailData {
   const detail = useQuery({
     ...whiskersReviewQuery(item.sourceId ?? ''),
@@ -15,31 +16,22 @@ export function useReviewDetail(item: ConsoleItem): ReviewDetailData {
   const { data: reviews } = useQuery({ ...whiskersReviewsQuery(), retry: false })
 
   return useMemo(() => {
-    const slug = item.repository?.toLowerCase()
-    const pushes = (reviews ?? [])
-      .filter(
-        (review) =>
-          `${review.owner}/${review.repo}`.toLowerCase() === slug &&
-          `#${review.prNumber}` === item.handle,
-      )
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .filter((push, index, all) => all.findIndex((p) => p.headSha === push.headSha) === index)
     const review = detail.data?.review
 
     return {
       review,
       findings: detail.data?.findings ?? [],
-      pushes,
+      pushes: pushesOf(reviews ?? [], item),
       isLoading: detail.isLoading,
       isError: detail.isError,
       rerun: () => {
         if (!review) return
         const { owner, repo, prNumber } = review
         rerunReview({ owner, repo, prNumber })
-          .then(() =>
+          .then(({ message }) =>
             useConsoleStore
               .getState()
-              .flash(`Reviewing #${prNumber} again — results land in a minute or two`),
+              .flash(message ?? `Reviewing #${prNumber} again — results land in a minute or two`),
           )
           .catch((error: Error) => useConsoleStore.getState().flash(error.message))
       },

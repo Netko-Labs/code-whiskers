@@ -10,7 +10,7 @@ import { type RepositoryRowProps, useRepositoryActions } from './lib'
 
 const LINK = 'focus-ring rounded-sm underline-offset-4 hover:underline'
 
-export function RepositoryRow({ row }: RepositoryRowProps) {
+export function RepositoryRow({ row, isTruncated }: RepositoryRowProps) {
   const { setWatched, setAgentMerge, setDocsOnly } = useRepositoryActions()
   const { repository, lastPullRequest } = row
   const isWatched = repository.isWatched
@@ -66,7 +66,9 @@ export function RepositoryRow({ row }: RepositoryRowProps) {
               <span>{formatAge(lastPullRequest.lastActivity)} ago</span>
             </Link>
           ) : (
-            <span className="text-2xs text-faint">Not reviewed yet</span>
+            <span className="text-2xs text-faint">
+              {isTruncated ? 'No recent review' : 'Not reviewed yet'}
+            </span>
           )}
         </span>
         <DataRowMeta

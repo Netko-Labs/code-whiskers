@@ -1,17 +1,23 @@
 import { type LlmReview, LlmReviewSchema } from '@code-whiskers/whiskers-domain'
 import { generateObject } from 'ai'
-import { addUsage, type TokenTally } from '../../shared/llm'
+import { addCost, addUsage, type TokenTally } from '../../shared/llm'
 import { REVIEW_SYSTEM, reviewPrompt } from '../prompt'
 import { repairReviewText } from '../repair'
 import { PROBE_DIFF, SINGLE_SHOT_RETRY, SINGLE_SHOT_TIMEOUT_MS } from './constants'
 import { credentialPresence } from './credentials'
-import type { ReviewProvider, ReviewSession, SingleShotSpec } from './types'
+import type { CostMetadata, ReviewProvider, ReviewSession, SingleShotSpec } from './types'
 
-/** The AI Gateway reports what a call cost in its provider metadata; other providers report nothing. */
-export function gatewayCostUsd(metadata: unknown): number {
-  const gateway = (metadata as { gateway?: { cost?: unknown } } | undefined)?.gateway
-  const cost = Number(gateway?.cost ?? 0)
-  return Number.isFinite(cost) ? cost : 0
+/**
+ * What the AI Gateway or OpenRouter says a call cost; null when a provider says nothing. On the
+ * owner's own upstream key OpenRouter bills only its fee and names the real price beside it.
+ */
+export function reportedCostUsd(metadata: unknown): number | null {
+  const { gateway, openrouter } = (metadata ?? {}) as CostMetadata
+  const usage = openrouter?.usage
+  const prices = [gateway?.cost, usage?.cost, usage?.costDetails?.upstreamInferenceCost]
+    .map(Number)
+    .filter((price) => price > 0)
+  return prices.length > 0 ? Math.max(...prices) : null
 }
 
 /** One `generateObject` per slice: what OpenRouter has always done, with the model swapped in. */
@@ -27,7 +33,7 @@ export function createSingleShotProvider(spec: SingleShotSpec): ReviewProvider {
       ...(spec.providerOptions ? { providerOptions: spec.providerOptions } : {}),
     })
     addUsage(tokens, usage)
-    tokens.costUsd += gatewayCostUsd(providerMetadata)
+    addCost(tokens, reportedCostUsd(providerMetadata))
     return object
   }
   const session: ReviewSession = { retry: SINGLE_SHOT_RETRY, review, close: async () => {} }

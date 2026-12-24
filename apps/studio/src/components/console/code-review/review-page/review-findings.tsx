@@ -23,7 +23,9 @@ export function ReviewFindings({ data, actions }: ReviewFindingsProps) {
         <p className="m-0 text-muted-foreground text-ui">
           {selected.status === 'failed'
             ? 'No findings: this push was not reviewed. Run it again from the header.'
-            : 'Findings appear here once the first push is reviewed.'}
+            : selected.status === 'superseded'
+              ? 'No findings: this push was not reviewed.'
+              : 'Findings appear here once the first push is reviewed.'}
         </p>
       </Section>
     )

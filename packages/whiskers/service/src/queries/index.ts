@@ -1,5 +1,6 @@
 export * from './health'
 export * from './insights'
+export * from './pull-requests'
 export * from './releases'
 export * from './reviews'
 export * from './telemetry'

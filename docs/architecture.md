@@ -47,7 +47,8 @@ their own GitHub installations. That is a design constraint, not a footnote:
 5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
    an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
    `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
-   without it, `pending`, `running`, `completed` and `failed`.
+   without it, `pending`, `running`, `completed` and `failed`. `GET /v1/pull-requests` takes them for
+   the review it calls `latest`; without it, any.
 
 ```
                     studio (source of truth)                whiskers (worker)
@@ -327,17 +328,81 @@ raw counts locally and pushes on a schedule.
 
 ### Code review
 
-**`review`** — one per reviewed push. `id`, `installation_id`, `repository_id`, `pr_number`,
+**`pull_request`** (whiskers 0013) — GitHub's latest word on one pull request. `owner`, `repo`,
+`number` (unique together), `repository_id`, `installation_id`, `title`, `author`, `state`
+(`open` \| `merged` \| `closed`), `is_draft`, `base_ref`, `head_ref`, `head_sha`, `opened_at`,
+`closed_at`, `merged_at`, `updated_at` (on GitHub's clock, so an older word that comes late changes
+nothing; it ticks in seconds, so GitHub is asked when two webhooks of one second disagree),
+`synced_at` (null while `state` is a guess: the row was made from old reviews, or GitHub does not
+show the pull request). Reviews join it on `owner`, `repo` and `number`; a repository heard of under
+a new name by its `repository_id` has the rows of both tables renamed. `GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&cursor=&limit=`
+lists them, the most recently active first: each row with `latest` (its newest review, with finding
+counts), `settled` (the newest one with a verdict) and `pushes` (how many reviews), beside `total`,
+the `counts` per state and the `nextCursor`. Rows of `/v1/reviews` carry the pull request's
+`{ state, isDraft, closedAt, mergedAt }`.
+
+**`review`** — one per review of a push. `id`, `owner`, `repo`, `pr_number`, `repository_id`,
+`installation_id` (both null until GitHub names them, for reviews from before 0013),
 `head_sha`, `head_ref` (the PR branch), `title`, `author`, `additions`, `deletions`, `status`
-(`pending` \| `running` \| `completed` \| `failed`), `verdict`
+(`pending` \| `running` \| `completed` \| `failed` \| `superseded`), `heartbeat_at`, `verdict`
 (`approve` \| `request_changes` \| `comment`), `summary` (starts `Partial review` when sections
-were skipped), `model`, `diff_scope` (`full` \| `delta`; null on reviews before whiskers 0008),
-`delta_from` (the last reviewed sha a delta read from), token counts, `created_at`,
-`completed_at`. `GET /v1/reviews/:id/pull-request` returns every push of that PR with its findings.
+were skipped), `model`, `verify_model` (the checker, when it is another model), `diff_scope` (`full`
+\| `delta`; null on reviews before whiskers 0008), `delta_from` (the last reviewed sha a delta read
+from), token counts, `turns` (agents only), `cost_usd` (null: the provider named no price, which is
+not the same as free), `created_at`, `completed_at`. `GET /v1/reviews/:id/pull-request` returns the
+newest 100 reviews of that PR with their findings, and the `total`.
 The fix loop (whiskers 0011): `round` (1 + completed reviews of the PR before it, set when the
 review starts), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
 `fixed_since_last_round` (finding ids), `memory_applied` (jsonb, whiskers 0012: the team notes the
 review was given, for the merge brief). Null on older reviews; the contract derives them.
+
+**The life of a review.** The `review` table is the queue. A webhook is answered once its push is in
+it, any worker may start what waits there, and a push survives the process that heard of it. Only the
+newest head of an open pull request gets in, and only once, unless somebody asks for it again.
+
+```mermaid
+stateDiagram-v2
+  state "superseded (interrupted)" as interrupted
+  [*] --> pending: push, new base, Re-run, mention, console, MCP
+  pending --> running: oldest first
+  pending --> superseded: newer push, closed
+  running --> completed: a verdict
+  running --> failed: a permanent error, or the third transient one
+  running --> superseded: newer push, new base, closed, paused
+  running --> interrupted: worker gone
+  interrupted --> pending: queued again, twice per push
+```
+
+- *Admission.* One running review per pull request and three across every container
+  (`MAX_CONCURRENT_REVIEWS`, asked at each start). Both are counted in the table under one advisory
+  lock, which also orders everything else that changes a push, its review and its pull request.
+- *The newest head wins.* A waiting review is dropped at once. A running one looks at its checkpoints
+  whether it still has a point (before the model is asked, before each retry, before anything is
+  posted), and asks GitHub, whose word can be ahead of its webhooks. A review dropped or stopped this
+  way posts nothing, and whatever ends `superseded` is no round and no base for a delta.
+- *Heartbeat.* A process touches the rows it runs every 30 seconds, and all that wait. A running row
+  quiet for three minutes has lost its worker; age alone says nothing, since a review may wait out a
+  usage limit. One container claims it (`update … returning`), closes it and queues its push again. The
+  third loss on one push is a failure: the push may be what stops the worker. `SIGTERM` starts nothing
+  new, notes what each review has spent and dates the heartbeats back, so the next container takes
+  over within half a minute. Only what is on its way to GitHub gets up to 20 seconds to finish: a
+  verdict, which would be paid for and posted a second time, and the end of a dropped push's check.
+- *The check.* `queued` with the row, `in_progress` with the start, then `success` or `failure` with a
+  verdict, `action_required` after a failure, `cancelled` for a push that was not reviewed. It is
+  finished before the row is closed, so whoever takes over a half-closed review finds it. GitHub goes by
+  the newest run: every review that is asked for opens one, and the last one of a commit finishes all
+  that are open, whichever container opened them. So a commit that is to be read again, against a new
+  base branch, keeps its check open until then. A result GitHub does not take is offered again.
+  `neutral` is never used for a failure: GitHub counts it as passed.
+- *Failure.* One comment per push. *Re-run* on the check (`check_run` or `check_suite`
+  `rerequested`) and `@code-whiskers review` read the whole diff again.
+- *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base
+  branch is a new diff and has it read whole, whichever webhook or answer names it first: the one
+  that is about it (`edited`) may come after a push, or never.
+- *The last word on a commit is its newest review.* While a second reading waits or runs, and also
+  when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead` is false) and
+  a reopened pull request is reviewed again. A whole read that was asked for stays owed: if a push
+  comes first, its review reads everything instead of only what changed.
 
 **`finding`** — `id`, `review_id` (FK, same DB), `file`, `line`, `severity`, `category`,
 `title`, `body`, `suggestion`, `fingerprint` (`wf_` + 6 hex, stable across rounds), `done_when`,
@@ -385,13 +450,15 @@ one single-shot path (one `generateObject` per chunk; only the model factory dif
 runs the Claude Agent SDK over a read-only checkout. A provider opens one session per review
 (a checkout for an agent, nothing for a single-shot one) and answers per chunk; grounding,
 settling and the verdict are common. A `ReviewProviderError` is the provider's, not the chunk's: a
-transient one (rate limit, overload) goes to the review-level retry, honouring a reset within 15
-minutes; a permanent one (dead token, unknown model) fails the review with its message. `model`
-records the provider's model; an agent's cost and turns are logged, not stored. The agent plumbing
-(`providers/agent`: checkout, env from names, path guard, JSON schema) is harness-agnostic, so
-another agent SDK plugs in beside `claude`. The harness runs in the worker process: the bot is
-read-only, so its boundary is the tool layer — `Read`/`Grep`/`Glob` behind the path guard, no
-network tool, no setting sources — plus an env that never holds the worker's own secrets.
+transient one (rate limit, overload, or no key in the env while studio does not answer) goes to the
+review-level retry, honouring a reset within 15 minutes; a permanent one (dead token, unknown model)
+fails the review with its message. `model` records the provider's model. OpenRouter, the AI Gateway
+and `claude` name what a call cost, OpenAI does not; the sum is kept with the review whatever became
+of it. The agent plumbing (`providers/agent`: checkout, env from names, path guard, JSON schema) is
+harness-agnostic, so another agent SDK plugs in beside `claude`. The harness runs in the worker
+process: the bot is read-only, so its boundary is the tool layer — `Read`/`Grep`/`Glob` behind the
+path guard, no network tool, no setting sources — plus an env that never holds the worker's own
+secrets.
 
 ### Errors
 
@@ -448,8 +515,18 @@ span events, capped at 32; the status message lands in `otel.status_description`
 
 ### Work
 
-**`job`** — `id`, `kind` (`review` \| `fix` \| `sync` \| `rollup` \| `reap`), `ref`,
-`status`, `attempts`, `scheduled_at`, `started_at`, `finished_at`, `error`.
+No `job` table and no broker. Reviews wait in `review`; the rest are loops in the worker process,
+each safe to run in two containers at once:
+
+| Loop | Every | Does |
+| --- | --- | --- |
+| Heartbeat | 30 s | Touches the reviews this process runs, and all that wait |
+| Sweep | 30 s, and at boot | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the check results it did not take |
+| Pull request state | 5 min | Adds a row for pull requests that only the release before migration 0013 reviewed. Asks GitHub about 25 at most: those whose state is a guess, and open ones that were silent for a day. Corrects rows; never starts a review |
+| Lost webhooks | 2 min | Reads the App's delivery log (GitHub keeps three days) and asks again for events that never arrived, after 1, 2, 4… minutes. The only way a push nobody heard of gets reviewed |
+| Alerts | 1 min | Evaluates the rules studio keeps |
+| Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments |
+| Retention | 1 h | Deletes telemetry past its days |
 
 ## Telemetry at volume, on Postgres
 
@@ -490,13 +567,13 @@ Timescale is the natural first move because nothing above the driver changes.
 | Console surface | studio | whiskers |
 | --- | --- | --- |
 | Triage inbox / assigned / snoozed | `triage_state` | `review` `issue` `log_line` |
-| Pull requests | `repository` | `review` `finding` |
+| Pull requests | `repository` | `pull_request` `review` `finding` |
 | Repositories | `repository` `organization` | review counts |
 | Codebase map | `repository` ownership | `finding` `span` risk |
 | Memory | `memory_note` `memory_activity` | reads per review |
 | Issues / Regressions | `triage_state` | `issue` `event` `regression` |
 | Releases | — | `release` `deploy` `release_commit` |
-| Alert rules | `alert_rule` | evaluation in `job` |
+| Alert rules | `alert_rule` | evaluated every minute |
 | Live logs / Traces / Services | `saved_query` | `log_line` `span` `service` |
 | Saved queries | `saved_query` | — |
 | Members | `user` `organization_member` | — |
@@ -513,7 +590,8 @@ Timescale is the natural first move because nothing above the driver changes.
 1. `project` moves studio-ward; whiskers keeps a cached copy for ingest.
 2. ~~`issue.status` drops in favour of `triage_state`.~~ Superseded: `triage_state` decides,
    and `issue.status` became its mirror (whiskers 0006, studio 0011) so ingest can reopen.
-3. Whiskers gains `installation_id` and `repository_id` on `review`.
+3. ~~Whiskers gains `installation_id` and `repository_id` on `review`.~~ Done (whiskers 0013), beside
+   the `pull_request` table; reviews from before get theirs by name with the next word from GitHub.
 4. ~~Studio gains the GitHub, rules, access and triage tables.~~ Done (migrations 0003–0010):
    `organization`, `organization_member`, `repository`, `triage_state`, `triage_comment`,
    `review_rule`, `api_key`, `integration`, `alert_rule`, `saved_query`. No commercial tables —

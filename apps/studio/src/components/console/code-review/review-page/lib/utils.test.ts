@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
-import { reviewPageData, suggestionBlock, tokensLabel } from './utils'
+import {
+  olderReviewNotice,
+  reviewPageData,
+  suggestionBlock,
+  timelineLabel,
+  tokensLabel,
+} from './utils'
 
 function push(id: string, minute: number, extra: Partial<WhiskersReview> = {}): WhiskersReview {
   return {
@@ -60,9 +66,40 @@ describe('reviewPageData', () => {
     expect(data?.timeline.map((entry) => entry.newCount)).toEqual([0, 1, 1])
   })
 
+  test('a push nobody read shows what the last one that was read found', () => {
+    const dropped = push('d', 4, { status: 'superseded', verdict: null })
+    const data = reviewPageData(
+      { ...thread, pushes: [dropped, ...thread.pushes] },
+      'd',
+      () => false,
+    )
+    expect(data?.basis?.id).toBe('b')
+    expect(data && timelineLabel(data.timeline, data.total)).toBe('2 reviewed, newest first')
+  })
+
+  test('a thread longer than the page says how much of it is here', () => {
+    const data = reviewPageData({ ...thread, total: 140 }, 'c', () => false)
+    expect(data && timelineLabel(data.timeline, data.total)).toBe('The newest 3 of 140')
+  })
+
   test('an unknown id has no page', () => {
     expect(reviewPageData(thread, 'zzz', () => false)).toBeNull()
   })
+})
+
+test('another review of the same commit is not called an older push', () => {
+  const newest = push('c', 3)
+  const interrupted = push('b', 2, { headSha: newest.headSha, status: 'superseded' })
+  expect(olderReviewNotice(interrupted, newest)).toEqual({
+    reading: 'Reading an earlier review of',
+    newest: 'Newest review',
+    newestSha: null,
+  })
+  expect(olderReviewNotice(push('a', 1), newest)).toMatchObject({
+    reading: 'Reading an older push,',
+    newestSha: 'caaaaaa',
+  })
+  expect(olderReviewNotice(newest, newest)).toBeNull()
 })
 
 describe('suggestionBlock', () => {

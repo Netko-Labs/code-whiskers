@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
-import { MENTION_EVENTS } from './constants'
+import { handleCheckRerun } from './check-run'
+import { CHECK_EVENTS, MENTION_EVENTS } from './constants'
 import { handleMention } from './mention'
 import { handlePullRequest } from './pull-request'
 import { validSignature } from './signature'
@@ -14,6 +15,9 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', prefix: '/webhooks' 
     }
     const event = request.headers.get('x-github-event')
     if (event === 'pull_request') return handlePullRequest(raw)
-    if (event && MENTION_EVENTS.has(event)) return handleMention(event, raw)
+    if (event && MENTION_EVENTS.has(event)) {
+      return handleMention(event, raw, request.headers.get('x-github-delivery'))
+    }
+    if (event && CHECK_EVENTS.has(event)) return handleCheckRerun(raw)
     return { ok: true }
   })

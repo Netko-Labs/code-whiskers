@@ -11,7 +11,7 @@ import type { ConsoleItem } from '../../console-model'
 import {
   alertToConsoleItem,
   issueToConsoleItem,
-  latestReviewPerPullRequest,
+  latestReviewPerOpenPullRequest,
   logPatternToConsoleItem,
   reviewToConsoleItem,
 } from '../utils'
@@ -36,7 +36,7 @@ export function useConsoleItems(): ConsoleItemsResult {
     const issueRows = issues.data?.pages.flatMap((page) => page.issues) ?? []
     const live = [
       ...issueRows.map((issue) => issueToConsoleItem(issue, projectById.get(issue.projectId))),
-      ...latestReviewPerPullRequest(reviews.data ?? []).map(reviewToConsoleItem),
+      ...latestReviewPerOpenPullRequest(reviews.data ?? []).map(reviewToConsoleItem),
       ...(patterns.data ?? []).map((pattern) =>
         logPatternToConsoleItem(pattern, projectById.get(pattern.projectId)),
       ),

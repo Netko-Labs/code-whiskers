@@ -1,2 +1,2 @@
 [test]
-preload = ["./tests/setup/database.ts"]
+preload = ["./tests/setup/outside.ts", "./tests/setup/database.ts"]

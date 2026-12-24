@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { type FixTarget, runFix } from '../fix'
-import { type PrRef, runReview } from '../review'
+import { type PrRef, postPrComment, replyToReviewComment, requestReview } from '../review'
 import { answerQuestion } from './answer'
 import { ignoreFinding } from './ignore'
 import { rememberNote } from './remember'
@@ -16,6 +16,15 @@ export * from './utils'
 
 const logger = createLogger('whiskers-mentions')
 
+/** A review that is coming speaks for itself; one that is not has to be explained. */
+async function reviewAgain(ref: PrRef, source: MentionSource): Promise<void> {
+  const { state, message } = await requestReview(ref)
+  if (state === 'started' || state === 'running') return
+  await (source.isReviewComment && source.commentId !== null
+    ? replyToReviewComment(ref, source.commentId, message)
+    : postPrComment(ref, message))
+}
+
 /** Routes one `@code-whiskers …` from a repo insider to the command it names. */
 export async function runMention(ref: PrRef, target: FixTarget, source: MentionSource) {
   const { command, text } = parseMention(target.body, whiskersEnvConfig.github.botHandle)
@@ -29,9 +38,6 @@ export async function runMention(ref: PrRef, target: FixTarget, source: MentionS
   if (source.commentId !== null) {
     await acknowledge(ref, source.commentId, source.isReviewComment).catch(() => undefined)
   }
-  if (command === 'review') {
-    await runReview(ref, { force: true })
-    return
-  }
+  if (command === 'review') return reviewAgain(ref, source)
   return answerQuestion(ref, target, text)
 }
