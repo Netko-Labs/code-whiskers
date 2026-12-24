@@ -2,9 +2,15 @@ import { randomBytes } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { SQL } from 'bun'
 import { getAppKind, getAvailableApps, parseAppArg } from '../utils/apps'
-import { hasRailpack, reach, startContainer, stopContainer } from '../utils/container'
+import {
+  assertMigrated,
+  hasRailpack,
+  reach,
+  startContainer,
+  stopContainer,
+} from '../utils/container'
+import { query } from '../utils/postgres'
 import { run } from '../utils/shell'
 import type { Container } from '../utils/types'
 
@@ -41,6 +47,7 @@ async function check(container: Container): Promise<void> {
   const isSite = getAppKind(container.appName) === 'vite'
   await reach(container, isSite ? '/api/health' : '/health')
   if (isSite) await checkPage(container)
+  await assertMigrated(container)
   console.log(`✅ ${container.appName} migrated, started and answers`)
 }
 
@@ -71,8 +78,7 @@ export async function smoke(args: string[]) {
   }
 
   const server = new URL(process.env.DATABASE_URL ?? DEFAULT_SERVER)
-  const postgres = new SQL(server.href, { max: 1 })
-  await postgres.connect().catch((error: Error) => {
+  await query(server.href, 'select 1').catch((error: Error) => {
     throw new Error(`no Postgres to use on ${server.host}, set DATABASE_URL (${error.message})`)
   })
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-'))
@@ -84,9 +90,8 @@ export async function smoke(args: string[]) {
     cleaning ??= (async () => {
       await Promise.all(containers.map(stopContainer))
       for (const name of apps) {
-        await postgres.unsafe(`drop database if exists "${databaseOf(name)}" with (force)`)
+        await query(server.href, `drop database if exists "${databaseOf(name)}" with (force)`)
       }
-      await postgres.close()
       fs.rmSync(folder, { recursive: true, force: true })
     })()
     return cleaning
@@ -96,16 +101,10 @@ export async function smoke(args: string[]) {
   try {
     for (const name of apps) {
       const url = urls[name] ?? NOBODY
-      await postgres.unsafe(`create database "${databaseOf(name)}"`)
+      await query(server.href, `create database "${databaseOf(name)}"`)
       const database = new URL(server.href)
       database.pathname = `/${databaseOf(name)}`
-      const env = {
-        ...settings,
-        PORT: new URL(url).port,
-        BASE_URL: url,
-        DATABASE_URL: database.href,
-      }
-      containers.push(startContainer(name, path.join(folder, name), url, env))
+      containers.push(startContainer(name, path.join(folder, name), url, database.href, settings))
     }
     await Promise.all(containers.map(check))
     if (then) {

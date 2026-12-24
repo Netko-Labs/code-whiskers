@@ -78,6 +78,13 @@ export function getAppKind(appName: string): 'vite' | 'server' {
 }
 
 /**
+ * Where an app's build ends up, inside the app directory
+ */
+export function getOutDir(appName: string): string {
+  return getAppKind(appName) === 'vite' ? '.output' : 'dist'
+}
+
+/**
  * The port an app listens on without portless
  */
 export function getAppPort(appName: string, appEnv: Record<string, string>): number {

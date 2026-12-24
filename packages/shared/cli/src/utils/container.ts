@@ -1,8 +1,9 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { getAppDir } from './apps'
+import { getAppDir, getOutDir } from './apps'
+import { query } from './postgres'
 import { getRootDir } from './shell'
-import type { Container, Railpack } from './types'
+import type { Container, MigrationJournal, Railpack } from './types'
 
 const START_TIMEOUT_MS = 30_000
 const RETRY_MS = 500
@@ -20,6 +21,7 @@ export function startContainer(
   appName: string,
   folder: string,
   url: string,
+  databaseUrl: string,
   env: Record<string, string>,
 ): Container {
   const { deploy } = JSON.parse(
@@ -38,12 +40,20 @@ export function startContainer(
   const log = fs.openSync(logFile, 'a')
   const process = Bun.spawn(['sh', '-c', deploy.startCommand], {
     cwd: folder,
-    env: { PATH: Bun.env.PATH, HOME: folder, ...deploy.variables, ...env },
+    env: {
+      PATH: Bun.env.PATH,
+      HOME: folder,
+      ...deploy.variables,
+      ...env,
+      PORT: new URL(url).port,
+      BASE_URL: url,
+      DATABASE_URL: databaseUrl,
+    },
     stdio: ['ignore', log, log],
     // Its own process group: the command is a shell with the server below it.
     detached: true,
   })
-  return { appName, url, logFile, process }
+  return { appName, folder, url, databaseUrl, logFile, process }
 }
 
 /** Waits until the container answers `route` with a 2xx. */
@@ -61,6 +71,26 @@ export async function reach(container: Container, route: string): Promise<Respon
     await Bun.sleep(RETRY_MS)
   }
   throw new Error(`${container.appName} ${outcome} on ${route}`)
+}
+
+/** A start command without the migration answers just as well, so this asks the database. */
+export async function assertMigrated({ appName, folder, databaseUrl }: Container): Promise<void> {
+  const drizzle = path.join(folder, 'apps', appName, getOutDir(appName), 'migrate', 'drizzle')
+  if (!fs.existsSync(drizzle)) return
+  const { entries } = JSON.parse(
+    fs.readFileSync(path.join(drizzle, 'meta', '_journal.json'), 'utf8'),
+  ) as MigrationJournal
+
+  // Migrating creates this table even when there is nothing to apply yet
+  const applied = await query<{ hash: string }>(
+    databaseUrl,
+    'select hash from drizzle.__drizzle_migrations',
+  ).catch(() => undefined)
+  if (applied?.length === entries.length) return
+  throw new Error(
+    `${appName} answers with ${applied?.length ?? 0} of its ${entries.length} migrations applied: ` +
+      'the startCommand in its railpack.json has to run migrate.js first',
+  )
 }
 
 /** Asks the whole group to stop, and insists on whatever is left of it. */

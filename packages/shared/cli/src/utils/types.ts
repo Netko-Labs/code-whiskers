@@ -9,9 +9,15 @@ export type Railpack = {
   }
 }
 
+/** Drizzle's list of the migrations there are, next to their SQL. */
+export type MigrationJournal = { entries: { tag: string }[] }
+
 export type Container = {
   appName: string
+  /** Holds what the image ships, and nothing else of the checkout. */
+  folder: string
   url: string
+  databaseUrl: string
   logFile: string
   process: Subprocess
 }

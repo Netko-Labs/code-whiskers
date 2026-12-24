@@ -4,12 +4,14 @@ import {
   getAppDir,
   getAppKind,
   getAvailableApps,
+  getOutDir,
   getRepositoryDir,
   parseAppArg,
   validateApp,
 } from '../utils/apps'
 import { bundleClaudeBinary } from '../utils/native'
 import { loadEnvFile, run } from '../utils/shell'
+import type { MigrationJournal } from '../utils/types'
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* BUILD COMMAND *:･ﾟ✧*:･ﾟ✧
@@ -45,7 +47,7 @@ export async function build(args: string[]) {
 
   console.log(`📦 Building ${appName} for production...`)
 
-  const outDir = kind === 'vite' ? '.output' : 'dist'
+  const outDir = getOutDir(appName)
   const command =
     kind === 'vite'
       ? ['bun', '--bun', 'vite', 'build']
@@ -100,7 +102,7 @@ async function bundleMigrations(appName: string, outDir: string) {
 function assertJournalComplete(drizzleDir: string) {
   const journal = JSON.parse(
     fs.readFileSync(path.join(drizzleDir, 'meta', '_journal.json'), 'utf8'),
-  ) as { entries: { tag: string }[] }
+  ) as MigrationJournal
   const missing = journal.entries
     .map((entry) => `${entry.tag}.sql`)
     .filter((file) => !fs.existsSync(path.join(drizzleDir, file)))

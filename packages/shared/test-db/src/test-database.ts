@@ -10,10 +10,12 @@ import { migrate } from 'drizzle-orm/bun-sql/migrator'
  * anything imports a repository package, which also keeps tests off a developer's own database.
  *
  * PGlite has a single session, so the repository's `db` has to stay its only client: a second one
- * collides with the prepared statements of the first.
+ * collides with the prepared statements of the first. Raise `maxConnections` for clients that send
+ * plain statements and leave, because the next one can knock before the last is seen to be gone.
  */
-export async function startTestDatabase(): Promise<void> {
-  const server = new PGLiteSocketServer({ db: await PGlite.create(), host: '127.0.0.1', port: 0 })
+export async function startTestDatabase({ maxConnections = 1 } = {}): Promise<void> {
+  const db = await PGlite.create()
+  const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0, maxConnections })
   await server.start()
   process.env.DATABASE_URL = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`
 }

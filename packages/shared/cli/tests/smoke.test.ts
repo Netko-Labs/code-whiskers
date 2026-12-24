@@ -25,7 +25,7 @@ const SERVER = `
 
 let repo: ScratchRepo
 
-beforeAll(startTestDatabase)
+beforeAll(() => startTestDatabase({ maxConnections: 5 }))
 beforeEach(() => {
   repo = new ScratchRepo({ DATABASE_URL: process.env.DATABASE_URL ?? '' })
   repo.write('apps/demo/railpack.json', JSON.stringify(RAILPACK))
@@ -56,6 +56,20 @@ describe('smoke', () => {
     expect(output).toMatch(/migrated \/smoke-\w+-demo/)
     expect(output).toContain('greeting.js')
     expect(output).toContain('demo stopped on /health')
+  })
+
+  test('fails when the app answers and its migrations never ran', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write('apps/demo/dist/index.js', SERVER)
+    repo.write(
+      'apps/demo/dist/migrate/drizzle/meta/_journal.json',
+      '{"entries":[{"tag":"0000_notes"}]}',
+    )
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('demo answers with 0 of its 1 migrations applied')
   })
 
   test('fails when the command it ran does', async () => {
