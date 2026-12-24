@@ -1,5 +1,3 @@
-export * from './constants'
-export { useProjectDraft } from './hooks/use-project-draft'
-export { useSetupNavigation } from './hooks/use-setup-navigation'
+export { useSetupPlatform } from './hooks/use-setup-platform'
 export type * from './types'
 export * from './utils'

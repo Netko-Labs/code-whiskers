@@ -14,14 +14,12 @@ function resolve(path: string): string {
   return new URL(`${WHISKERS_BASE_PATH}${path}`, window.location.origin).toString()
 }
 
-/** A refusal whiskers explained (`{ error }`) keeps its sentence; anything else names the status. */
-async function failureOf(path: string, response: Response): Promise<ResponseError> {
+/** Shown to whoever made the change, so without an `{ error }` it is a sentence all the same. */
+async function failureOf(response: Response): Promise<ResponseError> {
   const body = await response.json().catch(() => null)
   const parsed = whiskersErrorBodySchema.safeParse(body)
-  const message = parsed.success
-    ? parsed.data.error
-    : `whiskers ${path} responded ${response.status}`
-  return new ResponseError(message, response.status)
+  const unexplained = response.status < 500 ? 'the server refused it' : 'the server did not answer'
+  return new ResponseError(parsed.success ? parsed.data.error : unexplained, response.status)
 }
 
 export async function fetchWhiskers<T>(path: string, schema: ZodType<T>): Promise<T> {
@@ -48,7 +46,7 @@ export async function sendWhiskers<T>(
     },
     body: hasBody ? JSON.stringify(body) : undefined,
   })
-  if (!response.ok) throw await failureOf(path, response)
+  if (!response.ok) throw await failureOf(response)
   return schema.parse(await response.json())
 }
 

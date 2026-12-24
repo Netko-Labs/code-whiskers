@@ -21,3 +21,5 @@ export const KEY_HEAD_LENGTH = 200
 export const MAX_KEY_TEXT = 10_000
 export const MAX_ISSUE_TITLE = 1_000
 export const UNTITLED_EVENT = 'Unknown event'
+/** Short enough that "receiving" is true when it is read, long enough to be no load. */
+export const PROJECT_TOUCH_INTERVAL_MS = 10_000

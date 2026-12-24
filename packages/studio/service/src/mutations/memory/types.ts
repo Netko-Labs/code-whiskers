@@ -1,9 +1,14 @@
-import type { memoryNote } from '@code-whiskers/studio-domain'
+import type { memoryActivity, memoryNote } from '@code-whiskers/studio-domain'
+import type { Transaction } from '../github'
 
-type Note = typeof memoryNote.$inferSelect
+export type Executor = Pick<Transaction, 'insert' | 'select'>
 
-/** A note as the activity log stores it, enough to put it back exactly. */
-export type NoteSnapshot = Pick<
+export type Note = typeof memoryNote.$inferSelect
+
+export type Action = (typeof memoryActivity.$inferSelect)['action']
+
+/** What an undo writes back over a note that is still there. */
+type NoteContent = Pick<
   Note,
   | 'id'
   | 'installationId'
@@ -17,6 +22,23 @@ export type NoteSnapshot = Pick<
   | 'authorLabel'
   | 'status'
 >
+
+/**
+ * A note as the activity log stores it, enough to put it back exactly. Its history is read only
+ * when a deleted note comes back, and entries from before it was kept have none.
+ */
+export type NoteSnapshot = NoteContent & {
+  uses?: number
+  lastUsedAt?: string | null
+  createdAt?: string
+}
+
+export interface MemoryChange {
+  /** What `undoMemoryActivity` takes to put the note back; null when nothing changed. */
+  activityId: string | null
+}
+
+export type UndoOutcome = 'done' | 'missing' | 'already-undone' | 'repository-gone'
 
 export interface Actor {
   userId?: string

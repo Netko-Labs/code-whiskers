@@ -1,11 +1,17 @@
 import { describe, expect, test } from 'bun:test'
+import type { WhiskersProjectKey } from '@/integrations/whiskers'
 import type { ConsoleItem, TriageStatus } from '../console-model'
 import {
   alertRing,
+  arrivalRing,
+  deployRing,
   destinationRing,
   firingRing,
   issueRing,
   itemRing,
+  lastSignalAt,
+  projectRing,
+  releaseRing,
   reviewRing,
   traceRing,
 } from './utils'
@@ -151,4 +157,99 @@ test('a destination is judged by its last answer, not by having worked once', ()
   expect(destinationRing({ lastError: 'answered 503', lastDeliveredAt }).label).toBe('Failing')
   expect(destinationRing({ lastError: null, lastDeliveredAt }).label).toBe('Working')
   expect(destinationRing({ lastError: null, lastDeliveredAt: null }).state).toBe('open')
+})
+
+describe('releaseRing', () => {
+  const counts = { newIssues: 3, newErrors: 2, openNewIssues: 0, openNewErrors: 0 }
+
+  test('something that came back in it outranks everything else, until it is resolved', () => {
+    expect(releaseRing({ ...counts, openNewIssues: 1, openRegressedIssues: 1 })).toEqual({
+      state: 'broken',
+      tone: 'error',
+      label: 'Brought issues back',
+    })
+    expect(releaseRing({ ...counts, openRegressedIssues: 0 }).state).toBe('closed')
+  })
+
+  test('open while something it brought is, red only while one of those is an error', () => {
+    expect(releaseRing({ ...counts, openNewIssues: 2, openNewErrors: 1 })).toMatchObject({
+      state: 'open',
+      tone: 'error',
+    })
+    expect(releaseRing({ ...counts, openNewIssues: 1 })).toMatchObject({
+      state: 'open',
+      tone: 'warning',
+    })
+  })
+
+  test('closed once nothing is left, and says whether it ever broke anything', () => {
+    expect(releaseRing(counts)).toMatchObject({ state: 'closed', label: 'Nothing left open' })
+    expect(releaseRing({ newIssues: 0 })).toMatchObject({ state: 'closed', label: 'Broke nothing' })
+  })
+
+  test('a version nothing runs any more keeps its state and loses its color', () => {
+    const open = { ...counts, openNewIssues: 2, openNewErrors: 1 }
+    const [live, replaced] = [[{ isCurrent: false }, { isCurrent: true }], [{ isCurrent: false }]]
+    expect(releaseRing({ ...open, environments: live }).tone).toBe('error')
+    expect(releaseRing({ ...open, environments: [] }).tone).toBe('error')
+    expect(releaseRing({ ...open, environments: replaced })).toMatchObject({
+      state: 'open',
+      tone: 'neutral',
+    })
+    expect(
+      releaseRing({ ...counts, openRegressedIssues: 1, environments: replaced }),
+    ).toMatchObject({ state: 'broken', tone: 'neutral' })
+  })
+
+  test('a worker that does not count open issues leaves what is new open', () => {
+    expect(releaseRing({ newIssues: 2, newErrors: 1 })).toMatchObject({
+      state: 'open',
+      tone: 'error',
+    })
+  })
+})
+
+test('a deploy is what runs there until the next one replaces it', () => {
+  expect(deployRing({ isActive: true })).toMatchObject({ state: 'closed', label: 'Runs there now' })
+  expect(deployRing({ isActive: false })).toMatchObject({
+    state: 'dashed',
+    label: 'Replaced since',
+  })
+})
+
+describe('projectRing', () => {
+  const now = new Date('2026-10-06T12:00:00Z')
+  const key = (isEnabled: boolean) => ({ isEnabled }) as WhiskersProjectKey
+  const silent = { keys: [key(true)], lastEventAt: null, lastLogAt: null, lastSpanAt: null }
+  const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000)
+
+  test('any of errors, logs or traces keeps a project receiving for a day', () => {
+    const logging = { ...silent, lastEventAt: hoursAgo(90), lastLogAt: hoursAgo(2) }
+    expect(projectRing(logging, now)).toMatchObject({ state: 'closed', label: 'Receiving' })
+    expect(lastSignalAt(logging)).toEqual(hoursAgo(2))
+    expect(projectRing({ ...silent, lastSpanAt: hoursAgo(23) }, now).label).toBe('Receiving')
+  })
+
+  test('then it is quiet, without alarm, and one that never sent anything says so', () => {
+    expect(projectRing({ ...silent, lastSpanAt: hoursAgo(25) }, now)).toMatchObject({
+      tone: 'neutral',
+      label: 'Quiet',
+    })
+    expect(projectRing(silent, now)).toMatchObject({ state: 'dashed', label: 'Nothing received' })
+    expect(lastSignalAt(silent)).toBeNull()
+  })
+
+  test('with every key disabled it is shut, however recently it sent something', () => {
+    const shut = { ...silent, keys: [key(false)], lastEventAt: hoursAgo(1) }
+    expect(projectRing(shut, now)).toMatchObject({ state: 'dashed', label: 'Every key disabled' })
+  })
+})
+
+test('the wait for a first event turns until something lands, then closes for good', () => {
+  expect(arrivalRing('checking').state).toBe('running')
+  expect(arrivalRing('waiting').state).toBe('running')
+  expect(arrivalRing('quiet').state).toBe('running')
+  expect(arrivalRing('receiving')).toMatchObject({ state: 'closed', tone: 'resolved' })
+  expect(arrivalRing('arrived')).toMatchObject({ state: 'closed', tone: 'resolved' })
+  expect(arrivalRing('unreachable')).toMatchObject({ state: 'broken', tone: 'warning' })
 })

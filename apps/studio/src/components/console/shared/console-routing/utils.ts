@@ -1,4 +1,3 @@
-import { SECTION_VIEWS, type SectionScreenView } from '../../section/lib'
 import type { TriageBucket, TriageFilter } from '../console-model'
 import type {
   ConsoleScopeSearch,
@@ -14,10 +13,6 @@ const FILTERS: TriageFilter[] = ['all', 'errors', 'reviews', 'logs', 'alerts']
 
 export function parseTriageBucket(value: string): TriageBucket {
   return BUCKETS.find((bucket) => bucket === value) ?? 'inbox'
-}
-
-export function toSectionView(value: string): SectionScreenView | undefined {
-  return SECTION_VIEWS.find((view) => view === value)
 }
 
 export function parseTriageSearch(search: TriageSearchInput): TriageSearch {
@@ -45,5 +40,5 @@ export function parseSectionTab(search: SectionSearchInput): SectionSearch {
 }
 
 export function parseConsoleScope(search: ConsoleScopeSearchInput): ConsoleScopeSearch {
-  return { scope: searchText(search.scope) }
+  return { scope: searchText(search.scope), saved: searchText(search.saved) }
 }

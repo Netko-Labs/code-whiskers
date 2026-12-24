@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { SavedQuery } from '@/integrations/studio-api'
-import { destinationOf, summaryOf } from './utils'
+import { destinationOf, groupsOf, matchesQuery, wordsFor } from './utils'
 
 const saved = (patch: Partial<SavedQuery>): SavedQuery => ({
   id: 'q1',
@@ -10,6 +10,11 @@ const saved = (patch: Partial<SavedQuery>): SavedQuery => ({
   query: null,
   service: null,
   params: {},
+  isShared: false,
+  installationId: null,
+  organization: null,
+  isMine: true,
+  ownerName: 'Mina',
   createdAt: new Date(0),
   ...patch,
 })
@@ -21,55 +26,99 @@ describe('destinationOf', () => {
     )
     expect(destination).toEqual({
       section: 'live-logs',
-      search: { levels: ['error'], attrs: { region: 'eu' }, range: '6h' },
+      search: { levels: ['error'], attrs: { region: 'eu' }, range: '6h', saved: 'q1' },
     })
-    expect(summaryOf(destination)).toBe('level:error · region:eu · last 6 hours')
+  })
+
+  test('an issue view restores every filter, not only its status and search', () => {
+    const params = {
+      status: 'resolved',
+      q: 'crash',
+      environment: 'production',
+      release: 'web@2.1.0',
+      sort: 'users',
+      mine: '1',
+      scope: 'acme-labs/checkout',
+    } as const
+    const view = saved({ section: 'issues', params })
+    expect(destinationOf(view)).toEqual({
+      section: 'issues',
+      kind: 'issues',
+      search: { ...params, saved: 'q1' },
+    })
+    expect(wordsFor(view, String)).toBe(
+      'Issues: resolved, assigned to you, in production, release web@2.1.0, “crash”, most users first, in acme-labs/checkout',
+    )
+  })
+
+  test('a view saved for every repository clears the scope of whoever opens it', () => {
+    const { search } = destinationOf(saved({ section: 'issues', params: { scope: null } }))
+    expect('scope' in search && search.scope).toBeUndefined()
+    expect(Object.keys(search)).toContain('scope')
+  })
+
+  test('a view saved before scopes were kept leaves the scope alone', () => {
+    const { search } = destinationOf(saved({ params: { q: 'timeout' } }))
+    expect(Object.keys(search)).not.toContain('scope')
   })
 
   test('an old view is read through its tab, search and service', () => {
     expect(destinationOf(saved({ tab: 1, query: 'timeout', service: 'api' }))).toEqual({
       section: 'live-logs',
-      search: { q: 'timeout', service: 'api', levels: ['fatal', 'error'] },
+      search: { q: 'timeout', service: 'api', levels: ['fatal', 'error'], saved: 'q1' },
     })
     expect(destinationOf(saved({ section: 'traces', tab: 2 }))).toEqual({
       section: 'traces',
-      search: { sort: 'slowest' },
+      search: { sort: 'slowest', saved: 'q1' },
     })
-  })
-
-  test('an issue view comes back with every filter it was saved with', () => {
-    const search = {
-      status: 'resolved' as const,
-      environment: 'production',
-      release: 'api@1.4.0',
-      mine: '1' as const,
-      sort: 'users' as const,
-      q: 'crash',
-    }
-    const destination = destinationOf(saved({ section: 'issues', query: 'crash', params: search }))
-    expect(destination).toEqual({ section: 'issues', kind: 'issues', search })
-    expect(summaryOf(destination)).toBe(
-      'resolved · production · api@1.4.0 · assigned to me · “crash” · most users first',
-    )
   })
 
   test('a view of regressions opens Regressions', () => {
-    const destination = destinationOf(
-      saved({ section: 'issues', params: { regressed: true, environment: 'staging' } }),
-    )
-    expect(destination).toEqual({
+    const view = saved({ section: 'issues', params: { regressed: true, environment: 'staging' } })
+    expect(destinationOf(view)).toEqual({
       section: 'issues',
       kind: 'regressions',
-      search: { environment: 'staging' },
+      search: { environment: 'staging', saved: 'q1' },
     })
-    expect(summaryOf(destination)).toBe('regressions · staging')
+    expect(wordsFor(view, String)).toBe('Issues: regressions, in staging')
   })
 
   test('an old issue view keeps its tab and its search', () => {
-    expect(destinationOf(saved({ section: 'issues', tab: 2, query: 'crash' }))).toEqual({
+    const view = saved({ section: 'issues', tab: 2, query: 'crash' })
+    expect(destinationOf(view)).toEqual({
       section: 'issues',
       kind: 'issues',
-      search: { status: 'archived', q: 'crash' },
+      search: { status: 'archived', q: 'crash', saved: 'q1' },
     })
+    expect(wordsFor(view, String)).toBe('Issues: archived, “crash”')
+  })
+
+  test('an old view is described by the filters it opens with', () => {
+    expect(wordsFor(saved({ tab: 1, service: 'api' }), String)).toBe(
+      'Logs: fatal and error, service api, last hour',
+    )
+  })
+})
+
+describe('the list', () => {
+  const views = [
+    saved({ id: 'a', name: 'Checkout errors' }),
+    saved({ id: 'b', name: 'Slow pages', isMine: false, ownerName: 'Teo Varga' }),
+  ]
+
+  test('separates what is yours from what a teammate shares, and drops an empty group', () => {
+    expect(groupsOf(views).map((group) => [group.key, group.views.length])).toEqual([
+      ['mine', 1],
+      ['team', 1],
+    ])
+    expect(groupsOf(views.slice(0, 1)).map((group) => group.key)).toEqual(['mine'])
+  })
+
+  test('is searched by name, owner and what a view filters', () => {
+    const found = (query: string) =>
+      views.filter((view) => matchesQuery(view, 'Logs: service api', query)).map((view) => view.id)
+    expect(found('checkout')).toEqual(['a'])
+    expect(found('teo api')).toEqual(['b'])
+    expect(found('')).toEqual(['a', 'b'])
   })
 })

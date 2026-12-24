@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useChartCursor } from '../../../shared/chart-cursor'
 import { hasUncountedDays, type UsageChartProps } from './lib'
 import { UsageAxis } from './usage-axis'
 import { UsageLane } from './usage-lane'
@@ -6,19 +6,19 @@ import { UsageTooltip } from './usage-tooltip'
 
 /** Four small charts that share their days, so a busy day reads straight down. */
 export function UsageChart({ days, lanes }: UsageChartProps) {
-  const [active, setActive] = useState<number | null>(null)
+  const { active, move, frame } = useChartCursor()
   const activeDay = active === null ? undefined : days[active]
 
   return (
     <div className="@container">
       <div
+        {...frame}
         className="relative flex flex-col [--lane-label:0px] @lg:[--lane-label:168px]"
-        onPointerLeave={() => setActive(null)}
       >
         {lanes.map((lane) => (
-          <UsageLane key={lane.kind} lane={lane} days={days} active={active} onActive={setActive} />
+          <UsageLane key={lane.kind} lane={lane} days={days} active={active} move={move} />
         ))}
-        <UsageAxis days={days} active={active} onActive={setActive} />
+        <UsageAxis days={days} active={active} move={move} />
         {activeDay && active !== null && (
           <UsageTooltip
             day={activeDay}

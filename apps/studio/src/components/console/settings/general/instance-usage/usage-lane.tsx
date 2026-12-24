@@ -1,20 +1,19 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import type { PointerEvent } from 'react'
-import { columnAt, NOT_COUNTED_STRIPES, type UsageLaneProps } from './lib'
+import { formatInteger } from '@/components/shared/stats'
+import { columnUnder } from '../../../shared/chart-cursor'
+import { NOT_COUNTED_STRIPES, type UsageLaneProps } from './lib'
 
 /** One kind of row: its total on the left, its days on the shared columns, on a scale of its own. */
-export function UsageLane({ lane, days, active, onActive }: UsageLaneProps) {
-  const track = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    onActive(columnAt((event.clientX - box.left) / box.width, days.length))
-  }
+export function UsageLane({ lane, days, active, move }: UsageLaneProps) {
+  const track = (event: PointerEvent<HTMLDivElement>) => move(columnUnder(event, days.length))
 
   return (
     <div className="flex flex-col border-rule-soft border-b @lg:flex-row">
       <div className="flex shrink-0 items-baseline justify-between gap-x-2 pt-2.5 @lg:w-(--lane-label) @lg:flex-col @lg:justify-end @lg:gap-0.5 @lg:pt-0 @lg:pr-4 @lg:pb-2">
         <span className="flex items-baseline gap-1.5 text-ui">
           <span className="font-medium font-mono tabular-nums">
-            {lane.total?.toLocaleString() ?? '—'}
+            {lane.total === null ? '—' : formatInteger(lane.total)}
           </span>
           <span className="text-muted-foreground">{lane.label}</span>
         </span>
@@ -31,7 +30,7 @@ export function UsageLane({ lane, days, active, onActive }: UsageLaneProps) {
             aria-hidden
             className="absolute top-0.5 right-0 font-mono text-[10px] text-faint tabular-nums"
           >
-            peak {lane.peak.toLocaleString()}
+            peak {formatInteger(lane.peak)}
           </span>
         )}
         {days.map((day, index) => {

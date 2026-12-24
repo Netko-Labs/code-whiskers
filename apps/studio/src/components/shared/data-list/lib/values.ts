@@ -13,8 +13,9 @@ export const ROVING_KEYS: Record<string, RovingMove> = {
   End: 'last',
 }
 
+/** Its scroll margin is the filter bar's height: the bar sticks, and would cover a row the keys reach. */
 export const DATA_ROW =
-  'group/row focus-ring-inset relative flex w-full min-w-0 items-center gap-3 px-gutter text-left text-foreground text-ui transition-colors duration-fast hover:bg-surface-hover data-[selected=true]:bg-surface-selected'
+  'group/row focus-ring-inset relative flex w-full min-w-0 scroll-mt-12 items-center gap-3 px-gutter text-left text-foreground text-ui transition-colors duration-fast hover:bg-surface-hover data-[selected=true]:bg-surface-selected'
 
 export const ROW_RULE =
   'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full'

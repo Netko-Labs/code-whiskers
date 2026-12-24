@@ -1,36 +1,80 @@
-import type { WhiskersDeployEntry } from '@/integrations/whiskers'
+import { countOf } from '@/components/shared/stats'
+import type {
+  ReleaseIssueList,
+  WhiskersIssue,
+  WhiskersReleaseCommit,
+  WhiskersReleaseDetail,
+} from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
-import type { DeployGroup, ReleaseSearch, ReleaseSearchInput } from './types'
-import { RELEASE_TABS } from './values'
+import { placesOf } from '../../shared/release-places'
+import { COMMIT_PREVIEW } from './constants'
+import type { IssueTotals, ReleaseSearch, ReleaseSearchInput } from './types'
 
 export function parseReleaseSearch(search: ReleaseSearchInput): ReleaseSearch {
-  const project = searchText(search.project) ?? ''
-  return {
-    project,
-    tab: RELEASE_TABS.find((tab) => tab === search.tab) ?? 'overview',
-  }
+  return { project: searchText(search.project) ?? '' }
 }
 
-/**
- * Deploys grouped by environment, newest first in each; environments this release reached lead,
- * then by their latest deploy.
- */
-export function deployGroupsOf(deploys: WhiskersDeployEntry[]): DeployGroup[] {
-  const groups = new Map<string, WhiskersDeployEntry[]>()
-  for (const deploy of deploys) {
-    groups.set(deploy.environment, [...(groups.get(deploy.environment) ?? []), deploy])
-  }
-  const latest = (group: DeployGroup) => group.deploys[0]?.deployedAt.getTime() ?? 0
-  const hasThis = (group: DeployGroup) => group.deploys.some((deploy) => deploy.isThisRelease)
-  return [...groups]
-    .map(([environment, list]) => ({
-      environment,
-      deploys: [...list].sort((a, b) => b.deployedAt.getTime() - a.deployedAt.getTime()),
-    }))
-    .sort((a, b) => Number(hasThis(b)) - Number(hasThis(a)) || latest(b) - latest(a))
+/** The first page of one list; an older worker sends no more than that. */
+export function firstIssuesOf(
+  detail: WhiskersReleaseDetail,
+  list: ReleaseIssueList,
+): WhiskersIssue[] {
+  if (list === 'new') return detail.newIssues
+  return list === 'regressed' ? detail.regressedIssues : detail.resolvedIssues
 }
 
-/** Daily bucket label for the 14-day chart: `Oct 5`. */
-export function dayLabel(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+export function issueTotalsOf(detail: WhiskersReleaseDetail, list: ReleaseIssueList): IssueTotals {
+  const { stats } = detail
+  if (list === 'new') return { total: stats.newIssues, open: stats.openNewIssues }
+  if (list === 'regressed') {
+    return {
+      total: stats.regressedIssues ?? detail.regressedIssues.length,
+      open: stats.openRegressedIssues,
+    }
+  }
+  return { total: stats.resolvedIssues ?? detail.resolvedIssues.length }
+}
+
+/** `3 issues, 2 still open`: the number a list carries beside its name. */
+export function totalsLabel({ total, open }: IssueTotals): string {
+  const issues = countOf(total, 'issue')
+  if (open === undefined) return issues
+  if (open === 0) return `${issues}, none still open`
+  if (open < total) return `${issues}, ${open.toLocaleString()} still open`
+  return total === 1 ? `${issues}, still open` : `${issues}, all still open`
+}
+
+/** Did it break something? The page's answer, before its evidence. */
+export function outcomeSentence({ stats }: Pick<WhiskersReleaseDetail, 'stats'>): string {
+  const { newIssues, openNewIssues: open, openRegressedIssues: returned = 0 } = stats
+  const cameBack = returned > 0 ? `${countOf(returned, 'issue')} came back in it` : null
+  if (newIssues === 0) return cameBack ? `${cameBack}.` : 'Nothing new broke in it.'
+  const it = cameBack ? `${cameBack}, and it` : 'It'
+  const brought = `${it} brought ${countOf(newIssues, 'new issue')}`
+  if (open === undefined) return `${brought}.`
+  if (newIssues === 1 && open === 1) return `${brought}, still open.`
+  const left = open === 0 ? 'none' : open === newIssues ? 'all' : open.toLocaleString()
+  return `${brought}, ${left} still open.`
+}
+
+/** Is it out? */
+export function whereSentence({ environments }: Pick<WhiskersReleaseDetail, 'environments'>) {
+  const places = placesOf(environments)
+  if (places.length === 0) return 'No deploy or event says where it runs.'
+  return `${places.map(({ text }, index) => (index > 0 ? text.toLowerCase() : text)).join(', ')}.`
+}
+
+/** CI names the page of a deploy; where that page is says more than "open". */
+export const hostOf = (url: string): string => /^https?:\/\/([^/?#]+)/.exec(url)?.[1] ?? url
+
+/** The newest few, and any commit that touched code a new issue runs through. */
+export function commitPreviewOf(commits: WhiskersReleaseCommit[]): WhiskersReleaseCommit[] {
+  return commits.filter(
+    (commit, index) => index < COMMIT_PREVIEW || commit.suspectIssueIds.length > 0,
+  )
+}
+
+/** Rows move between pages while counts change; each is drawn once, where it comes first. */
+export function uniqueById<TRow extends { id: string }>(rows: TRow[]): TRow[] {
+  return [...new Map(rows.map((row) => [row.id, row])).values()]
 }

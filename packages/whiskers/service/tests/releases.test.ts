@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { deployTimelineOf, releaseEnvironmentsOf } from '../src/queries/releases/utils'
+import type { Octokit } from 'octokit'
+import { releaseEnvironmentsOf } from '../src/queries/releases/utils'
 import {
   commitStatusOf,
   commitTargetOf,
-  currentReleases,
+  compareUrlOf,
   isSameFile,
   mapLimit,
   pairKey,
@@ -12,6 +13,7 @@ import {
   suspectMatchesOf,
 } from '../src/releases'
 import { SYNC_RETRY_MS } from '../src/releases/constants'
+import { compareShas } from '../src/releases/github'
 import { isReleaseTouchDue } from '../src/releases/touch'
 
 const at = (iso: string) => new Date(iso)
@@ -83,31 +85,40 @@ describe('suspect commits', () => {
   })
 })
 
-describe('current release per environment', () => {
-  const candidates = [
-    { id: 'r1', projectId: 'p', firstSeen: at('2026-01-01'), environments: ['production'] },
-    {
-      id: 'r2',
-      projectId: 'p',
-      firstSeen: at('2026-01-02'),
-      environments: ['production', 'staging'],
-    },
-  ]
+describe('commit range', () => {
+  // GitHub pages a comparison oldest first; only an unpaged answer is sure to end at the head.
+  const github = (shas: string[]) => {
+    const asked: Record<string, unknown>[] = []
+    const octokit = {
+      request: async (_route: string, params: Record<string, unknown>) => {
+        asked.push(params)
+        const isPaged = 'per_page' in params || 'page' in params
+        const seen = isPaged ? shas.slice(0, 100) : shas.slice(-250)
+        return { data: { commits: seen.map((sha) => ({ sha })) } }
+      },
+    } as unknown as Octokit
+    return { asked, ref: { octokit, owner: 'acme', repo: 'web' } }
+  }
 
-  test('without deploys the newest release seen in an environment runs there', () => {
-    const current = currentReleases(candidates, [])
-    expect(current.get(pairKey('p', 'production'))).toBe('r2')
-    expect(current.get(pairKey('p', 'staging'))).toBe('r2')
+  test('a range of more than a hundred commits still ends at the release', async () => {
+    const shas = Array.from({ length: 130 }, (_, index) => `sha-${index}`)
+    const { asked, ref } = github(shas)
+    expect((await compareShas(ref, 'base', 'head'))?.at(-1)).toBe('sha-129')
+    expect(asked).toEqual([{ owner: 'acme', repo: 'web', basehead: 'base...head' }])
   })
 
-  test('a deploy says what runs, whatever the events say', () => {
-    const current = currentReleases(candidates, [
-      { projectId: 'p', environment: 'production', releaseId: 'r1' },
-    ])
-    expect(current.get(pairKey('p', 'production'))).toBe('r1')
-    expect(current.get(pairKey('p', 'staging'))).toBe('r2')
+  test('the link shows the whole range, or the history of a release with nothing before it', () => {
+    const target = { repository: 'acme/web', sha: 'bbbbbbb' }
+    expect(compareUrlOf(target, 'aaaaaaa')).toBe(
+      'https://github.com/acme/web/compare/aaaaaaa...bbbbbbb',
+    )
+    expect(compareUrlOf(target, null)).toBe('https://github.com/acme/web/commits/bbbbbbb')
+    expect(compareUrlOf({ ...target, sha: null }, 'aaaaaaa')).toBeNull()
+    expect(compareUrlOf({ ...target, repository: null }, 'aaaaaaa')).toBeNull()
   })
+})
 
+describe('where a release runs', () => {
   test('environments list current ones first, with their newest deploy', () => {
     const deploy = (environment: string, iso: string) => ({
       id: iso,
@@ -117,42 +128,17 @@ describe('current release per environment', () => {
       url: null,
       name: null,
     })
-    const currents = new Map([[pairKey('p', 'staging'), 'r1']])
+    const staging = { projectId: 'p', environment: 'staging', releaseId: 'r1', deployId: null }
     expect(
       releaseEnvironmentsOf(
         { id: 'r1', projectId: 'p' },
         ['production'],
         [deploy('staging', '2026-01-01'), deploy('staging', '2026-01-03')],
-        currents,
+        new Map([[pairKey('p', 'staging'), staging]]),
       ),
     ).toEqual([
       { name: 'staging', isCurrent: true, deployedAt: at('2026-01-03') },
       { name: 'production', isCurrent: false, deployedAt: null },
-    ])
-  })
-
-  test('the deploy timeline marks the newest per environment active', () => {
-    const entry = (id: string, releaseId: string, environment: string, iso: string) => ({
-      id,
-      releaseId,
-      environment,
-      deployedAt: at(iso),
-      url: null,
-      name: null,
-      version: releaseId,
-    })
-    const timeline = deployTimelineOf(
-      [
-        entry('d1', 'r1', 'production', '2026-01-01'),
-        entry('d2', 'r2', 'production', '2026-01-02'),
-        entry('d3', 'r1', 'staging', '2026-01-01'),
-      ],
-      'r1',
-    )
-    expect(timeline.map((d) => [d.id, d.isActive, d.isThisRelease])).toEqual([
-      ['d2', true, false],
-      ['d1', false, true],
-      ['d3', true, true],
     ])
   })
 })

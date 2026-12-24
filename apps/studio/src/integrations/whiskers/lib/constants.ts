@@ -6,8 +6,12 @@ export const REVIEW_LIST_LIMIT = 500
 export const ISSUE_PAGE_SIZE = 100
 /** Whiskers reads at most this many issue ids per request. */
 export const ISSUE_ID_BATCH = 100
+export const RELEASE_PAGE_SIZE = 50
+export const RELEASE_REST_PAGE_SIZE = 50
 /** A project id no project has: scopes a read to nothing without dropping the filter. */
 export const NO_PROJECT = '-'
+/** The longest name the worker takes. */
+export const PROJECT_NAME_MAX = 80
 /** Commits are being read from GitHub: ask again this often until they land. */
 export const COMMIT_SYNC_POLL_MS = 4_000
 /** Sliding windows move in sixtieths of their length: a minute for an hour, 24 for a day. */

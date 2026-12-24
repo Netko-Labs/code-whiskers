@@ -1,12 +1,11 @@
 import { Button } from '@code-whiskers/ui/components/button'
+import { formatTimeOfDay } from '@/shared/format-date'
 import type { CheckAgainProps } from '../lib'
 
 export function CheckAgain({ check }: CheckAgainProps) {
   const { state, isChecking, checkedAt, reason, checkAgain } = check
   const lastAnswer =
-    state === 'unanswered'
-      ? reason
-      : checkedAt && `Last checked at ${checkedAt.toLocaleTimeString([], { timeStyle: 'medium' })}`
+    state === 'unanswered' ? reason : checkedAt && `Last checked at ${formatTimeOfDay(checkedAt)}`
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

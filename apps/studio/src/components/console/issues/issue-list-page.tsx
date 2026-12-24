@@ -12,7 +12,7 @@ import { type IssueListPageProps, useIssueList, useIssueSearch, useIssueSelectio
 export function IssueListPage({ kind, search }: IssueListPageProps) {
   const list = useIssueList({ kind, search })
   const selection = useIssueSelection(list.rows)
-  const update = useIssueSearch({ kind, search })
+  const update = useIssueSearch(kind)
   const selected = list.rows.filter((issue) => selection.ids.has(issue.id))
 
   return (

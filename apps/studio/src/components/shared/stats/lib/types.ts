@@ -9,6 +9,8 @@ export type SparklineProps = {
   height?: number
   tone?: Tone
   variant?: 'line' | 'bars'
+  /** Bars only: what a full bar stands for, so rows of a list share one scale. */
+  max?: number
   /** Read out instead of the drawing, e.g. "Events, last 24 hours". */
   label?: string
   className?: string

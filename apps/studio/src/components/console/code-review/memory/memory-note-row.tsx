@@ -1,101 +1,61 @@
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@code-whiskers/ui/components/dropdown-menu'
+import { Button } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconArchive, IconArrowBackUp, IconDots, IconPencil, IconTrash } from '@tabler/icons-react'
-import { DataRow, DataRowLead, DataRowTrail } from '@/components/shared/data-list'
-import { SeverityDot, StatusBadge } from '@/components/shared/status'
-import { formatAge } from '@/shared/format-date'
-import { KIND_META, type MemoryNoteRowProps, SOURCE_LABEL, useMemoryActions, whereOf } from './lib'
+import { DataRow } from '@/components/shared/data-list'
+import { CodeText } from '@/components/shared/prose'
+import {
+  ABOVE_ROW,
+  type MemoryNoteRowProps,
+  NOTE_GRID,
+  noteTextId,
+  onFirstClick,
+  ROW_BUTTON,
+} from './lib'
+import { MemoryNoteMenu } from './memory-note-menu'
+import { NoteEvidence } from './note-evidence'
+import { NotePlace } from './note-place'
 
-export function MemoryNoteRow({ note, onEdit }: MemoryNoteRowProps) {
-  const { toggleRetired, remove } = useMemoryActions()
-  const kind = KIND_META[note.kind]
+export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
   const isRetired = note.status === 'retired'
-  const author = note.source === 'human' ? (note.authorName ?? 'someone') : null
 
   return (
-    <DataRow density="auto" className="items-start py-3">
-      <DataRowLead className="mt-1.5">
-        <SeverityDot tone={isRetired ? 'neutral' : kind.tone} label={kind.label} />
-      </DataRowLead>
-      <span className={cn('flex min-w-0 flex-1 flex-col gap-1.5', isRetired && 'opacity-60')}>
+    <DataRow
+      density="auto"
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-3 @min-2xl/list:gap-x-6',
+        NOTE_GRID[note.status],
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-1">
         <button
           type="button"
+          id={noteTextId(note)}
           onClick={onEdit}
-          className="focus-ring self-start whitespace-pre-line rounded-sm text-left text-pretty text-foreground text-ui leading-5 hover:underline hover:decoration-border hover:underline-offset-4"
+          className={cn(ROW_BUTTON, isRetired ? 'text-muted-foreground' : 'text-foreground')}
         >
-          {note.body}
+          <CodeText>{note.body}</CodeText>
         </button>
-        <span className="flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground">
-          <code className="rounded-sm bg-surface-subtle px-1.5 py-px font-mono text-foreground">
-            {whereOf(note)}
-          </code>
-          <span className="text-faint">·</span>
-          {note.sourceUrl ? (
-            <a
-              href={note.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="underline-offset-4 hover:text-foreground hover:underline"
-            >
-              {SOURCE_LABEL[note.source]}
-            </a>
-          ) : (
-            <span>
-              {SOURCE_LABEL[note.source]}
-              {author && ` ${author}`}
-            </span>
-          )}
-          <span className="text-faint">·</span>
-          <span>{formatAge(note.createdAt)} ago</span>
-          {note.uses > 0 && (
-            <>
-              <span className="text-faint">·</span>
-              <span>
-                used in {note.uses} review{note.uses === 1 ? '' : 's'}
-              </span>
-            </>
-          )}
-        </span>
-      </span>
-      <DataRowTrail className="mt-0.5">
-        <StatusBadge tone={isRetired ? 'neutral' : kind.tone}>
-          {isRetired ? 'Retired' : kind.label}
-        </StatusBadge>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                aria-label="Note actions"
-                className="focus-ring flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected"
-              />
-            }
+        <NotePlace note={note} />
+      </div>
+      <NoteEvidence note={note} />
+      <div
+        className={cn(
+          ABOVE_ROW,
+          'col-start-2 row-start-1 flex items-center justify-end gap-1 @min-2xl/list:col-start-4',
+        )}
+      >
+        {isRetired && (
+          <Button
+            size="xs"
+            variant="outline"
+            aria-describedby={noteTextId(note)}
+            disabled={actions.isPending}
+            onClick={onFirstClick(() => actions.run({ kind: 'restore', note }))}
           >
-            <IconDots className="size-4" stroke={1.75} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-auto min-w-40">
-            <DropdownMenuItem onClick={onEdit}>
-              <IconPencil stroke={1.75} />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => toggleRetired(note)}>
-              {isRetired ? <IconArrowBackUp stroke={1.75} /> : <IconArchive stroke={1.75} />}
-              {isRetired ? 'Use again' : 'Retire'}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => remove(note)}>
-              <IconTrash stroke={1.75} />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </DataRowTrail>
+            Use again
+          </Button>
+        )}
+        <MemoryNoteMenu note={note} actions={actions} onEdit={onEdit} />
+      </div>
     </DataRow>
   )
 }

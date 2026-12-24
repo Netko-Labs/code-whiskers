@@ -157,6 +157,7 @@ installed there; installing it again is a new installation, and asks again.
 | `repository` | text null | `owner/name`; its errors, logs and spans show under that repository |
 | `public_key` | text null | legacy single key, copied into `project_key` by whiskers 0007; read by nothing |
 | `created_at` | timestamp | |
+| `last_event_at` `last_log_at` `last_span_at` | timestamp null | when each signal last arrived, written at most every 10 s per kind; null is never. The console's own test event does not count: it says nothing about the app |
 
 **`project_key`** — a project's client keys; each enabled one is a DSN.
 
@@ -214,7 +215,11 @@ rules among it are named on the review, its check and the merge brief, because n
 
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
-the note back the way it was before that one change.
+the note back the way it was before that one change; a deleted one returns with its use count and
+age. An undo is recorded as a change of its own, so it can be undone too. The route answers 409,
+with the reason, when the change was already taken back or the note's repository is not connected
+any more. `PATCH` and `DELETE /api/memory/:id` answer with the `activityId` of the change they made,
+null when a save changed nothing.
 
 **`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
 
@@ -288,11 +293,12 @@ A rule saved without a destination on its installation starts muted and waits: t
 added arms it, and a default rule also arms when it moves to an owner that has one. `updated_at =
 created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule.
 
-**`saved_query`** — `id`, `installation_id`, `name`, `surface`
-(`logs` \| `traces` \| `issues`), `query`, `shared_with` jsonb, `created_by`,
-`last_run_at`. An alert rule may reference one. As built: `user_id`, `name`, `section`
-(`live-logs` \| `traces` \| `issues`), `tab`, `query`, `service`, and `params` jsonb — the
-whole explorer search (levels, attributes, range), restored verbatim when opened.
+**`saved_query`** — a view someone wants back: `user_id` (its owner), `name`, `section`
+(`live-logs` \| `traces` \| `issues`), `params` jsonb, `is_shared`, `installation_id`. `params` is the
+page's whole search, range and `scope` included, restored verbatim when opened; `tab`, `query` and
+`service` are what views saved before `params` carried. A shared one opens for every member of its
+installation, and only its owner renames, updates or deletes it. It follows its installation through a
+reinstall; an uninstall leaves it to its owner.
 
 ### Access
 
@@ -668,6 +674,13 @@ what runs there.
 release's sha, read through the GitHub App (newest 50, files per commit); a review verdict is joined
 per read from `review`. Suspect commits are commits of an issue's first release whose files match
 its in-app frames.
+
+`GET /v1/releases` takes `projectId`, `q` (part of a version or its commit), `environment` (several
+separated by commas), `open=true` (something it brought, or brought back, is unresolved), `cursor` and
+`limit`. With a limit it answers a page, `{ releases, nextCursor, total, environments }`; without one,
+the newest 100 as a plain array. What an environment runs now is read over the whole scope, never over
+the page. `GET /v1/releases/detail` answers the first page of each list and its total;
+`/v1/releases/issues?list=new|regressed|resolved` and `/v1/releases/deploys` page the rest.
 
 ### Telemetry
 

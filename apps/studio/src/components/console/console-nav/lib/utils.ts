@@ -38,7 +38,7 @@ export function navPath(item: ConsoleNavItem): string {
 
 export function isNavActive(item: ConsoleNavItem, pathname: string): boolean {
   const path = navPath(item)
-  return pathname === path || pathname.startsWith(`${path}/`)
+  return pathname === path || (!item.isExact && pathname.startsWith(`${path}/`))
 }
 
 export function noteTarget(item: ConsoleItem): NoteTarget {

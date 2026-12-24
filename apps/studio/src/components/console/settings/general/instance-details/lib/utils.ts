@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import type { Versions, WorkerAnswer, WorkerState } from './types'
 
 const FULL_SHA = /^[0-9a-f]{12,40}$/
@@ -28,6 +29,6 @@ export function workerState({ status, latencyMs }: WorkerAnswer): WorkerState {
   return {
     state: 'closed',
     tone: 'neutral',
-    text: latencyMs === null ? 'Answers' : `Answers in ${latencyMs.toLocaleString()} ms`,
+    text: latencyMs === null ? 'Answers' : `Answers in ${formatInteger(latencyMs)} ms`,
   }
 }

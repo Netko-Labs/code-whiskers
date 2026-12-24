@@ -169,6 +169,13 @@
       "when": 1798098754952,
       "tag": "0023_sharp_raza",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798124426868,
+      "tag": "0024_narrow_katie_power",
+      "breakpoints": true
     }
   ]
 }

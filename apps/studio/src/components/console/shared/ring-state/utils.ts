@@ -1,9 +1,22 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { Integration } from '@/integrations/studio-api'
-import type { WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
+import type {
+  WhiskersDeployEntry,
+  WhiskersIssue,
+  WhiskersProject,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 import type { ConsoleItem, TriageStatus } from '../console-model'
-import type { FiringOutcome, RingSpec } from './types'
+import { RECEIVING_WINDOW_MS } from './constants'
+import type {
+  ArrivalState,
+  FiringOutcome,
+  ProjectSignals,
+  ProjectState,
+  ReleaseCounts,
+  RingSpec,
+} from './types'
 
 const LEVEL_TONE: Record<string, Tone> = {
   fatal: 'error',
@@ -86,6 +99,71 @@ export function destinationRing(
   if (destination.lastError) return { state: 'broken', tone: 'error', label: 'Failing' }
   if (destination.lastDeliveredAt) return { state: 'closed', tone: 'neutral', label: 'Working' }
   return { state: 'open', tone: 'neutral', label: 'Not used yet' }
+}
+
+/**
+ * Broken while something that came back in it is unresolved, open while something it brought is.
+ * A version nothing runs any more is history: what it left open waits in grey. A worker that does
+ * not say what is still open leaves everything new counted as open.
+ */
+export function releaseRing(counts: ReleaseCounts): RingSpec {
+  const { environments = [] } = counts
+  const isReplaced = environments.length > 0 && !environments.some(({ isCurrent }) => isCurrent)
+  if (counts.openRegressedIssues) {
+    const tone = isReplaced ? 'neutral' : 'error'
+    return { state: 'broken', tone, label: 'Brought issues back' }
+  }
+  if ((counts.openNewIssues ?? counts.newIssues) > 0) {
+    const level = (counts.openNewErrors ?? counts.newErrors ?? 0) > 0 ? 'error' : 'warning'
+    return { state: 'open', tone: isReplaced ? 'neutral' : level, label: 'New issues open' }
+  }
+  const label = counts.newIssues > 0 ? 'Nothing left open' : 'Broke nothing'
+  return { state: 'closed', tone: 'neutral', label }
+}
+
+/** One place at a time runs one version: the next deploy there puts this one away. */
+export function deployRing({ isActive }: Pick<WhiskersDeployEntry, 'isActive'>): RingSpec {
+  return isActive
+    ? { ...FINISHED, label: 'Runs there now' }
+    : { ...PUT_AWAY, label: 'Replaced since' }
+}
+
+/** The newest thing a project sent, whatever it was. */
+export function lastSignalAt({ lastEventAt, lastLogAt, lastSpanAt }: ProjectSignals): Date | null {
+  const times = [lastEventAt, lastLogAt, lastSpanAt].flatMap((at) => (at ? [at.getTime()] : []))
+  return times.length > 0 ? new Date(Math.max(...times)) : null
+}
+
+/** An error landed, yet none came from the app: the console's own test event made the issue. */
+export const isOnlyTested = ({
+  lastEventAt,
+  issues,
+}: Pick<WhiskersProject, 'lastEventAt' | 'issues'>): boolean => !lastEventAt && issues > 0
+
+export const isReceiving = (last: Date, now = new Date()): boolean =>
+  now.getTime() - last.getTime() < RECEIVING_WINDOW_MS
+
+/** Quiet is not a fault: a project that only reports errors is quiet while nothing breaks. */
+export function signalRing(last: Date | null, now = new Date()): RingSpec {
+  if (!last) return { ...PUT_AWAY, label: 'Nothing received' }
+  if (isReceiving(last, now)) return { ...FINISHED, label: 'Receiving' }
+  return { state: 'open', tone: 'neutral', label: 'Quiet' }
+}
+
+export const isShut = ({ keys }: Pick<ProjectState, 'keys'>): boolean =>
+  !keys.some((key) => key.isEnabled)
+
+export const projectRing = (project: ProjectState, now = new Date()): RingSpec =>
+  isShut(project)
+    ? { ...PUT_AWAY, label: 'Every key disabled' }
+    : signalRing(lastSignalAt(project), now)
+
+/** The wait for a first event turns until something lands, then closes. */
+export function arrivalRing(state: ArrivalState): RingSpec {
+  if (state === 'arrived') return { ...FINISHED, label: 'Arrived' }
+  if (state === 'receiving') return { ...FINISHED, label: 'Receiving' }
+  if (state === 'unreachable') return { state: 'broken', tone: 'warning', label: 'Not answering' }
+  return { state: 'running', tone: 'info', label: 'Waiting' }
 }
 
 /** An inbox item carries its review as words: `checks` is the status, the severity is the verdict. */

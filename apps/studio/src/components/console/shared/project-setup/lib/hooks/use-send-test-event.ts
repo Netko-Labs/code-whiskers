@@ -1,26 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  sendWhiskersTestEvent,
-  WHISKERS_QUERY_KEY,
-  type WhiskersTestEvent,
-} from '@/integrations/whiskers'
+import { sendWhiskersTestEvent, WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
 import { useConsoleStore } from '../../../../use-console-store'
+import { failureReason } from '../../../failure-reason'
 import type { TestEventSender } from '../types'
 
-/** Whiskers ingests a synthetic event server-side: proof the project works before any SDK does. */
-export function useSendTestEvent(
-  projectId: string,
-  onSent?: (result: WhiskersTestEvent) => void,
-): TestEventSender {
+/** The worker makes one event itself and takes it in as if an SDK had sent it. */
+export function useSendTestEvent(projectId: string, onLanded?: () => void): TestEventSender {
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => sendWhiskersTestEvent(projectId),
-    onSuccess: (result) => {
-      onSent?.(result)
-      useConsoleStore.getState().flash('Test event received — it is in Issues')
+    onSuccess: () => {
+      onLanded?.()
       void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
     },
-    onError: (error: Error) => useConsoleStore.getState().flash(error.message),
+    onError: (error) =>
+      useConsoleStore.getState().flash(`The test event was not sent: ${failureReason(error)}`),
   })
   return { send: () => mutation.mutate(), isPending: mutation.isPending }
 }

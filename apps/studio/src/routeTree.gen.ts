@@ -43,6 +43,7 @@ import { Route as ConsoleIssuesIssueIdRouteImport } from './routes/console/issue
 import { Route as ConsoleProjectsIndexRouteImport } from './routes/console/projects.index'
 import { Route as ConsoleProjectsProjectIdRouteImport } from './routes/console/projects.$projectId'
 import { Route as ConsoleProjectsNewRouteImport } from './routes/console/projects.new'
+import { Route as ConsoleReleasesIndexRouteImport } from './routes/console/releases.index'
 import { Route as ConsoleReleasesVersionRouteImport } from './routes/console/releases.$version'
 import { Route as ConsoleReviewsReviewIdRouteImport } from './routes/console/reviews.$reviewId'
 import { Route as ConsoleSettingsIndexRouteImport } from './routes/console/settings.index'
@@ -54,6 +55,7 @@ import { Route as ConsoleSettingsMembersRouteImport } from './routes/console/set
 import { Route as ConsoleTracesIndexRouteImport } from './routes/console/traces.index'
 import { Route as ConsoleTracesTraceIdRouteImport } from './routes/console/traces.$traceId'
 import { Route as ConsoleTriageBucketRouteImport } from './routes/console/triage.$bucket'
+import { Route as ConsoleProjectsProjectIdSetupRouteImport } from './routes/console/projects.$projectId_.setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -227,6 +229,11 @@ const ConsoleProjectsNewRoute = ConsoleProjectsNewRouteImport.update({
   path: '/projects/new',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleReleasesIndexRoute = ConsoleReleasesIndexRouteImport.update({
+  id: '/releases/',
+  path: '/releases/',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleReleasesVersionRoute = ConsoleReleasesVersionRouteImport.update({
   id: '/releases/$version',
   path: '/releases/$version',
@@ -282,6 +289,12 @@ const ConsoleTriageBucketRoute = ConsoleTriageBucketRouteImport.update({
   path: '/triage/$bucket',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleProjectsProjectIdSetupRoute =
+  ConsoleProjectsProjectIdSetupRouteImport.update({
+    id: '/projects/$projectId_/setup',
+    path: '/projects/$projectId/setup',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -327,8 +340,10 @@ export interface FileRoutesByFullPath {
   '/console/alerts/': typeof ConsoleAlertsIndexRoute
   '/console/issues/': typeof ConsoleIssuesIndexRoute
   '/console/projects/': typeof ConsoleProjectsIndexRoute
+  '/console/releases/': typeof ConsoleReleasesIndexRoute
   '/console/settings/': typeof ConsoleSettingsIndexRoute
   '/console/traces/': typeof ConsoleTracesIndexRoute
+  '/console/projects/$projectId/setup': typeof ConsoleProjectsProjectIdSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -372,8 +387,10 @@ export interface FileRoutesByTo {
   '/console/alerts': typeof ConsoleAlertsIndexRoute
   '/console/issues': typeof ConsoleIssuesIndexRoute
   '/console/projects': typeof ConsoleProjectsIndexRoute
+  '/console/releases': typeof ConsoleReleasesIndexRoute
   '/console/settings': typeof ConsoleSettingsIndexRoute
   '/console/traces': typeof ConsoleTracesIndexRoute
+  '/console/projects/$projectId/setup': typeof ConsoleProjectsProjectIdSetupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -420,8 +437,10 @@ export interface FileRoutesById {
   '/console/alerts/': typeof ConsoleAlertsIndexRoute
   '/console/issues/': typeof ConsoleIssuesIndexRoute
   '/console/projects/': typeof ConsoleProjectsIndexRoute
+  '/console/releases/': typeof ConsoleReleasesIndexRoute
   '/console/settings/': typeof ConsoleSettingsIndexRoute
   '/console/traces/': typeof ConsoleTracesIndexRoute
+  '/console/projects/$projectId_/setup': typeof ConsoleProjectsProjectIdSetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -469,8 +488,10 @@ export interface FileRouteTypes {
     | '/console/alerts/'
     | '/console/issues/'
     | '/console/projects/'
+    | '/console/releases/'
     | '/console/settings/'
     | '/console/traces/'
+    | '/console/projects/$projectId/setup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -514,8 +535,10 @@ export interface FileRouteTypes {
     | '/console/alerts'
     | '/console/issues'
     | '/console/projects'
+    | '/console/releases'
     | '/console/settings'
     | '/console/traces'
+    | '/console/projects/$projectId/setup'
   id:
     | '__root__'
     | '/'
@@ -561,8 +584,10 @@ export interface FileRouteTypes {
     | '/console/alerts/'
     | '/console/issues/'
     | '/console/projects/'
+    | '/console/releases/'
     | '/console/settings/'
     | '/console/traces/'
+    | '/console/projects/$projectId_/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -818,6 +843,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleProjectsNewRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/console/releases/': {
+      id: '/console/releases/'
+      path: '/releases'
+      fullPath: '/console/releases/'
+      preLoaderRoute: typeof ConsoleReleasesIndexRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/console/releases/$version': {
       id: '/console/releases/$version'
       path: '/releases/$version'
@@ -895,6 +927,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleTriageBucketRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/console/projects/$projectId_/setup': {
+      id: '/console/projects/$projectId_/setup'
+      path: '/projects/$projectId/setup'
+      fullPath: '/console/projects/$projectId/setup'
+      preLoaderRoute: typeof ConsoleProjectsProjectIdSetupRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
   }
 }
 
@@ -949,7 +988,9 @@ interface ConsoleRouteChildren {
   ConsoleAlertsIndexRoute: typeof ConsoleAlertsIndexRoute
   ConsoleIssuesIndexRoute: typeof ConsoleIssuesIndexRoute
   ConsoleProjectsIndexRoute: typeof ConsoleProjectsIndexRoute
+  ConsoleReleasesIndexRoute: typeof ConsoleReleasesIndexRoute
   ConsoleTracesIndexRoute: typeof ConsoleTracesIndexRoute
+  ConsoleProjectsProjectIdSetupRoute: typeof ConsoleProjectsProjectIdSetupRoute
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
@@ -981,7 +1022,9 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleAlertsIndexRoute: ConsoleAlertsIndexRoute,
   ConsoleIssuesIndexRoute: ConsoleIssuesIndexRoute,
   ConsoleProjectsIndexRoute: ConsoleProjectsIndexRoute,
+  ConsoleReleasesIndexRoute: ConsoleReleasesIndexRoute,
   ConsoleTracesIndexRoute: ConsoleTracesIndexRoute,
+  ConsoleProjectsProjectIdSetupRoute: ConsoleProjectsProjectIdSetupRoute,
 }
 
 const ConsoleRouteWithChildren =

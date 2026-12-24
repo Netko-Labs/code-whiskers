@@ -30,15 +30,3 @@ export function projectDsn(origin: string, project: WhiskersProject): string | n
 export function consoleOrigin(): string {
   return typeof window === 'undefined' ? 'https://example.com' : window.location.origin
 }
-
-const NO_REPOSITORY = ''
-
-export function repositoryOptionsOf(repos: { owner: string; name: string }[]) {
-  return [
-    { value: NO_REPOSITORY, label: 'No repository' },
-    ...repos
-      .map((repo) => `${repo.owner}/${repo.name}`)
-      .sort((a, b) => a.localeCompare(b))
-      .map((slug) => ({ value: slug, label: slug })),
-  ]
-}

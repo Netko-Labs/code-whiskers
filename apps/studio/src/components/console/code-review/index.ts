@@ -1,5 +1,6 @@
 export { CodebaseMapPage } from './codebase-map'
-export { MemoryPage } from './memory'
+export type { MemorySearch, MemorySearchInput } from './memory'
+export { MemoryPage, parseMemorySearch } from './memory'
 export type { PullRequestSearch, PullRequestSearchInput } from './pull-requests'
 export { PullRequestsPage, parsePullRequestSearch } from './pull-requests'
 export { RepositoriesPage } from './repositories'

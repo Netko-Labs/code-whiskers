@@ -1,37 +1,53 @@
 import { useState } from 'react'
+import { createMemoryNote, updateMemoryNote } from '@/integrations/studio-api'
+import { failureReason } from '../../../../shared/failure-reason'
+import { useConsoleStore } from '../../../../use-console-store'
 import type { NoteDraft, NoteFormState } from '../types'
-import { draftError } from '../utils'
-import { useMemoryActions } from './use-memory-actions'
+import { draftError, inputOf } from '../utils'
+import { useRefreshMemory } from './use-refresh-memory'
+import { useUndo } from './use-undo'
+
+const UNTOUCHED = { error: null, isSaving: false } as const
 
 export function useNoteForm(initial: NoteDraft): NoteFormState {
   const [draft, setDraft] = useState(initial)
-  const [error, setError] = useState<string | null>(null)
-  const [isSaving, setSaving] = useState(false)
-  const { save } = useMemoryActions()
+  const [status, setStatus] = useState<Pick<NoteFormState, 'error' | 'isSaving'>>(UNTOUCHED)
+  const refresh = useRefreshMemory()
+  const { mutate: undo } = useUndo()
+
+  async function save(): Promise<void> {
+    const { flash } = useConsoleStore.getState()
+    const { installationId, ...note } = inputOf(draft)
+    if (!draft.id) {
+      await createMemoryNote({ installationId, ...note })
+      flash('Note added. The next review reads it.')
+      return
+    }
+    const { activityId } = await updateMemoryNote(draft.id, note)
+    flash('Note saved. The next review reads it.', activityId ? () => undo(activityId) : undefined)
+  }
 
   return {
     draft,
-    error,
-    isSaving,
+    ...status,
     update: (patch) => {
       setDraft((current) => ({ ...current, ...patch }))
-      setError(null)
+      setStatus(UNTOUCHED)
     },
     submit: async () => {
       const problem = draftError(draft)
       if (problem) {
-        setError(problem)
+        setStatus({ error: problem, isSaving: false })
         return false
       }
-      setSaving(true)
+      setStatus({ error: null, isSaving: true })
       try {
-        await save(draft)
+        await save()
+        await refresh()
         return true
-      } catch (failure) {
-        setError(failure instanceof Error ? failure.message : 'The note was not saved')
+      } catch (error) {
+        setStatus({ error: `Not saved: ${failureReason(error)}`, isSaving: false })
         return false
-      } finally {
-        setSaving(false)
       }
     },
   }

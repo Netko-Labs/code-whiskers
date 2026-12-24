@@ -1,6 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
-import { type DataListProps, INSET_LIST, useRovingFocus } from './lib'
+import { type DataListProps, INSET_LIST, useKeptPlace, useRovingFocus } from './lib'
 
 export function DataList({
   children,
@@ -11,6 +11,7 @@ export function DataList({
   className,
 }: DataListProps) {
   const ref = useRef<HTMLDivElement>(null)
+  useKeptPlace(ref)
   const onKeyDown = useRovingFocus(ref)
 
   return (

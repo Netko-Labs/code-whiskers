@@ -41,5 +41,4 @@ export type VerdictLook = {
 
 export type ReleaseNoteProps = {
   children: ReactNode
-  className?: string
 }

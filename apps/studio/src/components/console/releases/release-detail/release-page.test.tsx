@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'bun:test'
+import { ResponseError } from '@/integrations/observability'
+import {
+  type WhiskersProject,
+  type WhiskersReleaseDetail,
+  whiskersProjectQuery,
+  whiskersReleaseQuery,
+} from '@/integrations/whiskers'
+import { failRead } from '@/shared/fail-read'
+import { renderPage } from '@/shared/render-page'
+import { ReleasePage } from './release-page'
+
+const failWith = (status: number) =>
+  renderPage(<ReleasePage projectId="7" version="web@2.1.0" />, {
+    seed: (queryClient) =>
+      failRead(
+        queryClient,
+        whiskersReleaseQuery('7', 'web@2.1.0').queryKey,
+        new ResponseError(`whiskers responded ${status}`, status),
+      ),
+  })
+
+const COMMIT = {
+  sha: 'b7e2c4d',
+  message: 'ship it',
+  authorName: 'Ana',
+  authorLogin: null,
+  authorAvatar: null,
+  committedAt: new Date(),
+  prNumber: null,
+  files: [],
+  review: null,
+  suspectIssueIds: [],
+}
+
+const DETAIL = {
+  release: { projectId: '7', version: 'web@2.1.0', firstSeen: new Date(), lastSeen: new Date() },
+  repository: 'acme/web',
+  previousVersion: null,
+  commitStatus: 'synced',
+  stats: { events: 0, issues: 0, users: 0, newIssues: 0 },
+  environments: [],
+  histogram: [],
+  newIssues: [],
+  regressedIssues: [],
+  resolvedIssues: [],
+  deploys: [],
+  cursors: { new: null, regressed: null, resolved: null, deploys: null },
+  commits: [COMMIT],
+  isCommitsTruncated: false,
+  compareUrl: null,
+} as unknown as WhiskersReleaseDetail
+
+const show = (patch: Partial<WhiskersReleaseDetail> = {}) =>
+  renderPage(<ReleasePage projectId="7" version="web@2.1.0" />, {
+    seed: (queryClient) => {
+      queryClient.setQueryData(whiskersReleaseQuery('7', 'web@2.1.0').queryKey, {
+        ...DETAIL,
+        ...patch,
+      })
+      queryClient.setQueryData(whiskersProjectQuery('7').queryKey, {
+        name: 'checkout-api',
+      } as WhiskersProject)
+    },
+  })
+
+test('a release says a thing once, and a commit of this moment has no age yet', async () => {
+  const html = await show()
+  expect(html.split('checkout-api')).toHaveLength(2)
+  expect(html).toContain('ship it')
+  expect(html).not.toContain('0s ago')
+})
+
+test('without events there is no last one, and events that name no user are not "0 people"', async () => {
+  const deployed = await show()
+  expect(deployed).toContain('None stored')
+  expect(deployed).not.toContain('Last event')
+  expect(deployed).not.toContain('People affected')
+  const withUsers = (users: number) => show({ stats: { ...DETAIL.stats, events: 3, users } })
+  expect(await withUsers(0)).toContain('No event names a user')
+  expect(await withUsers(2)).not.toContain('No event names a user')
+})
+
+test('a list of commits that was cut says so wherever it counts them, and leads to all of them', async () => {
+  const many = {
+    commits: Array.from({ length: 50 }, (_, index) => ({ ...COMMIT, sha: `${index}`.repeat(7) })),
+    compareUrl: 'https://github.com/acme/web/compare/a...b',
+  }
+  const cut = await show({ ...many, isCommitsTruncated: true })
+  expect(cut.split('50+')).toHaveLength(3)
+  expect(cut).toContain('See every commit on GitHub')
+  const whole = await show(many)
+  expect(whole).not.toContain('50+')
+  expect(whole).toContain('Compare on GitHub')
+})
+
+describe('a release that cannot be shown', () => {
+  test('is offered again after an outage, and not called missing', async () => {
+    const html = await failWith(502)
+    expect(html).toContain('The release did not load')
+    expect(html).toContain('Try again')
+    expect(html).not.toContain('not found')
+  })
+
+  test('is called missing when nothing named it, with the way to the others', async () => {
+    const html = await failWith(404)
+    expect(html).toContain('Release not found')
+    expect(html).toContain('href="/console/releases"')
+  })
+})

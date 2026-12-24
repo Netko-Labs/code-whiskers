@@ -1,34 +1,54 @@
-import { EmptyState } from '@/components/shared/empty-state'
-import { Panel } from '@/components/shared/page'
-import { DeploySnippet } from '../../shared/release-ui'
-import { DeployTimeline } from './deploy-timeline'
-import { deployGroupsOf, type ReleaseDeploysProps } from './lib'
+import { Link } from '@tanstack/react-router'
+import { DataList } from '@/components/shared/data-list'
+import { Section } from '@/components/shared/page'
+import { countOf } from '@/components/shared/stats'
+import { ListRest } from '../shared/list-rest'
+import { INLINE_LINK, type ReleaseSectionProps, useReleaseDeploys } from './lib'
+import { ReleaseDeployRow } from './release-deploy-row'
 
-/** Where this release went and what replaced it, per environment. */
-export function ReleaseDeploys({ detail, project }: ReleaseDeploysProps) {
-  const groups = deployGroupsOf(detail.deploys)
+export function ReleaseDeploys({ detail }: ReleaseSectionProps) {
+  const deploys = useReleaseDeploys(detail)
 
-  if (groups.length === 0) {
+  if (deploys.total === 0) {
     return (
-      <EmptyState
-        size="inline"
-        title="No deploys reported"
-        description="Run this from the deploy step and each environment gets a history here."
-      >
-        {project && <DeploySnippet project={project} className="w-full max-w-[640px] text-left" />}
-      </EmptyState>
+      <Section title="Deploys">
+        <p className="m-0 text-muted-foreground text-ui">
+          No deploy of it was reported.{' '}
+          <Link
+            to="/console/projects/$projectId"
+            params={{ projectId: detail.release.projectId }}
+            hash="deploys"
+            className={INLINE_LINK}
+          >
+            Report the next one from CI
+          </Link>
+        </p>
+      </Section>
     )
   }
   return (
-    <Panel
+    <Section
       title="Deploys"
-      description="Newest first per environment; the active one is what runs there now"
+      actions={
+        <span className="text-2xs text-muted-foreground tabular-nums">
+          {countOf(deploys.total, 'deploy')}
+        </span>
+      }
     >
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-        {groups.map((group) => (
-          <DeployTimeline key={group.environment} group={group} />
+      <DataList label="Deploys" isInset>
+        {deploys.rows.map((deploy) => (
+          <ReleaseDeployRow key={deploy.id} deploy={deploy} />
         ))}
-      </div>
-    </Panel>
+      </DataList>
+      <ListRest
+        shown={deploys.rows.length}
+        total={deploys.total}
+        noun="deploys"
+        hasMore={deploys.hasMore}
+        isLoading={deploys.isLoading}
+        isError={deploys.isError}
+        onMore={deploys.showMore}
+      />
+    </Section>
   )
 }

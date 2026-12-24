@@ -1,67 +1,60 @@
+import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
-import { PageHeader, PageTabs } from '@/components/shared/page'
-import { formatAge } from '@/shared/format-date'
+import { PageHeader } from '@/components/shared/page'
+import { StateRing } from '@/components/shared/status'
+import { formatAgo, formatDateTime } from '@/shared/format-date'
+import { projectScopeValue } from '../../shared/console-scope'
 import { shortRelease } from '../../shared/issue-lifecycle'
-import { commitUrl, shortSha } from '../../shared/release-ui'
-import { META_LINK, RELEASE_TAB_LABELS, RELEASE_TABS, type ReleaseHeaderProps } from './lib'
+import { releaseRing } from '../../shared/ring-state'
+import { outcomeSentence, type ReleaseHeaderProps, TEXT_LINK, whereSentence } from './lib'
 
-export function ReleaseHeader({ detail, projectName, tab, onTab }: ReleaseHeaderProps) {
-  const { release, repository, previousVersion } = detail
-  const counts = {
-    overview: undefined,
-    commits: detail.commits.length,
-    deploys: detail.deploys.filter((deploy) => deploy.isThisRelease).length,
-  }
-  const sha = release.commitSha
+/** The answer first: did it break something, and is it out. */
+export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
+  const { release, stats } = detail
 
   return (
     <PageHeader
+      lead={
+        <StateRing
+          {...releaseRing({ ...stats, environments: detail.environments })}
+          size="lg"
+          className="mt-1.5"
+        />
+      }
       title={
-        <span className="font-mono" title={release.version}>
+        <span className="break-all font-mono" title={release.version}>
           {shortRelease(release.version)}
         </span>
       }
+      description={`${outcomeSentence(detail)} ${whereSentence(detail)}`}
       meta={
         <>
-          {projectName && <span>{projectName}</span>}
-          <span>first seen {formatAge(release.firstSeen)} ago</span>
-          {repository && sha && (
-            <a
-              href={commitUrl(repository, sha)}
-              target="_blank"
-              rel="noreferrer"
-              className={META_LINK}
-            >
-              {shortSha(sha)}
-            </a>
-          )}
-          {repository && <span className="font-mono">{repository}</span>}
-          {previousVersion && (
-            <span>
-              after{' '}
-              <Link
-                to="/console/releases/$version"
-                params={{ version: previousVersion }}
-                search={{ project: release.projectId, tab }}
-                className={META_LINK}
-              >
-                {shortRelease(previousVersion)}
-              </Link>
-            </span>
-          )}
+          <Link
+            to="/console/projects/$projectId"
+            params={{ projectId: release.projectId }}
+            className={TEXT_LINK}
+          >
+            {projectName ?? `Project ${release.projectId}`}
+          </Link>
+          <span title={formatDateTime(release.firstSeen)}>
+            first seen {formatAgo(release.firstSeen)}
+          </span>
         </>
       }
-      tabs={
-        <PageTabs
-          label="Release sections"
-          items={RELEASE_TABS.map((key) => ({
-            key,
-            label: RELEASE_TAB_LABELS[key],
-            count: counts[key],
-            isActive: key === tab,
-            onSelect: () => onTab(key),
-          }))}
-        />
+      actions={
+        stats.issues > 0 && (
+          <Link
+            to="/console/issues"
+            search={{
+              status: 'all',
+              release: release.version,
+              scope: projectScopeValue(release.projectId),
+            }}
+            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+          >
+            Open in Issues
+          </Link>
+        )
       }
     />
   )

@@ -1,37 +1,45 @@
-import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
-import { whiskersProjectsQuery, whiskersReleasesQuery } from '@/integrations/whiskers'
-import type { SectionFilters } from '../../../../shared/console-model'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { whiskersProjectsQuery, whiskersReleasePagesQuery } from '@/integrations/whiskers'
 import { isInScope, useConsoleScope } from '../../../../shared/console-scope'
-import type { ReleaseListState } from '../types'
-import { facetsOf, filterReleases, releaseFilterOf } from '../utils'
+import type { ReleaseListSearch, ReleaseListState } from '../types'
+import { isListFailed, projectIdsOf } from '../utils'
 
-/** Releases in the console scope, then the page's own facets and search from the URL. */
-export function useReleaseList(tab: number, filters: SectionFilters): ReleaseListState {
+/** Releases in the console scope, filtered and searched by the worker. */
+export function useReleaseList(search: ReleaseListSearch): ReleaseListState {
   const scope = useConsoleScope()
-  const { data, isPending, isError, refetch } = useQuery({
-    ...whiskersReleasesQuery(scope.projectIds),
+  const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
+  const pages = useInfiniteQuery({
+    ...whiskersReleasePagesQuery({
+      projectIds: projectIdsOf(scope, search.project),
+      environment: search.environment,
+      q: search.q,
+      isOpenOnly: search.show === 'open',
+    }),
     retry: false,
   })
-  const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
+  const names = new Map(projects.data?.map((project) => [project.id, project.name]))
+  const releases = pages.data?.pages.flatMap((page) => page.releases) ?? []
+  const [first] = pages.data?.pages ?? []
 
-  return useMemo(() => {
-    const names = new Map((projects.data ?? []).map((project) => [project.id, project.name]))
-    const projectName = (projectId: string) => names.get(projectId) ?? `Project ${projectId}`
-    const inScope = (data ?? []).filter((release) =>
-      isInScope(scope, { projectId: release.projectId }),
-    )
-    return {
-      releases: filterReleases(inScope, releaseFilterOf(tab, filters)),
-      inScope,
-      facets: facetsOf(inScope, projectName),
-      projects: (projects.data ?? []).filter((project) =>
-        isInScope(scope, { projectId: project.id, repository: project.repository }),
-      ),
-      projectName,
-      isLoading: isPending || projects.isPending,
-      isError,
-      retry: () => void refetch(),
-    }
-  }, [data, isPending, isError, refetch, projects.data, projects.isPending, scope, tab, filters])
+  return {
+    releases,
+    total: first?.total ?? 0,
+    environments: first?.environments ?? [],
+    scope,
+    projects: (projects.data ?? []).filter((project) =>
+      isInScope(scope, { projectId: project.id, repository: project.repository }),
+    ),
+    projectName: (projectId) => names.get(projectId) ?? `Project ${projectId}`,
+    isLoading: pages.isPending || projects.isPending,
+    isError: isListFailed(pages, projects, releases.length),
+    isStale: pages.isPlaceholderData,
+    retry: () => {
+      if (projects.isError) void projects.refetch()
+      if (pages.isError) void pages.refetch()
+    },
+    hasMore: pages.hasNextPage,
+    isLoadingMore: pages.isFetchingNextPage,
+    isMoreError: pages.isFetchNextPageError,
+    showMore: () => void pages.fetchNextPage(),
+  }
 }

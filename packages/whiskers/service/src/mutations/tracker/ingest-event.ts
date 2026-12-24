@@ -22,6 +22,8 @@ import {
   titleOf,
   userKeyOf,
 } from '../../tracker'
+import { touchProject } from '../../tracker/project-signal'
+import { isTestEvent } from '../../tracker/test-event'
 import { REOPENED } from './constants'
 import { reportTransition } from './report-transition'
 import type { IngestOutcome, Transaction } from './types'
@@ -158,6 +160,7 @@ export const ingestEvent = async (
     if (!outcome) return undefined
 
     announce('issues')
+    if (!isTestEvent(event)) touchProject(projectId, 'event')
     const { stored, transition } = outcome
     if (release) touchRelease(projectId, release, stored.receivedAt)
     if (transition) {

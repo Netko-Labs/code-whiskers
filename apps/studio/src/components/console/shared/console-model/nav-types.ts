@@ -7,6 +7,8 @@ export type ConsoleNavItem = {
   icon: Icon
   to: string
   params?: { bucket: TriageBucket } | { section: SectionView } | { projectId: string }
+  /** Lit on its own page only, not on the pages under it. */
+  isExact?: boolean
 }
 
 export type ConsoleNavGroup = {

@@ -60,9 +60,10 @@ whiskers is the sink, so a fault in the ingest must never report itself into the
 - `beforeSend` drops any event whose `path` tag is an ingest path (`/api/:id/envelope|store|deploys`,
   `/otlp/*`, `/v1/projects/:id/test-event`); studio also drops its forwarded paths (`/webhooks/*`,
   `/v1/*`) and `/api/monitor`.
-- **Send test event** never goes through an SDK or the network: whiskers calls `ingestEvent`
-  in-process with a synthetic event (`release`/`environment` `test`), so no guard sees it and a
-  fault in it is not reported back into the ingest.
+- **Send a test event** never goes through an SDK or the network: whiskers calls `ingestEvent`
+  in-process with a synthetic event (`environment` `test`, no release), so no guard sees it and a
+  fault in it is not reported back into the ingest. It lands in Issues, and does not count as the
+  project's last event: the console made it, not the app.
 - No tracing (zero sample rate, no performance integrations, no trace headers on outgoing
   requests), logs and metrics dropped, no session tracking, no client reports.
 - SDK capture and transport faults never throw into a request or loop; shutdown flush is bounded

@@ -7,8 +7,8 @@ import {
   whiskersHotspotsQuery,
   whiskersIssuesQuery,
   whiskersProjectsQuery,
-  whiskersReleaseListSchema,
-  whiskersReleasesQuery,
+  whiskersReleasePageSchema,
+  whiskersReleasePagesQuery,
   whiskersReviewListSchema,
   whiskersReviewsQuery,
 } from '@/integrations/whiskers'
@@ -61,23 +61,25 @@ function seed(queryClient: QueryClient) {
       },
     ]),
   )
-  queryClient.setQueryData(
-    whiskersReleasesQuery(['7']).queryKey,
-    whiskersReleaseListSchema.parse([
-      {
-        id: '1',
-        projectId: '7',
-        release: 'checkout@1.0.0',
-        environment: null,
-        firstSeen: AT,
-        lastSeen: AT,
-        events: 1,
-        issues: 1,
-        newIssues: 1,
-      },
-    ]),
-  )
-  queryClient.setQueryData(whiskersReleasesQuery([]).queryKey, [])
+  const release = {
+    id: '1',
+    projectId: '7',
+    release: 'checkout@1.0.0',
+    environment: null,
+    firstSeen: AT,
+    lastSeen: AT,
+    events: 1,
+    issues: 1,
+    newIssues: 1,
+  }
+  for (const projectIds of [['7'], [], ['99']]) {
+    const releases = projectIds[0] === '7' ? [release] : []
+    const answer = { releases, nextCursor: null, total: releases.length, environments: [] }
+    queryClient.setQueryData(
+      whiskersReleasePagesQuery({ projectIds, isOpenOnly: false }).queryKey,
+      { pages: [whiskersReleasePageSchema.parse(answer)], pageParams: [null] },
+    )
+  }
   for (const projectIds of [[], ['99']]) {
     for (const isRegressed of [undefined, true]) {
       queryClient.setQueryData(
@@ -94,7 +96,7 @@ const PAGES: [string, ReactNode][] = [
   ['regressions', <IssueListPage key="regressions" kind="regressions" search={{}} />],
   ['pull requests', <PullRequestsPage key="prs" search={{}} />],
   ['the codebase map', <CodebaseMapPage key="map" />],
-  ['releases', <ReleaseList key="releases" tab={0} filters={{}} />],
+  ['releases', <ReleaseList key="releases" search={{}} />],
   ['live logs', <LogsExplorer key="logs" search={{}} />],
   ['traces', <TracesPage key="traces" search={{}} />],
   ['services', <ServicesPage key="services" search={{}} />],

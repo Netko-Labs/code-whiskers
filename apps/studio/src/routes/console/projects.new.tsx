@@ -1,13 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ProjectSetupPage, parseSetupSearch } from '@/components/console'
-
-function ProjectSetupRoute() {
-  const search = Route.useSearch()
-  return <ProjectSetupPage search={search} />
-}
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { NewProjectPage, parseNewProjectSearch } from '@/components/console'
 
 export const Route = createFileRoute('/console/projects/new')({
-  head: () => ({ meta: [{ title: 'New project · CodeWhiskers' }] }),
-  validateSearch: parseSetupSearch,
-  component: ProjectSetupRoute,
+  validateSearch: parseNewProjectSearch,
+  beforeLoad: ({ search: { project, platform } }) => {
+    if (!project) return
+    throw redirect({
+      to: '/console/projects/$projectId/setup',
+      params: { projectId: project },
+      search: { platform },
+      replace: true,
+    })
+  },
+  component: NewProjectPage,
 })

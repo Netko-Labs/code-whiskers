@@ -1,11 +1,3 @@
-export const SECTION_LABEL = {
-  'live-logs': 'Logs',
-  traces: 'Traces',
-  issues: 'Issues',
-} as const
-
+/** Stretched over the row, so the whole of it opens the view and the menu stays a button. */
 export const ROW_LINK =
-  'focus-ring-inset flex min-w-0 flex-1 items-center gap-4 py-2 text-left after:absolute after:inset-0'
-
-export const ICON_BUTTON =
-  'focus-ring relative z-[1] flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground'
+  'outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset'

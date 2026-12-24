@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { UsageDay, WhiskersInstance } from '@/integrations/whiskers'
-import { columnAt, describeDay, hasUncountedDays, lanesOf, reviewReport, ticksOf } from '.'
+import { describeDay, hasUncountedDays, lanesOf, reviewReport, ticksOf } from '.'
 
 const day = (at: string, counts: Partial<UsageDay> = {}): UsageDay => ({
   day: at,
@@ -87,11 +87,6 @@ describe('days', () => {
     expect(describeDay(today, true)).toBe(
       'Wed, Dec 23, so far: 1 review for $0.40, 0 errors, 1,200 log lines, spans not counted',
     )
-  })
-
-  test('a pointer past either edge still reads the nearest day', () => {
-    expect([columnAt(-0.2, 30), columnAt(0.5, 30), columnAt(1.4, 30)]).toEqual([0, 15, 29])
-    expect(columnAt(0.5, 0)).toBeNull()
   })
 })
 

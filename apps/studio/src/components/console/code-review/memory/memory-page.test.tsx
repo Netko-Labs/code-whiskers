@@ -1,0 +1,102 @@
+import { describe, expect, test } from 'bun:test'
+import type { Organization } from '@/integrations/studio-api'
+import {
+  memoryActivityQuery,
+  memoryQuery,
+  organizationsQuery,
+  repositoriesQuery,
+} from '@/integrations/studio-api'
+import { type WhiskersProject, whiskersProjectsQuery } from '@/integrations/whiskers'
+import { failRead } from '@/shared/fail-read'
+import { renderPage } from '@/shared/render-page'
+import type { MemorySearch } from './lib'
+import { entryWith, noteWith, repositoryWith } from './lib/utils/fixtures'
+import { MemoryPage } from './memory-page'
+
+const PROJECTS = [
+  { id: '7', name: 'checkout-api', repository: 'acme/checkout', keys: [] },
+  { id: '8', name: 'mail-gateway', repository: null, keys: [] },
+] as unknown as WhiskersProject[]
+
+const DELETED = { kind: 'rule', body: 'Money is integer cents', status: 'active' } as const
+const NOTES = [noteWith({ body: 'Money is integer cents', repository: 'acme/checkout' })]
+const ITS_END = [
+  entryWith({ action: 'deleted', before: DELETED, after: null }),
+  entryWith({ id: 'e0', after: DELETED }),
+]
+
+const render = (scope: string, search: MemorySearch = {}, isKnown = true, notes = NOTES) =>
+  renderPage(<MemoryPage search={search} />, {
+    search: `?scope=${scope}`,
+    seed: (queryClient) => {
+      queryClient.setQueryData(memoryQuery().queryKey, notes)
+      queryClient.setQueryData(memoryActivityQuery().queryKey, notes.length > 0 ? [] : ITS_END)
+      queryClient.setQueryData(organizationsQuery().queryKey, [
+        { installationId: 7, login: 'acme' } as Organization,
+      ])
+      queryClient.setQueryData(repositoriesQuery().queryKey, [repositoryWith(1, 'checkout')])
+      if (isKnown) queryClient.setQueryData(whiskersProjectsQuery().queryKey, PROJECTS)
+      else failRead(queryClient, whiskersProjectsQuery().queryKey)
+    },
+  })
+
+const wordsOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+
+describe("notes in a project's scope", () => {
+  test('are those of the repository it is linked to', async () => {
+    expect(await render('project:7')).toContain('Money is integer cents')
+  })
+
+  test('are not called none while it is unknown which repository that is', async () => {
+    const html = await render('project:7', {}, false)
+    expect(html).toContain('Memory did not load')
+    expect(html).not.toContain('No notes in use')
+  })
+
+  test('a repository needs no project list', async () => {
+    expect(await render('acme/checkout', {}, false)).toContain('Money is integer cents')
+  })
+
+  test('a project without a repository says that is why, and how to link one', async () => {
+    const html = await render('project:8')
+    expect(html).toContain('No notes for mail-gateway')
+    expect(html).toContain('Link a repository')
+    expect(html).toContain('Show all repositories')
+  })
+
+  test('notes of an organization that is not yours are not called none', async () => {
+    for (const tab of [undefined, 'retired', 'activity'] as const) {
+      const html = await render('other/toolkit', { tab })
+      expect(html).toContain('No notes to show for other/toolkit')
+      expect(html).toContain('other is not one of yours here')
+      expect(html).not.toContain('Add a note')
+      expect(wordsOf(html)).toMatch(/In use Retired Activity/)
+    }
+    expect(wordsOf(await render('acme/checkout'))).toMatch(/In use 1 Retired 0 Activity/)
+  })
+
+  test('a quiet activity names where the console is looking', async () => {
+    expect(await render('acme/checkout', { tab: 'activity' })).toContain(
+      'No changes for acme/checkout yet',
+    )
+  })
+})
+
+test('after the last note is deleted, Activity still leads to the way to take it back', async () => {
+  expect(await render('', {}, true, [])).toMatch(/<nav aria-label="Which notes".*Activity.*<\/nav>/)
+  const activity = await render('', { tab: 'activity' }, true, [])
+  expect(activity).toContain('Money is integer cents')
+  expect(wordsOf(activity)).toMatch(/deleted a rule .* Undo .*added a rule/)
+  expect(activity.match(/>Undo</g)).toHaveLength(1)
+})
+
+test('a button repeated down a list is described by its own note or change', async () => {
+  const notes = ['a', 'b'].map((id) => noteWith({ id, body: `Note ${id}`, status: 'retired' }))
+  const retired = await render('', { tab: 'retired' }, true, notes)
+  for (const { id, body } of notes) {
+    expect(retired).toMatch(new RegExp(`id="note-${id}"[^>]*>(<[^>]*>)*${body}<`))
+    expect(retired.split(`aria-describedby="note-${id}"`)).toHaveLength(3)
+  }
+  const activity = await render('', { tab: 'activity' }, true, [])
+  expect(activity).toMatch(/id="change-e1".*Money is integer cents.*aria-describedby="change-e1"/s)
+})

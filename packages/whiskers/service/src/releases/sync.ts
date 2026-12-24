@@ -7,48 +7,18 @@ import {
   releaseTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { announce } from '../realtime'
 import { octokitFor } from '../review/github'
-import {
-  COMMIT_FETCH_CONCURRENCY,
-  MAX_RELEASE_COMMITS,
-  PREVIOUS_RELEASE_LOOKBACK,
-} from './constants'
+import { COMMIT_FETCH_CONCURRENCY, MAX_RELEASE_COMMITS } from './constants'
 import { compareShas, fetchCommit } from './github'
+import { previousShaOf } from './previous-sha'
 import type { CommitStatus, CommitTarget, FetchedCommit } from './types'
 import { commitStatusOf, commitTargetOf, mapLimit } from './utils'
 
 const logger = createLogger('whiskers-releases')
 const inFlight = new Set<string>()
 const failedAt = new Map<string, number>()
-
-const sameRepository = (a: string | null, b: string) => a?.toLowerCase() === b.toLowerCase()
-
-/** The sha the range starts from: the newest earlier release of the same repository that has one. */
-async function previousShaOf(
-  release: Release,
-  repository: string,
-  projectRepository: string | null,
-): Promise<string | null> {
-  const earlier = await db
-    .select()
-    .from(releaseTable)
-    .where(
-      and(
-        eq(releaseTable.projectId, release.projectId),
-        ne(releaseTable.id, release.id),
-        lt(releaseTable.firstSeen, release.firstSeen),
-      ),
-    )
-    .orderBy(desc(releaseTable.firstSeen))
-    .limit(PREVIOUS_RELEASE_LOOKBACK)
-  for (const candidate of earlier) {
-    const target = commitTargetOf(candidate, projectRepository)
-    if (target.sha && sameRepository(target.repository, repository)) return target.sha
-  }
-  return null
-}
 
 async function readCommits(
   repository: string,

@@ -1,35 +1,29 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { Page, PageBody, PageHeaderSkeleton, PanelSkeleton } from '@/components/shared/page'
-import { MISSING_RELEASE, type ReleasePageProps, type ReleaseTab, useReleaseDetail } from './lib'
+import { Page } from '@/components/shared/page'
+import { MISSING_RELEASE, type ReleasePageProps, useReleaseDetail } from './lib'
 import { ReleaseCommits } from './release-commits'
+import { ReleaseContext } from './release-context'
 import { ReleaseDeploys } from './release-deploys'
 import { ReleaseHeader } from './release-header'
-import { ReleaseOverview } from './release-overview'
+import { ReleaseIssues } from './release-issues'
+import { ReleaseSkeleton } from './release-skeleton'
 
-export function ReleasePage({ version, projectId, tab }: ReleasePageProps) {
+export function ReleasePage({ version, projectId }: ReleasePageProps) {
   const { detail, project, isMissing, isError, retry } = useReleaseDetail(projectId, version)
-  const navigate = useNavigate()
-  const onTab = (next: ReleaseTab) =>
-    void navigate({
-      to: '/console/releases/$version',
-      params: { version },
-      search: { project: projectId, tab: next },
-      replace: true,
-    })
 
   if (isMissing) {
     return (
       <EmptyState
+        isPageTitle
         expression="confused"
         title="Release not found"
         description={MISSING_RELEASE}
         action={
           <Link
-            to="/console/$section"
-            params={{ section: 'releases' }}
-            search={{ tab: 0 }}
+            to="/console/releases"
+            activeOptions={{ exact: true }}
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
             All releases
@@ -38,26 +32,31 @@ export function ReleasePage({ version, projectId, tab }: ReleasePageProps) {
       />
     )
   }
-  if (isError) return <ErrorState title="The release did not load" onRetry={retry} />
-  if (!detail) {
+  if (isError) {
     return (
-      <Page>
-        <PageHeaderSkeleton />
-        <PageBody width="full">
-          <PanelSkeleton rows={4} />
-        </PageBody>
-      </Page>
+      <ErrorState
+        isPageTitle
+        title="The release did not load"
+        description="Whiskers did not answer. Nothing is lost; try again in a moment."
+        onRetry={retry}
+      />
     )
   }
+  if (!detail) return <ReleaseSkeleton />
 
   return (
-    <Page>
-      <ReleaseHeader detail={detail} projectName={project?.name ?? null} tab={tab} onTab={onTab} />
-      <PageBody width="full" key={tab} className="animate-enter">
-        {tab === 'overview' && <ReleaseOverview detail={detail} />}
-        {tab === 'commits' && <ReleaseCommits detail={detail} />}
-        {tab === 'deploys' && <ReleaseDeploys detail={detail} project={project} />}
-      </PageBody>
+    <Page className="@container">
+      <ReleaseHeader detail={detail} projectName={project?.name ?? null} />
+      <div className="grid animate-enter-up gap-x-10 gap-y-8 px-gutter pt-4 pb-10 @5xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <ReleaseIssues detail={detail} list="new" />
+          <ReleaseIssues detail={detail} list="regressed" />
+          <ReleaseIssues detail={detail} list="resolved" />
+          <ReleaseCommits detail={detail} />
+          <ReleaseDeploys detail={detail} />
+        </div>
+        <ReleaseContext detail={detail} />
+      </div>
     </Page>
   )
 }

@@ -1,10 +1,10 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react'
 import { TopbarActions, TopbarMeta } from '../../console-topbar'
-import { SaveViewButton } from '../shared/save-view'
+import { SaveViewButton } from '../../shared/saved-view'
 import { boundsOf } from '../shared/telemetry-time'
 import { WindowStatus } from '../shared/window-status'
-import { LOG_RANGE_FALLBACK, type LogsTopbarProps, suggestViewName } from './lib'
+import { LOG_RANGE_FALLBACK, type LogsTopbarProps, parseLogSearch, suggestViewName } from './lib'
 
 /** Pausing pins the window on screen; going live lets it slide with now again. */
 export function LogsTopbar({ explorer, isUnused }: LogsTopbarProps) {
@@ -36,6 +36,7 @@ export function LogsTopbar({ explorer, isUnused }: LogsTopbarProps) {
           <SaveViewButton
             section="live-logs"
             params={{ ...search }}
+            read={parseLogSearch}
             suggestion={suggestViewName(search)}
           />
         </TopbarActions>

@@ -1,11 +1,6 @@
-import {
-  eventTable,
-  issueTable,
-  projectKeyTable,
-  projectTable,
-} from '@code-whiskers/whiskers-domain'
+import { issueTable, projectKeyTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { asc, count, eq, max } from 'drizzle-orm'
+import { asc, count, eq, sql } from 'drizzle-orm'
 import type { ProjectSummary } from './types'
 
 const PROJECT_COLUMNS = {
@@ -13,11 +8,14 @@ const PROJECT_COLUMNS = {
   name: projectTable.name,
   repository: projectTable.repository,
   createdAt: projectTable.createdAt,
+  lastEventAt: projectTable.lastEventAt,
+  lastLogAt: projectTable.lastLogAt,
+  lastSpanAt: projectTable.lastSpanAt,
 }
 
 /** Projects with their keys and how much they have sent: a DSN is only useful next to proof. */
 async function summaries(projectId?: string): Promise<ProjectSummary[]> {
-  const [projects, keys, issues, events] = await Promise.all([
+  const [projects, keys, issues] = await Promise.all([
     db
       .select(PROJECT_COLUMNS)
       .from(projectTable)
@@ -29,23 +27,21 @@ async function summaries(projectId?: string): Promise<ProjectSummary[]> {
       .where(projectId ? eq(projectKeyTable.projectId, projectId) : undefined)
       .orderBy(asc(projectKeyTable.createdAt)),
     db
-      .select({ projectId: issueTable.projectId, value: count() })
+      .select({
+        projectId: issueTable.projectId,
+        all: count(),
+        open: sql<number>`(count(*) filter (where ${issueTable.status} = 'unresolved'))::int`,
+      })
       .from(issueTable)
       .where(projectId ? eq(issueTable.projectId, projectId) : undefined)
       .groupBy(issueTable.projectId),
-    db
-      .select({ projectId: eventTable.projectId, value: max(eventTable.receivedAt) })
-      .from(eventTable)
-      .where(projectId ? eq(eventTable.projectId, projectId) : undefined)
-      .groupBy(eventTable.projectId),
   ])
-  const issuesBy = new Map(issues.map((r) => [r.projectId, r.value]))
-  const lastBy = new Map(events.map((r) => [r.projectId, r.value]))
+  const issuesBy = new Map(issues.map((row) => [row.projectId, row]))
   return projects.map((project) => ({
     ...project,
     keys: keys.filter((key) => key.projectId === project.id),
-    issues: issuesBy.get(project.id) ?? 0,
-    lastEventAt: lastBy.get(project.id) ?? null,
+    issues: issuesBy.get(project.id)?.all ?? 0,
+    openIssues: issuesBy.get(project.id)?.open ?? 0,
   }))
 }
 

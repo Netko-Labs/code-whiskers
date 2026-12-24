@@ -1,4 +1,4 @@
-import { formatAge } from '@/shared/format-date'
+import { formatAgo } from '@/shared/format-date'
 import { CommitAuthor } from './commit-author'
 import {
   COMMIT_LINK,
@@ -30,7 +30,7 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
           </span>
         )}
         <span className="min-w-0 truncate text-foreground text-ui" title={commit.message}>
-          {commitSubject(commit.message)}
+          {commitSubject(commit.message, repository ? commit.prNumber : null)}
         </span>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-2xs">
@@ -39,9 +39,7 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
           login={commit.authorLogin}
           avatar={commit.authorAvatar}
         />
-        <span className="font-mono text-faint tabular-nums">
-          {formatAge(commit.committedAt)} ago
-        </span>
+        <span className="font-mono text-faint tabular-nums">{formatAgo(commit.committedAt)}</span>
         {commit.prNumber !== null && repository && (
           <a
             href={pullUrl(repository, commit.prNumber)}

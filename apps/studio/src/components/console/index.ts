@@ -13,13 +13,19 @@ export { IssuePage, parseIssueEventSearch } from './issue-detail'
 export { IssueListPage, parseIssueSearch } from './issues'
 export { OverviewView, parseOverviewSearch } from './overview'
 export {
-  ProjectSettingsPage,
+  NewProjectPage,
+  ProjectList,
+  ProjectPage,
   ProjectSetupPage,
-  ProjectsIndexPage,
+  parseNewProjectSearch,
   parseSetupSearch,
 } from './projects'
-export { parseReleaseSearch, ReleasePage } from './releases'
-export { SectionView } from './section'
+export {
+  parseReleaseListSearch,
+  parseReleaseSearch,
+  ReleaseList,
+  ReleasePage,
+} from './releases'
 export {
   SettingsAccount,
   SettingsApiKeys,

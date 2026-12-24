@@ -1,0 +1,1 @@
+export const PROJECT_REFRESH_MS = 60_000

@@ -1,4 +1,5 @@
 import { type Limits, LimitsSchema } from '@code-whiskers/studio-domain'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { LimitOrigins, LimitsDraft, ParsedLimits } from './types'
 import { LIMIT_SPECS } from './values'
 
@@ -24,12 +25,10 @@ export function parseLimits(draft: LimitsDraft): ParsedLimits {
   const wrong = new Set(parsed.error.issues.map(({ path }) => path[0]))
   const errors = LIMIT_SPECS.filter(({ name }) => wrong.has(name)).map(({ name, max }) => [
     name,
-    `A whole number from 1 to ${max.toLocaleString()}`,
+    `A whole number from 1 to ${formatInteger(max)}`,
   ])
   return { limits: null, errors: Object.fromEntries(errors) }
 }
-
-const daysOf = (days: number) => `${days.toLocaleString()} ${days === 1 ? 'day' : 'days'}`
 
 /**
  * What a shorter retention takes away, said before it is saved: the rows do not come back. Only the
@@ -47,7 +46,9 @@ export function lossOf(
     const next = limits[name] ?? origins[name]?.fallback
     const isCertain = !!inForce && !!next
     if (isCertain && next >= inForce) return []
-    return [{ rows: `${holds} older than ${next ? daysOf(next) : 'the default'}`, isCertain }]
+    return [
+      { rows: `${holds} older than ${next ? countOf(next, 'day') : 'the default'}`, isCertain },
+    ]
   })
   if (lost.length === 0) return null
   const rows = lost.map((loss) => loss.rows).join(' and ')

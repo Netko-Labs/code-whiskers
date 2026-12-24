@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ProjectSettingsPage } from '@/components/console'
+import { ProjectPage } from '@/components/console'
 
-function ProjectSettingsRoute() {
+function ProjectRoute() {
   const { projectId } = Route.useParams()
-  return <ProjectSettingsPage key={projectId} projectId={projectId} />
+  return <ProjectPage key={projectId} projectId={projectId} />
 }
 
 export const Route = createFileRoute('/console/projects/$projectId')({
-  component: ProjectSettingsRoute,
+  component: ProjectRoute,
 })

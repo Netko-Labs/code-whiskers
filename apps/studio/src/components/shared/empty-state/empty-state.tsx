@@ -12,11 +12,13 @@ export function EmptyState({
   action,
   secondary,
   size = 'page',
+  isPageTitle = false,
   className,
   children,
 }: EmptyStateProps) {
   const isReduced = usePrefersReducedMotion()
   const isPage = size === 'page'
+  const Title = isPageTitle ? 'h1' : 'h2'
 
   return (
     <div
@@ -38,7 +40,9 @@ export function EmptyState({
         />
       )}
       <div className="flex max-w-[400px] flex-col gap-1.5">
-        <h2 className="m-0 font-semibold text-[15px] text-foreground leading-[22px]">{title}</h2>
+        <Title className="m-0 font-semibold text-[15px] text-foreground leading-[22px]">
+          {title}
+        </Title>
         {description && (
           <p className="m-0 text-pretty text-muted-foreground text-ui">{description}</p>
         )}

@@ -1,10 +1,7 @@
-import { memoryActivity, memoryNote } from '@code-whiskers/studio-domain'
+import { memoryActivity, memoryNote, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { eq } from 'drizzle-orm'
-import type { Actor, NoteSnapshot } from './types'
-
-type Action = (typeof memoryActivity.$inferInsert)['action']
-type Executor = Pick<typeof db, 'insert' | 'select'>
+import { and, eq } from 'drizzle-orm'
+import type { Action, Actor, Executor, NoteSnapshot } from './types'
 
 export function snapshotOf(note: typeof memoryNote.$inferSelect): NoteSnapshot {
   return {
@@ -19,12 +16,35 @@ export function snapshotOf(note: typeof memoryNote.$inferSelect): NoteSnapshot {
     authorUserId: note.authorUserId,
     authorLabel: note.authorLabel,
     status: note.status,
+    uses: note.uses,
+    lastUsedAt: note.lastUsedAt?.toISOString() ?? null,
+    createdAt: note.createdAt.toISOString(),
   }
 }
 
-export async function loadNote(id: string, executor: Executor = db) {
-  const [note] = await executor.select().from(memoryNote).where(eq(memoryNote.id, id)).limit(1)
+export async function loadNote(id: string) {
+  const [note] = await db.select().from(memoryNote).where(eq(memoryNote.id, id)).limit(1)
   return note ?? null
+}
+
+/** Nobody changes it until the transaction ends, so what is recorded as before is what was there. */
+export async function lockNote(id: string, tx: Executor) {
+  const [note] = await tx.select().from(memoryNote).where(eq(memoryNote.id, id)).for('update')
+  return note ?? null
+}
+
+export async function repositoryBelongs(
+  repositoryId: number | null,
+  installationId: number,
+  executor: Executor = db,
+): Promise<boolean> {
+  if (repositoryId === null) return true
+  const [row] = await executor
+    .select({ id: repository.id })
+    .from(repository)
+    .where(and(eq(repository.id, repositoryId), eq(repository.installationId, installationId)))
+    .limit(1)
+  return Boolean(row)
 }
 
 export async function recordActivity(
@@ -33,16 +53,20 @@ export async function recordActivity(
   actor: Actor,
   before: NoteSnapshot | null,
   after: NoteSnapshot | null,
-): Promise<void> {
+): Promise<string | null> {
   const note = after ?? before
-  if (!note) return
-  await executor.insert(memoryActivity).values({
-    installationId: note.installationId,
-    noteId: note.id,
-    action,
-    actorUserId: actor.userId ?? null,
-    actorLabel: actor.label ?? null,
-    before,
-    after,
-  })
+  if (!note) return null
+  const [entry] = await executor
+    .insert(memoryActivity)
+    .values({
+      installationId: note.installationId,
+      noteId: note.id,
+      action,
+      actorUserId: actor.userId ?? null,
+      actorLabel: actor.label ?? null,
+      before,
+      after,
+    })
+    .returning({ id: memoryActivity.id })
+  return entry?.id ?? null
 }

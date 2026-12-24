@@ -19,7 +19,7 @@ export function useReleaseDetail(projectId: string, version: string): ReleaseDet
     detail: release.data,
     project: project.data,
     isMissing: projectId === '' || isNotFound,
-    isError: release.isError && !isNotFound,
+    isError: release.isError && !release.data && !isNotFound,
     retry: () => void release.refetch(),
   }
 }

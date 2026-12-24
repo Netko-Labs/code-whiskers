@@ -33,6 +33,12 @@ describe('sparkBars', () => {
     expect(bars.map((bar) => bar.height)).toEqual([1, 5, 10])
     expect(bars[2]?.y).toBe(0)
   })
+
+  test('a shared scale keeps two series comparable, and one event still shows', () => {
+    const quiet = sparkBars([0, 1, 50], 32, 10, 1, 100)
+    expect(quiet.map((bar) => bar.height)).toEqual([1, 2, 5])
+    expect(sparkBars([0, 0], 32, 10, 1, 0).map((bar) => bar.height)).toEqual([1, 1])
+  })
 })
 
 describe('number formats', () => {

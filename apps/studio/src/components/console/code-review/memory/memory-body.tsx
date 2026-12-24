@@ -1,46 +1,40 @@
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { draftOf, isOnTab, KIND_META, type MemoryBodyProps } from './lib'
-import { MemoryEmpty } from './memory-empty'
-import { MemoryNoteRow } from './memory-note-row'
+import { DataListSkeleton } from '@/components/shared/data-list'
+import { ErrorState } from '@/components/shared/empty-state'
+import { draftOf, isShown, type MemoryBodyProps } from './lib'
+import { MemoryActivityList } from './memory-activity'
+import {
+  MemoryConnect,
+  MemoryElsewhere,
+  MemoryEmpty,
+  MemoryNoMatch,
+  MemoryNothing,
+} from './memory-empty'
+import { MemoryList } from './memory-list'
 
-export function MemoryBody({ state, tab, onEdit }: MemoryBodyProps) {
-  if (state.isLoading) return <DataListSkeleton rows={4} density="auto" />
+/** Every answer the page can give, each its own: loading, failed, nothing yet, nothing here, the notes. */
+export function MemoryBody({ state, view, onEdit }: MemoryBodyProps) {
+  if (state.isLoading) return <DataListSkeleton rows={6} density="auto" />
   if (state.isError) {
-    return <ErrorState description="Studio could not read the memory." onRetry={state.refetch} />
-  }
-  if (state.notes.length === 0) {
-    return <MemoryEmpty organizations={state.organizations} onWrite={onEdit} />
-  }
-
-  const visible = state.notes.filter((note) => isOnTab(note, tab))
-  if (visible.length === 0) {
-    const what =
-      tab === 'retired' || tab === 'activity'
-        ? 'Nothing retired'
-        : tab === 'all'
-          ? 'Nothing in use'
-          : `No ${KIND_META[tab].plural.toLowerCase()} yet`
     return (
-      <EmptyState
-        size="inline"
-        expression="sleeping"
-        title={what}
-        description="Switch tabs to see the rest."
+      <ErrorState
+        title="Memory did not load"
+        description="The server did not answer. Nothing is lost; try again in a moment."
+        onRetry={state.retry}
       />
     )
   }
+  if (state.organizations.length === 0) return <MemoryConnect />
+  if (!view.canWrite) return <MemoryElsewhere scope={view.filter.scope} />
+  if (view.tab === 'activity') return <MemoryActivityList view={view} state={state} />
 
-  return (
-    <>
-      <DataList label="Memory notes" isDivided>
-        {visible.map((note) => (
-          <MemoryNoteRow key={note.id} note={note} onEdit={() => onEdit(draftOf(note))} />
-        ))}
-      </DataList>
-      <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        Read on every pull request it applies to · changes reach the next review within a minute
-      </p>
-    </>
-  )
+  const inScope = view.inScope[view.tab]
+  const shown = inScope.filter((note) => isShown(note, view.filter))
+  if (state.notes.length === 0 && view.tab === 'active') {
+    return <MemoryEmpty onWrite={(seed) => onEdit(view.blank(seed))} />
+  }
+  if (inScope.length === 0) {
+    return <MemoryNothing view={view} onWrite={() => onEdit(view.blank())} />
+  }
+  if (shown.length === 0) return <MemoryNoMatch view={view} what="note" />
+  return <MemoryList notes={shown} tab={view.tab} onEdit={(note) => onEdit(draftOf(note))} />
 }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { usageQuery, whiskersInstanceQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { USAGE_DAYS } from '../constants'
 import type { InstanceUsage } from '../types'
 import { lanesOf } from '../utils'
@@ -9,6 +10,7 @@ import { lanesOf } from '../utils'
 export function useInstanceUsage(): InstanceUsage {
   const usage = useQuery({ ...usageQuery(USAGE_DAYS), retry: false })
   const stats = useQuery({ ...whiskersInstanceQuery(), retry: false })
+  const retry = useRetryFailed()
   const worker = stats.data
 
   return useMemo(() => {
@@ -19,7 +21,7 @@ export function useInstanceUsage(): InstanceUsage {
       worker,
       isLoading: usage.isPending,
       isError: usage.isError,
-      retry: () => void usage.refetch(),
+      retry,
     }
-  }, [usage.data, usage.isPending, usage.isError, usage.refetch, worker])
+  }, [usage.data, usage.isPending, usage.isError, retry, worker])
 }

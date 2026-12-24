@@ -1,33 +1,38 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { deleteSavedQuery, renameSavedQuery, savedQueriesQuery } from '@/integrations/studio-api'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { deleteSavedQuery, savedQueriesQuery, updateSavedQuery } from '@/integrations/studio-api'
+import { failureReason } from '../../../../shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { SavedQueryActions } from '../types'
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong'
-}
+const say = (message: string) => useConsoleStore.getState().flash(message)
 
 export function useSavedQueryActions(): SavedQueryActions {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: savedQueriesQuery().queryKey })
+  const deleting = useMutation({ mutationFn: deleteSavedQuery, onSettled: refresh })
 
   return {
-    rename: async (saved, name) => {
+    isDeleting: deleting.isPending,
+    update: async (saved, patch) => {
       try {
-        await renameSavedQuery(saved.id, name)
+        await updateSavedQuery(saved.id, patch)
         await refresh()
-        useConsoleStore.getState().flash(`Renamed to ${name}`)
+        say(`${patch.name ?? saved.name} updated`)
         return true
       } catch (error) {
-        useConsoleStore.getState().flash(messageOf(error))
+        say(`${saved.name} was not updated: ${failureReason(error)}`)
         return false
       }
     },
-    remove: (saved) => {
-      deleteSavedQuery(saved.id)
-        .then(refresh)
-        .then(() => useConsoleStore.getState().flash(`${saved.name} deleted`))
-        .catch((error: unknown) => useConsoleStore.getState().flash(messageOf(error)))
+    remove: async (saved) => {
+      try {
+        await deleting.mutateAsync(saved.id)
+        say(`${saved.name} deleted`)
+        return true
+      } catch (error) {
+        say(`${saved.name} was not deleted: ${failureReason(error)}`)
+        return false
+      }
     },
   }
 }

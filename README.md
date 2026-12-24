@@ -253,6 +253,10 @@ Coolify + Railpack, built from the repo root. `bun run repo build --app {app}` e
 self-contained output plus `{out}/migrate/migrate.js`; `apps/{app}/railpack.json` ships only that.
 The start command migrates inside the new container, then starts the server — leave Coolify's
 pre-deployment command empty (it runs in the *previous* container, with the previous migrations).
+The previous worker keeps serving meanwhile, and all pending migrations are one transaction. One that
+changes whiskers' busy tables begins by locking `project`, where a deletion starts, then `issue`,
+`log_line` and `span`, where ingest does, as `0014` and `0017` do; in another order the two can
+deadlock.
 Production refuses to boot without its required env. Studio serves the public host; whiskers has
 none and is reached at `WHISKERS_URL=http://<whiskers app uuid>:3002` on the Coolify network.
 
@@ -343,20 +347,23 @@ pushes; a person merges, or the agent where the repository lets it. Details in
 
 ### Sending data in
 
-- **Errors** — **New project** in the console (`/console/projects/new`): pick a platform, get the
-  install snippet with the DSN filled in, and watch the first event land (or press **Send test
-  event**, which ingests a synthetic error server-side, no SDK needed). A project has any number of
-  client keys (`/console/projects/<id>`: add, disable, delete — never the last enabled one); every
-  enabled key is a valid DSN.
+- **Errors** — **New project** in the console (`/console/projects/new`) names it and leads to its
+  setup (`/console/projects/<id>/setup`, there to come back to): pick a platform, copy the steps with
+  the DSN filled in, and watch the first event land. **Send a test event** makes a synthetic error on
+  the server, no SDK needed: it proves that events are stored, not that the app sends them or that an
+  alert would fire. A project has any number of client keys (`/console/projects/<id>`: add, rename,
+  disable, delete — never the last enabled one); every enabled key is a valid DSN.
 - **Releases and deploys** — events carry `release` from `Sentry.init`, and each new one becomes a
   release. Report deploys from CI or Coolify with the same client key (one line, also on the
-  project's settings page):
+  project's page):
 
   ```bash
-  curl -fsS -X POST https://<host>/api/<projectId>/deploys -H "Authorization: DSN <client key>" -H "Content-Type: application/json" -d "{\"version\":\"$SOURCE_COMMIT\",\"environment\":\"production\",\"commitSha\":\"$SOURCE_COMMIT\"}"
+  curl -fsS -X POST https://<host>/api/<projectId>/deploys -H "Authorization: DSN <client key>" -H "Content-Type: application/json" -d "{\"version\":\"$SOURCE_COMMIT\",\"environment\":\"production\"}"
   ```
 
-  Optional fields: `url`, `name`, `repository` (must match the project's linked one), `deployedAt`.
+  Optional fields: `commitSha` (when the version is not a commit itself), `url` (a web address),
+  `name`, `repository` (must match the project's linked one), `deployedAt` (with its offset; a time
+  ahead of now counts as now).
   With a repository and a sha, whiskers reads the commits since the previous release through the
   GitHub App, links each to its PR and review, and flags suspect commits on issues.
 - **Logs and traces** — OTLP over HTTP with JSON bodies: point an exporter at
@@ -367,7 +374,9 @@ pushes; a person merges, or the agent where the repository lets it. Details in
   Records that cannot be kept come back in OTLP's `partialSuccess`. Protobuf is refused with a 415
   that says so. The Java, .NET and Ruby SDKs only send protobuf, and so does Go for logs: put an
   OpenTelemetry Collector in front of them whose `otlp_http` exporter (`otlphttp` before 0.144) has
-  `encoding: json`. Python needs the package `opentelemetry-exporter-otlp-json-http`.
+  `encoding: json`, or use the config the project's setup page has under OpenTelemetry. Python needs
+  the package `opentelemetry-exporter-otlp-json-http`. Of what a Sentry SDK sends, only the errors
+  are kept.
 - **Reading** — `/v1/*` answers a member's browser or `Authorization: Bearer cw_…` from an API key
   (read-only). A key whose owner lost access gets a 403 with `reason: "no-instance-access"`.
 

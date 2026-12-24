@@ -64,10 +64,16 @@ describe('crumbsFor', () => {
     ])
   })
 
-  test('projects use the name when known, the id otherwise', () => {
-    expect(crumbsFor('/console/projects/p1', names).at(-1)).toEqual({ label: 'web', isMono: false })
-    expect(crumbsFor('/console/projects/zzzzzzzzzz', names).at(-1)?.isMono).toBe(true)
+  test('projects use the name when known, and never a bare number', () => {
+    expect(crumbsFor('/console/projects/p1', names).at(-1)).toEqual({ label: 'web' })
+    expect(crumbsFor('/console/projects/7', names).at(-1)).toEqual({ label: 'Project 7' })
     expect(crumbsFor('/console/projects/new', names).at(-1)?.label).toBe('New project')
+  })
+
+  test("a project's setup leads back to the project", () => {
+    const crumbs = crumbsFor('/console/projects/p1/setup', names)
+    expect(crumbs.map(({ label }) => label)).toEqual(['Projects', 'web', 'Setup'])
+    expect(parentOf(crumbs)?.to).toBe('/console/projects/p1')
   })
 
   test('the projects index stands alone; its children link back to it', () => {
@@ -116,6 +122,9 @@ describe('titleFor', () => {
       '/console/alerts/new',
       '/console/alerts/activity',
       '/console/integrations',
+      '/console/projects/7',
+      '/console/projects/7/setup',
+      '/console/saved-queries',
     ]
     expect(paths.map((path) => titleFor(path))).toEqual([
       'Inbox · CodeWhiskers',
@@ -128,6 +137,9 @@ describe('titleFor', () => {
       'New rule · Alerts · CodeWhiskers',
       'Activity · Alerts · CodeWhiskers',
       'Integrations · CodeWhiskers',
+      'Project 7 · Projects · CodeWhiskers',
+      'Setup · Project 7 · CodeWhiskers',
+      'Saved queries · CodeWhiskers',
     ])
   })
 

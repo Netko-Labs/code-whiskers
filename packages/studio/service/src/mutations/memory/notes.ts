@@ -1,22 +1,18 @@
+import { isDeepStrictEqual } from 'node:util'
 import {
   type MemoryNoteCreate,
   type MemoryNoteUpdate,
   memoryNote,
-  repository,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { isInstallationMember } from '../../queries/github'
-import { loadNote, recordActivity, snapshotOf } from './snapshot'
+import { loadNote, lockNote, recordActivity, repositoryBelongs, snapshotOf } from './snapshot'
+import type { MemoryChange, Note } from './types'
 
-async function repositoryBelongs(repositoryId: number | null, installationId: number) {
-  if (repositoryId === null) return true
-  const [row] = await db
-    .select({ id: repository.id })
-    .from(repository)
-    .where(and(eq(repository.id, repositoryId), eq(repository.installationId, installationId)))
-    .limit(1)
-  return Boolean(row)
+function actionOf(before: Note, { status }: MemoryNoteUpdate) {
+  if (!status || status === before.status) return 'edited'
+  return status === 'retired' ? 'retired' : 'restored'
 }
 
 export const createMemoryNote = async (
@@ -36,36 +32,42 @@ export const createMemoryNote = async (
   })
 }
 
-/** Anyone on the installation may edit its notes — they are the team's, not the author's. */
+/**
+ * Anyone on the installation may edit its notes — they are the team's, not the author's. Saving a
+ * note as it was, or retiring one a teammate just retired, records nothing.
+ */
 export const updateMemoryNote = async (
   userId: string,
   id: string,
   patch: MemoryNoteUpdate,
-): Promise<boolean> => {
-  const before = await loadNote(id)
-  if (!before || !(await isInstallationMember(userId, before.installationId))) return false
+): Promise<MemoryChange | null> => {
+  const note = await loadNote(id)
+  if (!note || !(await isInstallationMember(userId, note.installationId))) return null
   if (patch.repositoryId !== undefined) {
-    if (!(await repositoryBelongs(patch.repositoryId, before.installationId))) return false
+    if (!(await repositoryBelongs(patch.repositoryId, note.installationId))) return null
   }
-  const action =
-    patch.status && patch.status !== before.status
-      ? patch.status === 'retired'
-        ? 'retired'
-        : 'restored'
-      : 'edited'
-  await db.transaction(async (tx) => {
+  return await db.transaction(async (tx) => {
+    const before = await lockNote(id, tx)
+    if (!before) return null
+    if (isDeepStrictEqual({ ...before, ...patch }, before)) return { activityId: null }
     const [after] = await tx.update(memoryNote).set(patch).where(eq(memoryNote.id, id)).returning()
-    if (after) await recordActivity(tx, action, { userId }, snapshotOf(before), snapshotOf(after))
+    if (!after) return null
+    const change = [snapshotOf(before), snapshotOf(after)] as const
+    return { activityId: await recordActivity(tx, actionOf(before, patch), { userId }, ...change) }
   })
-  return true
 }
 
-export const deleteMemoryNote = async (userId: string, id: string): Promise<boolean> => {
-  const before = await loadNote(id)
-  if (!before || !(await isInstallationMember(userId, before.installationId))) return false
-  await db.transaction(async (tx) => {
-    await tx.delete(memoryNote).where(eq(memoryNote.id, id))
-    await recordActivity(tx, 'deleted', { userId }, snapshotOf(before), null)
+export const deleteMemoryNote = async (
+  userId: string,
+  id: string,
+): Promise<MemoryChange | null> => {
+  const note = await loadNote(id)
+  if (!note || !(await isInstallationMember(userId, note.installationId))) return null
+  return await db.transaction(async (tx) => {
+    const [deleted] = await tx.delete(memoryNote).where(eq(memoryNote.id, id)).returning()
+    if (!deleted) return null
+    return {
+      activityId: await recordActivity(tx, 'deleted', { userId }, snapshotOf(deleted), null),
+    }
   })
-  return true
 }

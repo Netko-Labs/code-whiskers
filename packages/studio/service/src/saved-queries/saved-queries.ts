@@ -1,21 +1,55 @@
 import {
+  organization,
+  organizationMember,
   type SavedQueryCreate,
-  type SavedQueryRename,
+  type SavedQueryUpdate,
   savedQuery,
+  user,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, or, sql } from 'drizzle-orm'
+import { isInstallationMember } from '../queries/github'
+import type { SavedQueryOutcome, SavedQueryRecord } from './types'
 
-export type SavedQueryRecord = typeof savedQuery.$inferSelect
+const { userId: _owner, ...COLUMNS } = getTableColumns(savedQuery)
 
-export const getSavedQueries = async (userId: string): Promise<SavedQueryRecord[]> =>
-  await db
-    .select()
+const isOwn = (userId: string, id: string) =>
+  and(eq(savedQuery.id, id), eq(savedQuery.userId, userId))
+
+/** Their own views, then what the installations they belong to share, newest first in each. */
+export const getSavedQueries = async (userId: string): Promise<SavedQueryRecord[]> => {
+  const isMine = sql<boolean>`${savedQuery.userId} = ${userId}`
+  return await db
+    .select({
+      ...COLUMNS,
+      isMine,
+      ownerName: user.name,
+      organization: organization.login,
+    })
     .from(savedQuery)
-    .where(eq(savedQuery.userId, userId))
-    .orderBy(desc(savedQuery.createdAt))
+    .innerJoin(user, eq(user.id, savedQuery.userId))
+    .leftJoin(organization, eq(organization.installationId, savedQuery.installationId))
+    .leftJoin(
+      organizationMember,
+      and(
+        eq(organizationMember.installationId, savedQuery.installationId),
+        eq(organizationMember.userId, userId),
+      ),
+    )
+    .where(
+      or(
+        eq(savedQuery.userId, userId),
+        and(savedQuery.isShared, eq(organizationMember.userId, userId)),
+      ),
+    )
+    .orderBy(desc(isMine), desc(savedQuery.createdAt), desc(savedQuery.id))
+}
 
+/** `null` when it would be shared with an installation its owner does not belong to. */
 export const createSavedQuery = async (userId: string, input: SavedQueryCreate) => {
+  if (input.installationId && !(await isInstallationMember(userId, input.installationId))) {
+    return null
+  }
   const [row] = await db
     .insert(savedQuery)
     .values({ ...input, userId })
@@ -23,23 +57,34 @@ export const createSavedQuery = async (userId: string, input: SavedQueryCreate) 
   return row ?? null
 }
 
-export const deleteSavedQuery = async (userId: string, id: string): Promise<boolean> => {
-  const rows = await db
-    .delete(savedQuery)
-    .where(and(eq(savedQuery.id, id), eq(savedQuery.userId, userId)))
-    .returning({ id: savedQuery.id })
-  return rows.length > 0
-}
-
-export const renameSavedQuery = async (
+/**
+ * Its name, who can open it, or what it filters. Whoever does not own it is told it is not there,
+ * and an owner who left the team can only stop sharing it: the team still opens it.
+ */
+export const updateSavedQuery = async (
   userId: string,
   id: string,
-  input: SavedQueryRename,
-): Promise<boolean> => {
+  patch: SavedQueryUpdate,
+): Promise<SavedQueryOutcome> => {
+  const [current] = await db
+    .select({ isShared: savedQuery.isShared, installationId: savedQuery.installationId })
+    .from(savedQuery)
+    .where(isOwn(userId, id))
+  if (!current) return 'missing'
+  const next = { ...current, ...patch }
+  const team = patch.installationId ?? (next.isShared ? next.installationId : null)
+  if (team && !(await isInstallationMember(userId, team))) return 'not-a-member'
+  // A new filter replaces what an older view kept in columns.
+  const replaced = patch.params ? { tab: 0, query: null, service: null } : {}
   const rows = await db
     .update(savedQuery)
-    .set({ name: input.name })
-    .where(and(eq(savedQuery.id, id), eq(savedQuery.userId, userId)))
+    .set({ ...patch, ...replaced })
+    .where(isOwn(userId, id))
     .returning({ id: savedQuery.id })
+  return rows.length > 0 ? 'done' : 'missing'
+}
+
+export const deleteSavedQuery = async (userId: string, id: string): Promise<boolean> => {
+  const rows = await db.delete(savedQuery).where(isOwn(userId, id)).returning({ id: savedQuery.id })
   return rows.length > 0
 }

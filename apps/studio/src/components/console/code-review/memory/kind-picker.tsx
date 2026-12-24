@@ -1,35 +1,34 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
-import { SeverityDot } from '@/components/shared/status'
+import { useId } from 'react'
 import { KIND_META, KIND_ORDER, type KindPickerProps } from './lib'
 
+/** The difference between kinds is what each does to a review, so every one says it. */
 export function KindPicker({ value, onChange }: KindPickerProps) {
+  const name = useId()
+
   return (
-    <div role="radiogroup" aria-labelledby="note-kind" className="grid gap-1.5 sm:grid-cols-2">
-      {KIND_ORDER.map((kind) => {
-        const meta = KIND_META[kind]
-        const isOn = value === kind
-        return (
-          <button
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className="mb-2 p-0 font-medium text-sm">What it does</legend>
+      <div className="flex flex-col divide-y divide-rule-soft overflow-clip rounded-lg border border-border">
+        {KIND_ORDER.map((kind) => (
+          <label
             key={kind}
-            type="button"
-            role="radio"
-            aria-checked={isOn}
-            onClick={() => onChange(kind)}
-            className={cn(
-              'focus-ring flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors duration-fast',
-              isOn
-                ? 'border-foreground/40 bg-surface-selected'
-                : 'border-border hover:bg-surface-hover',
-            )}
+            className="flex cursor-pointer items-baseline gap-2.5 px-3 py-2 transition-colors duration-fast hover:bg-surface-hover has-checked:bg-surface-selected has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:-outline-offset-2"
           >
-            <span className="flex items-center gap-1.5 font-medium text-ui">
-              <SeverityDot tone={meta.tone} size="sm" />
-              {meta.label}
+            <input
+              type="radio"
+              name={name}
+              value={kind}
+              checked={kind === value}
+              onChange={() => onChange(kind)}
+              className="translate-y-0.5 accent-foreground outline-none"
+            />
+            <span className="w-20 shrink-0 font-medium text-foreground text-ui">
+              {KIND_META[kind].label}
             </span>
-            <span className="text-2xs text-muted-foreground">{meta.hint}</span>
-          </button>
-        )
-      })}
-    </div>
+            <span className="min-w-0 text-2xs text-muted-foreground">{KIND_META[kind].hint}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

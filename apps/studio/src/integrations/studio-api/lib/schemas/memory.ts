@@ -23,8 +23,20 @@ export const memoryNoteSchema = z.object({
 
 export const memoryNoteListSchema = z.array(memoryNoteSchema)
 
+/** A change to a note, and the activity entry that takes it back. */
+export const memoryChangeSchema = z.object({
+  ok: z.boolean(),
+  activityId: z.string().nullish(),
+})
+
 const noteSnapshotSchema = z
-  .object({ kind: z.enum(MEMORY_KINDS), body: z.string(), status: z.enum(['active', 'retired']) })
+  .object({
+    kind: z.enum(MEMORY_KINDS),
+    body: z.string(),
+    status: z.enum(['active', 'retired']),
+    repositoryId: z.number().nullish(),
+    paths: z.array(z.string()).optional(),
+  })
   .nullable()
 
 export const memoryActivitySchema = z.object({

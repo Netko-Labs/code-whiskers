@@ -5,6 +5,7 @@ import {
   type MemoryNoteInput,
   type MemoryNotePatch,
   memoryActivityListSchema,
+  memoryChangeSchema,
   memoryNoteListSchema,
   okSchema,
 } from '../lib'
@@ -26,9 +27,10 @@ export const createMemoryNote = (input: MemoryNoteInput) =>
   fetchStudio('/memory', createdSchema, 'POST', input)
 
 export const updateMemoryNote = (id: string, patch: MemoryNotePatch) =>
-  fetchStudio(`/memory/${id}`, okSchema, 'PATCH', patch)
+  fetchStudio(`/memory/${id}`, memoryChangeSchema, 'PATCH', patch)
 
-export const deleteMemoryNote = (id: string) => fetchStudio(`/memory/${id}`, okSchema, 'DELETE')
+export const deleteMemoryNote = (id: string) =>
+  fetchStudio(`/memory/${id}`, memoryChangeSchema, 'DELETE')
 
 export const undoMemoryActivity = (id: string) =>
   fetchStudio(`/memory/activity/${id}/undo`, okSchema, 'POST')

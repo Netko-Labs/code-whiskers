@@ -6,7 +6,7 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { parseIssueEventSearch } from '../../issue-detail'
-import { cleanIssueSearch, parseIssueSearch, toSavedParams } from './utils'
+import { nextIssueSearch, parseIssueSearch, toSavedParams } from './utils'
 
 /** What a page is handed: the router lays the parsed search over the address as it was typed. */
 function searchAt(
@@ -32,7 +32,15 @@ describe('what the pages read from the address', () => {
   test('the tab of an old link opens it once and does not hold the reader there', () => {
     const opened = searchAt('/?tab=2', parseIssueSearch)
     expect(opened).toEqual({ status: 'archived' })
-    expect(cleanIssueSearch({ ...opened, status: 'unresolved' })).toEqual({})
+    expect(nextIssueSearch({ tab: 2 }, { status: 'unresolved' })).toEqual({})
+  })
+
+  test('another filter keeps the view the list was opened from, or it could not be updated', () => {
+    const opened = { saved: 'q1', scope: 'acme/checkout', status: 'resolved' }
+    expect(nextIssueSearch(opened, { environment: 'staging' })).toEqual({
+      ...opened,
+      environment: 'staging',
+    } as ReturnType<typeof nextIssueSearch>)
   })
 
   test('a saved view keeps the filters, not the project in view or what else was there', () => {
