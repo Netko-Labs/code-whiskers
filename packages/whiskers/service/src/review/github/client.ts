@@ -61,11 +61,44 @@ function healing(app: App, repository: Repository, installation: Installation): 
   })
 }
 
+/** Null when it still has this name, or when the account it was under does not know it any more. */
+async function nameToday(app: App, repository: Repository): Promise<Repository | null> {
+  const accounts = await app.octokit.paginate('GET /app/installations', { per_page: 100 })
+  const home = accounts.find(
+    ({ account }) =>
+      account &&
+      'login' in account &&
+      account.login.toLowerCase() === repository.owner.toLowerCase(),
+  )
+  if (!home) return null
+  const octokit = await app.getInstallationOctokit(home.id)
+  const { data } = await octokit.request('GET /repos/{owner}/{repo}', repository)
+  const today = { owner: data.owner.login, repo: data.name }
+  return keyOf(today) === keyOf(repository) ? null : today
+}
+
+/**
+ * GitHub answers for a repository under every name it ever had, except here: asked for the
+ * installation by an old name, it finds none.
+ */
+async function askInstallation(app: App, repository: Repository) {
+  const ask = (name: Repository) =>
+    app.octokit.request('GET /repos/{owner}/{repo}/installation', name)
+  try {
+    return await ask(repository)
+  } catch (error) {
+    if ((error as FailedRequest).status !== 404) throw error
+    const today = await nameToday(app, repository).catch(() => null)
+    if (!today) throw error
+    return await ask(today)
+  }
+}
+
 async function installationOf(app: App, repository: Repository): Promise<Installation> {
   const key = keyOf(repository)
   const known = installations.get(key)
   if (known && Date.now() - known.confirmedAt < INSTALLATION_CACHE_MS) return known
-  const { data } = await app.octokit.request('GET /repos/{owner}/{repo}/installation', repository)
+  const { data } = await askInstallation(app, repository)
   const installation: Installation = {
     id: data.id,
     octokit: (await app.getInstallationOctokit(data.id)) as unknown as Octokit,
