@@ -16,15 +16,15 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
   const [picked, setPicked] = useState<string | null>(null)
   const [heldId, setHeldId] = useState<string | null>(null)
   const { eventId, pick } = choice ?? { eventId: picked, pick: setPicked }
-  const shownId = eventId ?? heldId ?? LATEST
-  const query = useQuery({ ...whiskersIssueEventQuery(issueId, shownId), retry: false })
+  const askedId = eventId ?? heldId ?? LATEST
+  const query = useQuery({ ...whiskersIssueEventQuery(issueId, askedId), retry: false })
   const { data: event, isFetching, isPlaceholderData } = query
 
   useEffect(() => {
-    if (shownId !== LATEST || isFetching || isPlaceholderData || !event?.id) return
+    if (askedId !== LATEST || isFetching || isPlaceholderData || !event?.id) return
     queryClient.setQueryData(whiskersIssueEventQuery(issueId, event.id).queryKey, event)
     setHeldId(event.id)
-  }, [shownId, isFetching, isPlaceholderData, event, issueId, queryClient])
+  }, [askedId, isFetching, isPlaceholderData, event, issueId, queryClient])
 
   const goTo = useCallback(
     (next: string | null) => {
@@ -38,7 +38,7 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
   return {
     event,
     status: readStatusOf(query),
-    isNewest: shownId === LATEST,
+    isLatestAsked: askedId === LATEST,
     isStepping: isPlaceholderData,
     goOlder: step(event?.prevId),
     goNewer: step(event?.nextId),

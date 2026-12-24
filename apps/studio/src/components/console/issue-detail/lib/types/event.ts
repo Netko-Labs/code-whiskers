@@ -22,8 +22,8 @@ export type EventChoice = {
 export type IssueEventState = {
   event: WhiskersEventDetail | undefined
   status: ReadStatus
-  /** Asked for as the newest there is, not by its id. */
-  isNewest: boolean
+  /** Asked for as the newest, not by its id: only then does `missing` mean that none is stored. */
+  isLatestAsked: boolean
   /** Another event is on its way while this one is still on screen. */
   isStepping: boolean
   /** Null at either end. */
