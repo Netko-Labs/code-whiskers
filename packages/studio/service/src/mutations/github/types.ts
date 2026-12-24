@@ -9,8 +9,11 @@ export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 export interface GithubSnapshot {
   organizations: OrganizationInput[]
   repositories: RepositoryInput[]
-  /** Installations whose repository listing came back whole — only these can be pruned. */
-  listedInstallationIds: number[]
+  /**
+   * Every repository an installation holds, for those where that is known. The repositories above
+   * are one person's view, which says nothing about the ones they cannot see.
+   */
+  installed: { installationId: number; repositoryIds: number[] }[]
   /** Installations GitHub would not answer for: nothing about them may change. */
   unreadInstallationIds: number[]
 }

@@ -19,13 +19,20 @@ export interface AccessRepository {
   pushedAt: string | null
 }
 
+/** Every repository an installation holds, whether or not the user in question reaches it. */
+export interface InstalledRepositories {
+  installationId: number
+  repositoryIds: number[]
+}
+
 export interface AccessSnapshot {
   organizations: AccessOrganization[]
   repositories: AccessRepository[]
-  /** Read whole: whatever is missing from these is really gone. */
-  listedInstallationIds: number[]
+  installed: InstalledRepositories[]
   /** GitHub failed on these, so the answer says nothing about this user's access to them. */
   unreadInstallationIds: number[]
+  /** GitHub answered every question this took. */
+  isComplete: boolean
 }
 
 export type Reach = 'reached' | 'none' | 'unknown'
@@ -45,6 +52,7 @@ export interface InstallationSource {
 }
 
 export interface InstallationReading {
-  repositories: InstalledRepository[]
-  isWhole: boolean
+  installed: InstalledRepository[]
+  reached: InstalledRepository[]
+  isComplete: boolean
 }

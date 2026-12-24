@@ -17,10 +17,10 @@ const NETKO = {
 const NOTHING = {
   organizations: [],
   repositories: [],
-  listedInstallationIds: [],
+  installed: [],
   unreadInstallationIds: [],
 }
-const MEMBER = { ...NOTHING, organizations: [NETKO], listedInstallationIds: [1] }
+const MEMBER = { ...NOTHING, organizations: [NETKO] }
 
 const fetched = spyOn(globalThis, 'fetch')
 const workerAnswers = (byLogin: Record<string, object | number>) =>

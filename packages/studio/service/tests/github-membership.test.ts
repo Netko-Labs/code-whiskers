@@ -22,14 +22,14 @@ const WEB = { id: 11, installationId: 1, owner: 'netko', name: 'web' }
 const snapshot = (patch: Partial<GithubSnapshot> = {}): GithubSnapshot => ({
   organizations: [],
   repositories: [],
-  listedInstallationIds: [],
+  installed: [],
   unreadInstallationIds: [],
   ...patch,
 })
 const WHOLE = snapshot({
   organizations: [NETKO],
   repositories: [API, WEB],
-  listedInstallationIds: [1],
+  installed: [{ installationId: 1, repositoryIds: [API.id, WEB.id] }],
 })
 
 const addUser = (id: string) =>
@@ -85,12 +85,21 @@ describe('saveGithubSnapshot', () => {
     expect(await hasInstanceAccess('stranger')).toBe(false)
   })
 
-  test('a repository gone from a whole listing goes, and one missing from a partial stays', async () => {
+  test('a repository goes when its installation lets go of it, not when one member cannot see it', async () => {
     const onlyApi = { organizations: [NETKO], repositories: [API] }
-    await saveGithubSnapshot('juan', snapshot(onlyApi))
+    await saveGithubSnapshot(
+      'juan',
+      snapshot({
+        ...onlyApi,
+        installed: [{ installationId: 1, repositoryIds: [API.id, WEB.id] }],
+      }),
+    )
     expect(await db.$count(repository)).toBe(2)
-    await saveGithubSnapshot('juan', snapshot({ ...onlyApi, listedInstallationIds: [1] }))
-    expect(await db.$count(repository)).toBe(1)
+    await saveGithubSnapshot(
+      'juan',
+      snapshot({ ...onlyApi, installed: [{ installationId: 1, repositoryIds: [API.id] }] }),
+    )
+    expect((await db.select().from(repository)).map((r) => r.id)).toEqual([API.id])
   })
 
   test('a reinstall brings the configuration, the members and paused repositories along', async () => {
@@ -104,7 +113,7 @@ describe('saveGithubSnapshot', () => {
       snapshot({
         organizations: [{ ...NETKO, installationId: 2, login: 'Netko' }],
         repositories: [moved(API), moved(WEB)],
-        listedInstallationIds: [2],
+        installed: [{ installationId: 2, repositoryIds: [API.id, WEB.id] }],
       }),
     )
 
@@ -118,10 +127,7 @@ describe('saveGithubSnapshot', () => {
   test('a default rule the new installation already made wins over the old one', async () => {
     await db.insert(organization).values({ ...NETKO, installationId: 2 })
     await db.insert(alertRule).values({ installationId: 2, name: 'Kept', defaultFor: 'p1' })
-    await saveGithubSnapshot(
-      'juan',
-      snapshot({ organizations: [{ ...NETKO, installationId: 2 }], listedInstallationIds: [] }),
-    )
+    await saveGithubSnapshot('juan', snapshot({ organizations: [{ ...NETKO, installationId: 2 }] }))
     expect((await db.select().from(alertRule)).map((r) => [r.installationId, r.name])).toEqual([
       [2, 'Kept'],
     ])

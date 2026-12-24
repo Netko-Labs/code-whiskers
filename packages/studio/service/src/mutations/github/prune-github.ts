@@ -1,5 +1,5 @@
 import { organizationMember, repository } from '@code-whiskers/studio-domain'
-import { and, count, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, eq, notInArray } from 'drizzle-orm'
 import type { GithubSnapshot, Transaction } from './types'
 
 /**
@@ -23,32 +23,18 @@ export const pruneMemberships = async (
     )
 }
 
-/**
- * GitHub lists only the repositories this user can access, so another member may
- * see more. A sole member's listing is the whole truth; anything else is left alone.
- */
+/** Drops repositories their installation no longer holds, and what was set up on them. */
 export const pruneRepositories = async (
   tx: Transaction,
-  snapshot: GithubSnapshot,
+  { installed }: GithubSnapshot,
 ): Promise<void> => {
-  if (snapshot.listedInstallationIds.length === 0) return
-  const soleMember = await tx
-    .select({ installationId: organizationMember.installationId })
-    .from(organizationMember)
-    .where(inArray(organizationMember.installationId, snapshot.listedInstallationIds))
-    .groupBy(organizationMember.installationId)
-    .having(eq(count(), 1))
-
-  for (const { installationId } of soleMember) {
-    const keep = snapshot.repositories
-      .filter((r) => r.installationId === installationId)
-      .map((r) => r.id)
+  for (const { installationId, repositoryIds } of installed) {
     await tx
       .delete(repository)
       .where(
         and(
           eq(repository.installationId, installationId),
-          keep.length > 0 ? notInArray(repository.id, keep) : undefined,
+          repositoryIds.length > 0 ? notInArray(repository.id, repositoryIds) : undefined,
         ),
       )
   }

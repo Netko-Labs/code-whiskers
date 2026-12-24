@@ -80,7 +80,8 @@ which installation, and with it the whole instance. GitHub decides: on a persona
 owner, in an organization whoever is a collaborator on one of the installed repositories (being
 able to read a public one is not enough). Written by the sync on every console load and re-checked
 within a day by a sweep, so an API key does not outlive its holder's access. When GitHub will not
-answer for an installation, nothing about it changes.
+answer for an installation, nothing about it changes. A repository row goes only when its
+installation no longer holds it, never because one member cannot see it.
 
 An installation outlives its last member, because memory, alert rules and destinations hang off
 it. A reinstall gets a new `installation_id`: the next sync moves everything from the old row over.

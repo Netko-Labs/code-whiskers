@@ -37,18 +37,17 @@ describe('fetchGithubSnapshot', () => {
     expect(snapshot.organizations.map((o) => o.installationId)).toEqual([1, 2])
   })
 
-  test('a failed listing keeps the installation but never marks it prunable', async () => {
+  test('a failed listing keeps the installation and says nothing about what it holds', async () => {
     const snapshot = await fetchGithubSnapshot(
       fakeOctokit({ 1: new Error('502'), 2: [repo(9, 'juan')] }),
     )
     expect(snapshot.organizations.map((o) => o.installationId)).toEqual([1, 2])
-    expect(snapshot.listedInstallationIds).toEqual([2])
+    expect(snapshot.installed).toEqual([{ installationId: 2, repositoryIds: [9] }])
     expect(snapshot.repositories.map((r) => r.id)).toEqual([9])
   })
 
-  test('an empty listing still counts as listed, so its repositories can go', async () => {
-    const snapshot = await fetchGithubSnapshot(fakeOctokit({ 1: [], 2: [] }))
-    expect(snapshot.listedInstallationIds).toEqual([1, 2])
-    expect(snapshot.repositories).toEqual([])
+  test('what a member sees of an organization is not what it holds', async () => {
+    const snapshot = await fetchGithubSnapshot(fakeOctokit({ 1: [repo(8, 'netko')], 2: [] }))
+    expect(snapshot.installed).toEqual([{ installationId: 2, repositoryIds: [] }])
   })
 })

@@ -26,7 +26,9 @@ export const GithubAccessSchema = z.object({
       pushedAt: z.coerce.date().nullable(),
     }),
   ),
-  listedInstallationIds: z.array(z.number()),
-  // A worker one deploy behind does not send it.
+  // A worker one deploy behind sends neither: nothing is pruned on its word.
+  installed: z
+    .array(z.object({ installationId: z.number(), repositoryIds: z.array(z.number()) }))
+    .default([]),
   unreadInstallationIds: z.array(z.number()).default([]),
 })

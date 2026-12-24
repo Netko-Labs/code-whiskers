@@ -58,8 +58,9 @@ describe('readAccess', () => {
     expect(access).toEqual({
       organizations: [],
       repositories: [],
-      listedInstallationIds: [],
+      installed: [],
       unreadInstallationIds: [],
+      isComplete: true,
     })
   })
 
@@ -85,11 +86,10 @@ describe('readAccess', () => {
       }),
     )
     expect(access.repositories.map((r) => r.id)).toEqual([10, 11])
-    expect(access.listedInstallationIds).toEqual([1])
     expect(isSettled(access)).toBe(true)
   })
 
-  test('a failed permission lookup neither lists the installation whole nor hides it', async () => {
+  test('a failed permission lookup leaves the answer incomplete, and names what is installed', async () => {
     const access = await readAccess(
       'juan',
       github([NETKO], {
@@ -99,7 +99,7 @@ describe('readAccess', () => {
     )
     expect(access.organizations).toHaveLength(1)
     expect(access.repositories.map((r) => r.id)).toEqual([10])
-    expect(access.listedInstallationIds).toEqual([])
+    expect(access.installed).toEqual([{ installationId: 1, repositoryIds: [10, 11] }])
     expect(isSettled(access)).toBe(false)
   })
 

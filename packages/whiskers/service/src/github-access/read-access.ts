@@ -22,17 +22,18 @@ async function readInstallation(
   if (installation.suspended_at) return null
   try {
     const octokit = await octokitFor(installation.id)
-    const repositories = await octokit.paginate('GET /installation/repositories', { per_page: 100 })
-    if (memberLogin === null) return { repositories, isWhole: true }
+    const installed = await octokit.paginate('GET /installation/repositories', { per_page: 100 })
+    if (memberLogin === null) return { installed, reached: installed, isComplete: true }
 
     const reaches = await mapWithConcurrency(
-      repositories,
+      installed,
       (repo) => reachOf(octokit, repo, memberLogin),
       PERMISSION_CONCURRENCY,
     )
     return {
-      repositories: repositories.filter((_, index) => reaches[index] === 'reached'),
-      isWhole: !reaches.includes('unknown'),
+      installed,
+      reached: installed.filter((_, index) => reaches[index] === 'reached'),
+      isComplete: !reaches.includes('unknown'),
     }
   } catch (error) {
     logger.warn({ installationId: installation.id, err: String(error) }, 'installation unread')
@@ -65,8 +66,9 @@ export async function readAccess(
   const snapshot: AccessSnapshot = {
     organizations: [],
     repositories: [],
-    listedInstallationIds: [],
+    installed: [],
     unreadInstallationIds: [],
+    isComplete: true,
   }
 
   for (const installation of await source.installations()) {
@@ -80,14 +82,18 @@ export async function readAccess(
       installation,
       isPersonal ? null : login,
     )
-    const isMember = isPersonal || (reading !== null && reading.repositories.length > 0)
-    if (!reading || (!isMember && !reading.isWhole)) {
+    const isMember = isPersonal || (reading !== null && reading.reached.length > 0)
+    if (!reading?.isComplete) snapshot.isComplete = false
+    if (!reading || (!isMember && !reading.isComplete)) {
       snapshot.unreadInstallationIds.push(installation.id)
       continue
     }
     if (!isMember) continue
 
-    if (reading.isWhole) snapshot.listedInstallationIds.push(installation.id)
+    snapshot.installed.push({
+      installationId: installation.id,
+      repositoryIds: reading.installed.map((repo) => Number(repo.id)),
+    })
     snapshot.organizations.push({
       installationId: installation.id,
       login: owner.login,
@@ -96,7 +102,7 @@ export async function readAccess(
       accountType: isPersonal ? 'User' : 'Organization',
     })
     snapshot.repositories.push(
-      ...reading.repositories.map((repo) => toAccessRepository(repo, installation.id)),
+      ...reading.reached.map((repo) => toAccessRepository(repo, installation.id)),
     )
   }
   return snapshot
