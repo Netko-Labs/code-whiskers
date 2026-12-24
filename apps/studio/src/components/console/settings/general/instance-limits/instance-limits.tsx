@@ -1,4 +1,4 @@
-import { FieldsSkeleton, SaveBar, SettingsSection, Unanswered } from '../../shared/settings-ui'
+import { FieldsSkeleton, SaveBar, SettingsSection, Unanswered } from '../../../shared/settings-ui'
 import { LIMIT_SPECS, useLimitsForm } from './lib'
 import { LimitField } from './limit-field'
 
@@ -17,7 +17,7 @@ export function InstanceLimits() {
       ) : form.isError ? (
         <Unanswered
           title="The limits did not load"
-          description="Studio did not answer. The ones that were saved still apply."
+          description="The server did not answer. The ones that were saved still apply."
           onRetry={form.retry}
         />
       ) : (

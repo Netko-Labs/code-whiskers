@@ -1,6 +1,7 @@
-export { useApiKeyCreate } from './hooks/use-api-key-create'
+export { useApiKeyForm } from './hooks/use-api-key-form'
 export { useApiKeyRevoke } from './hooks/use-api-key-revoke'
 export { useApiKeys } from './hooks/use-api-keys'
+export { useKeyDialogs } from './hooks/use-key-dialogs'
 export { useOrigin } from './hooks/use-origin'
 export type * from './types'
 export * from './utils'

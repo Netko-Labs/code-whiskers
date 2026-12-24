@@ -2,21 +2,21 @@ import type { QuietCopy, QuietSignal } from './types'
 
 export const QUIET_COPY: Record<QuietSignal, QuietCopy> = {
   logs: {
-    noun: 'lines',
+    noun: 'line',
     newest: 'line',
     setupTitle: 'No logs yet',
     setupDescription:
       'Point an OpenTelemetry log exporter at this console and lines stream in here as they arrive.',
   },
   traces: {
-    noun: 'traces',
+    noun: 'trace',
     newest: 'span',
     setupTitle: 'No traces yet',
     setupDescription:
       'Point an OpenTelemetry trace exporter at this console and each request your services handle opens here as a waterfall.',
   },
   services: {
-    noun: 'services',
+    noun: 'service',
     newest: 'line or span',
     setupTitle: 'No services yet',
     setupDescription:

@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
 import { failureReason } from './utils'
 
-test('a refusal keeps its own sentence', () => {
+test('a refusal keeps its own sentence, and it ends as one', () => {
   const refusal = 'the last enabled key cannot be deleted; add or enable another'
-  expect(failureReason(new ResponseError(refusal, 409))).toBe(refusal)
+  expect(failureReason(new ResponseError(refusal, 409))).toBe(`${refusal}.`)
+  expect(failureReason(new ResponseError('it already has it.', 409))).toBe('it already has it.')
 })
 
 test('a session that ended says so, not "unauthorized"', () => {

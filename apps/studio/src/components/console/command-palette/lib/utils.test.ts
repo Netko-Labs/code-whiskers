@@ -3,10 +3,10 @@ import { IconBug } from '@tabler/icons-react'
 import { groupCommands, looksLikeIssueId } from './utils'
 
 describe('looksLikeIssueId', () => {
-  test('long single tokens are ids, titles are not', () => {
-    expect(looksLikeIssueId('9f1c2b7e-41aa-4c55')).toBe(true)
-    expect(looksLikeIssueId('TypeError cannot')).toBe(false)
-    expect(looksLikeIssueId('short')).toBe(false)
+  test('a pasted id is one, a long word that names a page is not', () => {
+    expect(looksLikeIssueId(' 2a347428-41aa-4c55-9f1c-2b7e0d9a6c11 ')).toBe(true)
+    expect(looksLikeIssueId('notifications')).toBe(false)
+    expect(looksLikeIssueId('integrations')).toBe(false)
   })
 })
 

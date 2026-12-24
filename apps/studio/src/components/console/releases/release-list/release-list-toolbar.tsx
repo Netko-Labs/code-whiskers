@@ -1,6 +1,7 @@
 import { IconServer2 } from '@tabler/icons-react'
 import { PageTabs } from '@/components/shared/page'
 import {
+  ClearFilters,
   FilterChips,
   FilterMenu,
   Toolbar,
@@ -9,7 +10,13 @@ import {
 } from '@/components/shared/toolbar'
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../../scope-picker'
-import { listOf, type ReleaseListToolbarProps, toggled } from './lib'
+import {
+  hasFilters,
+  listOf,
+  NO_RELEASE_FILTERS,
+  type ReleaseListToolbarProps,
+  toggled,
+} from './lib'
 
 export function ReleaseListToolbar({
   search,
@@ -20,20 +27,7 @@ export function ReleaseListToolbar({
   const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q: q || undefined }))
   const chosen = listOf(search.environment)
   const names = [...new Set([...environments, ...chosen])]
-  const chips = [
-    ...listOf(search.project).map((id) => ({
-      key: `project:${id}`,
-      label: 'Project',
-      value: projectName(id),
-      onRemove: () => update({ project: toggled(search.project, id) }),
-    })),
-    ...chosen.map((name) => ({
-      key: `environment:${name}`,
-      label: 'Reached',
-      value: name,
-      onRemove: () => update({ environment: toggled(search.environment, name) }),
-    })),
-  ]
+  const projects = listOf(search.project)
 
   return (
     <Toolbar>
@@ -41,7 +35,6 @@ export function ReleaseListToolbar({
       <PageTabs
         label="Which releases"
         placement="toolbar"
-        className="@min-[60rem]/toolbar:mx-1.5"
         items={[
           {
             key: 'all',
@@ -57,7 +50,7 @@ export function ReleaseListToolbar({
           },
         ]}
       />
-      {names.length > 1 && (
+      {(names.length > 1 || chosen.length > 0) && (
         <FilterMenu
           label="Environment"
           icon={IconServer2}
@@ -66,12 +59,17 @@ export function ReleaseListToolbar({
           onToggle={(name) => update({ environment: toggled(search.environment, name) })}
         />
       )}
-      <FilterChips
-        chips={chips}
-        onClearAll={() => update({ project: undefined, environment: undefined })}
-      />
+      <ClearFilters isShown={hasFilters(search)} onClear={() => update(NO_RELEASE_FILTERS)} />
       <ToolbarSpacer />
       <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Version or commit…" />
+      <FilterChips
+        chips={projects.map((id) => ({
+          key: id,
+          label: 'Project',
+          value: projectName(id),
+          onRemove: () => update({ project: toggled(search.project, id) }),
+        }))}
+      />
     </Toolbar>
   )
 }

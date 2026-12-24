@@ -10,7 +10,7 @@ export function TriageGroups({ bucket, groups, selectedId, isCut }: TriageGroupL
 
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <DataList label="Inbox">
+      <DataList label="Inbox" hasOwnKeys>
         {groups.map((group) => (
           <Fragment key={group.key}>
             <DataGroupHeader

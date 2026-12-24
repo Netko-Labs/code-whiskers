@@ -134,6 +134,10 @@ export type RuleMetaProps = {
   model: RuleEditorModel
 }
 
+export type UnsavedRuleProps = {
+  model: RuleEditorModel
+}
+
 export type DeleteRuleDialogProps = {
   rule: AlertRule
 }

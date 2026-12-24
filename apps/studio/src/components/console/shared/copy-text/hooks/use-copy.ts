@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { copyText } from '@/shared/clipboard'
-import { useConsoleStore } from '../../../use-console-store'
-import { CLIPBOARD_REFUSED, COPIED_MS } from '../constants'
+import { COPIED_MS } from '../constants'
 import type { Copier } from '../types'
+import { copyOrSay } from '../utils'
 
-/** Says so where it was pressed; only a refusal is worth a toast. */
+/** `isCopied` for as long as it takes to read that it worked. */
 export function useCopy(text: string): Copier {
   const [isCopied, setIsCopied] = useState(false)
 
@@ -14,11 +13,5 @@ export function useCopy(text: string): Copier {
     return () => clearTimeout(timer)
   }, [isCopied])
 
-  return {
-    isCopied,
-    copy: async () => {
-      if (await copyText(text)) setIsCopied(true)
-      else useConsoleStore.getState().flash(CLIPBOARD_REFUSED)
-    },
-  }
+  return { isCopied, copy: async () => setIsCopied(await copyOrSay(text)) }
 }

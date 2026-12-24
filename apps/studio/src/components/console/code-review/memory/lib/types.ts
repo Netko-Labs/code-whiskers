@@ -8,6 +8,7 @@ import type {
   Repository,
 } from '@/integrations/studio-api'
 import type { ConsoleScope } from '../../../shared/console-scope'
+import type { DialogSubject } from '../../../shared/form-dialog'
 
 export type MemoryTab = 'active' | 'retired' | 'activity'
 
@@ -94,14 +95,10 @@ export type MemoryView = {
   blank: (seed?: NoteSeed) => NoteDraft
 }
 
-export type NoteDialogState = {
+export type NoteDialogState = Omit<DialogSubject<NoteDraft>, 'subject'> & {
   draft: NoteDraft | null
-  isOpen: boolean
-  open: (draft: NoteDraft) => void
-  close: () => void
+  /** Has the focus after a first note, which takes the empty page's button along. */
   addButton: RefObject<HTMLButtonElement | null>
-  /** Where the keyboard goes on closing; `true` is back to what opened it. */
-  returnTo: () => HTMLElement | true
 }
 
 export type NoteChange =
@@ -130,12 +127,18 @@ export type ActivityState = {
   undoingId: string | null
 }
 
+/** What is missing or too long, by the field it is in. */
+export type NoteProblems = Partial<Record<'body' | 'paths' | 'installationId', string>>
+
 export type NoteFormState = {
   draft: NoteDraft
-  error: string | null
+  /** Shown once a save was tried, then kept up to date while typing. */
+  problems: NoteProblems
+  /** What went wrong that no field can fix. */
+  failure: string | null
   isSaving: boolean
   update: (patch: Partial<NoteDraft>) => void
-  submit: () => Promise<boolean>
+  submit: () => void
 }
 
 export type MemoryPageProps = {
@@ -150,6 +153,14 @@ export type MemoryBodyProps = {
   state: MemoryState
   view: MemoryView
   onEdit: (draft: NoteDraft) => void
+}
+
+export type MemoryListHeaderProps = {
+  tab: MemoryNote['status']
+}
+
+export type MemorySkeletonProps = {
+  tab: MemoryTab
 }
 
 export type MemoryListProps = {
@@ -192,12 +203,8 @@ export type NoteFormProps = {
 export type NoteScopeFieldsProps = {
   draft: NoteDraft
   state: MemoryState
+  problems: NoteProblems
   onChange: (patch: Partial<NoteDraft>) => void
-}
-
-export type KindPickerProps = {
-  value: MemoryKind
-  onChange: (kind: MemoryKind) => void
 }
 
 export type MemoryEmptyProps = {
@@ -215,7 +222,6 @@ export type MemoryElsewhereProps = {
 
 export type MemoryNoMatchProps = {
   view: MemoryView
-  what: 'note' | 'change'
 }
 
 export type MemoryActivityListProps = {

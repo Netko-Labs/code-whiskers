@@ -1,7 +1,7 @@
 import { formatInteger } from '@/components/shared/stats'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import type { PushCoverage, SeverityCounts } from '../types'
-import { PARTIAL_PATTERN, SEVERITY_ORDER } from '../values'
+import { PARTIAL_PATTERN, SEVERITY_ORDER, UNANSWERED_FILE, UNREAD_PREFIX } from '../values'
 
 export function shortSha(sha: string): string {
   return sha.slice(0, 7)
@@ -14,7 +14,12 @@ export function isPartialReview(summary: string | null): boolean {
 export function pushCoverage(summary: string | null): PushCoverage | null {
   const match = summary?.match(PARTIAL_PATTERN)
   if (!match) return null
-  return { skipped: Number(match[1]), total: Number(match[2]) }
+  const unread = summary?.split('\n')[1] ?? ''
+  return {
+    skipped: Number(match[1]),
+    total: Number(match[2]),
+    isOnlyTooLong: unread.startsWith(UNREAD_PREFIX) && !unread.includes(UNANSWERED_FILE),
+  }
 }
 
 /** The summary as bullets, without the partial-review preamble the timeline already shows. */

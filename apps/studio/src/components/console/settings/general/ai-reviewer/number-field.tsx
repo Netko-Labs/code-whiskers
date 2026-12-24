@@ -1,5 +1,7 @@
 import { Input } from '@code-whiskers/ui/components/input'
-import { SettingField } from '../../shared/settings-ui'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { EVIDENCE_FIELD, WORDS_PLACEHOLDER } from '../../../shared/form-field'
+import { SettingField } from '../../../shared/settings-ui'
 import { FieldCaption } from './field-caption'
 import type { ReviewerNumberFieldProps } from './lib'
 
@@ -27,7 +29,7 @@ export function NumberField({ form, spec }: ReviewerNumberFieldProps) {
           if (event.key === 'Enter') form.save()
           if (event.key === 'Escape') form.resetField(spec.field)
         }}
-        className="font-mono text-xs"
+        className={cn(EVIDENCE_FIELD, Number.isNaN(Number(inherited)) && WORDS_PLACEHOLDER)}
       />
     </SettingField>
   )

@@ -26,7 +26,7 @@ export function SpanDetail({ node, trace }: SpanDetailProps) {
       <KeyValueList>
         <KeyValue label="Took" isMono>
           {formatDuration(span.durationMs)}
-          <span className="text-muted-foreground">
+          <span className="font-sans text-2xs text-muted-foreground">
             {' '}
             {formatShare(span.durationMs, trace.durationMs)} of the trace
           </span>

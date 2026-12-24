@@ -11,16 +11,23 @@ import { RangeChoices } from './range-choices'
 export function RangePicker({ search, fallback, onChange, className }: RangePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const pinned = isPinned(search)
+  const label = rangeLabel(search, fallback)
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger className={cn(TOOLBAR_BUTTON, pinned && TOOLBAR_BUTTON_ACTIVE, className)}>
         <IconClock className="size-3.5" stroke={1.75} />
-        <span className={cn(pinned && 'font-mono tabular-nums')}>
-          {rangeLabel(search, fallback)}
-        </span>
+        <span className="sr-only">Range: </span>
+        {pinned ? (
+          <span className="font-mono tabular-nums">{label}</span>
+        ) : (
+          <>
+            <span className="@max-[60rem]/toolbar:hidden">{label}</span>
+            <span className="@min-[60rem]/toolbar:hidden">{search.range ?? fallback}</span>
+          </>
+        )}
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="w-[264px] gap-0 p-1.5">
+      <PopoverContent align="end" sideOffset={6} className="w-66 gap-0 p-1.5 pointer-coarse:w-78">
         <RangeChoices
           search={search}
           fallback={fallback}

@@ -1,32 +1,30 @@
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@code-whiskers/ui/components/alert-dialog'
-import { ConfirmAnswer } from './confirm-answer'
-import type { ConfirmDialogProps } from './lib'
+import { AlertDialog } from '@code-whiskers/ui/components/alert-dialog'
+import { useRef } from 'react'
+import { ConfirmQuestion } from './confirm-question'
+import { type ConfirmDialogProps, useFocusAround } from './lib'
 
-/** Asked before anything that cannot be undone; it stays open until the answer is in. */
+/** Asked before anything that cannot be undone; whoever opened it closes it once the answer is in. */
 export function ConfirmDialog({
   isOpen,
   onOpenChange,
-  title,
-  children,
-  cancelLabel = 'Keep it',
-  isPending = false,
-  ...answer
+  onConfirm,
+  ...question
 }: ConfirmDialogProps) {
+  const place = useRef<HTMLSpanElement>(null)
+  const leaveFocusAround = useFocusAround()
+
   return (
-    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{children}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <ConfirmAnswer {...answer} cancelLabel={cancelLabel} isPending={isPending} />
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <span ref={place} hidden />
+      <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+        <ConfirmQuestion
+          {...question}
+          onConfirm={() => {
+            leaveFocusAround(place.current)
+            onConfirm()
+          }}
+        />
+      </AlertDialog>
+    </>
   )
 }

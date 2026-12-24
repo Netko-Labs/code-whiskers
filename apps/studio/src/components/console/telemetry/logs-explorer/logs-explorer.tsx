@@ -23,7 +23,7 @@ export function LogsExplorer({ search }: LogsExplorerProps) {
       ) : (
         <LogsToolbar explorer={explorer} footRef={setToolbarFoot} />
       )}
-      <ScopeGate reason="Log lines arrive with a project's key." skeleton={<LogsSkeleton />}>
+      <ScopeGate reason="Log lines arrive with a project’s key." skeleton={<LogsSkeleton />}>
         {search.view === 'patterns' ? (
           <LogsPatterns explorer={explorer} />
         ) : (

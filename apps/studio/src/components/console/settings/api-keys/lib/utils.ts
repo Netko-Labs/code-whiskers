@@ -1,6 +1,6 @@
 import type { ApiKey } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
-import type { ApiKeyGroups, ApiKeyUse } from './types'
+import type { ApiKeyGroups } from './types'
 
 export function groupApiKeys(keys: ApiKey[]): ApiKeyGroups {
   return {
@@ -18,10 +18,10 @@ export function markRevoked(keys: ApiKey[], id: string, at: Date): ApiKey[] {
 export function lastUseOf(
   { lastUsedAt, revokedAt, createdAt }: ApiKey,
   now: Date = new Date(),
-): ApiKeyUse {
-  if (revokedAt) return { state: 'dashed', text: `Revoked ${formatAgo(revokedAt, now)}` }
-  if (lastUsedAt) return { state: 'closed', text: `Used ${formatAgo(lastUsedAt, now)}` }
-  return { state: 'progress', text: `Never used, created ${formatAgo(createdAt, now)}` }
+): string {
+  if (revokedAt) return `Revoked ${formatAgo(revokedAt, now)}`
+  if (lastUsedAt) return `Last used ${formatAgo(lastUsedAt, now)}`
+  return `Never used, created ${formatAgo(createdAt, now)}`
 }
 
 export function curlExample(origin: string): string {

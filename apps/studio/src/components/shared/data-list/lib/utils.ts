@@ -34,18 +34,38 @@ export const isFocusIn = (row: HTMLElement): boolean => itemOf(row).contains(doc
 export function placeIn(container: HTMLElement): RowPlace | null {
   const rows = allRowsIn(container)
   const index = rows.findIndex(isFocusIn)
-  const row = rows[index]
-  return row && document.activeElement ? { held: document.activeElement, row, index } : null
+  const held = document.activeElement
+  return index !== -1 && held ? { held, rows, index } : null
 }
 
-/** The same row while it is in the list, else the one that took its place, or the last. */
-export function rowInPlace(
-  container: HTMLElement,
-  { row, index }: RowPlace,
-): HTMLElement | undefined {
+/** The same row while it is in the list, else the next one down that still is, else up. */
+function indexInPlace(rows: HTMLElement[], place: RowPlace): number {
+  const below = place.rows.slice(place.index)
+  const above = place.rows.slice(0, place.index).reverse()
+  const kept = [...below, ...above].find((row) => rows.includes(row))
+  return kept ? rows.indexOf(kept) : 0
+}
+
+export function rowInPlace(container: HTMLElement, place: RowPlace): HTMLElement | undefined {
   const rows = allRowsIn(container)
-  const kept = rows.includes(row) ? row : rows[Math.min(index, rows.length - 1)]
+  const kept = rows[indexInPlace(rows, place)]
   return kept && itemOf(kept)
+}
+
+/** Where the keys enter a list: the row it was left at, else its tab stop. */
+export function entryOf(container: HTMLElement, place: RowPlace | null): HTMLElement | undefined {
+  const stops = stopsIn(container)
+  if (place) return stops[indexInPlace(allRowsIn(container), place)]
+  return stops.find(({ tabIndex }) => tabIndex === 0) ?? stops[0]
+}
+
+/** The row that opens `address`. */
+export const rowAt = (container: HTMLElement, address: string): HTMLElement | undefined =>
+  stopsIn(container).find((stop) => stop.getAttribute('href') === address)
+
+/** The router's name for an entry of the history: kept by Back, new on every visit. */
+export function historyKey(state: unknown): string {
+  return state && typeof state === 'object' && '__TSR_key' in state ? String(state.__TSR_key) : ''
 }
 
 /** One tab stop per list: the focused row, else the selected one, else the first. */

@@ -34,7 +34,7 @@ export function ShortcutsSheet() {
                   className="flex items-center justify-between gap-4 py-1 text-ui"
                 >
                   <span className="truncate">{entry.label}</span>
-                  <Shortcut keys={entry.keys} />
+                  <Shortcut keys={entry.keys} className="pointer-coarse:inline-flex" />
                 </div>
               ))}
             </section>

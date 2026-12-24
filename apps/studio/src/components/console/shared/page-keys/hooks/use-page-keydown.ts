@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isTyping, type KeydownHandler, useDocumentKeydown } from '@/shared/dom-events'
+import { isInOverlay, isTyping, type KeydownHandler, useDocumentKeydown } from '@/shared/dom-events'
 import { GO_SEQUENCE_MS } from '../../../lib'
-import { createJumpReader, isInOverlay } from '../utils'
+import { createJumpReader } from '../utils'
 
 /**
  * Single-key actions of the page on screen: never while typing, in a menu, or as half of a jump. The

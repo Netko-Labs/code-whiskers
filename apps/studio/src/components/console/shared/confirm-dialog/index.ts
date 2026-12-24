@@ -1,2 +1,3 @@
+export { ConfirmAction } from './confirm-action'
 export { ConfirmDialog } from './confirm-dialog'
-export type { ConfirmDialogProps } from './lib'
+export type { ConfirmActionProps, ConfirmDialogProps } from './lib'

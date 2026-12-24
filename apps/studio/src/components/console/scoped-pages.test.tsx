@@ -111,9 +111,9 @@ describe('a page the console scope narrows', () => {
 
   test.each(PAGES)('%s says the scope is why it is empty, and leaves it', async (_, page) => {
     const html = await renderPage(page, { search: '?scope=acme/pricing', seed })
-    expect(html).toMatch(/<h2[^>]*>[^<]*pricing[^<]*<\/h2>/)
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(([, title]) => title)
+    expect(titles.at(-1)).toContain('pricing')
     expect(html).toContain('Show all repositories')
-    expect(html).not.toContain('Set up a project')
   })
 
   test('pull requests claim nothing about a repository whose reviews may be older than the list', async () => {

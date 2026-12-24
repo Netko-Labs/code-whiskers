@@ -1,4 +1,4 @@
-import { SettingsRows, SettingsSection } from '../../shared/settings-ui'
+import { SettingsRows, SettingsSection } from '../../../shared/settings-ui'
 import { useInstanceProblems } from './lib'
 import { ProblemRow } from './problem-row'
 

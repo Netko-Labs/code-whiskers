@@ -66,7 +66,7 @@ describe('quietReason', () => {
 })
 
 test('the peak names the hours it was counted over, not the window of the rule', () => {
-  expect(peakText(history([4, 1_200]))).toBe('peak 1,200 in 6 h')
+  expect(peakText(history([4, 1_200]))).toBe('peak 1,200 in 6h')
 })
 
 test('one column reads out as a span, its volume and what the rule makes of it', () => {

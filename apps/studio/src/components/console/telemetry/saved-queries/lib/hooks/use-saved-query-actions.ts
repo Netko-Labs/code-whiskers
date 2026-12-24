@@ -14,15 +14,9 @@ export function useSavedQueryActions(): SavedQueryActions {
   return {
     isDeleting: deleting.isPending,
     update: async (saved, patch) => {
-      try {
-        await updateSavedQuery(saved.id, patch)
-        await refresh()
-        say(`${patch.name ?? saved.name} updated`)
-        return true
-      } catch (error) {
-        say(`${saved.name} was not updated: ${failureReason(error)}`)
-        return false
-      }
+      await updateSavedQuery(saved.id, patch)
+      await refresh()
+      say(`${patch.name ?? saved.name} updated`)
     },
     remove: async (saved) => {
       try {

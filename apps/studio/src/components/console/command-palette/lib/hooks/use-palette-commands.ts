@@ -50,7 +50,7 @@ export function usePaletteCommands(query: string): PaletteCommand[] {
         group: 'Go to',
         label: entry.isElsewhere ? entry.label : `${entry.label} settings`,
         icon: entry.icon,
-        keywords: ['settings', 'preferences'],
+        keywords: ['settings', 'preferences', ...(entry.keywords ?? [])],
         run: go(entry.to),
       }))
     const projectCommands: PaletteCommand[] = (projects ?? []).map((project) => ({

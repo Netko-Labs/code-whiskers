@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { DataListFooter } from '@/components/shared/data-list'
 import { rangeLabel } from '../shared/telemetry-time'
-import { useTimeCursor, windowOf } from '../shared/time-chart'
+import { TimeMoment, useTimeCursor, windowOf } from '../shared/time-chart'
 import {
   busiestOnly,
   describeServices,
@@ -33,13 +34,14 @@ export function ServicesTable({ state, page, services }: ServicesTableProps) {
       )}
     >
       <table aria-label="Services" className="block min-w-0">
-        <ServicesHeader
-          scales={scales}
-          columns={columns}
-          cursor={cursor}
-          whole={rangeLabel(search, SERVICES_RANGE_FALLBACK)}
-          describe={(span) => describeServices(services, columns, span)}
-        />
+        <ServicesHeader scales={scales}>
+          <TimeMoment
+            columns={columns}
+            cursor={cursor}
+            whole={rangeLabel(search, SERVICES_RANGE_FALLBACK)}
+            describe={(span) => describeServices(services, columns, span)}
+          />
+        </ServicesHeader>
         <tbody className="block">
           {services.map((service) => (
             <ServiceRow
@@ -53,22 +55,24 @@ export function ServicesTable({ state, page, services }: ServicesTableProps) {
           ))}
         </tbody>
       </table>
-      <p className="m-0 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-gutter py-2.5 text-2xs text-muted-foreground">
-        <span className="tabular-nums">{servicesNote(services.length, page)}</span>
+      <DataListFooter>
+        {servicesNote(services.length, page)}.
         {busiestOnly(page) && (
-          <span>
+          <>
+            {' '}
             Give every instance of a service the same{' '}
             <code className="font-mono">service.name</code>.
-          </span>
+          </>
         )}
         {isAnonymous(services) && (
-          <span>
+          <>
+            {' '}
             To see what runs where, set <code className="font-mono">service.version</code> and{' '}
             <code className="font-mono">deployment.environment.name</code> in{' '}
             <code className="font-mono">OTEL_RESOURCE_ATTRIBUTES</code>.
-          </span>
+          </>
         )}
-      </p>
+      </DataListFooter>
     </div>
   )
 }

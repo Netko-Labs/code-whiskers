@@ -7,7 +7,7 @@ export function PreviewSkeleton() {
       <span className="flex h-5 items-center">
         <Skeleton className="h-3.5 w-3/5" />
       </span>
-      <div className="h-[156px] pt-5 pb-11">
+      <div className="h-[156px] pt-10 pb-6">
         <Skeleton className="size-full" />
       </div>
     </div>

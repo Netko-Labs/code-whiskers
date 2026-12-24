@@ -1,5 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { ConfirmAction, SettingsRows, SettingsSection } from '../shared/settings-ui'
+import { ConfirmAction } from '../../shared/confirm-dialog'
+import { SettingsRows, SettingsSection } from '../../shared/settings-ui'
 import { InstallationRow } from './installation-row'
 import { APPROVE_CONSEQUENCE, type InstallationListProps, waitingState } from './lib'
 
@@ -20,6 +21,7 @@ export function WaitingInstallations({ installations, decision }: InstallationLi
             <Button
               size="sm"
               variant="ghost"
+              className="max-sm:-ml-2.75"
               aria-label={`Ignore ${installation.login}`}
               onClick={() => decision.refuse(installation)}
             >
@@ -32,10 +34,12 @@ export function WaitingInstallations({ installations, decision }: InstallationLi
                 </Button>
               }
               title={`Approve ${installation.login}?`}
-              description={APPROVE_CONSEQUENCE}
               confirmLabel="Approve"
+              isDestructive={false}
               onConfirm={() => decision.approve(installation)}
-            />
+            >
+              {APPROVE_CONSEQUENCE}
+            </ConfirmAction>
           </InstallationRow>
         ))}
       </SettingsRows>

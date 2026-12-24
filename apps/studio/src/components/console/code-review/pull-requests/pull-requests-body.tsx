@@ -83,7 +83,7 @@ export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
         ))}
       </DataList>
       <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        One row per pull request, read from its newest push · Whiskers comments, it never merges
+        One row per pull request, read from its newest push
         {state.isTruncated && ` · ${TRUNCATED_NOTE}`}
       </p>
     </>

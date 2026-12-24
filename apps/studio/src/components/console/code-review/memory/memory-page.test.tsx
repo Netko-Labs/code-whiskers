@@ -82,6 +82,14 @@ describe("notes in a project's scope", () => {
   })
 })
 
+test('a tab with no notes has its tabs and nothing to filter them by', async () => {
+  const [some, none] = [await render(''), await render('', {}, true, [])]
+  for (const control of ['>Kind<', 'placeholder="Text, path, person…"']) {
+    expect(some).toContain(control)
+    expect(none).not.toContain(control)
+  }
+})
+
 test('after the last note is deleted, Activity still leads to the way to take it back', async () => {
   expect(await render('', {}, true, [])).toMatch(/<nav aria-label="Which notes".*Activity.*<\/nav>/)
   const activity = await render('', { tab: 'activity' }, true, [])

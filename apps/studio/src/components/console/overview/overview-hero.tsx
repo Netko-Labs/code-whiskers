@@ -25,6 +25,7 @@ export function OverviewHero({ signals }: OverviewHeroProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:basis-full">
         {isLoading ? (
           <>
+            <h1 className="sr-only">Overview</h1>
             <Skeleton className="h-9 w-72 max-w-full" />
             <Skeleton className="h-5 w-56" />
           </>

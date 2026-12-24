@@ -1,6 +1,9 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Input } from '@code-whiskers/ui/components/input'
-import { ConfirmAction, SettingField, StateText } from '../../shared/settings-ui'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { ConfirmAction } from '../../../shared/confirm-dialog'
+import { EVIDENCE_FIELD, WORDS_PLACEHOLDER } from '../../../shared/form-field'
+import { SettingField, StateText } from '../../../shared/settings-ui'
 import {
   CREDENTIAL_LABEL,
   CREDENTIAL_MARK,
@@ -46,7 +49,7 @@ export function ProviderKeyRow({ summary }: ProviderKeyRowProps) {
           onKeyDown={(event) => {
             if (event.key === 'Escape') form.setValue('')
           }}
-          className="min-w-0 flex-1 scroll-mt-24 font-mono text-xs"
+          className={cn(EVIDENCE_FIELD, WORDS_PLACEHOLDER, 'min-w-0 flex-1 scroll-mt-24')}
         />
         {form.value ? (
           <Button type="submit" size="sm" disabled={form.isPending}>
@@ -67,15 +70,13 @@ export function ProviderKeyRow({ summary }: ProviderKeyRowProps) {
                 </Button>
               }
               title={`Remove the ${CREDENTIAL_LABEL[credential.name]} key?`}
-              description={
-                uses.length > 0
-                  ? `The worker falls back to its env. Without a key there, ${uses.join(', ')} stop.`
-                  : 'Nothing uses it right now.'
-              }
               confirmLabel="Remove key"
-              isDestructive
               onConfirm={form.remove}
-            />
+            >
+              {uses.length > 0
+                ? `The worker falls back to its env. Without a key there, ${uses.join(', ')} stop.`
+                : 'Nothing uses it right now.'}
+            </ConfirmAction>
           )
         )}
       </form>

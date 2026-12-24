@@ -1,6 +1,4 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link } from '@tanstack/react-router'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState, NotFound } from '@/components/shared/empty-state'
 import { IssueDetailSkeleton } from './issue-detail-skeleton'
 import type { IssueUnavailableProps } from './lib'
 
@@ -8,30 +6,22 @@ import type { IssueUnavailableProps } from './lib'
 export function IssueUnavailable({ state, isPage }: IssueUnavailableProps) {
   const { status, retry } = state
 
+  if (status === 'missing') {
+    return (
+      <NotFound
+        noun="Issue"
+        isPageTitle={isPage}
+        description="Its project was deleted or is not one you can see, or the link to it is incomplete."
+        back={isPage ? { to: '/console/issues', label: 'All issues' } : undefined}
+      />
+    )
+  }
+  if (status === 'failed') {
+    return <ErrorState isPageTitle={isPage} title="The issue did not load" onRetry={retry} />
+  }
   return (
     <>
       {isPage && <h1 className="sr-only">Issue</h1>}
-      {status === 'missing' && (
-        <EmptyState
-          expression="confused"
-          title="No such issue"
-          description="Its project was deleted or is not one you can see, or the link to it is incomplete."
-          action={
-            isPage && (
-              <Link to="/console/issues" className={buttonVariants({ size: 'sm' })}>
-                All issues
-              </Link>
-            )
-          }
-        />
-      )}
-      {status === 'failed' && (
-        <ErrorState
-          title="The issue did not load"
-          description="Whiskers did not answer for it. Nothing about the issue has changed."
-          onRetry={retry}
-        />
-      )}
       {status === 'pending' && <IssueDetailSkeleton />}
     </>
   )

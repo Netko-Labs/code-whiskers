@@ -8,8 +8,8 @@ import type { ConfirmAnswerProps } from './lib'
 /** Mounted with the dialog, so what was typed for one question never answers the next. */
 export function ConfirmAnswer({
   confirmLabel,
-  cancelLabel,
   typed,
+  isDestructive,
   isPending,
   onConfirm,
 }: ConfirmAnswerProps) {
@@ -40,9 +40,14 @@ export function ConfirmAnswer({
       )}
       <AlertDialogFooter>
         <AlertDialogCancel size="sm" disabled={isPending}>
-          {cancelLabel}
+          {isDestructive ? 'Keep it' : 'Cancel'}
         </AlertDialogCancel>
-        <Button type="submit" size="sm" variant="destructive" disabled={!isAnswered || isPending}>
+        <Button
+          type="submit"
+          size="sm"
+          variant={isDestructive ? 'destructive' : 'default'}
+          disabled={!isAnswered || isPending}
+        >
           {isPending && <Spinner className="size-3.5" />}
           {confirmLabel}
         </Button>

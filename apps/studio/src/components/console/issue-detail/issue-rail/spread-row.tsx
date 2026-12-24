@@ -7,7 +7,7 @@ export function SpreadRow({ row }: SpreadRowProps) {
 
   return (
     <div className="grid grid-cols-[112px_1fr] gap-x-3">
-      <dt className="text-2xs text-muted-foreground leading-5">
+      <dt className="font-mono text-muted-foreground text-xs leading-5">
         <WrappedName name={key} />
       </dt>
       <dd className="m-0 flex min-w-0 flex-col gap-1.5 font-mono text-xs leading-5">

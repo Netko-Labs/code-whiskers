@@ -1,6 +1,7 @@
 import { countOf } from '@/components/shared/stats'
 import type { WhiskersServiceStats, WhiskersServiceStatsPage } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
+import { parseListSearch } from '../../../shared/list-search'
 import { formatDuration, parseRangeSearch, WITHOUT_TAB } from '../../shared/telemetry-time'
 import { formatRate, formatShare } from '../../shared/telemetry-words'
 import { type ColumnSpan, laneScale, type TimeColumns, windowOf } from '../../shared/time-chart'
@@ -10,6 +11,7 @@ import type {
   ServiceScales,
   ServiceSort,
   ServicesSearch,
+  ServicesWindow,
 } from './types'
 import { SERVICE_SORTS, SERVICES_RANGE_FALLBACK } from './values'
 
@@ -24,14 +26,15 @@ export function parseServicesSearch(input: Record<string, unknown>): ServicesSea
   return {
     ...WITHOUT_TAB,
     ...parseRangeSearch(input),
+    ...parseListSearch(input),
     environment: searchText(input.environment),
     sort: sort === 'failing' ? undefined : sort,
   }
 }
 
 /** The same window and environment on another page, which would otherwise open on its own range. */
-export function windowSearch(search: ServicesSearch): Omit<ServicesSearch, 'sort'> {
-  const { sort: _order, ...rest } = search
+export function windowSearch(search: ServicesSearch): ServicesWindow {
+  const { sort: _order, q: _words, ...rest } = search
   return { ...rest, range: search.range ?? SERVICES_RANGE_FALLBACK }
 }
 

@@ -13,7 +13,10 @@ export function ProjectListRow({ project }: ProjectListRowProps) {
   const place = project.repository ?? 'No repository'
 
   return (
-    <DataRow render={<Link to="/console/projects/$projectId" params={{ projectId: project.id }} />}>
+    <DataRow
+      density="columns"
+      render={<Link to="/console/projects/$projectId" params={{ projectId: project.id }} />}
+    >
       <DataRowLead>
         <StateRing {...projectRing(project)} />
       </DataRowLead>

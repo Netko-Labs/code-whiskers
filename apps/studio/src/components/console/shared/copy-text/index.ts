@@ -1,2 +1,1 @@
-export { useCopy } from './hooks/use-copy'
-export { copyAndSay } from './utils'
+export { CopyButton } from './copy-button'

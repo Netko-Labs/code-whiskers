@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
 import {
   olderReviewNotice,
+  reachableFilter,
   reviewPageData,
   suggestionBlock,
   timelineLabel,
@@ -77,6 +78,13 @@ describe('reviewPageData', () => {
     expect(data && timelineLabel(data.timeline, data.total)).toBe('2 reviewed, newest first')
   })
 
+  test('what a push raised again is not new because nobody read the push in between', () => {
+    const pushes = [push('c', 3), push('b', 2, { status: 'superseded' }), push('a', 1)]
+    const findings = [finding('a', 'Retry loop races'), finding('c', 'Retry loop races')]
+    const data = reviewPageData({ pushes, findings }, 'c', () => false)
+    expect(data?.timeline.map((entry) => entry.newCount)).toEqual([0, 0, 1])
+  })
+
   test('a thread longer than the page says how much of it is here', () => {
     const data = reviewPageData({ ...thread, total: 140 }, 'c', () => false)
     expect(data && timelineLabel(data.timeline, data.total)).toBe('The newest 3 of 140')
@@ -84,6 +92,45 @@ describe('reviewPageData', () => {
 
   test('an unknown id has no page', () => {
     expect(reviewPageData(thread, 'zzz', () => false)).toBeNull()
+  })
+})
+
+describe('reachableFilter', () => {
+  const thread = {
+    pushes: [push('b', 2), push('a', 1)],
+    findings: [finding('a', 'Retry loop races'), finding('b', 'Refund total unchecked')],
+  }
+  const findingsOf = (isDismissed: (finding: WhiskersFinding) => boolean) =>
+    reviewPageData(thread, 'b', isDismissed)?.findings ?? []
+
+  test('a finding that is brought back takes the reader with it, not to an empty tab', () => {
+    const dismissed = { status: 'dismissed', severity: 'high' } as const
+    expect(
+      reachableFilter(
+        findingsOf(({ reviewId }) => reviewId === 'b'),
+        dismissed,
+      ),
+    ).toEqual(dismissed)
+    expect(
+      reachableFilter(
+        findingsOf(() => false),
+        dismissed,
+      ),
+    ).toEqual({ status: 'open', severity: 'all' })
+  })
+
+  test('a severity nothing has any more stops filtering, on the same tab', () => {
+    const resolved = { status: 'resolved', severity: 'low' } as const
+    expect(
+      reachableFilter(
+        findingsOf(() => false),
+        resolved,
+      ),
+    ).toEqual({ status: 'resolved', severity: 'all' })
+    expect(reachableFilter([], { status: 'open', severity: 'high' })).toEqual({
+      status: 'open',
+      severity: 'all',
+    })
   })
 })
 

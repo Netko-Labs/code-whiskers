@@ -270,3 +270,11 @@
     }
   }
 }
+
+/* A line that truncates cuts that area off with the text, unless it has room for it inside. */
+@utility tap-room {
+  @media (pointer: coarse) {
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+}

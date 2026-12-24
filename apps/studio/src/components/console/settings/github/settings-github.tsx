@@ -2,11 +2,12 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ExternalLink } from '@/components/shared/text-link'
 import { instanceQuery } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
-import { TopbarMeta } from '../../console-topbar'
+import { TopbarNote } from '../../console-topbar'
+import { SettingsPage } from '../../shared/settings-ui'
 import { useInstallations } from '../shared/installations'
-import { ExternalLink, SettingsPage } from '../shared/settings-ui'
 import { ConnectedInstallations } from './connected-installations'
 import { GithubActions } from './github-actions'
 import { IgnoredInstallations } from './ignored-installations'
@@ -17,19 +18,22 @@ import { WaitingInstallations } from './waiting-installations'
 export function SettingsGithub() {
   const { approved, waiting, ignored, isLoading, isError, retry } = useInstallations()
   const decision = useInstallationDecision()
-  const { data: instance } = useQuery({ ...instanceQuery(), retry: false })
-  const app = instance?.githubApp
+  const instance = useQuery({ ...instanceQuery(), retry: false })
+  const app = instance.data?.githubApp
   const checkedAt = lastCheckOf(approved)
   const isEmpty = !isLoading && !isError && approved.length + waiting.length + ignored.length === 0
 
   return (
     <SettingsPage>
-      <GithubActions installUrl={isEmpty ? undefined : app?.installUrl} />
-      {checkedAt && <TopbarMeta>synced {formatAgo(checkedAt)}</TopbarMeta>}
+      <GithubActions
+        installUrl={isEmpty ? undefined : app?.installUrl}
+        isLoading={isLoading || instance.isPending}
+      />
+      {checkedAt && <TopbarNote>Synced {formatAgo(checkedAt)}</TopbarNote>}
       {isError ? (
         <ErrorState
           title="The connected accounts did not load"
-          description="Studio did not answer. Nothing changed on GitHub or here."
+          description="The server did not answer. Nothing changed on GitHub or here."
           onRetry={retry}
         />
       ) : isLoading ? (

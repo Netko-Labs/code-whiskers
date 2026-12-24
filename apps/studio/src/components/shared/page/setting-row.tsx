@@ -1,14 +1,14 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import type { SettingRowProps } from './lib'
 
-/** One setting inside a flush `Panel`: what it is on the left, its control or value on the right. */
+/** One setting: what it is on the left, its control or value on the right, hairlines between them. */
 export function SettingRow({ label, description, htmlFor, children, className }: SettingRowProps) {
   const Label = htmlFor ? 'label' : 'span'
 
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 border-rule-soft border-b px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6',
+        'flex flex-col gap-2 border-rule-soft border-b py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6',
         className,
       )}
     >

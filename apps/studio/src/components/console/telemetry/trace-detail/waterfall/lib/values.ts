@@ -19,6 +19,11 @@ export const AXIS_HEIGHT = 32
 export const MAX_TICKS = 6
 /** A label that starts later than this would run into the edge; its line is still drawn. */
 export const LAST_LABEL_PERCENT = 92
+/** Past this share of the axis a reading stands before its line instead of after it. */
+export const READING_TURNS_AT = 0.5
+/** What a character of the axis takes in its 10px mono, and what stands clear beside a label. */
+export const AXIS_CHARACTER = 6
+export const AXIS_LABEL_INSET = 4
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND

@@ -1,4 +1,3 @@
-export { MemoryConnect } from './memory-connect'
 export { MemoryElsewhere } from './memory-elsewhere'
 export { MemoryEmpty } from './memory-empty'
 export { MemoryNoMatch } from './memory-no-match'

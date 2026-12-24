@@ -2,12 +2,11 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { useNavigate } from '@tanstack/react-router'
 import { PageTabs } from '@/components/shared/page'
 import { Toolbar } from '@/components/shared/toolbar'
-import { TopbarMeta } from '../../../console-topbar'
+import { TopbarNote } from '../../../console-topbar'
 import {
   ALERTS_TABS,
   type AlertsToolbarProps,
   TABS_ABOVE_FILTERS,
-  TABS_HEIGHT,
   troubleOf,
   useAlertCounts,
 } from './lib'
@@ -20,16 +19,12 @@ export function AlertsToolbar({ tab, children }: AlertsToolbarProps) {
 
   return (
     <>
-      {trouble && (
-        <TopbarMeta>
-          <span className="text-severity-error-ink">{trouble}</span>
-        </TopbarMeta>
-      )}
+      {trouble && <TopbarNote isTrouble>{trouble}</TopbarNote>}
       <Toolbar>
         <PageTabs
           label="Alerts"
           placement="toolbar"
-          className={cn(TABS_HEIGHT, children && TABS_ABOVE_FILTERS)}
+          className={cn(children && TABS_ABOVE_FILTERS)}
           items={ALERTS_TABS.map((item) => ({
             key: item.key,
             label: item.label,
@@ -38,12 +33,7 @@ export function AlertsToolbar({ tab, children }: AlertsToolbarProps) {
             onSelect: () => void navigate({ to: item.to }),
           }))}
         />
-        {children && (
-          <>
-            <span aria-hidden className="flex-1 @max-[60rem]/toolbar:hidden" />
-            {children}
-          </>
-        )}
+        {children}
       </Toolbar>
     </>
   )

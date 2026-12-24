@@ -1,8 +1,15 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { formatAgo } from '@/shared/format-date'
+import { formatAge } from '@/shared/format-date'
 import { formatStamp } from '../shared/telemetry-time'
 import { windowOf } from '../shared/time-chart'
-import { METRIC_CELL, readingOf, SERVICE_GRID, type ServiceRowProps, windowSearch } from './lib'
+import {
+  METRIC_CELL,
+  NAME_CELL,
+  readingOf,
+  SERVICE_GRID,
+  type ServiceRowProps,
+  windowSearch,
+} from './lib'
 import { DurationCell, LinesCell, RequestsCell } from './service-cells'
 import { ServiceIdentity } from './service-identity'
 
@@ -30,7 +37,7 @@ export function ServiceRow({ service, scales, columns, cursor, search }: Service
         'min-h-16 border-rule-soft border-b py-2.5 transition-colors duration-fast hover:bg-surface-hover @max-4xl/list:py-3.5',
       )}
     >
-      <th scope="row" className="min-w-0 text-left font-normal">
+      <th scope="row" className={cn(NAME_CELL, 'text-left font-normal')}>
         <ServiceIdentity service={service} />
       </th>
       <td className={cn(METRIC_CELL, '@max-4xl/list:order-2')}>
@@ -40,7 +47,7 @@ export function ServiceRow({ service, scales, columns, cursor, search }: Service
         className={cn(
           METRIC_CELL,
           '@max-4xl/list:order-3',
-          service.requests === 0 && '@max-4xl/list:hidden',
+          service.requests === 0 && '@max-2xl/list:hidden',
         )}
       >
         <DurationCell {...shared} peak={scales.p95Ms.top} />
@@ -55,7 +62,7 @@ export function ServiceRow({ service, scales, columns, cursor, search }: Service
             title={`Last heard ${formatStamp(lastSeen)}`}
             className="whitespace-nowrap"
           >
-            {formatAgo(lastSeen)}
+            {formatAge(lastSeen)}
           </time>
         )}
       </td>

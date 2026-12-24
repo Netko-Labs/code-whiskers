@@ -27,7 +27,7 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
       id: 'worker',
       state: 'broken',
       tone: 'error',
-      title: 'Whiskers does not answer',
+      title: 'Whiskers is not answering',
       detail:
         'Nothing is reviewed or recorded until it does. Check that the worker runs and that `WHISKERS_URL` points at it.',
       action: RECHECK,
@@ -49,7 +49,7 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
     id: 'worker',
     state: 'broken',
     tone: 'error',
-    title: 'Whiskers runs, but does not answer studio',
+    title: 'Whiskers runs, but is not answering studio',
     detail:
       'Most likely `INTERNAL_TOKEN` is not the same on both. Until it is, settings made here do not reach it.',
     action: RECHECK,

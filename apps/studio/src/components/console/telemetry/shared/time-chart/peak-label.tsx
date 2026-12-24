@@ -5,7 +5,7 @@ import { POINT } from './values'
 /** What a full-height mark stands for; where some go past it, the point they end in says so. */
 export function PeakText({ value, isCut = false }: PeakTextProps) {
   return (
-    <span aria-hidden className="whitespace-nowrap font-mono text-[10px] tabular-nums">
+    <span aria-hidden className="whitespace-nowrap font-mono font-normal text-[10px] tabular-nums">
       {isCut ? (
         <>
           <span className={cn('mr-1 inline-block w-2 bg-chart-1', POINT)} />

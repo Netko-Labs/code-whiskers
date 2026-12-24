@@ -2,7 +2,13 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { QuietWindow } from '../shared/quiet-window'
-import { durationScale, TRACE_RANGE_FALLBACK, type TracesPartProps, tracesNote } from './lib'
+import {
+  durationScale,
+  isTraceSearchFiltered,
+  TRACE_RANGE_FALLBACK,
+  type TracesPartProps,
+  tracesNote,
+} from './lib'
 import { TraceRow } from './trace-row'
 import { TracesHeader } from './traces-header'
 import { TracesSkeleton } from './traces-skeleton'
@@ -11,14 +17,15 @@ export function TracesList({ state }: TracesPartProps) {
   const { search, list, stats } = state
 
   if (list.isPending || (list.isStale && list.traces.length === 0)) return <TracesSkeleton />
-  if (list.isError) return <ErrorState onRetry={state.retry} />
+  if (list.isError) return <ErrorState title="Traces did not load" onRetry={state.retry} />
   if (list.traces.length === 0) {
     return (
       <QuietWindow
         signal="traces"
         search={search}
         fallback={TRACE_RANGE_FALLBACK}
-        isFiltered={state.isFiltered}
+        query={search.q}
+        isFiltered={isTraceSearchFiltered({ ...search, q: undefined })}
         onClear={state.clearFilters}
         onRange={state.update}
       />

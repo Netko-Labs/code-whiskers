@@ -9,4 +9,4 @@ export {
   sizeNote,
   spanToExplain,
 } from './utils'
-export { RELATED_SLACK_MS, TRACE_COLUMNS } from './values'
+export { RELATED_SLACK_MS } from './values'

@@ -5,9 +5,10 @@ import { useConsoleScope } from '../../../shared/console-scope'
 import type { FilterOptions, IssueSearch } from '../types'
 import { filterOptions } from '../utils'
 
-function emptyTextOf({ isPending, isLoadingError }: UseQueryResult): string {
+function noteOf({ isPending, isLoadingError }: UseQueryResult, values: string[]) {
   if (isPending) return 'Loading…'
-  return isLoadingError ? 'These did not load' : 'No event names one yet'
+  if (isLoadingError) return 'The list did not load'
+  return values.length === 0 ? 'No event names one yet' : undefined
 }
 
 /** Every environment an event came from, and the releases seen in this scope. */
@@ -20,7 +21,7 @@ export function useFilterOptions(search: IssueSearch): FilterOptions {
     [releases.data, environments.data, search],
   )
   return {
-    environment: { values: values.environments, emptyText: emptyTextOf(environments) },
-    release: { values: values.releases, emptyText: emptyTextOf(releases) },
+    environment: { values: values.environments, note: noteOf(environments, values.environments) },
+    release: { values: values.releases, note: noteOf(releases, values.releases) },
   }
 }

@@ -36,7 +36,7 @@ export function RuleTemplates() {
       description="An alert tells a channel when something breaks. Start from one of these and change it before it is saved."
     >
       <div className="w-full max-w-[560px] overflow-hidden rounded-xl border border-border text-left">
-        <DataList label="Rules to start from" isDivided>
+        <DataList label="Rules to start from" className="border-b-0">
           {RULE_TEMPLATES.map((template) => (
             <RuleTemplateRow key={template.key} template={template} />
           ))}

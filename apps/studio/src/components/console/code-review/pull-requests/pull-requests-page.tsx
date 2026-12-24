@@ -32,7 +32,7 @@ export function PullRequestsPage({ search }: PullRequestsPageProps) {
             <>
               <span className="animate-enter">
                 <span className="font-medium font-mono text-foreground tabular-nums">
-                  {state.total}
+                  {state.reviewed}
                   {state.isTruncated && '+'}
                 </span>{' '}
                 reviewed

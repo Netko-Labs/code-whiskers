@@ -1,4 +1,4 @@
-import { Fold, SettingsGroup } from '../../shared/settings-ui'
+import { Fold, SettingsGroup } from '../../../shared/settings-ui'
 import { credentialSummaries, otherKeysText, type ReviewerFormProps } from './lib'
 import { ProviderKeyRow } from './provider-key-row'
 

@@ -11,8 +11,8 @@ export function ViewShareField({ draft, teams, preferredTeam, onChange }: ViewSh
       <div className="flex items-start justify-between gap-6">
         <label htmlFor="view-shared" className="flex min-w-0 flex-col gap-0.5 text-ui">
           <span className="font-medium text-foreground">Share with {team?.login}</span>
-          <span className="text-muted-foreground">
-            Everyone in it can open the view. Only you can change or delete it.
+          <span className="text-2xs text-muted-foreground">
+            Everyone in it can open the query. Only you can change or delete it.
           </span>
         </label>
         <Switch

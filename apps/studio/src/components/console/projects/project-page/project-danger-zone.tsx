@@ -14,12 +14,12 @@ export function ProjectDangerZone({ project }: ProjectSectionProps) {
         className="max-w-full self-start"
         onClick={() => deletion.setAsking(true)}
       >
-        <span className="truncate">Delete {project.name}…</span>
+        <span className="truncate">Delete {project.name}</span>
       </Button>
       <ConfirmDialog
         isOpen={deletion.isAsking}
         onOpenChange={deletion.setAsking}
-        title={`Delete ${project.name}?`}
+        title={`Delete the project ${project.name}?`}
         confirmLabel="Delete project"
         typed={project.name}
         isPending={deletion.isPending}

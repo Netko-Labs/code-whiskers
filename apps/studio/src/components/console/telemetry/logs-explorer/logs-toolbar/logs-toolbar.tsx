@@ -1,26 +1,19 @@
 import { PageTabs } from '@/components/shared/page'
-import { FilterChips, Toolbar } from '@/components/shared/toolbar'
+import { ClearFilters, FilterChips, Toolbar, ToolbarSearch } from '@/components/shared/toolbar'
 import { ScopePicker } from '../../../scope-picker'
 import { RangePicker } from '../../shared/range-picker'
 import { SourceMenus } from '../../shared/source-menus'
-import {
-  applyQuery,
-  LOG_RANGE_FALLBACK,
-  type LogsToolbarProps,
-  logChips,
-  parseQueryText,
-  withoutChips,
-} from '../lib'
-import { LogsQueryInput } from './logs-query-input'
+import { LOG_RANGE_FALLBACK, type LogsToolbarProps, logChips } from '../lib'
+import { QUERY_HINT, useLogsQuery } from './lib'
 
-/** Where, which view, what to look for, who said it, when. Levels are chosen on the chart below. */
+/** The search takes all the room there is: a filter is typed into it. Levels are chosen on the chart. */
 export function LogsToolbar({ explorer, footRef }: LogsToolbarProps) {
   const { search, window, update } = explorer
+  const query = useLogsQuery(explorer)
   const isPatterns = search.view === 'patterns'
-  const chips = logChips(search)
 
   return (
-    <Toolbar className="max-md:static">
+    <Toolbar>
       <ScopePicker />
       <PageTabs
         label="Logs view"
@@ -40,15 +33,6 @@ export function LogsToolbar({ explorer, footRef }: LogsToolbarProps) {
           },
         ]}
       />
-      <LogsQueryInput
-        key={search.q ?? ''}
-        initial={search.q ?? ''}
-        onSubmit={(text) => {
-          const parsed = parseQueryText(text)
-          update(applyQuery(search, parsed))
-          return parsed.text
-        }}
-      />
       <SourceMenus
         signal="logs"
         window={window}
@@ -56,11 +40,20 @@ export function LogsToolbar({ explorer, footRef }: LogsToolbarProps) {
         environment={search.environment}
         onChange={update}
       />
+      <ClearFilters isShown={explorer.isFiltered} onClear={explorer.clearFilters} />
+      <ToolbarSearch
+        value={query.draft}
+        onValueChange={query.setDraft}
+        onEnter={query.onEnter}
+        placeholder={QUERY_HINT}
+        className="@min-2xl/toolbar:max-w-none"
+      />
       <RangePicker search={search} fallback={LOG_RANGE_FALLBACK} onChange={update} />
       <FilterChips
-        chips={chips.map(({ without, ...chip }) => ({ ...chip, onRemove: () => update(without) }))}
-        onClearAll={() => update(withoutChips(chips))}
-        className="basis-full"
+        chips={logChips(search).map(({ without, ...chip }) => ({
+          ...chip,
+          onRemove: () => update(without),
+        }))}
       />
       <div
         ref={footRef}

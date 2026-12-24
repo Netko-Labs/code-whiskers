@@ -36,5 +36,7 @@ export type InstallationListProps = {
 }
 
 export type GithubActionsProps = {
+  /** Where the App is installed, unless the page itself offers that. */
   installUrl: string | undefined
+  isLoading: boolean
 }

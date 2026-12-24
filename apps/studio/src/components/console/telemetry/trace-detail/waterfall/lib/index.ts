@@ -10,5 +10,12 @@ export {
   repeatMarks,
   spokenLine,
   tickLabel,
+  ticksBeside,
 } from './utils'
-export { INDENT_PX, MAX_INDENTS, QUIET_TEXT, WATERFALL_GRID } from './values'
+export {
+  INDENT_PX,
+  MAX_INDENTS,
+  QUIET_TEXT,
+  READING_TURNS_AT,
+  WATERFALL_GRID,
+} from './values'

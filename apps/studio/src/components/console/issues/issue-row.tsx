@@ -46,7 +46,7 @@ export function IssueRow({
     >
       <DataRowLead
         className={cn(
-          'mt-0.5 self-start @max-2xl/list:group-hover/item:invisible',
+          '@max-2xl/list:group-hover/item:invisible',
           isSelecting && '@max-2xl/list:invisible',
         )}
       >
@@ -65,11 +65,11 @@ export function IssueRow({
           <span className="max-w-[70%] shrink-0 truncate">{where}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5 @min-2xl/list:hidden">
             {countOf(issue.eventCount, 'event')}
-            <IssueAssignee assignee={assignee} className="size-4 text-[7px]" />
+            <IssueAssignee assignee={assignee} size="xs" />
           </span>
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-4 @max-2xl/list:hidden">
+      <span className="flex shrink-0 items-center gap-4 self-center @max-2xl/list:hidden">
         <span className={COLUMN.trend}>
           <Sparkline
             variant="bars"
@@ -86,7 +86,7 @@ export function IssueRow({
         <DataRowMeta className={COLUMN.lastSeen}>{formatAge(issue.lastSeen)}</DataRowMeta>
         <DataRowMeta className={COLUMN.firstSeen}>{formatAge(issue.firstSeen)}</DataRowMeta>
         <span className={COLUMN.assignee}>
-          <IssueAssignee assignee={assignee} className="size-5 text-[8px]" />
+          <IssueAssignee assignee={assignee} size="sm" />
         </span>
       </span>
     </DataRow>

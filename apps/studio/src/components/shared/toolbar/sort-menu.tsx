@@ -20,11 +20,17 @@ export function SortMenu<Value extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<button type="button" className={cn(TOOLBAR_BUTTON, className)} />}
+        data-toolbar="sort"
         aria-label={`Sort: ${label}`}
+        title={`Sort: ${label}`}
+        className={cn(
+          TOOLBAR_BUTTON,
+          'justify-center @max-2xl/toolbar:-order-1 @max-[60rem]/toolbar:w-control-sm @max-[60rem]/toolbar:px-0',
+          className,
+        )}
       >
         <IconArrowsSort className="size-3.5" stroke={1.75} />
-        <span>{label}</span>
+        <span className="@max-[60rem]/toolbar:hidden">{label}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-auto min-w-40">
         <DropdownMenuRadioGroup

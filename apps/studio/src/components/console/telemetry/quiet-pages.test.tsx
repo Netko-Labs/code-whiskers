@@ -17,10 +17,22 @@ const PAGES: [string, ReactNode][] = [
   ['traces', <TracesPage key="traces" search={{}} />],
   ['services', <ServicesPage key="services" search={{}} />],
 ]
-const FILTERED_PAGES: [string, ReactNode][] = [
-  ['live logs', <LogsExplorer key="logs" search={{ q: 'timeout' }} />],
-  ['traces', <TracesPage key="traces" search={{ errors: true }} />],
-  ['services', <ServicesPage key="services" search={{ environment: 'staging' }} />],
+const FILTERED_PAGES: [string, ReactNode, string][] = [
+  [
+    'live logs',
+    <LogsExplorer key="logs" search={{ q: 'timeout' }} />,
+    'No line in the last hour matches “timeout”.',
+  ],
+  [
+    'traces',
+    <TracesPage key="traces" search={{ errors: true, q: 'cart' }} />,
+    'No trace in the last 24 hours fits these filters and matches “cart”.',
+  ],
+  [
+    'services',
+    <ServicesPage key="services" search={{ environment: 'staging' }} />,
+    'No service in the last 24 hours fits these filters.',
+  ],
 ]
 const SETUP = 'OTEL_EXPORTER_OTLP_ENDPOINT'
 
@@ -50,7 +62,7 @@ const render = (page: ReactNode, lastAt: Date | null) =>
 describe('a telemetry page with nothing to show', () => {
   test.each([...PAGES, ...FILTERED_PAGES])(
     '%s, never sent anything: setup, and no control that does nothing',
-    async (_, page) => {
+    async (...[, page]) => {
       const html = await render(page, null)
       expect(html).toContain(SETUP)
       expect(html).not.toContain('role="toolbar"')
@@ -65,9 +77,13 @@ describe('a telemetry page with nothing to show', () => {
     expect(html).not.toContain(SETUP)
   })
 
-  test.each(FILTERED_PAGES)('%s, filtered to nothing: a way to clear it', async (_, page) => {
-    const html = await render(page, new Date())
-    expect(html).toContain('Clear filters')
-    expect(html).not.toContain(SETUP)
-  })
+  test.each(FILTERED_PAGES)(
+    '%s, nothing found: what was asked for, and a way to clear it',
+    async (_, page, says) => {
+      const html = await render(page, new Date())
+      expect(html).toContain(says)
+      expect(html).toMatch(/>Clear (filters|search)</)
+      expect(html).not.toContain(SETUP)
+    },
+  )
 })

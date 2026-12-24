@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef } from 'react'
+import { useListEntry } from '@/components/shared/data-list'
 import type { TreeFocus, WaterfallRow } from '../types'
 import { treeMove } from '../utils'
 
@@ -20,9 +21,15 @@ function holdTabStop(items: HTMLElement[]) {
   for (const item of items) item.tabIndex = item === stop ? 0 : -1
 }
 
+const enter = (tree: HTMLElement) =>
+  itemsIn(tree)
+    .find(({ tabIndex }) => tabIndex === 0)
+    ?.focus()
+
 export function useTreeFocus(rows: WaterfallRow[], actions: TreeActions): TreeFocus {
   const treeRef = useRef<HTMLDivElement>(null)
   useEffect(() => holdTabStop(itemsIn(treeRef.current)))
+  useListEntry(treeRef, enter)
 
   return {
     treeRef,

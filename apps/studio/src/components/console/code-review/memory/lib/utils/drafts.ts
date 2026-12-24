@@ -1,7 +1,7 @@
 import type { MemoryNote, MemoryNoteInput, Repository } from '@/integrations/studio-api'
 import type { ConsoleScope } from '../../../../shared/console-scope'
 import { BODY_MAX, BODY_MIN, PATH_MAX, PATHS_MAX, WHOLE_INSTALLATION } from '../constants'
-import type { MemoryState, NoteDraft, NoteSeed } from '../types'
+import type { MemoryState, NoteDraft, NoteProblems, NoteSeed } from '../types'
 
 export const slugOf = ({ owner, name }: Pick<Repository, 'owner' | 'name'>): string =>
   `${owner}/${name}`
@@ -46,16 +46,26 @@ export function parsePaths(text: string): string[] {
     .filter(Boolean)
 }
 
-/** The same limits studio's schema enforces, said before the round trip. */
-export function draftError(draft: NoteDraft): string | null {
-  const body = draft.body.trim()
-  const paths = parsePaths(draft.paths)
-  if (body.length < BODY_MIN) return 'Write the note as a sentence or two'
-  if (body.length > BODY_MAX) return `Keep the note under ${BODY_MAX} characters`
-  if (paths.length > PATHS_MAX) return `Name at most ${PATHS_MAX} folders`
-  if (paths.some((path) => path.length > PATH_MAX)) return 'One of the folders is too long'
-  if (!draft.id && !draft.installationId) return 'Pick the organization the note belongs to'
-  return null
+function bodyProblem(length: number): string | null {
+  if (length < BODY_MIN) return 'Write it as a sentence or two.'
+  return length > BODY_MAX ? `That is ${length} characters, and a note holds ${BODY_MAX}.` : null
+}
+
+function pathsProblem(paths: string[]): string | null {
+  if (paths.length > PATHS_MAX)
+    return `That is ${paths.length} folders, and a note holds ${PATHS_MAX}.`
+  return paths.some((path) => path.length > PATH_MAX) ? 'One of the folders is too long.' : null
+}
+
+/** The same limits studio's schema enforces, said before the round trip and at the field they are for. */
+export function problemsOf(draft: NoteDraft): NoteProblems {
+  const body = bodyProblem(draft.body.trim().length)
+  const paths = pathsProblem(parsePaths(draft.paths))
+  return {
+    ...(body && { body }),
+    ...(paths && { paths }),
+    ...(!draft.id && !draft.installationId && { installationId: 'Pick the one it belongs to.' }),
+  }
 }
 
 export function inputOf(draft: NoteDraft): MemoryNoteInput {

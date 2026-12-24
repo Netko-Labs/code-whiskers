@@ -1,7 +1,5 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { IconCopy } from '@tabler/icons-react'
 import { Section } from '@/components/shared/page'
-import { copyAndSay } from '../../../shared/copy-text'
+import { CopyButton } from '../../../shared/copy-text'
 import { type EventStackProps, stackNoteOf, stackText } from '../../lib'
 import { EventError } from './event-error'
 
@@ -15,15 +13,12 @@ export function EventStack({ errors, message }: EventStackProps) {
       title={errors.length > 0 ? 'Stack trace' : 'Message'}
       actions={
         !isBare && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => copyAndSay(stackText(errors, message), 'Stack trace')}
-            className="-mr-2 text-muted-foreground"
-          >
-            <IconCopy stroke={1.75} />
-            Copy
-          </Button>
+          <CopyButton
+            value={stackText(errors, message)}
+            what="Stack trace"
+            label="Copy"
+            className="-mr-2"
+          />
         )
       }
     >

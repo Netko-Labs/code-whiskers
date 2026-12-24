@@ -16,6 +16,15 @@ export type TopbarSlotProps = {
   children: ReactNode
 }
 
+export type TopbarNoteProps = TopbarSlotProps & {
+  isTrouble?: boolean
+}
+
+export type NewLabelProps = {
+  /** "rule", "project": what one of the page's rows is. */
+  thing: string
+}
+
 export type ConsoleBreadcrumbsProps = {
   crumbs: Crumb[]
 }

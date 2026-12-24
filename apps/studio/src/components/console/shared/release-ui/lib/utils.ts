@@ -1,12 +1,6 @@
 import type { WhiskersReviewVerdict } from '@/integrations/whiskers'
-import type { VerdictLook } from './types'
-import {
-  DEFAULT_DEPLOY_ENVIRONMENT,
-  DEPLOY_SHA_VARIABLE,
-  REVIEW_FAILED,
-  REVIEW_IN_FLIGHT,
-  VERDICT_LOOKS,
-} from './values'
+import { type RingSpec, reviewRing } from '../../ring-state'
+import { DEFAULT_DEPLOY_ENVIRONMENT, DEPLOY_SHA_VARIABLE } from './values'
 
 /**
  * One line a deploy step can run as is, with the project's client key in it. The version is the
@@ -42,8 +36,8 @@ export const commitUrl = (repository: string, sha: string): string =>
 export const pullUrl = (repository: string, prNumber: number): string =>
   `https://github.com/${repository}/pull/${prNumber}`
 
-/** The reviewer's verdict reads as a status; a review still running or lost says so instead. */
-export function verdictLook(review: WhiskersReviewVerdict): VerdictLook {
-  if (review.verdict) return VERDICT_LOOKS[review.verdict] ?? REVIEW_IN_FLIGHT
-  return review.status === 'failed' ? REVIEW_FAILED : REVIEW_IN_FLIGHT
+/** Beside a commit "Failed" would be the commit's own fate. */
+export function verdictRing(review: WhiskersReviewVerdict): RingSpec {
+  const ring = reviewRing(review)
+  return review.status === 'failed' ? { ...ring, label: 'Review failed' } : ring
 }

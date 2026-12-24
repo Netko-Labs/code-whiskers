@@ -12,6 +12,7 @@ import { RECEIVING_WINDOW_MS } from './constants'
 import type {
   ArrivalState,
   FiringOutcome,
+  KeyUse,
   ProjectSignals,
   ProjectState,
   ReleaseCounts,
@@ -157,6 +158,13 @@ export const projectRing = (project: ProjectState, now = new Date()): RingSpec =
   isShut(project)
     ? { ...PUT_AWAY, label: 'Every key disabled' }
     : signalRing(lastSignalAt(project), now)
+
+/** What a key lets in; one that was shut off is put away, whatever it was used for. */
+export function keyRing({ isShut, lastUsedAt }: KeyUse): RingSpec {
+  if (isShut) return { ...PUT_AWAY, label: 'Refused' }
+  if (lastUsedAt) return { state: 'closed', tone: 'neutral', label: 'In use' }
+  return { state: 'open', tone: 'neutral', label: 'Not used yet' }
+}
 
 /** The wait for a first event turns until something lands, then closes. */
 export function arrivalRing(state: ArrivalState): RingSpec {

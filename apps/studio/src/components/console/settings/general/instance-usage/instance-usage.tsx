@@ -1,4 +1,4 @@
-import { SettingsSection, Unanswered } from '../../shared/settings-ui'
+import { SettingsSection, Unanswered } from '../../../shared/settings-ui'
 import { USAGE_DAYS, useInstanceUsage } from './lib'
 import { ReviewFacts } from './review-facts'
 import { UsageChart } from './usage-chart'

@@ -7,7 +7,5 @@ export {
   commitUrl,
   deployCurl,
   shortSha,
-  verdictLook,
 } from './lib'
-export { ReviewVerdictChip } from './review-verdict-chip'
 export { SuspectCommits } from './suspect-commits'

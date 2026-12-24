@@ -53,7 +53,7 @@ function newsOf(item: ConsoleItem): string[] {
 }
 
 function toNote(item: ConsoleItem, status: TriageStatus, isAssigned: boolean): Note {
-  const reason = `${reasonOf(item)} · ${item.scopeLabel}`
+  const reason = `${item.scopeLabel} · ${reasonOf(item)}`
   return {
     id: item.id,
     news: isAssigned ? [...newsOf(item), `${item.id} assigned`] : newsOf(item),

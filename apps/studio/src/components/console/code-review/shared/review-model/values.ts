@@ -47,13 +47,16 @@ export const FINDING_STATUS_LABEL: Record<FindingStatus, string> = {
 export const FINDING_STATUS_HINT: Record<FindingStatus, string> = {
   open: 'Reported on this push',
   dismissed: 'Dismissed in CodeWhiskers; the reviewer stops raising it',
-  resolved: 'A later full review no longer reports it',
+  resolved: 'Fixed or answered, or a later full review no longer reports it',
   outdated: 'Later pushes were read as deltas and did not report it again',
 }
 
 export const EMPTY_COUNTS = { critical: 0, high: 0, medium: 0, low: 0 } as const
 
+/** How the worker opens the summary of a partial review, then names what it left out and why. */
 export const PARTIAL_PATTERN = /^Partial review — (\d+) of (\d+) sections/
+export const UNREAD_PREFIX = 'Not read in full: '
+export const UNANSWERED_FILE = '(no answer from the model)'
 
 /** Mirrors the worker's matcher loosely: a model rewords the same finding on every push. */
 export const SAME_TITLE = 0.5

@@ -1,5 +1,5 @@
 import { IconBoxMultiple } from '@tabler/icons-react'
-import { FacetMenu } from '../facet-menu'
+import { FacetMenu } from '@/components/shared/toolbar'
 import { EnvironmentMenu } from './environment-menu'
 import { type SourceMenusProps, useSources } from './lib'
 

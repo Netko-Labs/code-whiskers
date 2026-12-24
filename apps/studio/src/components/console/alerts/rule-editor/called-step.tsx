@@ -1,5 +1,5 @@
 import { Input } from '@code-whiskers/ui/components/input'
-import { FormField } from '../shared/form-field'
+import { FormField } from '../../shared/form-field'
 import { RULE_NAME_MAX } from '../shared/rule-copy'
 import { EditorStep } from './editor-step'
 import type { StepProps } from './lib'

@@ -1,6 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react'
-import { TopbarActions, TopbarMeta } from '../../console-topbar'
+import { TopbarActions, TopbarNote } from '../../console-topbar'
 import { SaveViewButton } from '../../shared/saved-view'
 import { boundsOf } from '../shared/telemetry-time'
 import { WindowStatus } from '../shared/window-status'
@@ -14,9 +14,9 @@ export function LogsTopbar({ explorer, isUnused }: LogsTopbarProps) {
 
   return (
     <>
-      <TopbarMeta>
+      <TopbarNote>
         <WindowStatus search={search} />
-      </TopbarMeta>
+      </TopbarNote>
       {!isUnused && (
         <TopbarActions>
           <Button

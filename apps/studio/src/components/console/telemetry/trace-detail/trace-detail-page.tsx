@@ -14,13 +14,20 @@ export function TraceDetailPage({ traceId, spanId }: TraceDetailPageProps) {
   const { trace } = detail
   useTabName(trace?.root.span.name)
 
+  if (detail.isError) {
+    return <ErrorState isPageTitle title="The trace did not load" onRetry={detail.retry} />
+  }
+  if (!trace && !detail.isPending) return <TraceMissing />
   return (
     <Page className={cn('@container/trace', VERBATIM)}>
-      {!trace && <h1 className="sr-only">Trace {traceId}</h1>}
-      {detail.isPending && <TraceSkeleton />}
-      {detail.isError && <ErrorState onRetry={detail.retry} />}
-      {trace && <TraceView traceId={traceId} spanId={spanId} trace={trace} detail={detail} />}
-      {!trace && !detail.isPending && !detail.isError && <TraceMissing />}
+      {trace ? (
+        <TraceView traceId={traceId} spanId={spanId} trace={trace} detail={detail} />
+      ) : (
+        <>
+          <h1 className="sr-only">Trace {traceId}</h1>
+          <TraceSkeleton />
+        </>
+      )}
     </Page>
   )
 }

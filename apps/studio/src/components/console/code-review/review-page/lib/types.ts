@@ -46,6 +46,11 @@ export type ReviewActions = {
 export type StatusFilter = FindingStatus | 'all'
 export type SeverityFilter = FindingSeverity | 'all'
 
+export type FindingFilter = {
+  status: StatusFilter
+  severity: SeverityFilter
+}
+
 export type ReviewPageProps = {
   reviewId: string
 }

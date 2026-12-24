@@ -1,7 +1,9 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { ExternalLink } from '@/components/shared/text-link'
+import { ConfirmAction } from '../../shared/confirm-dialog'
+import { SettingsRows, SettingsSection } from '../../shared/settings-ui'
 import { installationSettingsUrl } from '../lib'
-import { ConfirmAction, ExternalLink, SettingsRows, SettingsSection } from '../shared/settings-ui'
 import { InstallationRow } from './installation-row'
 import {
   canDisconnect,
@@ -23,7 +25,7 @@ export function ConnectedInstallations({ installations, decision }: Installation
             installation={installation}
             status={connectedState(installation)}
           >
-            <div className="-mr-2.75 flex items-center">
+            <div className="flex items-center max-sm:-ml-2.75 sm:-mr-2.75">
               {canDisconnect(installation, installations) && (
                 <ConfirmAction
                   trigger={
@@ -37,11 +39,11 @@ export function ConnectedInstallations({ installations, decision }: Installation
                     </Button>
                   }
                   title={`Disconnect ${installation.login}?`}
-                  description={DISCONNECT_CONSEQUENCE}
                   confirmLabel="Disconnect"
-                  isDestructive
                   onConfirm={() => decision.refuse(installation)}
-                />
+                >
+                  {DISCONNECT_CONSEQUENCE}
+                </ConfirmAction>
               )}
               {!installation.uninstalledAt && (
                 <ExternalLink

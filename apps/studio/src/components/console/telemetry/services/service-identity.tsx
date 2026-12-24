@@ -1,9 +1,10 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { Fragment } from 'react'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import type { ServiceIdentityProps } from './lib'
 import { ServiceRuns } from './service-runs'
 
-const REPOSITORY =
-  'focus-ring inline-block max-w-full truncate rounded-sm align-bottom underline-offset-4 hover:text-foreground hover:underline'
+const REPOSITORY = cn(QUIET_LINK, 'tap-room inline-block max-w-full truncate align-bottom')
 
 /** What it calls itself, who answers for it, and what runs where. */
 export function ServiceIdentity({ service }: ServiceIdentityProps) {

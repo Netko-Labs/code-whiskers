@@ -11,13 +11,11 @@ export function IssueActivityEntry({ view }: IssueActivityEntryProps) {
   return (
     <li className="flex gap-3">
       {ring ? (
-        <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-muted">
-          <StateRing {...ring} label={undefined} />
-        </span>
+        <StateRing {...ring} label={undefined} size="lg" />
       ) : (
-        <PersonAvatar name={who} image={image} />
+        <PersonAvatar name={who} image={image} size="sm" />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-[3px] text-ui">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 text-ui">
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 break-words">
             <span className="font-medium text-foreground">{who}</span>{' '}

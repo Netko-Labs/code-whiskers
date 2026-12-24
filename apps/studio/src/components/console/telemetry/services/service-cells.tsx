@@ -1,17 +1,19 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
-import { countOf } from '@/components/shared/stats'
+import { formatInteger, nounFor } from '@/components/shared/stats'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import { formatDuration } from '../shared/telemetry-time'
 import { formatRate, formatShare } from '../shared/telemetry-words'
 import { TimeBars, TimeRanges } from '../shared/time-chart'
 import type { ServiceCellProps } from './lib'
-import { MetricAbsent, ServiceMetric } from './service-metric'
+import { MetricAbsent, MetricFigure, ServiceMetric } from './service-metric'
 
-const FIGURE =
-  'focus-ring whitespace-nowrap rounded-sm font-mono text-xs tabular-nums leading-5 underline-offset-4 hover:underline @max-4xl/list:leading-6'
-const PLAIN = cn(FIGURE, 'text-foreground')
-const FAILED = cn(FIGURE, 'text-severity-error-ink')
+const PLAIN = cn(QUIET_LINK, 'whitespace-nowrap text-foreground')
+const FAILED = cn(
+  QUIET_LINK,
+  'whitespace-nowrap text-severity-error-ink hover:text-severity-error-ink',
+)
 
 // Reading a moment redraws every number on the page; the marks of a cell stay as they are.
 
@@ -37,11 +39,15 @@ export function RequestsCell({ service, reading, peak, link, ...plot }: ServiceC
       figures={
         <>
           <Link to="/console/traces" search={link} className={PLAIN}>
-            {formatRate(reading.requests, reading.lengthMs)}
+            <MetricFigure value={formatRate(reading.requests, reading.lengthMs)} />
           </Link>
           {reading.errors > 0 && (
             <Link to="/console/traces" search={{ ...link, errors: true }} className={FAILED}>
-              {formatShare(reading.errors, reading.requests)} failed
+              <MetricFigure
+                value={formatShare(reading.errors, reading.requests)}
+                word="failed"
+                isFailed
+              />
             </Link>
           )}
         </>
@@ -73,8 +79,7 @@ export function DurationCell({ service, reading, peak, link, ...plot }: ServiceC
       figures={
         reading.p95Ms !== null && (
           <Link to="/console/traces" search={{ ...link, sort: 'slowest' }} className={PLAIN}>
-            {formatDuration(reading.p95Ms)}
-            <span className="text-muted-foreground"> p95</span>
+            <MetricFigure value={formatDuration(reading.p95Ms)} word="p95" />
           </Link>
         )
       }
@@ -106,7 +111,10 @@ export function LinesCell({ service, reading, peak, link, ...plot }: ServiceCell
       figures={
         <>
           <Link to="/console/live-logs" search={link} className={PLAIN}>
-            {countOf(reading.logs, 'line')}
+            <MetricFigure
+              value={formatInteger(reading.logs)}
+              word={nounFor(reading.logs, 'line')}
+            />
           </Link>
           {reading.logErrors > 0 && (
             <Link
@@ -114,7 +122,11 @@ export function LinesCell({ service, reading, peak, link, ...plot }: ServiceCell
               search={{ ...link, levels: ['fatal', 'error'] }}
               className={FAILED}
             >
-              {countOf(reading.logErrors, 'error')}
+              <MetricFigure
+                value={formatInteger(reading.logErrors)}
+                word={nounFor(reading.logErrors, 'error')}
+                isFailed
+              />
             </Link>
           )}
         </>

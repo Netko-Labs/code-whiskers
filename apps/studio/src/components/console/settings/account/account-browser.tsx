@@ -4,9 +4,9 @@ import { SettingRow } from '@/components/shared/page'
 import { Segmented } from '@/components/shared/toolbar'
 import { endSession } from '@/integrations/auth'
 import { useMotionPreference } from '@/shared/motion'
+import { SettingsSection } from '../../shared/settings-ui'
 import { ThemeChoice } from '../../shared/theme-choice'
 import { useConsoleStore } from '../../use-console-store'
-import { SettingsSection } from '../shared/settings-ui'
 import { MOTION_CHOICES } from './lib'
 
 /** Kept by the browser, not by studio: theme via next-themes, motion as `data-motion` on <html>. */
@@ -15,7 +15,7 @@ export function AccountBrowser() {
 
   return (
     <SettingsSection title="This browser" description="Other browsers and devices keep their own.">
-      <SettingRow label="Theme" className="px-0">
+      <SettingRow label="Theme">
         <ThemeChoice />
       </SettingRow>
       <SettingRow
@@ -25,7 +25,6 @@ export function AccountBrowser() {
             ? 'Your system asks for less motion, so the console is already still'
             : 'Reduced means nothing moves and changes appear at once'
         }
-        className="px-0"
       >
         <Segmented
           label="Motion"
@@ -34,11 +33,7 @@ export function AccountBrowser() {
           onValueChange={motion.setPreference}
         />
       </SettingRow>
-      <SettingRow
-        label="Keyboard shortcuts"
-        description="Every key, from any page"
-        className="px-0"
-      >
+      <SettingRow label="Keyboard shortcuts" description="Every key, from any page">
         <Button
           size="sm"
           variant="outline"
@@ -50,7 +45,6 @@ export function AccountBrowser() {
       <SettingRow
         label="Session"
         description="Signing out ends it here. Your other browsers and your API keys keep working."
-        className="px-0"
       >
         <Button
           size="sm"

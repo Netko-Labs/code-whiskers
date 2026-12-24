@@ -24,6 +24,12 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
+/** A limit somebody chose, the way they would say it: `1s`, not the `1.00s` that lines up below others. */
+export function formatLimit(ms: number): string {
+  if (ms >= 60_000) return formatDuration(ms)
+  return ms < 1000 ? `${Number(ms.toFixed(2))}ms` : `${Number((ms / 1000).toFixed(2))}s`
+}
+
 /** Pass `UTC` for a day the worker counted, which begins at its own midnight. */
 export function formatDay(date: Date, timeZone?: string): string {
   return date.toLocaleDateString('en-US', { ...DAY_FORMAT, timeZone })

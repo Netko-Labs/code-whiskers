@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import type { Ref } from 'react'
 import type { SavedQuery, SavedQuerySection } from '@/integrations/studio-api'
+import type { FormDialogProps } from '../../form-dialog'
 
 export type ViewParams = Record<string, unknown>
 
@@ -47,29 +48,40 @@ export type SavedViewState = {
   scopeOwner: string | null
   isUpdating: boolean
   update: () => void
-  create: (draft: ViewDraft) => Promise<boolean>
+  create: (draft: ViewDraft) => Promise<void>
 }
 
 export type OpenedViewMenuProps = {
+  ref: Ref<HTMLButtonElement>
   opened: OpenedView
   isUpdating: boolean
   onUpdate: () => void
   onSaveAsNew: () => void
 }
 
-export type ViewDialogProps = {
-  isOpen: boolean
-  onClose: () => void
-  title: string
-  description?: ReactNode
+export type ViewDialogProps = Pick<
+  FormDialogProps,
+  'isOpen' | 'onClose' | 'title' | 'description' | 'returnTo'
+> & {
   submitLabel: string
   initial: ViewDraft
   /** Preselected when sharing is switched on. */
   preferredTeam?: string | null
-  onSubmit: (draft: ViewDraft) => Promise<boolean>
+  /** Rejects when it was not saved; the form says so beside its button. */
+  onSubmit: (draft: ViewDraft) => Promise<void>
 }
 
-export type ViewFormProps = Omit<ViewDialogProps, 'isOpen' | 'title' | 'description'>
+export type ViewFormProps = Omit<ViewDialogProps, 'isOpen' | 'title' | 'description' | 'returnTo'>
+
+export type ViewFormModel = {
+  draft: ViewDraft
+  /** Shown once it was sent, then kept up to date while typing. */
+  problem?: string
+  failure: string | null
+  isPending: boolean
+  update: (patch: Partial<ViewDraft>) => void
+  submit: () => void
+}
 
 export type ViewShareFieldProps = {
   draft: ViewDraft

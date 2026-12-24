@@ -1,5 +1,6 @@
 export { useProjectName } from './hooks/use-project-name'
 export { useSavedView } from './hooks/use-saved-view'
+export { useViewForm } from './hooks/use-view-form'
 export { useViewTeams } from './hooks/use-view-teams'
 export type * from './types'
 export * from './utils'

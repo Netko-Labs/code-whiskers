@@ -14,10 +14,9 @@ import {
   slugOf,
 } from '../../shared/review-model'
 import type {
+  FindingFilter,
   OlderReviewNotice,
   ReviewPageData,
-  SeverityFilter,
-  StatusFilter,
   SuggestionBlock,
   TimelinePush,
 } from './types'
@@ -81,14 +80,24 @@ export function timelineLabel(timeline: TimelinePush[], total: number): string {
 
 export function visibleFindings(
   findings: ReviewedFinding[],
-  status: StatusFilter,
-  severity: SeverityFilter,
+  { status, severity }: FindingFilter,
 ): ReviewedFinding[] {
   return findings.filter(
     (entry) =>
       (status === 'all' || entry.status === status) &&
       (severity === 'all' || entry.finding.severity === severity),
   )
+}
+
+/** The bar drops a tab or severity with its last finding, so neither may go on filtering. */
+export function reachableFilter(
+  findings: ReviewedFinding[],
+  { status, severity }: FindingFilter,
+): FindingFilter {
+  const inStatus = visibleFindings(findings, { status, severity: 'all' })
+  if (status !== 'open' && inStatus.length === 0) return { status: 'open', severity: 'all' }
+  const hasSeverity = inStatus.some((entry) => entry.finding.severity === severity)
+  return { status, severity: hasSeverity ? severity : 'all' }
 }
 
 const FENCE = /^```[\w-]*\n([\s\S]*?)\n?```\s*$/

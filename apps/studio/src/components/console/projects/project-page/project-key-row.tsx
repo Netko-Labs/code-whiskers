@@ -1,22 +1,23 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
 import { ConfirmDialog } from '../../shared/confirm-dialog'
-import { useCopy } from '../../shared/copy-text'
+import { CopyButton } from '../../shared/copy-text'
 import { consoleOrigin, dsnFor } from '../../shared/project-setup'
+import { keyRing } from '../../shared/ring-state'
+import { SettingsRow, SettingsRowRing } from '../../shared/settings-ui'
 import { KeyLabelForm } from './key-label-form'
 import { type KeyMode, keyDeletionWords, lastUsedWords, type ProjectKeyProps } from './lib'
 import { ProjectKeyMenu } from './project-key-menu'
 
 export function ProjectKeyRow({ projectId, projectKey, isLastEnabled, actions }: ProjectKeyProps) {
   const [mode, setMode] = useState<KeyMode>('read')
-  const { isCopied, copy } = useCopy(dsnFor(consoleOrigin(), projectId, projectKey.publicKey))
-  const { label, isEnabled } = projectKey
+  const { label, isEnabled, publicKey } = projectKey
   const close = () => setMode('read')
   const endRename = () => setMode('back')
 
   return (
-    <div className="flex min-h-14 items-center gap-3 border-rule-soft border-b px-4 py-2.5 last:border-b-0">
+    <SettingsRow>
+      <SettingsRowRing ring={keyRing({ ...projectKey, isShut: !isEnabled })} />
       {mode === 'rename' ? (
         <KeyLabelForm
           name={`New name for ${label}`}
@@ -39,28 +40,28 @@ export function ProjectKeyRow({ projectId, projectKey, isLastEnabled, actions }:
             <span className="truncate text-2xs text-muted-foreground">
               {!isEnabled && 'Disabled · '}
               {lastUsedWords(projectKey)} ·{' '}
-              <span className="font-mono">{projectKey.publicKey.slice(0, 8)}</span>
+              <span className="font-mono">{publicKey.slice(0, 8)}…</span>
             </span>
           </div>
-          {isEnabled && (
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-label={`${isCopied ? 'Copied' : 'Copy DSN'}: ${label}`}
-              className="text-muted-foreground"
-              onClick={copy}
-            >
-              {isCopied ? 'Copied' : 'Copy DSN'}
-            </Button>
-          )}
-          <ProjectKeyMenu
-            projectKey={projectKey}
-            isLastEnabled={isLastEnabled}
-            hasFocus={mode === 'back'}
-            onRename={() => setMode('rename')}
-            onToggle={() => actions.run({ kind: 'enable', key: projectKey, isEnabled: !isEnabled })}
-            onDelete={() => setMode('delete')}
-          />
+          <div className="-mr-2 flex shrink-0 items-center gap-1">
+            {isEnabled && (
+              <CopyButton
+                value={dsnFor(consoleOrigin(), projectId, publicKey)}
+                what={label}
+                label="Copy DSN"
+              />
+            )}
+            <ProjectKeyMenu
+              projectKey={projectKey}
+              isLastEnabled={isLastEnabled}
+              hasFocus={mode === 'back'}
+              onRename={() => setMode('rename')}
+              onToggle={() =>
+                actions.run({ kind: 'enable', key: projectKey, isEnabled: !isEnabled })
+              }
+              onDelete={() => setMode('delete')}
+            />
+          </div>
         </>
       )}
       <ConfirmDialog
@@ -73,6 +74,6 @@ export function ProjectKeyRow({ projectId, projectKey, isLastEnabled, actions }:
       >
         {keyDeletionWords(projectKey)}
       </ConfirmDialog>
-    </div>
+    </SettingsRow>
   )
 }

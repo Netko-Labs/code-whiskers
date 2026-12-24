@@ -1,5 +1,5 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
-import { Fold, Unanswered } from '../../shared/settings-ui'
+import { Fold, Unanswered } from '../../../shared/settings-ui'
 import { type DatabaseTablesProps, formatBytes, storeRowsOf } from './lib'
 import { StoreTable } from './store-table'
 

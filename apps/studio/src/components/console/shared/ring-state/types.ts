@@ -17,6 +17,12 @@ export type FiringOutcome = {
   deliveries?: Pick<AlertDelivery, 'isDelivered'>[]
 }
 
+/** An API key of studio's or a client key of a project. */
+export type KeyUse = {
+  isShut: boolean
+  lastUsedAt: Date | null
+}
+
 /** What a release's ring is read from: a list row and the release page both have it. */
 export type ReleaseCounts = {
   environments?: { isCurrent: boolean }[]

@@ -1,6 +1,7 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
-import { Page } from '@/components/shared/page'
-import { focusFirstProblem } from '../shared/form-field'
+import { Page, RAIL_STICKY } from '@/components/shared/page'
+import { focusFirstProblem } from '../../shared/form-field'
 import { CalledStep } from './called-step'
 import {
   EDITOR_GRID,
@@ -28,7 +29,7 @@ export function RuleEditor({ initial, rule }: RuleEditorProps) {
   const preview = useRulePreview(model.draft)
 
   return (
-    <Page>
+    <Page className="@container">
       <RuleHeader model={model} rule={rule} />
       <form
         ref={ref}
@@ -41,22 +42,27 @@ export function RuleEditor({ initial, rule }: RuleEditorProps) {
         }}
         className={EDITOR_GRID}
       >
-        <div className="flex min-w-0 flex-col max-lg:order-1 [&>section:first-child]:pt-0">
+        <div className="flex min-w-0 flex-col @max-5xl:order-1 [&>section:first-child]:pt-0">
           {!rule && model.installations.length > 1 && <OwnerStep model={model} />}
           <WhenStep model={model} />
           <OnlyIfStep model={model} />
         </div>
-        <aside className="flex min-w-0 flex-col gap-8 max-lg:contents lg:sticky lg:top-6 lg:row-span-2 lg:pt-1.5">
-          <div className="min-w-0 max-lg:order-2 max-lg:border-rule-soft max-lg:border-b max-lg:py-6">
+        <aside
+          className={cn(
+            RAIL_STICKY,
+            'flex min-w-0 flex-col gap-8 @max-5xl:contents @5xl:row-span-2 @5xl:pt-0.5',
+          )}
+        >
+          <div className="min-w-0 @max-5xl:order-2 @max-5xl:border-rule-soft @max-5xl:border-b @max-5xl:py-6">
             <RulePreview preview={preview} rule={shapeOfDraft(model.draft)} />
           </div>
           {rule && (
-            <div className="min-w-0 max-lg:order-4 max-lg:py-6">
+            <div className="min-w-0 @max-5xl:order-4 @max-5xl:py-6">
               <RuleHistory ruleId={rule.id} />
             </div>
           )}
         </aside>
-        <div className="flex min-w-0 flex-col max-lg:order-3">
+        <div className="flex min-w-0 flex-col @max-5xl:order-3">
           <ThenStep model={model} />
           <CalledStep model={model} />
         </div>

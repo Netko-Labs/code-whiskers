@@ -73,12 +73,25 @@ test('a release says a thing once, and a commit of this moment has no age yet', 
 
 test('without events there is no last one, and events that name no user are not "0 people"', async () => {
   const deployed = await show()
-  expect(deployed).toContain('None stored')
-  expect(deployed).not.toContain('Last event')
+  expect(deployed).toContain('No event is stored for it.')
+  expect(deployed).not.toContain('Last one')
   expect(deployed).not.toContain('People affected')
   const withUsers = (users: number) => show({ stats: { ...DETAIL.stats, events: 3, users } })
   expect(await withUsers(0)).toContain('No event names a user')
   expect(await withUsers(2)).not.toContain('No event names a user')
+})
+
+test('only what it did to the issues has a list; the rest is one line under them', async () => {
+  const quiet = await show()
+  expect(quiet).toContain('No issue was first seen in it, none came back in it')
+  expect(quiet).not.toContain('What it broke')
+  const broke = await show({
+    stats: { ...DETAIL.stats, newIssues: 1 },
+    newIssues: [{ id: 'a', title: 'TypeError: boom', badges: [], lastSeen: new Date() }],
+  } as unknown as Partial<WhiskersReleaseDetail>)
+  expect(broke).toContain('What it broke')
+  expect(broke).toContain('No issue came back in it and none was resolved with it.')
+  expect(broke).not.toContain('What it fixed')
 })
 
 test('a list of commits that was cut says so wherever it counts them, and leads to all of them', async () => {

@@ -1,5 +1,5 @@
+import { SettingsGroup } from '../../../shared/settings-ui'
 import { SetupStepLink, useSetupSteps } from '../../../shared/setup-checklist'
-import { SettingsGroup } from '../../shared/settings-ui'
 
 /** What a new instance still lacks; gone once nothing is. What nobody could check is not listed. */
 export function InstanceSetup() {

@@ -1,4 +1,6 @@
 import { BRAND_NAME } from '@code-whiskers/ui/brand'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { QUIET_LINK } from '@/components/shared/text-link'
 import { GithubSignIn } from './github-sign-in'
 import {
   REPOSITORY_URL,
@@ -39,7 +41,7 @@ export function SignInPage({ search }: SignInPageProps) {
             href={REPOSITORY_URL}
             target="_blank"
             rel="noreferrer"
-            className="focus-ring rounded-sm underline-offset-4 hover:text-ink-text hover:underline"
+            className={cn(QUIET_LINK, 'hover:text-ink-text')}
           >
             Docs and source on GitHub
           </a>

@@ -24,6 +24,7 @@ import {
   MAX_ATTRS,
   SERVICE_KEYS,
   TRACE_KEYS,
+  UNFINISHED_KEY,
 } from './values'
 
 function parseLevels(value: unknown, tab: unknown): TelemetryLevel[] | undefined {
@@ -129,6 +130,15 @@ export function parseQueryText(input: string): ParsedQuery {
   return { tokens, text: words.join(' ').trim() }
 }
 
+/**
+ * The words of a draft, which narrow the list while they are typed. A `key:value` waits for Enter:
+ * half of `status:500` is a filter too.
+ */
+export function wordsOf(draft: string): string {
+  const words = parseQueryText(draft).text.split(' ')
+  return words.filter((word) => !UNFINISHED_KEY.test(word)).join(' ')
+}
+
 export function applyQuery(search: LogSearch, parsed: ParsedQuery): LogSearch {
   const next: LogSearch = { ...search, q: parsed.text || undefined }
   for (const token of parsed.tokens) {
@@ -183,12 +193,6 @@ export function logChips(search: LogSearch): LogChip[] {
     chips.push({ key: `attr:${key}`, label: key, value, without: { attrs: rest } })
   }
   return chips
-}
-
-/** The patch that removes all of these chips, and nothing the other controls show. */
-export function withoutChips(chips: LogChip[]): Partial<LogSearch> {
-  const removed = chips.flatMap(({ without }) => Object.keys(without))
-  return Object.fromEntries(removed.map((key) => [key, undefined]))
 }
 
 /** The lines behind one inbox item, which is a shape of error lines over the last day. */

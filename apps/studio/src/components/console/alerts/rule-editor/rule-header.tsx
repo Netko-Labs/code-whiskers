@@ -2,13 +2,20 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { PageHeader } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
+import { QUIET_LINK } from '@/components/shared/text-link'
+import { useBackToField } from '@/shared/dom-events'
 import { TopbarActions } from '../../console-topbar'
 import { alertRing } from '../../shared/ring-state'
 import { useRuleMute } from '../shared/rule-mute'
 import { RuleOutcome } from '../shared/rule-outcome'
 import { RuleSentence } from '../shared/rule-sentence'
 import { DeleteRuleDialog } from './delete-rule-dialog'
-import { RULE_FORM_ID, type RuleHeaderProps, type RuleMetaProps } from './lib'
+import {
+  RULE_FORM_ID,
+  type RuleHeaderProps,
+  type RuleMetaProps,
+  type UnsavedRuleProps,
+} from './lib'
 
 /** State, name, owner, and what became of its last alert, which leads to all of them. */
 function RuleMeta({ rule, model }: RuleMetaProps) {
@@ -19,14 +26,24 @@ function RuleMeta({ rule, model }: RuleMetaProps) {
       <span>{rule.name}</span>
       {model.installations.length > 1 && <span>{rule.organization}</span>}
       {project && <span>came with {project.name}</span>}
-      <Link
-        to="/console/alerts/activity"
-        search={{ rule: rule.id }}
-        className="focus-ring rounded-sm underline-offset-4 hover:underline"
-      >
+      <Link to="/console/alerts/activity" search={{ rule: rule.id }} className={QUIET_LINK}>
         <RuleOutcome rule={rule} />
       </Link>
     </>
+  )
+}
+
+function UnsavedRule({ model }: UnsavedRuleProps) {
+  const ref = useBackToField()
+  return (
+    <div ref={ref} className="contents">
+      <Button size="sm" variant="ghost" disabled={model.isSaving} onClick={model.discard}>
+        Discard
+      </Button>
+      <Button size="sm" type="submit" form={RULE_FORM_ID} disabled={model.isSaving}>
+        {model.isSaving ? 'Saving…' : 'Save'}
+      </Button>
+    </div>
   )
 }
 
@@ -38,14 +55,11 @@ export function RuleHeader({ model, rule }: RuleHeaderProps) {
   return (
     <>
       <TopbarActions>
-        {rule && model.isDirty && (
-          <Button size="sm" variant="ghost" onClick={model.discard}>
-            Discard
-          </Button>
-        )}
-        {(!rule || model.isDirty) && (
+        {rule ? (
+          model.isDirty && <UnsavedRule model={model} />
+        ) : (
           <Button size="sm" type="submit" form={RULE_FORM_ID} disabled={model.isSaving}>
-            {model.isSaving ? 'Saving…' : rule ? 'Save' : 'Create rule'}
+            {model.isSaving ? 'Creating…' : 'Create rule'}
           </Button>
         )}
       </TopbarActions>

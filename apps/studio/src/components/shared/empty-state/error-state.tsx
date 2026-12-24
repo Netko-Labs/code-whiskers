@@ -1,9 +1,9 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { EmptyState } from './empty-state'
-import { ERROR_DESCRIPTION, ERROR_TITLE, type ErrorStateProps, RETRY_LABEL } from './lib'
+import { ERROR_DESCRIPTION, type ErrorStateProps, RETRY_LABEL } from './lib'
 
 export function ErrorState({
-  title = ERROR_TITLE,
+  title,
   description = ERROR_DESCRIPTION,
   onRetry,
   size,

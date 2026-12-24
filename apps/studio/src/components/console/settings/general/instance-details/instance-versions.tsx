@@ -1,6 +1,6 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { SettingRow } from '@/components/shared/page'
-import { StateText } from '../../shared/settings-ui'
+import { StateText } from '../../../shared/settings-ui'
 import type { InstanceVersionsProps } from './lib'
 
 /** Both apps ship from one commit, so two versions mean a deploy that did not finish. */
@@ -15,7 +15,6 @@ export function InstanceVersions({ versions, environment, isLoading }: InstanceV
           ? 'Studio and Whiskers run different ones. One of the two deploys did not go through'
           : environment && `Running as ${environment}`
       }
-      className="px-0"
     >
       {isLoading ? (
         <Skeleton className="h-4 w-16" />

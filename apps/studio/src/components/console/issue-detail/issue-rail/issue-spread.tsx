@@ -1,3 +1,4 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { Section } from '@/components/shared/page'
 import { type IssueSpreadProps, spreadOf } from '../lib'
 import { WrappedName } from '../shared/wrapped-name'
@@ -18,7 +19,7 @@ export function IssueSpread({ detail }: IssueSpreadProps) {
         </dl>
       )}
       {constant.length > 0 && (
-        <div className="flex flex-col gap-1">
+        <div className={cn('flex flex-col gap-1', varied.length > 0 && 'mt-1.5')}>
           {varied.length > 0 && (
             <h3 className="m-0 border-rule-soft border-t pt-3 font-medium text-2xs text-muted-foreground">
               The same every time
@@ -27,7 +28,7 @@ export function IssueSpread({ detail }: IssueSpreadProps) {
           <dl className="m-0 flex flex-col gap-1">
             {constant.map(({ key, value }) => (
               <div key={key} className="grid grid-cols-[112px_1fr] gap-x-3 leading-5">
-                <dt className="text-2xs text-muted-foreground leading-5">
+                <dt className="font-mono text-muted-foreground text-xs leading-5">
                   <WrappedName name={key} />
                 </dt>
                 <dd className="m-0 min-w-0 font-mono text-foreground text-xs leading-5 wrap-anywhere">

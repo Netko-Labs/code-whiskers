@@ -7,9 +7,11 @@ import {
   AutocompleteList,
 } from '@code-whiskers/ui/components/autocomplete'
 import { Switch } from '@code-whiskers/ui/components/switch'
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { type CatalogModel, reviewerModelsQuery } from '@/integrations/studio-api'
-import { SettingField } from '../../shared/settings-ui'
+import { EVIDENCE_FIELD, WORDS_PLACEHOLDER } from '../../../shared/form-field'
+import { SettingField } from '../../../shared/settings-ui'
 import { FieldCaption } from './field-caption'
 import {
   catalogProviderOf,
@@ -62,7 +64,11 @@ export function ModelField({ form, spec }: ReviewerModelFieldProps) {
               placeholder={typeof inForce === 'string' ? inForce : 'The provider’s default'}
               autoComplete="off"
               spellCheck={false}
-              className="min-w-0 flex-1 font-mono text-xs"
+              className={cn(
+                EVIDENCE_FIELD,
+                typeof inForce !== 'string' && WORDS_PLACEHOLDER,
+                'min-w-0 flex-1',
+              )}
             />
             {models.length > 0 && (
               <AutocompleteContent align="end">

@@ -1,4 +1,4 @@
-import { SettingsSection } from '../../shared/settings-ui'
+import { SettingsSection } from '../../../shared/settings-ui'
 import { DatabaseTables } from './database-tables'
 import { useDatabases } from './lib'
 

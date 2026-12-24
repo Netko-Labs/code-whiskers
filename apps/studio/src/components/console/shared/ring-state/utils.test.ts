@@ -9,6 +9,7 @@ import {
   firingRing,
   issueRing,
   itemRing,
+  keyRing,
   lastSignalAt,
   projectRing,
   releaseRing,
@@ -243,6 +244,13 @@ describe('projectRing', () => {
     const shut = { ...silent, keys: [key(false)], lastEventAt: hoursAgo(1) }
     expect(projectRing(shut, now)).toMatchObject({ state: 'dashed', label: 'Every key disabled' })
   })
+})
+
+test('a key is in use or waiting for it, until it is shut off', () => {
+  const lastUsedAt = new Date('2026-10-06T12:00:00Z')
+  expect(keyRing({ isShut: false, lastUsedAt })).toMatchObject({ state: 'closed', tone: 'neutral' })
+  expect(keyRing({ isShut: false, lastUsedAt: null }).state).toBe('open')
+  expect(keyRing({ isShut: true, lastUsedAt }).state).toBe('dashed')
 })
 
 test('the wait for a first event turns until something lands, then closes for good', () => {

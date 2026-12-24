@@ -43,7 +43,7 @@ test('someone who comes through many accounts still takes one line', () => {
 
 test('nobody yet, nobody known and nobody found are three different things', () => {
   expect(list()).toContain('No members yet')
-  expect(list()).not.toContain('Nobody matches')
-  expect(list({ isError: true })).toContain('The members did not load')
+  expect(list()).not.toContain('No matches')
+  expect(list({ isError: true })).toContain('Members did not load')
   expect(list({ isLoading: true })).not.toContain('No members yet')
 })

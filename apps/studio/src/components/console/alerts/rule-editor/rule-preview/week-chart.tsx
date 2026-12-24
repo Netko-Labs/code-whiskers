@@ -25,6 +25,29 @@ export function WeekChart({ history }: WeekChartProps) {
 
   return (
     <div className="flex flex-col">
+      <div className="flex h-5 items-center gap-3 text-[10px] text-muted-foreground">
+        {shown ? (
+          <span className="truncate tabular-nums">{describeColumn(shown, history)}</span>
+        ) : (
+          <>
+            {fired.length > 0 && (
+              <span className="flex items-center gap-1.5">
+                <StateRing state="broken" tone="error" size="sm" />
+                Would have fired
+              </span>
+            )}
+            {volume > 0 && (
+              <>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="size-2 rounded-[2px] bg-foreground/25" />
+                  {UNIT_LABEL[unit]}
+                </span>
+                <span className="ml-auto font-mono tabular-nums">{peakText(history)}</span>
+              </>
+            )}
+          </>
+        )}
+      </div>
       <div
         {...frame}
         role="img"
@@ -56,31 +79,6 @@ export function WeekChart({ history }: WeekChartProps) {
             {tick.label}
           </span>
         ))}
-      </div>
-      <div className="flex h-5 items-center gap-3 text-2xs text-muted-foreground">
-        {shown ? (
-          <span className="truncate font-mono">{describeColumn(shown, history)}</span>
-        ) : (
-          <>
-            {fired.length > 0 && (
-              <span className="flex items-center gap-1.5">
-                <StateRing state="broken" tone="error" size="sm" />
-                Would have fired
-              </span>
-            )}
-            {volume > 0 && (
-              <>
-                <span className="flex items-center gap-1.5">
-                  <span aria-hidden className="size-2 rounded-[2px] bg-foreground/25" />
-                  {UNIT_LABEL[unit]}
-                </span>
-                <span className="ml-auto font-mono text-[10px] tabular-nums">
-                  {peakText(history)}
-                </span>
-              </>
-            )}
-          </>
-        )}
       </div>
     </div>
   )

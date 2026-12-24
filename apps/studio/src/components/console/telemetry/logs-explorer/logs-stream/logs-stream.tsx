@@ -2,9 +2,8 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Fragment } from 'react'
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import { ErrorState, LoadNote } from '@/components/shared/empty-state'
-import { QuietWindow } from '../../shared/quiet-window'
 import { copyRows } from '../../shared/text-selection'
-import { LOG_RANGE_FALLBACK } from '../lib'
+import { LogsQuiet } from '../logs-quiet'
 import { LogsVolume } from '../logs-volume'
 import { dayBands, type LogsStreamProps, useLogTail } from './lib'
 import { LogRow } from './log-row'
@@ -32,23 +31,16 @@ export function LogsStream({ explorer, toolbarFoot }: LogsStreamProps) {
           onShow={tail.showNewest}
         />
         {tail.isBehind && (
-          <div role="status" className="border-border border-b px-gutter py-2">
-            <LoadNote>New lines did not load. Trying again every few seconds.</LoadNote>
+          <div role="status">
+            <LoadNote isStrip>New lines did not load. Trying again every few seconds.</LoadNote>
           </div>
         )}
         {tail.isPending ? (
           <LogsSkeleton />
         ) : tail.isError ? (
-          <ErrorState onRetry={tail.retry} />
+          <ErrorState title="Log lines did not load" onRetry={tail.retry} />
         ) : tail.lines.length === 0 ? (
-          <QuietWindow
-            signal="logs"
-            search={explorer.search}
-            fallback={LOG_RANGE_FALLBACK}
-            isFiltered={explorer.isFiltered}
-            onClear={explorer.clearFilters}
-            onRange={explorer.update}
-          />
+          <LogsQuiet explorer={explorer} />
         ) : (
           <>
             <DataList

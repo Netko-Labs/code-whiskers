@@ -1,7 +1,6 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link } from '@tanstack/react-router'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { Page } from '@/components/shared/page'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { ErrorState, NotFound } from '@/components/shared/empty-state'
+import { PAGE_COLUMNS, Page } from '@/components/shared/page'
 import { MISSING_RELEASE, type ReleasePageProps, useReleaseDetail } from './lib'
 import { ReleaseCommits } from './release-commits'
 import { ReleaseContext } from './release-context'
@@ -15,36 +14,31 @@ export function ReleasePage({ version, projectId }: ReleasePageProps) {
 
   if (isMissing) {
     return (
-      <EmptyState
-        isPageTitle
-        expression="confused"
-        title="Release not found"
+      <NotFound
+        noun="Release"
         description={MISSING_RELEASE}
-        action={
-          <Link
-            to="/console/releases"
-            activeOptions={{ exact: true }}
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
-            All releases
-          </Link>
-        }
+        back={{ to: '/console/releases', label: 'All releases' }}
       />
     )
   }
   if (isError) {
     return <ErrorState isPageTitle title="The release did not load" onRetry={retry} />
   }
-  if (!detail) return <ReleaseSkeleton />
+  if (!detail) {
+    return (
+      <>
+        <h1 className="sr-only">Release {version}</h1>
+        <ReleaseSkeleton />
+      </>
+    )
+  }
 
   return (
     <Page className="@container">
       <ReleaseHeader detail={detail} projectName={project?.name ?? null} />
-      <div className="grid animate-enter-up gap-x-10 gap-y-8 px-gutter pt-4 pb-10 @5xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div className={cn(PAGE_COLUMNS, 'animate-enter-up')}>
         <div className="flex min-w-0 flex-col gap-8">
-          <ReleaseIssues detail={detail} list="new" />
-          <ReleaseIssues detail={detail} list="regressed" />
-          <ReleaseIssues detail={detail} list="resolved" />
+          <ReleaseIssues detail={detail} />
           <ReleaseCommits detail={detail} />
           <ReleaseDeploys detail={detail} />
         </div>

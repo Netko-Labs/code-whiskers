@@ -1,4 +1,4 @@
-import { ValueOrigin } from '../../shared/settings-ui'
+import { ValueOrigin } from '../../../shared/settings-ui'
 import type { LimitFieldProps } from './lib'
 
 /** Where the number in force comes from; with the worker silent, only what is set here is known. */

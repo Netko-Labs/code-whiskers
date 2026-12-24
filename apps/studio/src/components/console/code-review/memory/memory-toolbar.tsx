@@ -1,7 +1,7 @@
 import { IconTags } from '@tabler/icons-react'
 import { PageTabs } from '@/components/shared/page'
 import {
-  FilterChips,
+  ClearFilters,
   FilterMenu,
   Toolbar,
   ToolbarSearch,
@@ -16,6 +16,7 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
   const { search, update, tab, filter, inScope } = view
   // Notes of an organization that is not the reader's were never read, which is not zero.
   const isCounted = view.isKnown && view.canWrite
+  const isBare = isCounted && tab !== 'activity' && !view.isFiltered && inScope[tab].length === 0
   const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q: q || undefined }))
   const toggle = (kind: MemoryKind) => update({ kind: toggleKind(search.kind, kind) })
   const countOf = (kind: MemoryKind) =>
@@ -29,7 +30,6 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
       <PageTabs
         label="Which notes"
         placement="toolbar"
-        className="@min-[60rem]/toolbar:mx-1.5"
         items={[
           {
             key: 'active',
@@ -53,28 +53,27 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
           },
         ]}
       />
-      <FilterMenu
-        label="Kind"
-        icon={IconTags}
-        options={KIND_ORDER.map((kind) => ({
-          value: kind,
-          label: KIND_META[kind].plural,
-          count: countOf(kind),
-        }))}
-        selected={filter.kinds}
-        onToggle={(kind) => toggle(kind as MemoryKind)}
-      />
-      <FilterChips
-        chips={filter.kinds.map((kind) => ({
-          key: kind,
-          label: 'Kind',
-          value: KIND_META[kind].plural,
-          onRemove: () => toggle(kind),
-        }))}
-        onClearAll={() => update({ kind: undefined })}
-      />
-      <ToolbarSpacer />
-      <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Text, path, person…" />
+      {!isBare && (
+        <>
+          <FilterMenu
+            label="Kind"
+            icon={IconTags}
+            options={KIND_ORDER.map((kind) => ({
+              value: kind,
+              label: KIND_META[kind].plural,
+              count: countOf(kind),
+            }))}
+            selected={filter.kinds}
+            onToggle={(kind) => toggle(kind as MemoryKind)}
+          />
+          <ClearFilters
+            isShown={view.isFiltered}
+            onClear={() => update({ kind: undefined, q: undefined })}
+          />
+          <ToolbarSpacer />
+          <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Text, path, person…" />
+        </>
+      )}
     </Toolbar>
   )
 }

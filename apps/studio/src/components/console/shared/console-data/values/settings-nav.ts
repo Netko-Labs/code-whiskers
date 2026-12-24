@@ -20,10 +20,11 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { label: 'GitHub', icon: IconBrandGithub, to: '/console/settings/github' },
       { label: 'Projects', icon: IconBox, to: '/console/projects', isElsewhere: true },
       {
-        label: 'Notifications',
+        label: 'Alert destinations',
         icon: IconBell,
         to: '/console/alerts/destinations',
         isElsewhere: true,
+        keywords: ['notifications', 'slack', 'discord', 'webhook'],
       },
     ],
   },

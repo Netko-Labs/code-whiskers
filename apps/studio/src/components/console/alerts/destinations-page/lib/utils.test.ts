@@ -37,7 +37,7 @@ test('each comes with the rules that tell it', () => {
   expect(ops?.rules?.map(({ name }) => name)).toEqual(['Everyone', 'Ops only'])
 })
 
-test('removing a destination names the rules it leaves with nobody apart from the others', () => {
+test('deleting a destination names the rules it leaves with nobody apart from the others', () => {
   const all = [destination('ops'), destination('pager')]
   const rules = [
     rule('Everyone', { notifyAll: true }),

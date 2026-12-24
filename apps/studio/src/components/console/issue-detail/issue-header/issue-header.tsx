@@ -15,7 +15,7 @@ export function IssueHeader({ issue, event, isPage }: IssueHeaderProps) {
   return (
     <PageHeader
       titleAs={isPage ? 'h1' : 'h2'}
-      lead={<StateRing {...issueRing(issue)} size="lg" className="mt-1" />}
+      lead={<StateRing {...issueRing(issue)} size="lg" />}
       title={
         <span className="line-clamp-4 @4xl:line-clamp-2" title={issue.title}>
           {issue.title}

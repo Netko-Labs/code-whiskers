@@ -1,4 +1,4 @@
-import { IconArrowUpRight } from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { SETTINGS_NAV } from '../shared/console-data'
 import { GITHUB_SETTINGS_PATH, SETTINGS_NAV_ROW, useOpenTabInView } from './lib'
@@ -37,7 +37,7 @@ export function SettingsNav() {
                 </span>
               )}
               {entry.isElsewhere && (
-                <IconArrowUpRight
+                <IconArrowRight
                   aria-hidden
                   className="hidden size-3.5 text-faint md:block"
                   stroke={1.75}

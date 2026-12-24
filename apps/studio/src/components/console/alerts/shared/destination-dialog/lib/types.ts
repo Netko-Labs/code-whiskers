@@ -1,10 +1,16 @@
+import type { RefObject } from 'react'
 import type { Integration, IntegrationKind, Organization } from '@/integrations/studio-api'
 import type { DestinationTarget } from '../../destination-actions'
 
-/** Closing keeps the destination, so the dialog does not change its words on the way out. */
-export type DestinationDialogState = {
-  isOpen: boolean
+export type DestinationDialogModel = {
+  /** Null is a new one. */
   destination: Integration | null
+  isOpen: boolean
+  add: () => void
+  edit: (destination: Integration) => void
+  close: () => void
+  /** Has the focus after a first destination, which takes the empty page's button along. */
+  addButton: RefObject<HTMLButtonElement | null>
 }
 
 export type SavedDestination = DestinationTarget & {
@@ -19,8 +25,7 @@ export type DestinationFormProps = {
 }
 
 export type DestinationDialogProps = Omit<DestinationFormProps, 'destination'> & {
-  state: DestinationDialogState
-  onOpenChange: (isOpen: boolean) => void
+  dialog: DestinationDialogModel
 }
 
 export type DestinationKindOption = {

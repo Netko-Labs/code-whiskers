@@ -4,8 +4,14 @@ import { IconPlus, IconRefresh } from '@tabler/icons-react'
 import { TopbarActions } from '../../console-topbar'
 import { type GithubActionsProps, useGithubSyncNow } from './lib'
 
-export function GithubActions({ installUrl }: GithubActionsProps) {
+export function GithubActions({ installUrl, isLoading }: GithubActionsProps) {
   const { sync, isPending } = useGithubSyncNow()
+  const add = (
+    <>
+      <IconPlus stroke={1.75} />
+      <span className="max-md:hidden">Add an account</span>
+    </>
+  )
 
   return (
     <TopbarActions>
@@ -29,9 +35,13 @@ export function GithubActions({ installUrl }: GithubActionsProps) {
           title="Install the GitHub App on another account or organization"
           className={cn(buttonVariants({ size: 'sm' }))}
         >
-          <IconPlus stroke={1.75} />
-          <span className="max-md:hidden">Add an account</span>
+          {add}
         </a>
+      )}
+      {!installUrl && isLoading && (
+        <Button size="sm" disabled aria-label="Add an account">
+          {add}
+        </Button>
       )}
     </TopbarActions>
   )

@@ -1,21 +1,12 @@
-import { DataList, DataListFooter, DataListHeader } from '@/components/shared/data-list'
-import { COLUMN, FOOTER_NOTE, type ProjectListRowsProps } from './lib'
+import { DataList, DataListFooter } from '@/components/shared/data-list'
+import { FOOTER_NOTE, type ProjectListRowsProps } from './lib'
+import { ProjectListHeader } from './project-list-header'
 import { ProjectListRow } from './project-list-row'
 
 export function ProjectListRows({ projects }: ProjectListRowsProps) {
   return (
     <>
-      <div aria-hidden className="@container/list">
-        <DataListHeader className="@max-2xl/list:hidden">
-          <span className="w-4 shrink-0" />
-          <span className="flex-1">Project</span>
-          <span className={COLUMN.state}>State</span>
-          <span className={COLUMN.issues}>Open issues</span>
-          <span className={COLUMN.signal}>Last error</span>
-          <span className={COLUMN.signal}>Last log</span>
-          <span className={COLUMN.signal}>Last trace</span>
-        </DataListHeader>
-      </div>
+      <ProjectListHeader />
       <DataList label="Projects">
         {projects.map((project) => (
           <ProjectListRow key={project.id} project={project} />

@@ -30,4 +30,3 @@ export const VERDICT_LABEL = {
 } as const
 
 export const READ_PREVIEW_BULLETS = 4
-export const FIX_HINT = 'Reply @code-whiskers fix on the inline comment and Whiskers pushes it'

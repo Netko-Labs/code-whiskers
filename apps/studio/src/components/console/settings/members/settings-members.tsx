@@ -1,5 +1,5 @@
+import { SettingsPage } from '../../shared/settings-ui'
 import { useInstallations } from '../shared/installations'
-import { SettingsPage } from '../shared/settings-ui'
 import { useMemberDirectory } from './lib'
 import { MemberList } from './member-list'
 import { MembersAccess } from './members-access'

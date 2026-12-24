@@ -71,9 +71,6 @@ export const SPREAD_SHADES: SpreadShade[] = [
   'bg-foreground/15',
 ]
 
-export const QUIET_LINK =
-  'focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground'
-
 export const SYSTEM_ACTOR = 'Whiskers'
 export const FORMER_MEMBER = 'Former member'
 

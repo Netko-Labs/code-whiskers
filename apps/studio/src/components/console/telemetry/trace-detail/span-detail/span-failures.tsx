@@ -10,7 +10,11 @@ export function SpanFailures({ failures, isBrief = false }: SpanFailuresProps) {
       {failures.map(({ type, message, frames }, index) => (
         <div key={index} className="flex min-w-0 flex-col gap-2">
           <p className={cn('m-0 min-w-0 break-words text-ui', isBrief && 'line-clamp-4')}>
-            {type && <span className="font-medium text-severity-error-ink">{type} </span>}
+            {type && (
+              <span className="font-medium text-severity-error-ink">
+                {message ? `${type}: ` : type}
+              </span>
+            )}
             {message ?? (!type && 'It failed, and the exporter did not say why.')}
           </p>
           {frames && !isBrief && (

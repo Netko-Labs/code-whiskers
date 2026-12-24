@@ -1,3 +1,4 @@
+import { nounFor } from '@/components/shared/stats'
 import type { WhiskersLatestTelemetry } from '@/integrations/whiskers'
 import { formatAgo } from '@/shared/format-date'
 import {
@@ -45,10 +46,15 @@ export function widerPreset(
   return isWider ? widest : undefined
 }
 
+/** Where nothing was found, as the range picker names it. */
+export function quietSpan(search: RangeSearch, fallback: RangeKey): string {
+  return isPinned(search)
+    ? 'in this window'
+    : `in the ${rangeLabel(search, fallback).toLowerCase()}`
+}
+
 export function quietTitle(signal: QuietSignal, search: RangeSearch, fallback: RangeKey): string {
-  const { noun } = QUIET_COPY[signal]
-  if (isPinned(search)) return `No ${noun} in this window`
-  return `No ${noun} in the ${rangeLabel(search, fallback).toLowerCase()}`
+  return `No ${nounFor(0, QUIET_COPY[signal].noun)} ${quietSpan(search, fallback)}`
 }
 
 export function quietDescription(
@@ -56,8 +62,7 @@ export function quietDescription(
   reason: QuietReason,
   retentionDays: number,
 ): string | undefined {
-  const { noun, newest } = QUIET_COPY[signal]
-  if (reason.kind === 'filtered') return `No ${noun} in this window pass every filter.`
+  const { newest } = QUIET_COPY[signal]
   if (reason.kind === 'earlier') return `The newest ${newest} came in ${formatAgo(reason.lastAt)}.`
   if (reason.kind !== 'expired') return undefined
   const kept = retentionDays === 1 ? 'a day' : `${retentionDays} days`

@@ -1,14 +1,12 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { EDGE_LIST } from '@/components/shared/data-list'
 import { COLUMN, SKELETON_ROWS } from './lib'
 
 /** The row's own two lines and columns, so nothing moves when the issues land. */
 export function IssueListSkeleton() {
   return (
-    <div
-      aria-hidden
-      className="@container/list flex flex-col divide-y divide-rule-soft border-rule-soft border-b"
-    >
+    <div aria-hidden className={cn('@container/list flex flex-col', EDGE_LIST)}>
       {SKELETON_ROWS.map(([title, culprit], index) => (
         <div key={index} className="flex items-center gap-3 px-gutter py-2">
           <Skeleton className="mt-0.5 size-4 shrink-0 self-start rounded-full" />

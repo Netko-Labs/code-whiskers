@@ -12,8 +12,12 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
   if (list.view === 'no-projects') {
     return (
       <EmptyState
-        title="Set up error tracking"
-        description="Create a project, put its DSN into any Sentry SDK, and errors group into issues here. It takes about two minutes."
+        title={kind === 'regressions' ? 'No regressions yet' : 'No issues yet'}
+        description={
+          kind === 'regressions'
+            ? 'A resolved issue that comes back lands here. Create a project and its errors are tracked.'
+            : 'Create a project and put its DSN into any Sentry SDK: its errors group into issues here.'
+        }
         action={
           <Link to="/console/projects/new" className={buttonVariants({ size: 'sm' })}>
             Set up a project
@@ -23,7 +27,7 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
     )
   }
   if (list.view === 'out-of-reach') {
-    return <NoProjectInScope scope={list.scope} reason="Errors arrive with a project's key." />
+    return <NoProjectInScope scope={list.scope} reason="Errors arrive with a project’s key." />
   }
   if (list.view === 'no-matches') {
     return <IssueNoMatches kind={kind} search={search} update={update} list={list} />

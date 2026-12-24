@@ -1,5 +1,7 @@
 import { Input } from '@code-whiskers/ui/components/input'
-import { SettingField } from '../../shared/settings-ui'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { EVIDENCE_FIELD } from '../../../shared/form-field'
+import { SettingField } from '../../../shared/settings-ui'
 import type { LimitFieldProps } from './lib'
 import { LimitCaption } from './limit-caption'
 
@@ -30,7 +32,7 @@ export function LimitField({ form, spec }: LimitFieldProps) {
             if (event.key === 'Enter' && !form.loss) form.save()
             if (event.key === 'Escape') form.resetField(spec.name)
           }}
-          className="w-24 font-mono text-xs tabular-nums"
+          className={cn(EVIDENCE_FIELD, 'w-24 tabular-nums')}
         />
         {spec.unit && <span className="text-muted-foreground text-ui">{spec.unit}</span>}
       </div>

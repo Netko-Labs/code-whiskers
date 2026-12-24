@@ -1,6 +1,6 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
+import { IconBellOff } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
-import { FilterChips, TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from '@/components/shared/toolbar'
+import { ClearFilters, FilterChips, FilterToggle } from '@/components/shared/toolbar'
 import type { ActivityFiltersProps, ActivitySearch } from './lib'
 
 /** In the URL, so a rule links to its own history and a page of failures can be shared. */
@@ -12,6 +12,16 @@ export function ActivityFilters({ model, search }: ActivityFiltersProps) {
 
   return (
     <>
+      {(model.missed > 0 || isMissedOnly) && (
+        <FilterToggle
+          label="Not delivered"
+          icon={IconBellOff}
+          count={model.missed}
+          isOn={isMissedOnly}
+          onToggle={() => show({ rule: search.rule, missed: isMissedOnly ? undefined : '1' })}
+        />
+      )}
+      <ClearFilters isShown={Boolean(search.rule || search.missed)} onClear={() => show({})} />
       {model.ruleName && (
         <FilterChips
           chips={[
@@ -23,17 +33,6 @@ export function ActivityFilters({ model, search }: ActivityFiltersProps) {
             },
           ]}
         />
-      )}
-      {(model.missed > 0 || isMissedOnly) && (
-        <button
-          type="button"
-          aria-pressed={isMissedOnly}
-          onClick={() => show({ rule: search.rule, missed: isMissedOnly ? undefined : '1' })}
-          className={cn(TOOLBAR_BUTTON, isMissedOnly && TOOLBAR_BUTTON_ACTIVE)}
-        >
-          Not delivered
-          <span className="font-mono tabular-nums">{model.missed}</span>
-        </button>
       )}
     </>
   )

@@ -1,6 +1,6 @@
-import { Field, FieldDescription, FieldLabel } from '@code-whiskers/ui/components/field'
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
+import { EVIDENCE_FIELD, FormField } from '../../shared/form-field'
 import {
   EXAMPLE_NOTE,
   type NoteScopeFieldsProps,
@@ -9,7 +9,7 @@ import {
 } from './lib'
 
 /** Where a note is read. Its organization is fixed once it exists. */
-export function NoteScopeFields({ draft, state, onChange }: NoteScopeFieldsProps) {
+export function NoteScopeFields({ draft, state, problems, onChange }: NoteScopeFieldsProps) {
   const { organizations } = state
   const organization = organizations.find(
     ({ installationId }) => String(installationId) === draft.installationId,
@@ -18,10 +18,8 @@ export function NoteScopeFields({ draft, state, onChange }: NoteScopeFieldsProps
   return (
     <>
       {!draft.id && organizations.length > 1 && (
-        <Field>
-          <FieldLabel htmlFor="note-installation">Organization</FieldLabel>
+        <FormField id="note-installation" label="Organization" problem={problems.installationId}>
           <NativeSelect
-            id="note-installation"
             className="w-full"
             value={draft.installationId}
             onChange={(event) =>
@@ -34,12 +32,10 @@ export function NoteScopeFields({ draft, state, onChange }: NoteScopeFieldsProps
               </NativeSelectOption>
             ))}
           </NativeSelect>
-        </Field>
+        </FormField>
       )}
-      <Field>
-        <FieldLabel htmlFor="note-repository">Applies to</FieldLabel>
+      <FormField id="note-repository" label="Applies to">
         <NativeSelect
-          id="note-repository"
           className="w-full"
           value={draft.repositoryId}
           onChange={(event) => onChange({ repositoryId: event.target.value })}
@@ -53,23 +49,27 @@ export function NoteScopeFields({ draft, state, onChange }: NoteScopeFieldsProps
             </NativeSelectOption>
           ))}
         </NativeSelect>
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="note-paths">Only in these folders</FieldLabel>
+      </FormField>
+      <FormField
+        id="note-paths"
+        label="Only in these folders"
+        problem={problems.paths}
+        hint={
+          <>
+            Empty means every file. Commas separate several; <code className="font-mono">**</code>{' '}
+            matches any depth.
+          </>
+        }
+      >
         <Input
-          id="note-paths"
           value={draft.paths}
-          className="font-mono"
+          className={EVIDENCE_FIELD}
           autoComplete="off"
           spellCheck={false}
           placeholder={EXAMPLE_NOTE.paths}
           onChange={(event) => onChange({ paths: event.target.value })}
         />
-        <FieldDescription className="text-2xs">
-          Empty means every file. Commas separate several; <code className="font-mono">**</code>{' '}
-          matches any depth.
-        </FieldDescription>
-      </Field>
+      </FormField>
     </>
   )
 }

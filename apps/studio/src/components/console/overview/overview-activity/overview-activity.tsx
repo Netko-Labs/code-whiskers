@@ -1,3 +1,4 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
 import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
@@ -7,7 +8,7 @@ import type { OverviewActivityProps } from '../lib'
 import { FeedEntry } from './feed-entry'
 
 /** Refetched over realtime; anything newer than the page highlights once as it arrives. */
-export function OverviewActivity({ feed, isWorkerSilent }: OverviewActivityProps) {
+export function OverviewActivity({ feed, isWorkerSilent, className }: OverviewActivityProps) {
   const [openedAt] = useState(() => Date.now())
   const { entries, isLoading, retry } = feed
   const missing = feed.missing.filter((name) => !(isWorkerSilent && name === 'reviews'))
@@ -16,7 +17,7 @@ export function OverviewActivity({ feed, isWorkerSilent }: OverviewActivityProps
     <Section
       title="Activity"
       actions={!isWorkerSilent && <LiveStatus />}
-      className="min-w-0 self-start"
+      className={cn('min-w-0 self-start', className)}
     >
       {isLoading ? (
         <DataListSkeleton rows={8} isInset />

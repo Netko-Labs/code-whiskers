@@ -2,22 +2,23 @@ import { useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useConsoleScope } from '../../../../shared/console-scope'
 import { isPinned, windowSpecOf } from '../../../shared/telemetry-time'
-import type { LogSearch, LogsExplorerState } from '../types'
+import type { LogSearch, LogsExplorerState, LogUpdate } from '../types'
 import { applyQuery, isLogSearchFiltered, nextLogSearch, tokenOf, toLogFilter } from '../utils'
 import { LOG_RANGE_FALLBACK, NO_LOG_FILTERS } from '../values'
 
 /**
- * The URL owns the search, and every change is a step Back undoes. The stream scrolls by itself:
- * another list is read from its top, a paused one from where the reader is.
+ * The URL owns the search. The stream scrolls by itself: another list is read from its top, a paused
+ * one from where the reader is.
  */
 export function useLogsExplorer(search: LogSearch): LogsExplorerState {
   const navigate = useNavigate({ from: '/console/live-logs' })
   const { projectIds } = useConsoleScope()
 
   return useMemo(() => {
-    const update = (patch: Partial<LogSearch>) =>
+    const update: LogUpdate = (patch, options) =>
       void navigate({
         search: (previous) => nextLogSearch(previous, patch),
+        replace: options?.replace,
         resetScroll: false,
       })
     return {

@@ -1,17 +1,17 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { Fold } from '../shared/settings-ui'
+import { Fold } from '../../shared/settings-ui'
 import { ApiKeysList } from './api-keys-list'
 import type { ApiKeysBodyProps } from './lib'
 
 /** What exists and whether anything still uses it, before anything else. */
-export function ApiKeysBody({ keys, form, onRevoke }: ApiKeysBodyProps) {
+export function ApiKeysBody({ keys, onCreate, onRevoke }: ApiKeysBodyProps) {
   if (keys.isError) {
     return (
       <ErrorState
         title="Your keys did not load"
-        description="Studio did not answer. The keys themselves keep working."
+        description="The server did not answer. The keys themselves keep working."
         onRetry={keys.retry}
       />
     )
@@ -44,11 +44,9 @@ export function ApiKeysBody({ keys, form, onRevoke }: ApiKeysBodyProps) {
           title={keys.revoked.length > 0 ? 'No key works right now' : 'No keys yet'}
           description="A script, a dashboard or a coding agent needs one to read this instance."
           action={
-            !form.isOpen && (
-              <Button size="sm" onClick={form.open}>
-                Create a key
-              </Button>
-            )
+            <Button size="sm" onClick={onCreate}>
+              Create a key
+            </Button>
           }
         />
       )}

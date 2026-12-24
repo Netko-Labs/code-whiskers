@@ -13,6 +13,6 @@ export {
   suggestViewName,
   tokenOf,
   toLogFilter,
-  withoutChips,
+  wordsOf,
 } from './utils'
 export * from './values'

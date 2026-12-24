@@ -1,10 +1,14 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { PAGE_COLUMNS } from '@/components/shared/page'
 import type { RuleDraft } from './types'
 
 export const RULE_FORM_ID = 'rule-editor'
 
-/** The clauses, and beside them the week they are tried on. */
-export const EDITOR_GRID =
-  'grid w-full max-w-[1200px] items-start gap-x-12 px-gutter pt-4 pb-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]'
+/** The clauses, and beside them the week they are tried on. No wider than a form is easy to fill in. */
+export const EDITOR_GRID = cn(
+  PAGE_COLUMNS,
+  'w-full max-w-[1200px] items-start gap-y-0 @5xl:grid-rows-[auto_1fr]',
+)
 
 export const EMPTY_DRAFT: RuleDraft = {
   installationId: null,

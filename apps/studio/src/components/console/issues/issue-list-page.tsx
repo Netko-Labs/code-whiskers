@@ -2,7 +2,6 @@ import { Page } from '@/components/shared/page'
 import { ScopeOnlyToolbar } from '../shared/scope-gate'
 import { IssueBulkBar } from './issue-bulk-bar'
 import { IssueListBody } from './issue-list-body'
-import { IssueListChips } from './issue-list-chips'
 import { IssueListHeader } from './issue-list-header'
 import { IssueListToolbar } from './issue-list-toolbar'
 import { IssueListTopbar } from './issue-list-topbar'
@@ -24,7 +23,6 @@ export function IssueListPage({ kind, search }: IssueListPageProps) {
         ) : (
           <div className="@container/list sticky top-0 z-10 shrink-0 bg-background/90 backdrop-blur-sm max-md:static">
             <IssueListToolbar kind={kind} search={search} update={update} />
-            <IssueListChips search={search} update={update} />
             {(list.view === 'rows' || list.view === 'loading') && (
               <IssueListHeader
                 sort={list.params.sort}

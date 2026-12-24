@@ -1,6 +1,6 @@
 /** Trailing column widths, shared by the header and every row so they line up. */
 export const COLUMN = {
-  state: 'w-40 shrink-0 truncate @max-2xl/list:hidden',
+  state: 'w-40 shrink-0 self-center truncate @max-2xl/list:hidden',
   issues: 'w-20 shrink-0 text-right @max-2xl/list:hidden',
   signal: 'w-16 shrink-0 text-right @max-2xl/list:hidden',
   last: 'w-9 shrink-0 text-right @min-2xl/list:hidden',

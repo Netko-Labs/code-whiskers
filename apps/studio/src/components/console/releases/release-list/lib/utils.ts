@@ -32,8 +32,12 @@ export function parseReleaseListSearch(search: ReleaseListSearchInput): ReleaseL
   }
 }
 
-export const isFiltered = (search: ReleaseListSearch): boolean =>
-  Boolean(search.show || search.environment || search.project || search.q)
+export const hasFilters = (search: ReleaseListSearch): boolean =>
+  Boolean(search.environment || search.project || search.q)
+
+/** Less than every release: a filter, or the tab for the ones with open issues. */
+export const isNarrowed = (search: ReleaseListSearch): boolean =>
+  Boolean(search.show) || hasFilters(search)
 
 /** The page's own project filter never reaches past the console's scope. */
 export function projectIdsOf(scope: ConsoleScope, project: string | undefined): ProjectScope {

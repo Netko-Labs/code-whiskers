@@ -5,7 +5,7 @@ import {
   SettingsGroup,
   SettingsSection,
   Unanswered,
-} from '../../shared/settings-ui'
+} from '../../../shared/settings-ui'
 import { AgentLimits } from './agent-limits'
 import {
   CHECKER_MODEL,
@@ -52,7 +52,7 @@ export function AiReviewer() {
       ) : form.isError ? (
         <Unanswered
           title="The reviewer settings did not load"
-          description="Studio did not answer. Reviews go on with what was saved."
+          description="The server did not answer. Reviews go on with what was saved."
           onRetry={form.retry}
         />
       ) : (

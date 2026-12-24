@@ -1,13 +1,11 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { DataList, DataListFooter } from '@/components/shared/data-list'
+import { DataList, DataListFooter, DataListSkeleton } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
-import { TopbarActions } from '../../console-topbar'
-import { AlertListSkeleton } from '../shared/alert-list-skeleton'
+import { NewLabel, TopbarActions } from '../../console-topbar'
+import { ConnectGithub } from '../../shared/connect-github'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
-import { ConnectGithub } from '../shared/connect-github'
 import { useRuleMute } from '../shared/rule-mute'
 import { useRuleList } from './lib'
 import { RuleRow } from './rule-row'
@@ -23,26 +21,38 @@ export function RulesPage() {
   )
 }
 
+function NewRuleLink() {
+  return (
+    <TopbarActions>
+      <Link to="/console/alerts/new" className={buttonVariants({ size: 'sm' })}>
+        <NewLabel thing="rule" />
+      </Link>
+    </TopbarActions>
+  )
+}
+
 /** Every rule as the sentence it is, with whether its last alert reached anyone. */
 function RuleList() {
   const model = useRuleList()
   const setMuted = useRuleMute()
 
-  if (model.isLoading) return <AlertListSkeleton rows={5} />
-  if (model.isError) return <ErrorState onRetry={model.retry} />
+  if (model.isLoading) {
+    return (
+      <>
+        <NewRuleLink />
+        <DataListSkeleton rows={5} density="auto" />
+      </>
+    )
+  }
+  if (model.isError) return <ErrorState title="Rules did not load" onRetry={model.retry} />
   if (!model.hasInstallation) return <ConnectGithub subject="Alert rules" />
   if (model.entries.length === 0) return <RuleTemplates />
 
   return (
     <>
-      <TopbarActions>
-        <Link to="/console/alerts/new" className={buttonVariants({ size: 'sm' })}>
-          <IconPlus stroke={1.75} />
-          New rule
-        </Link>
-      </TopbarActions>
+      <NewRuleLink />
       <RulesNotice model={model} />
-      <DataList label="Alert rules" isDivided>
+      <DataList label="Alert rules">
         {model.entries.map((entry) => (
           <RuleRow
             key={entry.rule.id}

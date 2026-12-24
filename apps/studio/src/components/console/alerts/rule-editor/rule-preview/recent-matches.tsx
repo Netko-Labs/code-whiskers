@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { DataList, DataRow, DataRowMeta } from '@/components/shared/data-list'
+import { DataList, DataRow, DataRowMeta, DataRowText } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
 import { formatAge } from '@/shared/format-date'
 import type { RecentMatch, RecentMatchesProps } from './lib'
@@ -19,9 +19,8 @@ export function RecentMatches({ matches }: RecentMatchesProps) {
           key={`${match.ref}-${match.at.getTime()}`}
           density="compact"
           render={subjectLink(match)}
-          className="@max-2xl/list:min-h-row-compact @max-2xl/list:py-1"
         >
-          <CodeText className="min-w-0 flex-1 truncate">{match.title}</CodeText>
+          <DataRowText title={<CodeText>{match.title}</CodeText>} />
           <DataRowMeta>{formatAge(match.at)}</DataRowMeta>
         </DataRow>
       ))}

@@ -12,7 +12,7 @@ export function IssueRail({ issue, detail, isFailed }: IssueRailProps) {
   return (
     <aside
       aria-label="Around this issue"
-      className="grid min-w-0 content-start gap-x-12 gap-y-8 @2xl:grid-cols-2 @5xl:grid-cols-1 @5xl:pt-2"
+      className="grid min-w-0 content-start gap-x-12 gap-y-8 @2xl:grid-cols-2 @5xl:grid-cols-1"
     >
       <div className="flex min-w-0 flex-col gap-8">
         <SuspectCommits issueId={issue.id} projectId={issue.projectId} />

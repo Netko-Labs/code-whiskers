@@ -9,6 +9,8 @@ export type ToolbarProps = {
 export type ToolbarSearchProps = {
   value: string
   onValueChange: (value: string) => void
+  /** Applies what waits for Enter. Given only while something does: the field then has the key to press. */
+  onEnter?: () => void
   placeholder: string
   /** A single key that focuses the field from anywhere on the page; `null` turns it off. */
   focusKey?: string | null
@@ -34,6 +36,46 @@ export type MenuOption<Value extends string = string> = {
   value: Value
   label: string
   count?: number
+}
+
+export type FilterOptionProps = Pick<MenuOption, 'label' | 'count'>
+
+export type FilterTriggerProps = {
+  label: string
+  icon: Icon
+  /** What is chosen, in words. */
+  chosen: string[]
+  className?: string
+}
+
+export type FacetMenuProps = {
+  /** What is being chosen, e.g. "Service": the trigger says it until something is. */
+  label: string
+  /** The choice that lifts the filter, e.g. "All services". */
+  allLabel: string
+  icon: Icon
+  value: string | undefined
+  options: MenuOption[]
+  onChange: (value: string | undefined) => void
+  /** Why the list is short, when it is: nothing reported, or it could not be read. */
+  note?: string
+  className?: string
+}
+
+export type FilterToggleProps = {
+  label: string
+  icon: Icon
+  isOn: boolean
+  onToggle: () => void
+  /** How much it would leave. */
+  count?: number
+  title?: string
+}
+
+export type ClearFiltersProps = {
+  /** The page's filters hide something, typed words included. */
+  isShown: boolean
+  onClear: () => void
 }
 
 export type FilterMenuProps = {

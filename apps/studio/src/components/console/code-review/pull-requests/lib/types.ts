@@ -32,6 +32,7 @@ export type PullRequestFilter = {
 export type PullRequestListState = {
   rows: PullRequestSummary[]
   total: number
+  reviewed: number
   running: number
   blocked: number
   isTruncated: boolean

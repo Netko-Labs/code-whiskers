@@ -1,4 +1,3 @@
-import { IconArrowRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import {
   DataList,
@@ -11,6 +10,7 @@ import {
 import { Section } from '@/components/shared/page'
 import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
+import { WayOn } from '@/components/shared/text-link'
 import { reasonOf } from '../shared/console-data'
 import type { ConsoleItem } from '../shared/console-model'
 import { itemRing } from '../shared/ring-state'
@@ -34,14 +34,9 @@ export function OverviewQueue({ signals }: OverviewQueueProps) {
     <Section
       title="Loudest first"
       actions={
-        <Link
-          to="/console/triage/$bucket"
-          params={{ bucket: 'inbox' }}
-          className="focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <WayOn to="/console/triage/$bucket" params={{ bucket: 'inbox' }}>
           {rest > 0 ? `${formatInteger(rest)} more in the inbox` : 'Open the inbox'}
-          <IconArrowRight className="size-3" stroke={1.75} />
-        </Link>
+        </WayOn>
       }
     >
       {isLoading ? (

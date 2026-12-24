@@ -231,6 +231,7 @@ export type OverviewActivityProps = {
   feed: ActivityFeed
   /** The page already says the worker is not answering. */
   isWorkerSilent: boolean
+  className?: string
 }
 
 export type FeedEntryProps = {

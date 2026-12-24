@@ -1,23 +1,18 @@
-import { DataListSkeleton } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
+import { ConnectGithub } from '../../shared/connect-github'
 import { draftOf, isShown, type MemoryBodyProps } from './lib'
 import { MemoryActivityList } from './memory-activity'
-import {
-  MemoryConnect,
-  MemoryElsewhere,
-  MemoryEmpty,
-  MemoryNoMatch,
-  MemoryNothing,
-} from './memory-empty'
+import { MemoryElsewhere, MemoryEmpty, MemoryNoMatch, MemoryNothing } from './memory-empty'
 import { MemoryList } from './memory-list'
+import { MemorySkeleton } from './memory-skeleton'
 
 /** Every answer the page can give, each its own: loading, failed, nothing yet, nothing here, the notes. */
 export function MemoryBody({ state, view, onEdit }: MemoryBodyProps) {
-  if (state.isLoading) return <DataListSkeleton rows={6} density="auto" />
+  if (state.isLoading) return <MemorySkeleton tab={view.tab} />
   if (state.isError) {
     return <ErrorState title="Memory did not load" onRetry={state.retry} />
   }
-  if (state.organizations.length === 0) return <MemoryConnect />
+  if (state.organizations.length === 0) return <ConnectGithub subject="Notes" />
   if (!view.canWrite) return <MemoryElsewhere scope={view.filter.scope} />
   if (view.tab === 'activity') return <MemoryActivityList view={view} state={state} />
 
@@ -29,6 +24,6 @@ export function MemoryBody({ state, view, onEdit }: MemoryBodyProps) {
   if (inScope.length === 0) {
     return <MemoryNothing view={view} onWrite={() => onEdit(view.blank())} />
   }
-  if (shown.length === 0) return <MemoryNoMatch view={view} what="note" />
+  if (shown.length === 0) return <MemoryNoMatch view={view} />
   return <MemoryList notes={shown} tab={view.tab} onEdit={(note) => onEdit(draftOf(note))} />
 }

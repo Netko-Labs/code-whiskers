@@ -7,6 +7,7 @@ import {
   updateAlertRule,
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 
 function showState(queryClient: QueryClient, id: string, state: AlertRule['state']) {
@@ -26,9 +27,9 @@ export function useRuleMute(): (rule: AlertRule, isMuted: boolean) => void {
       try {
         await updateAlertRule(rule.id, { isMuted: nextMuted })
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
-      } catch {
+      } catch (error) {
         showState(queryClient, rule.id, before)
-        useConsoleStore.getState().flash(`${rule.name} could not be changed. Try again.`)
+        useConsoleStore.getState().flash(`${rule.name} was not changed: ${failureReason(error)}`)
       }
     }
     void write(isMuted, rule.state)

@@ -1,7 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { DataRow, DataRowMeta } from '@/components/shared/data-list'
+import { DataRow, DataRowMeta, DataRowNote, DataRowTrail } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
-import { formatAgo, formatDateTime } from '@/shared/format-date'
+import { formatAge, formatAgo, formatDateTime } from '@/shared/format-date'
 import {
   type ActivityRowProps,
   changesOf,
@@ -18,8 +18,8 @@ export function MemoryActivityRow(props: ActivityRowProps) {
   const textId = `change-${entry.id}`
 
   return (
-    <DataRow density="auto" className="items-start py-3">
-      <div id={textId} className="wrap-anywhere flex min-w-0 flex-1 flex-col gap-1">
+    <DataRow density="auto">
+      <div id={textId} className="wrap-anywhere flex min-w-0 flex-1 flex-col">
         <p className="m-0 text-pretty text-foreground text-ui leading-5">
           {describeActivity(entry)}{' '}
           <span className="inline-block text-2xs text-muted-foreground">
@@ -50,10 +50,7 @@ export function MemoryActivityRow(props: ActivityRowProps) {
           </p>
         ))}
       </div>
-      <DataRowMeta isOptional className="mt-1">
-        <span title={formatDateTime(entry.createdAt)}>{formatAgo(entry.createdAt)}</span>
-      </DataRowMeta>
-      <span className="flex w-14 shrink-0 justify-end">
+      <DataRowTrail>
         {isUndoable ? (
           <Button
             size="xs"
@@ -65,9 +62,14 @@ export function MemoryActivityRow(props: ActivityRowProps) {
             Undo
           </Button>
         ) : (
-          entry.undoneAt && <span className="mt-1 text-2xs text-faint">Undone</span>
+          entry.undoneAt && <DataRowNote>Undone</DataRowNote>
         )}
-      </span>
+        <DataRowMeta isOptional className="w-9 text-right">
+          <time dateTime={entry.createdAt.toISOString()} title={formatDateTime(entry.createdAt)}>
+            {formatAge(entry.createdAt)}
+          </time>
+        </DataRowMeta>
+      </DataRowTrail>
     </DataRow>
   )
 }

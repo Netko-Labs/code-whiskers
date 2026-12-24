@@ -98,7 +98,7 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
       ring: NOT_CONNECTED,
       state: 'A project gives you a DSN that any Sentry SDK takes.',
       seen: null,
-      link: { label: 'Create a project', to: '/console/projects/new', isStep: true },
+      link: { label: 'Set up a project', to: '/console/projects/new', isStep: true },
     }
   }
   const names = (list: WhiskersProject[]) =>
@@ -122,7 +122,8 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
     return {
       ...base,
       ring: { state: 'broken', tone: 'warning', label: 'Events turned away' },
-      state: `${names(closed)} ${closed.length === 1 ? 'turns' : 'turn'} every event away: no key is enabled`,
+      state: null,
+      trouble: `${names(closed)} ${closed.length === 1 ? 'turns' : 'turn'} every event away: no key is enabled`,
     }
   }
   if (heard.length === 0) {
@@ -193,7 +194,7 @@ export function destinationsConnection(destinations: Integration[]): Connection 
   const base = {
     isConnected: failing.length < destinations.length,
     seen: latest(
-      'last alert',
+      'last delivery',
       destinations.map((destination) => destination.lastDeliveredAt),
     ),
     link: { label: 'Destinations', to: '/console/alerts/destinations' as const },
@@ -202,12 +203,11 @@ export function destinationsConnection(destinations: Integration[]): Connection 
     const names = destinations.map((destination) => destination.name)
     return { ...base, ring: base.seen ? CLOSED : NOT_USED, state: listed(names, 'and') }
   }
-  const share =
-    destinations.length > 1 ? `${failing.length} of ${destinations.length} failing · ` : ''
   return {
     ...base,
     ring: destinationRing(first),
-    state: `${share}${answerOf(first.name, first.lastError)}`,
+    state: destinations.length > 1 ? `${failing.length} of ${destinations.length} failing` : null,
+    trouble: answerOf(first.name, first.lastError),
   }
 }
 

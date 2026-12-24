@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { Dialog } from '@code-whiskers/ui/components/dialog'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { organizationsQuery } from '@/integrations/studio-api'
@@ -12,12 +13,14 @@ function formWith(prepare: (client: QueryClient) => void): string {
   prepare(client)
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <ViewForm
-        initial={{ name: 'Slow checkouts', isShared: false, installationId: null }}
-        submitLabel="Save"
-        onSubmit={async () => true}
-        onClose={() => undefined}
-      />
+      <Dialog>
+        <ViewForm
+          initial={{ name: 'Slow checkouts', isShared: false, installationId: null }}
+          submitLabel="Save query"
+          onSubmit={async () => undefined}
+          onClose={() => undefined}
+        />
+      </Dialog>
     </QueryClientProvider>,
   )
 }

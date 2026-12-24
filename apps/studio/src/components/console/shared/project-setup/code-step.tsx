@@ -1,5 +1,5 @@
 import { CodeText } from '@/components/shared/prose'
-import { CopyText } from './copy-text'
+import { CopyButton } from '../copy-text'
 import type { CodeStepProps } from './lib'
 
 /** Long lines wrap, so there is nothing to scroll sideways and nothing cut off on a phone. */
@@ -16,7 +16,12 @@ export function CodeStep({ step, number }: CodeStepProps) {
           <p className="m-0 min-w-0 font-medium text-foreground text-ui">
             <CodeText>{step.title}</CodeText>
           </p>
-          <CopyText value={step.code} label={step.title.replaceAll('`', '')} />
+          <CopyButton
+            value={step.code}
+            what={step.title.replaceAll('`', '')}
+            label="Copy"
+            className="-my-0.5 -mr-2 pointer-coarse:-my-1.5"
+          />
         </div>
         <pre className="m-0 whitespace-pre-wrap font-mono text-body text-xs leading-5 [overflow-wrap:anywhere]">
           <code>{step.code}</code>

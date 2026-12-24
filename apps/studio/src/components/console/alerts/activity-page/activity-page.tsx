@@ -1,11 +1,14 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
-import { Link } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Fragment } from 'react'
-import { DataGroupHeader, DataList, DataListFooter } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import {
+  DataGroupHeader,
+  DataList,
+  DataListFooter,
+  DataListSkeleton,
+} from '@/components/shared/data-list'
+import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
-import { AlertListSkeleton } from '../shared/alert-list-skeleton'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
 import { FiringRow } from '../shared/firing-list'
 import { ActivityEmpty } from './activity-empty'
@@ -27,38 +30,31 @@ export function ActivityPage({ search }: ActivityPageProps) {
 
 /** One list so ↑↓ walk across the days; the bands are headers inside it. */
 function ActivityList({ model, isFiltered }: ActivityListProps) {
+  const navigate = useNavigate()
+
   if (model.isLoading) {
     return (
       <>
         <DataGroupHeader label={<Skeleton className="h-3 w-12" />} />
-        <AlertListSkeleton rows={8} />
+        <DataListSkeleton rows={8} density="auto" />
       </>
     )
   }
-  if (model.isError) return <ErrorState onRetry={model.retry} />
+  if (model.isError) return <ErrorState title="Activity did not load" onRetry={model.retry} />
   if (model.bands.length === 0 && !isFiltered) return <ActivityEmpty hasRules={model.hasRules} />
   if (model.bands.length === 0) {
     return (
-      <EmptyState
-        size="inline"
-        expression="sleeping"
-        title="No matches"
-        description="No alert fits these filters."
-        action={
-          <Link
-            to="/console/alerts/activity"
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
-            Show all activity
-          </Link>
-        }
+      <NoMatches
+        noun="alert"
+        isFiltered
+        onClear={() => void navigate({ to: '/console/alerts/activity', search: {}, replace: true })}
       />
     )
   }
 
   return (
     <>
-      <DataList label="Alert activity" isDivided>
+      <DataList label="Alert activity">
         {model.bands.map((band) => (
           <Fragment key={band.label}>
             <DataGroupHeader label={band.label} count={band.firings.length} />

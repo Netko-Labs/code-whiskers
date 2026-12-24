@@ -33,3 +33,6 @@ export const ENVIRONMENT_KEYS = [
   'deployment.environment',
   'deployment.environment.name',
 ]
+
+/** `status:`, before its value is typed. */
+export const UNFINISHED_KEY = /^[\w.-]+:$/

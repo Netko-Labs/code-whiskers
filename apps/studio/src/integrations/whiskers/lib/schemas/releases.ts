@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { whiskersIssueSchema } from './issues'
+import { whiskersReviewSchema } from './reviews'
 
 export const COMMIT_STATUSES = [
   'synced',
@@ -69,10 +70,10 @@ export const whiskersReleasePageSchema = z.union([
   })),
 ])
 
-export const whiskersReviewVerdictSchema = z.object({
-  id: z.string(),
-  status: z.string(),
-  verdict: z.string().nullable(),
+export const whiskersReviewVerdictSchema = whiskersReviewSchema.pick({
+  id: true,
+  status: true,
+  verdict: true,
 })
 
 const commitFields = {

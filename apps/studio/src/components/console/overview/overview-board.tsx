@@ -1,3 +1,5 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { RAIL_COLUMNS } from '@/components/shared/page'
 import { TopbarActions } from '../console-topbar'
 import { useScopeReach } from '../shared/console-scope'
 import { NoProjectInScope } from '../shared/scope-empty'
@@ -28,15 +30,19 @@ export function OverviewBoard({ range }: OverviewBoardProps) {
         <SetupChip />
       </TopbarActions>
       <OverviewHero signals={signals} />
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={RAIL_COLUMNS}>
         <div className="flex min-w-0 flex-col gap-10 empty:hidden">
           <OverviewQueue signals={signals} />
-          {/* The queue's length decides where the evidence starts, so it waits for the count. */}
+          {/* The queue's length decides where what is under it starts, so that waits for the count. */}
           {!signals.isLoading && !isWorkerSilent && (
             <OverviewTimeline range={range} data={data} timeline={timeline} signals={signals} />
           )}
         </div>
-        {!signals.isLoading && <OverviewActivity feed={feed} isWorkerSilent={isWorkerSilent} />}
+        <OverviewActivity
+          feed={feed}
+          isWorkerSilent={isWorkerSilent}
+          className={cn(signals.isLoading && '@max-5xl:hidden')}
+        />
       </div>
     </>
   )

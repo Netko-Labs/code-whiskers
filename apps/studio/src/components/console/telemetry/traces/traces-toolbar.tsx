@@ -1,16 +1,15 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconAlertCircle, IconHourglass } from '@tabler/icons-react'
 import {
+  ClearFilters,
+  FacetMenu,
+  FilterToggle,
   SortMenu,
-  TOOLBAR_BUTTON,
-  TOOLBAR_BUTTON_ACTIVE,
   Toolbar,
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../../scope-picker'
-import { FacetMenu } from '../shared/facet-menu'
 import { RangePicker } from '../shared/range-picker'
 import { SourceMenus } from '../shared/source-menus'
 import { minDurationOptions, SORT_OPTIONS, TRACE_RANGE_FALLBACK, type TracesPartProps } from './lib'
@@ -22,7 +21,7 @@ export function TracesToolbar({ state }: TracesPartProps) {
   )
 
   return (
-    <Toolbar className="max-md:static">
+    <Toolbar>
       <ScopePicker />
       <SourceMenus
         signal="spans"
@@ -31,15 +30,13 @@ export function TracesToolbar({ state }: TracesPartProps) {
         environment={search.environment}
         onChange={update}
       />
-      <button
-        type="button"
-        aria-pressed={!!search.errors}
-        onClick={() => update({ errors: !search.errors })}
-        className={cn(TOOLBAR_BUTTON, search.errors && TOOLBAR_BUTTON_ACTIVE)}
-      >
-        <IconAlertCircle className="size-3.5" stroke={1.75} />
-        Failed
-      </button>
+      <FilterToggle
+        label="Failed"
+        icon={IconAlertCircle}
+        title="Traces with a failed span"
+        isOn={!!search.errors}
+        onToggle={() => update({ errors: !search.errors })}
+      />
       <FacetMenu
         label="Duration"
         allLabel="Any duration"
@@ -48,13 +45,9 @@ export function TracesToolbar({ state }: TracesPartProps) {
         options={minDurationOptions(search.minMs)}
         onChange={(value) => update({ minMs: Number(value) || undefined })}
       />
+      <ClearFilters isShown={state.isFiltered} onClear={state.clearFilters} />
       <ToolbarSpacer />
-      <ToolbarSearch
-        value={draft}
-        onValueChange={setDraft}
-        placeholder="Name or id…"
-        className="@min-[0px]/toolbar:basis-28"
-      />
+      <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Name or id…" />
       <SortMenu
         value={search.sort ?? 'recent'}
         options={SORT_OPTIONS}

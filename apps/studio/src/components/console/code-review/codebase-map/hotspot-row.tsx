@@ -37,7 +37,7 @@ export function HotspotRow({ row }: HotspotRowProps) {
         role="img"
         aria-label={countsLabel(spot)}
         title={countsLabel(spot)}
-        className="flex h-2 min-w-0 flex-1 gap-px overflow-hidden rounded-full"
+        className="flex h-2 min-w-0 flex-1 gap-px self-center overflow-hidden rounded-full"
       >
         {row.segments.map((segment) => (
           <span

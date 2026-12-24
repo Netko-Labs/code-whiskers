@@ -1,30 +1,27 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { useRef } from 'react'
-import { type DataListProps, INSET_LIST, useKeptPlace, useRovingFocus } from './lib'
+import { type DataListProps, EDGE_LIST, INSET_LIST, useListKeys } from './lib'
 
 export function DataList({
   children,
   label,
   isAnimated = true,
-  isDivided = false,
   isInset = false,
+  hasOwnKeys,
   className,
 }: DataListProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  useKeptPlace(ref)
-  const onKeyDown = useRovingFocus(ref)
+  const { ref, onKeyDown } = useListKeys({ hasOwnKeys })
 
   return (
     <div
       ref={ref}
       role="list"
+      data-slot="data-list"
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
         '@container/list flex flex-col',
         isAnimated && 'stagger',
-        isDivided && 'divide-y divide-rule-soft',
-        isInset && INSET_LIST,
+        isInset ? INSET_LIST : EDGE_LIST,
         className,
       )}
     >

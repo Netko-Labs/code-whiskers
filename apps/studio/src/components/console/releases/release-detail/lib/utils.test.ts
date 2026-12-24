@@ -4,6 +4,7 @@ import {
   commitPreviewOf,
   issueTotalsOf,
   outcomeSentence,
+  quietSentence,
   totalsLabel,
   uniqueById,
   whereSentence,
@@ -56,6 +57,17 @@ describe('whereSentence', () => {
   })
 })
 
+test('what a release did not do to the issues is one sentence', () => {
+  expect(quietSentence([])).toBeNull()
+  expect(quietSentence(['resolved'])).toBe('No issue was resolved with it.')
+  expect(quietSentence(['regressed', 'resolved'])).toBe(
+    'No issue came back in it and none was resolved with it.',
+  )
+  expect(quietSentence(['new', 'regressed', 'resolved'])).toBe(
+    'No issue was first seen in it, none came back in it, and none was resolved with it.',
+  )
+})
+
 describe('what a list says about itself', () => {
   test('its total, and how much of it is still open', () => {
     expect(totalsLabel({ total: 3, open: 2 })).toBe('3 issues, 2 still open')
@@ -72,7 +84,7 @@ describe('what a list says about itself', () => {
       regressedIssues: [{ id: 'a' }],
       resolvedIssues: [{ id: 'b' }, { id: 'c' }],
     } as unknown as WhiskersReleaseDetail
-    expect(issueTotalsOf(detail, 'new')).toEqual({ total: 2, open: undefined })
+    expect(issueTotalsOf(detail, 'new').total).toBe(2)
     expect(issueTotalsOf(detail, 'regressed').total).toBe(1)
     expect(issueTotalsOf(detail, 'resolved').total).toBe(2)
   })

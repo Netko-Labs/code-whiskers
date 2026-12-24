@@ -19,9 +19,9 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
         params={{ traceId: trace.traceId }}
         data-slot="data-row"
         className={cn(
-          'focus-ring-inset h-row border-rule-soft border-b text-ui transition-colors duration-fast hover:bg-surface-hover',
+          'focus-ring-inset h-row text-ui transition-colors duration-fast hover:bg-surface-hover',
           TRACE_GRID,
-          '@max-2xl/list:flex @max-2xl/list:h-auto @max-2xl/list:flex-wrap @max-2xl/list:gap-x-2.5 @max-2xl/list:gap-y-0.5 @max-2xl/list:py-2',
+          '@max-2xl/list:flex @max-2xl/list:h-auto @max-2xl/list:flex-wrap @max-2xl/list:gap-x-2.5 @max-2xl/list:gap-y-0 @max-2xl/list:py-2',
         )}
       >
         <span className="flex min-w-0 items-baseline gap-3 @max-2xl/list:contents">
@@ -34,8 +34,7 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
         </span>
         <span
           className={cn(
-            EVIDENCE,
-            'text-severity-error-ink @max-2xl/list:order-4',
+            'text-right text-2xs text-severity-error-ink tabular-nums @max-2xl/list:order-4',
             !isFailed && '@max-2xl/list:hidden',
           )}
         >

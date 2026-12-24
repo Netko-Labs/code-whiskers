@@ -4,6 +4,7 @@ import {
   type DataRowPartProps,
   type DataRowTextProps,
   ROW_TEXT,
+  ROW_TITLE,
 } from './lib'
 
 /** A 16px slot for a ring, avatar or icon, so titles line up down the list; a ring keeps its size. */
@@ -11,7 +12,7 @@ export function DataRowLead({ children, className }: DataRowPartProps) {
   return (
     <span
       className={cn(
-        'flex w-4 shrink-0 items-center justify-center text-muted-foreground [&_svg:not([class*=size-])]:size-4',
+        'flex h-5 w-4 shrink-0 items-center justify-center text-muted-foreground [&_svg:not([class*=size-])]:size-4',
         className,
       )}
     >
@@ -21,19 +22,20 @@ export function DataRowLead({ children, className }: DataRowPartProps) {
 }
 
 /** What it is, then the quieter line: side by side in a wide list, stacked in a narrow one. */
-export function DataRowText({ title, description, className }: DataRowTextProps) {
+export function DataRowText({ title, description, isWhole, className }: DataRowTextProps) {
   return (
-    <span className={cn(ROW_TEXT, className)}>
-      <span
-        className={cn(
-          'min-w-0 truncate font-medium',
-          description && 'shrink-0 @min-2xl/list:max-w-[70%]',
-        )}
-      >
+    <span data-slot="row-text" className={cn(ROW_TEXT, className)}>
+      <DataRowTitle className={cn(description && 'shrink-0 @min-2xl/list:max-w-[70%]')}>
         {title}
-      </span>
+      </DataRowTitle>
       {description && (
-        <span className="min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs">
+        <span
+          data-slot="row-description"
+          className={cn(
+            'tap-room min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs',
+            isWhole && '@max-2xl/list:whitespace-normal @max-2xl/list:break-words',
+          )}
+        >
           {description}
         </span>
       )}
@@ -41,28 +43,40 @@ export function DataRowText({ title, description, className }: DataRowTextProps)
   )
 }
 
+/** Where a row is narrow its name may take a second line: the part that tells two apart comes late. */
 export function DataRowTitle({ children, className }: DataRowPartProps) {
-  return <span className={cn('min-w-0 truncate font-medium', className)}>{children}</span>
-}
-
-/** Evidence: ids, counts, shas, ages. Mono and tabular so columns of numbers align. */
-export function DataRowMeta({ children, isOptional, className }: DataRowMetaProps) {
   return (
-    <span
-      className={cn(
-        'shrink-0 whitespace-nowrap font-mono text-2xs text-muted-foreground tabular-nums',
-        isOptional && '@max-2xl/list:hidden',
-        className,
-      )}
-    >
+    <span data-slot="row-title" className={cn(ROW_TITLE, className)}>
       {children}
     </span>
   )
 }
 
+/** In a wide list the middle of the row, like a button there; where the row folds, the line of the title. */
+const ROW_END =
+  'shrink-0 whitespace-nowrap text-2xs text-muted-foreground leading-5 tabular-nums @min-2xl/list:self-center'
+
+/** One value: a count, an age, a sha. Mono, so a column of them aligns. */
+export function DataRowMeta({ children, isOptional, className }: DataRowMetaProps) {
+  return (
+    <span className={cn(ROW_END, 'font-mono', isOptional && '@max-2xl/list:hidden', className)}>
+      {children}
+    </span>
+  )
+}
+
+/** Words at the end of a row: "5 rules", "synced 6m ago". */
+export function DataRowNote({ children, isOptional, className }: DataRowMetaProps) {
+  return (
+    <span className={cn(ROW_END, isOptional && '@max-2xl/list:hidden', className)}>{children}</span>
+  )
+}
+
 export function DataRowTrail({ children, className }: DataRowPartProps) {
   return (
-    <span className={cn('ml-auto flex shrink-0 items-center gap-3', className)}>{children}</span>
+    <span className={cn('ml-auto flex shrink-0 items-center gap-3 self-center', className)}>
+      {children}
+    </span>
   )
 }
 
@@ -71,7 +85,7 @@ export function DataRowActions({ children, className }: DataRowPartProps) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center gap-1 transition-opacity duration-fast group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0',
+        'flex shrink-0 items-center gap-1 self-center transition-opacity duration-fast group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0',
         className,
       )}
     >

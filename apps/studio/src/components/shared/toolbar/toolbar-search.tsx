@@ -1,14 +1,21 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconSearch, IconX } from '@tabler/icons-react'
-import { useCallback, useRef } from 'react'
+import { type MouseEvent, useCallback, useRef } from 'react'
 import { Shortcut } from '@/components/shared/kbd'
-import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
-import { SEARCH_FOCUS_KEY, type ToolbarSearchProps } from './lib'
+import { isInOverlay, isTyping, useDocumentKeydown } from '@/shared/dom-events'
+import {
+  SEARCH_FOCUS_KEY,
+  TOOLBAR_SEARCH,
+  TOOLBAR_SEARCH_BUTTON,
+  TOOLBAR_SEARCH_TEXT,
+  type ToolbarSearchProps,
+} from './lib'
 
 /** Controlled: the caller owns the value (usually the URL) and any debounce. */
 export function ToolbarSearch({
   value,
   onValueChange,
+  onEnter,
   placeholder,
   focusKey = SEARCH_FOCUS_KEY,
   className,
@@ -16,7 +23,8 @@ export function ToolbarSearch({
   const inputRef = useRef<HTMLInputElement>(null)
   const focus = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key !== focusKey || isTyping(event.target) || event.metaKey || event.ctrlKey) return
+      if (event.key !== focusKey || event.metaKey || event.ctrlKey) return
+      if (isTyping(event.target) || isInOverlay(event.target)) return
       event.preventDefault()
       inputRef.current?.focus()
     },
@@ -24,13 +32,19 @@ export function ToolbarSearch({
   )
   useDocumentKeydown(focus, focusKey !== null)
 
+  /** Pressing one leaves the focus in the field, and a phone's keyboard open. */
+  const buttonFor = (act: () => void) => ({
+    type: 'button' as const,
+    className: TOOLBAR_SEARCH_BUTTON,
+    onMouseDown: (event: MouseEvent) => event.preventDefault(),
+    onClick: () => {
+      act()
+      inputRef.current?.focus()
+    },
+  })
+
   return (
-    <label
-      className={cn(
-        'group/search flex h-control-sm w-[240px] min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow @min-[0px]/toolbar:basis-40 @min-2xl/toolbar:max-w-60',
-        className,
-      )}
-    >
+    <label className={cn(TOOLBAR_SEARCH, className)}>
       <IconSearch className="size-3.5 shrink-0 text-muted-foreground" stroke={1.75} />
       <input
         ref={inputRef}
@@ -38,27 +52,24 @@ export function ToolbarSearch({
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.currentTarget.blur()
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) onEnter?.()
         }}
+        enterKeyHint="search"
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-ui outline-none pointer-coarse:text-base placeholder:text-faint"
+        className={TOOLBAR_SEARCH_TEXT}
       />
+      {onEnter && (
+        <button aria-label="Apply the filter" {...buttonFor(onEnter)}>
+          <Shortcut keys={['enter']} className="pointer-coarse:inline-flex" />
+        </button>
+      )}
       {value ? (
-        <button
-          type="button"
-          onClick={() => onValueChange('')}
-          aria-label="Clear search"
-          className="focus-ring rounded-sm text-muted-foreground hover:text-foreground"
-        >
+        <button aria-label="Clear search" {...buttonFor(() => onValueChange(''))}>
           <IconX className="size-3.5" stroke={1.75} />
         </button>
       ) : (
-        focusKey && (
-          <Shortcut
-            keys={[focusKey]}
-            className="group-focus-within/search:hidden pointer-coarse:hidden"
-          />
-        )
+        focusKey && <Shortcut keys={[focusKey]} className="group-focus-within/search:hidden" />
       )}
     </label>
   )

@@ -3,6 +3,29 @@ export const TOOLBAR_BUTTON =
 
 export const TOOLBAR_BUTTON_ACTIVE = 'border-foreground/25 text-foreground'
 
+/**
+ * The scope is the first child, 128px wide here. It, the search and the sort add up to the width of
+ * the first line (`TOOLBAR_SEARCH`), so the filters always start on the next one.
+ */
+export const TOOLBAR_NARROW =
+  '[--toolbar-lead:0px] [--toolbar-sort:0px] has-[>button:first-child]:[--toolbar-lead:137px] has-data-[toolbar=sort]:[--toolbar-sort:calc(var(--control-sm)+8px)] @max-2xl/toolbar:[&>button:first-child]:-order-2 @max-2xl/toolbar:[&>button:first-child]:w-32'
+
+export const TOOLBAR_SEARCH =
+  'group/search flex h-control-sm w-[240px] min-w-0 cursor-text items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow-[9] @min-2xl/toolbar:max-w-60 @min-2xl/toolbar:basis-24 @max-2xl/toolbar:-order-1 @max-2xl/toolbar:basis-[calc(100%-var(--toolbar-lead)-var(--toolbar-sort))]'
+
+export const TOOLBAR_SEARCH_TEXT =
+  'min-w-0 flex-1 text-ellipsis bg-transparent text-ui outline-none placeholder:text-faint pointer-coarse:text-base'
+
+export const TOOLBAR_SEARCH_BUTTON =
+  'focus-ring tap-area shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground'
+
+/** Where the tabs stand on the first line, the hairline they need runs between it and the chips. */
+export const TOOLBAR_CHIPS =
+  '@min-[0px]/toolbar:grow @min-[0px]/toolbar:basis-full @min-[60rem]/toolbar:-mx-gutter @min-[60rem]/toolbar:border-border @min-[60rem]/toolbar:border-t @min-[60rem]/toolbar:px-gutter @min-[60rem]/toolbar:pt-2'
+
+export const FILTER_MENU = 'max-h-80 w-auto min-w-48 max-w-80'
+export const FILTER_NOTE = 'm-0 max-w-56 px-2 py-1.5 text-2xs text-muted-foreground'
+
 /** Drawn by `Segmented`; on their own for a row of links: this around them, `SEGMENT` on each. */
 export const SEGMENTED =
   'flex h-control-sm shrink-0 items-center gap-0.5 rounded-md border border-border bg-surface-subtle p-0.5'

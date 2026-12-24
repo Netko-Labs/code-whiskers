@@ -15,9 +15,9 @@ const PROJECTS = [
   },
 ] as WhiskersProject[]
 
-const render = (scope: string, projects = PROJECTS) =>
+const render = (scope: string, projects = PROJECTS, words = '') =>
   renderPage(<ProjectList />, {
-    search: `?scope=${scope}`,
+    search: `?scope=${scope}&q=${words}`,
     seed: (queryClient) => queryClient.setQueryData(whiskersProjectsQuery().queryKey, projects),
   })
 
@@ -26,6 +26,14 @@ describe('projects in a scope', () => {
     expect(await render('acme/checkout')).toContain('checkout-api')
     expect(await render('acme/pricing')).toContain('No project for acme/pricing')
     expect(await render('project:9')).toContain('Project 9 not found')
+  })
+
+  test('the words in the address narrow the list, and an empty one leads back', async () => {
+    expect(await render('', PROJECTS, 'checkout')).toContain('href="/console/projects/7"')
+    const none = await render('', PROJECTS, 'pricing')
+    expect(none).not.toContain('href="/console/projects/7"')
+    expect(none).toContain('No project matches “pricing”.')
+    expect(none).toContain('Clear search')
   })
 
   test('before the first project the scope does not matter', async () => {

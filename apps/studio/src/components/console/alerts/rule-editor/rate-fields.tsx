@@ -1,6 +1,7 @@
 import { Input } from '@code-whiskers/ui/components/input'
 import { NativeSelect, NativeSelectOption } from '@code-whiskers/ui/components/native-select'
-import { FieldProblem } from '../shared/form-field'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { EVIDENCE_FIELD, FieldProblem } from '../../shared/form-field'
 import { spellMinutes } from '../shared/rule-copy'
 import { type StepProps, windowOptions } from './lib'
 
@@ -18,7 +19,7 @@ export function RateFields({ model }: StepProps) {
           aria-describedby={problems.threshold ? 'rule-threshold-note' : undefined}
           value={draft.threshold}
           onChange={(event) => dispatch({ kind: 'set', patch: { threshold: event.target.value } })}
-          className="h-control-sm w-20 text-right font-mono tabular-nums"
+          className={cn(EVIDENCE_FIELD, 'h-control-sm w-20 text-right tabular-nums')}
         />
         <span className="text-muted-foreground">
           {draft.triggers.includes('error_rate') ? 'errors' : 'events'} in

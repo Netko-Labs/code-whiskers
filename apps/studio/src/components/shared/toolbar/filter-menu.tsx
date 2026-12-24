@@ -2,19 +2,16 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconFilter } from '@tabler/icons-react'
-import { formatInteger } from '@/components/shared/stats'
-import { type FilterMenuProps, TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from './lib'
+import { FilterOption } from './filter-option'
+import { FilterTrigger } from './filter-trigger'
+import { FILTER_MENU, FILTER_NOTE, type FilterMenuProps, labelsOf } from './lib'
 
-/** Multi-select facet: each option toggles; the trigger shows how many are on. */
+/** Any number of choices out of a list; each one toggles. */
 export function FilterMenu({
   label,
-  icon: Icon = IconFilter,
+  icon = IconFilter,
   options,
   selected,
   onToggle,
@@ -23,48 +20,23 @@ export function FilterMenu({
 }: FilterMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            className={cn(TOOLBAR_BUTTON, selected.length > 0 && TOOLBAR_BUTTON_ACTIVE, className)}
-          />
-        }
-      >
-        <Icon className="size-3.5" stroke={1.75} />
-        {label}
-        {selected.length > 0 && (
-          <span className="rounded-sm bg-surface-selected px-1 font-mono tabular-nums">
-            {selected.length}
-          </span>
-        )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        sideOffset={6}
-        className="max-h-72 w-auto min-w-48 max-w-80"
-      >
-        {options.length === 0 && (
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{emptyText}</DropdownMenuLabel>
-          </DropdownMenuGroup>
-        )}
+      <FilterTrigger
+        label={label}
+        icon={icon}
+        chosen={labelsOf(options, selected)}
+        className={className}
+      />
+      <DropdownMenuContent align="start" sideOffset={6} className={FILTER_MENU}>
         {options.map((option) => (
           <DropdownMenuCheckboxItem
             key={option.value}
             checked={selected.includes(option.value)}
             onCheckedChange={() => onToggle(option.value)}
           >
-            <span title={option.label} className="line-clamp-2 min-w-0 flex-1 break-words">
-              {option.label}
-            </span>
-            {option.count !== undefined && (
-              <span className="font-mono text-2xs text-muted-foreground tabular-nums">
-                {formatInteger(option.count)}
-              </span>
-            )}
+            <FilterOption {...option} />
           </DropdownMenuCheckboxItem>
         ))}
+        {options.length === 0 && <p className={FILTER_NOTE}>{emptyText}</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

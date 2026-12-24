@@ -1,4 +1,4 @@
-import { SettingField } from '../../shared/settings-ui'
+import { SettingField } from '../../../shared/settings-ui'
 import { FieldCaption } from './field-caption'
 import { InheritSelect } from './inherit-select'
 import {

@@ -14,11 +14,11 @@ export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
     <DataRow
       density="auto"
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-3 @min-2xl/list:gap-x-6',
+        'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0 @min-2xl/list:gap-x-6',
         NOTE_GRID[note.status],
       )}
     >
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col">
         <button
           type="button"
           id={noteTextId(note)}
@@ -37,7 +37,7 @@ export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
       <div
         className={cn(
           ROW_CONTROL,
-          'col-start-2 row-start-1 flex items-center justify-end gap-1 @min-2xl/list:col-start-4',
+          'col-start-2 row-span-2 row-start-1 flex items-center justify-end gap-1 self-center @min-2xl/list:col-start-4 @min-2xl/list:row-span-1',
         )}
       >
         {isRetired && (

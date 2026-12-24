@@ -1,52 +1,41 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { DialogFooter } from '@code-whiskers/ui/components/dialog'
-import { Field, FieldLabel } from '@code-whiskers/ui/components/field'
 import { Input } from '@code-whiskers/ui/components/input'
-import { Spinner } from '@code-whiskers/ui/components/spinner'
-import { type FormEvent, useState } from 'react'
+import { useRef } from 'react'
 import { LoadNote } from '@/components/shared/empty-state'
-import { useViewTeams, type ViewFormProps } from './lib'
+import { FormDialogFooter } from '../form-dialog'
+import { FormField, focusFirstProblem } from '../form-field'
+import { useViewForm, useViewTeams, type ViewFormProps } from './lib'
 import { ViewShareField } from './view-share-field'
 
-export function ViewForm({
-  initial,
-  preferredTeam,
-  submitLabel,
-  onSubmit,
-  onClose,
-}: ViewFormProps) {
-  const [draft, setDraft] = useState(initial)
-  const [isSaving, setSaving] = useState(false)
+export function ViewForm({ preferredTeam, submitLabel, ...props }: ViewFormProps) {
+  const ref = useRef<HTMLFormElement>(null)
+  const { draft, problem, failure, isPending, update, submit } = useViewForm(props)
   const { teams, isMissing, retry } = useViewTeams()
-  const name = draft.name.trim()
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!name || isSaving) return
-    setSaving(true)
-    const isDone = await onSubmit({ ...draft, name })
-    setSaving(false)
-    if (isDone) onClose()
-  }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
-      <Field>
-        <FieldLabel htmlFor="view-name">Name</FieldLabel>
+    <form
+      ref={ref}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+        focusFirstProblem(ref.current)
+      }}
+    >
+      <FormField id="view-name" label="Name" problem={problem}>
         <Input
-          id="view-name"
           value={draft.name}
           maxLength={80}
           onFocus={(event) => event.target.select()}
-          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          onChange={(event) => update({ name: event.target.value })}
         />
-      </Field>
+      </FormField>
       {teams.length > 0 && (
         <ViewShareField
           draft={draft}
           teams={teams}
           preferredTeam={preferredTeam}
-          onChange={(patch) => setDraft({ ...draft, ...patch })}
+          onChange={update}
         />
       )}
       {isMissing && (
@@ -54,12 +43,7 @@ export function ViewForm({
           Your organizations did not load, so sharing cannot be changed right now.
         </LoadNote>
       )}
-      <DialogFooter>
-        <Button type="submit" size="sm" disabled={!name || isSaving}>
-          {isSaving && <Spinner className="size-3.5" />}
-          {submitLabel}
-        </Button>
-      </DialogFooter>
+      <FormDialogFooter submitLabel={submitLabel} isPending={isPending} failure={failure} />
     </form>
   )
 }

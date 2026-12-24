@@ -51,7 +51,7 @@ describe('releases in a scope', () => {
       const html = await render('acme/pricing', search)
       expect(html).toContain('No project for acme/pricing')
       expect(html).toContain('Show all repositories')
-      expect(html).not.toContain('Set up a project')
+      expect(html).not.toContain('No releases yet')
     }
   })
 
