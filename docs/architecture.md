@@ -427,7 +427,8 @@ release) stay read-only.
 nothing; it ticks in seconds, so GitHub is asked when two webhooks of one second disagree),
 `synced_at` (null while `state` is a guess: the row was made from old reviews, or GitHub does not
 show the pull request). Reviews join it on `owner`, `repo` and `number`; a repository heard of under
-a new name by its `repository_id` has the rows of both tables renamed. `GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&cursor=&limit=`
+a new name, by its `repository_id` or when GitHub answers for the old one, has the rows of both
+tables renamed. `GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&cursor=&limit=`
 lists them, the most recently active first: each row with `latest` (its newest review, with finding
 counts), `settled` (the newest one with a verdict) and `pushes` (how many reviews), beside `total`,
 the `counts` per state and the `nextCursor`. Rows of `/v1/reviews` carry the pull request's
