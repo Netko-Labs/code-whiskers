@@ -7,7 +7,7 @@ import { Elysia } from 'elysia'
 import { deployRoutes } from './routes/deploys'
 import { ingestRoutes } from './routes/ingest'
 import { insightRoutes } from './routes/insights'
-import { internalRoutes } from './routes/internal'
+import { internalRoutes, studioOnly } from './routes/internal'
 import { issueRoutes } from './routes/issues'
 import { otlpRoutes } from './routes/otlp'
 import { projectRoutes } from './routes/projects'
@@ -61,6 +61,8 @@ export const app = new Elysia()
       checks: { database: isHealthy },
     }
   })
+  // (¬_¬) /v1 answers studio alone
+  .use(studioOnly)
   .use(webhookRoutes)
   .use(ingestRoutes)
   .use(deployRoutes)

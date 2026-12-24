@@ -1,0 +1,99 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { authorized } from '../src/routes/internal/authorized'
+
+type WholeApp = { port: number; routes: { method: string; path: string }[] }
+
+const TOKEN = 'internal-test-token'
+const WORKER_LIMIT_MS = 20_000
+
+const started = Promise.withResolvers<WholeApp>()
+const worker = Bun.spawn([process.execPath, `${import.meta.dir}/setup/whole-app.ts`], {
+  env: {
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    // Nowhere: a request that gets past the guard fails there instead of reading anything.
+    DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
+    INTERNAL_TOKEN: TOKEN,
+    GITHUB_WEBHOOK_SECRET: 'webhook-secret',
+  },
+  ipc: started.resolve,
+  stdout: 'ignore',
+  stderr: 'inherit',
+})
+let app: WholeApp
+
+const ask = (method: string, path: string, authorization?: string) =>
+  fetch(`http://127.0.0.1:${app.port}${path.replaceAll(/:\w+/g, '7')}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(authorization && { authorization }) },
+    body: method === 'GET' || method === 'OPTIONS' ? undefined : '{}',
+  })
+const statusOf = async (...asked: Parameters<typeof ask>) => (await ask(...asked)).status
+
+beforeAll(async () => {
+  void worker.exited.then((code) => started.reject(new Error(`the worker ended with ${code}`)))
+  app = await started.promise
+}, WORKER_LIMIT_MS)
+afterAll(() => worker.kill())
+
+describe('/v1 answers studio alone', () => {
+  test('no route under it answers a caller without the token', async () => {
+    const routes = app.routes.filter(({ path }) => path.startsWith('/v1'))
+    expect(routes).toContainEqual({ method: 'DELETE', path: '/v1/projects/:projectId' })
+    for (const { method, path } of routes) {
+      for (const authorization of [undefined, 'Bearer cw_read_key', `Basic ${TOKEN}`]) {
+        const response = await ask(method, path, authorization)
+        expect([method, path, response.status]).toEqual([method, path, 401])
+        expect(await response.json()).toEqual({ error: 'unauthorized' })
+      }
+    }
+  })
+
+  test('a path spelled to slip past the guard is stopped by it, or is no route', async () => {
+    const stopped = [401, 404]
+    for (const path of ['//v1/reviews', '/%761/reviews', '/V1/reviews', '/v1%2Freviews']) {
+      expect({ path, isStopped: stopped.includes(await statusOf('GET', path)) }).toEqual({
+        path,
+        isStopped: true,
+      })
+    }
+  })
+
+  test('an address without a host, where the router finds /v1 further in, is refused', async () => {
+    const answer = Promise.withResolvers<string>()
+    const socket = await Bun.connect({
+      hostname: '127.0.0.1',
+      port: app.port,
+      socket: { data: (_, chunk) => answer.resolve(chunk.toString()) },
+    })
+    socket.write('GET /hidden-path/v1/reviews HTTP/1.1\r\nHost: no host\r\n\r\n')
+    expect(await answer.promise).toStartWith('HTTP/1.1 401')
+    socket.end()
+  })
+
+  test('studio gets through with it', async () => {
+    for (const path of ['/v1', '/v1/nowhere']) {
+      expect(await statusOf('GET', path)).toBe(401)
+      expect(await statusOf('GET', path, `Bearer ${TOKEN}`)).toBe(404)
+    }
+    expect(await statusOf('GET', '/v1/reviews/pr/acme/shop/one', `Bearer ${TOKEN}`)).toBe(422)
+  })
+
+  test('what others send asks for its own key, and health and preflights for none', async () => {
+    const webhook = await ask('POST', '/webhooks/github')
+    expect(await webhook.json()).toEqual({ error: 'invalid signature' })
+    const logs = await ask('POST', '/otlp/v1/logs')
+    expect(await logs.json()).toEqual({ error: 'unknown or missing project key' })
+    expect(await (await ask('GET', '/health')).json()).toMatchObject({ status: 'degraded' })
+    expect(await statusOf('OPTIONS', '/v1/reviews')).toBe(204)
+  })
+
+  test('without a token of its own the worker answers nobody', () => {
+    const { internalToken } = whiskersEnvConfig.app
+    whiskersEnvConfig.app.internalToken = ''
+    // Asked directly: a header loses the space at its end on the way.
+    expect(authorized('Bearer ')).toBe(false)
+    whiskersEnvConfig.app.internalToken = internalToken
+  })
+})
