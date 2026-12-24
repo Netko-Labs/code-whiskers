@@ -4,12 +4,12 @@ import { githubPeopleUrl, installationSettingsUrl } from '../lib'
 import { ExternalLink } from '../shared/settings-ui'
 import type { MembersAccessProps } from './lib'
 
-/** There is no invite here: GitHub decides who belongs, CodeWhiskers follows on sign-in. */
+/** There is no invite here: GitHub decides who belongs, and CodeWhiskers asks it every day. */
 export function MembersAccess({ installations, installUrl }: MembersAccessProps) {
   return (
     <Panel
       title="How access works"
-      description="Anyone who signs in with GitHub and belongs to an installation below is a member. To add or remove someone, change it on GitHub; it applies at their next sign-in."
+      description="Anyone who signs in with GitHub and belongs to an installation below is a member. To add or remove someone, change it on GitHub: it applies when they next open the console, and within a day either way."
       actions={
         installUrl && (
           <a

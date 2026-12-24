@@ -204,7 +204,9 @@ export const triageActivityQuery = (item: TriageItemRef) =>
       ),
   })
 
-export const syncGithub = () => fetchStudio('/orgs/sync', syncResultSchema, 'POST')
+/** `isFresh` when a person asks: the automatic sync may take the worker's recent answer. */
+export const syncGithub = ({ isFresh = false } = {}) =>
+  fetchStudio(isFresh ? '/orgs/sync?fresh=1' : '/orgs/sync', syncResultSchema, 'POST')
 
 /** Records the decision in studio so the reviewer sees it on the next push. */
 export const recordTriage = (decision: TriageDecision) =>

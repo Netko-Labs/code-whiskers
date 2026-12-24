@@ -11,4 +11,6 @@ export interface GithubSnapshot {
   repositories: RepositoryInput[]
   /** Installations whose repository listing came back whole — only these can be pruned. */
   listedInstallationIds: number[]
+  /** Installations GitHub would not answer for: nothing about them may change. */
+  unreadInstallationIds: number[]
 }

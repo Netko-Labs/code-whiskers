@@ -1,0 +1,2 @@
+export const ACCESS_CACHE_MS = 10 * 60_000
+export const PERMISSION_CONCURRENCY = 8

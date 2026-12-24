@@ -1,4 +1,8 @@
-import { RepositoryIdParamSchema, RepositoryWatchSchema } from '@code-whiskers/studio-domain'
+import {
+  GithubSyncQuerySchema,
+  RepositoryIdParamSchema,
+  RepositoryWatchSchema,
+} from '@code-whiskers/studio-domain'
 import {
   getOrganizationsForUser,
   getRepositoriesForUser,
@@ -25,5 +29,7 @@ export const githubRoutes = new Elysia({ name: 'github' })
       return { ok: true }
     },
   )
-  // (◕‿◕) pull it fresh from GitHub — cheap enough to run on sign-in
-  .post('/orgs/sync', { auth: true }, ({ user }) => syncGithubInstallations(user.id))
+  // (◕‿◕) match GitHub again — on every console load, or `fresh` when a person asks
+  .post('/orgs/sync', { auth: true, query: GithubSyncQuerySchema }, ({ query, user }) =>
+    syncGithubInstallations(user.id, { isFresh: query.fresh }),
+  )

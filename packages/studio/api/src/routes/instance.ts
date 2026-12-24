@@ -10,7 +10,6 @@ import {
   getModelCatalog,
   getReviewerSettings,
   getStudioStorage,
-  hasInstanceAccess,
   probeWhiskers,
   reviewerInWhiskers,
   setReviewerCredential,
@@ -26,7 +25,7 @@ const { release, environment } = studioEnvConfig.observability
 
 export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance' })
   .use(authPlugin)
-  // (￣ω￣) what this particular self-hosted instance is wired to
+  // (￣ω￣) what this instance is called and which App to install — a newcomer needs both
   .get('', { auth: true }, async () => ({
     ...(await getInstanceSettings()),
     baseUrl: studioEnvConfig.app.baseUrl,
@@ -39,47 +38,37 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
     },
   }))
   // (｀・ω・´) rename it — anyone who can read the worker's data runs the instance
-  .patch('', { auth: true, body: InstanceSettingsSchema }, async ({ body, user, status }) => {
-    if (!(await hasInstanceAccess(user.id))) return status(403, 'Forbidden')
-    return updateInstanceSettings(user.id, body)
-  })
+  .patch('', { member: true, body: InstanceSettingsSchema }, ({ body, user }) =>
+    updateInstanceSettings(user.id, body),
+  )
   // (・・ )? is the worker answering
-  .get('/health', { auth: true }, () => probeWhiskers())
+  .get('/health', { member: true }, () => probeWhiskers())
   // (￣ー￣) studio's side of the storage picture; whiskers answers /v1/instance for its own
-  .get('/storage', { auth: true }, () => getStudioStorage())
+  .get('/storage', { member: true }, () => getStudioStorage())
   // (・ω・) which AI reviewer the worker runs; credentials as presence flags only
-  .get('/reviewer', { auth: true }, async ({ status }) => {
+  .get('/reviewer', { member: true }, async ({ status }) => {
     const reviewer = await reviewerInWhiskers()
     return (
       reviewer ?? status(502, 'Whiskers did not answer — check WHISKERS_URL and INTERNAL_TOKEN')
     )
   })
-  // (｀・ω・´) one tiny review through it — it spends a few tokens, so instance access only
-  .post('/reviewer/test', { auth: true }, async ({ user, status }) => {
-    if (!(await hasInstanceAccess(user.id))) return status(403, 'Forbidden')
+  // (｀・ω・´) one tiny review through it — it spends a few tokens
+  .post('/reviewer/test', { member: true }, async ({ status }) => {
     const result = await testReviewerInWhiskers()
     return result ?? status(502, 'Whiskers did not answer — check WHISKERS_URL and INTERNAL_TOKEN')
   })
   // (・ω・) the reviewer's knobs and which keys are stored — a key's value never comes back
-  .get('/reviewer/settings', { auth: true }, () => getReviewerSettings())
-  .patch(
-    '/reviewer/settings',
-    { auth: true, body: ReviewerSettingsSchema },
-    async ({ body, user, status }) => {
-      if (!(await hasInstanceAccess(user.id))) return status(403, 'Forbidden')
-      return updateReviewerSettings(user.id, body)
-    },
+  .get('/reviewer/settings', { member: true }, () => getReviewerSettings())
+  .patch('/reviewer/settings', { member: true, body: ReviewerSettingsSchema }, ({ body, user }) =>
+    updateReviewerSettings(user.id, body),
   )
   // (・∀・) models.dev's list for one provider, so a model id is picked rather than recalled
-  .get('/reviewer/models', { auth: true, query: ModelCatalogQuerySchema }, async ({ query }) => ({
+  .get('/reviewer/models', { member: true, query: ModelCatalogQuerySchema }, async ({ query }) => ({
     models: await getModelCatalog(query.provider),
   }))
   // (｀・ω・´) write-only: store, replace or remove one key
   .put(
     '/reviewer/credentials',
-    { auth: true, body: ReviewerCredentialSchema },
-    async ({ body, user, status }) => {
-      if (!(await hasInstanceAccess(user.id))) return status(403, 'Forbidden')
-      return setReviewerCredential(user.id, body)
-    },
+    { member: true, body: ReviewerCredentialSchema },
+    ({ body, user }) => setReviewerCredential(user.id, body),
   )

@@ -1,5 +1,6 @@
 import { db } from '@code-whiskers/studio-repository'
-import { pruneMemberships, pruneOrphanOrganizations, pruneRepositories } from './prune-github'
+import { adoptReinstalled } from './adopt-reinstalled'
+import { pruneMemberships, pruneRepositories } from './prune-github'
 import type { GithubSnapshot } from './types'
 import { upsertMemberships, upsertOrganizations, upsertRepositories } from './upsert-github'
 
@@ -8,11 +9,11 @@ export const saveGithubSnapshot = async (userId: string, snapshot: GithubSnapsho
   const installationIds = snapshot.organizations.map((o) => o.installationId)
   await db.transaction(async (tx) => {
     await upsertOrganizations(tx, snapshot.organizations)
+    await adoptReinstalled(tx, snapshot.organizations)
     await upsertMemberships(tx, userId, installationIds)
     await upsertRepositories(tx, snapshot.repositories)
 
-    const dropped = await pruneMemberships(tx, userId, installationIds)
-    await pruneOrphanOrganizations(tx, dropped)
+    await pruneMemberships(tx, userId, snapshot)
     await pruneRepositories(tx, snapshot)
   })
 }

@@ -57,5 +57,5 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
     }
   }
 
-  return { organizations, repositories, listedInstallationIds }
+  return { organizations, repositories, listedInstallationIds, unreadInstallationIds: [] }
 }

@@ -89,7 +89,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
       set.status = 501
       return { error: 'this worker runs without GitHub App credentials' }
     }
-    return githubAccessFor(login)
+    return githubAccessFor(login, { isFresh: query.fresh === '1' })
   })
   // (￣ー￣)ゞ a human resolved or archived issues in studio; mirror it so ingest can act on it
   .post('/issues/lifecycle', { body: IssueLifecycleBodySchema }, async ({ request, body, set }) => {
