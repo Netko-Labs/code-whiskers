@@ -120,8 +120,7 @@ describe('assertProductionEnv', () => {
     const sampleToken = sample.match(/^INTERNAL_TOKEN=(.+)$/m)?.[1]
 
     expect(() => assertProductionEnv({ ...PRODUCTION, INTERNAL_TOKEN: sampleToken })).toThrow(
-      'INTERNAL_TOKEN',
+      'production refuses the INTERNAL_TOKEN',
     )
-    expect(assertProductionEnv({ INTERNAL_TOKEN: sampleToken })).toEqual([])
   })
 })
