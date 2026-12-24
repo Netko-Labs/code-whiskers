@@ -21,7 +21,8 @@ async function databaseOfItsOwn(): Promise<SQL> {
   const shared = process.env.DATABASE_URL
   await startTestDatabase()
   const own = new SQL(process.env.DATABASE_URL ?? '', { max: 1 })
-  process.env.DATABASE_URL = shared
+  if (shared === undefined) delete process.env.DATABASE_URL
+  else process.env.DATABASE_URL = shared
   return own
 }
 
