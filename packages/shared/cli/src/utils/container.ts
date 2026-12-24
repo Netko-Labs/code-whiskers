@@ -7,7 +7,6 @@ import type { Container, MigrationJournal, Railpack } from './types'
 
 const START_TIMEOUT_MS = 30_000
 const RETRY_MS = 500
-const STOP_TIMEOUT_MS = 10_000
 
 export function hasRailpack(appName: string): boolean {
   return fs.existsSync(path.join(getAppDir(appName), 'railpack.json'))
@@ -38,7 +37,7 @@ export function startContainer(
 
   const logFile = path.join(folder, 'output.log')
   const log = fs.openSync(logFile, 'a')
-  const process = Bun.spawn(['sh', '-c', deploy.startCommand], {
+  const child = Bun.spawn(['sh', '-c', deploy.startCommand], {
     cwd: folder,
     env: {
       PATH: Bun.env.PATH,
@@ -53,15 +52,19 @@ export function startContainer(
     // Its own process group: the command is a shell with the server below it.
     detached: true,
   })
-  return { appName, folder, url, databaseUrl, logFile, process }
+  return { appName, folder, url, databaseUrl, logFile, process: child }
 }
 
-/** Waits until the container answers `route` with a 2xx. */
-export async function reach(container: Container, route: string): Promise<Response> {
-  const deadline = Date.now() + START_TIMEOUT_MS
+/** Waits until the container answers `route` with a 2xx. The limit covers reading the body too. */
+export async function reach(
+  container: Container,
+  route: string,
+  timeoutMs = START_TIMEOUT_MS,
+): Promise<Response> {
+  const limit = AbortSignal.timeout(timeoutMs)
   let outcome = 'does not answer'
-  while (Date.now() < deadline) {
-    const response = await fetch(container.url + route).catch(() => undefined)
+  while (!limit.aborted) {
+    const response = await fetch(container.url + route, { signal: limit }).catch(() => undefined)
     if (response?.ok) return response
     if (response) outcome = `answers ${response.status}`
     if (container.process.exitCode !== null) {
@@ -93,18 +96,12 @@ export async function assertMigrated({ appName, folder, databaseUrl }: Container
   )
 }
 
-/** Asks the whole group to stop, and insists on whatever is left of it. */
+/** The shell and the server below it. Everything they wrote goes too, so nothing has to finish. */
 export async function stopContainer({ process: child }: Container): Promise<void> {
-  const signal = (name: NodeJS.Signals) => {
-    try {
-      process.kill(-child.pid, name)
-    } catch {
-      // Nobody left to hear it
-    }
+  try {
+    process.kill(-child.pid, 'SIGKILL')
+  } catch {
+    // It stopped by itself
   }
-  signal('SIGTERM')
-  const insist = setTimeout(signal, STOP_TIMEOUT_MS, 'SIGKILL')
   await child.exited
-  clearTimeout(insist)
-  signal('SIGKILL')
 }

@@ -1,4 +1,5 @@
 import * as fs from 'node:fs'
+import * as os from 'node:os'
 import * as path from 'node:path'
 import { $ } from 'bun'
 
@@ -60,6 +61,19 @@ export async function run(
   if (exitCode !== 0) {
     throw new Error(`Command failed with exit code ${exitCode}: ${command.join(' ')}`)
   }
+}
+
+/**
+ * Resolves to the exit code to leave with when someone stops this process. It goes on listening:
+ * `bun run` passes on a signal the terminal has sent already, and the second must not end the
+ * cleaning the first one began.
+ */
+export function stopRequest(): Promise<number> {
+  return new Promise((resolve) => {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+      process.on(signal, () => resolve(128 + os.constants.signals[signal]))
+    }
+  })
 }
 
 /**

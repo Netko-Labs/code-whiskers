@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { startTestDatabase } from '@code-whiskers/test-db'
+import { reach } from '../src/utils/container'
+import { query } from '../src/utils/postgres'
 import { ScratchRepo } from './scratch-repo'
 
 const RAILPACK = {
@@ -77,6 +79,54 @@ describe('smoke', () => {
     repo.write('apps/demo/dist/index.js', SERVER)
 
     expect((await repo.runBeside('smoke', '--then', 'exit 3')).exitCode).toBe(1)
+  })
+
+  test('gives up on an app that takes the request and never answers it', async () => {
+    const silent = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) })
+    const container = {
+      appName: 'demo',
+      folder: '',
+      url: silent.url.origin,
+      databaseUrl: '',
+      logFile: '',
+      process: Bun.spawn(['sleep', '60']),
+    }
+
+    const answer = reach(container, '/health', 300)
+    await expect(answer).rejects.toThrow('demo does not answer on /health')
+
+    container.process.kill()
+    await silent.stop(true)
+  })
+
+  test.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+    ['SIGHUP', 129],
+  ] as const)('leaves no server and no database behind after a %s', async (signal, expected) => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write(
+      'apps/demo/dist/index.js',
+      `Bun.serve({ port: process.env.PORT, fetch: () => new Response(null, { status: 503 }) })
+       await Bun.write('${repo.path('address')}', process.env.BASE_URL)`,
+    )
+
+    const cli = repo.start('smoke')
+    let address = ''
+    while (!address) {
+      await Bun.sleep(50)
+      address = repo.has('address') ? await Bun.file(repo.path('address')).text() : ''
+    }
+    // `bun run` passes on what the terminal has sent already, so it never comes just once.
+    while (cli.exitCode === null && cli.signalCode === null) {
+      cli.kill(signal)
+      await Bun.sleep(1)
+    }
+
+    expect(await cli.exited).toBe(expected)
+    await expect(fetch(address)).rejects.toThrow()
+    const left = "select datname from pg_database where datname like 'smoke-%'"
+    expect(await query(process.env.DATABASE_URL ?? '', left)).toEqual([])
   })
 
   test('says what to build when there is nothing to start', async () => {

@@ -11,7 +11,7 @@ import {
   stopContainer,
 } from '../utils/container'
 import { query } from '../utils/postgres'
-import { run } from '../utils/shell'
+import { run, stopRequest } from '../utils/shell'
 import type { Container } from '../utils/types'
 
 /**
@@ -85,19 +85,17 @@ export async function smoke(args: string[]) {
   const databaseOf = (name: string) => `${path.basename(folder)}-${name}`.toLowerCase()
   const containers: Container[] = []
 
-  let cleaning: Promise<void> | undefined
-  const cleanUp = () => {
-    cleaning ??= (async () => {
-      await Promise.all(containers.map(stopContainer))
-      for (const name of apps) {
-        await query(server.href, `drop database if exists "${databaseOf(name)}" with (force)`)
-      }
-      fs.rmSync(folder, { recursive: true, force: true })
-    })()
-    return cleaning
+  const checkAll = async () => {
+    await Promise.all(containers.map(check))
+    if (then) {
+      const env = { ...addresses, INTERNAL_TOKEN: settings.INTERNAL_TOKEN }
+      await run(['sh', '-c', then], { env })
+    }
+    return 0
   }
-  process.once('SIGINT', () => void cleanUp().finally(() => process.exit(130)))
 
+  const stopped = stopRequest()
+  let exitCode: number
   try {
     for (const name of apps) {
       const url = urls[name] ?? NOBODY
@@ -106,17 +104,18 @@ export async function smoke(args: string[]) {
       database.pathname = `/${databaseOf(name)}`
       containers.push(startContainer(name, path.join(folder, name), url, database.href, settings))
     }
-    await Promise.all(containers.map(check))
-    if (then) {
-      const env = { ...addresses, INTERNAL_TOKEN: settings.INTERNAL_TOKEN }
-      await run(['sh', '-c', then], { env })
-    }
+    exitCode = await Promise.race([stopped, checkAll()])
   } catch (error) {
     for (const { appName, logFile } of containers) {
       console.log(`\n── what ${appName} said ──\n${fs.readFileSync(logFile, 'utf8')}`)
     }
     throw error
   } finally {
-    await cleanUp()
+    await Promise.all(containers.map(stopContainer))
+    fs.rmSync(folder, { recursive: true, force: true })
+    for (const name of apps) {
+      await query(server.href, `drop database if exists "${databaseOf(name)}" with (force)`)
+    }
   }
+  if (exitCode) process.exit(exitCode)
 }

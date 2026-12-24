@@ -66,9 +66,13 @@ export class ScratchRepo {
     return { exitCode, stdout: stdout.toString() }
   }
 
+  start(...args: string[]) {
+    return Bun.spawn(this.command(args), { ...this.surroundings(), stderr: 'pipe' })
+  }
+
   /** Like `run`, while this process goes on: for a CLI that talks to a server the test holds. */
   async runBeside(...args: string[]): Promise<{ exitCode: number; output: string }> {
-    const cli = Bun.spawn(this.command(args), { ...this.surroundings(), stderr: 'pipe' })
+    const cli = this.start(...args)
     const [stdout, stderr] = await Promise.all([cli.stdout.text(), cli.stderr.text()])
     return { exitCode: await cli.exited, output: stdout + stderr }
   }
