@@ -143,4 +143,11 @@ describe('a webhook with several addresses', () => {
     expect(sentTo).toEqual([FIRST])
     expect(received).toHaveLength(1)
   })
+
+  test('is still sent when none says anything in the time it has', async () => {
+    connect.mockImplementation((({ timeout = 0 }: net.TcpNetConnectOpts) =>
+      new net.Socket().setTimeout(timeout / 300)) as typeof net.connect)
+    await sendTo('hooks.test', FIRST, SECOND)
+    expect(sentTo).toEqual([FIRST])
+  })
 })
