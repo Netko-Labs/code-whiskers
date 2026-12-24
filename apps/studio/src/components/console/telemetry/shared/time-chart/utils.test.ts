@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { columnAt, laneScale, moveCursor, readoutPlace, spanOf, timeTicks, windowOf } from './utils'
+import { laneScale, moveCursor, readoutPlace, spanOf, timeTicks, windowOf } from './utils'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -7,13 +7,6 @@ const local = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, day, hour, minute).getTime()
 
 describe('reading a column', () => {
-  test('a pointer past either edge stays on the last column it passed', () => {
-    expect(columnAt(-0.2, 10)).toBe(0)
-    expect(columnAt(0.55, 10)).toBe(5)
-    expect(columnAt(1, 10)).toBe(9)
-    expect(columnAt(0.5, 0)).toBeNull()
-  })
-
   test('arrows start from the newest column and leave other keys to the page', () => {
     const idle = { active: null, anchor: null }
     const press = (key: string, isExtending = false) =>

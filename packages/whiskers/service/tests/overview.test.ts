@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
 import {
   deployTable,
   eventTable,
@@ -89,6 +90,7 @@ describe('getOverview', () => {
   })
 
   beforeAll(async () => {
+    await emptyTestDatabase(db)
     await db.insert(projectTable).values({ id: '1', name: 'web', repository: 'acme/web' })
     await issue('new', { firstSeen: at(10) }, [at(10), at(10, 40), at(12)])
     await issue('back', { firstSeen: longAgo, regressedAt: at(12) }, [at(10), at(12), at(12, 45)])

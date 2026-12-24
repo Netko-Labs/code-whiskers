@@ -1,9 +1,13 @@
-import { auth, hasInstanceAccess } from '@code-whiskers/studio-service'
-import type { RealtimeCaller } from './types'
+import { hasInstanceAccess } from '@code-whiskers/studio-service'
+import { signedInCaller } from './session'
+import type { RealtimeCaller, RealtimeRefusal } from './types'
 
-/** The socket's caller, held to the same bar as `/v1`: a session on this instance. */
-export async function realtimeCallerOf(headers: Headers): Promise<RealtimeCaller | null> {
-  const signedIn = await auth.api.getSession({ headers })
-  if (!signedIn?.user || !(await hasInstanceAccess(signedIn.user.id))) return null
+/** The socket's caller, held to the same bar as `/v1`, or why they may not have one. */
+export async function realtimeCallerOf(
+  headers: Headers,
+): Promise<RealtimeCaller | RealtimeRefusal> {
+  const signedIn = await signedInCaller(headers)
+  if (!signedIn) return 'signed-out'
+  if (!(await hasInstanceAccess(signedIn.user.id))) return 'no-access'
   return { userId: signedIn.user.id, expiresAt: new Date(signedIn.session.expiresAt) }
 }

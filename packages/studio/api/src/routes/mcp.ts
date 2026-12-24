@@ -1,7 +1,7 @@
 import { reportError } from '@code-whiskers/observability/server'
-import { handleMcpRequest, resolveApiKey } from '@code-whiskers/studio-service'
+import { handleMcpRequest, hasInstanceAccess, resolveApiKey } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-import { allowSlowAnswer } from '../shared'
+import { allowSlowAnswer, noAccessResponse } from '../shared'
 
 const unauthorized = () =>
   Response.json(
@@ -17,6 +17,7 @@ export const mcpRoutes = new Elysia({ name: 'mcp' }).all('/mcp', async ({ reques
   const bearer = request.headers.get('authorization')?.match(/^Bearer (cw_\S+)$/)?.[1]
   const caller = bearer ? await resolveApiKey(bearer) : null
   if (!caller) return unauthorized()
+  if (!(await hasInstanceAccess(caller.userId))) return noAccessResponse()
   allowSlowAnswer(request)
   return handleMcpRequest(request, caller, (error, tool) => {
     reportError(error, { path, userId: caller.userId, tags: { transport: 'mcp', tool } })

@@ -5,12 +5,14 @@ import { DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
 import { alertFiringsQuery } from '@/integrations/alerts-api'
+import { useRetryFailed } from '../../shared/failed-reads'
 import { FiringList } from '../shared/firing-list'
 import { HISTORY_SHOWN, type RuleHistoryProps } from './lib'
 
 /** What the rule really said, next to what it would have said. */
 export function RuleHistory({ ruleId }: RuleHistoryProps) {
   const firings = useQuery({ ...alertFiringsQuery(ruleId), retry: false })
+  const retry = useRetryFailed()
 
   return (
     <Section
@@ -30,7 +32,7 @@ export function RuleHistory({ ruleId }: RuleHistoryProps) {
       }
     >
       {firings.isLoadingError ? (
-        <LoadNote onRetry={() => void firings.refetch()}>What it sent did not load.</LoadNote>
+        <LoadNote onRetry={retry}>What it sent did not load.</LoadNote>
       ) : !firings.data ? (
         <DataListSkeleton rows={3} density="auto" isInset />
       ) : firings.data.length === 0 ? (

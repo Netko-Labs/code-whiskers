@@ -1,4 +1,5 @@
 import {
+  DEFAULT_LIMITS,
   DEFAULT_REVIEW_MODELS,
   DEFAULT_VERIFY_MODELS,
   ReviewEffortSchema,
@@ -6,16 +7,7 @@ import {
   ReviewProviderSchema,
   type WhiskersConfig,
 } from '@code-whiskers/whiskers-domain'
-
-function setting(env: NodeJS.ProcessEnv, name: string): string | undefined {
-  const value = env[name]?.trim()
-  return value ? value : undefined
-}
-
-function numeric(env: NodeJS.ProcessEnv, name: string): number | undefined {
-  const value = setting(env, name)
-  return value === undefined ? undefined : Number(value)
-}
+import { numeric, setting } from './utils'
 
 /** An unset provider is today's OpenRouter path; a typo fails the boot rather than reviewing elsewhere. */
 export function reviewProviderFrom(env: NodeJS.ProcessEnv): ReviewProviderId {
@@ -41,6 +33,8 @@ export function reviewConfigFrom(env: NodeJS.ProcessEnv): WhiskersConfig['review
     maxBudgetUsd: numeric(env, 'REVIEW_AGENT_MAX_BUDGET_USD'),
     claudeExecutable: setting(env, 'CLAUDE_CODE_EXECUTABLE'),
     verifyModel: verifyModelFrom(env, provider),
+    maxConcurrentReviews:
+      numeric(env, 'MAX_CONCURRENT_REVIEWS') ?? DEFAULT_LIMITS.maxConcurrentReviews,
   }
 }
 

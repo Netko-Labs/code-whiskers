@@ -3,8 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
 import { SeverityDot } from '@/components/shared/status'
 import { reasonOf, SEVERITY_TONE } from '../../shared/console-data'
+import { formatUntil } from '../../shared/issue-lifecycle'
 import { TrendBars } from '../../shared/issue-ui'
-import { formatUntil, type TriageRowProps, useItemStatus } from '../lib'
+import { type TriageRowProps, useItemStatus } from '../lib'
 
 /** Two quiet lines: what it is, then why it is here. A triaged row folds away in place. */
 export function TriageRow({ bucket, entry, isSelected }: TriageRowProps) {

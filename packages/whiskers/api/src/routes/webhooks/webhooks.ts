@@ -1,3 +1,5 @@
+import { type InstallationWebhook, InstallationWebhookSchema } from '@code-whiskers/whiskers-domain'
+import { isInstallationApproved, trackInstallation } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { handleCheckRerun } from './check-run'
 import { CHECK_EVENTS, MENTION_EVENTS } from './constants'
@@ -6,7 +8,24 @@ import { handlePullRequest } from './pull-request'
 import { handleReviewThread } from './review-thread'
 import { validSignature } from './signature'
 
+/** Empty for a body that says nothing about it; the event's own handler decides what that means. */
+function sourceOf(raw: string): InstallationWebhook {
+  try {
+    return InstallationWebhookSchema.parse(JSON.parse(raw))
+  } catch {
+    return {}
+  }
+}
+
 async function answerTo(event: string | null, raw: string, delivery: string | null) {
+  const source = sourceOf(raw)
+  if (event === 'installation') {
+    const isHeard = await trackInstallation(source)
+    return isHeard ? { ok: true } : { error: 'studio did not hear of this installation' }
+  }
+  if (!(await isInstallationApproved(source))) {
+    return { ok: true, skipped: 'this installation waits for a member to approve it' }
+  }
   if (event === 'pull_request') return await handlePullRequest(raw)
   if (event === 'pull_request_review_thread') return handleReviewThread(raw)
   if (event && MENTION_EVENTS.has(event)) return await handleMention(event, raw, delivery)

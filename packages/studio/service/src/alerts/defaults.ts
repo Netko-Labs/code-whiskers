@@ -8,14 +8,17 @@ import {
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq } from 'drizzle-orm'
 import { hasDestination } from '../integrations'
+import { isApprovedInstallation } from '../queries/installation'
 import { realtimeBus } from '../realtime'
 import type { Owner } from './types'
 import { isProjectInInstallation } from './utils'
 
+/** The approved ones: a disconnected account keeps its row and its destinations, and gets no rule. */
 export const getInstallations = async (): Promise<Owner[]> =>
   await db
     .select({ installationId: organization.installationId, login: organization.login })
     .from(organization)
+    .where(isApprovedInstallation(organization.installationId))
 
 /** The installation whose account owns the repository; every one of them when there is none. */
 export const ownersOf = (repository: string | null | undefined, installations: Owner[]): Owner[] =>

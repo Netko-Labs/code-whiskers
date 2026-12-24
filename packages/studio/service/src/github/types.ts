@@ -1,6 +1,6 @@
-export interface SyncResult {
-  organizations: number
-  repositories: number
+import type { SavedSnapshot } from '../mutations'
+
+export interface SyncResult extends SavedSnapshot {
   skipped?: 'no-github-account'
 }
 

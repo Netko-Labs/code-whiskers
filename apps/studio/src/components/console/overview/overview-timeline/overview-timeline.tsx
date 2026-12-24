@@ -1,13 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
-import {
-  axisTicksOf,
-  lanesOf,
-  type OverviewTimelineProps,
-  rangeTitle,
-  useTimelineCursor,
-} from '../lib'
+import { useChartCursor } from '../../shared/chart-cursor'
+import { axisTicksOf, lanesOf, type OverviewTimelineProps, rangeTitle } from '../lib'
 import { OverviewRangePicker } from './overview-range-picker'
 import { TimelineAxis } from './timeline-axis'
 import { TimelineLane } from './timeline-lane'
@@ -19,7 +14,7 @@ import { TimelineTooltip } from './timeline-tooltip'
  * right above the deploy that caused it. Color marks only what still needs someone.
  */
 export function OverviewTimeline({ range, data, timeline, signals }: OverviewTimelineProps) {
-  const cursor = useTimelineCursor()
+  const cursor = useChartCursor()
   const { buckets, stepMs } = timeline
   const ticks = axisTicksOf(buckets, stepMs)
   const active = cursor.active === null ? undefined : buckets[cursor.active]
@@ -30,15 +25,12 @@ export function OverviewTimeline({ range, data, timeline, signals }: OverviewTim
         <LoadNote onRetry={data.retry}>The timeline did not load.</LoadNote>
       ) : (
         <div
-          ref={cursor.timelineRef}
+          {...cursor.frame}
           aria-busy={data.isLoading || data.isBehind}
           className={cn(
             'relative flex flex-col transition-opacity [--lane-label:0px] md:[--lane-label:168px]',
             data.isBehind && 'opacity-50',
           )}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') cursor.move(null)
-          }}
         >
           {data.isLoading ? (
             <TimelineSkeleton />

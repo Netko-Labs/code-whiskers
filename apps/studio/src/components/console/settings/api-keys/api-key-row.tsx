@@ -1,73 +1,55 @@
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@code-whiskers/ui/components/alert-dialog'
 import { Button } from '@code-whiskers/ui/components/button'
-import { IconKey } from '@tabler/icons-react'
-import {
-  DataRow,
-  DataRowDescription,
-  DataRowLead,
-  DataRowMeta,
-  DataRowTitle,
-  DataRowTrail,
-} from '@/components/shared/data-list'
-import { formatAge } from '@/shared/format-date'
-import type { ApiKeyRowProps } from './lib'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { StateRing } from '@/components/shared/status'
+import { ConfirmAction } from '../shared/settings-ui'
+import { type ApiKeyRowProps, lastUseOf, SCOPE_LABEL } from './lib'
 
 export function ApiKeyRow({ apiKey, onRevoke }: ApiKeyRowProps) {
-  const lastUsed = apiKey.lastUsedAt ? `used ${formatAge(apiKey.lastUsedAt)} ago` : 'never used'
+  const use = lastUseOf(apiKey)
 
   return (
-    <DataRow density="auto" className="px-4">
-      <DataRowLead>
-        <IconKey stroke={1.75} />
-      </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <DataRowTitle className={apiKey.revokedAt ? 'text-muted-foreground' : undefined}>
+    <li className="flex items-center gap-3 border-rule-soft border-b py-3 last:border-b-0">
+      <StateRing state={use.state} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span
+          className={cn(
+            'truncate font-medium text-ui',
+            apiKey.revokedAt && 'text-muted-foreground',
+          )}
+        >
           {apiKey.name}
-        </DataRowTitle>
-        <DataRowDescription className="text-2xs">
-          Created {formatAge(apiKey.createdAt)} ago by you ·{' '}
-          {apiKey.revokedAt ? `revoked ${formatAge(apiKey.revokedAt)} ago` : lastUsed}
-        </DataRowDescription>
+        </span>
+        <span className="truncate text-2xs text-muted-foreground">
+          {use.text} · {SCOPE_LABEL[apiKey.scope].toLowerCase()}
+        </span>
+      </div>
+      <span className="shrink-0 font-mono text-2xs text-muted-foreground max-sm:hidden">
+        {apiKey.prefix}…
       </span>
-      <DataRowTrail>
-        <DataRowMeta>
-          {apiKey.scope === 'loop' ? 'review loop · ' : ''}
-          {apiKey.prefix}…
-        </DataRowMeta>
-        {onRevoke && (
-          <AlertDialog>
-            <AlertDialogTrigger
-              render={<Button size="xs" variant="ghost" className="text-muted-foreground" />}
+      {onRevoke && (
+        <ConfirmAction
+          trigger={
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Revoke ${apiKey.name}`}
+              className="-mr-2.75 text-muted-foreground"
             >
               Revoke
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Revoke {apiKey.name}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Requests with <span className="font-mono">{apiKey.prefix}…</span> get 401 from the
-                  next one on. This cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel size="sm">Keep it</AlertDialogCancel>
-                <AlertDialogCancel size="sm" variant="destructive" onClick={() => onRevoke(apiKey)}>
-                  Revoke key
-                </AlertDialogCancel>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </DataRowTrail>
-    </DataRow>
+            </Button>
+          }
+          title={`Revoke ${apiKey.name}?`}
+          description={
+            <>
+              {use.text}. Whatever still sends <span className="font-mono">{apiKey.prefix}…</span>{' '}
+              gets 401 from its next request on. This cannot be undone.
+            </>
+          }
+          confirmLabel="Revoke key"
+          isDestructive
+          onConfirm={() => onRevoke(apiKey)}
+        />
+      )}
+    </li>
   )
 }

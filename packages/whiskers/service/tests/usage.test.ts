@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
@@ -12,6 +12,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { deleteProject, insertProject, rollUpUsage } from '../src/mutations'
 import { getUsage } from '../src/queries'
+import { dropStudioCache } from '../src/review/studio-client'
 import { expireTelemetry, ingestLogs, ingestSpans } from '../src/telemetry'
 
 const NOW = new Date('2026-12-20T15:30:00.000Z')
@@ -118,6 +119,36 @@ test('a push is a review once it was read, not while it waits nor when a newer o
     .where(eq(reviewTable.status, 'pending'))
   await rollUpUsage(NOW)
   expect(await reviews()).toEqual([1, 1])
+})
+
+describe('with a retention set in the console', () => {
+  const { app } = whiskersEnvConfig
+  const before = { ...app }
+  const studio = spyOn(globalThis, 'fetch')
+  const answer = (reply: () => Response) => {
+    Object.assign(app, { internalToken: 'token-for-tests', webBaseUrl: 'https://studio.test' })
+    studio.mockImplementation((async () => reply()) as unknown as typeof fetch)
+    dropStudioCache('reviewer')
+  }
+  const keepLogsFor = (days: number | null) =>
+    answer(() =>
+      Response.json({ settings: {}, credentials: {}, limits: { telemetryRetentionDays: days } }),
+    )
+  afterEach(async () => {
+    // The worker remembers studio's last answer; the next test starts from the env again.
+    keepLogsFor(null)
+    await expireTelemetry(new Date(0))
+    Object.assign(app, before)
+    studio.mockRestore()
+    dropStudioCache('reviewer')
+  })
+
+  test('counts as far back as rows are really kept', async () => {
+    keepLogsFor(whiskersEnvConfig.telemetry.retentionDays + 30)
+    await logLines(WEB, '01T10:00')
+    await rollUpUsage(NOW)
+    expect((await getUsage(20, NOW))[0]).toMatchObject({ day: '2026-12-01', logs: 1 })
+  })
 })
 
 describe('a later pass', () => {

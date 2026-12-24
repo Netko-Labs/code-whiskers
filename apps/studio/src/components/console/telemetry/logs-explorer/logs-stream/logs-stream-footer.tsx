@@ -1,6 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Spinner } from '@code-whiskers/ui/components/spinner'
-import { countOf } from '../../shared/telemetry-words'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { matchingLines, useLogVolume } from '../lib'
 import type { LogsStreamFooterProps } from './lib'
 
@@ -9,7 +9,7 @@ export function LogsStreamFooter({ shown, older, explorer }: LogsStreamFooterPro
   const total = volume ? matchingLines(volume.buckets, explorer.search.levels) : 0
   const count =
     older.hasMore && total > shown
-      ? `${shown.toLocaleString()} of ${countOf(total, 'line')}`
+      ? `${formatInteger(shown)} of ${countOf(total, 'line')}`
       : countOf(shown, 'line')
 
   return (

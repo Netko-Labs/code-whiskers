@@ -3,10 +3,11 @@ import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageBody } from '@/components/shared/page'
 import { ProjectInstallPanel } from '../shared/project-setup'
+import { NoProjectInScope, ShowAllRepositories } from '../shared/scope-empty'
 import { IssueNoMatches } from './issue-no-matches'
 import { EMPTY_COPY, type IssueListEmptyProps, REGRESSIONS_EMPTY } from './lib'
 
-/** Why there is no list: nothing sends, nothing is linked, a filter hides it, or all is well. */
+/** Why there is no list: nothing sends, no project is in scope, a filter hides it, or all is well. */
 export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyProps) {
   if (list.view === 'no-projects') {
     return (
@@ -21,18 +22,8 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
       />
     )
   }
-  if (list.view === 'unlinked') {
-    return (
-      <EmptyState
-        title={`Nothing sends errors for ${list.scopeLabel}`}
-        description="Open a project and link it to this repository in its settings: its errors then show up here, next to the reviews."
-        action={
-          <Link to="/console/projects" className={buttonVariants({ size: 'sm' })}>
-            Open projects
-          </Link>
-        }
-      />
-    )
+  if (list.view === 'out-of-reach') {
+    return <NoProjectInScope scope={list.scope} reason="Errors arrive with a project's key." />
   }
   if (list.view === 'no-matches') {
     return <IssueNoMatches kind={kind} search={search} update={update} list={list} />
@@ -58,11 +49,13 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
 
   const { title, description } =
     kind === 'regressions' ? REGRESSIONS_EMPTY : EMPTY_COPY[list.params.status]
+  const isScoped = !!list.scope.value
   return (
     <EmptyState
       expression="sleeping"
-      title={list.scopeLabel ? `${title} in ${list.scopeLabel}` : title}
+      title={isScoped ? `${title} in ${list.scope.label}` : title}
       description={description}
+      action={isScoped && <ShowAllRepositories />}
       secondary={
         search.status && (
           <Button size="sm" variant="outline" onClick={() => update({ status: undefined })}>

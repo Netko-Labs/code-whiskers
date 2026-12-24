@@ -3,6 +3,7 @@ import type {
   LlmRuling,
   ReviewerStatus,
   ReviewProviderId,
+  SettingOrigin,
   WhiskersConfig,
 } from '@code-whiskers/whiskers-domain'
 import type { generateObject, LanguageModel } from 'ai'
@@ -92,3 +93,5 @@ export type ResolvedReviewer = {
   config: WhiskersConfig
   credentials: ReviewerCredentials
 }
+
+export type OriginReason = Pick<SettingOrigin, 'source' | 'variable'>

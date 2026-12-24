@@ -5,6 +5,7 @@ import {
   REVIEW_LIST_LIMIT,
   whiskersHotspotListSchema,
   whiskersHotspotsQuery,
+  whiskersIssuesQuery,
   whiskersProjectsQuery,
   whiskersReleaseListSchema,
   whiskersReleasesQuery,
@@ -13,6 +14,8 @@ import {
 } from '@/integrations/whiskers'
 import { renderPage } from '@/shared/render-page'
 import { CodebaseMapPage, PullRequestsPage } from './code-review'
+import { IssueListPage } from './issues'
+import { OverviewView } from './overview'
 import { ReleaseList } from './releases'
 import { LogsExplorer, ServicesPage, TracesPage } from './telemetry'
 
@@ -75,9 +78,20 @@ function seed(queryClient: QueryClient) {
     ]),
   )
   queryClient.setQueryData(whiskersReleasesQuery([]).queryKey, [])
+  for (const projectIds of [[], ['99']]) {
+    for (const isRegressed of [undefined, true]) {
+      queryClient.setQueryData(
+        whiskersIssuesQuery({ projectIds, status: 'unresolved', sort: 'last_seen', isRegressed })
+          .queryKey,
+        { pages: [{ issues: [], nextCursor: null, total: 0 }], pageParams: [null] },
+      )
+    }
+  }
 }
 
 const PAGES: [string, ReactNode][] = [
+  ['issues', <IssueListPage key="issues" kind="issues" search={{}} />],
+  ['regressions', <IssueListPage key="regressions" kind="regressions" search={{}} />],
   ['pull requests', <PullRequestsPage key="prs" search={{}} />],
   ['the codebase map', <CodebaseMapPage key="map" />],
   ['releases', <ReleaseList key="releases" tab={0} filters={{}} />],
@@ -121,5 +135,13 @@ describe('a page the console scope narrows', () => {
     const html = await renderPage(page, { search: '?scope=project:99', seed })
     expect(html).toContain('Project 99 not found')
     expect(html).toContain('Show all repositories')
+  })
+
+  test('the overview does too, but a repository without a project keeps its reviews', async () => {
+    const page = <OverviewView range="24h" />
+    expect(await renderPage(page, { search: '?scope=project:99', seed })).toContain('not found')
+    const html = await renderPage(page, { search: '?scope=acme/pricing', seed })
+    expect(html).toContain('pricing')
+    expect(html).not.toContain('No project for')
   })
 })

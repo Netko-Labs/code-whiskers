@@ -16,6 +16,8 @@ export const organization = pgTable('organization', {
   avatarUrl: text('avatar_url'),
   accountType: text('account_type', { enum: ['User', 'Organization'] }).notNull(),
   syncedAt: timestamp('synced_at').defaultNow().notNull(),
+  // When GitHub said the App was removed there; null again once it lists the installation.
+  uninstalledAt: timestamp('uninstalled_at'),
 })
 
 /** Which signed-in users can see which installation. */
@@ -60,6 +62,22 @@ export const repository = pgTable(
   },
   (t) => [index('repository_installation').on(t.installationId)],
 )
+
+/**
+ * An installation of the App nobody approved here. Kept out of `organization` on purpose: every read
+ * of that table may take its rows for approved.
+ */
+export const installationRequest = pgTable('installation_request', {
+  installationId: bigint('installation_id', { mode: 'number' }).primaryKey(),
+  accountId: bigint('account_id', { mode: 'number' }),
+  login: text('login').notNull(),
+  avatarUrl: text('avatar_url'),
+  accountType: text('account_type', { enum: ['User', 'Organization'] }).notNull(),
+  // The GitHub login of whoever installed it; null when no webhook said.
+  installedBy: text('installed_by'),
+  isIgnored: boolean('is_ignored').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
 
 export const organizationRelations = relations(organization, ({ many }) => ({
   members: many(organizationMember),

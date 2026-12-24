@@ -2,7 +2,6 @@ export type { ConsoleItemsResult } from './hooks/use-console-items'
 export { useConsoleItems } from './hooks/use-console-items'
 export { useMembers } from './hooks/use-members'
 export { useGithubSync, useOrganizations } from './hooks/use-organizations'
-export { useRetryFailed } from './hooks/use-retry-failed'
 export { useSources } from './hooks/use-sources'
 export { useTriageRecords } from './hooks/use-triage-records'
 export { useViewer } from './hooks/use-viewer'
@@ -15,7 +14,6 @@ export {
   formatDiff,
   inBucket,
   inboxItems,
-  initialsOf,
   isCutShort,
   isInOrganization,
   issueToConsoleItem,

@@ -7,6 +7,7 @@ import { realtimeBus } from '@code-whiskers/studio-service'
 import { defineWebSocketHandler } from 'nitro'
 import {
   ANNOUNCE_PAUSE_MS,
+  CLOSE_REFUSED,
   CLOSE_SESSION_EXPIRED,
   CLOSE_TOO_BIG,
   CLOSE_UNRESPONSIVE,
@@ -34,13 +35,16 @@ export default defineWebSocketHandler({
   async upgrade(request) {
     const origin = request.headers.get('origin')
     if (origin && !isTrustedOrigin(origin)) throw new Response('Forbidden', { status: 403 })
-    const caller = await realtimeCallerOf(request.headers)
-    if (!caller) throw new Response('Unauthorized', { status: 401 })
-    return { context: { caller } satisfies RealtimeContext }
+    return {
+      context: { caller: await realtimeCallerOf(request.headers) } satisfies RealtimeContext,
+    }
   },
 
   open(peer) {
     const { caller } = peer.context as RealtimeContext
+    // A browser is never told why a handshake was refused, so it would retry one for ever. A close
+    // code says it.
+    if (typeof caller === 'string') return peer.close(CLOSE_REFUSED[caller], caller)
     const send = (message: RealtimeServerMessage) => peer.send(JSON.stringify(message))
     const { announce, stop } = announcerOf(
       (topics) => send({ type: 'invalidate', topics }),
@@ -73,7 +77,7 @@ export default defineWebSocketHandler({
   message(peer, message) {
     const text = message.text()
     if (text.length > MAX_CLIENT_MESSAGE_CHARS) return peer.close(CLOSE_TOO_BIG, 'message too big')
-    if (isPong(text)) lastPong.set(peer.id, Date.now())
+    if (lastPong.has(peer.id) && isPong(text)) lastPong.set(peer.id, Date.now())
   },
 
   close(peer) {

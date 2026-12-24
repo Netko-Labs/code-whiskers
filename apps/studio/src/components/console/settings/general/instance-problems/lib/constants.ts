@@ -1,0 +1,1 @@
+export const SILENCE_RECHECK_MS = 30_000

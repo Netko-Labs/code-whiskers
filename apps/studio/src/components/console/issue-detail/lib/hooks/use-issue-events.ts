@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { whiskersIssueEventsQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { IssueEventsState } from '../types'
 import { readStatusOf } from '../utils'
 
@@ -21,6 +22,6 @@ export function useIssueEvents(issueId: string, isOpen: boolean): IssueEventsSta
     isLoadingMore: query.isFetchingNextPage,
     isMoreFailed: query.isFetchNextPageError,
     loadMore: () => void query.fetchNextPage(),
-    retry: () => void query.refetch(),
+    retry: useRetryFailed(),
   }
 }

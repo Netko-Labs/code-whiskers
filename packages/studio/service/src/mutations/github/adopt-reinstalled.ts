@@ -10,7 +10,9 @@ import {
   triageState,
 } from '@code-whiskers/studio-domain'
 import { and, eq, exists, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { dropRequests, saveApprovals } from '../installation'
 import type { GithubSnapshot, OrganizationInput, Transaction } from './types'
+import { upsertOrganizations } from './upsert-github'
 
 /** Tables whose rows simply follow the installation; none can collide with the new one's. */
 const FOLLOWERS = [repository, memoryNote, memoryActivity, integration, triageState] as const
@@ -43,6 +45,7 @@ async function moveInstallation(tx: Transaction, from: number, to: number): Prom
         .where(eq(organizationMember.installationId, from)),
     )
     .onConflictDoNothing()
+  await dropRequests(tx, [from])
   await tx.delete(organization).where(eq(organization.installationId, from))
 }
 
@@ -69,13 +72,16 @@ const isLegacyRowOf = (tx: Transaction, { login }: OrganizationInput, repository
 
 /**
  * GitHub gives a reinstalled App a new installation id, and an account has only one at a time: any
- * other row for the same account is the one before, so what people set up there moves over. By
- * account id, since a login can be given up and taken by someone else.
+ * other row for the same account is the one before, so what people set up there moves over, and so
+ * does its approval. By account id, since a login can be given up and taken by someone else.
+ * Returns the ids approved after the moves.
  */
 export const adoptReinstalled = async (
   tx: Transaction,
   { organizations, repositories }: GithubSnapshot,
-): Promise<void> => {
+  approved: number[],
+): Promise<number[]> => {
+  let ids = approved
   for (const current of organizations) {
     const { installationId, accountId } = current
     if (!accountId) continue
@@ -89,6 +95,13 @@ export const adoptReinstalled = async (
           or(eq(organization.accountId, accountId), isLegacyRowOf(tx, current, held)),
         ),
       )
-    for (const row of previous) await moveInstallation(tx, row.installationId, installationId)
+    if (previous.length === 0) continue
+    await upsertOrganizations(tx, [current])
+    for (const row of previous) {
+      await moveInstallation(tx, row.installationId, installationId)
+      ids = ids.map((id) => (id === row.installationId ? installationId : id))
+    }
+    await saveApprovals(tx, ids)
   }
+  return ids
 }

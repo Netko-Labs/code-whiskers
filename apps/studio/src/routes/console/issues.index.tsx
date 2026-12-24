@@ -6,7 +6,6 @@ function IssuesRoute() {
 }
 
 export const Route = createFileRoute('/console/issues/')({
-  head: () => ({ meta: [{ title: 'Issues · CodeWhiskers' }] }),
   validateSearch: parseIssueSearch,
   component: IssuesRoute,
 })

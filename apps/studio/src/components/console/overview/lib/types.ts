@@ -1,8 +1,9 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import type { AlertFiring } from '@/integrations/alerts-api'
 import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { OverviewRange, WhiskersOverview, WhiskersReview } from '@/integrations/whiskers'
+import type { ChartCursor } from '../../shared/chart-cursor'
 import type { CountSource, Unanswered } from '../../shared/console-data'
 import type { ConsoleItem } from '../../shared/console-model'
 import type { RingSpec } from '../../shared/ring-state'
@@ -137,17 +138,11 @@ export type OverviewTimelineProps = {
   signals: OverviewSignals
 }
 
-export type TimelineCursor = {
-  active: number | null
-  timelineRef: RefObject<HTMLDivElement | null>
-  move: (index: number | null) => void
-}
-
 export type TimelineLaneProps = {
   lane: TimelineLaneSpec
   timeline: Timeline
   ticks: TimelineTick[]
-  cursor: TimelineCursor
+  cursor: ChartCursor
 }
 
 export type TimelineLaneLabelProps = {
@@ -163,7 +158,7 @@ export type LaneFrameProps = {
 export type TimelineAxisProps = {
   timeline: Timeline
   ticks: TimelineTick[]
-  cursor: TimelineCursor
+  cursor: ChartCursor
 }
 
 export type TimelineGuidesProps = {

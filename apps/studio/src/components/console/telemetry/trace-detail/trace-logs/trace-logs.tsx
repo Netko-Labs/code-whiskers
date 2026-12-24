@@ -1,4 +1,5 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
+import { IconArrowRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
@@ -23,9 +24,10 @@ export function TraceLogs(props: TraceLogsProps) {
             <Link
               to="/console/live-logs"
               search={search}
-              className="focus-ring rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
+              className="focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              Open in Live logs →
+              Open in Live logs
+              <IconArrowRight className="size-3" stroke={1.75} />
             </Link>
           </>
         )

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { authClient, useSession } from '@/integrations/auth'
+import { recheckAccess } from '@/integrations/auth'
 import {
   createRefresher,
   invalidateMissed,
@@ -16,7 +16,6 @@ import { useRealtimeStore } from './use-realtime-store'
  */
 export function useRealtimeInvalidation(userId: string | undefined): void {
   const queryClient = useQueryClient()
-  const { refetch: refetchSession } = useSession()
 
   useEffect(() => {
     if (!userId) return
@@ -24,13 +23,7 @@ export function useRealtimeInvalidation(userId: string | undefined): void {
     const refresher = createRefresher(queryClient)
     const close = openRealtimeConnection({
       createSocket: () => new WebSocket(realtimeUrl()),
-      isSessionAlive: async () => {
-        const { data, error } = await authClient.getSession()
-        if (error) throw new Error(error.message ?? 'The session could not be checked')
-        // The console's guard reads the hook's copy; a dead session has to reach it.
-        if (!data) await refetchSession()
-        return data !== null
-      },
+      isSessionAlive: () => recheckAccess(queryClient),
       onState: setState,
       onTopics: (topics) => topicKeys(topics).forEach(refresher.refresh),
       onReconnect: () => invalidateMissed(queryClient),
@@ -40,5 +33,5 @@ export function useRealtimeInvalidation(userId: string | undefined): void {
       refresher.stop()
       setState('connecting')
     }
-  }, [userId, queryClient, refetchSession])
+  }, [userId, queryClient])
 }

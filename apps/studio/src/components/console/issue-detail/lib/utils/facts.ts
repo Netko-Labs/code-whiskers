@@ -1,5 +1,5 @@
+import { countOf } from '@/components/shared/stats'
 import type { WhiskersEventDetail, WhiskersEventRequest } from '@/integrations/whiskers'
-import { plural } from '../../../shared/issue-lifecycle'
 import type { Fact, FactGroup, FactValues, MachineGroup } from '../types'
 import { MACHINE_CONTEXTS, SUMMARY_KEYS, TRACE_CONTEXT } from '../values'
 import { errorsOf } from './stack'
@@ -71,7 +71,7 @@ function summaryOf(facts: Fact[]): string {
   const known = SUMMARY_KEYS.flatMap((key) => facts.find(({ label }) => label === key)?.value ?? [])
   // A phone's family and model are often one name.
   const told = known.filter((value, i) => !known.slice(0, i).some((name) => name.includes(value)))
-  return told.length === 0 ? plural(facts.length, 'value') : told.slice(0, 2).join(' ')
+  return told.length === 0 ? countOf(facts.length, 'value') : told.slice(0, 2).join(' ')
 }
 
 export function machineGroups(event: WhiskersEventDetail): MachineGroup[] {

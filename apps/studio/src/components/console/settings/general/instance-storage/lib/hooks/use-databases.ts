@@ -1,0 +1,27 @@
+import { useQuery } from '@tanstack/react-query'
+import { studioStorageQuery } from '@/integrations/studio-api'
+import { whiskersInstanceQuery } from '@/integrations/whiskers'
+import type { DatabaseState } from '../types'
+
+/** Two databases that answer apart: one being silent says nothing about the other. */
+export function useDatabases(): Record<'whiskers' | 'studio', DatabaseState> {
+  const whiskers = useQuery({ ...whiskersInstanceQuery(), retry: false })
+  const studio = useQuery({ ...studioStorageQuery(), retry: false })
+
+  return {
+    whiskers: {
+      name: 'Whiskers',
+      size: whiskers.data,
+      isLoading: whiskers.isPending,
+      isError: whiskers.isError,
+      retry: () => void whiskers.refetch(),
+    },
+    studio: {
+      name: 'Studio',
+      size: studio.data,
+      isLoading: studio.isPending,
+      isError: studio.isError,
+      retry: () => void studio.refetch(),
+    },
+  }
+}

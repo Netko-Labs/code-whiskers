@@ -22,6 +22,7 @@ export const upsertOrganizations = async (
         avatarUrl: sqlExcluded('avatar_url'),
         accountType: sqlExcluded('account_type'),
         syncedAt: new Date(),
+        uninstalledAt: null,
       },
     })
 }

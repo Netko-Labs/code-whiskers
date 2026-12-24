@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { INDENT_PX, MAX_INDENTS, QUIET_TEXT, type RowNameProps } from './lib'
 
@@ -46,7 +47,7 @@ export function RowName({ row, onToggle, name, service, isFailed, count }: RowNa
       </span>{' '}
       {count && (
         <span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
-          ×{count.toLocaleString()}
+          ×{formatInteger(count)}
         </span>
       )}{' '}
       {service && (

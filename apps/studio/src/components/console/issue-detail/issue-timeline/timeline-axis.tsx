@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
-import { columnAfter, describeBucket, type TimelineAxisProps } from '../lib'
+import { columnAfter } from '../../shared/chart-cursor'
+import { describeBucket, type TimelineAxisProps } from '../lib'
 
 const TICK =
   'absolute top-1.5 whitespace-nowrap font-mono text-[10px] text-muted-foreground leading-4 tabular-nums'

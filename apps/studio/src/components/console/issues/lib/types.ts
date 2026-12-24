@@ -6,6 +6,7 @@ import type {
   WhiskersIssue,
   WhiskersProject,
 } from '@/integrations/whiskers'
+import type { ConsoleScope } from '../../shared/console-scope'
 
 /** Regressions is the issue list with one state picked, on an address of its own. */
 export type IssueListKind = 'issues' | 'regressions'
@@ -41,7 +42,7 @@ export type IssueListView =
   | 'loading'
   | 'failed'
   | 'no-projects'
-  | 'unlinked'
+  | 'out-of-reach'
   | 'no-matches'
   | 'silent'
   | 'empty'
@@ -52,8 +53,8 @@ export type IssueListFacts = {
   isFailed: boolean
   isFiltered: boolean
   hasNoProjects: boolean
-  /** The scope is a repository no project is linked to. */
-  isUnlinked: boolean
+  /** The scope covers no project: none is linked to it, or the one it names was deleted. */
+  isOutOfReach: boolean
   /** No project in view has ever sent an event. */
   isSilent: boolean
 }
@@ -62,7 +63,6 @@ export type AssignedIds = {
   ids: string[] | undefined
   isPending: boolean
   isFailed: boolean
-  retry: () => void
 }
 
 export type LoadedIssues = {
@@ -72,13 +72,12 @@ export type LoadedIssues = {
 
 export type IssueListState = {
   view: IssueListView
-  /** Nothing has arrived anywhere yet, so there is nothing to filter or to save. */
-  isFirstRun: boolean
+  /** Nothing ever arrived in this scope, so there is nothing to filter or to save. */
+  isUnused: boolean
   rows: WhiskersIssue[]
   total: number
   params: IssueListParams
-  /** `null` when the list is not narrowed to a repository or project. */
-  scopeLabel: string | null
+  scope: ConsoleScope
   /** Empty when one project is in view: every row would repeat it. */
   projectNames: Map<string, string>
   /** The projects in view, when none of them has ever sent an event. */

@@ -9,6 +9,7 @@ import {
   DataRowText,
 } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { reasonOf } from '../shared/console-data'
 import type { ConsoleItem } from '../shared/console-model'
@@ -38,7 +39,7 @@ export function OverviewQueue({ signals }: OverviewQueueProps) {
           params={{ bucket: 'inbox' }}
           className="focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          {rest > 0 ? `${rest.toLocaleString()} more in the inbox` : 'Open the inbox'}
+          {rest > 0 ? `${formatInteger(rest)} more in the inbox` : 'Open the inbox'}
           <IconArrowRight className="size-3" stroke={1.75} />
         </Link>
       }

@@ -1,9 +1,14 @@
-import { type TriageAssignBody, triageActivity, triageState } from '@code-whiskers/studio-domain'
+import {
+  type TriageAssignBody,
+  triageActivity,
+  triageState,
+  user,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { getMembersForUser } from '../../queries/member'
+import { eq } from 'drizzle-orm'
 import { authorizeTriageScope } from '../../queries/triage'
 
-/** Only someone who shares an installation with the caller can be handed the items. */
+/** Only someone who may triage the items themselves can be handed them. */
 export const assignTriageItem = async (
   userId: string,
   body: TriageAssignBody,
@@ -12,8 +17,11 @@ export const assignTriageItem = async (
   if (!authorized) return false
   let assigneeName: string | null = null
   if (body.assigneeUserId !== null) {
-    const members = await getMembersForUser(userId)
-    const assignee = members.find((m) => m.id === body.assigneeUserId)
+    if (!(await authorizeTriageScope(body.assigneeUserId, body.scope))) return false
+    const [assignee] = await db
+      .select({ name: user.name })
+      .from(user)
+      .where(eq(user.id, body.assigneeUserId))
     if (!assignee) return false
     assigneeName = assignee.name
   }

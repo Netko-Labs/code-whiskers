@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
+import { countOf } from '@/components/shared/stats'
 import type { Member, ResolveMode } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { type ArchiveChoice, plural, useIssueLifecycle } from '../../../shared/issue-lifecycle'
+import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
 import { usePageKeydown } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
 import type { BulkMenu, IssueListState, IssueSelection } from '../types'
@@ -79,7 +80,7 @@ export function useBulkActions(
       if (!isComplete) {
         useConsoleStore
           .getState()
-          .flash(`Could not read the whole list. ${plural(ids.length, 'issue')} selected`)
+          .flash(`Could not read the whole list. ${countOf(ids.length, 'issue')} selected`)
       }
     },
   }

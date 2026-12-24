@@ -1,6 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
-import { plural } from '../../shared/issue-lifecycle'
 import { itemRing } from '../../shared/ring-state'
 import {
   BAR_FILL,
@@ -49,7 +49,7 @@ export function TimelineTooltip({ bucket, stepMs, position }: TimelineTooltipPro
           }
         >
           {said(
-            plural(bucket.events, 'error'),
+            countOf(bucket.events, 'error'),
             bucket.newIssues > 0 && `${bucket.newIssues} new`,
             bucket.regressions > 0 && `${bucket.regressions} came back`,
           )}
@@ -70,7 +70,7 @@ export function TimelineTooltip({ bucket, stepMs, position }: TimelineTooltipPro
       {bucket.reviews > 0 && (
         <TooltipRow mark={DOT}>
           {said(
-            plural(bucket.reviews, 'review'),
+            countOf(bucket.reviews, 'review'),
             !!bucket.blockingReviews && `${bucket.blockingReviews} blocked`,
             bucket.failedReviews > 0 && `${bucket.failedReviews} failed`,
           )}

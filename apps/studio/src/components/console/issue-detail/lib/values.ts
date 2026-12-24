@@ -71,7 +71,7 @@ export const SPREAD_SHADES: SpreadShade[] = [
 ]
 
 export const QUIET_LINK =
-  'focus-ring rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground'
+  'focus-ring flex items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground'
 
 export const SYSTEM_ACTOR = 'Whiskers'
 export const FORMER_MEMBER = 'Former member'

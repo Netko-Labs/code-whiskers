@@ -1,17 +1,5 @@
-import type { CatExpressionName } from '@code-whiskers/ui/brand'
+import type { SignInSearch } from '../../shared/return-path'
 
-export interface NavLink {
-  label: string
-  href: string
-  emphasis?: boolean
-}
-
-export interface FooterLink {
-  label: string
-  href: string
-}
-
-export interface BackdropTile {
-  expression: CatExpressionName
-  rotate: number
+export type SignInPageProps = {
+  search: SignInSearch
 }

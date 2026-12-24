@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersIssueDetail } from '@/integrations/whiskers'
 import { detailWith, issueWith } from './test-fixtures'
-import {
-  axisTicksOf,
-  bucketName,
-  columnAfter,
-  columnAt,
-  describeBucket,
-  issueTimelineOf,
-  markLabelOf,
-} from './timeline'
+import { axisTicksOf, bucketName, describeBucket, issueTimelineOf, markLabelOf } from './timeline'
 
 describe('issueTimelineOf', () => {
   const at = (day: number, hour = 12) => new Date(Date.UTC(2026, 11, day, hour))
@@ -111,17 +103,5 @@ describe('reading a column out', () => {
     expect(buckets.map((bucket) => describeBucket(bucket, '14d'))).toEqual([
       'Tue, Dec 22: 3 events, first seen in shop@2, came back',
     ])
-  })
-
-  test('a pointer past either edge stays on the last column', () => {
-    expect([columnAt(-0.1, 14), columnAt(0.5, 14), columnAt(1, 14)]).toEqual([0, 7, 13])
-  })
-
-  test('arrows walk back from the newest', () => {
-    expect(columnAfter(null, 'ArrowLeft', 14)).toBe(13)
-    expect(columnAfter(5, 'ArrowRight', 14)).toBe(6)
-    expect(columnAfter(0, 'ArrowLeft', 14)).toBe(0)
-    expect(columnAfter(5, 'Home', 14)).toBe(0)
-    expect(columnAfter(5, 'Tab', 14)).toBeUndefined()
   })
 })

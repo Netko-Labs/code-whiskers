@@ -1,6 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
-import { plural } from '../../../shared/issue-lifecycle'
+import { countOf } from '@/components/shared/stats'
 import {
   type EventErrorProps,
   errorId,
@@ -67,7 +67,7 @@ export function EventError({ error, index, above, message }: EventErrorProps) {
           )}
           {deeper === 0 && totalFrames > frames.length && (
             <li className="px-4 py-1.5 text-muted-foreground">
-              {plural(totalFrames - frames.length, 'older frame')} not shown
+              {countOf(totalFrames - frames.length, 'older frame')} not shown
             </li>
           )}
         </ol>

@@ -1,8 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconArrowUp } from '@tabler/icons-react'
 import { createPortal } from 'react-dom'
+import { countOf } from '@/components/shared/stats'
 import { LOG_PAGE_SIZE } from '@/integrations/whiskers'
-import { countOf } from '../../shared/telemetry-words'
 import type { NewLinesPillProps } from './lib'
 
 /**

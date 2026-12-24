@@ -1,6 +1,6 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
+import { limitsReport } from '../../limits'
 import { EXACT_COUNT_LIMIT, STORES } from './constants'
 import type { InstanceStats, StoreStats } from './types'
 import { asDate } from './utils'
@@ -47,7 +47,8 @@ async function storeStats(table: string, oldestColumn: string): Promise<StoreSta
 
 /** What this worker is holding and whether it keeps up — for an operator, not a bill. */
 export const getInstanceStats = async (): Promise<InstanceStats> => {
-  const [size, reviews, events, ...stores] = await Promise.all([
+  const [limits, size, reviews, events, ...stores] = await Promise.all([
+    limitsReport(),
     db.execute(sql`select pg_database_size(current_database()) as bytes`),
     db.execute(sql`
       select
@@ -76,8 +77,8 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
   const review = first(reviews)
   const event = first(events)
   return {
-    telemetryRetentionDays: whiskersEnvConfig.telemetry.retentionDays,
-    errorEventRetentionDays: whiskersEnvConfig.telemetry.errorEventRetentionDays,
+    telemetryRetentionDays: limits.telemetryRetentionDays.value,
+    errorEventRetentionDays: limits.errorRetentionDays.value,
     databaseBytes: num(first(size).bytes),
     stores,
     activity: {

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
 import { integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import { useSteadyOrder } from '../../../shared/steady-order'
 import type { DestinationsModel } from '../types'
 import { byTrouble, entriesOf } from '../utils'
@@ -16,9 +17,6 @@ export function useDestinations(): DestinationsModel {
     installations: orgs.data ?? [],
     isLoading: destinations.isPending || orgs.isPending || rules.isPending,
     isError: destinations.isLoadingError || orgs.isLoadingError,
-    retry: () => {
-      void destinations.refetch()
-      void orgs.refetch()
-    },
+    retry: useRetryFailed(),
   }
 }

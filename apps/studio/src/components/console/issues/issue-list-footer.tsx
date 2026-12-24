@@ -1,4 +1,5 @@
 import { Button } from '@code-whiskers/ui/components/button'
+import { formatInteger } from '@/components/shared/stats'
 import { ISSUES_NOTE, type IssueListFooterProps, REGRESSIONS_NOTE } from './lib'
 
 export function IssueListFooter({ kind, list }: IssueListFooterProps) {
@@ -20,7 +21,7 @@ export function IssueListFooter({ kind, list }: IssueListFooterProps) {
           <span role={list.isLoadMoreFailed ? 'alert' : undefined}>
             {list.isLoadMoreFailed
               ? 'The next issues did not load.'
-              : `${list.rows.length.toLocaleString()} of ${list.total.toLocaleString()} shown`}
+              : `${formatInteger(list.rows.length)} of ${formatInteger(list.total)} shown`}
           </span>
         </>
       ) : (

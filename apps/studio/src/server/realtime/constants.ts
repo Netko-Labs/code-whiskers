@@ -1,3 +1,5 @@
+import type { RealtimeRefusal } from '@code-whiskers/studio-api'
+
 export const REALTIME_ROUTE = '/realtime'
 // Between two messages about changes on one socket.
 export const ANNOUNCE_PAUSE_MS = 1_000
@@ -5,6 +7,10 @@ export const ANNOUNCE_PAUSE_MS = 1_000
 export const PING_INTERVAL_MS = 30_000
 export const PONG_GRACE_MS = 5_000
 export const CLOSE_SESSION_EXPIRED = 4001
+export const CLOSE_REFUSED: Record<RealtimeRefusal, number> = {
+  'signed-out': CLOSE_SESSION_EXPIRED,
+  'no-access': 4003,
+}
 export const CLOSE_GOING_AWAY = 1001
 export const CLOSE_UNRESPONSIVE = 4002
 export const CLOSE_TOO_BIG = 1009

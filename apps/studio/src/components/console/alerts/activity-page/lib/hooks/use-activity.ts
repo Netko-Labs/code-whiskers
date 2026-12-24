@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import { isMissed } from '../../../shared/firing-list'
 import type { ActivityModel, ActivitySearch } from '../types'
 import { bandsOf } from '../utils'
@@ -18,6 +19,6 @@ export function useActivity({ rule, missed }: ActivitySearch): ActivityModel {
     hasRules: rules.data && rules.data.length > 0,
     isLoading: firings.isPending,
     isError: firings.isLoadingError,
-    retry: () => void firings.refetch(),
+    retry: useRetryFailed(),
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_LIMITS } from '../values/limits'
 import { DEFAULT_REVIEW_MODELS } from '../values/reviewer'
 import { ReviewEffortSchema, ReviewProviderSchema } from './reviewer'
 
@@ -38,14 +39,15 @@ export const WhiskersConfigSchema = z.object({
     maxBudgetUsd: z.number().positive().optional(),
     claudeExecutable: z.string().optional(),
     verifyModel: z.string().optional(),
+    maxConcurrentReviews: z.number().int().positive().default(DEFAULT_LIMITS.maxConcurrentReviews),
   }),
   mention: z.object({
     provider: ReviewProviderSchema.default('openrouter'),
     model: z.string().default(DEFAULT_REVIEW_MODELS.openrouter),
   }),
   telemetry: z.object({
-    retentionDays: z.number().int().positive().default(7),
-    errorEventRetentionDays: z.number().int().positive().default(90),
+    retentionDays: z.number().int().positive().default(DEFAULT_LIMITS.telemetryRetentionDays),
+    errorEventRetentionDays: z.number().int().positive().default(DEFAULT_LIMITS.errorRetentionDays),
   }),
   observability: z.object({
     serviceName: z.string(),

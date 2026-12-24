@@ -13,9 +13,5 @@ export function useRuleNames(): RuleNames {
     projects: projects.data,
     destinations: destinations.data,
     namesOf: (rule) => namesOf(rule, projects.data, destinations.data),
-    retry: () => {
-      if (projects.isError) void projects.refetch()
-      if (destinations.isError) void destinations.refetch()
-    },
   }
 }

@@ -115,14 +115,14 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 
   ```tsx
   import { TopbarActions, TopbarMeta } from '@/components/console'
-  <TopbarMeta>{total.toLocaleString()}</TopbarMeta>
+  <TopbarMeta>{formatInteger(total)}</TopbarMeta>
   <TopbarActions><Button size="sm">New rule</Button></TopbarActions>
   ```
 
 - **Command menu** (`command-palette`): issues by title (whiskers search) or pasted id, every nav
   page, every project, actions. **Shortcuts sheet** (`shortcuts-sheet`) opens on `?`.
-- **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A route
-  whose `head` gives a better title wins.
+- **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A page of one
+  thing calls `useTabName(name)` once it knows what it shows; until then the address names the tab.
 - **Toasts** (`useConsoleStore.getState().flash(message, onUndo?)`): words, no color, because one
   place says both "saved" and "refused". 3.6 s, 7 s with Undo, and longer while someone points at it.
 - The first Tab stop is **Skip to content**, past the nav and the top bar.
@@ -214,7 +214,7 @@ a link.
     >
       <DataRowLead><StateRing {...issueRing(issue)} /></DataRowLead>
       <DataRowText title={issue.title} description={issue.culprit} />
-      <DataRowMeta isOptional>{issue.eventCount.toLocaleString()}</DataRowMeta>
+      <DataRowMeta isOptional>{countOf(issue.eventCount, 'event')}</DataRowMeta>
       <DataRowMeta>{formatAge(issue.lastSeen)}</DataRowMeta>
     </DataRow>
   ))}
@@ -247,9 +247,18 @@ did, with its own retry (`isPending` while it is only slow).
 ### Numbers — `@/components/shared/stats`
 
 `Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row), `CountUp`
-(rolls to new values), `formatCompact`, `formatInteger`. `StatGrid`/`StatCard` are for a settings
-page that is only about usage; anywhere else a number labels the thing it counts. Use recharts
+(rolls to new values), `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and
+`nounFor` for the noun alone. A number labels the thing it counts: there is no page of loose stat
+cards, usage included (`settings/general/instance-usage`). Use recharts
 (`@code-whiskers/ui/components/chart`) only for real charts with axes.
+
+Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
+language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'` and
+`hourCycle: 'h23'`.
+
+A chart drawn on columns reads through `useChartCursor` (`console/shared/chart-cursor`): hover, a tap
+or the axis' arrow keys pick the column to read out. A finger never hovers away, so a tapped column
+stays until the next press outside `frame`; a finger that went on to scroll picks none.
 
 ### Status — `@/components/shared/status`
 
@@ -310,8 +319,9 @@ menu or dialog, and for the key after `g`.
   `EmptyState` "No matches" with a way to clear the filters (never the setup prompt).
 - **A page the scope narrows** has the `ScopePicker` first in its toolbar and its content inside a
   `ScopeGate` (`console/shared/scope-gate`), which answers for a scope that covers no project with
-  `NoProjectInScope` and the `reason` you give it. With nothing to filter yet, `ScopeOnlyToolbar`
-  leaves just the scope, and `EmptyInScope` says what is missing in it, offers every repository with
+  `NoProjectInScope` and the `reason` you give it. Issues asks `scopeReachOf` itself, because rows
+  it has stay up whatever else did not load. With nothing to filter yet, `ScopeOnlyToolbar` leaves
+  just the scope, and `EmptyInScope` says what is missing in it, offers every repository with
   `ShowAllRepositories` and names a project that is gone (`console/shared/scope-empty`).
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) → two
@@ -321,13 +331,20 @@ menu or dialog, and for the key after `g`.
   save buttons inside the section they save. Destructive zone last, its button `variant="destructive"`.
   Instance and account settings live under `/console/settings/<tab>` (`components/console/settings`):
   a 220px rail (`SETTINGS_NAV` in `shared/console-data`; a scrolling tab row below `md`) beside
-  the page. A tab is `SettingsPage` → `Panel isFlush` of `SettingRow`s (what it is left, control or
-  value right). Forms validate inline with the domain's zod schema (`formError`), the error under
-  the field in `text-severity-error-ink`; Save appears only when the value is dirty, Escape reverts.
-  Safe writes are optimistic (rename, revoke) and roll back with a toast; every save toasts.
-  Env-driven values are read-only with the variable named in the description. Rail entries that
-  live elsewhere (Projects, Notifications) carry an arrow. Secrets are shown once in a dialog with
-  copy and a "won't be shown again" line.
+  the page. A tab is `SettingsPage` → `SettingsSection`s: a heading, one line, hairline rows, no box
+  and no second title. What is wrong comes first, then what people change, then what they only read;
+  each part loads and fails on its own (`Unanswered` names who is silent). A setting is a
+  `SettingField`: label left, control on one 256px column, and under it `ValueOrigin`, which says
+  whether the value was set here, comes from an env variable (by name) or is the default; an
+  inherited value is grey, one set here is not. Rows few people need go in a `Fold` whose summary
+  says what is inside. Forms validate inline with the domain's zod schema (`formError`), the error
+  under the field in `text-severity-error-ink`; `SaveBar` appears with the first change, Escape
+  reverts the field, and a save that deletes something says so first. States are a ring with its
+  words (`StateText`). Safe writes are optimistic (rename, revoke) and roll back with a toast; every
+  save toasts; what reaches other people or cannot be undone asks first (`ConfirmAction`), and when
+  the row that asked is gone the focus stays in its list (`SettingsRows`). Rail
+  entries that live elsewhere (Projects, Notifications) carry an arrow. Secrets are shown once in a
+  dialog with copy and a "won't be shown again" line.
 - **Triage (split)**: `SplitView` with a dense list left and the detail right; `j/k` move, `e`/`s`
   act, the URL (`?sel=`) owns the selection.
 
@@ -438,9 +455,9 @@ last row that leads to Issues.
 4. Skeletons mirror the real layout (row height, column widths) so nothing jumps.
 5. Quiet is not empty. A window without data from a source that has reported says when it was last
    heard and offers a longer one; the set-up prompt is for a source that never sent anything.
-6. One outage is one message with one "Try again", which retries everything on the page that failed.
-   What was read before stays on screen. A chart leaves together with its list; when only its own
-   numbers failed, it says so in its place.
+6. One outage is one message with one "Try again", which retries everything on the page that failed
+   (`useRetryFailed` in `console/shared/failed-reads`). What was read before stays on screen. A chart
+   leaves together with its list; when only its own numbers failed, it says so in its place.
 7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.
@@ -534,8 +551,7 @@ Shared by all four, in `telemetry/shared`:
   would flatten the rest the scale is cut, and says so.
 - **`window-status`**: "Live" once the socket is up and the worker has answered, "Connecting" until
   then, "Not updating" when it stops answering. The page tries again by itself.
-- **`quiet-window`, `failed-reads`**: "Quiet is not empty" and "One outage is one message" under
-  *Empty, loading and error*.
+- **`quiet-window`**: "Quiet is not empty" under *Empty, loading and error*.
 
 ## References
 

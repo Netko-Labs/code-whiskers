@@ -1,4 +1,6 @@
 import { TopbarActions } from '../console-topbar'
+import { useScopeReach } from '../shared/console-scope'
+import { NoProjectInScope } from '../shared/scope-empty'
 import { SetupChip } from '../shared/setup-checklist'
 import { isWorkerDown, type OverviewBoardProps, useOverview } from './lib'
 import { OverviewActivity } from './overview-activity'
@@ -10,8 +12,11 @@ import { OverviewTimeline } from './overview-timeline'
 /** Until the first review or error arrives there is nothing to chart: the setup steps lead. */
 export function OverviewBoard({ range }: OverviewBoardProps) {
   const { isFresh, signals, data, timeline, feed } = useOverview(range)
+  const { scope, reach } = useScopeReach()
 
   if (isFresh) return <OverviewSetup />
+  // A repository without a project still has its reviews; a project that is gone has nothing.
+  if (reach === 'none' && !scope.repository) return <NoProjectInScope scope={scope} />
   // Nothing under the headline would load for someone GitHub does not let in.
   if (signals.gaps.isRefused) return <OverviewHero signals={signals} />
   // The hero says it once, and its retry asks for everything below it.

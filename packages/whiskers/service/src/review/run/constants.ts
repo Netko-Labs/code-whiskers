@@ -3,9 +3,6 @@ const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-/** Across the instance, however many containers run; one pull request never has two at once. */
-export const MAX_CONCURRENT_REVIEWS = 3
-
 export const HEARTBEAT_INTERVAL_MS = 30 * SECOND
 /** Six beats missed: the process is gone, not slow. */
 export const LOST_AFTER_MS = 3 * MINUTE
@@ -38,7 +35,7 @@ export const DELIVERY_OVERLAP_MS = 5 * MINUTE
 export const MAX_DELIVERY_PAGES = 20
 export const MAX_REDELIVERIES_PER_PASS = 20
 
-/** What is worth asking for again: pushes, the pull request's state, mentions and re-runs. */
+/** What is worth asking for again: pushes, a pull request's state, mentions, re-runs, installs. */
 export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   pull_request: [
     'opened',
@@ -54,4 +51,5 @@ export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = 
   pull_request_review_thread: ['resolved', 'unresolved'],
   check_run: ['rerequested'],
   check_suite: ['rerequested'],
+  installation: ['created', 'deleted'],
 }

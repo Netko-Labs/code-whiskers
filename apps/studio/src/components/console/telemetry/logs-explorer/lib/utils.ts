@@ -5,6 +5,7 @@ import type {
   WhiskersLogPattern,
   WhiskersVolumeBucket,
 } from '@/integrations/whiskers'
+import { searchText } from '../../../shared/console-routing'
 import { projectScopeValue } from '../../../shared/console-scope'
 import { patternFilter } from '../../shared/log-pattern'
 import {
@@ -14,7 +15,7 @@ import {
   type LevelBand,
   sortedLevels,
 } from '../../shared/telemetry-levels'
-import { parseRangeSearch, searchText, WITHOUT_TAB } from '../../shared/telemetry-time'
+import { parseRangeSearch, WITHOUT_TAB } from '../../shared/telemetry-time'
 import type { LogChip, LogSearch, ParsedQuery, QueryToken, ScopedLogSearch } from './types'
 import {
   ENVIRONMENT_KEYS,

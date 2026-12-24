@@ -19,7 +19,6 @@ export {
   presetsWithin,
   rangeLabel,
   searchNumber,
-  searchText,
   windowSpecOf,
 } from './utils'
 export { DAY_MS, RANGE_PRESETS, WITHOUT_TAB } from './values'

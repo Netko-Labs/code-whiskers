@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { formatCompact, formatInteger, sparkBars, sparklineGeometry } from './utils'
+import {
+  countOf,
+  formatCompact,
+  formatInteger,
+  nounFor,
+  sparkBars,
+  sparklineGeometry,
+} from './utils'
 
 describe('sparklineGeometry', () => {
   test('nothing to draw for no values', () => {
@@ -32,5 +39,17 @@ describe('number formats', () => {
   test('compact and integer', () => {
     expect(formatCompact(12_400)).toBe('12.4K')
     expect(formatInteger(1234.6)).toBe('1,235')
+  })
+
+  test('one is one, not one things', () => {
+    expect(countOf(1, 'line')).toBe('1 line')
+    expect(countOf(1_926, 'line')).toBe('1,926 lines')
+    expect(countOf(0, 'trace')).toBe('0 traces')
+    expect(countOf(1, 'repository', 'repositories')).toBe('1 repository')
+    expect(countOf(3, 'repository', 'repositories')).toBe('3 repositories')
+  })
+
+  test('a total nobody knows yet is not one', () => {
+    expect(nounFor(undefined, 'trace')).toBe('traces')
   })
 })

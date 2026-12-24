@@ -1,50 +1,50 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { useQuery } from '@tanstack/react-query'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { Panel } from '@/components/shared/page'
-import { SettingsPage } from '../shared/settings-ui'
-import { GithubAppPanel } from './github-app-panel'
-import { InstallationRow } from './installation-row'
-import { useGithubConnection } from './lib'
+import { instanceQuery } from '@/integrations/studio-api'
+import { formatAge } from '@/shared/format-date'
+import { TopbarMeta } from '../../console-topbar'
+import { useInstallations } from '../shared/installations'
+import { ExternalLink, SettingsPage } from '../shared/settings-ui'
+import { ConnectedInstallations } from './connected-installations'
+import { GithubActions } from './github-actions'
+import { IgnoredInstallations } from './ignored-installations'
+import { InstallationsSkeleton } from './installations-skeleton'
+import { lastCheckOf, useInstallationDecision } from './lib'
+import { WaitingInstallations } from './waiting-installations'
 
 export function SettingsGithub() {
-  const connection = useGithubConnection()
-  const installUrl = connection.app?.installUrl
-  const installButton = installUrl && (
-    <a
-      href={installUrl}
-      target="_blank"
-      rel="noreferrer"
-      className={buttonVariants({ size: 'sm', variant: 'outline' })}
-    >
-      Install on another account
-    </a>
-  )
+  const { approved, waiting, ignored, isLoading, isError, retry } = useInstallations()
+  const decision = useInstallationDecision()
+  const { data: instance } = useQuery({ ...instanceQuery(), retry: false })
+  const app = instance?.githubApp
+  const checkedAt = lastCheckOf(approved)
+  const isEmpty = !isLoading && !isError && approved.length + waiting.length + ignored.length === 0
 
   return (
-    <SettingsPage
-      title="GitHub"
-      description="CodeWhiskers sees what its GitHub App is installed on. Access, repositories and members all follow the installations."
-    >
-      <GithubAppPanel connection={connection} />
-      {connection.isError ? (
-        <ErrorState size="inline" onRetry={connection.retry} />
-      ) : connection.isLoading ? (
-        <Panel isFlush>
-          <DataListSkeleton rows={2} />
-        </Panel>
-      ) : connection.installations.length === 0 ? (
+    <SettingsPage>
+      <GithubActions installUrl={isEmpty ? undefined : app?.installUrl} />
+      {checkedAt && <TopbarMeta>synced {formatAge(checkedAt)} ago</TopbarMeta>}
+      {isError ? (
+        <ErrorState
+          title="The connected accounts did not load"
+          description="Studio did not answer. Nothing changed on GitHub or here."
+          onRetry={retry}
+        />
+      ) : isLoading ? (
+        <InstallationsSkeleton />
+      ) : isEmpty ? (
         <EmptyState
-          size="inline"
-          title="Not installed anywhere yet"
-          description="Install the App on an organization or your account; its repositories appear here and pull requests start getting reviewed."
+          title="The App is not installed anywhere"
+          description="Install it on an organization or on your own account. Its repositories appear here, and their next pull requests get reviewed."
           action={
-            installUrl && (
+            app && (
               <a
-                href={installUrl}
+                href={app.installUrl}
                 target="_blank"
                 rel="noreferrer"
-                className={buttonVariants({ size: 'sm' })}
+                className={cn(buttonVariants({ size: 'sm' }))}
               >
                 Install the GitHub App
               </a>
@@ -52,13 +52,26 @@ export function SettingsGithub() {
           }
         />
       ) : (
-        <Panel title="Installations" actions={installButton} isFlush>
-          <DataList label="Installations" isDivided>
-            {connection.installations.map((installation) => (
-              <InstallationRow key={installation.org.installationId} installation={installation} />
-            ))}
-          </DataList>
-        </Panel>
+        <>
+          {waiting.length > 0 && (
+            <WaitingInstallations installations={waiting} decision={decision} />
+          )}
+          {approved.length > 0 && (
+            <ConnectedInstallations installations={approved} decision={decision} />
+          )}
+          {ignored.length > 0 && (
+            <IgnoredInstallations installations={ignored} decision={decision} />
+          )}
+          {app && (
+            <p className="m-0 text-2xs text-muted-foreground">
+              <span className="font-mono">GITHUB_APP_SLUG</span> names the GitHub App this instance
+              runs as:{' '}
+              <ExternalLink href={app.url} className="font-mono">
+                {app.slug}
+              </ExternalLink>
+            </p>
+          )}
+        </>
       )}
     </SettingsPage>
   )

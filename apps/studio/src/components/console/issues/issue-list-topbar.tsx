@@ -1,5 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconListCheck } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { TopbarActions, TopbarMeta } from '../console-topbar'
 import { SaveViewButton } from '../telemetry/shared/save-view'
 import { type IssueListTopbarProps, suggestedViewName, toSavedParams } from './lib'
@@ -10,7 +11,7 @@ export function IssueListTopbar({ kind, search, list, selection }: IssueListTopb
 
   return (
     <>
-      {hasRows && <TopbarMeta>{list.total.toLocaleString()}</TopbarMeta>}
+      {hasRows && <TopbarMeta>{formatInteger(list.total)}</TopbarMeta>}
       <TopbarActions>
         {hasRows && (
           <Button
@@ -24,7 +25,7 @@ export function IssueListTopbar({ kind, search, list, selection }: IssueListTopb
             <IconListCheck stroke={1.75} />
           </Button>
         )}
-        {!list.isFirstRun && (
+        {!list.isUnused && (
           <SaveViewButton
             section="issues"
             params={toSavedParams({ kind, search })}

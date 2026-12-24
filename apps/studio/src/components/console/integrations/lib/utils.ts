@@ -1,3 +1,4 @@
+import { countOf } from '@/components/shared/stats'
 import type { ApiKey, Integration, Organization, Repository } from '@/integrations/studio-api'
 import type {
   WhiskersLatestTelemetry,
@@ -13,9 +14,6 @@ const CLOSED: RingSpec = { state: 'closed', tone: 'neutral', label: 'Connected' 
 const NOT_CONNECTED: RingSpec = { state: 'open', tone: 'neutral', label: 'Not connected' }
 const NOT_USED: RingSpec = { state: 'open', tone: 'neutral', label: 'Not used yet' }
 
-const count = (total: number, noun: string, plural = `${noun}s`) =>
-  `${total.toLocaleString('en-US')} ${total === 1 ? noun : plural}`
-
 function latest(verb: string, dates: (Date | null)[]): Connection['seen'] {
   const known = dates.filter((date) => date !== null)
   if (known.length === 0) return null
@@ -28,12 +26,7 @@ export function entryOf(
   reads: ConnectionRead[],
   connection: () => Connection,
 ): ConnectionEntry {
-  if (reads.some((read) => read.isLoadingError)) {
-    const retry = () => {
-      for (const read of reads) void read.refetch()
-    }
-    return { name, status: 'failed', retry }
-  }
+  if (reads.some((read) => read.isLoadingError)) return { name, status: 'failed' }
   if (reads.some((read) => read.isPending)) return { name, status: 'loading' }
   return { name, status: 'ready', ...connection() }
 }
@@ -71,7 +64,7 @@ export function githubConnection(
     'and',
   )
   const watched = repositories.filter((repository) => repository.isWatched).length
-  const total = count(repositories.length, 'repository', 'repositories')
+  const total = countOf(repositories.length, 'repository', 'repositories')
   const seen = latest(
     'synced',
     orgs.map((org) => org.syncedAt),
@@ -116,7 +109,7 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
   const closed = projects.filter((project) => !project.keys.some((key) => key.isEnabled))
   const heard = projects.filter((project) => project.lastEventAt)
   const silent = projects.filter((project) => !project.lastEventAt)
-  const total = count(projects.length, 'project')
+  const total = countOf(projects.length, 'project')
   const base = {
     isConnected: heard.length > 0,
     seen: latest(
@@ -179,7 +172,7 @@ export function telemetryConnection(
   return {
     isConnected: true,
     ring: CLOSED,
-    state: `${count(services.length, 'service')} in the last 24 hours: ${listed(names, 'and')}`,
+    state: `${countOf(services.length, 'service')} in the last 24 hours: ${listed(names, 'and')}`,
     seen,
     link,
   }
@@ -241,7 +234,7 @@ export function agentsConnection(keys: ApiKey[]): Connection {
   return {
     isConnected: seen !== null,
     ring: seen ? CLOSED : NOT_USED,
-    state: `${count(live.length, 'review loop key')} of yours: ${names}`,
+    state: `${countOf(live.length, 'review loop key')} of yours: ${names}`,
     seen,
     link: { label: 'API keys', to: '/console/settings/api-keys' },
   }

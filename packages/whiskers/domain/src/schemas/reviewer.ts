@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { REVIEW_EFFORTS, REVIEW_PROVIDERS, REVIEWER_ROLES } from '../values/reviewer'
+import { StudioLimitsSchema } from './limits'
 
 export const ReviewProviderSchema = z.enum(REVIEW_PROVIDERS)
 export type ReviewProviderId = z.infer<typeof ReviewProviderSchema>
@@ -79,5 +80,7 @@ export const StudioReviewerSchema = z.object({
     maxBudgetUsd: z.number().positive().nullable().catch(null),
   }),
   credentials: z.record(z.string(), z.string()).catch({}),
+  /** An older studio leaves it out. */
+  limits: StudioLimitsSchema.optional(),
 })
 export type StudioReviewer = z.infer<typeof StudioReviewerSchema>

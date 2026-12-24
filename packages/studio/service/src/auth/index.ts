@@ -37,6 +37,10 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: 'studio',
   },
+  // For the failures that lost the page they started from, such as a sign-in link used twice.
+  onAPIError: {
+    errorURL: new URL('/sign-in', studioEnvConfig.app.baseUrl).toString(),
+  },
   account: {
     encryptOAuthTokens: true,
     accountLinking: {

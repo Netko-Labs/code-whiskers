@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, test } from 'bun:test'
+import type { Limits } from '@code-whiskers/studio-domain'
+import { setting, user } from '@code-whiskers/studio-domain'
+import { db } from '@code-whiskers/studio-repository'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { updateLimits } from '../src/mutations'
+import { getLimits, getReviewerSecrets } from '../src/queries'
+
+const INHERITED: Limits = {
+  maxConcurrentReviews: null,
+  errorRetentionDays: null,
+  telemetryRetentionDays: null,
+}
+
+beforeEach(async () => {
+  await emptyTestDatabase(db)
+  await db.insert(user).values({ id: 'mina', name: 'Mina', email: 'mina@example.test' })
+})
+
+describe('limits', () => {
+  test('inherit until someone sets one, and again once it is cleared', async () => {
+    expect(await getLimits()).toEqual({ limits: INHERITED, updatedAt: null })
+    const set = { ...INHERITED, errorRetentionDays: 365 }
+    await updateLimits('mina', set)
+    expect((await getLimits()).limits).toEqual(set)
+    await updateLimits('mina', INHERITED)
+    expect((await getLimits()).limits).toEqual(INHERITED)
+  })
+
+  test('reach the worker with the reviewer settings it already asks for', async () => {
+    const limits = { maxConcurrentReviews: 5, errorRetentionDays: 365, telemetryRetentionDays: 14 }
+    await updateLimits('mina', limits)
+    expect((await getReviewerSecrets()).limits).toEqual(limits)
+  })
+
+  test('a row written before a limit existed leaves that one inherited', async () => {
+    await db.insert(setting).values({ key: 'instance.limits', value: { errorRetentionDays: 30 } })
+    expect((await getLimits()).limits).toEqual({ ...INHERITED, errorRetentionDays: 30 })
+  })
+})

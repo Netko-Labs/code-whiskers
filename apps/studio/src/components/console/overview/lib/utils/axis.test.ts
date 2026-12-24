@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ConsoleItem } from '../../../shared/console-model'
-import { axisTicksOf, bucketAt, bucketSpan, describeBucket, nextBucket } from './axis'
+import { axisTicksOf, bucketSpan, describeBucket } from './axis'
 
 const HOUR = 60 * 60 * 1000
 const midnight = new Date(2026, 11, 20, 0, 0)
@@ -31,20 +31,17 @@ describe('axisTicksOf', () => {
   })
 })
 
-describe('walking the columns', () => {
-  test('a pointer stays inside the plot', () => {
-    expect(bucketAt(-0.2, 28)).toBe(0)
-    expect(bucketAt(0.5, 28)).toBe(14)
-    expect(bucketAt(1, 28)).toBe(27)
-    expect(bucketAt(0.5, 0)).toBeNull()
-  })
-
-  test('arrows start at now, Escape lets go, other keys stay with the page', () => {
-    expect(nextBucket(null, 'ArrowLeft', 28)).toBe(27)
-    expect(nextBucket(27, 'ArrowRight', 28)).toBe(27)
-    expect(nextBucket(3, 'Home', 28)).toBe(0)
-    expect(nextBucket(3, 'Escape', 28)).toBeNull()
-    expect(nextBucket(3, 'j', 28)).toBeUndefined()
+describe('bucketSpan', () => {
+  test('hours run to 24, as on the chart of an issue and of the traces', () => {
+    const at = new Date(2026, 11, 23, 12, 0)
+    expect(bucketSpan({ at }, 6 * HOUR)).toBe('Wed, Dec 23, 12:00–18:00')
+    expect(bucketSpan({ at: midnight }, HOUR)).toBe('Sun, Dec 20, 00:00–01:00')
+    expect(axisTicksOf(buckets(HOUR, 24), HOUR).map((tick) => tick.label)).toEqual([
+      '00:00',
+      '06:00',
+      '12:00',
+      '18:00',
+    ])
   })
 })
 

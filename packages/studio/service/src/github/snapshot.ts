@@ -5,11 +5,14 @@ import type { GithubSnapshot, OrganizationInput, RepositoryInput } from '../muta
 const logger = createLogger('studio-github-sync')
 
 /**
- * Every installation this user can see and every repository under it, all pages.
+ * Every installation this GitHub account belongs to and every repository under it, all pages.
  * Installations rather than orgs on purpose: an org CodeWhiskers is not installed
  * on has no repositories to review, so listing it would only ever be an empty shell.
  */
-export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnapshot> {
+export async function fetchGithubSnapshot(
+  octokit: Octokit,
+  accountId: number,
+): Promise<GithubSnapshot> {
   const installations = await octokit.paginate('GET /user/installations', { per_page: 100 })
   const organizations: OrganizationInput[] = []
   const repositories: RepositoryInput[] = []
@@ -18,6 +21,9 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
   for (const installation of installations) {
     const owner = installation.account
     if (!owner || !('login' in owner)) continue
+    const isPersonal = owner.type !== 'Organization'
+    // GitHub lists a personal account for everyone who shares one of its repositories too.
+    if (isPersonal && owner.id !== accountId) continue
 
     organizations.push({
       installationId: installation.id,
@@ -25,7 +31,7 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
       login: owner.login,
       name: 'name' in owner ? (owner.name ?? null) : null,
       avatarUrl: owner.avatar_url,
-      accountType: owner.type === 'Organization' ? 'Organization' : 'User',
+      accountType: isPersonal ? 'User' : 'Organization',
     })
 
     const repos = await octokit
@@ -41,9 +47,9 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
         return null
       })
     if (!repos) continue
-    // Only the owner of a personal account is sure to see every repository installed there. What an
-    // organization lets go of is pruned by the membership sweep, which asks as the App.
-    if (owner.type !== 'Organization') {
+    // Its owner sees every repository of a personal account. What an organization lets go of is
+    // pruned by the membership sweep, which asks as the App.
+    if (isPersonal) {
       installed.push({
         installationId: installation.id,
         repositoryIds: repos.map((repo) => Number(repo.id)),

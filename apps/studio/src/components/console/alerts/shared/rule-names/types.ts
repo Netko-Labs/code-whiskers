@@ -22,5 +22,4 @@ export type RuleNames = {
   projects: WhiskersProject[] | undefined
   destinations: Integration[] | undefined
   namesOf: (rule: RuleReferences) => SentenceNames
-  retry: () => void
 }

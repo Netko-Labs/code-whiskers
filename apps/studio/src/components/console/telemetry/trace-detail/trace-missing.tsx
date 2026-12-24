@@ -1,8 +1,8 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/empty-state'
+import { countOf } from '@/components/shared/stats'
 import { useRetentionDays } from '../shared/range-picker'
-import { countOf } from '../shared/telemetry-words'
 
 /** A link outlives what it points at; the worker keeps spans only so long. */
 export function TraceMissing() {

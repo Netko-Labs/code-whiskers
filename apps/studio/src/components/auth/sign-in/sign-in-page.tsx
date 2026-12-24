@@ -1,28 +1,49 @@
-import { CatExpression } from '@code-whiskers/ui/brand'
-import { SIGN_IN_HEADLINE } from './lib'
-import { SignInBackdrop } from './sign-in-backdrop'
-import { SignInCard } from './sign-in-card'
-import { SignInFooter } from './sign-in-footer'
-import { SignInNav } from './sign-in-nav'
-import { SignInShowcase } from './sign-in-showcase'
+import { BRAND_NAME } from '@code-whiskers/ui/brand'
+import { GithubSignIn } from './github-sign-in'
+import {
+  REPOSITORY_URL,
+  SIGN_IN_AFTER,
+  SIGN_IN_COPYRIGHT,
+  SIGN_IN_HEADLINE,
+  SIGN_IN_LEAD,
+  type SignInPageProps,
+} from './lib'
+import { SignInLoop } from './sign-in-loop'
 
-export function SignInPage() {
+/** The only page a stranger sees: what the product does, in one picture, and the way in. */
+export function SignInPage({ search }: SignInPageProps) {
   return (
-    <div className="dark relative flex min-h-screen flex-col bg-ink font-sans text-ink-text">
-      <SignInBackdrop />
-      <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
-        <SignInNav />
-        <main className="flex flex-1 flex-wrap items-stretch justify-center gap-6 px-4 pt-2 pb-4 md:items-center md:gap-14 md:px-10 md:py-8">
-          <div className="flex basis-full flex-col items-center gap-2.5 px-1 pt-2 text-center md:hidden">
-            <CatExpression expression="idle" animated crop tone="dark" size={104} />
-            <p className="m-0 max-w-[320px] text-[22px] font-bold leading-[1.15] tracking-tight text-pretty">
-              {SIGN_IN_HEADLINE}
-            </p>
+    <div className="dark min-h-dvh bg-ink font-sans text-ink-text">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1360px] flex-col px-5 md:px-10">
+        <header className="flex h-16 shrink-0 items-center font-semibold text-sm tracking-tight">
+          {BRAND_NAME}
+        </header>
+        <main className="grid flex-1 content-center gap-12 py-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-center lg:gap-16">
+          <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-4">
+              <h1 className="m-0 text-balance font-bold text-display max-sm:text-heading">
+                {SIGN_IN_HEADLINE}
+              </h1>
+              <p className="m-0 text-pretty text-[15px] text-ink-muted leading-6">{SIGN_IN_LEAD}</p>
+              <p className="m-0 text-pretty text-[15px] text-ink-muted leading-6">
+                {SIGN_IN_AFTER}
+              </p>
+            </div>
+            <GithubSignIn search={search} />
           </div>
-          <SignInCard />
-          <SignInShowcase />
+          <SignInLoop />
         </main>
-        <SignInFooter />
+        <footer className="flex h-16 shrink-0 items-center justify-between text-ink-muted text-xs">
+          <span>{SIGN_IN_COPYRIGHT}</span>
+          <a
+            href={REPOSITORY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="focus-ring rounded-sm underline-offset-4 hover:text-ink-text hover:underline"
+          >
+            Docs and source on GitHub
+          </a>
+        </footer>
       </div>
     </div>
   )

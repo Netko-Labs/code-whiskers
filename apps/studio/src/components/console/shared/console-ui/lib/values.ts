@@ -1,15 +1,4 @@
-import type { ConsoleSeverity, ConsoleTone, LogLevel, PillTone } from '../../console-model'
-
-export const TONE_TEXT: Record<ConsoleTone, string> = {
-  default: 'text-foreground',
-  body: 'text-body',
-  muted: 'text-muted-foreground',
-  faint: 'text-faint',
-  bad: 'text-severity-error-ink',
-  warn: 'text-severity-warning-ink',
-  ok: 'text-severity-resolved-ink',
-  info: 'text-severity-info-ink',
-}
+import type { ConsoleSeverity, LogLevel, PillTone } from '../../console-model'
 
 export const SEVERITY_BG: Record<ConsoleSeverity, string> = {
   critical: 'bg-severity-error',
@@ -19,24 +8,8 @@ export const SEVERITY_BG: Record<ConsoleSeverity, string> = {
   idle: 'bg-faint',
 }
 
-export const SEVERITY_TEXT: Record<ConsoleSeverity, string> = {
-  critical: 'text-severity-error',
-  warning: 'text-severity-warning',
-  info: 'text-severity-info',
-  ok: 'text-severity-resolved',
-  idle: 'text-muted-foreground',
-}
-
 /** Brand rule: the color sits in the dot, the text stays ink. */
 export const PILL_DOT: Record<PillTone, string> = {
-  ok: 'bg-severity-resolved',
-  warn: 'bg-severity-warning',
-  bad: 'bg-severity-error',
-  info: 'bg-severity-info',
-  neutral: 'bg-rule-strong',
-}
-
-export const BAR_TONE: Record<PillTone, string> = {
   ok: 'bg-severity-resolved',
   warn: 'bg-severity-warning',
   bad: 'bg-severity-error',

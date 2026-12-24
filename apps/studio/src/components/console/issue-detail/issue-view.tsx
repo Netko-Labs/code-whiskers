@@ -1,10 +1,11 @@
 import { Page } from '@/components/shared/page'
+import { useTabName } from '../console-topbar'
 import { IssueEvent } from './issue-event'
 import { IssueHeader } from './issue-header'
 import { IssueRail } from './issue-rail'
 import { IssueTimeline } from './issue-timeline'
 import { IssueUnavailable } from './issue-unavailable'
-import { type IssueViewProps, useIssueDetail, useIssueEvent, useTabTitle } from './lib'
+import { type IssueViewProps, useIssueDetail, useIssueEvent } from './lib'
 
 /** The decision, then the evidence with what surrounds it beside it, or under it in a narrow pane. */
 export function IssueView({ issueId, seed, eventChoice, isPage = false }: IssueViewProps) {
@@ -12,7 +13,7 @@ export function IssueView({ issueId, seed, eventChoice, isPage = false }: IssueV
   const eventState = useIssueEvent(issueId, eventChoice)
   const { issue, detail, status, period } = state
   const isFailed = status === 'failed'
-  useTabTitle(isPage && issue ? issue.title : null)
+  useTabName(isPage ? issue?.title : null)
 
   if (!issue || status === 'missing') return <IssueUnavailable state={state} isPage={isPage} />
 

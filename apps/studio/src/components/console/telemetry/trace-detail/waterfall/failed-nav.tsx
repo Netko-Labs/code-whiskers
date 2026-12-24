@@ -1,4 +1,5 @@
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { type FailedNavProps, nextFailed } from './lib'
 
 const STEP =
@@ -12,7 +13,7 @@ export function FailedNav({ trace, selection }: FailedNavProps) {
   return (
     <span className="flex items-center gap-1">
       <span className="pr-1 text-severity-error-ink tabular-nums">
-        {trace.failed.length.toLocaleString()} failed
+        {formatInteger(trace.failed.length)} failed
       </span>
       <button
         type="button"

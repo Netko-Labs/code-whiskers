@@ -3,13 +3,17 @@ import { createMemoryHistory, createRouter } from '@tanstack/react-router'
 import { getContext } from '@/integrations/tanstack-query'
 import { routeTree } from './routeTree.gen'
 
-/** What the page is handed: the router lays the parsed search over the address as it was typed. */
-function searchAt(address: string) {
-  const router = createRouter({
+function routerAt(address: string) {
+  return createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [address] }),
     context: getContext(),
   })
+}
+
+/** What the page is handed: the router lays the parsed search over the address as it was typed. */
+function searchAt(address: string) {
+  const router = routerAt(address)
   return router.matchRoutes(router.latestLocation).at(-1)?.search
 }
 
@@ -36,4 +40,10 @@ test.each([
   ['/console/traces?tab=2', '/console/traces?sort=slowest'],
 ])('%s, a link of an older console, reads as %s', (older, today) => {
   expect(searchAt(older)).toEqual(searchAt(today))
+})
+
+test('a page of one thing leaves its first title to the address, or every such tab has the same', () => {
+  const pages = Object.values(routerAt('/console').routesById)
+  const fixed = pages.filter((page) => page.fullPath.includes('$') && page.options.head)
+  expect(fixed.map((page) => page.fullPath)).toEqual([])
 })

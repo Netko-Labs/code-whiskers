@@ -13,13 +13,7 @@ describe('formError', () => {
 })
 
 describe('GitHub links', () => {
-  const org = {
-    installationId: 7,
-    login: 'netko',
-    name: null,
-    avatarUrl: null,
-    syncedAt: new Date(),
-  }
+  const org = { installationId: 7, login: 'netko' }
 
   test('organizations and personal accounts configure installations in different places', () => {
     expect(installationSettingsUrl({ ...org, accountType: 'Organization' })).toBe(
@@ -30,10 +24,7 @@ describe('GitHub links', () => {
     )
   })
 
-  test('people live on the org page; a personal install is one person', () => {
-    expect(githubPeopleUrl({ ...org, accountType: 'Organization' })).toBe(
-      'https://github.com/orgs/netko/people',
-    )
-    expect(githubPeopleUrl({ ...org, accountType: 'User' })).toBe('https://github.com/netko')
+  test('people are added and removed on the organization’s own page', () => {
+    expect(githubPeopleUrl('netko')).toBe('https://github.com/orgs/netko/people')
   })
 })

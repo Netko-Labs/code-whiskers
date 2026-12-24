@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const renames: { userId: string; name: string }[] = []
+const limitsSaved: { userId: string; limits: unknown }[] = []
 let sessionUser: { id: string } | null = null
 
 // Bun keeps a module mock for the rest of the process: spread the real module so later test
@@ -21,6 +22,10 @@ mock.module('@code-whiskers/studio-service', () => ({
   updateInstanceSettings: async (userId: string, input: { name: string }) => {
     renames.push({ userId, name: input.name })
     return { name: input.name, updatedAt: new Date('2026-10-05T00:00:00Z') }
+  },
+  updateLimits: async (userId: string, limits: unknown) => {
+    limitsSaved.push({ userId, limits })
+    return { limits, updatedAt: new Date('2026-10-05T00:00:00Z') }
   },
   getReviewerSettings: async () => ({ model: 'claude-sonnet-5-6' }),
   getStudioStorage: async () => ({ databaseBytes: 1 }),
@@ -45,6 +50,7 @@ const request = (method: string, path = '', body?: unknown) =>
 
 beforeEach(() => {
   renames.length = 0
+  limitsSaved.length = 0
   sessionUser = { id: 'u1' }
 })
 
@@ -89,6 +95,32 @@ describe('PATCH /instance', () => {
   })
 })
 
+describe('PATCH /instance/limits', () => {
+  const limits = { maxConcurrentReviews: 5, errorRetentionDays: 365, telemetryRetentionDays: null }
+
+  test('a member sets them, and clears one with null', async () => {
+    expect((await request('PATCH', '/limits', limits)).status).toBe(200)
+    expect(limitsSaved).toEqual([{ userId: 'u1', limits }])
+  })
+
+  test.each([
+    { maxConcurrentReviews: 0 },
+    { maxConcurrentReviews: 21 },
+    { errorRetentionDays: 0 },
+    { telemetryRetentionDays: 1.5 },
+    { errorRetentionDays: '30' },
+  ])('refuses %o', async (wrong) => {
+    expect((await request('PATCH', '/limits', { ...limits, ...wrong })).status).toBe(422)
+    expect(limitsSaved).toEqual([])
+  })
+
+  test('refuses someone without access', async () => {
+    sessionUser = { id: 'stranger' }
+    expect((await request('PATCH', '/limits', limits)).status).toBe(403)
+    expect(limitsSaved).toEqual([])
+  })
+})
+
 describe('GET /instance/health', () => {
   test('passes the worker probe through, session required', async () => {
     expect((await (await request('GET', '/health')).json()).status).toBe('unreachable')
@@ -98,13 +130,16 @@ describe('GET /instance/health', () => {
 })
 
 describe('what only a member reads', () => {
-  test.each(['/reviewer/settings', '/reviewer', '/reviewer/models?provider=openai', '/storage'])(
-    'GET %s refuses someone who only signed in',
-    async (path) => {
-      sessionUser = { id: 'stranger' }
-      expect((await request('GET', path)).status).toBe(403)
-    },
-  )
+  test.each([
+    '/reviewer/settings',
+    '/reviewer',
+    '/reviewer/models?provider=openai',
+    '/storage',
+    '/limits',
+  ])('GET %s refuses someone who only signed in', async (path) => {
+    sessionUser = { id: 'stranger' }
+    expect((await request('GET', path)).status).toBe(403)
+  })
 
   test('a member reads the reviewer settings; a stranger still learns which App to install', async () => {
     expect(await (await request('GET', '/reviewer/settings')).json()).toEqual({

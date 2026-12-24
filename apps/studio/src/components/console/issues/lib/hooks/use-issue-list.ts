@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { whiskersIssuesQuery, whiskersProjectsQuery } from '@/integrations/whiskers'
-import { useConsoleScope } from '../../../shared/console-scope'
+import { scopeReachOf, useConsoleScope } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { IssueListState, SavedIssueView } from '../types'
 import {
   isIssueSearchFiltered,
@@ -30,26 +31,26 @@ export function useIssueList({ kind, search }: SavedIssueView): IssueListState {
   const loaded = useMemo(() => pages.data?.pages.flatMap((page) => page.issues) ?? [], [pages.data])
   const rows = useMemo(() => visibleIssues(loaded, params), [loaded, params])
   const isOneProject = (scope.projectIds ?? projects.data)?.length === 1
-  const hasEmptyScope = scope.projectIds?.length === 0
+  const reach = scopeReachOf(scope, projects)
   const silentProjects = silentProjectsOf(projects.data, scope.projectIds)
   const view = listViewOf({
     rowCount: rows.length,
     isPending:
       pages.isPending || pages.isPlaceholderData || assigned.isPending || projects.isPending,
-    isFailed: pages.isError || assigned.isFailed || (hasEmptyScope && projects.isLoadingError),
+    isFailed: pages.isError || assigned.isFailed || reach === 'failed',
     isFiltered: isIssueSearchFiltered(search),
     hasNoProjects: projects.data?.length === 0,
-    isUnlinked: hasEmptyScope,
+    isOutOfReach: reach === 'none',
     isSilent: silentProjects.length > 0,
   })
 
   return {
     view,
-    isFirstRun: view === 'no-projects' || (view === 'silent' && !scope.value),
+    isUnused: view === 'no-projects' || view === 'out-of-reach' || view === 'silent',
     rows,
     total: Math.max(rows.length, (pages.data?.pages[0]?.total ?? 0) - loaded.length + rows.length),
     params,
-    scopeLabel: scope.value ? scope.label : null,
+    scope,
     projectNames: useMemo(
       () => new Map(isOneProject ? [] : projects.data?.map(({ id, name }) => [id, name])),
       [projects.data, isOneProject],
@@ -67,10 +68,6 @@ export function useIssueList({ kind, search }: SavedIssueView): IssueListState {
       const all = result.data?.pages.flatMap((page) => page.issues) ?? []
       return { ids: visibleIssues(all, params).map(({ id }) => id), isComplete: !result.isError }
     },
-    retry: () => {
-      assigned.retry()
-      if (projects.isLoadingError) void projects.refetch()
-      void pages.refetch()
-    },
+    retry: useRetryFailed(),
   }
 }

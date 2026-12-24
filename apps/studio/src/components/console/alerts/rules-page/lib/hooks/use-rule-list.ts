@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import { useRuleNames } from '../../../shared/rule-names'
 import { useSteadyOrder } from '../../../shared/steady-order'
 import type { RuleListModel } from '../types'
@@ -21,10 +22,6 @@ export function useRuleList(): RuleListModel {
     isOwnerShown: installations > 1,
     isLoading: rules.isPending || orgs.isPending || names.isLoading,
     isError: rules.isLoadingError || orgs.isLoadingError,
-    retry: () => {
-      void rules.refetch()
-      void orgs.refetch()
-    },
-    retryNames: names.retry,
+    retry: useRetryFailed(),
   }
 }

@@ -7,7 +7,7 @@ export const keyRoutes = new Elysia({ name: 'keys', prefix: '/keys' })
   .use(authPlugin)
   // (￣^￣)ゞ read keys for /v1 — the key itself is only ever in this response
   .get('', { auth: true }, ({ user }) => getApiKeysForUser(user.id))
-  .post('', { auth: true, body: ApiKeyCreateSchema }, ({ body, user }) =>
+  .post('', { member: true, body: ApiKeyCreateSchema }, ({ body, user }) =>
     createApiKey(user.id, body),
   )
   .delete('/:id', { auth: true, params: IdParamSchema }, async ({ params, user, status }) => {

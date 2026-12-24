@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
 import { whiskersSuspectCommitsQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../failed-reads'
 import { shortRelease } from '../issue-lifecycle'
 import { CommitRow } from './commit-row'
 import { COMMIT_LINK, COMMIT_STATUS_NOTES, type SuspectCommitsProps } from './lib'
@@ -11,10 +12,11 @@ import { ReleaseNote } from './release-note'
 
 /** Commits of the issue's first release that changed a file its stack runs through. */
 export function SuspectCommits({ issueId, projectId }: SuspectCommitsProps) {
-  const { data, isPending, isLoadingError, refetch } = useQuery({
+  const { data, isPending, isLoadingError } = useQuery({
     ...whiskersSuspectCommitsQuery(issueId),
     retry: false,
   })
+  const retry = useRetryFailed()
 
   return (
     <Section
@@ -35,9 +37,7 @@ export function SuspectCommits({ issueId, projectId }: SuspectCommitsProps) {
       className="gap-1"
     >
       {isPending && <Skeleton className="h-10 w-full" />}
-      {isLoadingError && (
-        <LoadNote onRetry={() => void refetch()}>The release's commits did not load.</LoadNote>
-      )}
+      {isLoadingError && <LoadNote onRetry={retry}>The release's commits did not load.</LoadNote>}
       {data && !data.version && (
         <ReleaseNote>Its events carry no release; set release in Sentry.init.</ReleaseNote>
       )}

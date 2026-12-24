@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { alertPreviewQuery } from '@/integrations/alerts-api'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { PreviewState, RuleDraft } from '../types'
 import { previewInputOf } from '../utils'
 import { PREVIEW_DEBOUNCE_MS } from '../values'
@@ -15,9 +16,10 @@ export function useRulePreview(draft: RuleDraft): PreviewState {
     placeholderData: keepPreviousData,
     retry: false,
   })
+  const retry = useRetryFailed()
 
   if (!input || !settled) return { status: 'idle' }
-  if (preview.isError) return { status: 'unavailable', retry: () => void preview.refetch() }
+  if (preview.isError) return { status: 'unavailable', retry }
   if (!preview.data) return { status: 'loading' }
   return {
     status: 'ready',

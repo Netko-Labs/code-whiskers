@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Section } from '@/components/shared/page'
-import { plural } from '../../shared/issue-lifecycle'
+import { countOf } from '@/components/shared/stats'
 import {
   crumbView,
   type EventProps,
@@ -28,7 +28,7 @@ export function EventBreadcrumbs({ event }: EventProps) {
       <div className="flex flex-col">
         {isWhole && cut > 0 && (
           <p className="m-0 pb-2 text-2xs text-muted-foreground">
-            {plural(cut, 'earlier breadcrumb')} not shown
+            {countOf(cut, 'earlier breadcrumb')} not shown
           </p>
         )}
         <ShowMore count={folded} what="earlier" onShow={() => setWhole(true)} />

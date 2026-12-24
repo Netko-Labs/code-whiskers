@@ -1,5 +1,6 @@
 import type { ApiKey } from '@/integrations/studio-api'
-import type { ApiKeyGroups } from './types'
+import { formatAge } from '@/shared/format-date'
+import type { ApiKeyGroups, ApiKeyUse } from './types'
 
 export function groupApiKeys(keys: ApiKey[]): ApiKeyGroups {
   return {
@@ -11,6 +12,16 @@ export function groupApiKeys(keys: ApiKey[]): ApiKeyGroups {
 /** The optimistic revoke: the row moves to Revoked before studio confirms. */
 export function markRevoked(keys: ApiKey[], id: string, at: Date): ApiKey[] {
   return keys.map((key) => (key.id === id && !key.revokedAt ? { ...key, revokedAt: at } : key))
+}
+
+/** Whether anything still depends on it: the question before revoking one. */
+export function lastUseOf(
+  { lastUsedAt, revokedAt, createdAt }: ApiKey,
+  now: Date = new Date(),
+): ApiKeyUse {
+  if (revokedAt) return { state: 'dashed', text: `Revoked ${formatAge(revokedAt, now)} ago` }
+  if (lastUsedAt) return { state: 'closed', text: `Used ${formatAge(lastUsedAt, now)} ago` }
+  return { state: 'progress', text: `Never used, created ${formatAge(createdAt, now)} ago` }
 }
 
 export function curlExample(origin: string): string {

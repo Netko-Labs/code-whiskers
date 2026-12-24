@@ -8,6 +8,7 @@ import {
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconFilter } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { type FilterMenuProps, TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from './lib'
 
 /** Multi-select facet: each option toggles; the trigger shows how many are on. */
@@ -59,7 +60,7 @@ export function FilterMenu({
             </span>
             {option.count !== undefined && (
               <span className="font-mono text-2xs text-muted-foreground tabular-nums">
-                {option.count.toLocaleString()}
+                {formatInteger(option.count)}
               </span>
             )}
           </DropdownMenuCheckboxItem>

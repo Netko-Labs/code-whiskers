@@ -1,4 +1,4 @@
-import type { ReviewerCredentialName, ReviewerSettings } from '@code-whiskers/studio-domain'
+import type { Limits, ReviewerCredentialName, ReviewerSettings } from '@code-whiskers/studio-domain'
 
 export interface ReviewerSettingRow {
   key: string
@@ -23,4 +23,5 @@ export interface ReviewerSettingsRecord {
 export interface ReviewerSecrets {
   settings: ReviewerSettings
   credentials: Partial<Record<ReviewerCredentialName, string>>
+  limits: Limits
 }

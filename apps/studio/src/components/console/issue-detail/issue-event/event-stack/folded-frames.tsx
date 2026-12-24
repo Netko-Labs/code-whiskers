@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
 import { useState } from 'react'
-import { plural } from '../../../shared/issue-lifecycle'
+import { countOf } from '@/components/shared/stats'
 import { FIRST_FRAMES, FOLD_LABEL, type FoldedFramesProps, firstShown } from '../../lib'
 import { FramePlace } from '../../shared/frame-place'
 import { ShowMore } from '../../shared/show-more'
@@ -20,7 +20,7 @@ export function FoldedFrames({ frames, reason, isOpenAtFirst }: FoldedFramesProp
         onClick={() => setOpen(!isOpen)}
         className="focus-ring-inset flex w-full items-center justify-between gap-2 px-4 py-1.5 text-left text-muted-foreground transition-colors duration-fast hover:bg-surface-hover hover:text-body"
       >
-        {FOLD_LABEL[reason](plural(frames.length, 'frame'))}
+        {FOLD_LABEL[reason](countOf(frames.length, 'frame'))}
         <IconChevronRight
           aria-hidden
           stroke={1.75}

@@ -1,5 +1,6 @@
+import { countOf } from '@/components/shared/stats'
 import { StateRing, TONE_DOT } from '@/components/shared/status'
-import { plural, shortRelease } from '../../shared/issue-lifecycle'
+import { shortRelease } from '../../shared/issue-lifecycle'
 import { bucketName, clockOf, KNOWN_FILL, type TimelineReadoutProps } from '../lib'
 
 const ROW = 'flex items-center gap-2'
@@ -23,7 +24,7 @@ export function TimelineReadout({ bucket, tone, period, position }: TimelineRead
         <span className={LEAD}>
           <span className={`size-2 rounded-[2px] ${isTrouble ? TONE_DOT[tone] : KNOWN_FILL}`} />
         </span>
-        {events === 0 ? 'No events' : plural(events, 'event')}
+        {events === 0 ? 'No events' : countOf(events, 'event')}
       </span>
       {releases.map((release) => (
         <span key={release} className={ROW}>

@@ -1,3 +1,4 @@
+import { columnAfter } from '../../../shared/chart-cursor'
 import { formatDay, formatMinute, formatSecond, formatWindow } from '../telemetry-time'
 import type { ColumnSpan, CursorMove, CursorState, LaneScale, TimeColumns, TimeTick } from './types'
 import {
@@ -14,25 +15,11 @@ import {
   USUAL_SHARE,
 } from './values'
 
-export function columnAt(fraction: number, count: number): number | null {
-  if (count === 0) return null
-  return Math.min(count - 1, Math.max(0, Math.floor(fraction * count)))
-}
-
-function targetOf(active: number | null, key: string, count: number): number | undefined {
-  const from = active ?? count
-  if (key === 'ArrowLeft') return Math.max(0, from - 1)
-  if (key === 'ArrowRight') return Math.min(count - 1, from + 1)
-  if (key === 'Home') return 0
-  return key === 'End' ? count - 1 : undefined
-}
-
 /** Where a key takes the cursor; `undefined` leaves the key to the page. */
 export function moveCursor(state: CursorState, move: CursorMove): CursorState | undefined {
-  if (move.count === 0) return undefined
-  if (move.key === 'Escape') return state.active === null ? undefined : READING
-  const active = targetOf(state.active, move.key, move.count)
+  const active = columnAfter(state.active, move.key, move.count)
   if (active === undefined) return undefined
+  if (active === null) return READING
   return { active, anchor: move.isExtending ? (state.anchor ?? state.active ?? active) : null }
 }
 

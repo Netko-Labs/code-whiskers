@@ -161,7 +161,7 @@ describe('listViewOf', () => {
     isFailed: false,
     isFiltered: false,
     hasNoProjects: false,
-    isUnlinked: false,
+    isOutOfReach: false,
     isSilent: false,
     ...overrides,
   })
@@ -173,7 +173,7 @@ describe('listViewOf', () => {
   })
 
   test('nothing is claimed to be empty before the answer is in', () => {
-    expect(listViewOf(facts({ isPending: true, isUnlinked: true }))).toBe('loading')
+    expect(listViewOf(facts({ isPending: true, isOutOfReach: true }))).toBe('loading')
     expect(listViewOf(facts({ isPending: true, isFiltered: true }))).toBe('loading')
   })
 
@@ -183,7 +183,7 @@ describe('listViewOf', () => {
 
   test('an empty list says why: setup before filters, filters before all is well', () => {
     expect(listViewOf(facts({ hasNoProjects: true, isFiltered: true }))).toBe('no-projects')
-    expect(listViewOf(facts({ isUnlinked: true, isFiltered: true }))).toBe('unlinked')
+    expect(listViewOf(facts({ isOutOfReach: true, isFiltered: true }))).toBe('out-of-reach')
     expect(listViewOf(facts({ isFiltered: true, isSilent: true }))).toBe('no-matches')
     expect(listViewOf(facts({ isSilent: true }))).toBe('silent')
     expect(listViewOf(facts({}))).toBe('empty')

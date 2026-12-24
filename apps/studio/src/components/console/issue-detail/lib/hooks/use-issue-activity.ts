@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { triageActivityQuery } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { issueTriageRef } from '../../../shared/console-data'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { IssueActivityState } from '../types'
 import { newestFirst, readStatusOf } from '../utils'
 
@@ -13,6 +14,6 @@ export function useIssueActivity(issue: WhiskersIssue): IssueActivityState {
   return {
     entries: newestFirst(query.data ?? []),
     status: status === 'missing' ? 'failed' : status,
-    retry: () => void query.refetch(),
+    retry: useRetryFailed(),
   }
 }

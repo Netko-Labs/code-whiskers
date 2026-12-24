@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { type PageTabsProps, TABS_PLACEMENT } from './lib'
 
 /** A shared link can open on a tab that a phone would leave past the edge. */
@@ -34,7 +35,7 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
             {item.label}
             {item.count !== undefined && (
               <span className="font-mono text-2xs text-muted-foreground tabular-nums">
-                {item.count.toLocaleString()}
+                {formatInteger(item.count)}
               </span>
             )}
           </span>

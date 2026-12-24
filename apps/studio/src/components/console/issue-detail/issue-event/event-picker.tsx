@@ -10,6 +10,7 @@ import {
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
+import { formatInteger } from '@/components/shared/stats'
 import { type EventPickerProps, storedNote, useIssueEvents } from '../lib'
 import { EventPickerRow } from './event-picker-row'
 
@@ -62,7 +63,7 @@ export function EventPicker({ issue, currentId, onPick }: EventPickerProps) {
               {!list.isLoadingMore && (list.isMoreFailed ? 'Did not load, try again' : 'Load more')}
               {total !== null && (
                 <span className="font-mono text-2xs text-muted-foreground tabular-nums">
-                  {events.length.toLocaleString()} of {total.toLocaleString()}
+                  {formatInteger(events.length)} of {formatInteger(total)}
                 </span>
               )}
             </DropdownMenuItem>

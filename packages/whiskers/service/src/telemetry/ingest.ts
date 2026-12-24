@@ -1,4 +1,4 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { createLogger } from '@code-whiskers/logger'
 import {
   eventTable,
   logLineTable,
@@ -9,10 +9,13 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, lt, type SQL, sql } from 'drizzle-orm'
+import { retentionDays } from '../limits'
 import { announce } from '../realtime'
 import { touchKey } from '../tracker/key-usage'
 import { INSERT_BATCH } from './constants'
 import type { LogLineInput, SpanInput } from './types'
+
+const logger = createLogger('whiskers-telemetry')
 
 export const enabledKeyLookup = (key: string) =>
   db
@@ -74,15 +77,19 @@ export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise
 const DAY_MS = 86_400_000
 
 /**
- * Raw telemetry is kept for the configured number of days, then deleted by time. Error events
- * get a longer window of their own; their issue keeps its count and first/last seen.
+ * Raw telemetry is kept for the days Settings → General or the env says, then deleted by time. Error
+ * events get a longer window of their own; their issue keeps its count and first/last seen.
  */
 export async function expireTelemetry(
   now = new Date(),
 ): Promise<{ logs: number; spans: number; events: number }> {
-  const { retentionDays, errorEventRetentionDays } = whiskersEnvConfig.telemetry
-  const cutoff = new Date(now.getTime() - retentionDays * DAY_MS)
-  const eventCutoff = new Date(now.getTime() - errorEventRetentionDays * DAY_MS)
+  const days = await retentionDays()
+  if (!days) {
+    logger.warn('studio did not say how long to keep telemetry — nothing deleted this time')
+    return { logs: 0, spans: 0, events: 0 }
+  }
+  const cutoff = new Date(now.getTime() - days.telemetry * DAY_MS)
+  const eventCutoff = new Date(now.getTime() - days.errors * DAY_MS)
   const [logs, spans, events] = await Promise.all([
     db
       .delete(logLineTable)

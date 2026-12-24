@@ -1,6 +1,5 @@
 export type * from './types'
 export {
-  columnAt,
   dayTicks,
   describeColumn,
   peakText,

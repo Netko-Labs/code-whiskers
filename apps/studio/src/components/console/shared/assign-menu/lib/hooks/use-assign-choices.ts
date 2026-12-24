@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { membersQuery } from '@/integrations/studio-api'
 import { useViewer } from '../../../console-data'
+import { useRetryFailed } from '../../../failed-reads'
 import type { AssignChoices } from '../types'
 import { viewerFirst } from '../utils'
 
@@ -16,6 +17,6 @@ export function useAssignChoices(): AssignChoices {
     people,
     viewerId,
     state: people.length > 0 ? 'ready' : missing,
-    retry: () => void members.refetch(),
+    retry: useRetryFailed(),
   }
 }

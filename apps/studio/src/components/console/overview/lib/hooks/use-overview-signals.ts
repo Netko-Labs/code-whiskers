@@ -6,10 +6,10 @@ import {
   countSources,
   inboxItems,
   useConsoleItems,
-  useRetryFailed,
   useTriageRecords,
 } from '../../../shared/console-data'
 import { isInScope, useConsoleScope } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { useConsoleStore } from '../../../use-console-store'
 import type { OverviewSignals } from '../types'
 import { gapsOf, rankAttention } from '../utils'

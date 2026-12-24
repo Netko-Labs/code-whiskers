@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { whiskersLogsQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { RELATED_SLACK_MS } from '../../../lib'
 import type { TraceLines, TraceLogsProps } from '../types'
 import { linesCount, linesNote, spanLinesOf } from '../utils'

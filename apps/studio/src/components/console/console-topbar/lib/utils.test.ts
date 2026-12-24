@@ -117,7 +117,7 @@ describe('titleFor', () => {
       '/console/alerts/activity',
       '/console/integrations',
     ]
-    expect(paths.map(titleFor)).toEqual([
+    expect(paths.map((path) => titleFor(path))).toEqual([
       'Inbox · CodeWhiskers',
       'Issues · CodeWhiskers',
       '01234567 · Issues · CodeWhiskers',
@@ -129,6 +129,18 @@ describe('titleFor', () => {
       'Activity · Alerts · CodeWhiskers',
       'Integrations · CodeWhiskers',
     ])
+  })
+
+  test('a page that knows what it shows is called that, still with its place', () => {
+    expect(titleFor('/console/issues/0123456789abcdef', 'TypeError: price')).toBe(
+      'TypeError: price · Issues · CodeWhiskers',
+    )
+    expect(titleFor('/console/alerts/0123456789abcdef', 'Stripe failures')).toBe(
+      'Stripe failures · Alerts · CodeWhiskers',
+    )
+    expect(titleFor('/console/issues/0123456789abcdef', null)).toBe(
+      '01234567 · Issues · CodeWhiskers',
+    )
   })
 
   test('a path nobody knows is still the console', () => {

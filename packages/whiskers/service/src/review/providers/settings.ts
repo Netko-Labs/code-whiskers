@@ -83,12 +83,19 @@ export function applyStudioReviewer(
   }
 }
 
-/** Cached with the rest of studio's reads; `fresh` drops the cache so a console save shows at once. */
-export async function resolveReviewer(fresh = false): Promise<ResolvedReviewer> {
+/**
+ * All studio is set to, or null when it did not answer or nothing connects the two. Cached with the
+ * rest of studio's reads; `fresh` drops the cache so a console save shows at once.
+ */
+export async function studioReviewer(fresh = false): Promise<StudioReviewer | null> {
   if (fresh) dropStudioCache(STUDIO_PATH)
   const { value } = await readFromStudio<unknown>(STUDIO_PATH, {}, null)
-  const parsed = value === null ? null : StudioReviewerSchema.safeParse(value)
-  return applyStudioReviewer(whiskersEnvConfig, parsed?.success ? parsed.data : null)
+  const parsed = StudioReviewerSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+
+export async function resolveReviewer(fresh = false): Promise<ResolvedReviewer> {
+  return applyStudioReviewer(whiskersEnvConfig, await studioReviewer(fresh))
 }
 
 /** Changes whenever anything that shapes a provider does, credentials included. */

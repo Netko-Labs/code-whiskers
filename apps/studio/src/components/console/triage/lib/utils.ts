@@ -1,6 +1,7 @@
 import { linkOptions } from '@tanstack/react-router'
 import { formatAge } from '@/shared/format-date'
 import type { ConsoleItem, TriageFilter } from '../../shared/console-model'
+import { formatUntil } from '../../shared/issue-lifecycle'
 import { logPatternSearch } from '../../telemetry'
 import type {
   LeavingRow,
@@ -56,10 +57,6 @@ export function primaryLabel(status: TriageStatus) {
 
 export function secondaryLabel(status: TriageStatus) {
   return status.snoozedUntil ? 'Unsnooze' : 'Snooze 1 day'
-}
-
-export function formatUntil(date: Date): string {
-  return date.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export function snoozeDeadline(now = new Date()): Date {

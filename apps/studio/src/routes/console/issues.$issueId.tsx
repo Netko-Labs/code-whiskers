@@ -24,7 +24,6 @@ function IssueRoute() {
 }
 
 export const Route = createFileRoute('/console/issues/$issueId')({
-  head: () => ({ meta: [{ title: 'Issue · CodeWhiskers' }] }),
   validateSearch: parseIssueEventSearch,
   component: IssueRoute,
 })

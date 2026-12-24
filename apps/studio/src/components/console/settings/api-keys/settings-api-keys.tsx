@@ -1,28 +1,39 @@
-import { CopyButton, SettingsPage } from '../shared/settings-ui'
+import { Button } from '@code-whiskers/ui/components/button'
+import { IconPlus } from '@tabler/icons-react'
+import { TopbarActions, TopbarMeta } from '../../console-topbar'
+import { SettingsPage } from '../shared/settings-ui'
 import { ApiKeyCreate } from './api-key-create'
-import { ApiKeyList } from './api-key-list'
+import { ApiKeyExamples } from './api-key-examples'
 import { ApiKeySecretDialog } from './api-key-secret-dialog'
-import { curlExample, useApiKeyCreate, useApiKeyRevoke, useApiKeys } from './lib'
+import { ApiKeysBody } from './api-keys-body'
+import { useApiKeyCreate, useApiKeyRevoke, useApiKeys } from './lib'
 
 export function SettingsApiKeys() {
   const keys = useApiKeys()
   const form = useApiKeyCreate()
   const { revoke } = useApiKeyRevoke()
-  const example = curlExample(typeof window === 'undefined' ? '' : window.location.origin)
+  const isEmpty = !keys.isLoading && !keys.isError && keys.active.length === 0
 
   return (
-    <SettingsPage
-      title="API keys"
-      description="Read access for scripts and CI, and the review loop for coding agents, merging included. A key is shown once and stored only as a hash; revoking takes effect on the next request."
-    >
-      <ApiKeyCreate form={form} />
-      <ApiKeyList keys={keys} onRevoke={revoke} />
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-subtle py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 truncate font-mono text-2xs text-muted-foreground">
-          {example}
-        </code>
-        <CopyButton value={example} label="Command" />
+    <SettingsPage>
+      {keys.active.length > 0 && <TopbarMeta>{keys.active.length.toLocaleString()}</TopbarMeta>}
+      {!isEmpty && (
+        <TopbarActions>
+          <Button size="sm" disabled={form.isOpen} onClick={form.open}>
+            <IconPlus stroke={1.75} />
+            New key
+          </Button>
+        </TopbarActions>
+      )}
+      <div className="flex flex-col gap-5">
+        <p className="m-0 text-pretty text-ui">
+          A key acts as you: it sees what you see, and stops working when you lose access. Only you
+          see yours.
+        </p>
+        {form.isOpen && <ApiKeyCreate form={form} />}
+        <ApiKeysBody keys={keys} form={form} onRevoke={revoke} />
       </div>
+      <ApiKeyExamples />
       <ApiKeySecretDialog secret={form.secret} onClose={form.dismissSecret} />
     </SettingsPage>
   )

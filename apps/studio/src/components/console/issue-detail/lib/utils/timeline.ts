@@ -1,5 +1,6 @@
+import { countOf } from '@/components/shared/stats'
 import type { IssuePeriod, WhiskersIssueDetail } from '@/integrations/whiskers'
-import { plural, shortRelease } from '../../../shared/issue-lifecycle'
+import { shortRelease } from '../../../shared/issue-lifecycle'
 import { levelTone } from '../../../shared/ring-state'
 import type {
   AxisTick,
@@ -124,26 +125,9 @@ export function bucketName({ at }: IssueBucket, period: IssuePeriod): string {
 export function describeBucket(bucket: IssueBucket, period: IssuePeriod): string {
   const { events, releases, moments } = bucket
   const parts = [
-    plural(events, 'event'),
+    countOf(events, 'event'),
     ...releases.map((release) => `first seen in ${shortRelease(release)}`),
     ...moments.map(({ what }) => what),
   ]
   return `${bucketName(bucket, period)}: ${parts.join(', ')}`
-}
-
-export function columnAt(ratio: number, length: number): number {
-  return Math.min(length - 1, Math.max(0, Math.floor(ratio * length)))
-}
-
-/** Undefined for a key the axis has no use for; from nowhere, it starts at the newest column. */
-export function columnAfter(
-  active: number | null,
-  key: string,
-  length: number,
-): number | undefined {
-  const current = active ?? length
-  if (key === 'ArrowLeft') return Math.max(0, current - 1)
-  if (key === 'ArrowRight') return Math.min(length - 1, current + 1)
-  if (key === 'Home') return 0
-  return key === 'End' ? length - 1 : undefined
 }

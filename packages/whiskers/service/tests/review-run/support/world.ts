@@ -4,6 +4,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc } from 'drizzle-orm'
+import { forgetLimits } from '../../../src/limits/limits'
 import { RETRY_DELAYS_MS } from '../../../src/review/retry'
 import { acceptReviews, land, ownFlights, ownReviewIds } from '../../../src/review/run/flights'
 import { serveQueue } from '../../../src/review/run/queue'
@@ -23,6 +24,7 @@ const before = { ...app, delays: [...RETRY_DELAYS_MS] }
 const paused = new Set<string>()
 let isAway = false
 let credentials: Record<string, string> = {}
+let cap: number | null = null
 
 /** What a person sets in the console; the worker's minute of cache is over at once. */
 export const studio = {
@@ -38,6 +40,7 @@ export const studio = {
   leave: () => {
     isAway = true
     dropStudioCache('')
+    forgetLimits()
   },
   comeBack: () => {
     isAway = false
@@ -49,6 +52,11 @@ export const studio = {
   },
   setKey: (key: string | undefined) => {
     credentials = key ? { OPENROUTER_API_KEY: key } : {}
+    dropStudioCache('reviewer')
+  },
+  /** Reviews at the same time; null leaves it to the worker's env. */
+  allow: (reviews: number | null) => {
+    cap = reviews
     dropStudioCache('reviewer')
   },
 }
@@ -63,7 +71,7 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   // What the proxy in front of it says while its container is gone.
   if (isAway) return new Response('404 page not found', { status: 404 })
   if (pathname === '/api/internal/reviewer') {
-    return Response.json({ settings: {}, credentials })
+    return Response.json({ settings: {}, credentials, limits: { maxConcurrentReviews: cap } })
   }
   if (pathname !== '/api/internal/repository') return new Response(null, { status: 404 })
   return Response.json({
@@ -150,6 +158,7 @@ export function useFakeWorld(): void {
     studio.comeBack()
     studio.resumeAll()
     studio.setKey(MODEL_KEY)
+    studio.allow(null)
     setWorkerKey('')
   })
   afterEach(async () => {

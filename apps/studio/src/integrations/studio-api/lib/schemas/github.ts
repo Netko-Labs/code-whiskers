@@ -32,5 +32,6 @@ export const repositoryListSchema = z.array(repositorySchema)
 export const syncResultSchema = z.object({
   organizations: z.number(),
   repositories: z.number(),
+  waiting: z.array(z.string()).default([]),
   skipped: z.literal('no-github-account').optional(),
 })

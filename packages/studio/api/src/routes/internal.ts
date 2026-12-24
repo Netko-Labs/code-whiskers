@@ -7,6 +7,9 @@ import {
   AlertsEvaluatedSchema,
   FindingDismissSchema,
   IdParamSchema,
+  InstallationIdParamSchema,
+  InstallationRemovedSchema,
+  InstallationSeenSchema,
   IssueTransitionBodySchema,
   MemoryContextQuerySchema,
   MemoryLearnSchema,
@@ -20,8 +23,10 @@ import {
   createDefaultRules,
   dismissFinding,
   fireAlertRule,
+  forgetInstallation,
   forgetProject,
   getEvaluableRules,
+  getInstallationStanding,
   getMemoryForRepository,
   getRepositoryWatch,
   getReviewerSecrets,
@@ -32,6 +37,7 @@ import {
   quietAlertRule,
   realtimeBus,
   recordIssueTransition,
+  seeInstallation,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 
@@ -60,6 +66,26 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     realtimeBus.publish(body.topics)
     return { ok: true }
   })
+  // (・・ )? may the worker act on what this installation's webhooks say?
+  .get('/installation', { query: InstallationIdParamSchema }, ({ headers, query, status }) => {
+    if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+    return getInstallationStanding(query.id)
+  })
+  // (=^･ω･^=) GitHub named an installation nobody here has heard of; a member decides about it
+  .post('/installations', { body: InstallationSeenSchema }, async ({ headers, body, status }) => {
+    if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+    await seeInstallation(body)
+    return { ok: true }
+  })
+  .post(
+    '/installations/removed',
+    { body: InstallationRemovedSchema },
+    async ({ headers, body, status }) => {
+      if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+      await forgetInstallation(body.installationId)
+      return { ok: true }
+    },
+  )
   // (ﾟДﾟ;) ingest reopened an issue a human had resolved or archived
   .post(
     '/issues/transition',

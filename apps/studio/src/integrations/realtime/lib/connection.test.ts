@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { passTime } from '@/shared/pass-time'
 import { openRealtimeConnection } from './connection'
-import { CLOSE_SESSION_EXPIRED } from './constants'
+import { CLOSE_NO_ACCESS, CLOSE_SESSION_EXPIRED } from './constants'
 import type { RealtimeSocket, RealtimeState, RealtimeTopic } from './types'
 
 class FakeSocket implements RealtimeSocket {
@@ -103,6 +103,15 @@ describe('openRealtimeConnection', () => {
     expect(ended.states.at(-1)).toBe('closed')
     expect(ended.sockets).toHaveLength(1)
     ended.stop()
+  })
+
+  test('someone who lost access is not tried again and again', async () => {
+    const connection = start({ isSessionAlive: async () => false })
+    connection.latest().hangUp(CLOSE_NO_ACCESS)
+    await settle()
+    expect(connection.states.at(-1)).toBe('closed')
+    expect(connection.sockets).toHaveLength(1)
+    connection.stop()
   })
 
   test('a session that could not be checked is not taken for one that ended', async () => {

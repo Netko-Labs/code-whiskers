@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
+import { useRetryFailed } from '../shared/failed-reads'
 import {
   type Connection,
   type ConnectionRowProps,
@@ -26,6 +27,7 @@ function targetOf({ link }: Connection) {
 }
 
 export function ConnectionRow({ entry }: ConnectionRowProps) {
+  const retry = useRetryFailed()
   if (entry.status !== 'ready') {
     const isFailed = entry.status === 'failed'
     return (
@@ -46,7 +48,7 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
           )}
         </span>
         {isFailed && (
-          <Button size="xs" variant="outline" className={ROW_ACTION} onClick={entry.retry}>
+          <Button size="xs" variant="outline" className={ROW_ACTION} onClick={retry}>
             Try again
           </Button>
         )}

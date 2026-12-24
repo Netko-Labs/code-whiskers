@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import { BAR_FILL, type TimelineKeyProps } from '../lib'
 
 const SWATCH = 'size-2 rounded-[2px]'
@@ -19,7 +20,7 @@ export function TimelineKey({ peak, hasFresh }: TimelineKeyProps) {
         </>
       )}
       {peak > 0 && (
-        <span className="ml-auto font-mono tabular-nums">peak {peak.toLocaleString()}</span>
+        <span className="ml-auto font-mono tabular-nums">peak {formatInteger(peak)}</span>
       )}
     </div>
   )

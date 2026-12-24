@@ -1,31 +1,43 @@
-import { Spinner } from '@code-whiskers/ui/components/spinner'
-import { createFileRoute, Outlet, retainSearchParams } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect, retainSearchParams } from '@tanstack/react-router'
+import { ConsoleAccess } from '@/components/auth/console-access'
+import { returnTo } from '@/components/auth/shared/return-path'
 import { ConsoleShell, titleFor } from '@/components/console'
+import { useViewer } from '@/components/console/shared/console-data'
 import { parseConsoleScope } from '@/components/console/shared/console-routing'
-import { useRequireSession, useSession } from '@/integrations/auth'
+import { readViewerSeed } from '@/integrations/auth'
 import { useRealtimeInvalidation } from '@/integrations/realtime'
 
-function ConsoleLayout() {
-  const guard = useRequireSession()
-  const { data: session } = useSession()
-  useRealtimeInvalidation(session?.user?.id)
+/** Mounted for members only: the shell's queries and the socket never run for anyone else. */
+function MemberConsole() {
+  useRealtimeInvalidation(useViewer()?.id)
 
   return (
     <ConsoleShell>
-      {guard === 'authenticated' ? (
-        <Outlet />
-      ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner className="size-5 text-muted-foreground" />
-        </div>
-      )}
+      <Outlet />
     </ConsoleShell>
+  )
+}
+
+function ConsoleLayout() {
+  const { seed } = Route.useRouteContext()
+
+  return (
+    <ConsoleAccess seed={seed}>
+      <MemberConsole />
+    </ConsoleAccess>
   )
 }
 
 export const Route = createFileRoute('/console')({
   validateSearch: parseConsoleScope,
   search: { middlewares: [retainSearchParams(['scope'])] },
+  beforeLoad: async ({ location }) => {
+    const seed = await readViewerSeed()
+    if (seed.status === 'signed-out') {
+      throw redirect({ to: '/sign-in', search: returnTo(location.href) })
+    }
+    return { seed }
+  },
   component: ConsoleLayout,
   // A page that names itself wins; the rest are named by where they are. Stays last: the router
   // infers a route's types in property order, and `matches` reads what comes before it.

@@ -94,9 +94,13 @@ export function parentOf(crumbs: Crumb[]): Crumb | undefined {
   return links.at(-1)
 }
 
-/** What a tab, a bookmark and the browser's history call a page: its name, then its place. */
-export function titleFor(pathname: string): string {
+/**
+ * What a tab, a bookmark and the browser's history call a page: its name, then its place. `name` is
+ * what a page has learned about itself; without it the address has to do.
+ */
+export function titleFor(pathname: string, name?: string | null): string {
   const crumbs = crumbsFor(pathname, () => undefined)
-  const names = [crumbs.at(-1)?.label ?? 'Console', parentOf(crumbs)?.label, 'CodeWhiskers']
+  const own = name || (crumbs.at(-1)?.label ?? 'Console')
+  const names = [own, parentOf(crumbs)?.label, 'CodeWhiskers']
   return names.filter(Boolean).join(' · ')
 }
