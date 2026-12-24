@@ -132,6 +132,11 @@ test('decisions made at once are weighed one after the other, the last ones toge
 
 describe('a finding dismissed in the console', () => {
   beforeEach(async () => await reviewed(SKIPS))
+  // The correction goes on in the background; without its GitHub it would wait to be tried again,
+  // and the next file that decides on this pull request with it.
+  afterEach(async () => {
+    await applyDecision(REF)
+  })
 
   test('is found by its name, and its pull request corrected in the background', async () => {
     pull.dismissed = [nameOf(SKIPS)]

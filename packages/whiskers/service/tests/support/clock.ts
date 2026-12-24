@@ -1,4 +1,5 @@
-import { spyOn } from 'bun:test'
+import { expect, spyOn } from 'bun:test'
+import { eventually } from './eventually'
 
 /** The waits of tests themselves are far shorter, those of the background retries far longer. */
 const LONG_MS = 1_000
@@ -17,7 +18,7 @@ export function holdLongWaits() {
   return {
     waits,
     tick: async () => {
-      while (waits.length === 0) await new Promise((resolve) => setTimeout(resolve, 1))
+      await eventually(() => expect(waits, 'a background retry that waits').not.toBeEmpty())
       waits.shift()?.()
     },
   }
