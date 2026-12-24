@@ -23,7 +23,7 @@ they describe this repo's specific topology, scaffolding, and commands.
   - `apps/whiskers` — the 360 code tool **worker** (own process, `https://whiskers.localhost` locally, no public host in prod): GitHub webhook -> AI PR review (provider, models and keys set in Settings → General, env as fallback: `openrouter` default, `ai-gateway`, `openai` via the AI SDK, or `claude` via the Claude Agent SDK over a read-only checkout; see README → Reviews; the bot never pushes — `@code-whiskers fix` replies with a suggestion), Sentry-SDK-compatible error ingest, read-only `/v1` insights. Packages: `packages/whiskers/{domain,repository,service,api}` + `packages/configs/whiskers-config`.
 - Studio packages: `packages/studio/{domain,repository,service,api}` (auth + forwarder) + `packages/configs/studio-config`.
 - **Two databases, one rule**: studio owns what a human creates or configures, whiskers owns what machines produce at volume. Studio is the source of truth; whiskers is a worker. They talk over HTTP (`/v1/*` out, `/api/internal/*` back) and never open each other's connection — no cross-database foreign keys. Full table-by-table breakdown in `docs/architecture.md`.
-- Shared tooling and UI live under `packages/shared/*` (`cli`, `logger`, `observability`, `ui`, `typescript-config`).
+- Shared tooling and UI live under `packages/shared/*` (`cli`, `logger`, `observability`, `test-db`, `ui`, `typescript-config`).
 - **Dogfooding**: studio (server + browser) and whiskers report their own errors to a code-whiskers project via the Sentry SDKs (`packages/shared/observability`), off unless `SENTRY_DSN` / `VITE_SENTRY_DSN` (build) are set. Errors only; the ingest paths are dropped in `beforeSend` so the sink never reports into itself. See `docs/observability.md`.
 - **Brand**: `docs/brand.md` (colors, type, voice, rules). **Design system**: `docs/design-system.md` (tokens, motion, shell, shared components under `apps/studio/src/components/shared/*`, page anatomy, empty/loading/error rules) — read it before building console UI. The ensō mouse mark and expressions ship from `@code-whiskers/ui/brand` (`CatMark`, `CatExpression`); static cuts in `apps/studio/public/` are generated from `Netko-Labs/brand-assets` (`code-whiskers/`, `bun run code-whiskers:sync ../code-whiskers`) — edit `code-whiskers/scripts/mark.ts` there, not here. Fonts are Inter (interface) + JetBrains Mono (evidence); brand color tokens (`ink`, `paper`, `fog`, `hairline`, `ash`, `severity-*`) are Tailwind theme colors in `globals.css`.
 
@@ -79,6 +79,9 @@ Coolify + Railpack, built from the repo root. `bun run repo build --app {app}` e
   - `bun run fmt-lint`
   - `bun run test`
 - If database code changes, run the appropriate `db:*` command or explain why it was not run.
+- Queries and mutations are tested against a real Postgres that runs inside `bun test`
+  (`packages/shared/test-db`, wired by each service package's `bunfig.toml`): no Docker, real
+  migrations. Start from `packages/studio/service/tests/github-membership.test.ts`.
 - If you cannot run a command, document the reason and note the remaining risk.
 
 ## Handoff Notes

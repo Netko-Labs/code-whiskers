@@ -18,6 +18,9 @@
     "jose": "^6.2.12",
     "octokit": "^5.0.5"
   },
+  "devDependencies": {
+    "@code-whiskers/test-db": "workspace:*"
+  },
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "bun test"

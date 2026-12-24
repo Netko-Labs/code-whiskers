@@ -24,6 +24,9 @@
     "parse-diff": "^0.12.0",
     "zod": "^4.4.3"
   },
+  "devDependencies": {
+    "@code-whiskers/test-db": "workspace:*"
+  },
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "bun test"
