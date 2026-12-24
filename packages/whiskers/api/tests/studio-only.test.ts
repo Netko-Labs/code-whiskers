@@ -73,8 +73,10 @@ describe('/v1 answers studio alone', () => {
   })
 
   test('studio gets through with it', async () => {
-    expect(await statusOf('GET', '/v1/nowhere')).toBe(401)
-    expect(await statusOf('GET', '/v1/nowhere', `Bearer ${TOKEN}`)).toBe(404)
+    for (const path of ['/v1', '/v1/nowhere']) {
+      expect(await statusOf('GET', path)).toBe(401)
+      expect(await statusOf('GET', path, `Bearer ${TOKEN}`)).toBe(404)
+    }
     expect(await statusOf('GET', '/v1/reviews/pr/acme/shop/one', `Bearer ${TOKEN}`)).toBe(422)
   })
 
