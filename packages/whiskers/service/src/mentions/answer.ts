@@ -11,17 +11,18 @@ import {
 } from '../review'
 import { ANSWER_SYSTEM, ANSWER_TIMEOUT_MS, MAX_DIFF_CHARS } from './constants'
 import { fetchThreadRoot } from './thread'
+import { answerFrom } from './utils'
 
 const EXCERPT_CONTEXT_LINES = 20
 
 async function generateAnswer(prompt: string): Promise<string> {
-  const { text } = await generateText({
+  const { text, finishReason } = await generateText({
     model: await mentionModel(),
     system: ANSWER_SYSTEM,
     prompt,
     abortSignal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
   })
-  return text.trim()
+  return answerFrom(text, finishReason)
 }
 
 function quoted(text: string): string {

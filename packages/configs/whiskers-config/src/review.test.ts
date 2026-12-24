@@ -19,13 +19,13 @@ describe('reviewConfigFrom', () => {
   })
 
   test('each provider brings its own default model', () => {
-    expect(reviewConfigFrom({ REVIEW_PROVIDER: 'claude' }).model).toBe('claude-haiku-5-5')
+    expect(reviewConfigFrom({ REVIEW_PROVIDER: 'claude' }).model).toBe('claude-sonnet-5-6')
     expect(reviewConfigFrom({ REVIEW_PROVIDER: 'ai-gateway' }).model).toBe('openai/gpt-6-luna')
     expect(reviewConfigFrom({ REVIEW_PROVIDER: 'openai' }).model).toBe('gpt-6-luna')
   })
 
   test('agentic reviews are checked by a second model unless turned off', () => {
-    expect(reviewConfigFrom({ REVIEW_PROVIDER: 'claude' }).verifyModel).toBe('claude-sonnet-5-5')
+    expect(reviewConfigFrom({ REVIEW_PROVIDER: 'claude' }).verifyModel).toBe('claude-sonnet-5-6')
     expect(
       reviewConfigFrom({ REVIEW_PROVIDER: 'claude', REVIEW_VERIFY_MODEL: 'claude-opus-5-5' })
         .verifyModel,
@@ -78,7 +78,7 @@ describe('mentionConfigFrom', () => {
   test('MENTION_PROVIDER picks another provider with its own default, or MENTION_MODEL', () => {
     expect(mentionConfigFrom({ MENTION_PROVIDER: 'claude' })).toEqual({
       provider: 'claude',
-      model: 'claude-haiku-5-5',
+      model: 'claude-sonnet-5-6',
     })
     const sameAsReview = {
       MENTION_PROVIDER: 'claude',

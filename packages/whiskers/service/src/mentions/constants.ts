@@ -38,5 +38,9 @@ most 120 words of markdown. If the finding was wrong, say so plainly and add tha
 "@code-whiskers ignore" on the thread stops it being raised again. Say "will" when it will
 and "may" when it may. No first person, no "I noticed", no emoji, no exclamation marks.`
 
+export const NO_ANSWER = 'The model declined this question. Rephrase it and mention me again.'
+
+export const NO_ANSWER_REASONS: ReadonlySet<string> = new Set(['content-filter', 'error'])
+
 export const IGNORE_OUTSIDE_THREAD =
   'Reply `ignore` on one of my review comments to dismiss that finding.'

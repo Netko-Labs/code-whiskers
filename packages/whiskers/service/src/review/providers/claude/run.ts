@@ -9,6 +9,7 @@ import type { TokenSpend } from '../../../shared/llm'
 import { ReviewProviderError } from '../errors'
 import {
   AUTH_FAILURE_TEXT,
+  GUARD_SILENT_TAG,
   MISSING_BINARY_TEXT,
   PERMANENT_CLAUDE_ERRORS,
   TRANSIENT_CLAUDE_ERRORS,
@@ -16,10 +17,10 @@ import {
 import type { ClaudeRunState } from './types'
 
 export function emptyRunState(): ClaudeRunState {
-  return { result: null, assistantError: null, rateLimit: null }
+  return { result: null, assistantError: null, rateLimit: null, isUnguarded: false }
 }
 
-/** Keeps what decides the outcome: the result, the last assistant error, a rejected rate limit. */
+/** Keeps what decides the outcome: the result, the last assistant error, a rejected rate limit, a mute guard. */
 export function observe(state: ClaudeRunState, message: SDKMessage): ClaudeRunState {
   if (message.type === 'result') return { ...state, result: message }
   if (message.type === 'assistant' && message.error) {
@@ -27,6 +28,13 @@ export function observe(state: ClaudeRunState, message: SDKMessage): ClaudeRunSt
   }
   if (message.type === 'rate_limit_event' && message.rate_limit_info.status === 'rejected') {
     return { ...state, rateLimit: message.rate_limit_info }
+  }
+  if (
+    message.type === 'system' &&
+    message.subtype === 'informational' &&
+    message.tag === GUARD_SILENT_TAG
+  ) {
+    return { ...state, isUnguarded: true }
   }
   return state
 }
@@ -93,6 +101,7 @@ function structuredFromRun(state: ClaudeRunState): unknown {
     : ''
   const failure = providerFailure(state, text)
   if (failure) throw failure
+  if (state.isUnguarded) throw new Error('the path guard did not answer for a tool call')
   if (!result) throw new Error('the Claude agent ended without a result')
   if (result.subtype === 'error_max_turns') {
     throw new Error(`the Claude agent ran out of turns (${result.num_turns}) before answering`)

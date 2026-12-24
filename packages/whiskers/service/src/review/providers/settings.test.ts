@@ -39,8 +39,8 @@ describe('applyStudioReviewer', () => {
   test('switching provider drops the env model for the new provider’s defaults', () => {
     const { config } = applyStudioReviewer(BASE, studio({ provider: 'claude' }), ENV)
     expect(config.review.provider).toBe('claude')
-    expect(config.review.model).toBe('claude-haiku-5-5')
-    expect(config.review.verifyModel).toBe('claude-sonnet-5-5')
+    expect(config.review.model).toBe('claude-sonnet-5-6')
+    expect(config.review.verifyModel).toBe('claude-sonnet-5-6')
     expect(config.review.maxTurns).toBe(40)
   })
 

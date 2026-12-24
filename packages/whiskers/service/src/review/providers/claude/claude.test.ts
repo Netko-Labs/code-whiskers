@@ -183,6 +183,15 @@ describe('reviewFromRun', () => {
     expect(() => reviewFromRun(run())).toThrow('without a result')
   })
 
+  test('an answer from a run whose path guard went silent is thrown away', () => {
+    const warning = { type: 'system', subtype: 'informational', level: 'warning', content: 'x' }
+    const answered = result({ structured_output: answer })
+    expect(() => reviewFromRun(run({ ...warning, tag: 'hook_no_verdict' }, answered))).toThrow(
+      'path guard',
+    )
+    expect(reviewFromRun(run(warning, answered)).verdict).toBe('approve')
+  })
+
   test('a rejected rate limit is transient and carries its reset', () => {
     const state = run(
       {

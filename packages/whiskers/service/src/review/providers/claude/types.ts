@@ -44,6 +44,7 @@ export type ClaudeRunState = {
   result: SDKResultMessage | null
   assistantError: SDKAssistantMessageError | null
   rateLimit: SDKRateLimitInfo | null
+  isUnguarded: boolean
 }
 
 export type ResolvedExecutable = Pick<NonNullable<ReviewerStatus['executable']>, 'path' | 'source'>
