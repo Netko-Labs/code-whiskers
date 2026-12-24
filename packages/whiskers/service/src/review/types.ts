@@ -209,6 +209,7 @@ export type GroundedFindings = {
   unquoted: number
 }
 
+/** Its text has the whitespace squashed, so two lines compare whatever their indentation. */
 export type ShownLine = {
   number: number
   text: string

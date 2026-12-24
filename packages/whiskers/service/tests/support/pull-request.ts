@@ -179,14 +179,14 @@ export function openPullRequest(): PullRequest {
     },
     'PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}': (params) => {
       const comment = pull.comments.find(({ id }) => id === params.comment_id)
-      if (comment) comment.body = String(params.body)
+      if (!comment) throw httpError(404)
+      comment.body = String(params.body)
       return {}
     },
     'DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}': (params) => {
-      pull.comments.splice(
-        pull.comments.findIndex(({ id }) => id === params.comment_id),
-        1,
-      )
+      const at = pull.comments.findIndex(({ id }) => id === params.comment_id)
+      if (at < 0) throw httpError(404)
+      pull.comments.splice(at, 1)
       return {}
     },
     'POST /repos/{owner}/{repo}/check-runs': (params) => {

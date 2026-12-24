@@ -28,10 +28,9 @@ describe('a blocker the model quoted a part of its line for, once everything is 
   })
   afterEach(() => mock.restore())
 
-  test('stays while its line is as it was, wherever that is now', async () => {
-    const { review, findings } = await readAgain(
-      CART_DIFF.replace('@@ -10,2 +10,4 @@', '@@ -30,2 +30,4 @@'),
-    )
+  test('stays while its line is as it was, wherever that is now and however indented', async () => {
+    const moved = CART_DIFF.replace('@@ -10,2 +10,4 @@', '@@ -30,2 +30,4 @@')
+    const { review, findings } = await readAgain(moved.replaceAll('+  ', '+\t\t'))
     expect(review).toMatchObject({ verdict: 'request_changes', loopVerdict: 'needs_changes' })
     expect(findings).toMatchObject([{ line: 31, evidence: SKIPPING }])
   })

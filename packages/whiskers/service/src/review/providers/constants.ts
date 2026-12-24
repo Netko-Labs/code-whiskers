@@ -11,7 +11,8 @@ export const SINGLE_SHOT_TIMEOUT_MS = 90_000
 
 export const SINGLE_SHOT_RETRY: ChunkRetryPolicy = { maxAttempts: 3, splitsOnTimeout: true }
 
-// The AI SDK renames the gateway's 401 and drops its status; the second name is for development.
+// The AI SDK gives the gateway's 401, and none of its other errors, the bare name `GatewayError` and
+// drops its status; the second name is for development.
 export const REFUSED_KEY_ERROR_NAMES: ReadonlySet<string> = new Set([
   'GatewayError',
   'GatewayAuthenticationError',
