@@ -100,4 +100,14 @@ describe('assertProductionEnv', () => {
   test('development never warns', () => {
     expect(assertProductionEnv({ REVIEW_PROVIDER: 'claude' })).toEqual([])
   })
+
+  test('the token everyone can read in sample.env is not a secret', async () => {
+    const sample = await Bun.file(`${import.meta.dir}/../../../../apps/whiskers/sample.env`).text()
+    const InternalToken = sample.match(/^INTERNAL_TOKEN=(.+)$/m)?.[1]
+
+    expect(() => assertProductionEnv({ ...PRODUCTION, INTERNAL_TOKEN: InternalToken })).toThrow(
+      'INTERNAL_TOKEN',
+    )
+    expect(assertProductionEnv({ INTERNAL_TOKEN: InternalToken })).toEqual([])
+  })
 })

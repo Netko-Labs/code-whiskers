@@ -36,21 +36,32 @@ and expressions ship from `@code-whiskers/ui/brand`.
 
 ## Run it
 
+You need [Bun](https://bun.sh) 1.4 and Docker.
+
 ```bash
 bun install
 cp apps/studio/sample.env apps/studio/.env
-cp apps/whiskers/sample.env apps/whiskers/.env      # add GitHub App creds; reviewer keys go in Settings → General
-
-bun run repo docker:up --app studio && bun run repo db:migrate --app studio
-bun run repo docker:up --app whiskers && bun run repo db:migrate --app whiskers
+cp apps/whiskers/sample.env apps/whiskers/.env
 
 bun run repo dev --app whiskers   # https://whiskers.localhost
-bun run repo dev --app studio     # https://studio.localhost (WHISKERS_URL points at the worker)
+bun run repo dev --app studio     # https://studio.localhost, in a second terminal
 ```
 
-Dev servers run through [portless](https://github.com/vercel-labs/portless); `PORTLESS=0` falls
-back to `localhost:3000` / `:3002`. Magic links log to the studio console until `USESEND_URL` + `USESEND_API_KEY`
-are set.
+`dev` starts the app's Postgres, applies its migrations and runs the server. With a Postgres of your
+own, point `DATABASE_URL` at it, and in those two commands replace `dev` with `db:migrate`, then
+with `serve`.
+
+People sign in with GitHub, so [create a GitHub App](docs/github-app.md), put its values in the two
+`.env` files and restart. Reviewer keys go in the console: Settings → General.
+
+Both samples carry the same development `INTERNAL_TOKEN`. The two apps use it to call each other;
+where it differs, reviewer settings, alerts, memory and live updates stay off. Production refuses
+the sample value.
+
+Dev servers run through [portless](https://github.com/vercel-labs/portless), which asks for your
+password the first time, to trust its certificate and take port 443. `PORTLESS=0` runs them on
+`localhost:3000` and `:3002` instead; then set `BASE_URL` and `WHISKERS_URL` in studio's `.env` and
+`WEB_BASE_URL` in whiskers' to those addresses.
 
 ## Reviews
 

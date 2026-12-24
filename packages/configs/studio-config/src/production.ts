@@ -1,5 +1,6 @@
 import { isValidDsn } from '@code-whiskers/observability'
 import {
+  DEVELOPMENT_INTERNAL_TOKEN,
   DSN_ENV,
   MIN_AUTH_SECRET_DISTINCT_CHARS,
   MIN_AUTH_SECRET_LENGTH,
@@ -14,6 +15,9 @@ export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): strin
   if (env.NODE_ENV !== 'production') return []
   const missing = REQUIRED_PRODUCTION_ENV.filter((name) => !env[name])
   if (missing.length > 0) throw new Error(`production requires ${missing.join(', ')}`)
+  if (env.INTERNAL_TOKEN === DEVELOPMENT_INTERNAL_TOKEN) {
+    throw new Error('production refuses the INTERNAL_TOKEN of the sample env files')
+  }
   const secret = env.AUTH_SECRET ?? ''
   const isWeak =
     secret.length < MIN_AUTH_SECRET_LENGTH || new Set(secret).size < MIN_AUTH_SECRET_DISTINCT_CHARS
