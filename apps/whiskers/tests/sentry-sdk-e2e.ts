@@ -56,7 +56,8 @@ try {
   // Between the two, or the SDK drops the second as a repeat.
   Sentry.captureMessage('the SDK says this', 'warning')
   fail()
-  assert.ok(await Sentry.flush(5_000), 'the SDK could not deliver its events')
+  // A dev server compiles studio when the first request arrives.
+  assert.ok(await Sentry.flush(60_000), 'the SDK could not deliver its events')
 
   const error = await issue('the SDK caught this')
   assert.equal(error.eventCount, 2, 'the same error twice is one issue')
@@ -77,5 +78,7 @@ try {
 
   console.log(`✅ the Sentry SDK reports to ${STUDIO_URL}`)
 } finally {
+  // The SDK says goodbye when it closes, and a worker in development creates a project it is told of.
+  await Sentry.close(5_000)
   await v1('DELETE', `/projects/${project.id}`)
 }
