@@ -59,7 +59,8 @@ describe('an organization connected after its projects were made', () => {
       return rules
     })
   const expectNobodyAsked = async () => {
-    await Bun.sleep(20)
+    // Welcomes read in turn: by the time this one answers, any before it would have asked.
+    await welcomeInstallations([{ installationId: 99 }])
     expect(fetched).not.toHaveBeenCalled()
   }
 
