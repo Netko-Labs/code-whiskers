@@ -2,6 +2,7 @@ import {
   PullRequestParamSchema,
   ReviewIdParamSchema,
   ReviewRerunSchema,
+  ReviewStatusesSchema,
 } from '@code-whiskers/whiskers-domain'
 import {
   getPullRequestContract,
@@ -16,6 +17,9 @@ import { Elysia } from 'elysia'
 // A console says a review is running after any 200, and shows the `error` of anything else.
 const REFUSED_WITH = { running: 409, paused: 409, closed: 409, unreachable: 503 } as const
 
+const inStatuses = <R extends { status: string }>(reviews: R[], statuses: string[]): R[] =>
+  reviews.filter(({ status }) => statuses.includes(status))
+
 export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // (ง'̀-'́)ง run the review again on the pull request's current head
   .post('/reviews/rerun', { body: ReviewRerunSchema }, async ({ body, status }) => {
@@ -25,7 +29,9 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
       : status(REFUSED_WITH[request.state], { error: request.message, ...request })
   })
   // ʕ•ᴥ•ʔ every review the cat has done
-  .get('/reviews', () => getReviews())
+  .get('/reviews', { query: ReviewStatusesSchema }, async ({ query }) =>
+    inStatuses(await getReviews(), query.status),
+  )
   // (•̀ᴗ•́)و what the latest review of a PR asks of whoever is fixing it
   .get(
     '/reviews/pr/:owner/:repo/:number',
@@ -60,13 +66,13 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // (=^･ω･^=)ﾉ every reviewed push of that review's pull request, with all their findings
   .get(
     '/reviews/:reviewId/pull-request',
-    { params: ReviewIdParamSchema },
-    async ({ params, set }) => {
+    { params: ReviewIdParamSchema, query: ReviewStatusesSchema },
+    async ({ params, query, set }) => {
       const result = await getPullRequestReviews(params.reviewId)
       if (!result) {
         set.status = 404
         return { error: 'not found' }
       }
-      return result
+      return { ...result, pushes: inStatuses(result.pushes, query.status) }
     },
   )

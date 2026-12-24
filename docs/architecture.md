@@ -44,6 +44,10 @@ their own GitHub installations. That is a design constraint, not a footnote:
    writes into whiskers (`/internal/*`, never forwarded publicly) present the same token.
 4. **Whiskers caches studio config** (watched repos, memory notes, project keys) with a
    short TTL. A webhook must not block on a studio round trip per event.
+5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
+   an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
+   `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
+   without it, `pending`, `running`, `completed` and `failed`.
 
 ```
                     studio (source of truth)                whiskers (worker)

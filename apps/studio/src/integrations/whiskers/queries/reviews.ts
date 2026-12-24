@@ -7,12 +7,16 @@ import {
   whiskersPullRequestReviewsSchema,
   whiskersReviewDetailSchema,
   whiskersReviewListSchema,
+  whiskersReviewSchema,
 } from '../lib'
+
+/** The worker leaves out what this bundle cannot parse, such as a status added after the tab opened. */
+const KNOWN_STATUSES = `status=${whiskersReviewSchema.shape.status.options.join(',')}`
 
 export const whiskersReviewsQuery = () =>
   queryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'reviews'],
-    queryFn: () => fetchWhiskers('/reviews', whiskersReviewListSchema),
+    queryFn: () => fetchWhiskers(`/reviews?${KNOWN_STATUSES}`, whiskersReviewListSchema),
   })
 
 export const whiskersReviewQuery = (reviewId: string) =>
@@ -30,7 +34,7 @@ export const whiskersPullRequestReviewsQuery = (reviewId: string) =>
     queryKey: [WHISKERS_QUERY_KEY, 'reviews', reviewId, 'pull-request'],
     queryFn: () =>
       fetchWhiskers(
-        `/reviews/${encodeURIComponent(reviewId)}/pull-request`,
+        `/reviews/${encodeURIComponent(reviewId)}/pull-request?${KNOWN_STATUSES}`,
         whiskersPullRequestReviewsSchema,
       ),
     placeholderData: keepPreviousData,
