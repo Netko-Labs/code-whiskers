@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { useConsoleScope } from '@/components/console/shared/console-scope'
+import { consoleOrigin } from '@/components/console/shared/project-setup'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
-import { useConsoleScope } from '../../../../../shared/console-scope'
-import { consoleOrigin } from '../../../../../shared/project-setup'
 import type { OtlpTarget } from '../types'
 import { ingestingProject } from '../utils'
 

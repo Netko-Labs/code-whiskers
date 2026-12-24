@@ -1,4 +1,4 @@
-import { useScopeReach } from '../../../../../shared/console-scope'
+import { useScopeReach } from '@/components/console/shared/console-scope'
 import type { QuietSignal } from '../types'
 import { useLastHeard } from './use-last-heard'
 

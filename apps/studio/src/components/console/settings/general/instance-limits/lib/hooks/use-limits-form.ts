@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type LimitName,
@@ -9,8 +11,6 @@ import {
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
-import { useConsoleStore } from '../../../../../use-console-store'
 import type { LimitsDraft, LimitsForm } from '../types'
 import { limitsDraftFrom, lossOf, parseLimits } from '../utils'
 

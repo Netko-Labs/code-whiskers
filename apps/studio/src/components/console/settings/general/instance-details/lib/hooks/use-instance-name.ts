@@ -1,6 +1,7 @@
 import { InstanceSettingsSchema } from '@code-whiskers/studio-domain'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   type Instance,
   type InstanceSettingsInput,
@@ -8,7 +9,6 @@ import {
   updateInstanceSettings,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../../use-console-store'
 import { formError } from '../../../../lib'
 import type { InstanceNameForm } from '../types'
 

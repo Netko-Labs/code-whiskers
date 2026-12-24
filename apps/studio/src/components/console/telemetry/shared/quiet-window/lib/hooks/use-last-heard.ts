@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { useConsoleScope } from '@/components/console/shared/console-scope'
 import { type WhiskersLatestTelemetry, whiskersLatestTelemetryQuery } from '@/integrations/whiskers'
-import { useConsoleScope } from '../../../../../shared/console-scope'
 import type { QuietSignal } from '../types'
 import { lastHeardOf } from '../utils'
 

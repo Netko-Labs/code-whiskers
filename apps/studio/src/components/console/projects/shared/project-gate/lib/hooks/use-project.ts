@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { whiskersProjectQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { PROJECT_REFRESH_MS } from '../constants'
 import type { ProjectRead } from '../types'
 import { isGone } from '../utils'

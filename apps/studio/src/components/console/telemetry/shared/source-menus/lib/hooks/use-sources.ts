@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { useConsoleScope } from '@/components/console/shared/console-scope'
 import { whiskersServicesQuery } from '@/integrations/whiskers'
-import { useConsoleScope } from '../../../../../shared/console-scope'
 import type { SourceMenusProps, SourcesState } from '../types'
 import { sourcesNote, sourcesOf } from '../utils'
 

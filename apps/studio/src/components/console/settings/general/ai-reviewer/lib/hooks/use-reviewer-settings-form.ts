@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
+import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type ReviewerSettings,
@@ -7,8 +9,6 @@ import {
   updateReviewerSettings,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
-import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerEdits, ReviewerField, ReviewerSettingsForm } from '../types'
 import { activeProviders, draftFrom, parseDraft, withEdit } from '../utils'
 import { MODEL_PROVIDER } from '../values'

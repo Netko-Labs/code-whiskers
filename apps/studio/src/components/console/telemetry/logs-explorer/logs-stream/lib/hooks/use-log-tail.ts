@@ -1,8 +1,8 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useRetryFailed } from '@/components/console/shared/failed-reads'
 import { useRealtimeFallback } from '@/integrations/realtime'
 import { whiskersLogsQuery, whiskersOlderLogsQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { type LogsExplorerState, TAIL_FALLBACK_MS } from '../../../lib'
 import type { LogTail } from '../types'
 import {
