@@ -1,5 +1,5 @@
 import { integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import { LOOP_VERDICTS } from '../values'
+import { LOOP_VERDICTS, REVIEW_STATUSES } from '../values'
 
 export const reviewTable = pgTable('review', {
   id: uuid('id')
@@ -14,9 +14,7 @@ export const reviewTable = pgTable('review', {
   author: text('author'),
   additions: integer('additions'),
   deletions: integer('deletions'),
-  status: text('status', { enum: ['pending', 'running', 'completed', 'failed'] })
-    .notNull()
-    .default('pending'),
+  status: text('status', { enum: REVIEW_STATUSES }).notNull().default('pending'),
   verdict: text('verdict', { enum: ['approve', 'request_changes', 'comment'] }),
   loopVerdict: text('loop_verdict', { enum: LOOP_VERDICTS }),
   round: integer('round'),

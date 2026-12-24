@@ -11,7 +11,7 @@ export const whiskersReviewSchema = z.object({
   author: z.string().nullable().default(null),
   additions: z.number().nullable().default(null),
   deletions: z.number().nullable().default(null),
-  status: z.enum(['pending', 'running', 'completed', 'failed']),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'superseded']),
   verdict: z.enum(['approve', 'request_changes', 'comment']).nullable(),
   summary: z.string().nullable(),
   model: z.string().nullable(),
