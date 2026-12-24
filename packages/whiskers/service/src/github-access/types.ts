@@ -37,6 +37,12 @@ export interface AccessSnapshot {
   isComplete: boolean
 }
 
+export interface RecentAnswer {
+  at: number
+  value: AccessSnapshot
+  installationsAsked: number
+}
+
 export type Reach = 'reached' | 'none' | 'unknown'
 
 type Apps = Octokit['rest']['apps']

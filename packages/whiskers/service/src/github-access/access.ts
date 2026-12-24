@@ -2,12 +2,12 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App } from 'octokit'
 import { ACCESS_CACHE_MS } from './constants'
 import { readAccess } from './read-access'
-import type { AccessSnapshot } from './types'
+import type { AccessSnapshot, RecentAnswer } from './types'
 import { maxAgeOf } from './utils'
 
 const { appId, appPrivateKey } = whiskersEnvConfig.github
 const app = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
-const recent = new Map<number, { at: number; value: AccessSnapshot }>()
+const recent = new Map<number, RecentAnswer>()
 const running = new Map<number, Promise<AccessSnapshot>>()
 
 export const hasGithubApp = (): boolean => app !== null
@@ -23,8 +23,7 @@ async function askGithub(app: App, accountId: number): Promise<AccessSnapshot> {
   })
   const now = Date.now()
   for (const [id, { at }] of recent) if (now - at > ACCESS_CACHE_MS) recent.delete(id)
-  // Before anyone installs the App there was nothing to ask, so there is nothing to spare.
-  if (asked > 0) recent.set(accountId, { at: now, value })
+  recent.set(accountId, { at: now, value, installationsAsked: asked })
   return value
 }
 
@@ -39,7 +38,7 @@ export async function githubAccessFor(
 ): Promise<AccessSnapshot | null> {
   if (!app) return null
   const hit = recent.get(accountId)
-  if (hit && Date.now() - hit.at < maxAgeOf(hit.value, isFresh)) return hit.value
+  if (hit && Date.now() - hit.at < maxAgeOf(hit, isFresh)) return hit.value
 
   const answer =
     running.get(accountId) ??

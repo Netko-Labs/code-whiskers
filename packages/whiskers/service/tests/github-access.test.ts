@@ -168,13 +168,19 @@ describe('readAccess', () => {
 })
 
 describe('maxAgeOf', () => {
-  const inside = { organizations: [{}], isComplete: true } as AccessSnapshot
-  const outside = { organizations: [], isComplete: true } as unknown as AccessSnapshot
+  const answer = (organizations: object[], isComplete = true, installationsAsked = 1) => ({
+    value: { organizations, isComplete } as AccessSnapshot,
+    installationsAsked,
+  })
 
   test('a person who has access can ask again; a stranger cannot spend the rate limit', () => {
-    expect(maxAgeOf(inside, false)).toBe(ACCESS_CACHE_MS)
-    expect(maxAgeOf(inside, true)).toBe(ACCESS_FRESH_MS)
-    expect(maxAgeOf(outside, true)).toBe(ACCESS_RETRY_MS)
-    expect(maxAgeOf({ ...inside, isComplete: false }, false)).toBe(ACCESS_RETRY_MS)
+    expect(maxAgeOf(answer([{}]), false)).toBe(ACCESS_CACHE_MS)
+    expect(maxAgeOf(answer([{}]), true)).toBe(ACCESS_FRESH_MS)
+    expect(maxAgeOf(answer([]), true)).toBe(ACCESS_RETRY_MS)
+    expect(maxAgeOf(answer([{}], false), false)).toBe(ACCESS_RETRY_MS)
+  })
+
+  test('someone who has just installed the App is not told otherwise for a minute', () => {
+    expect(maxAgeOf(answer([], true, 0), false)).toBe(ACCESS_FRESH_MS)
   })
 })
