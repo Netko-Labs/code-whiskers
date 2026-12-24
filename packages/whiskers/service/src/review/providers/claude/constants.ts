@@ -28,7 +28,7 @@ export const CLAUDE_DENIED_TOOLS = [
 export const CLAUDE_CREDENTIALS = REVIEW_PROVIDER_CREDENTIALS.claude
 export const CLAUDE_PASS_THROUGH = [...CLAUDE_CREDENTIALS, 'ANTHROPIC_BASE_URL'] as const
 export const CLAUDE_FIXED_ENV = {
-  // Every turn re-reads the whole context, and Haiku bills more past 100k tokens: compact there.
+  // Every turn re-reads the whole context; compacting at 100k tokens caps what a long run costs.
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100000',
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
