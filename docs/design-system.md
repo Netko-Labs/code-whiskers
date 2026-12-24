@@ -108,7 +108,10 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   (`crumbsFor`); on a list page the last crumb is the `h1` (`isHeading`). `<TopbarMeta>` puts a
   count or a live dot beside the name, `<TopbarActions>` the page's buttons on the right (one
   primary, icon-only below `md` when there are two). On a phone the earlier crumbs become a back
-  chevron.
+  chevron. The bell lists what is assigned to you, then what the inbox gained in the last week. Yours
+  take at most half of its ten lines while there is other news, so what just broke always rings. Each
+  line opens that issue, review or rule, what was read stays read in this browser, and what did not
+  fit is counted at the foot.
 
   ```tsx
   import { TopbarActions, TopbarMeta } from '@/components/console'
@@ -256,7 +259,7 @@ page that is only about usage; anywhere else a number labels the thing it counts
 | `open` | a ring with a gap | waiting on someone | an unresolved issue, changes requested |
 | `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
 | `closed` | a full ring and a check | finished and good | resolved, approved, armed |
-| `broken` | three arcs | came back, failed or firing | a regression, a failed review |
+| `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell |
 | `dashed` | a dashed ring | put away | archived, snoozed, muted, dismissed, a push nobody read |
 | `running` | a turning arc | in flight | a review reading a push |
 
@@ -265,8 +268,8 @@ only while it is new, spiking or back. If every row of a list is red, none of th
 the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
 headers). Never pick a state in a component: the mapping
 from a real issue, review, alert or inbox item lives in `console/shared/ring-state` (`issueRing`,
-`reviewRing`, `alertRing`, `itemRing`) with tests, and gives the `label` too. The words beside a
-ring always say the state; without them pass `label`.
+`reviewRing`, `alertRing`, `firingRing`, `destinationRing`, `itemRing`) with tests, and gives the
+`label` too. The words beside a ring always say the state; without them pass `label`.
 
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
@@ -385,9 +388,9 @@ menu or dialog, and for the key after `g`.
 
 Linear's inbox. The inbox bucket holds only what needs a human: new, regressed or spiking issues,
 reviews that request changes or failed, log patterns active this hour, firing alerts
-(`needsAttention` in `shared/console-data`; the sidebar count uses the same rule). Assigned and
-Snoozed show anything assigned or snoozed. A pull request that merged or closed leaves every bucket
-(`latestReviewPerOpenPullRequest`). Rows are two lines (title, then why it is here) in
+(`needsAttention` in `shared/console-data`; the sidebar count and the bell use the same rule).
+Assigned and Snoozed show anything assigned or snoozed. A pull request that merged or closed leaves
+every bucket (`latestReviewPerOpenPullRequest`). Rows are two lines (title, then why it is here) in
 Today / This week / Earlier bands inside one `DataList`. `e` resolves an issue (the issue detail
 owns it), marks a review or log pattern done (`archived`; it returns when the item moves again),
 or mutes an alert; `s` snoozes; `enter` opens the item in full. A triaged row folds away in
@@ -398,8 +401,19 @@ sidebar's numbers follow the same rule (`navCountsOf`): absent until known, neve
 Issues are the hundred seen last. When there are more, what came back, what is new and what you own
 are read by themselves (`useInboxIssues`), so a flood of one error hides none of them. If one of
 those doesn't fit either (`isCutShort`), the count is the least it can be: "At least 143 things need
-you." on the overview, "143+" here and in the sidebar, and a line under the last row that leads to
-Issues.
+you." on the overview, "143+" here and in the sidebar, "133+ more" in the bell, and a line under the
+last row that leads to Issues.
+
+### Alerts (`/console/alerts`) and Integrations (`/console/integrations`)
+
+- **A rule is a sentence** (`ruleSentence`, `RuleSentence`): "When **a new issue** appears in
+  **production**, tell **#ops**". Its own choices are ink, the words every rule shares are muted, and
+  whatever it still lacks is amber. It is the row in the list and the `h1` of the editor, where it
+  rewrites itself as the clauses below it (when, only if, then) change.
+- **An alert says whether it arrived**: who has it, then every service that did not take it, in that
+  service's own words, and Send again only while someone still has not got it.
+- **Integrations is a map**: one line of real state per source and the page that manages it. Nothing
+  is managed there, so it never needs a second copy of a list.
 
 ## Empty, loading and error
 
@@ -425,6 +439,11 @@ inside rows). Lists use `DataList`'s roving focus; dialogs and menus come from t
 alone: a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are
 checked for every screen: nothing scrolls sideways except code, wide tables and long tab rows, each
 in its own box.
+
+A disabled `Button` stays focusable (`aria-disabled`; style it with `data-disabled:`), so one that
+waits for its own answer never throws the keyboard back to the top of the page. A link in a page that
+leads up a level takes `activeOptions={{ exact: true }}`: the router calls a link to any parent of the
+page the current one.
 
 ## Copy
 
@@ -512,8 +531,8 @@ Mobbin screens used for the direction:
 - Vercel deployments list and deployment detail (push timeline, verdict dots) —
   [e9576405](https://mobbin.com/screens/e9576405-bcef-419a-922a-8fb84b044a54),
   [ff81f1e9](https://mobbin.com/screens/ff81f1e9-25b1-46f9-8448-31fa40a77e4b)
-- Alert rule editor as a vertical WHEN → IF → THEN card stack with hairline connectors, a live
-  summary and per-destination tests (incident.io workflow editor and test run, Braintrust alert
+- Alert rule editor as WHEN → ONLY IF → THEN clauses with hairlines between them, a live summary as
+  its title and per-destination tests (incident.io workflow editor and test run, Braintrust alert
   dialog), empty rule list as templates (Better Stack) —
   [51b7433b](https://mobbin.com/screens/51b7433b-9f3c-4217-9a61-bb0b371324b1),
   [d67a6d08](https://mobbin.com/screens/d67a6d08-8e89-432d-9114-47b5a2c588fa),

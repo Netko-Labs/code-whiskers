@@ -9,6 +9,11 @@ describe('crumbsFor', () => {
       { label: 'Code review' },
       { label: 'Pull requests', isHeading: true },
     ])
+    // Integrations has a route of its own and still needs its name on top.
+    expect(crumbsFor('/console/integrations', names)).toEqual([
+      { label: 'Organization' },
+      { label: 'Integrations', isHeading: true },
+    ])
   })
 
   test('the overview is one crumb', () => {
@@ -107,6 +112,10 @@ describe('titleFor', () => {
       '/console/reviews/0123456789abcdef',
       '/console/settings/api-keys',
       '/console/releases/web%401.4.0',
+      '/console/alerts',
+      '/console/alerts/new',
+      '/console/alerts/activity',
+      '/console/integrations',
     ]
     expect(paths.map(titleFor)).toEqual([
       'Inbox · CodeWhiskers',
@@ -115,6 +124,10 @@ describe('titleFor', () => {
       '01234567 · Pull requests · CodeWhiskers',
       'API keys · Settings · CodeWhiskers',
       'web@1.4.0 · Releases · CodeWhiskers',
+      'Alerts · CodeWhiskers',
+      'New rule · Alerts · CodeWhiskers',
+      'Activity · Alerts · CodeWhiskers',
+      'Integrations · CodeWhiskers',
     ])
   })
 

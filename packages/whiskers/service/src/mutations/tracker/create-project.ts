@@ -46,6 +46,18 @@ function insertProjectOnce(seed: ProjectSeed) {
   })
 }
 
+/** `previousRepository` only when the link changed: absent, studio reads it as a new project. */
+const tellStudio = (
+  project: Pick<typeof projectTable.$inferSelect, 'id' | 'name' | 'repository'>,
+  previousRepository?: string | null,
+) =>
+  postToStudio('projects/created', {
+    projectId: project.id,
+    name: project.name,
+    repository: project.repository,
+    previousRepository,
+  })
+
 export const createProject = async (
   name: string,
   repository: string | null = null,
@@ -54,11 +66,7 @@ export const createProject = async (
     const created = await insertProject({ name, repository, publicKey: newPublicKey() })
     if (!created) continue
     const { project, key } = created
-    void postToStudio('projects/created', {
-      projectId: project.id,
-      name: project.name,
-      repository: project.repository,
-    })
+    void tellStudio(project)
     return {
       id: project.id,
       name: project.name,
@@ -72,8 +80,26 @@ export const createProject = async (
   throw new Error('project was not stored')
 }
 
-export const updateProject = async (id: string, patch: ProjectUpdate) =>
-  (await db.update(projectTable).set(patch).where(eq(projectTable.id, id)).returning())[0]
+/** Alert rules live where the project does, so a new repository link is studio's business too. */
+export const updateProject = async (id: string, patch: ProjectUpdate) => {
+  const { before, project } = await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ repository: projectTable.repository })
+      .from(projectTable)
+      .where(eq(projectTable.id, id))
+      .for('update')
+    const [project] = await tx
+      .update(projectTable)
+      .set(patch)
+      .where(eq(projectTable.id, id))
+      .returning()
+    return { before, project }
+  })
+  if (before && project && project.repository !== before.repository) {
+    void tellStudio(project, before.repository)
+  }
+  return project
+}
 
 export const setProjectRepository = (id: string, repository: string | null) =>
   updateProject(id, { repository })

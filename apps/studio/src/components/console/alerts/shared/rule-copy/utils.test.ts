@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { RuleShape } from './types'
-import { formatMinutes, ruleSentence, toggleTrigger, whenSummary } from './utils'
+import {
+  conditionText,
+  rhythmText,
+  ruleSentence,
+  sentenceText,
+  suggestedName,
+  toggleTrigger,
+} from './utils'
+import { RULE_NAME_MAX } from './values'
 
 const rule = (overrides: Partial<RuleShape> = {}): RuleShape => ({
   triggers: ['new_issue'],
@@ -13,6 +21,12 @@ const rule = (overrides: Partial<RuleShape> = {}): RuleShape => ({
   actionIntervalMinutes: 30,
   ...overrides,
 })
+
+const read = (
+  shape: RuleShape,
+  projects: string[] | null = [],
+  destinations: string[] | number = ['#ops'],
+) => sentenceText(ruleSentence(shape, { projects, destinations }))
 
 describe('toggleTrigger', () => {
   test('issue events combine and never empty out', () => {
@@ -32,47 +46,96 @@ describe('toggleTrigger', () => {
   })
 })
 
-describe('whenSummary', () => {
-  test('events with their filters', () => {
-    expect(
-      whenSummary(
-        rule({
-          triggers: ['new_issue', 'issue_regressed'],
-          environment: 'production',
-          minLevel: 'error',
-        }),
-      ),
-    ).toBe('new | regressed · production · ≥error')
-  })
-
-  test('rate triggers carry the threshold over the window', () => {
-    expect(whenSummary(rule({ triggers: ['issue_frequency'] }))).toBe('issue ≥100/1h')
-    expect(whenSummary(rule({ triggers: ['error_rate'], windowMinutes: 5 }))).toBe(
-      'project ≥100/5m',
-    )
-  })
-})
-
 describe('ruleSentence', () => {
-  test('a new-issue rule is news once per issue', () => {
-    expect(ruleSentence(rule({ environment: 'production' }), ['shop'], 'all')).toBe(
-      'When a new issue appears in shop · production, notify every destination once per issue.',
+  test('says what, where and who, and nothing about a filter nobody set', () => {
+    expect(read(rule({ environment: 'production' }))).toBe(
+      'When a new issue appears in production, tell #ops',
+    )
+    expect(read(rule())).toBe('When a new issue appears, tell #ops')
+  })
+
+  test('projects still to be chosen never read as every project', () => {
+    expect(read(rule(), null)).toBe('When a new issue appears in no project yet, tell #ops')
+    expect(read(rule({ triggers: ['error_rate'] }), null)).toStartWith('When no project yet gets')
+  })
+
+  test('every filter that narrows the rule is in it', () => {
+    const narrow = rule({
+      triggers: ['new_issue', 'issue_regressed'],
+      environment: 'production',
+      release: '2.4.1',
+      minLevel: 'error',
+    })
+    expect(read(narrow, ['checkout-api', 'web'])).toBe(
+      'When a new issue appears or a resolved one comes back in checkout-api or web on production in release 2.4.1 at error or above, tell #ops',
     )
   })
 
-  test('a spike throttles per issue and names the destinations', () => {
-    expect(ruleSentence(rule({ triggers: ['issue_frequency'] }), [], ['#oncall', 'Discord'])).toBe(
-      'When an issue gets 100+ events in 1 hour in any project, notify #oncall and Discord at most once per issue every 30 minutes.',
+  test('a noisy project is named once, as the one that gets noisy', () => {
+    const noisy = rule({ triggers: ['error_rate'], threshold: 50, windowMinutes: 5 })
+    expect(read(noisy, ['checkout-api'])).toBe(
+      'When checkout-api gets 50 errors in 5 minutes, tell #ops',
     )
+    expect(read(noisy)).toBe('When a project gets 50 errors in 5 minutes, tell #ops')
   })
 
-  test('reviews skip the event filters', () => {
-    expect(ruleSentence(rule({ triggers: ['review_failed'] }), [], [])).toBe(
-      'When a review fails, notify nobody yet once per review.',
+  test('a number still to be given is asked for, not read as zero', () => {
+    const blank = rule({ triggers: ['error_rate'], threshold: 0 })
+    expect(read(blank)).toBe('When a project gets ? errors in 1 hour, tell #ops')
+    const parts = ruleSentence(blank, { projects: [], destinations: ['#ops'] })
+    expect(parts.filter((part) => part.isMissing).map((part) => part.text)).toEqual(['? errors'])
+  })
+
+  test('reviews have projects but no environment, level or release', () => {
+    const review = rule({ triggers: ['needs_human'], environment: 'production', minLevel: 'fatal' })
+    expect(read(review, ['web'])).toBe('When a pull request needs a human in web, tell #ops')
+  })
+
+  test('names who hears it, counts the rest, and marks a rule that reaches nobody', () => {
+    expect(read(rule(), [], ['#a', '#b'])).toEndWith('tell #a and #b')
+    expect(read(rule(), [], ['#a', '#b', '#c', '#d'])).toEndWith('tell #a, #b and 2 others')
+    expect(read(rule({ notifyAll: true }), [], ['#a', '#b', '#c'])).toEndWith(
+      'tell all 3 destinations',
     )
+    expect(read(rule(), [], 2)).toEndWith('tell 2 destinations')
+    expect(ruleSentence(rule(), { projects: [], destinations: [] }).at(-1)).toEqual({
+      text: 'nobody yet',
+      isMissing: true,
+    })
+  })
+
+  test('a trigger this tab has never heard of still reads', () => {
+    expect(read(rule({ triggers: [] }))).toStartWith('When something this page does not know yet')
   })
 })
 
-test('formatMinutes', () => {
-  expect([5, 60, 90, 1440].map(formatMinutes)).toEqual(['5m', '1h', '90m', '24h'])
+test('conditionText is the sentence without who hears it', () => {
+  expect(conditionText(rule({ triggers: ['issue_frequency'], environment: 'production' }))).toBe(
+    'an issue gets 100 events in 1 hour on production',
+  )
+})
+
+test('rhythmText: news is told once, a condition that holds is throttled', () => {
+  expect(rhythmText(rule())).toBe('Once per issue')
+  expect(rhythmText(rule({ triggers: ['mergeable'] }))).toBe('Once per pull request')
+  expect(rhythmText(rule({ triggers: ['review_failed'] }))).toBe('Once per push')
+  expect(rhythmText(rule({ triggers: ['new_issue', 'issue_regressed'] }))).toBe(
+    'At most once per issue every 30 minutes',
+  )
+})
+
+describe('suggestedName', () => {
+  test('names an unnamed rule after what it watches', () => {
+    expect(suggestedName(rule({ environment: 'production' }), ['web'])).toBe(
+      'New issues in web, production',
+    )
+    expect(
+      suggestedName(rule({ triggers: ['error_rate'], threshold: 50, windowMinutes: 5 }), []),
+    ).toBe('Over 50 errors in 5 minutes')
+  })
+
+  test('always fits the field it lands in', () => {
+    const name = suggestedName(rule(), ['a'.repeat(60), 'b'.repeat(60)])
+    expect(name.length).toBeLessThanOrEqual(RULE_NAME_MAX)
+  })
 })

@@ -1,8 +1,9 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
+import type { Integration } from '@/integrations/studio-api'
 import type { WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
 import type { ConsoleItem, TriageStatus } from '../console-model'
-import type { RingSpec } from './types'
+import type { FiringOutcome, RingSpec } from './types'
 
 const LEVEL_TONE: Record<string, Tone> = {
   fatal: 'error',
@@ -45,10 +46,37 @@ export function reviewRing(review: Pick<WhiskersReview, 'status' | 'verdict'>): 
   return { state: 'open', tone: 'warning', label: 'Commented' }
 }
 
-export function alertRing(rule: Pick<AlertRule, 'state'>): RingSpec {
+/** An armed rule that reaches nobody is broken, however calm its state reads. */
+export function alertRing(
+  rule: Pick<AlertRule, 'state' | 'destinationCount' | 'isWaiting'>,
+): RingSpec {
   if (rule.state === 'firing') return { state: 'broken', tone: 'error', label: 'Firing' }
-  if (rule.state === 'muted') return { ...PUT_AWAY, label: 'Muted' }
+  if (rule.state === 'muted') {
+    return { ...PUT_AWAY, label: rule.isWaiting ? 'Waiting for a destination' : 'Muted' }
+  }
+  if (rule.destinationCount === 0) {
+    return { state: 'broken', tone: 'warning', label: 'No destination' }
+  }
   return { state: 'closed', tone: 'neutral', label: 'Armed' }
+}
+
+/** Whether one alert got through; a part of its destinations is an arc that long. */
+export function firingRing({ status, isSending, deliveries = [] }: FiringOutcome): RingSpec {
+  if (isSending) return { state: 'running', tone: 'info', label: 'Sending' }
+  if (status === 'delivered') return { state: 'closed', tone: 'neutral', label: 'Delivered' }
+  if (status === 'failed') return { state: 'broken', tone: 'error', label: 'Not delivered' }
+  if (status === 'undelivered') return { state: 'open', tone: 'warning', label: 'No destination' }
+  const reached = deliveries.filter((delivery) => delivery.isDelivered).length
+  const value = deliveries.length > 0 ? reached / deliveries.length : 0.5
+  return { state: 'progress', value, tone: 'warning', label: 'Partly delivered' }
+}
+
+export function destinationRing(
+  destination: Pick<Integration, 'lastError' | 'lastDeliveredAt'>,
+): RingSpec {
+  if (destination.lastError) return { state: 'broken', tone: 'error', label: 'Failing' }
+  if (destination.lastDeliveredAt) return { state: 'closed', tone: 'neutral', label: 'Working' }
+  return { state: 'open', tone: 'neutral', label: 'Not used yet' }
 }
 
 /** An inbox item carries its review as words: `checks` is the status, the severity is the verdict. */

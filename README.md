@@ -193,11 +193,12 @@ The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds, whe
 row leave the same blockers standing, or when nothing blocks but a file is too long to read. Either
 way a **merge brief** is posted on the PR: what each round fixed, what still blocks, non-blocking
 suggestions, files the reviewer kept returning to, and the team notes it applied. It is one
-comment, which every later round, docs-only push and decision keeps current. A blocker a push fixes
-becomes a lesson note on that file. A person merges unless the repository's robot toggle
-(Repositories) lets agents merge; `merge_readiness` says `may_merge` only when the verdict on the
-current head is mergeable, every other check run and commit status on it is green, and that toggle
-is on; otherwise `reason` names what is missing.
+comment, which every later round, docs-only push and decision keeps current. An alert rule ("A pull
+request needs a human", "A pull request can merge") can tell Slack, Discord or a webhook about
+either. A blocker a push fixes becomes a lesson note on that file. A person merges unless the
+repository's robot toggle (Repositories) lets agents merge; `merge_readiness` says `may_merge` only
+when the verdict on the current head is mergeable, every other check run and commit status on it is
+green, and that toggle is on; otherwise `reason` names what is missing.
 
 `merge_pr` merges only then (a review-loop key), through the App, with the head it checked:
 GitHub refuses it if a newer commit landed. The method comes from the repository's GitHub

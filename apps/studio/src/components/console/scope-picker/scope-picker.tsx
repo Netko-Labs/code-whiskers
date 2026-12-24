@@ -116,9 +116,7 @@ export function ScopePicker({ className }: ScopePickerProps) {
           <>
             <div className="my-[5px] h-px bg-rule-soft" />
             <Link
-              to="/console/$section"
-              params={{ section: 'integrations' }}
-              search={{ tab: 1 }}
+              to="/console/projects"
               onClick={() => setOpen(false)}
               className="rounded-lg px-2.5 py-[7px] text-[12px] text-body hover:bg-rule-soft"
             >

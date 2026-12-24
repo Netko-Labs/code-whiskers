@@ -1,16 +1,33 @@
 import {
   type AlertRuleCreate,
   type AlertRuleUpdate,
+  alertFiring,
   alertRule,
   integration,
   organization,
   organizationMember,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { hasDestination } from '../integrations'
 import { isInstallationMember } from '../queries/github'
-import type { AlertRuleRecord } from './types'
+import { realtimeBus } from '../realtime'
+import type { AlertRuleRecord, CreatedRule } from './types'
+import { isAwaitingDestination, isSending } from './utils'
+
+const LAST_FIRING = db
+  .select({
+    id: alertFiring.id,
+    title: alertFiring.title,
+    status: alertFiring.status,
+    deliveries: alertFiring.deliveries,
+    createdAt: alertFiring.createdAt,
+  })
+  .from(alertFiring)
+  .where(eq(alertFiring.ruleId, alertRule.id))
+  .orderBy(desc(alertFiring.createdAt))
+  .limit(1)
+  .as('last_firing')
 
 const RULE_COLUMNS = {
   id: alertRule.id,
@@ -29,14 +46,28 @@ const RULE_COLUMNS = {
   actionIntervalMinutes: alertRule.actionIntervalMinutes,
   defaultFor: alertRule.defaultFor,
   state: alertRule.state,
+  destinationCount: db.$count(
+    integration,
+    and(
+      eq(integration.installationId, alertRule.installationId),
+      or(alertRule.notifyAll, sql`${integration.id} = any(${alertRule.destinationIds})`),
+    ),
+  ),
   lastFiredAt: alertRule.lastFiredAt,
+  lastFiring: {
+    id: LAST_FIRING.id,
+    title: LAST_FIRING.title,
+    status: LAST_FIRING.status,
+    deliveries: LAST_FIRING.deliveries,
+    createdAt: LAST_FIRING.createdAt,
+  },
   lastEvaluatedAt: alertRule.lastEvaluatedAt,
   createdAt: alertRule.createdAt,
   updatedAt: alertRule.updatedAt,
 }
 
-function rulesForUser(userId: string) {
-  return db
+async function rulesForUser(userId: string, id?: string): Promise<AlertRuleRecord[]> {
+  const rows = await db
     .select(RULE_COLUMNS)
     .from(alertRule)
     .innerJoin(organization, eq(organization.installationId, alertRule.installationId))
@@ -47,19 +78,26 @@ function rulesForUser(userId: string) {
         eq(organizationMember.userId, userId),
       ),
     )
-    .$dynamic()
+    .leftJoinLateral(LAST_FIRING, sql`true`)
+    .where(id ? eq(alertRule.id, id) : undefined)
+    .orderBy(desc(alertRule.createdAt))
+  return rows.map(({ lastFiring, ...row }) => {
+    const rule = { ...row, isWaiting: isAwaitingDestination(row) }
+    if (!lastFiring?.id) return { ...rule, lastFiring: null }
+    const { deliveries, ...firing } = lastFiring
+    return { ...rule, lastFiring: { ...firing, isSending: isSending(deliveries) } }
+  })
 }
 
-export const getAlertRulesForUser = async (userId: string): Promise<AlertRuleRecord[]> => {
-  return await rulesForUser(userId).orderBy(desc(alertRule.createdAt))
-}
+export const getAlertRulesForUser = (userId: string): Promise<AlertRuleRecord[]> =>
+  rulesForUser(userId)
 
 export const getAlertRuleForUser = async (
   userId: string,
   id: string,
 ): Promise<AlertRuleRecord | null> => {
-  const [row] = await rulesForUser(userId).where(eq(alertRule.id, id)).limit(1)
-  return row ?? null
+  const [rule] = await rulesForUser(userId, id)
+  return rule ?? null
 }
 
 /** Only destinations on the rule's own installation; a stale or foreign id is dropped. */
@@ -73,10 +111,11 @@ async function ownDestinations(installationId: number, ids: string[]): Promise<s
   return ids.filter((id) => known.has(id))
 }
 
+/** Saved muted while the installation has nowhere to send; its first destination arms it. */
 export const createAlertRule = async (
   userId: string,
   input: AlertRuleCreate,
-): Promise<{ id: string } | null> => {
+): Promise<CreatedRule | null> => {
   if (!(await isInstallationMember(userId, input.installationId))) return null
   const [row] = await db
     .insert(alertRule)
@@ -86,7 +125,8 @@ export const createAlertRule = async (
       state: (await hasDestination(input.installationId)) ? 'armed' : 'muted',
       createdBy: userId,
     })
-    .returning({ id: alertRule.id })
+    .returning({ id: alertRule.id, state: alertRule.state })
+  realtimeBus.publish(['alerts'])
   return row ?? null
 }
 
@@ -120,14 +160,16 @@ export const updateAlertRule = async (
         destinationIds: await ownDestinations(rule.installationId, destinationIds),
       }),
       ...(state && { state }),
-      updatedAt: new Date(),
+      ...((state || !isAwaitingDestination(rule)) && { updatedAt: new Date() }),
     })
     .where(eq(alertRule.id, id))
+  realtimeBus.publish(['alerts'])
   return true
 }
 
 export const deleteAlertRule = async (userId: string, id: string): Promise<boolean> => {
   if (!(await ownedRule(userId, id))) return false
   await db.delete(alertRule).where(eq(alertRule.id, id))
+  realtimeBus.publish(['alerts'])
   return true
 }

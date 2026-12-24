@@ -16,6 +16,8 @@ export type ProjectKeyRowProps = {
   actions: KeyActions
 }
 
+export type DeleteKeyDialogProps = Omit<ProjectKeyRowProps, 'projectId'>
+
 export type ProjectGeneralForm = {
   name: string
   repository: string

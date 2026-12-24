@@ -1,5 +1,11 @@
 import { studioEnvConfig } from '@code-whiskers/studio-config'
-import { alertRule, type IssueTransitionBody, organization } from '@code-whiskers/studio-domain'
+import {
+  ALERT_TITLE_MAX,
+  alertRule,
+  clip,
+  type IssueTransitionBody,
+  organization,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, ne, sql } from 'drizzle-orm'
 import { fireAlertRule } from './fire'
@@ -26,7 +32,10 @@ export const alertOnIssueTransition = async (body: IssueTransitionBody): Promise
   const where = [body.release && `in ${body.release}`, body.environment].filter(Boolean)
   for (const { rule } of matching) {
     await fireAlertRule(rule.id, {
-      title: `Regressed: ${body.title ?? `issue in project ${body.projectId}`}`.slice(0, 200),
+      title: clip(
+        `Regressed: ${body.title || `an issue in project ${body.projectId}`}`,
+        ALERT_TITLE_MAX,
+      ),
       text: `Back after a resolve${where.length ? ` · ${where.join(' · ')}` : ''}.`,
       url: new URL(`/console/issues/${body.issueId}`, studioEnvConfig.app.baseUrl).toString(),
       trigger: 'issue_regressed',

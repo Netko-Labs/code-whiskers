@@ -7,6 +7,5 @@ function RuleRoute() {
 }
 
 export const Route = createFileRoute('/console/alerts/$ruleId')({
-  head: () => ({ meta: [{ title: 'Alert rule · CodeWhiskers' }] }),
   component: RuleRoute,
 })

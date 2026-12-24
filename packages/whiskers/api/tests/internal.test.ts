@@ -19,6 +19,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     previewed.push(body)
     return { count: 3, days: [0, 0, 0, 0, 1, 0, 2], isCapped: false }
   },
+  getRuleProjects: async () => [{ projectId: '4', name: 'checkout', repository: 'acme/checkout' }],
 }))
 
 const { internalRoutes } = await import('../src/routes/internal')
@@ -114,5 +115,22 @@ describe('POST /internal/alerts/preview', () => {
   test('a draft without an owner is refused', async () => {
     const { owner: _, ...unscoped } = draft
     expect((await postPreview(unscoped, 'internal-test-token')).status).toBe(422)
+  })
+})
+
+describe('GET /internal/alerts/projects', () => {
+  const getProjects = (token?: string) =>
+    internalRoutes.handle(
+      new Request('http://whiskers.test/internal/alerts/projects', {
+        headers: { ...(token && { authorization: `Bearer ${token}` }) },
+      }),
+    )
+
+  test('studio with the token learns who owns which project; nobody else does', async () => {
+    const response = await getProjects('internal-test-token')
+    expect(await response.json()).toEqual([
+      { projectId: '4', name: 'checkout', repository: 'acme/checkout' },
+    ])
+    expect((await getProjects()).status).toBe(401)
   })
 })

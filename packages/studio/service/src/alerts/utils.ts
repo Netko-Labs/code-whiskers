@@ -1,10 +1,12 @@
 import {
   ALERT_LEVELS,
+  ALERT_REVIEW_TRIGGERS,
   type AlertDeliveryRecord,
   type AlertLevel,
   type AlertTrigger,
 } from '@code-whiskers/studio-domain'
-import type { FiringStatus, IssueSignal, RuleFilters } from './types'
+import type { Destination } from '../integrations'
+import type { AlertRuleRecord, FiringStatus, IssueSignal, RuleFilters } from './types'
 
 const LEVEL_RANK = new Map<string, number>(ALERT_LEVELS.map((level, rank) => [level, rank]))
 
@@ -49,13 +51,40 @@ export function matchesIssueFilters(rule: RuleFilters, signal: IssueSignal): boo
   return isLevelAtLeast(signal.level, rule.minLevel)
 }
 
+/**
+ * Saved muted for want of a destination; the first one arms it. `updated_at` having moved is what
+ * tells a mute of a human's apart, so nothing else may move it on such a rule.
+ */
+export const isAwaitingDestination = ({
+  state,
+  createdAt,
+  updatedAt,
+}: Pick<AlertRuleRecord, 'state' | 'createdAt' | 'updatedAt'>): boolean =>
+  state === 'muted' && updatedAt.getTime() === createdAt.getTime()
+
+const ONCE_PER_SUBJECT: readonly AlertTrigger[] = ['new_issue', ...ALERT_REVIEW_TRIGGERS]
+
 /** New issues and reviews are news once; everything else repeats after the action interval. */
 export function isOncePerSubject(trigger: AlertTrigger | null | undefined): boolean {
-  return trigger === 'new_issue' || trigger === 'review_failed' || trigger === 'blocking_review'
+  return ONCE_PER_SUBJECT.some((once) => once === trigger)
 }
 
+export const toPending = ({ id, name, kind }: Destination, since: Date): AlertDeliveryRecord => ({
+  integrationId: id,
+  name,
+  kind,
+  isDelivered: false,
+  error: null,
+  attempts: 0,
+  pendingSince: since.toISOString(),
+})
+
+export const isSending = (deliveries: AlertDeliveryRecord[]): boolean =>
+  deliveries.some(({ pendingSince }) => Boolean(pendingSince))
+
+/** `undelivered` until the last destination has settled, one way or the other. */
 export function firingStatusOf(deliveries: AlertDeliveryRecord[]): FiringStatus {
-  if (deliveries.length === 0) return 'undelivered'
+  if (deliveries.length === 0 || isSending(deliveries)) return 'undelivered'
   const delivered = deliveries.filter((delivery) => delivery.isDelivered).length
   if (delivered === deliveries.length) return 'delivered'
   return delivered === 0 ? 'failed' : 'partial'

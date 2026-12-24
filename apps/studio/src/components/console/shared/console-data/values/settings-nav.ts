@@ -19,7 +19,12 @@ export const SETTINGS_NAV: SettingsNavGroup[] = [
       { label: 'API keys', icon: IconKey, to: '/console/settings/api-keys' },
       { label: 'GitHub', icon: IconBrandGithub, to: '/console/settings/github' },
       { label: 'Projects', icon: IconBox, to: '/console/projects', isElsewhere: true },
-      { label: 'Notifications', icon: IconBell, to: '/console/integrations', isElsewhere: true },
+      {
+        label: 'Notifications',
+        icon: IconBell,
+        to: '/console/alerts/destinations',
+        isElsewhere: true,
+      },
     ],
   },
   {

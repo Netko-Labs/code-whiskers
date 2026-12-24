@@ -1,9 +1,10 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { dropStudioCache, postToStudio, readFromStudio } from '../review/studio-client'
-import { evaluateRule } from './conditions'
+import { postToStudio } from '../review/studio-client'
 import { ALERT_FIRST_RUN_MS, ALERT_INTERVAL_MS } from './constants'
+import { evaluateRule } from './evaluate'
+import { fireRule, readRules } from './report'
 import type { AlertRule } from './types'
 
 const logger = createLogger('whiskers-alerts')
@@ -11,13 +12,7 @@ const logger = createLogger('whiskers-alerts')
 /** The rule's next cursor, or null when studio missed a firing and the pass must be re-read. */
 async function runRule(rule: AlertRule, now: Date): Promise<Date | null> {
   const { firings, isActive, cursor } = await evaluateRule(rule, now)
-  let isComplete = true
-  for (const { path, ...alert } of firings) {
-    const url = new URL(path, whiskersEnvConfig.app.webBaseUrl).toString()
-    isComplete =
-      (await postToStudio(`alert-rules/${rule.id}/fire`, { ...alert, url })) && isComplete
-  }
-  if (firings.length > 0) logger.info({ rule: rule.name, count: firings.length }, 'alert fired')
+  const isComplete = await fireRule(rule, firings)
   if (!isActive && rule.state === 'firing') await postToStudio(`alert-rules/${rule.id}/quiet`, {})
   return isComplete ? cursor : null
 }
@@ -27,11 +22,8 @@ async function runRule(rule: AlertRule, now: Date): Promise<Date | null> {
  * rule's cursor so event triggers resume where they stopped.
  */
 export async function runAlertPass(now = new Date()): Promise<void> {
-  dropStudioCache('alert-rules')
-  const { value: rules } = await readFromStudio<AlertRule[]>('alert-rules', {}, [])
   const cursors = new Map<string, string[]>()
-  for (const rule of rules) {
-    if (!Array.isArray(rule.triggers)) continue
+  for (const rule of await readRules()) {
     try {
       const cursor = await runRule(rule, now)
       if (!cursor) continue

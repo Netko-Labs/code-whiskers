@@ -2,6 +2,11 @@ import type { ALERT_LEVELS, ALERT_TRIGGERS } from '@code-whiskers/whiskers-domai
 
 export type AlertTrigger = (typeof ALERT_TRIGGERS)[number]
 export type AlertLevel = (typeof ALERT_LEVELS)[number]
+export type AlertSubjectKind = 'issue' | 'review' | 'project'
+/** Where the loop can leave a pull request that someone wants to hear about. */
+export type LoopTrigger = Extract<AlertTrigger, 'needs_human' | 'mergeable'>
+export type ReviewOutcomeTrigger = Extract<AlertTrigger, 'review_failed' | 'blocking_review'>
+export type RateTrigger = Extract<AlertTrigger, 'issue_frequency' | 'error_rate'>
 
 /** The part of a rule that decides whether it holds; a studio draft has the same shape. */
 export interface AlertCondition {
@@ -31,8 +36,14 @@ export interface AlertFiring {
   text: string
   path: string
   trigger: AlertTrigger
-  subject: { kind: 'issue' | 'review' | 'project'; ref: string }
+  subject: { kind: AlertSubjectKind; ref: string }
   projectId: string | null
+}
+
+/** What happened since the cursor, as much of it as one pass sends, and where the next resumes. */
+export interface AlertNews {
+  firings: AlertFiring[]
+  cursor: Date
 }
 
 export interface AlertEvaluation {
@@ -43,13 +54,56 @@ export interface AlertEvaluation {
   cursor: Date
 }
 
+export interface ReviewRow {
+  id: string
+  at: Date
+  owner: string
+  repo: string
+  prNumber: number
+  title: string | null
+  summary: string | null
+  round: number | null
+  /** Open findings that block a merge. */
+  blockers: number
+  unreadFiles: string[]
+}
+
+/** Half-open at the start: `since` was already read, `until` was not. */
+export interface TimeRange {
+  since: Date
+  until: Date
+}
+
+export interface PreviewFiring {
+  at: Date
+  kind: AlertSubjectKind
+  ref: string
+}
+
+export interface PreviewBucket {
+  at: Date
+  /** Matching events, or finished reviews: what the rule reads. */
+  volume: number
+  firings: number
+}
+
+export interface PreviewHistory {
+  unit: 'events' | 'reviews'
+  stepMs: number
+  buckets: PreviewBucket[]
+}
+
+export interface PreviewExample extends PreviewFiring {
+  title: string
+}
+
 export interface AlertPreviewResult {
   count: number
   days: number[]
   isCapped: boolean
-}
-
-export interface RateBucket {
-  key: string
-  at: Date
+  history: PreviewHistory
+  /** The busiest window of a rate trigger, so a threshold can be picked against it. */
+  peak: number | null
+  /** The last few it would have sent, newest first. */
+  recent: PreviewExample[]
 }

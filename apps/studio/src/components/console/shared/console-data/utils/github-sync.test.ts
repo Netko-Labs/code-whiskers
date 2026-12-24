@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import { alertFiringsQuery, alertPreviewQuery, alertRulesQuery } from '@/integrations/alerts-api'
 import {
   instanceHealthQuery,
   instanceQuery,
@@ -75,6 +75,7 @@ describe('refetchAfterSync', () => {
       triageCommentsQuery({ scope: 'org-1/api', itemKind: 'review', itemRef: '#1' }).queryKey,
       alertRulesQuery().queryKey,
       alertFiringsQuery().queryKey,
+      alertPreviewQuery(null).queryKey,
       integrationsQuery().queryKey,
       memoryQuery().queryKey,
       memoryActivityQuery().queryKey,

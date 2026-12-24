@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { assertPublicHost, isPrivateAddress } from '../src/integrations/address-guard'
+import {
+  addressProblemOf,
+  assertPublicHost,
+  isPrivateAddress,
+} from '../src/integrations/address-guard'
 
 describe('isPrivateAddress', () => {
   test('private, loopback and metadata ranges are refused', () => {
@@ -10,8 +14,15 @@ describe('isPrivateAddress', () => {
       '172.20.0.5',
       '192.168.1.1',
       '100.64.0.1',
+      '192.0.0.192',
+      '198.18.0.1',
+      '224.0.0.1',
+      '255.255.255.255',
       '::1',
       'fd00::1',
+      'fe80::1%en0',
+      'febf::1',
+      'ff02::1',
       '::ffff:127.0.0.1',
     ]) {
       expect(isPrivateAddress(ip)).toBe(true)
@@ -19,9 +30,23 @@ describe('isPrivateAddress', () => {
   })
 
   test('public addresses pass', () => {
-    for (const ip of ['8.8.8.8', '172.32.0.1', '2606:4700::1111']) {
+    for (const ip of ['8.8.8.8', '172.32.0.1', '192.0.1.1', '2606:4700::1111', '::ffff:8.8.8.8']) {
       expect(isPrivateAddress(ip)).toBe(false)
     }
+  })
+
+  test('what is not an address is not taken for a public one', () => {
+    expect(isPrivateAddress('nowhere')).toBe(true)
+  })
+})
+
+describe('addressProblemOf', () => {
+  test('an address is the same address however the URL spells it', async () => {
+    const hosts = ['2130706433', '0x7f.1', '[::ffff:127.0.0.1]', '[::ffff:a9fe:a9fe]', '[::7f00:1]']
+    for (const host of hosts) {
+      expect(await addressProblemOf(`https://${host}/hook`)).toBe('private')
+    }
+    expect(await addressProblemOf('https://[::ffff:8.8.8.8]/hook')).toBeNull()
   })
 })
 

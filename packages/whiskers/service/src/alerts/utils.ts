@@ -1,6 +1,13 @@
 import { ALERT_LEVEL_ALIASES, ALERT_LEVELS } from '@code-whiskers/whiskers-domain'
-import { ALERT_LOOKBACK_MS, ALERT_OVERLAP_MS, DAY_MS } from './constants'
-import type { AlertLevel, AlertRule, RateBucket } from './types'
+import {
+  ALERT_LOOKBACK_MS,
+  ALERT_MAX_FIRINGS,
+  ALERT_OVERLAP_MS,
+  ALERT_TEXT_MAX,
+  DAY_MS,
+  NO_MESSAGE,
+} from './constants'
+import type { AlertCondition, AlertLevel, AlertRule, PreviewBucket, PreviewFiring } from './types'
 
 /** Every stored spelling at or above `min`, for an `IN (…)` filter; null means no floor. */
 export function levelsAtLeast(min: AlertLevel | null): string[] | null {
@@ -19,16 +26,31 @@ export function cursorFor(rule: Pick<AlertRule, 'lastEvaluatedAt'>, now: Date): 
   return new Date(Math.max(floor, last - ALERT_OVERLAP_MS))
 }
 
+/**
+ * As many rows as one pass sends, oldest first. A capped pass resumes at the last of them, since
+ * another may share its instant and studio drops the repeat; a storm goes out over the next
+ * passes, and what `cursorFor` has left behind by then never does.
+ * Read one row more than `ALERT_MAX_FIRINGS` to know.
+ */
+export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
+  const shown = rows.slice(0, ALERT_MAX_FIRINGS)
+  const last = rows.length > ALERT_MAX_FIRINGS ? shown.at(-1) : undefined
+  return { shown, cursor: last ? new Date(last.at.getTime() - 1 + ALERT_OVERLAP_MS) : until }
+}
+
 /** Replays the per-subject action interval over windows that held, oldest first. */
-export function throttledFirings(buckets: RateBucket[], intervalMinutes: number): Date[] {
-  const lastByKey = new Map<string, number>()
-  const fired: Date[] = []
-  for (const bucket of [...buckets].sort((a, b) => a.at.getTime() - b.at.getTime())) {
-    const last = lastByKey.get(bucket.key)
-    const at = bucket.at.getTime()
+export function throttledFirings(
+  windows: PreviewFiring[],
+  intervalMinutes: number,
+): PreviewFiring[] {
+  const lastByRef = new Map<string, number>()
+  const fired: PreviewFiring[] = []
+  for (const window of [...windows].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const last = lastByRef.get(window.ref)
+    const at = window.at.getTime()
     if (last !== undefined && at - last < intervalMinutes * 60_000) continue
-    lastByKey.set(bucket.key, at)
-    fired.push(bucket.at)
+    lastByRef.set(window.ref, at)
+    fired.push(window)
   }
   return fired
 }
@@ -41,6 +63,51 @@ export function dayCounts(dates: Date[], now: Date, days: number): number[] {
     if (age >= 0 && age < days) counts[days - 1 - age] = (counts[days - 1 - age] ?? 0) + 1
   }
   return counts
+}
+
+/** Volume and firings on one clock, the last bucket ending at `until`. */
+export function historyBuckets(
+  volumes: Map<number, number>,
+  firings: Pick<PreviewFiring, 'at'>[],
+  since: Date,
+  stepMs: number,
+  length: number,
+): PreviewBucket[] {
+  const buckets = Array.from({ length }, (_, index) => ({
+    at: new Date(since.getTime() + index * stepMs),
+    volume: volumes.get(index) ?? 0,
+    firings: 0,
+  }))
+  for (const { at } of firings) {
+    const bucket = buckets[Math.floor((at.getTime() - since.getTime()) / stepMs)]
+    if (bucket) bucket.firings += 1
+  }
+  return buckets
+}
+
+/** Without a filter on the event itself, an issue is new when it is first seen anywhere. */
+export function hasEventFilter(condition: AlertCondition): boolean {
+  return Boolean(condition.environment || condition.release || condition.minLevel)
+}
+
+/** Never ends on half of a character that takes two. */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text
+  return `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`
+}
+
+/** What happened, then where: a long message gives way so the details below it survive. */
+export function alertText(message: string, ...details: (string | null | undefined)[]): string {
+  const tail = details
+    .filter((detail) => detail?.trim())
+    .map((detail) => `\n${clip(detail ?? '', ALERT_TEXT_MAX / 4)}`)
+    .join('')
+  return `${clip(message.trim() || NO_MESSAGE, ALERT_TEXT_MAX - tail.length)}${tail}`
+}
+
+/** Where an event happened, when the event says so: "production · checkout@4.12.1". */
+export function placeOf(event: { environment: string | null; release: string | null }) {
+  return [event.environment, event.release].filter(Boolean).join(' · ')
 }
 
 export function plural(count: number, noun: string): string {

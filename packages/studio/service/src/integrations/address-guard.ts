@@ -1,34 +1,34 @@
 import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
+import { BlockList, isIP } from 'node:net'
+import { DeliveryError } from './delivery-error'
+import type { AddressProblem } from './types'
 
-const PRIVATE_V4: [number, number][] = [
-  [0x0a000000, 0xff000000], // 10.0.0.0/8
-  [0x7f000000, 0xff000000], // 127.0.0.0/8
-  [0xa9fe0000, 0xffff0000], // 169.254.0.0/16 — cloud metadata lives here
-  [0xac100000, 0xfff00000], // 172.16.0.0/12
-  [0xc0a80000, 0xffff0000], // 192.168.0.0/16
-  [0x64400000, 0xffc00000], // 100.64.0.0/10
-  [0x00000000, 0xff000000], // 0.0.0.0/8
+const PRIVATE_SUBNETS: [string, number, 'ipv4' | 'ipv6'][] = [
+  ['0.0.0.0', 8, 'ipv4'],
+  ['10.0.0.0', 8, 'ipv4'],
+  ['100.64.0.0', 10, 'ipv4'],
+  ['127.0.0.0', 8, 'ipv4'],
+  ['169.254.0.0', 16, 'ipv4'], // cloud metadata lives here
+  ['172.16.0.0', 12, 'ipv4'],
+  ['192.0.0.0', 24, 'ipv4'], // and here, on some clouds
+  ['192.168.0.0', 16, 'ipv4'],
+  ['198.18.0.0', 15, 'ipv4'],
+  ['224.0.0.0', 3, 'ipv4'], // multicast, reserved and broadcast
+  ['::', 96, 'ipv6'], // loopback, and IPv4 in its first IPv6 spelling
+  ['fc00::', 7, 'ipv6'],
+  ['fe80::', 10, 'ipv6'],
+  ['fec0::', 10, 'ipv6'],
+  ['ff00::', 8, 'ipv6'],
 ]
 
-function v4ToNumber(ip: string): number {
-  return ip.split('.').reduce((acc, part) => (acc << 8) + Number(part), 0) >>> 0
-}
+const PRIVATE = new BlockList()
+for (const [network, prefix, family] of PRIVATE_SUBNETS) PRIVATE.addSubnet(network, prefix, family)
 
+/** The IPv4 ranges also hold their addresses mapped into IPv6 (`::ffff:7f00:1`). */
 export function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const value = v4ToNumber(ip)
-    return PRIVATE_V4.some(([network, mask]) => (value & mask) >>> 0 === network)
-  }
-  const lower = ip.toLowerCase()
-  if (lower.startsWith('::ffff:')) return isPrivateAddress(lower.slice('::ffff:'.length))
-  return (
-    lower === '::1' ||
-    lower === '::' ||
-    lower.startsWith('fc') ||
-    lower.startsWith('fd') ||
-    lower.startsWith('fe80')
-  )
+  const [address = ''] = ip.split('%')
+  const version = isIP(address)
+  return version === 0 || PRIVATE.check(address, version === 4 ? 'ipv4' : 'ipv6')
 }
 
 /**
@@ -36,11 +36,19 @@ export function isPrivateAddress(ip: string): boolean {
  * the network — loopback, private ranges, link-local metadata — so it cannot be aimed at
  * services only studio can reach.
  */
+export async function addressProblemOf(url: string): Promise<AddressProblem | null> {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '')
+  if (isIP(host)) return isPrivateAddress(host) ? 'private' : null
+  const addresses = await lookup(host, { all: true }).catch(() => [])
+  if (addresses.length === 0) return 'unresolved'
+  return addresses.some(({ address }) => isPrivateAddress(address)) ? 'private' : null
+}
+
+/** Checked again at every send: the name may point somewhere else by now. */
 export async function assertPublicHost(url: string): Promise<void> {
-  const { hostname } = new URL(url)
-  const host = hostname.replace(/^\[|\]$/g, '')
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address)
-  if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-    throw new Error('webhook host resolves to a private address')
+  const problem = await addressProblemOf(url)
+  if (problem === 'private') throw new DeliveryError('points inside the network', {})
+  if (problem === 'unresolved') {
+    throw new DeliveryError('has a host that does not resolve', { isRetryable: true })
   }
 }

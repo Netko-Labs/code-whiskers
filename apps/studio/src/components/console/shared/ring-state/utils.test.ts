@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ConsoleItem, TriageStatus } from '../console-model'
-import { alertRing, issueRing, itemRing, reviewRing } from './utils'
+import { alertRing, destinationRing, firingRing, issueRing, itemRing, reviewRing } from './utils'
 
 const review = (overrides: Partial<ConsoleItem>) =>
   ({ kind: 'review', badge: 'REVIEW', severity: 'critical', ...overrides }) as ConsoleItem
@@ -86,4 +86,47 @@ describe('itemRing', () => {
     expect(alertRing({ state: 'armed' }).tone).toBe('neutral')
     expect(alertRing({ state: 'muted' }).state).toBe('dashed')
   })
+})
+
+describe('alertRing', () => {
+  test('an armed rule nobody would hear is broken; a muted one is only put away', () => {
+    expect(alertRing({ state: 'armed', destinationCount: 0 })).toEqual({
+      state: 'broken',
+      tone: 'warning',
+      label: 'No destination',
+    })
+    expect(alertRing({ state: 'armed', destinationCount: 2 }).label).toBe('Armed')
+    expect(alertRing({ state: 'muted', destinationCount: 0 }).label).toBe('Muted')
+    expect(alertRing({ state: 'firing', destinationCount: 0 }).label).toBe('Firing')
+  })
+
+  test('a rule muted only for want of a destination says what it waits for', () => {
+    expect(alertRing({ state: 'muted', isWaiting: true })).toEqual({
+      ...alertRing({ state: 'muted' }),
+      label: 'Waiting for a destination',
+    })
+    expect(alertRing({ state: 'armed', isWaiting: true }).label).toBe('Armed')
+  })
+})
+
+describe('firingRing', () => {
+  const to = (isDelivered: boolean) => ({ isDelivered })
+
+  test('on its way outranks how the last attempt went', () => {
+    expect(firingRing({ status: 'undelivered', isSending: true }).state).toBe('running')
+    expect(firingRing({ status: 'failed', isSending: false }).state).toBe('broken')
+  })
+
+  test('reaching one of three is a third of the way round', () => {
+    const ring = firingRing({ status: 'partial', deliveries: [to(true), to(false), to(false)] })
+    expect(ring.state).toBe('progress')
+    expect(ring.value).toBeCloseTo(1 / 3)
+  })
+})
+
+test('a destination is judged by its last answer, not by having worked once', () => {
+  const lastDeliveredAt = new Date()
+  expect(destinationRing({ lastError: 'answered 503', lastDeliveredAt }).label).toBe('Failing')
+  expect(destinationRing({ lastError: null, lastDeliveredAt }).label).toBe('Working')
+  expect(destinationRing({ lastError: null, lastDeliveredAt: null }).state).toBe('open')
 })

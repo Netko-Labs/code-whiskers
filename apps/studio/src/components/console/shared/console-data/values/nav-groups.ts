@@ -108,12 +108,7 @@ export const NAV_GROUPS: ConsoleNavGroup[] = [
     icon: IconBuildingCommunity,
     items: [
       { label: 'Members', icon: IconUsers, to: '/console/settings/members' },
-      {
-        label: 'Integrations',
-        icon: IconPlug,
-        to: SECTION_ROUTE,
-        params: { section: 'integrations' },
-      },
+      { label: 'Integrations', icon: IconPlug, to: '/console/integrations' },
       { label: 'API keys', icon: IconKey, to: '/console/settings/api-keys' },
       { label: 'Settings', icon: IconSettings, to: '/console/settings/general' },
     ],

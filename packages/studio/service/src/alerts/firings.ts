@@ -7,13 +7,14 @@ import {
 import { db } from '@code-whiskers/studio-repository'
 import { and, desc, eq } from 'drizzle-orm'
 import type { AlertFiringRecord } from './types'
+import { isSending } from './utils'
 
 /** Newest first, across the caller's installations or for one rule. */
 export const getAlertFiringsForUser = async (
   userId: string,
   { ruleId, limit }: AlertFiringsQuery,
 ): Promise<AlertFiringRecord[]> => {
-  return await db
+  const rows = await db
     .select({
       id: alertFiring.id,
       ruleId: alertFiring.ruleId,
@@ -42,4 +43,5 @@ export const getAlertFiringsForUser = async (
     .where(ruleId ? eq(alertFiring.ruleId, ruleId) : undefined)
     .orderBy(desc(alertFiring.createdAt))
     .limit(limit)
+  return rows.map((row) => ({ ...row, isSending: isSending(row.deliveries) }))
 }

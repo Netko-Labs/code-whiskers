@@ -9,3 +9,4 @@ export type IntegrationInput = {
   name: string
   url: string
 }
+export type IntegrationPatch = Partial<Omit<IntegrationInput, 'installationId'>>

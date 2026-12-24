@@ -68,7 +68,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
       if (!(await recordIssueTransition(body))) return { ok: true }
       realtimeBus.publish(['issues'])
-      // Delivery can take seconds per destination; ingest never waits on it.
+      // One firing per matching rule; ingest never waits on them.
       void alertOnIssueTransition(body).catch((error) => {
         logger.warn({ err: String(error) }, 'regression alert failed')
         reportError(error, { tags: { task: 'alerts' } })
@@ -76,25 +76,23 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
       return { ok: true }
     },
   )
-  // (ノ°▽°)ノ a project was created in whiskers; it gets the default alert rule
+  // (ノ°▽°)ノ a project was created or moved in whiskers; its owner gets the default alert rule
   .post(
     '/projects/created',
     { body: ProjectCreatedBodySchema },
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-      const created = await createDefaultRules(body)
-      if (created > 0) realtimeBus.publish(['alerts'])
-      return { created }
+      return { created: await createDefaultRules(body) }
     },
   )
-  // (︶︹︺) a project was deleted in whiskers; its triage rows follow it
+  // (︶︹︺) a project was deleted in whiskers; its triage rows and alert rules follow it
   .post(
     '/projects/deleted',
     { body: ProjectDeletedBodySchema },
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
       await forgetProject(body.projectId)
-      realtimeBus.publish(['issues'])
+      realtimeBus.publish(['issues', 'alerts'])
       return { ok: true }
     },
   )
@@ -137,7 +135,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
     return getEvaluableRules()
   })
-  // (ﾟДﾟ;) a condition held: studio delivers, whiskers never sees a webhook URL
+  // (ﾟДﾟ;) a condition held: studio records it, answers, then delivers — whiskers sees no URL
   .post(
     '/alert-rules/:id/fire',
     { params: IdParamSchema, body: AlertFireSchema },
@@ -164,7 +162,6 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     async ({ headers, params, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
       await quietAlertRule(params.id)
-      realtimeBus.publish(['alerts'])
       return { ok: true }
     },
   )

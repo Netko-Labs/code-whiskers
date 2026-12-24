@@ -10,7 +10,8 @@ export type ConsoleStore = {
   isNavCollapsed: boolean
   /** `null` shows every installation the viewer can see. */
   orgLogin: string | null
-  readIds: Record<string, boolean>
+  /** What the notifications already told this browser. */
+  readNews: ReadonlySet<string>
   drafts: Record<string, string>
   isPaletteOpen: boolean
   isShortcutsOpen: boolean
@@ -22,8 +23,8 @@ export type ConsoleStore = {
   setNavCollapsed: (isCollapsed: boolean) => void
   toggleNav: () => void
   pickOrg: (login: string | null) => void
-  markRead: (itemId: string) => void
-  markAllRead: (itemIds: string[]) => void
+  markRead: (news: string[]) => void
+  restoreRead: () => void
   setDraft: (itemId: string, draft: string) => void
   setPaletteOpen: (isOpen: boolean) => void
   setShortcutsOpen: (isOpen: boolean) => void

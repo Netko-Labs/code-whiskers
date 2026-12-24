@@ -1,5 +1,5 @@
 import type { Tone } from '@/components/shared/status'
-import { ALERT_FIRINGS_KEY, ALERTS_KEY } from '@/integrations/alerts-api'
+import { ALERT_FIRINGS_KEY, ALERT_PREVIEW_KEY, ALERTS_KEY } from '@/integrations/alerts-api'
 import type { IssueListParams } from '@/integrations/whiskers'
 import type { ConsoleSeverity, TriageBucket } from '../../console-model'
 import type { CountSource, ItemSource } from '../types'
@@ -47,6 +47,7 @@ export const WORKER_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs']
 export const READS_BY_ACCESS: ReadonlySet<unknown> = new Set([
   ALERTS_KEY,
   ALERT_FIRINGS_KEY,
+  ALERT_PREVIEW_KEY,
   'instance',
   'integrations',
   'memory',

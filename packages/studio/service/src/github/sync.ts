@@ -1,7 +1,8 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Octokit } from 'octokit'
-import { saveGithubSnapshot, setGithubLogin } from '../mutations'
+import { setGithubLogin } from '../mutations'
 import { octokitForUser } from './client'
+import { saveAndWelcome } from './save'
 import { fetchGithubSnapshot } from './snapshot'
 import type { SyncOptions, SyncResult } from './types'
 import { fetchSnapshotViaWhiskers, isOauthAppRefusal } from './via-whiskers'
@@ -34,7 +35,7 @@ export async function syncGithubInstallations(
     }),
     recordGithubLogin(userId, octokit),
   ])
-  await saveGithubSnapshot(userId, snapshot)
+  await saveAndWelcome(userId, snapshot)
 
   const organizations = snapshot.organizations.length
   const repositories = snapshot.repositories.length

@@ -1,11 +1,12 @@
 import type { AlertTrigger } from '@/integrations/alerts-api'
-import type { RuleShape } from './types'
-import { ISSUE_EVENT_TRIGGERS, RATE_TRIGGERS, TRIGGER_COPY } from './values'
-
-/** `5m`, `1h`, `90m`, `24h`. */
-export function formatMinutes(minutes: number): string {
-  return minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60}h` : `${minutes}m`
-}
+import type { RuleShape, RuleSubject, SentenceNames, SentencePart } from './types'
+import {
+  ISSUE_EVENT_TRIGGERS,
+  NAMED_MAX,
+  RATE_TRIGGERS,
+  RULE_NAME_MAX,
+  TRIGGER_COPY,
+} from './values'
 
 /** `5 minutes`, `1 hour`, `3 hours`. */
 export function spellMinutes(minutes: number): string {
@@ -29,74 +30,144 @@ export function isRateRule(triggers: AlertTrigger[]): boolean {
   return triggers.some((trigger) => RATE_TRIGGERS.includes(trigger))
 }
 
-export function subjectOf(triggers: AlertTrigger[]): 'issue' | 'project' | 'review' {
+export function subjectOf(triggers: AlertTrigger[]): RuleSubject {
   const first = triggers[0]
   return first ? TRIGGER_COPY[first].subject : 'issue'
 }
 
-function triggerShort(rule: RuleShape, trigger: AlertTrigger): string {
-  const copy = TRIGGER_COPY[trigger]
-  if (!RATE_TRIGGERS.includes(trigger)) return copy.short
-  return `${copy.short} ≥${rule.threshold.toLocaleString('en-US')}/${formatMinutes(rule.windowMinutes)}`
+const word = (text: string): SentencePart => ({ text })
+const value = (text: string): SentencePart => ({ text, isValue: true })
+
+/** Every name is a part of its own, so a line breaks between two of them and never inside one. */
+function nameParts(names: string[], conjunction: 'and' | 'or'): SentencePart[] {
+  const rest = names.length - NAMED_MAX
+  const shown = rest > 1 ? [...names.slice(0, NAMED_MAX), `${rest} others`] : names
+  return shown.flatMap((name, index) => {
+    if (index === 0) return [value(name)]
+    return [word(index === shown.length - 1 ? ` ${conjunction} ` : ', '), value(name)]
+  })
 }
 
-/** The rule list's mono WHEN line: `new | regressed · production · ≥error`. */
-export function whenSummary(rule: RuleShape): string {
-  const when = rule.triggers.map((trigger) => triggerShort(rule, trigger)).join(' | ')
-  const filters = [
-    rule.environment,
-    rule.minLevel && `≥${rule.minLevel}`,
-    rule.release && `release ${rule.release}`,
-  ].filter(Boolean)
-  return [when, ...filters].join(' · ')
+/** `a`, `a or b`, `a, b or 3 others`. */
+export function listed(names: string[], conjunction: 'and' | 'or'): string {
+  return sentenceText(nameParts(names, conjunction))
 }
 
-function listed(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? ''
-  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+const count = (total: number, noun: string) =>
+  `${total.toLocaleString('en-US')} ${noun}${total === 1 ? '' : 's'}`
+
+/** "50 errors"; "? errors" while nobody has said how many. */
+function barText({ triggers, threshold }: RuleShape): string {
+  const noun = triggers.includes('error_rate') ? 'error' : 'event'
+  return threshold > 0 ? count(threshold, noun) : `? ${noun}s`
 }
 
-function whenClause(rule: RuleShape): string {
-  return rule.triggers
-    .map((trigger) => {
-      const label = TRIGGER_COPY[trigger].label
-      if (!RATE_TRIGGERS.includes(trigger)) return label.charAt(0).toLowerCase() + label.slice(1)
-      const noun = trigger === 'error_rate' ? 'a project' : 'an issue'
-      return `${noun} gets ${rule.threshold.toLocaleString('en-US')}+ events in ${spellMinutes(rule.windowMinutes)}`
-    })
-    .join(' or ')
+function eventParts(triggers: AlertTrigger[]): SentencePart[] {
+  const isNew = triggers.includes('new_issue')
+  if (!triggers.includes('issue_regressed')) return [value('a new issue'), word(' appears')]
+  const back = [value(isNew ? 'a resolved one' : 'a resolved issue'), word(' comes back')]
+  return isNew ? [value('a new issue'), word(' appears or '), ...back] : back
 }
 
-/**
- * The editor's live sentence: "When a new issue appears in shop · production · error and above,
- * notify #oncall at most once per issue every 30 minutes."
- */
-export function ruleSentence(
-  rule: RuleShape,
-  projectNames: string[],
-  destinations: string[] | 'all',
-): string {
+const NO_PROJECT: SentencePart = { text: 'no project yet', isMissing: true }
+
+function whoseParts(projects: string[] | null): SentencePart[] {
+  if (!projects) return [NO_PROJECT]
+  return projects.length > 0 ? nameParts(projects, 'or') : [value('a project')]
+}
+
+/** What has to happen; a noisy project is its own subject, so it is named here. */
+function whenParts(rule: RuleShape, projects: string[] | null): SentencePart[] {
+  const [trigger] = rule.triggers
+  if (!trigger) return [value('something this page does not know yet'), word(' happens')]
+  if (ISSUE_EVENT_TRIGGERS.includes(trigger)) return eventParts(rule.triggers)
+  if (!RATE_TRIGGERS.includes(trigger)) {
+    const { label } = TRIGGER_COPY[trigger]
+    return [value(label.charAt(0).toLowerCase() + label.slice(1))]
+  }
+  return [
+    ...(trigger === 'error_rate' ? whoseParts(projects) : [value('an issue')]),
+    word(' gets '),
+    { text: barText(rule), isValue: rule.threshold > 0, isMissing: rule.threshold <= 0 },
+    word(' in '),
+    value(spellMinutes(rule.windowMinutes)),
+  ]
+}
+
+/** Only the filters that are set: a rule without one looks everywhere and needs no words for it. */
+function scopeParts(rule: RuleShape, projects: string[] | null): SentencePart[] {
+  const isNamedAlready = rule.triggers.includes('error_rate')
+  const isEverywhere = projects?.length === 0
+  const parts = isNamedAlready || isEverywhere ? [] : [word(' in '), ...whoseParts(projects)]
+  if (subjectOf(rule.triggers) === 'review') return parts
+  const isPlace = parts.length === 0 && !isRateRule(rule.triggers)
+  if (rule.environment) parts.push(word(isPlace ? ' in ' : ' on '), value(rule.environment))
+  if (rule.release) parts.push(word(' in release '), value(rule.release))
+  if (rule.minLevel && rule.minLevel !== 'debug') {
+    parts.push(
+      word(' at '),
+      value(rule.minLevel === 'fatal' ? 'fatal' : `${rule.minLevel} or above`),
+    )
+  }
+  return parts
+}
+
+function whoParts(destinations: string[] | number, isEveryone: boolean): SentencePart[] {
+  const total = typeof destinations === 'number' ? destinations : destinations.length
+  if (total === 0) return [{ text: 'nobody yet', isMissing: true }]
+  if (typeof destinations === 'number') return [value(count(total, 'destination'))]
+  if (isEveryone && total > NAMED_MAX) return [value(`all ${total} destinations`)]
+  return nameParts(destinations, 'and')
+}
+
+/** The rule read out loud: "When a new issue appears in production, tell #ops". */
+export function ruleSentence(rule: RuleShape, names: SentenceNames): SentencePart[] {
+  return [
+    word('When '),
+    ...whenParts(rule, names.projects),
+    ...scopeParts(rule, names.projects),
+    word(', tell '),
+    ...whoParts(names.destinations, rule.notifyAll ?? false),
+  ]
+}
+
+export function sentenceText(parts: SentencePart[]): string {
+  return parts.map((part) => part.text).join('')
+}
+
+/** Just the condition, for places that show a rule beside other things. */
+export function conditionText(rule: RuleShape, projects: string[] | null = []): string {
+  return sentenceText([...whenParts(rule, projects), ...scopeParts(rule, projects)])
+}
+
+/** A new issue and a review are news once; anything that can hold on is throttled. */
+export function isThrottled(triggers: AlertTrigger[]): boolean {
+  return subjectOf(triggers) !== 'review' && !triggers.every((trigger) => trigger === 'new_issue')
+}
+
+export function rhythmText(rule: Pick<RuleShape, 'triggers' | 'actionIntervalMinutes'>): string {
+  const [trigger] = rule.triggers
+  const unit = trigger ? TRIGGER_COPY[trigger].unit : 'issue'
+  if (!isThrottled(rule.triggers)) return `Once per ${unit}`
+  return `At most once per ${unit} every ${spellMinutes(rule.actionIntervalMinutes)}`
+}
+
+function plainName(rule: RuleShape, trigger: AlertTrigger): string {
+  if (rule.triggers.length > 1) return 'New and returning issues'
+  if (!RATE_TRIGGERS.includes(trigger)) return TRIGGER_COPY[trigger].name
+  const bar = `${barText(rule)} in ${spellMinutes(rule.windowMinutes)}`
+  return trigger === 'error_rate' ? `Over ${bar}` : `An issue over ${bar}`
+}
+
+/** What a rule is called until someone names it: "New issues in checkout-api, production". */
+export function suggestedName(rule: RuleShape, projects: string[] | null): string {
+  const [trigger] = rule.triggers
+  if (!trigger) return 'Alert rule'
   const where = [
-    projectNames.length > 0 ? `in ${listed(projectNames)}` : 'in any project',
-    rule.environment,
-    rule.minLevel && `${rule.minLevel} and above`,
-    rule.release && `release ${rule.release}`,
+    projects && projects.length > 0 && listed(projects, 'and'),
+    subjectOf(rule.triggers) !== 'review' && rule.environment,
   ].filter(Boolean)
-  const scope = rule.triggers.some((trigger) => TRIGGER_COPY[trigger].subject === 'review')
-    ? projectNames.length > 0
-      ? ` on ${listed(projectNames)}'s repositories`
-      : ''
-    : ` ${where.join(' · ')}`
-  const who =
-    destinations === 'all'
-      ? 'every destination'
-      : destinations.length > 0
-        ? listed(destinations)
-        : 'nobody yet'
-  const subject = subjectOf(rule.triggers)
-  const throttle =
-    subject === 'review' || rule.triggers.every((trigger) => trigger === 'new_issue')
-      ? `once per ${subject}`
-      : `at most once per ${subject} every ${spellMinutes(rule.actionIntervalMinutes)}`
-  return `When ${whenClause(rule)}${scope}, notify ${who} ${throttle}.`
+  const joiner = RATE_TRIGGERS.includes(trigger) ? ', ' : ' in '
+  const name = plainName(rule, trigger) + (where.length > 0 ? joiner + where.join(', ') : '')
+  return name.length > RULE_NAME_MAX ? `${name.slice(0, RULE_NAME_MAX - 1).trimEnd()}…` : name
 }

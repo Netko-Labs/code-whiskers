@@ -1,0 +1,231 @@
+import type { ApiKey, Integration, Organization, Repository } from '@/integrations/studio-api'
+import type { WhiskersProject, WhiskersService } from '@/integrations/whiskers'
+import { answerOf } from '../../alerts/shared/firing-list'
+import { listed } from '../../alerts/shared/rule-copy'
+import { destinationRing, type RingSpec } from '../../shared/ring-state'
+import type { Connection, ConnectionEntry, ConnectionRead, ConnectionSummary } from './types'
+
+const CLOSED: RingSpec = { state: 'closed', tone: 'neutral', label: 'Connected' }
+const NOT_CONNECTED: RingSpec = { state: 'open', tone: 'neutral', label: 'Not connected' }
+const NOT_USED: RingSpec = { state: 'open', tone: 'neutral', label: 'Not used yet' }
+
+const count = (total: number, noun: string, plural = `${noun}s`) =>
+  `${total.toLocaleString('en-US')} ${total === 1 ? noun : plural}`
+
+function latest(verb: string, dates: (Date | null)[]): Connection['seen'] {
+  const known = dates.filter((date) => date !== null)
+  if (known.length === 0) return null
+  return { verb, at: new Date(Math.max(...known.map((date) => date.getTime()))) }
+}
+
+/** A read that failed is unknown, never "not connected"; one that failed after it loaded keeps its line. */
+export function entryOf(
+  name: string,
+  reads: ConnectionRead[],
+  connection: () => Connection,
+): ConnectionEntry {
+  if (reads.some((read) => read.isLoadingError)) {
+    const retry = () => {
+      for (const read of reads) void read.refetch()
+    }
+    return { name, status: 'failed', retry }
+  }
+  if (reads.some((read) => read.isPending)) return { name, status: 'loading' }
+  return { name, status: 'ready', ...connection() }
+}
+
+/** What the header says of them all: what is broken first, and no count before every one is known. */
+export function summaryOf(entries: ConnectionEntry[]): ConnectionSummary | null {
+  const known = entries.filter((entry) => entry.status === 'ready')
+  const failing = known.filter(({ ring }) => ring.state === 'broken').length
+  if (failing > 0) return { text: `${failing} failing`, isTrouble: true }
+  if (known.length < entries.length) return null
+  const connected = known.filter(({ isConnected }) => isConnected).length
+  return { text: `${connected} of ${entries.length} connected`, isTrouble: false }
+}
+
+/** Everything else hangs off GitHub, so being without it is the one gap that warns. */
+export function githubConnection(
+  orgs: Organization[],
+  repositories: Repository[],
+  installUrl: string | undefined,
+): Connection {
+  if (orgs.length === 0) {
+    const step = { label: 'Connect GitHub', isStep: true }
+    return {
+      isConnected: false,
+      ring: { ...NOT_CONNECTED, tone: 'warning' },
+      state: 'Pull requests, repositories and members come in through its GitHub App.',
+      seen: null,
+      link: installUrl
+        ? { ...step, href: installUrl }
+        : { ...step, to: '/console/settings/github' },
+    }
+  }
+  const owners = listed(
+    orgs.map((org) => org.login),
+    'and',
+  )
+  const watched = repositories.filter((repository) => repository.isWatched).length
+  const total = count(repositories.length, 'repository', 'repositories')
+  const seen = latest(
+    'synced',
+    orgs.map((org) => org.syncedAt),
+  )
+  if (watched === 0) {
+    return {
+      isConnected: false,
+      ring: { state: 'open', tone: 'warning', label: 'Nothing reviewed' },
+      state:
+        repositories.length === 0
+          ? `${owners} · no repository is shared with the App`
+          : `${owners} · ${total}, none of them reviewed`,
+      seen,
+      link: { label: 'Choose repositories', to: '/console/repositories', isStep: true },
+    }
+  }
+  return {
+    isConnected: true,
+    ring: CLOSED,
+    state: `${owners} · reviews pull requests in ${watched} of ${total}`,
+    seen,
+    link: { label: 'GitHub settings', to: '/console/settings/github' },
+  }
+}
+
+/** A project without an enabled key turns every event away, however lively it was before. */
+export function errorsConnection(projects: WhiskersProject[]): Connection {
+  if (projects.length === 0) {
+    return {
+      isConnected: false,
+      ring: NOT_CONNECTED,
+      state: 'A project gives you a DSN that any Sentry SDK takes.',
+      seen: null,
+      link: { label: 'Create a project', to: '/console/projects/new', isStep: true },
+    }
+  }
+  const names = (list: WhiskersProject[]) =>
+    listed(
+      list.map((project) => project.name),
+      'and',
+    )
+  const closed = projects.filter((project) => !project.keys.some((key) => key.isEnabled))
+  const heard = projects.filter((project) => project.lastEventAt)
+  const silent = projects.filter((project) => !project.lastEventAt)
+  const total = count(projects.length, 'project')
+  const base = {
+    isConnected: heard.length > 0,
+    seen: latest(
+      'last event',
+      projects.map((project) => project.lastEventAt),
+    ),
+    link: { label: 'Projects', to: '/console/projects' as const },
+  }
+  if (closed.length > 0) {
+    return {
+      ...base,
+      ring: { state: 'broken', tone: 'warning', label: 'Events turned away' },
+      state: `${names(closed)} ${closed.length === 1 ? 'turns' : 'turn'} every event away: no key is enabled`,
+    }
+  }
+  if (heard.length === 0) {
+    return { ...base, ring: NOT_USED, state: `Waiting for a first event from ${names(projects)}` }
+  }
+  if (silent.length === 0) return { ...base, ring: CLOSED, state: `${total}: ${names(projects)}` }
+  return {
+    ...base,
+    ring: {
+      state: 'progress',
+      value: heard.length / projects.length,
+      tone: 'neutral',
+      label: `${heard.length} of ${projects.length} connected`,
+    },
+    state: `${heard.length} of ${total} · waiting for a first event from ${names(silent)}`,
+  }
+}
+
+/** Whiskers answers for the last day only, so this never says "never". */
+export function telemetryConnection(services: WhiskersService[]): Connection {
+  if (services.length === 0) {
+    return {
+      isConnected: false,
+      ring: { ...NOT_CONNECTED, label: 'Nothing received' },
+      state: 'Nothing in the last 24 hours. Any OpenTelemetry exporter can send here.',
+      seen: null,
+      link: { label: 'Set it up', to: '/console/services', isStep: true },
+    }
+  }
+  const names = services.map((service) => service.service).sort()
+  return {
+    isConnected: true,
+    ring: CLOSED,
+    state: `${count(services.length, 'service')} in the last 24 hours: ${listed(names, 'and')}`,
+    seen: latest(
+      'last seen',
+      services.map((service) => service.lastSeen),
+    ),
+    link: { label: 'Services', to: '/console/services' },
+  }
+}
+
+export function destinationsConnection(destinations: Integration[]): Connection {
+  if (destinations.length === 0) {
+    return {
+      isConnected: false,
+      ring: NOT_CONNECTED,
+      state: 'Alerts reach nobody until there is a Slack or Discord channel, or an HTTPS address.',
+      seen: null,
+      link: { label: 'Add a destination', to: '/console/alerts/destinations', isStep: true },
+    }
+  }
+  const failing = destinations.filter((destination) => destination.lastError)
+  const [first] = failing
+  const base = {
+    isConnected: failing.length < destinations.length,
+    seen: latest(
+      'last alert',
+      destinations.map((destination) => destination.lastDeliveredAt),
+    ),
+    link: { label: 'Destinations', to: '/console/alerts/destinations' as const },
+  }
+  if (!first) {
+    const names = destinations.map((destination) => destination.name)
+    return { ...base, ring: base.seen ? CLOSED : NOT_USED, state: listed(names, 'and') }
+  }
+  const share =
+    destinations.length > 1 ? `${failing.length} of ${destinations.length} failing · ` : ''
+  return {
+    ...base,
+    ring: destinationRing(first),
+    state: `${share}${answerOf(first.name, first.lastError)}`,
+  }
+}
+
+/** Keys are personal, so this can only speak for the reader's own. */
+export function agentsConnection(keys: ApiKey[]): Connection {
+  const live = keys.filter((key) => key.scope === 'loop' && !key.revokedAt)
+  if (live.length === 0) {
+    return {
+      isConnected: false,
+      ring: NOT_CONNECTED,
+      state: 'With a review loop key, a coding agent reads findings and answers them over MCP.',
+      seen: null,
+      link: { label: 'Create a key', to: '/console/settings/api-keys', isStep: true },
+    }
+  }
+  const seen = latest(
+    'last used',
+    live.map((key) => key.lastUsedAt),
+  )
+  const names = listed(
+    live.map((key) => key.name),
+    'and',
+  )
+  return {
+    isConnected: seen !== null,
+    ring: seen ? CLOSED : NOT_USED,
+    state: `${count(live.length, 'review loop key')} of yours: ${names}`,
+    seen,
+    link: { label: 'API keys', to: '/console/settings/api-keys' },
+  }
+}

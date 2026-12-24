@@ -4,10 +4,11 @@ import type { TriageRecord } from '@/integrations/studio-api'
 import type { ConsoleItemsResult, CountSource } from '../../shared/console-data'
 import type {
   ConsoleNavItem,
-  ConsoleNotification,
   ConsoleOrg,
   ConsoleNavGroup as NavGroup,
+  TriageBucket,
 } from '../../shared/console-model'
+import type { RingSpec } from '../../shared/ring-state'
 
 export type ConsoleNavItemProps = {
   item: ConsoleNavItem
@@ -28,9 +29,63 @@ export type CollapsedGroups = {
   toggle: (label: string) => void
 }
 
-export type NotificationsResult = {
-  notes: ConsoleNotification[]
+/** The page that holds exactly this item, never "the inbox" and whatever is first in it. */
+export type NoteTarget =
+  | { kind: 'issue'; issueId: string }
+  | { kind: 'review'; reviewId: string }
+  | { kind: 'rule'; ruleId: string }
+  | { kind: 'bucket'; bucket: TriageBucket; itemId: string }
+
+export type Note = {
+  id: string
+  /** What happened to it. Read marks go on the news, so an item is unread again when it has some. */
+  news: string[]
+  target: NoteTarget
+  ring: RingSpec
+  title: string
+  reason: string
+  age: string
+}
+
+/** Whose bell it is, and which workspace they look at; null for all of them. */
+export type NoteReader = {
+  viewerId: string | undefined
+  orgLogin: string | null
+}
+
+export type Bell = {
+  notes: Note[]
+  /** In the inbox, but not among the notes. */
+  moreInInbox: number
+  /** Assigned to the viewer, but not among the notes. */
+  moreAssigned: number
+}
+
+export type NotificationsResult = Bell & {
+  /** Issues go on past what was read, so there may be more of them. */
+  isCut: boolean
   unreadIds: Set<string>
+  isLoading: boolean
+  /** What did not load and what that means here; null when the bell speaks for everything. */
+  gap: string | null
+  retry: () => void
+}
+
+export type NotificationRowProps = {
+  note: Note
+  isUnread: boolean
+  onOpen: () => void
+}
+
+export type NotificationListProps = {
+  notifications: NotificationsResult
+  onLeave: () => void
+}
+
+export type NotificationMoreProps = {
+  bucket: TriageBucket
+  onLeave: () => void
+  children: ReactNode
 }
 
 export type OrgChoices = {

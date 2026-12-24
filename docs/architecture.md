@@ -33,8 +33,9 @@ their own GitHub installations. That is a design constraint, not a footnote:
 2. **Neither app opens the other's connection.** Studio reads whiskers through
    `/v1/*`. Whiskers reads studio through `/api/internal/*`, and announces what changed
    through `POST /api/internal/events` — a refetch hint, never the data. Studio pushes it to
-   open consoles over `/realtime`; the browser then reads through `/v1` as before. The one
-   exception to "whiskers only reads" is the **issue lifecycle mirror** below.
+   open consoles over `/realtime`, a burst as at most one message a second each; the browser then
+   reads through `/v1` as before. The one exception to "whiskers only reads" is the **issue
+   lifecycle mirror** below.
 3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
    `authorization: Bearer …`; the other side compares it in constant time, and an unset token
    leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
@@ -133,9 +134,10 @@ The last enabled key cannot be deleted (disabling it is allowed: that pauses ing
 come from `project_id_seq` — Sentry SDKs need a numeric id, and a sequence never hands out a deleted
 project's id again. Deleting a project cascades its keys, issues, events, logs and spans in
 whiskers, then whiskers posts `POST /api/internal/projects/deleted` and studio drops the
-`triage_state` / `triage_comment` / `triage_activity` rows under `project:<id>` (best effort: if
-studio is down they stay orphaned, harmless since the id is never reused). Project-scoped alert
-rules are left for a human to remove.
+`triage_state` / `triage_comment` / `triage_activity` rows under `project:<id>`, its firings and the
+alert rules that watched nothing else (best effort: if studio is down they stay orphaned, harmless
+since the id is never reused). A rule that also watches other projects only loses this one: an
+emptied list would mean every project.
 
 Today the tables live in whiskers (ingest checks the key on every event). The console's
 `?scope=owner/name` reads reviews by repository and telemetry by every project linked to it;
@@ -182,7 +184,7 @@ the note back the way it was before that one change.
 | `id` | uuid PK | |
 | `installation_id` | bigint FK → organization | |
 | `name` | text | |
-| `triggers` | text[] | `new_issue` \| `issue_regressed` (these two combine) \| `issue_frequency` \| `error_rate` \| `review_failed` \| `blocking_review` |
+| `triggers` | text[] | `new_issue` \| `issue_regressed` (these two combine) \| `issue_frequency` \| `error_rate` \| `review_failed` \| `blocking_review` \| `needs_human` \| `mergeable` |
 | `project_ids` | text[] | empty = every project the installation owns (below) |
 | `environment` `release` | text null | exact match on the event |
 | `min_level` | text null | floor: `debug` < `info` < `warning` < `error` < `fatal` |
@@ -193,22 +195,39 @@ the note back the way it was before that one change.
 | `state` | enum | `armed` \| `firing` (a rate condition holds) \| `muted` |
 | `last_fired_at` `last_evaluated_at` | timestamp | `last_evaluated_at` is the worker's cursor |
 
-**`alert_firing`** — one delivery attempt: `rule_id` (cascade), `installation_id`, `trigger`,
+**`alert_firing`** — a rule that fired: `rule_id` (cascade), `installation_id`, `trigger`,
 `subject_kind` (`issue` \| `review` \| `project`) + `subject_ref`, `project_id`, `title`,
-`text`, `url`, `status` (`delivered` \| `partial` \| `failed` \| `undelivered`),
-`deliveries` jsonb (per destination: name, kind, delivered, error), `created_at`. Kept 90 days.
-Throttled repeats are not recorded.
+`text`, `url`, `status` (`delivered` \| `partial` \| `failed` \| `undelivered`: no destination,
+or attempts still being made), `deliveries` jsonb (per destination: name, kind, delivered, error,
+attempts, `pendingSince` while it is being sent), `created_at`. Kept 90 days. Throttled repeats are
+not recorded.
 
 How it runs. Whiskers reads `/api/internal/alert-rules` every minute: new issues and finished
-reviews since the rule's cursor, per-issue and per-project event counts over the window, and
-posts one `/fire` per subject; then `/alert-rules/evaluated` moves the cursors. Studio throttles
-(`new_issue` and reviews are news once; everything else once per subject per action interval,
-across the rule's triggers), delivers, records the firing and publishes the `alerts` realtime
-topic. Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`,
-which now carries title, level, environment and the project's repository) fires matching
-`issue_regressed` rules at once. The editor's "would have fired N times" line is
-`POST /api/alerts/preview` → whiskers `POST /internal/alerts/preview` (7 days, tumbling windows
-for rate triggers).
+reviews since the rule's cursor, per-issue and per-project event counts over the window, and posts
+one `/fire` per subject; then `/alert-rules/evaluated` moves the cursors. A pass sends at most 20
+per rule and the next one goes on from there, never more than 15 minutes back: past about 300 at
+once the rest shows in the console only. An issue is new to a rule when its first event that passes
+the filters arrives, so a bug known in staging still alerts the day production sees it. `new_issue`
+and `issue_frequency` only look at unresolved issues; `error_rate` is project volume and counts them
+all. `needs_human` and `mergeable` read `review.loop_verdict` and fire on the review that brought an
+open pull request there, not on the pushes that repeat it. `review_failed` and `blocking_review`
+fire once per push, however often it is read again. The pass reads reviews by when they finished, so
+whatever moves the verdict of a finished one calls `alertOnRevisedReview`: the recompute after a
+decision does. Studio throttles (`new_issue` and reviews are news once; everything else
+once per subject per action interval, across the rule's triggers), records the firing, answers, and
+delivers in the background: three attempts per destination on 429, 5xx, timeouts and connection
+errors, honoring `Retry-After` up to a minute and spread out, so a storm does not meet the same rate
+limit together again. What a restart cuts off is picked up a few minutes later by one of the
+processes running then (`alert-deliveries` plugin), and `POST /api/alerts/firings/:id/resend` sends
+a firing to whoever its rule tells today and has not got it. A firing that reached nobody still
+counts for the throttle. The words are the error's own: cut to 200 and 2,000 characters, escaped for
+Slack and Discord, and unable to mention anyone. Every write publishes the `alerts` realtime topic.
+Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`, which
+carries title, level, environment and the project's repository) fires matching `issue_regressed`
+rules at once. The editor's preview is `POST /api/alerts/preview` → whiskers `POST
+/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers),
+answered as what the rule reads and where it would have fired, 28 buckets on one clock, plus the
+last three by name and the busiest window of a rate rule.
 
 **Scoping.** A rule with no project filter counts the projects its installation owns: a
 project belongs to the installation whose account owns the project's linked repository
@@ -219,9 +238,13 @@ projects' repositories.
 
 **Defaults.** Creating a project (whiskers posts `/api/internal/projects/created`) gives the
 owning installation (every installation when unlinked) "new or regressed issue in production →
-all destinations, once per issue per 30 min". A rule saved without a destination on its
-installation starts muted; the first destination added arms every rule still untouched since
-(`updated_at = created_at`).
+all destinations, once per issue per 30 min". Linking a project to another repository posts the same
+with `previousRepository`: the default rule moves to the new owner with its history, once that owner
+is connected; rules people wrote stay. An installation studio sees for the first time gets the rules
+of the projects that were there before it (whiskers lists them at `GET /internal/alerts/projects`).
+A rule saved without a destination on its installation starts muted and waits: the first destination
+added arms it, and a default rule also arms when it moves to an owner that has one. `updated_at =
+created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule.
 
 **`saved_query`** — `id`, `installation_id`, `name`, `surface`
 (`logs` \| `traces` \| `issues`), `query`, `shared_with` jsonb, `created_by`,
@@ -233,8 +256,10 @@ whole explorer search (levels, attributes, range), restored verbatim when opened
 
 **`integration`** — an alert destination: `id`, `installation_id`, `kind`
 (`slack` \| `discord` \| `webhook`), `name`, `url_encrypted` (the URL is a credential),
-`url_host`, `last_delivered_at`, `last_error`. Deleting one removes it from every rule's
-`destination_ids`.
+`url_host`, `last_delivered_at`, `last_error`. `PATCH /api/integrations/:id` renames it or points it
+elsewhere (the URL is never read back, so leaving it out keeps it). Deleting one removes it from
+every rule's `destination_ids`; a rule left with none stays, armed and telling nobody, and the
+console says so.
 
 **`api_key`** — `id`, `user_id`, `name`, `prefix` (shown in the UI), `hash` (never the key),
 `scope` (`read`: GET /v1 through the forwarder and the MCP tools that only look; `loop`: also those
@@ -672,11 +697,11 @@ Timescale is the natural first move because nothing above the driver changes.
 | Memory | `memory_note` `memory_activity` | reads per review |
 | Issues / Regressions | `triage_state` | `issue` `event` |
 | Releases | — | `release` `deploy` `release_commit` |
-| Alert rules | `alert_rule` | evaluated every minute |
+| Alerts | `alert_rule` `alert_firing` `integration` | evaluated over `event` `issue` `review` |
 | Live logs / Traces / Services | `saved_query` | `log_line` `span` `service` |
 | Saved queries | `saved_query` | — |
 | Members | `user` `organization_member` | — |
-| Integrations | `integration` | — |
+| Integrations | `organization` `repository` `integration` `api_key` | `project` and the last day of `log_line` `span` |
 | API keys | `api_key` | — |
 | Instance | `setting` `usage_rollup` | raw counts, pushed |
 

@@ -48,6 +48,7 @@ export default defineConfig(({ command }) => ({
         './src/server/plugins/production-env.ts',
         './src/server/plugins/issue-mirror.ts',
         './src/server/plugins/membership-sweep.ts',
+        './src/server/plugins/alert-deliveries.ts',
         './src/server/plugins/shutdown.ts',
       ],
       routeRules: {

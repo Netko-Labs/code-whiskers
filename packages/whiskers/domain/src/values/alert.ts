@@ -6,6 +6,8 @@ export const ALERT_TRIGGERS = [
   'error_rate',
   'review_failed',
   'blocking_review',
+  'needs_human',
+  'mergeable',
 ] as const
 export const ALERT_LEVELS = ['debug', 'info', 'warning', 'error', 'fatal'] as const
 /** Sentry SDKs also send these spellings; they rank with their canonical level. */
