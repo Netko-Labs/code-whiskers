@@ -1,7 +1,15 @@
 import { formatMessageTime, formatTimeOfDay } from '@/shared/format-date'
 import { columnAfter } from '../../../shared/chart-cursor'
 import { formatDay, formatWindow } from '../telemetry-time'
-import type { ColumnSpan, CursorMove, CursorState, LaneScale, TimeColumns, TimeTick } from './types'
+import type {
+  ColumnSpan,
+  CursorMove,
+  CursorState,
+  LaneScale,
+  ReadoutPlace,
+  TimeColumns,
+  TimeTick,
+} from './types'
 import {
   CUT_AT,
   DAY,
@@ -42,10 +50,7 @@ export function windowLabel(columns: TimeColumns, span: ColumnSpan): string {
 }
 
 /** Off to the side of the columns that has more room, so that it never covers what it explains. */
-export function readoutPlace(
-  { count }: TimeColumns,
-  { start, end }: ColumnSpan,
-): { left: string } | { right: string } {
+export function readoutPlace({ count }: TimeColumns, { start, end }: ColumnSpan): ReadoutPlace {
   const plot = '(100% - var(--lane-label))'
   const room = `100% - ${READOUT_WIDTH_PX}px`
   if (start > count - 1 - end) {

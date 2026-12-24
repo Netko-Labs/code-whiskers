@@ -1,6 +1,6 @@
 import type { MenuOption } from '@/components/shared/toolbar'
 import type { WhiskersService } from '@/integrations/whiskers'
-import type { SourceSignal, Sources } from './types'
+import type { ServicesRead, SourceSignal, Sources } from './types'
 import { MAX_SOURCES, NOBODY_REPORTED, ONLY_BUSIEST, SOURCES_FAILED } from './values'
 
 export function environmentsOf(services: WhiskersService[]): MenuOption[] {
@@ -30,7 +30,7 @@ export function sourcesOf(
 
 /** What the menu says under its choices: that there are none, or not all of them. */
 export function sourcesNote(
-  { data, isError }: { data: WhiskersService[] | undefined; isError: boolean },
+  { data, isError }: ServicesRead,
   signal: SourceSignal,
 ): string | undefined {
   if (isError) return SOURCES_FAILED
