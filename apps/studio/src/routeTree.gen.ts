@@ -22,6 +22,7 @@ import { Route as ConsoleLiveLogsRouteImport } from './routes/console/live-logs'
 import { Route as ConsoleMemoryRouteImport } from './routes/console/memory'
 import { Route as ConsoleOverviewRouteImport } from './routes/console/overview'
 import { Route as ConsolePullRequestsRouteImport } from './routes/console/pull-requests'
+import { Route as ConsoleRegressionsRouteImport } from './routes/console/regressions'
 import { Route as ConsoleRepositoriesRouteImport } from './routes/console/repositories'
 import { Route as ConsoleReviewRulesRouteImport } from './routes/console/review-rules'
 import { Route as ConsoleSavedQueriesRouteImport } from './routes/console/saved-queries'
@@ -36,6 +37,7 @@ import { Route as ConsoleAlertsRuleIdRouteImport } from './routes/console/alerts
 import { Route as ConsoleAlertsActivityRouteImport } from './routes/console/alerts.activity'
 import { Route as ConsoleAlertsDestinationsRouteImport } from './routes/console/alerts.destinations'
 import { Route as ConsoleAlertsNewRouteImport } from './routes/console/alerts.new'
+import { Route as ConsoleIssuesIndexRouteImport } from './routes/console/issues.index'
 import { Route as ConsoleIssuesIssueIdRouteImport } from './routes/console/issues.$issueId'
 import { Route as ConsoleProjectsIndexRouteImport } from './routes/console/projects.index'
 import { Route as ConsoleProjectsProjectIdRouteImport } from './routes/console/projects.$projectId'
@@ -117,6 +119,11 @@ const ConsolePullRequestsRoute = ConsolePullRequestsRouteImport.update({
   path: '/pull-requests',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleRegressionsRoute = ConsoleRegressionsRouteImport.update({
+  id: '/regressions',
+  path: '/regressions',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const ConsoleRepositoriesRoute = ConsoleRepositoriesRouteImport.update({
   id: '/repositories',
   path: '/repositories',
@@ -186,6 +193,11 @@ const ConsoleAlertsDestinationsRoute =
 const ConsoleAlertsNewRoute = ConsoleAlertsNewRouteImport.update({
   id: '/alerts/new',
   path: '/alerts/new',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleIssuesIndexRoute = ConsoleIssuesIndexRouteImport.update({
+  id: '/issues/',
+  path: '/issues/',
   getParentRoute: () => ConsoleRoute,
 } as any)
 const ConsoleIssuesIssueIdRoute = ConsoleIssuesIssueIdRouteImport.update({
@@ -278,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
+  '/console/regressions': typeof ConsoleRegressionsRoute
   '/console/repositories': typeof ConsoleRepositoriesRoute
   '/console/review-rules': typeof ConsoleReviewRulesRoute
   '/console/saved-queries': typeof ConsoleSavedQueriesRoute
@@ -305,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/console/traces/$traceId': typeof ConsoleTracesTraceIdRoute
   '/console/triage/$bucket': typeof ConsoleTriageBucketRoute
   '/console/alerts/': typeof ConsoleAlertsIndexRoute
+  '/console/issues/': typeof ConsoleIssuesIndexRoute
   '/console/projects/': typeof ConsoleProjectsIndexRoute
   '/console/settings/': typeof ConsoleSettingsIndexRoute
   '/console/traces/': typeof ConsoleTracesIndexRoute
@@ -321,6 +335,7 @@ export interface FileRoutesByTo {
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
+  '/console/regressions': typeof ConsoleRegressionsRoute
   '/console/repositories': typeof ConsoleRepositoriesRoute
   '/console/review-rules': typeof ConsoleReviewRulesRoute
   '/console/saved-queries': typeof ConsoleSavedQueriesRoute
@@ -347,6 +362,7 @@ export interface FileRoutesByTo {
   '/console/traces/$traceId': typeof ConsoleTracesTraceIdRoute
   '/console/triage/$bucket': typeof ConsoleTriageBucketRoute
   '/console/alerts': typeof ConsoleAlertsIndexRoute
+  '/console/issues': typeof ConsoleIssuesIndexRoute
   '/console/projects': typeof ConsoleProjectsIndexRoute
   '/console/settings': typeof ConsoleSettingsIndexRoute
   '/console/traces': typeof ConsoleTracesIndexRoute
@@ -365,6 +381,7 @@ export interface FileRoutesById {
   '/console/memory': typeof ConsoleMemoryRoute
   '/console/overview': typeof ConsoleOverviewRoute
   '/console/pull-requests': typeof ConsolePullRequestsRoute
+  '/console/regressions': typeof ConsoleRegressionsRoute
   '/console/repositories': typeof ConsoleRepositoriesRoute
   '/console/review-rules': typeof ConsoleReviewRulesRoute
   '/console/saved-queries': typeof ConsoleSavedQueriesRoute
@@ -392,6 +409,7 @@ export interface FileRoutesById {
   '/console/traces/$traceId': typeof ConsoleTracesTraceIdRoute
   '/console/triage/$bucket': typeof ConsoleTriageBucketRoute
   '/console/alerts/': typeof ConsoleAlertsIndexRoute
+  '/console/issues/': typeof ConsoleIssuesIndexRoute
   '/console/projects/': typeof ConsoleProjectsIndexRoute
   '/console/settings/': typeof ConsoleSettingsIndexRoute
   '/console/traces/': typeof ConsoleTracesIndexRoute
@@ -411,6 +429,7 @@ export interface FileRouteTypes {
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
+    | '/console/regressions'
     | '/console/repositories'
     | '/console/review-rules'
     | '/console/saved-queries'
@@ -438,6 +457,7 @@ export interface FileRouteTypes {
     | '/console/traces/$traceId'
     | '/console/triage/$bucket'
     | '/console/alerts/'
+    | '/console/issues/'
     | '/console/projects/'
     | '/console/settings/'
     | '/console/traces/'
@@ -454,6 +474,7 @@ export interface FileRouteTypes {
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
+    | '/console/regressions'
     | '/console/repositories'
     | '/console/review-rules'
     | '/console/saved-queries'
@@ -480,6 +501,7 @@ export interface FileRouteTypes {
     | '/console/traces/$traceId'
     | '/console/triage/$bucket'
     | '/console/alerts'
+    | '/console/issues'
     | '/console/projects'
     | '/console/settings'
     | '/console/traces'
@@ -497,6 +519,7 @@ export interface FileRouteTypes {
     | '/console/memory'
     | '/console/overview'
     | '/console/pull-requests'
+    | '/console/regressions'
     | '/console/repositories'
     | '/console/review-rules'
     | '/console/saved-queries'
@@ -524,6 +547,7 @@ export interface FileRouteTypes {
     | '/console/traces/$traceId'
     | '/console/triage/$bucket'
     | '/console/alerts/'
+    | '/console/issues/'
     | '/console/projects/'
     | '/console/settings/'
     | '/console/traces/'
@@ -635,6 +659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsolePullRequestsRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/console/regressions': {
+      id: '/console/regressions'
+      path: '/regressions'
+      fullPath: '/console/regressions'
+      preLoaderRoute: typeof ConsoleRegressionsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/console/repositories': {
       id: '/console/repositories'
       path: '/repositories'
@@ -731,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts/new'
       fullPath: '/console/alerts/new'
       preLoaderRoute: typeof ConsoleAlertsNewRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/console/issues/': {
+      id: '/console/issues/'
+      path: '/issues'
+      fullPath: '/console/issues/'
+      preLoaderRoute: typeof ConsoleIssuesIndexRouteImport
       parentRoute: typeof ConsoleRoute
     }
     '/console/issues/$issueId': {
@@ -870,6 +908,7 @@ interface ConsoleRouteChildren {
   ConsoleMemoryRoute: typeof ConsoleMemoryRoute
   ConsoleOverviewRoute: typeof ConsoleOverviewRoute
   ConsolePullRequestsRoute: typeof ConsolePullRequestsRoute
+  ConsoleRegressionsRoute: typeof ConsoleRegressionsRoute
   ConsoleRepositoriesRoute: typeof ConsoleRepositoriesRoute
   ConsoleReviewRulesRoute: typeof ConsoleReviewRulesRoute
   ConsoleSavedQueriesRoute: typeof ConsoleSavedQueriesRoute
@@ -888,6 +927,7 @@ interface ConsoleRouteChildren {
   ConsoleTracesTraceIdRoute: typeof ConsoleTracesTraceIdRoute
   ConsoleTriageBucketRoute: typeof ConsoleTriageBucketRoute
   ConsoleAlertsIndexRoute: typeof ConsoleAlertsIndexRoute
+  ConsoleIssuesIndexRoute: typeof ConsoleIssuesIndexRoute
   ConsoleProjectsIndexRoute: typeof ConsoleProjectsIndexRoute
   ConsoleTracesIndexRoute: typeof ConsoleTracesIndexRoute
 }
@@ -899,6 +939,7 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleMemoryRoute: ConsoleMemoryRoute,
   ConsoleOverviewRoute: ConsoleOverviewRoute,
   ConsolePullRequestsRoute: ConsolePullRequestsRoute,
+  ConsoleRegressionsRoute: ConsoleRegressionsRoute,
   ConsoleRepositoriesRoute: ConsoleRepositoriesRoute,
   ConsoleReviewRulesRoute: ConsoleReviewRulesRoute,
   ConsoleSavedQueriesRoute: ConsoleSavedQueriesRoute,
@@ -917,6 +958,7 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleTracesTraceIdRoute: ConsoleTracesTraceIdRoute,
   ConsoleTriageBucketRoute: ConsoleTriageBucketRoute,
   ConsoleAlertsIndexRoute: ConsoleAlertsIndexRoute,
+  ConsoleIssuesIndexRoute: ConsoleIssuesIndexRoute,
   ConsoleProjectsIndexRoute: ConsoleProjectsIndexRoute,
   ConsoleTracesIndexRoute: ConsoleTracesIndexRoute,
 }

@@ -1,3 +1,4 @@
+export type * from './events'
 export type * from './instance'
 export type * from './issues'
 export type * from './logs-traces'

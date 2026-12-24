@@ -3,18 +3,45 @@ import {
   type SentryEvent,
   SentryEventSchema,
 } from '@code-whiskers/whiskers-domain'
-import { NEWLINE } from './constants'
+import { MAX_NESTING, NEWLINE } from './constants'
 
 const decoder = new TextDecoder()
+
+/** A NUL or half a surrogate pair: valid in JSON, always as an escape, and refused by Postgres. */
+const UNSTORABLE = /\\u(?:0000|d[89a-f])/i
 
 function lineEnd(bytes: Uint8Array, from: number): number {
   const index = bytes.indexOf(NEWLINE, from)
   return index === -1 ? bytes.length : index
 }
 
+/** Brackets inside its texts count too: being wrong costs a walk through the value, nothing else. */
+function isNestedTooDeep(text: string): boolean {
+  let level = 0
+  for (let i = 0; i < text.length && level <= MAX_NESTING; i += 1) {
+    if (text[i] === '{' || text[i] === '[') level += 1
+    else if (text[i] === '}' || text[i] === ']') level -= 1
+  }
+  return level > MAX_NESTING
+}
+
+const storableText = (text: string) => text.replaceAll('\0', '').toWellFormed()
+
+function storable(value: unknown, level = 0): unknown {
+  if (typeof value === 'string') return storableText(value)
+  if (value === null || typeof value !== 'object') return value
+  if (level > MAX_NESTING) return '…'
+  if (Array.isArray(value)) return value.map((entry) => storable(entry, level + 1))
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [storableText(key), storable(entry, level + 1)]),
+  )
+}
+
 function safeJson(bytes: Uint8Array): unknown {
   try {
-    return JSON.parse(decoder.decode(bytes))
+    const text = decoder.decode(bytes)
+    const value: unknown = JSON.parse(text)
+    return UNSTORABLE.test(text) || isNestedTooDeep(text) ? storable(value) : value
   } catch {
     return undefined
   }

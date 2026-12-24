@@ -1,14 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useRef } from 'react'
+import { useCallback, useState } from 'react'
 import { isCombo } from '@/components/shared/kbd'
 import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
 import { GO_SEQUENCE_MS, GO_TARGETS } from '../../../lib'
+import { createJumpReader } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
 
 /** ⌘K, `?`, `[` and `g` + key. Single keys stand down while typing or with a modifier held. */
 export function useGlobalShortcuts(): void {
   const navigate = useNavigate()
-  const goPressedAt = useRef(0)
+  const [jumpPartOf] = useState(() => createJumpReader(GO_SEQUENCE_MS))
 
   const onKey = useCallback(
     (event: KeyboardEvent) => {
@@ -31,13 +32,9 @@ export function useGlobalShortcuts(): void {
         store.toggleNav()
         return
       }
-      if (event.key === 'g') {
-        goPressedAt.current = event.timeStamp
-        return
-      }
-      const isGoSequence = event.timeStamp - goPressedAt.current < GO_SEQUENCE_MS
-      goPressedAt.current = 0
-      const target = isGoSequence && GO_TARGETS.find((candidate) => candidate.key === event.key)
+      const target =
+        jumpPartOf(event) === 'target' &&
+        GO_TARGETS.find((candidate) => candidate.key === event.key)
       if (!target) return
       event.preventDefault()
       if ('bucket' in target) {
@@ -48,7 +45,7 @@ export function useGlobalShortcuts(): void {
         void navigate({ to: target.path })
       }
     },
-    [navigate],
+    [navigate, jumpPartOf],
   )
 
   useDocumentKeydown(onKey)

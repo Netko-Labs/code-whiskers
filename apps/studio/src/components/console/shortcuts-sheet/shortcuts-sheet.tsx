@@ -17,16 +17,16 @@ export function ShortcutsSheet() {
       open={isOpen}
       onOpenChange={(next) => useConsoleStore.getState().setShortcutsOpen(next)}
     >
-      <DialogContent className="gap-5 sm:max-w-[640px]">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-5 sm:max-w-[680px]">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
             Single keys never fire while you are typing in a field.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+        <div className="-mx-4 -mb-4 min-h-0 gap-x-8 overflow-y-auto px-4 sm:columns-2">
           {SHORTCUT_GROUPS.map((group) => (
-            <section key={group.title} className="flex flex-col gap-1">
+            <section key={group.title} className="flex break-inside-avoid flex-col gap-1 pb-5">
               <h3 className="m-0 mb-1 font-medium text-2xs text-muted-foreground">{group.title}</h3>
               {group.entries.map((entry) => (
                 <div

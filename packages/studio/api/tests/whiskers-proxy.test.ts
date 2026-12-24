@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { Elysia } from 'elysia'
 
 // Bun releases a served Request once the handler returns, so keep what the assertions need.
 const received: {
@@ -12,6 +13,7 @@ let isStudioKnown = true
 const whiskers = Bun.serve({
   port: 0,
   fetch(request) {
+    const origin = request.headers.get('origin')
     received.push({
       path: new URL(request.url).pathname,
       cookie: request.headers.get('cookie'),
@@ -21,7 +23,15 @@ const whiskers = Bun.serve({
       }),
     })
     if (!isStudioKnown) return new Response('Unauthorized', { status: 401 })
-    return Response.json([{ id: 'r1' }])
+    const { pathname, searchParams } = new URL(request.url)
+    const isKnown = !pathname.startsWith('/api/') || searchParams.get('sentry_key') === 'live'
+    return Response.json(isKnown ? [{ id: 'r1' }] : { error: 'bad sentry_key' }, {
+      status: isKnown ? 200 : 401,
+      // As the worker answers an origin on its own list.
+      headers: origin
+        ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' }
+        : {},
+    })
   },
 })
 
@@ -41,6 +51,8 @@ studioEnvConfig.whiskers.url = `http://localhost:${whiskers.port}`
 const { forwardSignedInToWhiskers, forwardToWhiskers } = await import(
   '../src/shared/whiskers-proxy'
 )
+const { ingestRoutes } = await import('../src/routes/ingest')
+const { originGuard } = await import('../src/shared')
 
 const request = () =>
   new Request('https://whiskers.netko.dev/v1/reviews', {
@@ -121,6 +133,12 @@ describe('forwardSignedInToWhiskers', () => {
     expect(received).toHaveLength(0)
   })
 
+  test('it is not opened to other origins the way the ingest is', async () => {
+    sessionUser = { id: 'u1' }
+    const response = await forwardSignedInToWhiskers(request())
+    expect(response.headers.has('access-control-allow-origin')).toBe(false)
+  })
+
   test('refuses an anonymous request without touching the worker', async () => {
     const response = await forwardSignedInToWhiskers(request())
     expect(response.status).toBe(401)
@@ -162,5 +180,54 @@ describe('forwardToWhiskers', () => {
   test('a machine whose key the worker refuses reads that refusal', async () => {
     isStudioKnown = false
     expect((await publicly('/otlp/v1/logs', { authorization: 'Bearer nope' })).status).toBe(401)
+  })
+})
+
+describe('browser SDKs on other origins', () => {
+  const studio = new Elysia({ prefix: '/api' }).use(originGuard).use(ingestRoutes)
+  const call = (path: string, init: RequestInit) =>
+    studio.handle(
+      new Request(`https://whiskers.netko.dev${path}`, {
+        ...init,
+        headers: { origin: 'https://shop.example', ...init.headers },
+      }),
+    )
+
+  test.each(['envelope', 'store'])('the preflight of %s is answered here', async (endpoint) => {
+    const response = await call(`/api/42/${endpoint}/`, {
+      method: 'OPTIONS',
+      headers: {
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-encoding, x-sentry-auth',
+      },
+    })
+    expect(response.status).toBe(204)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+    expect(response.headers.get('access-control-allow-methods')).toContain('POST')
+    expect(response.headers.get('access-control-allow-headers')).toBe('*, authorization')
+    expect(received).toHaveLength(0)
+  })
+
+  test.each([
+    ['live', 200],
+    ['dead', 401],
+  ])('the page can read the answer to a %s key, without credentials', async (key, status) => {
+    const response = await call(`/api/42/envelope/?sentry_key=${key}`, {
+      method: 'POST',
+      body: '{}',
+    })
+    expect(response.status).toBe(status)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
+    expect(response.headers.has('access-control-allow-credentials')).toBe(false)
+    expect(received[0]?.path).toBe('/api/42/envelope/')
+  })
+
+  test('and still when the worker is away', async () => {
+    const { url } = studioEnvConfig.whiskers
+    studioEnvConfig.whiskers.url = 'http://127.0.0.1:1'
+    const response = await call('/api/42/envelope', { method: 'POST', body: '{}' })
+    studioEnvConfig.whiskers.url = url
+    expect(response.status).toBe(500)
+    expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 })

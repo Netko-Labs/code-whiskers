@@ -5,7 +5,12 @@ import { useCallback } from 'react'
 export function useSpanSelection(): (spanId: string | undefined) => void {
   const navigate = useNavigate({ from: '/console/traces/$traceId' })
   return useCallback(
-    (span) => void navigate({ search: (previous) => ({ ...previous, span }), replace: true }),
+    (span) =>
+      void navigate({
+        search: (previous) => ({ ...previous, span }),
+        replace: true,
+        resetScroll: false,
+      }),
     [navigate],
   )
 }

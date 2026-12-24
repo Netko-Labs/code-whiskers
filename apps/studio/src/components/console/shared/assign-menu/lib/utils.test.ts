@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Member } from '@/integrations/studio-api'
-import { assigneeAriaLabel, assigneeText } from './utils'
+import { assigneeAriaLabel, assigneeText, viewerFirst } from './utils'
 
 const MARA: Member = {
   id: 'u1',
@@ -27,5 +27,18 @@ describe('assign trigger label', () => {
   test('an assignee whose name has not loaded still reads as assigned', () => {
     expect(assigneeText(undefined, 'u1')).toBe('Assigned')
     expect(assigneeAriaLabel(undefined, 'u1')).toBe('Assigned to a teammate — change assignee')
+  })
+})
+
+describe('viewerFirst', () => {
+  const teo = { ...MARA, id: 'u2', name: 'Teo Varga' }
+  const ines = { ...MARA, id: 'u3', name: 'Ines Duarte' }
+
+  test('you come first and everyone else keeps their order', () => {
+    expect(viewerFirst([MARA, teo, ines], 'u3').map(({ id }) => id)).toEqual(['u3', 'u1', 'u2'])
+  })
+
+  test('until the viewer is known the order is untouched', () => {
+    expect(viewerFirst([MARA, teo], undefined).map(({ id }) => id)).toEqual(['u1', 'u2'])
   })
 })

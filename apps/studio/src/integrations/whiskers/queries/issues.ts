@@ -1,29 +1,29 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { inBatches } from '@/shared/batches'
 import { fetchWhiskers } from '../client'
 import {
+  ISSUE_ID_BATCH,
   ISSUE_PAGE_SIZE,
   type IssueListParams,
   type IssuePeriod,
+  mergeIssuePages,
+  type ProjectScope,
   params,
   scopeKey,
   WHISKERS_QUERY_KEY,
   type WhiskersIssuePage,
-  whiskersEventDetailSchema,
+  whiskersEnvironmentsSchema,
   whiskersIssueDetailSchema,
-  whiskersIssueEventListSchema,
   whiskersIssuePageSchema,
 } from '../lib'
 
 const EMPTY_ISSUE_PAGE: WhiskersIssuePage = { issues: [], nextCursor: null, total: 0 }
 
-function issueListKey({ projectIds, ids, limit, ...filters }: IssueListParams) {
+function issueListKey({ projectIds, ids, ...filters }: IssueListParams) {
   return { ...filters, scope: scopeKey(projectIds), ids: ids?.join(',') ?? null }
 }
 
-function readIssuePage(query: IssueListParams, cursor: string | null, limit: number) {
-  if (query.projectIds?.length === 0 || query.ids?.length === 0) {
-    return Promise.resolve(EMPTY_ISSUE_PAGE)
-  }
+function fetchIssuePage(query: IssueListParams, cursor: string | null, limit: number) {
   const search = params({
     projectId: query.projectIds?.join(','),
     status: query.status,
@@ -39,11 +39,42 @@ function readIssuePage(query: IssueListParams, cursor: string | null, limit: num
   return fetchWhiskers(`/issues${search}`, whiskersIssuePageSchema)
 }
 
-/** Cursor pages of issues; a filter change keeps the old rows on screen until the new ones land. */
-export const whiskersIssuesQuery = (query: IssueListParams) =>
+/**
+ * More ids than one request carries. No batch can add more than `end` rows to the first `end` of the
+ * whole list, so reading that many of each and sorting them again gives the right page; the cursor
+ * is the row to go on from.
+ */
+async function readIssueBatches(
+  query: IssueListParams,
+  batches: string[][],
+  offset: number,
+  limit: number,
+) {
+  const end = offset + limit
+  const pages = await Promise.all(
+    batches.map((ids) => fetchIssuePage({ ...query, ids }, null, Math.min(end, ISSUE_ID_BATCH))),
+  )
+  return mergeIssuePages(pages, query.sort, { offset, end })
+}
+
+function readIssuePage(query: IssueListParams, cursor: string | null, limit: number) {
+  if (query.projectIds?.length === 0 || query.ids?.length === 0) {
+    return Promise.resolve(EMPTY_ISSUE_PAGE)
+  }
+  const batches = inBatches(query.ids ?? [], ISSUE_ID_BATCH)
+  return batches.length > 1
+    ? readIssueBatches(query, batches, Number(cursor ?? 0), limit)
+    : fetchIssuePage(query, cursor, limit)
+}
+
+/**
+ * Cursor pages of issues; a filter change keeps the old rows on screen until the new ones land. The
+ * size is in the key: two readers of one entry would cut each other's list on every refresh.
+ */
+export const whiskersIssuesQuery = ({ limit = ISSUE_PAGE_SIZE, ...query }: IssueListParams) =>
   infiniteQueryOptions({
-    queryKey: [WHISKERS_QUERY_KEY, 'issues', 'list', issueListKey(query)],
-    queryFn: ({ pageParam }) => readIssuePage(query, pageParam, query.limit ?? ISSUE_PAGE_SIZE),
+    queryKey: [WHISKERS_QUERY_KEY, 'issues', 'list', { ...issueListKey(query), limit }],
+    queryFn: ({ pageParam }) => readIssuePage(query, pageParam, limit),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     placeholderData: keepPreviousData,
@@ -56,32 +87,31 @@ export const whiskersIssueTotalQuery = (query: IssueListParams) =>
     queryFn: () => readIssuePage(query, null, 1).then((page) => page.total),
   })
 
+/** Another period keeps the old numbers up until its own land; another issue starts empty. */
 export const whiskersIssueQuery = (issueId: string, period: IssuePeriod) =>
   queryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'issue', issueId, period],
-    queryFn: () =>
-      fetchWhiskers(
-        `/issues/${encodeURIComponent(issueId)}${params({ period })}`,
+    queryFn: () => {
+      const offset = String(new Date().getTimezoneOffset())
+      return fetchWhiskers(
+        `/issues/${encodeURIComponent(issueId)}${params({ period, offset })}`,
         whiskersIssueDetailSchema,
-      ),
-    placeholderData: keepPreviousData,
+      )
+    },
+    placeholderData: (previous, query) => (query?.queryKey[2] === issueId ? previous : undefined),
   })
 
-export const whiskersIssueEventsQuery = (issueId: string) =>
+/** Every environment events came from. Not under `issues`: a new event rarely brings a new one. */
+export const whiskersEnvironmentsQuery = (projectIds?: ProjectScope) =>
   queryOptions({
-    queryKey: [WHISKERS_QUERY_KEY, 'issue-events', issueId],
-    queryFn: () =>
-      fetchWhiskers(`/issues/${encodeURIComponent(issueId)}/events`, whiskersIssueEventListSchema),
-  })
-
-/** `eventId` is a row id, or `latest` / `oldest`. */
-export const whiskersIssueEventQuery = (issueId: string, eventId: string) =>
-  queryOptions({
-    queryKey: [WHISKERS_QUERY_KEY, 'issue-event', issueId, eventId],
-    queryFn: () =>
-      fetchWhiskers(
-        `/issues/${encodeURIComponent(issueId)}/events/${encodeURIComponent(eventId)}`,
-        whiskersEventDetailSchema,
-      ),
-    placeholderData: keepPreviousData,
+    queryKey: [WHISKERS_QUERY_KEY, 'environments', scopeKey(projectIds)],
+    queryFn: async () => {
+      if (projectIds?.length === 0) return []
+      const search = params({ projectId: projectIds?.join(',') })
+      const { environments } = await fetchWhiskers(
+        `/issues/environments${search}`,
+        whiskersEnvironmentsSchema,
+      )
+      return environments
+    },
   })

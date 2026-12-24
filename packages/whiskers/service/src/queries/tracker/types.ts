@@ -14,10 +14,41 @@ export interface EventFrame {
   column: number | null
   isInApp: boolean
   context: string | null
+  /** Source lines around `context`, when the SDK read them. */
+  preContext: string[]
+  postContext: string[]
+  /** Local variables of our own frames; Python sends them by default. */
+  variables: Record<string, unknown> | null
+}
+
+export interface EventException {
+  type: string | null
+  value: string | null
+  /** How the SDK caught it: `onunhandledrejection`, `express`… */
+  mechanism: string | null
+  /** Where the error above holds this one: `cause`, or `errors[0]` when it holds several. */
+  source: string | null
+  /** False when nothing caught it but the SDK. */
+  isHandled: boolean | null
+  /** Throwing frame first. */
+  frames: EventFrame[]
+  /** As sent; more than `frames` when the stack was cut. */
+  totalFrames: number
+}
+
+export interface EventRequest {
+  method: string | null
+  url: string | null
+  query: string | null
+  headers: Record<string, unknown> | null
+  cookies: Record<string, unknown> | null
+  data: unknown
 }
 
 export interface EventCrumb {
+  /** ISO, whatever the SDK sent. */
   timestamp: string | null
+  type: string | null
   category: string
   level: string
   message: string
@@ -31,20 +62,41 @@ export interface EventLogLine {
 }
 
 export interface EventDetail {
-  receivedAt: Date
+  /** When it happened by the sender's clock, the one its breadcrumbs use. */
+  occurredAt: string | null
   level: string
   message: string
   environment: string | null
   release: string | null
   traceId: string | null
+  transaction: string | null
+  serverName: string | null
+  platform: string | null
+  sdk: string | null
+  /** The thrown error, then its causes. */
+  exceptions: EventException[]
+  /** The thrown error's own frames; what consoles from before `exceptions` read. */
   frames: EventFrame[]
   breadcrumbs: EventCrumb[]
+  totalBreadcrumbs: number
   tags: Record<string, string>
-  request: { method: string | null; url: string | null } | null
-  logs: EventLogLine[]
+  user: Record<string, unknown> | null
+  request: EventRequest | null
+  contexts: Record<string, Record<string, unknown>>
+  extra: Record<string, unknown> | null
 }
 
-export interface IssueEventDetail extends EventDetail {
+/** What the trace of an event left on this instance. */
+export interface EventTrace {
+  /** The lines closest to the event, oldest first. */
+  logs: EventLogLine[]
+  totalLogs: number
+  /** Spans arrived too, so the trace page has something to show. */
+  hasSpans: boolean
+}
+
+export interface IssueEventDetail extends EventDetail, EventTrace {
+  receivedAt: Date
   /** Our row id — what `/v1/issues/:id/events/:eventId` takes. */
   id: string
   /** The SDK's own event id. */
@@ -129,6 +181,8 @@ export interface IssueEventSummary {
 export interface IssueEventPage {
   events: IssueEventSummary[]
   nextCursor: string | null
+  /** Events still stored; the issue's own count includes those that expired. */
+  total: number
 }
 
 export interface IssueFilter {
@@ -143,12 +197,14 @@ export type ProjectSummary = Pick<Project, 'id' | 'name' | 'repository' | 'creat
   lastEventAt: Date | null
 }
 
-export interface OverviewWindow {
+export interface BucketWindow {
   /** Aligned to `stepMs` so buckets hold still between refetches. */
   start: Date
   stepMs: number
   length: number
 }
+
+export type OverviewWindow = BucketWindow
 
 export interface OverviewScope {
   range: OverviewRange

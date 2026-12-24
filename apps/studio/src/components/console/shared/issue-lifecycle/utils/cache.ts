@@ -11,6 +11,16 @@ import type { IssueCacheSnapshot } from '../types'
 const LIST_KEY = [WHISKERS_QUERY_KEY, 'issues', 'list']
 const DETAIL_KEY = [WHISKERS_QUERY_KEY, 'issue']
 
+const cachedIssues = (queryClient: QueryClient): IssueCacheSnapshot => [
+  ...queryClient.getQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY }),
+  ...queryClient.getQueriesData<WhiskersIssueDetail>({ queryKey: DETAIL_KEY }),
+]
+
+/** What a list already read of an issue, so its page can paint before its own answer lands. */
+export function readIssue(queryClient: QueryClient, issueId: string): WhiskersIssue | undefined {
+  return snapshotRows(cachedIssues(queryClient), [issueId]).get(issueId)
+}
+
 /**
  * Rewrites the matching rows in every cached issue list and detail, and returns what was there so
  * a failed write can put it back.
@@ -21,10 +31,7 @@ export function patchIssueCaches(
 ): IssueCacheSnapshot {
   void queryClient.cancelQueries({ queryKey: LIST_KEY })
   void queryClient.cancelQueries({ queryKey: DETAIL_KEY })
-  const snapshot: IssueCacheSnapshot = [
-    ...queryClient.getQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY }),
-    ...queryClient.getQueriesData<WhiskersIssueDetail>({ queryKey: DETAIL_KEY }),
-  ]
+  const snapshot = cachedIssues(queryClient)
   const swap = (issue: WhiskersIssue) => update(issue) ?? issue
   queryClient.setQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY }, (data) =>
     data

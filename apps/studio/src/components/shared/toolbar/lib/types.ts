@@ -42,6 +42,8 @@ export type FilterMenuProps = {
   options: MenuOption[]
   selected: string[]
   onToggle: (value: string) => void
+  /** What the menu says without options: that they are loading, or did not load. */
+  emptyText?: string
   className?: string
 }
 

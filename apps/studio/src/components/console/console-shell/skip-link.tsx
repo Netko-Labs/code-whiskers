@@ -10,7 +10,7 @@ export function SkipLink() {
         event.preventDefault()
         document.getElementById(PAGE_BODY_ID)?.focus()
       }}
-      className="focus-ring -translate-y-16 fixed top-2 left-2 z-50 rounded-md bg-popover px-3 py-2 font-medium text-popover-foreground text-ui shadow-overlay transition-transform focus-visible:translate-y-0"
+      className="focus-ring -translate-y-16 fixed top-2 left-2 z-50 rounded-md bg-popover px-3 py-2 font-medium text-popover-foreground text-ui transition-transform focus-visible:translate-y-0 focus-visible:shadow-overlay"
     >
       Skip to content
     </a>

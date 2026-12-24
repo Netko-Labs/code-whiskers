@@ -1,7 +1,10 @@
 import type {
+  IssueSort,
   LogFilterParams,
   ProjectScope,
   PullRequestState,
+  WhiskersIssue,
+  WhiskersIssuePage,
   WhiskersReview,
   WindowSpec,
 } from './types'
@@ -49,4 +52,29 @@ export function scopeKey(projectIds: ProjectScope): string | null {
 /** Open until the worker says otherwise: one from before it knew names no state. */
 export function pullRequestState(review: Pick<WhiskersReview, 'pullRequest'>): PullRequestState {
   return review.pullRequest?.state ?? 'open'
+}
+
+const SORT_VALUE: Record<IssueSort, (issue: WhiskersIssue) => number> = {
+  last_seen: (issue) => issue.lastSeen.getTime(),
+  first_seen: (issue) => issue.firstSeen.getTime(),
+  events: (issue) => issue.eventCount,
+  users: (issue) => issue.userCount,
+}
+
+/** Rows `offset` to `end` of several answers read as one list, in the order whiskers sorts. */
+export function mergeIssuePages(
+  pages: WhiskersIssuePage[],
+  sort: IssueSort,
+  { offset, end }: { offset: number; end: number },
+): WhiskersIssuePage {
+  const valueOf = SORT_VALUE[sort]
+  const issues = pages
+    .flatMap((page) => page.issues)
+    .sort((a, b) => valueOf(b) - valueOf(a) || (a.id < b.id ? 1 : -1))
+  const total = pages.reduce((sum, page) => sum + page.total, 0)
+  return {
+    issues: issues.slice(offset, end),
+    nextCursor: end < total ? String(end) : null,
+    total,
+  }
 }

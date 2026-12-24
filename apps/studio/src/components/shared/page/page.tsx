@@ -1,10 +1,16 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { PAGE_WIDTH, type PageBodyProps, type PageProps } from './lib'
+import { PAGE_SCROLLER, PAGE_WIDTH, type PageBodyProps, type PageProps } from './lib'
 
-/** The scroll container of a route; the shell gives it the inset panel around it. */
+/**
+ * The scroll container of a route; the shell gives it the inset panel around it. It is positioned so
+ * that `sr-only` text scrolls with it: otherwise that text stretches the shell, which then scrolls too.
+ */
 export function Page({ children, className }: PageProps) {
   return (
-    <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', className)}>
+    <div
+      data-scroll-restoration-id={PAGE_SCROLLER}
+      className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', className)}
+    >
       {children}
     </div>
   )

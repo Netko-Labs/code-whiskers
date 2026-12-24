@@ -1,27 +1,25 @@
-import { formatAge } from '@/shared/format-date'
-import { shortRelease } from '../../shared/issue-lifecycle'
+import { KeyValueSkeleton } from '@/components/shared/page'
 import { SuspectCommits } from '../../shared/release-ui'
 import type { IssueRailProps } from '../lib'
 import { IssueActivity } from './issue-activity'
-import { IssueFacetList } from './issue-facet-list'
+import { IssueSpread } from './issue-spread'
 
-export function IssueRail({ issue, detail }: IssueRailProps) {
-  const environments = (detail?.environments ?? []).map((env) => ({
-    name: env.name,
-    count: env.count,
-  }))
-  const releases = (detail?.releases ?? []).map((release) => ({
-    name: shortRelease(release.name),
-    count: release.count,
-    note: `first ${formatAge(release.firstSeen)} ago`,
-  }))
-
+/**
+ * Around the evidence: what may have caused it, what the team did about it, and where it happens.
+ * Under the evidence rather than beside it, a wide enough pane has room for two columns of it.
+ */
+export function IssueRail({ issue, detail, isFailed }: IssueRailProps) {
   return (
-    <aside className="flex min-w-0 flex-col gap-6">
-      <IssueFacetList title="Environments" rows={environments} />
-      <IssueFacetList title="Releases" rows={releases} isMono />
-      <SuspectCommits key={`suspects-${issue.id}`} issueId={issue.id} projectId={issue.projectId} />
-      <IssueActivity key={`activity-${issue.id}`} issue={issue} />
+    <aside
+      aria-label="Around this issue"
+      className="grid min-w-0 content-start gap-x-12 gap-y-8 @2xl:grid-cols-2 @5xl:grid-cols-1 @5xl:pt-2"
+    >
+      <div className="flex min-w-0 flex-col gap-8">
+        <SuspectCommits issueId={issue.id} projectId={issue.projectId} />
+        <IssueActivity issue={issue} />
+      </div>
+      {detail && <IssueSpread detail={detail} />}
+      {!detail && !isFailed && <KeyValueSkeleton rows={4} />}
     </aside>
   )
 }

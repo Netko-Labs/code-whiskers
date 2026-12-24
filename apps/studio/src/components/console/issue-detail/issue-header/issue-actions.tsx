@@ -1,50 +1,55 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { ButtonGroup } from '@code-whiskers/ui/components/button-group'
-import { IconChevronDown } from '@tabler/icons-react'
-import { AssignMenu } from '../../shared/assign-menu'
-import { IssueArchiveMenu, IssueResolveMenu } from '../../shared/issue-ui'
-import type { IssueActionsProps } from '../lib'
+import { IconArchive, IconArrowBackUp, IconChevronDown, IconClock } from '@tabler/icons-react'
+import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../../shared/issue-ui'
+import { type IssueActionsProps, useIssueActions } from '../lib'
+import { IssueAssign } from './issue-assign'
 
-const FOREVER = { kind: 'forever' } as const
+const LABEL = '@max-2xl:sr-only'
 
-/** Split buttons: the face does the common thing, the chevron holds the conditions. */
-export function IssueActions({ issue, actions }: IssueActionsProps) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <ButtonGroup>
-        <Button
-          variant="outline"
-          size="sm"
-          title="Archive forever · a opens the options"
-          disabled={issue.status === 'archived'}
-          onClick={() => actions.archive(FOREVER)}
-        >
-          Archive
+/** What can still be done to it: an issue that was put away offers the way back instead. */
+export function IssueActions({ issue }: IssueActionsProps) {
+  const actions = useIssueActions(issue)
+
+  if (issue.status !== 'unresolved') {
+    return (
+      <>
+        <IssueAssign actions={actions} />
+        <Button size="sm" title="Reopen · E" aria-keyshortcuts="e" onClick={actions.reopen}>
+          <IconArrowBackUp stroke={1.75} />
+          Reopen
         </Button>
-        <IssueArchiveMenu
-          isOpen={actions.isArchiveOpen}
-          onOpenChange={actions.setArchiveOpen}
-          onSelect={actions.archive}
-          trigger={
-            <Button variant="outline" size="icon-sm" aria-label="Archive until…">
-              <IconChevronDown />
-            </Button>
-          }
-        />
-      </ButtonGroup>
-      <AssignMenu
-        assigneeUserId={actions.assigneeUserId}
-        isDisabled={false}
-        onAssign={actions.assign}
-        isOpen={actions.isAssignOpen}
-        onOpenChange={actions.setAssignOpen}
-        trigger={<Button variant="outline" size="sm" title="i" />}
+      </>
+    )
+  }
+  return (
+    <>
+      <IssueAssign actions={actions} />
+      <IssueSnoozeMenu
+        {...actions.menuProps('snooze')}
+        onSelect={actions.archive}
+        trigger={
+          <Button variant="outline" size="sm" title="Snooze · S" aria-keyshortcuts="s">
+            <IconClock stroke={1.75} />
+            <span className={LABEL}>Snooze</span>
+          </Button>
+        }
+      />
+      <IssueArchiveMenu
+        {...actions.menuProps('archive')}
+        onSelect={actions.archive}
+        trigger={
+          <Button variant="outline" size="sm" title="Archive · A" aria-keyshortcuts="a">
+            <IconArchive stroke={1.75} />
+            <span className={LABEL}>Archive</span>
+          </Button>
+        }
       />
       <ButtonGroup>
         <Button
           size="sm"
-          title="e"
-          disabled={issue.status === 'resolved'}
+          title="Resolve · E"
+          aria-keyshortcuts="e"
           onClick={() => actions.resolve('now')}
         >
           Resolve
@@ -57,11 +62,11 @@ export function IssueActions({ issue, actions }: IssueActionsProps) {
               aria-label="More ways to resolve"
               className="border-l-primary-foreground/20"
             >
-              <IconChevronDown />
+              <IconChevronDown stroke={1.75} />
             </Button>
           }
         />
       </ButtonGroup>
-    </div>
+    </>
   )
 }

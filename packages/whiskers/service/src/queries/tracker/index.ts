@@ -1,3 +1,4 @@
+export * from './get-event-environments'
 export * from './get-issue'
 export * from './get-issue-event'
 export * from './get-issue-events'

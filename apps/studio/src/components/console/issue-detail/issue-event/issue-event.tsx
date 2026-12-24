@@ -1,51 +1,38 @@
-import { useState } from 'react'
-import { LogLines } from '../../shared/console-ui'
-import { EMPTY_CRUMBS, EMPTY_LOGS, type IssueEventProps, logLinesOf, useIssueEvent } from '../lib'
-import { IssueBreadcrumbs } from './issue-breadcrumbs'
-import { IssueEventNav } from './issue-event-nav'
-import { IssueSection } from './issue-section'
-import { IssueStack } from './issue-stack'
-import { IssueTags } from './issue-tags'
+import { Button } from '@code-whiskers/ui/components/button'
+import { EmptyState, LoadNote } from '@/components/shared/empty-state'
+import type { IssueEventProps } from '../lib'
+import { EventBar } from './event-bar'
+import { EventEvidence } from './event-evidence'
+import { EventSkeleton } from './event-skeleton'
 
-/** One event at a time, newest first; the tags under it describe the whole issue. */
-export function IssueEvent({ issue, tags }: IssueEventProps) {
-  const [eventId, setEventId] = useState('latest')
-  const { event, isLoading, isMissing } = useIssueEvent(issue, eventId)
+/** One event of the issue, the newest first; everything under the bar belongs to it. */
+export function IssueEvent({ issue, state }: IssueEventProps) {
+  const { event, status, isNewest } = state
 
   return (
-    <div className="flex flex-col gap-6">
-      <IssueEventNav issue={issue} event={event} onPick={setEventId} />
-      {isLoading && <span className="text-muted-foreground text-xs">Reading the event…</span>}
-      {isMissing && (
-        <span className="text-muted-foreground text-xs">
-          Whiskers has no stored event for this.
-        </span>
-      )}
-      {event && (
-        <>
-          <IssueSection title="Stack trace" meta="most recent call first">
-            <IssueStack event={event} />
-          </IssueSection>
-          <IssueSection title="Breadcrumbs" meta="leading up to it">
-            {event.breadcrumbs.length > 0 ? (
-              <IssueBreadcrumbs crumbs={event.breadcrumbs} />
-            ) : (
-              <p className="m-0 text-[13px] text-muted-foreground">{EMPTY_CRUMBS}</p>
-            )}
-          </IssueSection>
-        </>
-      )}
-      <IssueSection title="Tags" meta="across recent events">
-        <IssueTags tags={tags} />
-      </IssueSection>
-      {event && (
-        <IssueSection title="Logs" meta="same trace">
-          {event.logs.length > 0 ? (
-            <LogLines lines={logLinesOf(event)} className="rounded-xl" />
-          ) : (
-            <p className="m-0 text-[13px] text-muted-foreground">{EMPTY_LOGS}</p>
-          )}
-        </IssueSection>
+    <div className="flex min-w-0 flex-col gap-6">
+      <EventBar issue={issue} state={state} />
+      {event && <EventEvidence event={event} isStale={state.isStepping} />}
+      {status === 'pending' && <EventSkeleton />}
+      {status === 'failed' && <LoadNote onRetry={state.retry}>The event did not load.</LoadNote>}
+      {status === 'missing' && (
+        <EmptyState
+          size="inline"
+          expression="sleeping"
+          title={isNewest ? 'No event is stored any more' : 'This event is gone'}
+          description={
+            isNewest
+              ? 'They expired. The issue stays, and the next event opens it again.'
+              : 'It expired, or the link to it is incomplete.'
+          }
+          action={
+            !isNewest && (
+              <Button size="sm" onClick={() => state.goTo(null)}>
+                Show the latest
+              </Button>
+            )
+          }
+        />
       )}
     </div>
   )

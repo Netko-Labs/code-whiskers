@@ -1,6 +1,6 @@
 import { type IssueListQuery, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, desc, eq, gt, ilike, inArray, type SQL, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, ilike, inArray, or, type SQL, sql } from 'drizzle-orm'
 import { REGRESSED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
 import type { Cursor, IssueFilter, IssuePage } from './types'
@@ -25,6 +25,12 @@ function hasEventWhere(column: 'environment' | 'release', value: string): SQL {
   )`
 }
 
+/** Both lines of a row in the list: what broke, and where. */
+function textWhere(text: string): SQL | undefined {
+  const pattern = likePattern(text)
+  return or(ilike(issueTable.title, pattern), ilike(issueTable.culprit, pattern))
+}
+
 function filtersOf(filter: IssueFilter): SQL[] {
   const { query } = filter
   return [
@@ -33,7 +39,7 @@ function filtersOf(filter: IssueFilter): SQL[] {
     query.status !== 'all' && eq(issueTable.status, query.status),
     query.environment && hasEventWhere('environment', query.environment),
     query.release && hasEventWhere('release', query.release),
-    query.q?.trim() && ilike(issueTable.title, likePattern(query.q.trim())),
+    query.q?.trim() && textWhere(query.q.trim()),
     query.regressed === 'true' &&
       and(
         eq(issueTable.status, 'unresolved'),

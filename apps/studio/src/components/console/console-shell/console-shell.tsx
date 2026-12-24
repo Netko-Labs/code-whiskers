@@ -11,6 +11,8 @@ import { SkipLink } from './skip-link'
  * Sidebar on the canvas, the page in an inset panel beside it. Below `lg` the rail is the nav;
  * below `md` the page fills the screen and the nav is a tab bar under it.
  * Only the page body carries the `page` view-transition name, so route changes leave chrome still.
+ * The name also cuts it off from what is behind it: without the panel's ground of its own, the blur
+ * of a sticky bar inside has nothing opaque to blur and the rows under it stay readable.
  */
 export function ConsoleShell({ children }: ConsoleShellProps) {
   const isNavCollapsed = useConsoleStore((s) => s.isNavCollapsed)
@@ -33,7 +35,7 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
           <div
             id={PAGE_BODY_ID}
             tabIndex={-1}
-            className="relative flex min-h-0 min-w-0 flex-1 outline-none [view-transition-name:page]"
+            className="relative flex min-h-0 min-w-0 flex-1 rounded-[inherit] bg-background outline-none [view-transition-name:page]"
           >
             {children}
           </div>

@@ -20,7 +20,7 @@ export function SaveViewButton(props: SaveViewProps) {
     <>
       <Button size="sm" variant="outline" onClick={() => view.setOpen(true)}>
         <IconBookmark className="size-3.5" stroke={1.75} />
-        Save view
+        <span className="max-md:sr-only">Save view</span>
       </Button>
       <Dialog open={view.isOpen} onOpenChange={view.setOpen}>
         <DialogContent className="sm:max-w-[420px]">
@@ -34,7 +34,7 @@ export function SaveViewButton(props: SaveViewProps) {
             <DialogHeader>
               <DialogTitle>Save this view</DialogTitle>
               <DialogDescription>
-                Filters and time range come back exactly as they are now.
+                It opens again with every filter exactly as it is now.
               </DialogDescription>
             </DialogHeader>
             <Field>

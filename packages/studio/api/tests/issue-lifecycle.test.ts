@@ -26,8 +26,9 @@ mock.module('@code-whiskers/studio-service', () => ({
           : null,
     },
   },
-  recordIssueTransition: async (body: unknown) => {
+  recordIssueTransition: async (body: { eventId?: string }) => {
     transitions.push(body)
+    return body.eventId !== 'known'
   },
   alertOnIssueTransition: async (body: unknown) => {
     alerted.push(body)
@@ -89,6 +90,14 @@ describe('POST /internal/issues/transition', () => {
     const before = alerted.length
     expect((await postTransition(transition, 'internal-test-token')).status).toBe(200)
     expect(alerted.slice(before)).toEqual([transition])
+  })
+
+  test('whiskers posting the same one again is told fine, and nobody is alerted twice', async () => {
+    const [alerts, topics] = [alerted.length, published.length]
+    const repeated = { ...transition, eventId: 'known' }
+    expect((await postTransition(repeated, 'internal-test-token')).status).toBe(200)
+    expect(alerted).toHaveLength(alerts)
+    expect(published).toHaveLength(topics)
   })
 
   test('no token, or the wrong one, records nothing', async () => {

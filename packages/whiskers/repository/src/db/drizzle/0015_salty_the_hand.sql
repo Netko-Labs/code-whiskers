@@ -1,0 +1,1 @@
+CREATE INDEX "event_project_environment" ON "event" USING btree ("project_id","environment");

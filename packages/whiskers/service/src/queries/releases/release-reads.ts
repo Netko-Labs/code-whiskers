@@ -3,6 +3,7 @@ import { type SQL, sql } from 'drizzle-orm'
 import { pairKey, type ReleaseCurrentKey } from '../../releases'
 import { asDate } from '../insights/utils'
 import { TREND_DAYS } from '../tracker/constants'
+import { FIRST_RELEASE } from '../tracker/issue-row'
 import { denseSeries, trendStartOf } from '../tracker/utils'
 import type { DeploySummary, NewIssueCount, ReleaseEventStats, ReleaseKey } from './types'
 
@@ -78,16 +79,14 @@ export async function newIssueCountsOf(
 ): Promise<Map<string, NewIssueCount>> {
   if (projectIds.length === 0 || versions.length === 0) return new Map()
   const rows = (await db.execute(sql`
-    select i.project_id, fr.release, count(*)::int as total,
-      (count(*) filter (where i.level in ('error', 'fatal')))::int as errors
-    from issue i
-    cross join lateral (
-      select e.release from event e
-      where e.issue_id = i.id and e.release is not null
-      order by e.received_at asc limit 1
-    ) fr
-    where i.project_id in (${inList(projectIds)}) and fr.release in (${inList(versions)})
-    group by i.project_id, fr.release`)) as Row[]
+    select project_id, release, count(*)::int as total,
+      (count(*) filter (where level in ('error', 'fatal')))::int as errors
+    from (
+      select project_id, level, ${FIRST_RELEASE} as release from issue
+      where project_id in (${inList(projectIds)})
+    ) introduced
+    where release in (${inList(versions)})
+    group by project_id, release`)) as Row[]
   return new Map(
     rows.map((row) => [
       pairKey(String(row.project_id), String(row.release)),

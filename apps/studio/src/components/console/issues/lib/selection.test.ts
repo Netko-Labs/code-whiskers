@@ -1,0 +1,47 @@
+import { describe, expect, test } from 'bun:test'
+import { EMPTY_SELECTION, selectionReducer } from './selection'
+import type { SelectionState } from './types'
+
+const ORDER = ['a', 'b', 'c', 'd', 'e']
+
+function toggle(state: SelectionState, id: string, isRange = false) {
+  return selectionReducer(state, { kind: 'toggle', id, isRange, order: ORDER })
+}
+
+describe('selectionReducer', () => {
+  test('a click toggles one row and becomes the anchor', () => {
+    const once = toggle(EMPTY_SELECTION, 'b')
+    expect(once).toEqual({ ids: ['b'], anchor: 'b' })
+    expect(toggle(once, 'b').ids).toEqual([])
+  })
+
+  test('shift-click selects the visible range from the anchor, either direction', () => {
+    const down = toggle(toggle(EMPTY_SELECTION, 'b'), 'd', true)
+    expect(down.ids.sort()).toEqual(['b', 'c', 'd'])
+    const up = toggle(toggle(EMPTY_SELECTION, 'e'), 'c', true)
+    expect(up.ids.sort()).toEqual(['c', 'd', 'e'])
+  })
+
+  test('shift-click with no anchor, or one that left the view, acts like a click', () => {
+    expect(toggle(EMPTY_SELECTION, 'c', true)).toEqual({ ids: ['c'], anchor: 'c' })
+    expect(toggle({ ids: [], anchor: 'gone' }, 'c', true)).toEqual({ ids: ['c'], anchor: 'c' })
+  })
+
+  test('select all, then select all again clears', () => {
+    const all = selectionReducer({ ids: ['b'], anchor: 'b' }, { kind: 'all', ids: ORDER })
+    expect(all.ids).toEqual(ORDER)
+    expect(selectionReducer(all, { kind: 'all', ids: ORDER })).toEqual(EMPTY_SELECTION)
+  })
+
+  test('rows that leave the view leave the selection', () => {
+    const state = { ids: ['a', 'c'], anchor: 'c' }
+    expect(selectionReducer(state, { kind: 'keep', ids: ['a', 'b'] }).ids).toEqual(['a'])
+    expect(selectionReducer(state, { kind: 'keep', ids: ORDER })).toBe(state)
+  })
+
+  test('the whole list replaces what was picked', () => {
+    const state = selectionReducer({ ids: ['a'], anchor: 'a' }, { kind: 'set', ids: ['x', 'y'] })
+    expect(state).toEqual({ ids: ['x', 'y'], anchor: null })
+    expect(selectionReducer(state, { kind: 'clear' })).toEqual(EMPTY_SELECTION)
+  })
+})

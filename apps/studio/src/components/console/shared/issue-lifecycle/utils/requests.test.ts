@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { HOUR_MS } from '../constants'
-import { ARCHIVE_GROUPS } from '../values'
-import { applyAction, archiveSpecFor, lifecycleRequests, restoreRequests } from './requests'
+import { ARCHIVE_GROUPS, SNOOZE_OPTIONS } from '../values'
+import {
+  applyAction,
+  archiveSpecFor,
+  assignRequests,
+  lifecycleRequests,
+  restoreRequests,
+} from './requests'
 
 const NOW = new Date('2026-10-04T12:00:00.000Z')
 
@@ -33,13 +39,15 @@ function issue(id: string, overrides: Partial<WhiskersIssue> = {}): WhiskersIssu
   }
 }
 
+const OPTIONS = [...SNOOZE_OPTIONS, ...ARCHIVE_GROUPS.flatMap((group) => group.options)]
+
 function option(id: string) {
-  const found = ARCHIVE_GROUPS.flatMap((group) => group.options).find((o) => o.id === id)
+  const found = OPTIONS.find((o) => o.id === id)
   if (!found) throw new Error(`no archive option ${id}`)
   return found.choice
 }
 
-describe('archive menu → request body', () => {
+describe('archive and snooze menus → request body', () => {
   test('forever sends no target', () => {
     expect(archiveSpecFor(option('forever'), NOW)).toEqual({ mode: 'forever' })
   })
@@ -57,7 +65,7 @@ describe('archive menu → request body', () => {
   })
 
   test('every option maps to a body the contract accepts', () => {
-    for (const { choice } of ARCHIVE_GROUPS.flatMap((group) => group.options)) {
+    for (const { choice } of OPTIONS) {
       const spec = archiveSpecFor(choice, NOW)
       expect(['forever', 'until', 'events', 'users']).toContain(spec.mode)
       if ('count' in spec) expect(spec.count).toBeGreaterThan(0)
@@ -92,6 +100,40 @@ describe('lifecycleRequests', () => {
     expect(lifecycleRequests([issue('a')], { kind: 'unresolve' }, NOW)).toEqual([
       { scope: 'project:p1', issueIds: ['a'], status: 'unresolved' },
     ])
+  })
+})
+
+describe('a selection larger than one request', () => {
+  const many = Array.from({ length: 250 }, (_, index) => issue(`i${index}`))
+
+  test('a project is split into requests studio accepts, and no issue is left out', () => {
+    const requests = lifecycleRequests(
+      [...many, issue('other', { projectId: 'p2' })],
+      { kind: 'archive', choice: { kind: 'forever' } },
+      NOW,
+    )
+    expect(requests.map((request) => request.issueIds.length)).toEqual([100, 100, 50, 1])
+    expect(requests.flatMap((request) => request.issueIds)).toEqual([
+      ...many.map((row) => row.id),
+      'other',
+    ])
+    expect(requests.every((request) => request.status === 'archived')).toBe(true)
+  })
+
+  test('assigning splits the same way, one assignee per request', () => {
+    const requests = assignRequests([
+      ...many.map((row) => ({ issue: row, assigneeUserId: 'mina' })),
+      { issue: issue('back'), assigneeUserId: null },
+    ])
+    expect(
+      requests.map(({ assigneeUserId, issueIds }) => [assigneeUserId, issueIds.length]),
+    ).toEqual([
+      ['mina', 100],
+      ['mina', 100],
+      ['mina', 50],
+      [null, 1],
+    ])
+    expect(requests[0]?.scope).toBe('project:p1')
   })
 })
 

@@ -1,16 +1,24 @@
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { BADGE_ORDER, DAY_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
-import type { IssueBadgeView, IssueBanner, LifecycleAction } from '../types'
-import { ARCHIVE_GROUPS, BADGE_VIEWS, STATUS_BADGES } from '../values'
+import { formatAge } from '@/shared/format-date'
+import { DAY_MS, JUST_NOW_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
+import type { ArchiveChoice, LifecycleAction } from '../types'
+import { SNOOZE_OPTIONS } from '../values'
 
 export function plural(count: number, noun: string): string {
   return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }
 
-export function partialFailureMessage(failed: number): string {
-  const them = failed === 1 ? 'it is' : 'they are'
-  return `Could not save ${plural(failed, 'issue')} — ${them} back as before`
+function failureMessage(verb: string, failed: number, asked: number): string {
+  if (asked === 1) return `Could not ${verb} the issue — nothing changed`
+  const count = failed === asked ? plural(asked, 'issue') : `${failed} of ${plural(asked, 'issue')}`
+  return `Could not ${verb} ${count} — ${failed === 1 ? 'it is' : 'they are'} back as before`
 }
+
+export const lifecycleFailureMessage = (failed: number, asked: number): string =>
+  failureMessage('save', failed, asked)
+
+export const assignFailureMessage = (failed: number, asked: number): string =>
+  failureMessage('assign', failed, asked)
 
 /** Releases named by commit read like git does: seven characters. */
 export function shortRelease(release: string): string {
@@ -38,77 +46,50 @@ export function formatUntil(until: Date, now: Date): string {
   return CALENDAR_DAY.format(until)
 }
 
-function archivedBanner(issue: WhiskersIssue, now: Date): IssueBanner {
-  if (issue.archivedUntil) {
-    return {
-      message: `Archived until ${formatUntil(issue.archivedUntil, now)}`,
-      meta: 'back in the inbox on the first event after that',
-      tone: 'info',
-    }
-  }
+const agoText = (at: Date, now: Date) =>
+  now.getTime() - at.getTime() < JUST_NOW_MS ? 'just now' : `${formatAge(at, now)} ago`
+
+function archivedNote(issue: WhiskersIssue, now: Date): string {
+  if (issue.archivedUntil) return `snoozed until ${formatUntil(issue.archivedUntil, now)}`
   if (issue.archiveUntilEvents !== null) {
-    const left = Math.max(0, issue.archiveUntilEvents - issue.eventCount)
-    return {
-      message: `Archived until ${plural(left, 'more event')}`,
-      meta: `back in the inbox at ${plural(issue.archiveUntilEvents, 'event')}`,
-      tone: 'info',
-    }
+    const left = Math.max(1, issue.archiveUntilEvents - issue.eventCount)
+    return `archived until ${plural(left, 'more event')}`
   }
   if (issue.archiveUntilUsers !== null) {
-    const left = Math.max(0, issue.archiveUntilUsers - issue.userCount)
-    return {
-      message: `Archived until ${plural(left, 'more user')}`,
-      meta: `back in the inbox at ${plural(issue.archiveUntilUsers, 'user')}`,
-      tone: 'info',
-    }
+    const left = Math.max(1, issue.archiveUntilUsers - issue.userCount)
+    return `archived until ${plural(left, 'more user')}`
   }
-  return {
-    message: 'Archived forever',
-    meta: 'stays out of the inbox until unarchived',
-    tone: 'info',
-  }
+  return 'archived forever'
 }
 
-/** The one line under the title that says where the issue stands; null when it simply is open. */
-export function statusBanner(issue: WhiskersIssue, now: Date): IssueBanner | null {
-  if (issue.status === 'archived') return archivedBanner(issue, now)
+/**
+ * What the ring alone cannot say: when it came back, what an archived issue waits for. Null for an
+ * open issue, new or not, because how old it is already stands beside it.
+ */
+export function stateNote(issue: WhiskersIssue, now: Date): string | null {
+  if (issue.status === 'archived') return archivedNote(issue, now)
   if (issue.status === 'resolved') {
-    return issue.resolvedInRelease
-      ? {
-          message: `Resolved in next release (after ${shortRelease(issue.resolvedInRelease)})`,
-          meta: 'a later release that sees it reopens it',
-          tone: 'ok',
-        }
-      : { message: 'Resolved', meta: 'the next event reopens it', tone: 'ok' }
+    if (issue.resolvedInRelease) {
+      return `resolved in the release after ${shortRelease(issue.resolvedInRelease)}`
+    }
+    return issue.resolvedAt ? `resolved ${agoText(issue.resolvedAt, now)}` : 'resolved'
   }
   if (issue.badges.includes('regressed')) {
-    return {
-      message: 'Regressed — seen again after it was resolved',
-      meta: issue.lastRelease ? `in ${shortRelease(issue.lastRelease)}` : '',
-      tone: 'warn',
-    }
+    return issue.regressedAt ? `came back ${agoText(issue.regressedAt, now)}` : 'came back'
   }
-  return null
+  return issue.badges.includes('spiking') ? 'spiking' : null
 }
 
-/** Server badges in urgency order; the status joins them only where the list mixes statuses. */
-export function issueBadges(issue: WhiskersIssue, hasStatus: boolean): IssueBadgeView[] {
-  const status = issue.status === 'unresolved' || !hasStatus ? [] : [STATUS_BADGES[issue.status]]
-  const badges = BADGE_ORDER.filter((badge) => issue.badges.includes(badge)).map(
-    (badge) => BADGE_VIEWS[badge],
-  )
-  return [...status, ...badges]
+function snoozeLabel(ms: number): string {
+  const option = SNOOZE_OPTIONS.find(({ choice }) => choice.kind === 'for' && choice.ms === ms)
+  return option?.label ?? 'a while'
 }
 
-function archiveLabel(action: Extract<LifecycleAction, { kind: 'archive' }>): string {
-  const { choice } = action
-  if (choice.kind === 'forever') return 'forever'
-  if (choice.kind === 'events') return `until ${plural(choice.count, 'more event')}`
-  if (choice.kind === 'users') return `until ${plural(choice.count, 'more user')}`
-  const option = ARCHIVE_GROUPS.flatMap((group) => group.options).find(
-    (candidate) => candidate.choice.kind === 'for' && candidate.choice.ms === choice.ms,
-  )
-  return `for ${option?.label ?? 'a while'}`
+function archivedMessage(choice: ArchiveChoice, what: string): string {
+  if (choice.kind === 'for') return `Snoozed ${what} for ${snoozeLabel(choice.ms)}`
+  if (choice.kind === 'forever') return `Archived ${what} forever`
+  const more = choice.kind === 'events' ? 'more event' : 'more user'
+  return `Archived ${what} until ${plural(choice.count, more)}`
 }
 
 function clip(title: string): string {
@@ -125,5 +106,5 @@ export function lifecycleMessage(action: LifecycleAction, issues: WhiskersIssue[
       ? `Resolved ${what} in the next release`
       : `Resolved ${what}`
   }
-  return `Archived ${what} ${archiveLabel(action)}`
+  return archivedMessage(action.choice, what)
 }

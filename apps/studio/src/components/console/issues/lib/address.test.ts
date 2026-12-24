@@ -1,0 +1,42 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { parseIssueEventSearch } from '../../issue-detail'
+import { cleanIssueSearch, parseIssueSearch, toSavedParams } from './utils'
+
+/** What a page is handed: the router lays the parsed search over the address as it was typed. */
+function searchAt(
+  address: string,
+  validateSearch: (input: Record<string, unknown>) => Record<string, unknown>,
+) {
+  const root = createRootRoute()
+  const page = createRoute({ getParentRoute: () => root, path: '/', validateSearch })
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    history: createMemoryHistory({ initialEntries: [address] }),
+  })
+  return router.matchRoutes(router.latestLocation).at(-1)?.search
+}
+
+describe('what the pages read from the address', () => {
+  test('a value no list has is gone, whatever type the router made of it', () => {
+    const odd = '/?status=nope&sort=1&q=[1,2]&environment={"a":1}&release=true&mine=yes'
+    expect(searchAt(odd, parseIssueSearch)).toEqual({})
+    expect(searchAt('/?event={}', parseIssueEventSearch)).toEqual({})
+  })
+
+  test('the tab of an old link opens it once and does not hold the reader there', () => {
+    const opened = searchAt('/?tab=2', parseIssueSearch)
+    expect(opened).toEqual({ status: 'archived' })
+    expect(cleanIssueSearch({ ...opened, status: 'unresolved' })).toEqual({})
+  })
+
+  test('a saved view keeps the filters, not the project in view or what else was there', () => {
+    const search = searchAt('/?scope=project:3&utm=mail&status=archived', parseIssueSearch)
+    expect(toSavedParams({ kind: 'issues', search })).toEqual({ status: 'archived' })
+  })
+})

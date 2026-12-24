@@ -135,8 +135,11 @@ Low-level primitives (Button, DropdownMenu, Dialog, Tooltip, Skeleton, Kbd, Comm
 
 ### Page — `@/components/shared/page`
 
-`Page` (the route's scroll container), `PageBody` (`width="default" | "narrow" | "full"`),
-`PageHeader` (the page of one thing: `lead` ring or gauge, title, `meta` evidence, actions, tabs),
+`Page` (the route's scroll container: every navigation starts it at its top and Back returns to the
+old place, so one that must not move the reader passes `resetScroll: false`), `PageBody`
+(`width="default" | "narrow" | "full"`),
+`PageHeader` (the page of one thing: `lead` ring or gauge, title, `meta` evidence, actions, tabs;
+`titleAs="h2"` in a pane beside a list, where the top bar has the page's `h1`),
 `PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Panel` (hairline box with optional header),
 `Section` (unboxed heading + content; reach for it before `Panel`), `KeyValueList`/`KeyValue` (detail
 rail; a long value wraps, never cut), `SettingRow` (one setting inside a flush `Panel`: label +
@@ -159,8 +162,9 @@ description left, control right, `htmlFor` ties the label to it), skeletons `Pag
 ### Toolbar — `@/components/shared/toolbar`
 
 `Toolbar` (sticky row under the top bar: scope, tabs, filters, then search and sort), `ToolbarSpacer`, `ToolbarSearch` (controlled; `/`
-focuses it), `FilterMenu` (multi-select facet), `FilterChips`/`FilterChip` (applied filters,
-removable), `SortMenu`. `TOOLBAR_BUTTON` styles any extra trigger the same way.
+focuses it), `FilterMenu` (multi-select facet; `emptyText` says why there is nothing to pick),
+`FilterChips`/`FilterChip` (applied filters, removable), `SortMenu` (hide its `span` where only the
+icon fits). `TOOLBAR_BUTTON` styles any extra trigger the same way.
 
 `SEGMENTED` around two to five choices and `SEGMENT` on each draw a segmented row (a range, a theme);
 the chosen look follows `aria-checked`, or the `aria-current` a router link sets on itself.
@@ -185,7 +189,9 @@ in their own box, with the active one in view.
 it a link or button; `isSelected`; `density`), row parts `DataRowLead` (the ring), `DataRowText`
 (title + description), `DataRowMeta` (mono evidence; `isOptional` goes first when space runs out),
 `DataRowTrail`, `DataRowActions` (hover/focus only), `DataListHeader` (column labels),
-`DataGroupHeader` (Linear group band, foldable), `DataListSkeleton`.
+`DataGroupHeader` (Linear group band, foldable), `DataListSkeleton`. A row that can be picked passes
+its checkbox as `control`: it is laid over the row, beside the link, because a control inside a link
+is invalid.
 
 A list is a container (`@container/list`): under 672px of its own width a row folds to two lines,
 title over description, and optional evidence drops. That is how the same list works on a phone and
@@ -284,8 +290,9 @@ it and never loads, and only `http(s)` and `mailto:` targets are links; any othe
 ### Keys — `@/components/shared/kbd`
 
 `Shortcut keys={['mod', 'k']}` (`mod` = ⌘ / Ctrl), `isCombo(event, 'mod+k')`, `keyLabel`. Global
-keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use `useDocumentKeydown` from
-`@/shared/dom-events` and must bail on `isTyping(event.target)` and on modifiers.
+keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use `usePageKeydown` from
+`components/console/shared/page-keys`: it stands down while typing, with a modifier held, inside a
+menu or dialog, and for the key after `g`.
 
 ## Page anatomy
 
@@ -335,6 +342,44 @@ keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use `useDocu
 - **Activity**: people carry their face, Whiskers the ring of what it did. It follows the scope too.
 - **Setup**: a chip in the top bar (`SetupChip`) until every step is done or someone hides it. With no
   review and no error yet the steps are the whole page, around an `EnsoGauge`.
+
+### Issues (`/console/issues`, `/console/regressions`)
+
+`components/console/issues`. A regression is a state of an issue, not a page design: both routes are
+`IssueListPage`, and Regressions is the one without the status tabs.
+
+- **Row**: the ring; what broke over where, its project, and what it waits for or when it came back
+  (`stateNote`); then the 14-day trend, events, users, last and first seen, and who has it. As the list
+  narrows the trend goes first, then first seen, and under 672px the row folds. A trend has its
+  level's color only for an issue that came back or is spiking, and `–` under Users means no event
+  named one.
+- **Filters** are the address (`parseIssueSearch`; a default is left out). A saved view keeps that
+  address, so opening one brings every filter back.
+- **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar where
+  nothing hovers. The bar offers what the picked issues can still take (Reopen among it), works on
+  any number of them, and the toast counts what failed.
+
+### One issue (`/console/issues/$issueId`, and the inbox's pane)
+
+`components/console/issue-detail`: the decision, then the evidence, with what surrounds it beside it.
+
+- **Header**: what broke, what caused it when the title only wraps that (a press goes to its stack),
+  where in our code, and one sentence with whether it still happens and since which release. No badges:
+  the ring and that sentence have said it. Resolve, archive, snooze and assign have keys, shown in
+  their tooltips and in the shortcuts sheet.
+- **Timeline**: events over the releases they were first seen in, read out like the overview's. The
+  level's color marks where it began or came back.
+- **Event**: the newest one, held by its id so that another arriving does not replace what someone is
+  reading. `o` and `n` step, the picker reaches every stored event, `?event=` is the address of one.
+- **Stack trace**: every error of the chain in one dark pane, each with its own frames. The first of
+  our frames is open with its source; library frames, and those a cause shares with the error above
+  it, are folded. Then breadcrumbs ending in the error, logs of the same trace, the request, and
+  everything else the SDK sent. What it did not send is named once, at the end. An event can be huge:
+  breadcrumbs and logs show the ones nearest the error, a deep stack its first frames of ours, a long
+  group its first values, and `ShowMore` or `LongText` opens the rest in place. Nothing is cut without
+  a way to read it, and no box scrolls inside the page.
+- A 404, a read that failed and one on its way are three different pages. A part that failed says so in
+  a `LoadNote` beside the parts that did not.
 
 ### Inbox (`/console/triage/$bucket`)
 

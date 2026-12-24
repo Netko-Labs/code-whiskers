@@ -1,6 +1,8 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { LoadNote } from '@/components/shared/empty-state'
+import { Section } from '@/components/shared/page'
 import { whiskersSuspectCommitsQuery } from '@/integrations/whiskers'
 import { shortRelease } from '../issue-lifecycle'
 import { CommitRow } from './commit-row'
@@ -9,28 +11,33 @@ import { ReleaseNote } from './release-note'
 
 /** Commits of the issue's first release that changed a file its stack runs through. */
 export function SuspectCommits({ issueId, projectId }: SuspectCommitsProps) {
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isLoadingError, refetch } = useQuery({
     ...whiskersSuspectCommitsQuery(issueId),
     retry: false,
   })
 
   return (
-    <section className="flex flex-col gap-1" aria-label="Suspect commits">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="m-0 font-semibold text-[13px]">Suspect commits</h3>
-        {data?.version && (
+    <Section
+      title="Suspect commits"
+      actions={
+        data?.version && (
           <Link
             to="/console/releases/$version"
             params={{ version: data.version }}
             search={{ project: projectId }}
-            className={`${COMMIT_LINK} font-mono text-2xs text-muted-foreground`}
+            title={data.version}
+            className={`${COMMIT_LINK} max-w-44 truncate font-mono text-2xs text-muted-foreground`}
           >
             {shortRelease(data.version)}
           </Link>
-        )}
-      </div>
+        )
+      }
+      className="gap-1"
+    >
       {isPending && <Skeleton className="h-10 w-full" />}
-      {isError && <ReleaseNote>Could not read the release's commits.</ReleaseNote>}
+      {isLoadingError && (
+        <LoadNote onRetry={() => void refetch()}>The release's commits did not load.</LoadNote>
+      )}
       {data && !data.version && (
         <ReleaseNote>Its events carry no release; set release in Sentry.init.</ReleaseNote>
       )}
@@ -48,9 +55,9 @@ export function SuspectCommits({ issueId, projectId }: SuspectCommitsProps) {
         <ReleaseNote>
           {data.commitStatus && data.commitStatus !== 'synced'
             ? COMMIT_STATUS_NOTES[data.commitStatus]
-            : `No commit in ${shortRelease(data.version)} touched its stack.`}
+            : `No commit in ${shortRelease(data.version)} changed a file its stack names.`}
         </ReleaseNote>
       )}
-    </section>
+    </Section>
   )
 }

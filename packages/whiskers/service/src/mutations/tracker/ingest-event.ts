@@ -2,27 +2,42 @@ import { reportError } from '@code-whiskers/observability/server'
 import {
   type Event,
   eventTable,
-  type IssueTransition,
   issueTable,
-  projectTable,
+  releaseTable,
   type SentryEvent,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, min, ne, sql, TransactionRollbackError } from 'drizzle-orm'
+import { FIRST_RELEASE } from '../../queries/tracker/issue-row'
 import { announce } from '../../realtime'
 import { touchRelease } from '../../releases'
-import { postToStudio } from '../../review/studio-client'
 import {
   eventCulpritOf,
   fingerprintOf,
   ingestTransitionOf,
+  legacyFingerprintOf,
   levelOf,
   messageOf,
   needsReleaseAge,
+  titleOf,
   userKeyOf,
 } from '../../tracker'
 import { REOPENED } from './constants'
+import { reportTransition } from './report-transition'
 import type { IngestOutcome, Transaction } from './types'
+
+/** An issue opened under the old key keeps its events; every other event groups by the new one. */
+async function issueKeyOf(tx: Transaction, projectId: string, event: SentryEvent): Promise<string> {
+  const fingerprint = fingerprintOf(event)
+  const legacy = legacyFingerprintOf(event)
+  if (legacy === null || legacy === fingerprint) return fingerprint
+  const [known] = await tx
+    .select({ id: issueTable.id })
+    .from(issueTable)
+    .where(and(eq(issueTable.projectId, projectId), eq(issueTable.fingerprint, legacy)))
+    .limit(1)
+  return known ? legacy : fingerprint
+}
 
 async function isNewUser(tx: Transaction, stored: Event): Promise<boolean> {
   if (!stored.userKey) return false
@@ -40,32 +55,19 @@ async function isNewUser(tx: Transaction, stored: Event): Promise<boolean> {
   return !seen
 }
 
+/** The release row outlives the events that retention deletes; it is written after the first one. */
 async function releaseFirstSeenAt(tx: Transaction, projectId: string, release: string) {
-  const [row] = await tx
+  const [kept] = await tx
+    .select({ at: releaseTable.firstSeen })
+    .from(releaseTable)
+    .where(and(eq(releaseTable.projectId, projectId), eq(releaseTable.version, release)))
+    .limit(1)
+  if (kept) return kept.at
+  const [stored] = await tx
     .select({ at: min(eventTable.receivedAt) })
     .from(eventTable)
     .where(and(eq(eventTable.projectId, projectId), eq(eventTable.release, release)))
-  return row?.at ?? null
-}
-
-/** Studio records the reopening and alerts on it, so it needs what the rule filters look at. */
-async function reportTransition(stored: Event, transition: IssueTransition): Promise<void> {
-  const [project] = await db
-    .select({ repository: projectTable.repository })
-    .from(projectTable)
-    .where(eq(projectTable.id, stored.projectId))
-    .limit(1)
-  await postToStudio('issues/transition', {
-    issueId: stored.issueId,
-    projectId: stored.projectId,
-    kind: transition,
-    eventId: stored.id,
-    release: stored.release,
-    title: stored.message.slice(0, 500),
-    level: stored.level,
-    environment: stored.environment,
-    repository: project?.repository ?? null,
-  })
+  return stored?.at ?? null
 }
 
 /**
@@ -76,7 +78,6 @@ export const ingestEvent = async (
   projectId: string,
   event: SentryEvent,
 ): Promise<Event | undefined> => {
-  const fingerprint = fingerprintOf(event)
   const level = levelOf(event)
   const message = messageOf(event)
   const release = event.release ?? null
@@ -88,10 +89,11 @@ export const ingestEvent = async (
         .insert(issueTable)
         .values({
           projectId,
-          fingerprint,
-          title: message,
+          fingerprint: await issueKeyOf(tx, projectId, event),
+          title: titleOf(event),
           level,
           eventCount: 1,
+          firstRelease: release,
           lastRelease: release,
           culprit,
         })
@@ -101,6 +103,7 @@ export const ingestEvent = async (
             eventCount: sql`${issueTable.eventCount} + 1`,
             lastSeen: new Date(),
             level,
+            firstRelease: sql`coalesce(${FIRST_RELEASE}, excluded.first_release)`,
             lastRelease: sql`coalesce(excluded.last_release, ${issueTable.lastRelease})`,
             culprit: sql`coalesce(excluded.culprit, ${issueTable.culprit})`,
           },

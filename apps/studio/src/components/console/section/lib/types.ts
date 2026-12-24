@@ -13,7 +13,7 @@ import type {
 } from '../../shared/console-model'
 import type { ConsoleScope } from '../../shared/console-scope'
 
-/** Issues and Regressions are the issue list, not a generic table. */
+/** Issues and Regressions have routes of their own (`components/console/issues`). */
 export type IssueSectionView = Extract<SectionView, 'issues' | 'regressions'>
 /** Code review has its own routes under `routes/console/`, not the section table. */
 export type CodeReviewSectionView = Extract<
@@ -29,10 +29,9 @@ export type TableSectionView = Exclude<
   SectionView,
   IssueSectionView | CodeReviewSectionView | TelemetrySectionView
 >
-export type SectionScreenView = IssueSectionView | TableSectionView
 
 export type SectionViewProps = {
-  section: SectionScreenView
+  section: TableSectionView
   tab: number
   filters: SectionFilters
 }

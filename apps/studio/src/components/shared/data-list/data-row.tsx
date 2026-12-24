@@ -6,6 +6,7 @@ import { DATA_ROW, type DataRowProps, ROW_DENSITY, ROW_RULE } from './lib'
 /** Without `render` the row is static text; give it a link or button to make it focusable. */
 export function DataRow({
   render,
+  control,
   isSelected = false,
   tone = 'neutral',
   density = 'default',
@@ -16,6 +17,7 @@ export function DataRow({
     DATA_ROW,
     ROW_DENSITY[density],
     tone !== 'neutral' && cn(ROW_RULE, TONE_RULE[tone]),
+    control && 'group-hover/item:bg-surface-hover',
     className,
   )
   const state = {
@@ -25,7 +27,8 @@ export function DataRow({
   }
 
   return (
-    <div role="listitem" className="min-w-0">
+    <div role="listitem" className={cn('min-w-0', control && 'group/item relative')}>
+      {control}
       {render ? (
         cloneElement(render, {
           ...state,

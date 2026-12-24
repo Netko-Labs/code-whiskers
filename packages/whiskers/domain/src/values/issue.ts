@@ -9,3 +9,7 @@ export const OVERVIEW_RANGES = ['24h', '7d', '30d'] as const
 export const MAX_LIFECYCLE_ISSUES = 100
 export const MAX_ISSUE_PAGE = 100
 export const DEFAULT_ISSUE_PAGE = 50
+/** A release or an environment longer than this is a mistake, and too long for the index it is in. */
+export const MAX_EVENT_NAME = 200
+export const MAX_EVENT_LEVEL = 20
+export const MAX_EVENT_ID = 200

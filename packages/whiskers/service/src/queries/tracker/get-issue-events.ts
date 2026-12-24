@@ -1,6 +1,7 @@
 import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, count, desc, eq, sql } from 'drizzle-orm'
+import { MAX_ISSUE_TITLE } from '../../tracker'
 import type { IssueEventPage } from './types'
 import { decodeCursor, encodeCursor, isUuid } from './utils'
 
@@ -9,33 +10,38 @@ export const getIssueEvents = async (
   issueId: string,
   options: { cursor?: string; limit: number },
 ): Promise<IssueEventPage | null> => {
-  if (!isUuid(issueId)) return { events: [], nextCursor: null }
+  if (!isUuid(issueId)) return { events: [], nextCursor: null, total: 0 }
   const cursor = options.cursor ? decodeCursor(options.cursor) : undefined
   if (cursor === null) return null
   if (cursor && (typeof cursor.value !== 'string' || Number.isNaN(Date.parse(cursor.value)))) {
     return null
   }
 
-  const rows = await db
+  const byIssue = eq(eventTable.issueId, issueId)
+  const page = db
     .select({
       id: eventTable.id,
       eventId: eventTable.eventId,
       receivedAt: eventTable.receivedAt,
       level: eventTable.level,
-      message: eventTable.message,
+      message: sql<string>`left(${eventTable.message}, ${MAX_ISSUE_TITLE})`,
       environment: eventTable.environment,
       release: eventTable.release,
     })
     .from(eventTable)
     .where(
       and(
-        eq(eventTable.issueId, issueId),
+        byIssue,
         cursor &&
           sql`(${eventTable.receivedAt}, ${eventTable.id}) < (${cursor.value}::timestamp, ${cursor.id}::uuid)`,
       ),
     )
     .orderBy(desc(eventTable.receivedAt), desc(eventTable.id))
     .limit(options.limit + 1)
+  const [rows, [total]] = await Promise.all([
+    page,
+    db.select({ value: count() }).from(eventTable).where(byIssue),
+  ])
 
   const events = rows.slice(0, options.limit)
   const last = events.at(-1)
@@ -45,5 +51,6 @@ export const getIssueEvents = async (
       rows.length > options.limit && last
         ? encodeCursor(last.receivedAt.toISOString(), last.id)
         : null,
+    total: total?.value ?? 0,
   }
 }

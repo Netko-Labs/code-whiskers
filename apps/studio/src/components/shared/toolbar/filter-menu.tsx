@@ -2,6 +2,8 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { cn } from '@code-whiskers/ui/lib/utils'
@@ -15,6 +17,7 @@ export function FilterMenu({
   options,
   selected,
   onToggle,
+  emptyText = 'Nothing to filter by yet',
   className,
 }: FilterMenuProps) {
   return (
@@ -35,14 +38,25 @@ export function FilterMenu({
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="max-h-72 w-auto min-w-48">
+      <DropdownMenuContent
+        align="start"
+        sideOffset={6}
+        className="max-h-72 w-auto min-w-48 max-w-80"
+      >
+        {options.length === 0 && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{emptyText}</DropdownMenuLabel>
+          </DropdownMenuGroup>
+        )}
         {options.map((option) => (
           <DropdownMenuCheckboxItem
             key={option.value}
             checked={selected.includes(option.value)}
             onCheckedChange={() => onToggle(option.value)}
           >
-            <span className="flex-1 truncate">{option.label}</span>
+            <span title={option.label} className="line-clamp-2 min-w-0 flex-1 break-words">
+              {option.label}
+            </span>
             {option.count !== undefined && (
               <span className="font-mono text-2xs text-muted-foreground tabular-nums">
                 {option.count.toLocaleString()}

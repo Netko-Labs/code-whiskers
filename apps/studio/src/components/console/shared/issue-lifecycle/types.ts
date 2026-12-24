@@ -1,12 +1,6 @@
 import type { InfiniteData, QueryKey } from '@tanstack/react-query'
 import type { IssueLifecycleInput, Member, ResolveMode } from '@/integrations/studio-api'
-import type {
-  IssueBadge,
-  WhiskersIssue,
-  WhiskersIssueDetail,
-  WhiskersIssuePage,
-} from '@/integrations/whiskers'
-import type { PillTone } from '../console-model'
+import type { WhiskersIssue, WhiskersIssueDetail, WhiskersIssuePage } from '@/integrations/whiskers'
 
 export type ArchiveChoice =
   | { kind: 'forever' }
@@ -20,6 +14,17 @@ export type LifecycleAction =
   | { kind: 'unresolve' }
 
 export type LifecycleBody = Omit<IssueLifecycleInput, 'scope' | 'issueIds'>
+
+export type Assignment = {
+  issue: Pick<WhiskersIssue, 'id' | 'projectId'>
+  assigneeUserId: string | null
+}
+
+export type AssignRequest = {
+  scope: string
+  issueIds: string[]
+  assigneeUserId: string | null
+}
 
 export type ArchiveOption = {
   id: string
@@ -36,18 +41,6 @@ export type ResolveOption = {
   mode: ResolveMode
   label: string
   shortcut: string
-}
-
-export type IssueBanner = {
-  message: string
-  meta: string
-  tone: 'ok' | 'info' | 'warn'
-}
-
-export type IssueBadgeView = {
-  key: IssueBadge | 'resolved' | 'archived'
-  label: string
-  tone: PillTone
 }
 
 export type IssueCacheSnapshot = [

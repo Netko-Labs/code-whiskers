@@ -5,13 +5,19 @@ import { getIssueStats } from './issue-stats'
 import type { IssueRow } from './types'
 import { badgesOf } from './utils'
 
-// Raw SQL on purpose: drizzle renders a correlated subquery's columns unqualified, so
-// `issue_id = id` would resolve both sides against event. An index probe per row.
-export const FIRST_RELEASE = sql<string | null>`(
-  select e.release from event e
-  where e.issue_id = "issue"."id" and e.release is not null
-  order by e.received_at asc limit 1
-)`
+/**
+ * The stored one; the oldest event only answers for an issue a worker from before that column
+ * opened. `last_release` says one of them names a release: the search reads them all otherwise.
+ * Raw SQL on purpose: drizzle renders a correlated subquery's columns unqualified, so
+ * `issue_id = id` would resolve both sides against event.
+ */
+export const FIRST_RELEASE = sql<string | null>`coalesce("issue"."first_release", case
+  when "issue"."last_release" is not null then (
+    select e.release from event e
+    where e.issue_id = "issue"."id" and e.release is not null
+    order by e.received_at asc limit 1
+  )
+end)`
 
 export const ISSUE_ROW_COLUMNS = { issue: issueTable, firstRelease: FIRST_RELEASE }
 
