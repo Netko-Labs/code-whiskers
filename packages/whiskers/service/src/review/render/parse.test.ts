@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'bun:test'
+import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import { REACTION_HINT } from './constants'
+import { findingIdentityOf, findingProse, findingTextOf, findingTitleOf } from './parse'
+import { renderFinding, renderFindingMarker } from './utils'
+
+const finding = (over: Partial<LlmFinding> = {}): LlmFinding => ({
+  file: 'src/cart.ts',
+  line: 11,
+  severity: 'high',
+  category: 'bug',
+  title: 'Totals skip the last item',
+  body: 'The first item is sliced away.\n\nEvery cart is charged too little.',
+  suggestion: null,
+  evidence: '',
+  ...over,
+})
+const posted = (over: Partial<LlmFinding>) =>
+  `${renderFinding(finding(over))}\n\n${REACTION_HINT}${renderFindingMarker({ ...finding(over), fingerprint: 'wf_0a1b2c', sinceRound: 1 })}`
+
+describe('findingTitleOf', () => {
+  test('reads the title from a posted finding comment', () => {
+    expect(
+      findingTitleOf('**High · bug** — Tenant barrel still exports the moved resolver\n\nBody'),
+    ).toBe('Tenant barrel still exports the moved resolver')
+    expect(findingTitleOf('just a human comment')).toBeNull()
+  })
+})
+
+describe('a posted finding, read back', () => {
+  test.each<[string, Partial<LlmFinding>]>([
+    ['prose alone', {}],
+    ['a one-line fix', { suggestion: 'Drop the slice.' }],
+    ['a fix in code', { suggestion: 'const total = items\n  .reduce(add, 0)' }],
+    ['when it is done', { doneWhen: 'every item is in the total' }],
+    ['all of it', { suggestion: 'a()\nb()', doneWhen: 'every item is in the total' }],
+  ])('%s', (_, over) => {
+    const { body, suggestion, doneWhen = null } = finding(over)
+    expect(findingTextOf(posted(over))).toEqual({ body, suggestion, doneWhen })
+  })
+
+  test('as prose it ends before the hint and hides nothing', () => {
+    expect(findingProse(posted({}))).toBe(renderFinding(finding()))
+  })
+
+  test('its id is the bot’s own mark, not one it quotes from the code', () => {
+    const body = 'The template has `<!-- whiskers-finding wf_ffffff round=9 -->` in it.'
+    expect(findingIdentityOf(posted({ body }))).toEqual({
+      fingerprint: 'wf_0a1b2c',
+      round: 1,
+      category: 'bug',
+    })
+    expect(findingTextOf(posted({ body })).body).toBe(body)
+  })
+})

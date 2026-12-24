@@ -3,19 +3,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { createLogger } from '@code-whiskers/logger'
-import type { LlmReview } from '@code-whiskers/whiskers-domain'
+import type { LlmReview, LlmRuling } from '@code-whiskers/whiskers-domain'
 import { addSpend, type TokenTally } from '../../../shared/llm'
-import { AGENT_REVIEW_SYSTEM, reviewPrompt } from '../../prompt'
+import { AGENT_REVIEW_SYSTEM, AGENT_RULING_SYSTEM, reviewPrompt } from '../../prompt'
 import {
   AGENT_RETRY,
   type CheckoutDir,
   createTail,
   isInsideCheckout,
+  redact,
   redactSecrets,
   STDERR_TAIL_CHARS,
 } from '../agent'
 import { ReviewProviderError } from '../errors'
-import type { ReviewSession } from '../types'
 import { claudeEnv } from './env'
 import { buildClaudeOptions, readOnlyGuard } from './options'
 import {
@@ -23,11 +23,24 @@ import {
   emptyRunState,
   observe,
   reviewFromRun,
+  rulingFromRun,
   spendOf,
   verdictsFromRun,
 } from './run'
-import type { AgentCall, ClaudeRunState, ClaudeSessionSpec, ReviewSlice } from './types'
-import { applyVerdicts, VERIFY_SYSTEM, verdictsJsonSchema, verifyPrompt } from './verify'
+import type {
+  AgentCall,
+  ClaudeRunState,
+  ClaudeSession,
+  ClaudeSessionSpec,
+  ReviewSlice,
+} from './types'
+import {
+  applyVerdicts,
+  rulingJsonSchema,
+  VERIFY_SYSTEM,
+  verdictsJsonSchema,
+  verifyPrompt,
+} from './verify'
 
 const logger = createLogger('whiskers-claude')
 
@@ -67,7 +80,10 @@ async function runAgent(
     for await (const message of messages) state = observe(state, message)
   } catch (error) {
     if (abortController.signal.aborted && !state.result) {
-      throw new Error(`the Claude agent timed out after ${spec.limits.timeoutMs}ms`)
+      throw new DOMException(
+        `the Claude agent timed out after ${spec.limits.timeoutMs}ms`,
+        'TimeoutError',
+      )
     }
     if (!state.result) throw classifySdkError(error, stderr.text())
   } finally {
@@ -133,11 +149,27 @@ async function reviewSlice(
   return redactSecrets(await verify(scope, slice, review, tokens))
 }
 
+async function rule(scope: SessionScope, question: string, tokens: TokenTally): Promise<LlmRuling> {
+  const { verifyModel, model } = scope.spec.config
+  const state = await runAgent(
+    scope,
+    {
+      prompt: question,
+      systemPrompt: AGENT_RULING_SYSTEM,
+      model: verifyModel ?? model,
+      outputSchema: rulingJsonSchema(),
+    },
+    tokens,
+  )
+  const ruling = rulingFromRun(state)
+  return { ...ruling, reason: redact(ruling.reason) }
+}
+
 /** One checkout per review; `close` aborts what still runs, then removes it. */
 export async function openClaudeSession(
   spec: ClaudeSessionSpec,
   checkout: CheckoutDir,
-): Promise<ReviewSession> {
+): Promise<ClaudeSession> {
   let configDir: string
   try {
     configDir = await mkdtemp(join(tmpdir(), 'whiskers-claude-'))
@@ -149,6 +181,7 @@ export async function openClaudeSession(
   return {
     retry: AGENT_RETRY,
     review: (diff, context, tokens) => reviewSlice(scope, { diff, context }, tokens),
+    rule: (question, tokens) => rule(scope, question, tokens),
     close: async () => {
       for (const controller of scope.controllers) controller.abort()
       await Promise.allSettled([

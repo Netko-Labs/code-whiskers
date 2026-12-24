@@ -1,25 +1,49 @@
 import type { PrFile } from './types'
 
+/** GitHub lists no more changed files than this, and does not say that it left some out. */
+const MAX_LISTED_FILES = 3_000
+const UNLISTED: PrFile = { filename: 'files past the first 3,000', status: 'unlisted', changes: 1 }
+const UNSENT_LINES = /\n\[\w+; \d+ changed lines, but GitHub sends no patch for them\.\]\n$/
+
 /**
  * Rebuild a git-style unified diff from the per-file patches GitHub lists. A file GitHub sends no
- * patch for — binary, or too large to render — keeps its header and a note, so it is still seen.
+ * patch for keeps its header and a note, so it is still seen; so do the files it does not list.
  */
 export function diffFromFiles(files: PrFile[]): string {
-  return files.map(fileSection).join('')
+  const all = files.length < MAX_LISTED_FILES ? files : [...files, UNLISTED]
+  return all.map(fileSection).join('')
+}
+
+/** GitHub counts changed lines in this file but would not send them. */
+export function hasUnsentLines(section: string): boolean {
+  return UNSENT_LINES.test(section)
+}
+
+function patchNote({ status, changes = 0 }: PrFile): string {
+  return changes > 0 && status !== 'removed'
+    ? `[${status}; ${changes} changed lines, but GitHub sends no patch for them.]`
+    : `[${status}; no patch from GitHub: binary, or nothing to show.]`
+}
+
+/** Quoted as git does it when it holds a line break, whose rest would read as the next header line. */
+function written(name: string): string {
+  return name.includes('\n') ? JSON.stringify(name) : name
 }
 
 function fileSection(file: PrFile): string {
   const to = file.filename
   const from = file.previousFilename ?? to
-  const header = [`diff --git a/${from} b/${to}`]
-  if (from !== to) header.push(`rename from ${from}`, `rename to ${to}`)
+  const oldSide = written(`a/${from}`)
+  const newSide = written(`b/${to}`)
+  const header = [`diff --git ${oldSide} ${newSide}`]
+  if (from !== to) header.push(`rename from ${written(from)}`, `rename to ${written(to)}`)
   if (!file.patch) {
-    header.push(`[${file.status}; no patch from GitHub — binary or too large to show.]`)
+    header.push(patchNote(file))
     return `${header.join('\n')}\n`
   }
   header.push(
-    file.status === 'added' ? '--- /dev/null' : `--- a/${from}`,
-    file.status === 'removed' ? '+++ /dev/null' : `+++ b/${to}`,
+    file.status === 'added' ? '--- /dev/null' : `--- ${oldSide}`,
+    file.status === 'removed' ? '+++ /dev/null' : `+++ ${newSide}`,
   )
   return `${header.join('\n')}\n${file.patch.endsWith('\n') ? file.patch : `${file.patch}\n`}`
 }

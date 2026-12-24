@@ -1,0 +1,38 @@
+import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+
+/** A small change with two lines a reviewer can find fault with. */
+export const CART = 'src/cart.ts'
+export const CART_LINES = [
+  'const total = items.slice(1).reduce(add, 0)',
+  'const tax = total * rate',
+] as const
+export const CART_DIFF = `diff --git a/${CART} b/${CART}
+--- a/${CART}
++++ b/${CART}
+@@ -10,2 +10,4 @@
+ export function totalOf(items: Item[]) {
++  ${CART_LINES[0]}
++  ${CART_LINES[1]}
+ }
+`
+
+/** A blocker on the first or the second added line, unless told otherwise. */
+export const cartFinding = (at: 0 | 1, over: Partial<LlmFinding> = {}): LlmFinding => ({
+  file: CART,
+  line: 11 + at,
+  severity: 'high',
+  category: 'bug',
+  title: 'Totals skip the last item',
+  body: 'The first item is sliced away.',
+  suggestion: null,
+  evidence: CART_LINES[at],
+  doneWhen: 'every item is in the total',
+  ...over,
+})
+export const SKIPS = cartFinding(0)
+export const ROUNDS = cartFinding(1, {
+  title: 'Tax is not rounded to cents',
+  body: 'Half cents add up.',
+})
+/** The name studio knows a finding by. */
+export const nameOf = ({ file, title }: LlmFinding) => `${file}:${title}`

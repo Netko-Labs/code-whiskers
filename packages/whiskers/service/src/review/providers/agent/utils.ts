@@ -54,7 +54,7 @@ export function reviewJsonSchema(): Record<string, unknown> {
   return schema
 }
 
-function redact(text: string): string {
+export function redact(text: string): string {
   return SECRET_PATTERNS.reduce((out, pattern) => out.replace(pattern, REDACTED), text)
 }
 

@@ -4,6 +4,7 @@ import { githubRoutes } from './github'
 import { issueMirrorRoutes } from './issues'
 import { loopRoutes } from './loop'
 import { reviewerRoutes } from './reviewer'
+import { reviewDecisionRoutes } from './reviews'
 
 export const internalRoutes = new Elysia({ name: 'internal' })
   .use(loopRoutes)
@@ -11,3 +12,4 @@ export const internalRoutes = new Elysia({ name: 'internal' })
   .use(issueMirrorRoutes)
   .use(alertRoutes)
   .use(reviewerRoutes)
+  .use(reviewDecisionRoutes)

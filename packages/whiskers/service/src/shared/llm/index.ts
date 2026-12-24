@@ -1,5 +1,6 @@
 export { mapWithConcurrency } from './concurrency'
 export * from './constants'
+export { fenced } from './fence'
 export { openrouterModel } from './model'
 export { repairJsonText, repairText } from './repair'
 export type { TokenSpend, TokenTally } from './types'

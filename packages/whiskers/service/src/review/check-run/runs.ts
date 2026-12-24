@@ -3,12 +3,13 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { isOvertaken } from '../../queries'
+import { createTurns } from '../../shared/turns'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef, startCheckRun } from '../github'
 import { isTransient } from '../retry'
 import type { CheckCompletion, CheckResult } from '../types'
 import { completionOf } from './output'
-import type { PostponedCompletion } from './types'
+import type { LastWord } from './types'
 
 const logger = createLogger('whiskers-review')
 
@@ -19,10 +20,11 @@ const logger = createLogger('whiskers-review')
 const openRuns = new Map<string, Promise<number | null>>()
 
 /**
- * Completions GitHub did not take, by review. An open check can hold a merge, so they are offered
- * again.
+ * The last word on each review, until GitHub has taken it. One it refused is offered again, since an
+ * open check can hold a merge, but never after the word that took its place.
  */
-const postponed = new Map<string, PostponedCompletion>()
+const unsaid = new Map<string, LastWord>()
+const inTurn = createTurns()
 
 const keyOf = ({ owner, repo, prNumber }: PrRef, headSha: string) =>
   `${owner}/${repo}#${prNumber}@${headSha}`
@@ -149,32 +151,48 @@ async function sendCompletion(
 /**
  * Finishes the check of the commit a review was about: every run that is open for it, since GitHub
  * goes by the newest, or else a new one that is done the moment it exists. Nothing happens while
- * another review of the commit has the last word: that one finishes it. Checks are App-only.
+ * another review of the commit has the last word: that one finishes it.
  */
+async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
+  const { headSha } = review
+  const key = keyOf(ref, headSha)
+  const own = openRuns.get(key)
+  openRuns.delete(key)
+  const runIds = new Set(await findOpenRuns(ref, headSha))
+  const ownId = await own
+  if (ownId) runIds.add(ownId)
+  // Asked after the list was read: a review is in the database before its run is on GitHub, so
+  // when no other one is to come, none of these runs is waiting for it.
+  if (await isOvertaken(review)) return
+  for (const runId of runIds.size > 0 ? runIds : [null]) {
+    await sendCompletion(ref, headSha, runId, done)
+  }
+}
+
+async function say(word: LastWord): Promise<void> {
+  const { id } = word.review
+  if (unsaid.get(id) !== word) return
+  word.isRefused = false
+  try {
+    await finishRuns(word)
+  } catch (error) {
+    word.isRefused = isTransient(error)
+    throw error
+  } finally {
+    if (!word.isRefused && unsaid.get(id) === word) unsaid.delete(id)
+  }
+}
+
+/** Tells GitHub how a review ended, or what became of its verdict since. Checks are App-only. */
 export async function postCompletedCheckRun(
   ref: PrRef,
   review: Review,
   done: CheckCompletion,
 ): Promise<void> {
   if (!hasGithubApp()) return
-  const { headSha } = review
-  const key = keyOf(ref, headSha)
-  const own = openRuns.get(key)
-  openRuns.delete(key)
-  try {
-    const runIds = new Set(await findOpenRuns(ref, headSha))
-    const ownId = await own
-    if (ownId) runIds.add(ownId)
-    // Asked after the list was read: a review is in the database before its run is on GitHub, so
-    // when no other one is to come, none of these runs is waiting for it.
-    if (await isOvertaken(review)) return
-    for (const runId of runIds.size > 0 ? runIds : [null]) {
-      await sendCompletion(ref, headSha, runId, done)
-    }
-  } catch (error) {
-    if (isTransient(error)) postponed.set(review.id, { ref, review, done })
-    throw error
-  }
+  const word: LastWord = { ref, review, done, isRefused: false }
+  unsaid.set(review.id, word)
+  await inTurn(review.id, () => say(word))
 }
 
 export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult): Promise<void> =>
@@ -182,11 +200,13 @@ export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult
 
 /** Offers GitHub again what it did not take while it was down. */
 export async function retryCheckRuns(): Promise<void> {
-  for (const [reviewId, { ref, review, done }] of [...postponed]) {
-    postponed.delete(reviewId)
-    await postCompletedCheckRun(ref, review, done).catch((error: unknown) => {
-      const { headSha } = review
-      logger.warn({ ...ref, headSha, err: String(error) }, 'the check is still open')
+  for (const word of [...unsaid.values()].filter(({ isRefused }) => isRefused)) {
+    const { ref, review } = word
+    await inTurn(review.id, () => say(word)).catch((error: unknown) => {
+      logger.warn(
+        { ...ref, headSha: review.headSha, err: String(error) },
+        'the check is still open',
+      )
     })
   }
 }

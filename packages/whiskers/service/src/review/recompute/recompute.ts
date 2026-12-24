@@ -1,0 +1,89 @@
+import { createLogger } from '@code-whiskers/logger'
+import type { Review } from '@code-whiskers/whiskers-domain'
+import { reviseReview } from '../../mutations'
+import { getLoopHistory, hasStandingVerdict, isReviewRunning } from '../../queries'
+import { publishMergeBrief } from '../brief-publish'
+import { readDecisions } from '../decisions'
+import { fetchPrHead, type PrRef } from '../github'
+import { findingRows } from '../loop'
+import { suppressedFindings } from '../settle'
+import { followConsole, tellVerdict } from './tell'
+import type { Recomputed, RecomputeObstacle } from './types'
+import { weighAgain } from './weigh'
+
+const logger = createLogger('whiskers-review')
+
+/**
+ * A push, a review or a merge since makes this round old news, and nothing here corrects it. Nor
+ * does it once the commit was to be read again: with a new base branch it is another diff.
+ */
+async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle | null> {
+  if (await isReviewRunning(ref)) return 'running'
+  const head = await fetchPrHead(ref).catch((error: unknown) => {
+    logger.warn(
+      { ...ref, err: error instanceof Error ? error.message : String(error) },
+      'pull request not readable, so a decision is not applied',
+    )
+    return null
+  })
+  if (!head) return 'unreachable'
+  if (head.state !== 'open') return 'closed'
+  if (head.sha !== review.headSha) return 'moved'
+  return (await hasStandingVerdict(ref, review.headSha)) ? null : 'replaced'
+}
+
+/**
+ * Brings a pull request's last review, and all GitHub shows of it, in line with what people decided
+ * since, without a model. Safe to run again: what already says so stays.
+ */
+export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
+  const history = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
+  const review = history.reviews.at(-1)
+  if (!review) return { state: 'no_review' }
+  const obstacle = await obstacleTo(ref, review)
+  if (obstacle) return { state: obstacle }
+
+  const { threads, suppressions } = await readDecisions(ref)
+  if (!threads || !suppressions) return { state: 'unreachable' }
+  const suppressed = suppressedFindings(suppressions)
+  const weighed = weighAgain({ ref, review, history, threads, suppressed })
+
+  // Asking around took a moment, and a review that started meanwhile has the later word.
+  const latest = await obstacleTo(ref, review)
+  if (latest) return { state: latest }
+  const { contract, report, answered, reopened, isChanged } = weighed
+  let isNews: boolean
+  try {
+    isNews = await tellVerdict(ref, review, weighed)
+  } catch (error) {
+    logger.warn(
+      { ...ref, err: error instanceof Error ? error.message : String(error) },
+      'decision not told to GitHub',
+    )
+    return { state: 'unreachable' }
+  }
+  if (isChanged) {
+    await reviseReview(review.id, {
+      verdict: report.review.verdict,
+      loopVerdict: contract.verdict,
+      fixedSinceLastRound: contract.fixed_since_last_round,
+      removed: answered.map(({ id }) => id),
+      added: findingRows(review.id, reopened),
+    })
+  }
+  await followConsole(ref, weighed.threads)
+  await publishMergeBrief(ref)
+  if (!isChanged && !isNews) return { state: 'unchanged', contract }
+  logger.info(
+    {
+      ...ref,
+      reviewId: review.id,
+      verdict: contract.verdict,
+      blockers: contract.blockers.length,
+      answered: answered.length,
+      reopened: reopened.length,
+    },
+    'verdict recomputed after a decision',
+  )
+  return { state: 'updated', contract }
+}

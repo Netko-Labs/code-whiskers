@@ -8,6 +8,7 @@ export {
   isInsideCheckout,
   isWithin,
   pickEnv,
+  redact,
   redactSecrets,
   reviewJsonSchema,
 } from './utils'

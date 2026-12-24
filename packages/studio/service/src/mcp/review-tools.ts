@@ -102,7 +102,7 @@ export function registerReviewTools(server: McpServer, caller: McpCaller): void 
     {
       title: 'Reply to a finding',
       description:
-        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, "disagree" gives evidence (a separate checker rules on it next round; arguing never adds a don\'t-flag note), "question" asks.',
+        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
       inputSchema: McpReplyInputSchema,
     },
     ({ pr, id, kind, message }) =>

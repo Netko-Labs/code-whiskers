@@ -11,12 +11,20 @@ function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+/** Every line of a file that says something, with its number. */
+export function sourceLines(source: string): ShownLine[] {
+  return source.split('\n').flatMap((line, at) => {
+    const text = squash(line)
+    return text ? [{ number: at + 1, text }] : []
+  })
+}
+
 /** Every line the new side of each file shows in this slice, with its new-side number. */
 export function newSideLines(diff: string): Map<string, ShownLine[]> {
   const files = new Map<string, ShownLine[]>()
   for (const file of parseDiff(diff)) {
     if (!file.to || file.to === '/dev/null') continue
-    const lines: ShownLine[] = []
+    const lines = files.get(file.to) ?? []
     for (const change of file.chunks.flatMap((chunk) => chunk.changes)) {
       if (change.type === 'del') continue
       const number = change.type === 'add' ? change.ln : change.ln2
@@ -36,7 +44,10 @@ function matches(shown: string, quoted: string): boolean {
  * Where the evidence's first line sits — near the reported line when there is one, since models
  * misnumber by a few lines but a quote from elsewhere in the file supports a different claim.
  */
-function quotedAt(finding: LlmFinding, lines: ShownLine[]): number | null {
+export function quotedAt(
+  finding: Pick<LlmFinding, 'evidence' | 'line'>,
+  lines: ShownLine[],
+): number | null {
   const wanted = finding.evidence
     .split('\n')
     .map(squash)

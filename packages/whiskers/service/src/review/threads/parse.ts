@@ -1,0 +1,167 @@
+import { isBotLogin, isBotMention, isDecision, parseMention } from '../../shared/bot'
+import { parseAgentReply } from '../agent-reply'
+import type { GithubActor } from '../github'
+import {
+  CONSOLE_MARKER,
+  FIXED_MARKER,
+  FIXED_REPLY,
+  findingIdentityOf,
+  findingSeverityOf,
+  findingTitleOf,
+  RULING_MARKER,
+  splitHidden,
+} from '../render'
+import type {
+  AgentReply,
+  ConsoleClosing,
+  PastRuling,
+  PriorThread,
+  RulingOutcome,
+  ThreadReply,
+} from '../types'
+import type { ClosingWord, ThreadComment, ThreadNode, ThreadReader } from './types'
+
+const isVouchedFor = (login: string | undefined, { botHandle, insiders }: ThreadReader) =>
+  !!login && !isBotLogin(login, botHandle) && insiders.has(login.toLowerCase())
+
+/**
+ * An insider's word on the finding; asking the bot to fix, review or explain it is not one. Where
+ * somebody undid the bot's closing, a plain reply says why, so there only a command is.
+ */
+function isAnswer(
+  { author, body }: ThreadComment,
+  reader: ThreadReader,
+  undone: ClosingWord | undefined,
+): boolean {
+  if (!isVouchedFor(author?.login, reader)) return false
+  const { botHandle } = reader
+  if (isBotMention(body, botHandle)) return isDecision(parseMention(body, botHandle))
+  return !undone || undone.said === 'restored'
+}
+
+function replyOf(comment: ThreadComment): ThreadReply {
+  return { author: comment.author?.login ?? 'someone', body: comment.body }
+}
+
+function closingWordIn(body: string): ClosingWord['said'] | undefined {
+  const { hidden } = splitHidden(body)
+  if (hidden.includes(FIXED_MARKER)) return 'fixed'
+  if (RULING_MARKER.exec(hidden)?.[1] === 'withdrawn') return 'withdrawn'
+  return CONSOLE_MARKER.exec(hidden)?.[1] as ClosingWord['said'] | undefined
+}
+
+/** Why the bot last closed the thread, or that it opened it again. */
+function closingWord(own: ThreadComment[]): ClosingWord | undefined {
+  return own
+    .flatMap(({ body, createdAt }) => {
+      const said = closingWordIn(body)
+      return said ? [{ said, at: createdAt }] : []
+    })
+    .at(-1)
+}
+
+const isWordless = (word: ClosingWord | undefined) => !word || word.said === 'restored'
+
+/** Older versions left no mark: they said it before closing, which GitHub could still refuse. */
+function isCalledFixed(own: ThreadComment[], word: ClosingWord | undefined): boolean {
+  return word ? word.said === 'fixed' : own.some(({ body }) => FIXED_REPLY.test(body))
+}
+
+/** What the bot answered when a coding agent disputed the finding, oldest first. */
+function rulingsAmong(own: ThreadComment[]): PastRuling[] {
+  return own.flatMap(({ body }) => {
+    const [, outcome, round] = RULING_MARKER.exec(splitHidden(body).hidden) ?? []
+    return outcome ? [{ outcome: outcome as RulingOutcome, round: Number(round) }] : []
+  })
+}
+
+/** What coding agents said, oldest first, each with what a later check of the code made of it. */
+function agentRepliesAmong(own: ThreadComment[]): AgentReply[] {
+  return own.flatMap((comment, at) => {
+    const reply = parseAgentReply(comment.body)
+    if (!reply) return []
+    const ruling = rulingsAmong(own.slice(at + 1)).at(-1)
+    return [{ ...reply, isRefuted: reply.kind === 'disagree' && ruling?.outcome === 'stands' }]
+  })
+}
+
+export function isOwnFinding(node: ThreadNode, botHandle: string): boolean {
+  const [root] = node.root.nodes
+  return isBotLogin(root?.author?.login, botHandle) && findingTitleOf(root?.body ?? '') !== null
+}
+
+/** Everyone whose word might count on a thread, for one round of checking who they are. */
+export function actorsOf(node: ThreadNode, botHandle: string): GithubActor[] {
+  const [root] = node.root.nodes
+  return [
+    ...node.latest.nodes.map(({ author, authorAssociation }) => ({
+      login: author?.login,
+      association: authorAssociation,
+      isBot: author?.kind === 'Bot',
+    })),
+    ...(root?.reactions.nodes ?? []).map(({ user }) => ({ login: user?.login })),
+    ...(node.isResolved ? [{ login: node.resolvedBy?.login }] : []),
+  ].filter((actor) => actor.login && !isBotLogin(actor.login, botHandle))
+}
+
+/** The bot closes a thread for a 👎 the console recorded without a word, so there the 👎 is the word. */
+function consoleClosingOf(
+  word: ClosingWord | undefined,
+  isClosedByBot: boolean,
+  isDownvoted: boolean,
+): ConsoleClosing | undefined {
+  const isDismissal = word?.said === 'dismissed'
+  if (isClosedByBot && (isDismissal || (isDownvoted && isWordless(word)))) return 'closed'
+  return isDismissal ? 'touched' : undefined
+}
+
+/** What GitHub says of a finding's thread, with only insiders' words counted as an answer to it. */
+export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThread | null {
+  const { botHandle } = reader
+  const [root] = node.root.nodes
+  const title = root && findingTitleOf(root.body)
+  if (!root || !title || !isOwnFinding(node, botHandle)) return null
+
+  const rest = node.latest.nodes.filter((comment) => comment.url !== root.url)
+  const own = rest.filter((comment) => isBotLogin(comment.author?.login, botHandle))
+  const others = rest.filter((comment) => !own.includes(comment))
+  const word = closingWord(own)
+  // GitHub names the bot for what it resolved itself, and nobody for an account that is gone.
+  const resolver = node.resolvedBy?.login
+  const isClosedByBot = node.isResolved && isBotLogin(resolver, botHandle)
+  const isResolved = isClosedByBot || (node.isResolved && isVouchedFor(resolver, reader))
+  // Closed by the bot once and open now is the later decision: nothing from before settles it.
+  const undone = isResolved ? undefined : word
+  const isStanding = (at: string) => !undone || at > undone.at
+  const answers = others.filter(
+    (comment) => isStanding(comment.createdAt) && isAnswer(comment, reader, undone),
+  )
+  const downvotedBy = root.reactions.nodes.find(
+    ({ createdAt, user }) => isStanding(createdAt) && isVouchedFor(user?.login, reader),
+  )?.user?.login
+  const agentReplies = agentRepliesAmong(own)
+  // The bot died, or was refused, before it could say why: what nobody explains is no answer.
+  const isUnexplained =
+    isWordless(word) && !downvotedBy && answers.length === 0 && agentReplies.length === 0
+
+  return {
+    path: node.path,
+    line: node.line ?? node.originalLine,
+    title,
+    severity: findingSeverityOf(root.body),
+    isResolved,
+    isOutdated: node.isOutdated,
+    downvotedBy,
+    replies: answers.map(replyOf),
+    remarks: others.filter((comment) => !answers.includes(comment)).map(replyOf),
+    agentReplies,
+    rulings: rulingsAmong(own),
+    id: node.id,
+    url: root.url,
+    ...findingIdentityOf(root.body),
+    isFixed: isClosedByBot && (isUnexplained || isCalledFixed(own, word)),
+    isReopened: undone !== undefined,
+    consoleClosing: consoleClosingOf(word, isClosedByBot, downvotedBy !== undefined),
+    comment: root.body,
+  }
+}

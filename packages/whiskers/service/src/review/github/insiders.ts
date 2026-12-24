@@ -1,0 +1,60 @@
+import type { HttpFailure } from '../types'
+import { octokitFor } from './client'
+import {
+  INSIDER_ASSOCIATIONS,
+  PERMISSION_CACHE_CAP,
+  PERMISSION_TTL_MS,
+  WRITE_PERMISSIONS,
+} from './constants'
+import type { CachedPermission, GithubActor, Repository } from './types'
+
+const permissions = new Map<string, CachedPermission>()
+
+/** GitHub not answering means no for now, and is asked again next time. */
+async function canWrite({ owner, repo }: Repository, login: string): Promise<boolean> {
+  const key = `${owner}/${repo}:${login}`.toLowerCase()
+  const known = permissions.get(key)
+  if (known && Date.now() - known.at < PERMISSION_TTL_MS) return known.canWrite
+  try {
+    const octokit = await octokitFor(owner, repo)
+    const { data } = await octokit.request(
+      'GET /repos/{owner}/{repo}/collaborators/{username}/permission',
+      { owner, repo, username: login },
+    )
+    return remember(key, WRITE_PERMISSIONS.has(data.permission))
+  } catch (error) {
+    return (error as HttpFailure | null)?.status === 404 ? remember(key, false) : false
+  }
+}
+
+function remember(key: string, canWrite: boolean): boolean {
+  if (permissions.size >= PERMISSION_CACHE_CAP) permissions.clear()
+  permissions.set(key, { canWrite, at: Date.now() })
+  return canWrite
+}
+
+/**
+ * Who may settle a finding or command the reviewer. GitHub calls private members of an organization
+ * CONTRIBUTOR or NONE, and says nothing of who reacted or resolved: there, write access decides.
+ */
+export async function isInsider(ref: Repository, actor: GithubActor): Promise<boolean> {
+  if (!actor.login || actor.isBot || /\[bot\]$/i.test(actor.login)) return false
+  if (actor.association && INSIDER_ASSOCIATIONS.has(actor.association)) return true
+  return await canWrite(ref, actor.login)
+}
+
+/** Their logins, lower case. One comment that GitHub vouches for speaks for the same person's reactions. */
+export async function insidersAmong(
+  ref: Repository,
+  actors: GithubActor[],
+): Promise<ReadonlySet<string>> {
+  const people = new Map<string, GithubActor>()
+  for (const actor of actors) {
+    const login = actor.login?.toLowerCase()
+    if (login && !people.get(login)?.association) people.set(login, actor)
+  }
+  const checked = await Promise.all(
+    [...people].map(async ([login, actor]) => ((await isInsider(ref, actor)) ? [login] : [])),
+  )
+  return new Set(checked.flat())
+}

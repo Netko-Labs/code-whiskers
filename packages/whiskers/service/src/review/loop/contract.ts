@@ -4,7 +4,6 @@ import type {
   Review,
   ReviewContract,
 } from '@code-whiskers/whiskers-domain'
-import { isPartialSummary } from '../delta'
 import type { PrRef } from '../github'
 import { BLOCKING_SEVERITIES } from '../render'
 import type { ClosedRound } from '../types'
@@ -12,7 +11,7 @@ import { SEVERITY_RANK } from './constants'
 import { findingFingerprint, lineageOf } from './fingerprint'
 import type { ContractInput, ContractSource } from './types'
 import { textOrNull } from './utils'
-import { loopVerdict } from './verdict'
+import { verdictOf } from './verdict'
 
 function byWeight(a: ContractFinding, b: ContractFinding): number {
   return (
@@ -58,7 +57,7 @@ export function contractOfReview(review: Review, findings: Finding[]): ReviewCon
     ref: { owner: review.owner, repo: review.repo, prNumber: review.prNumber },
     headSha: review.headSha,
     round: review.round ?? 1,
-    verdict: review.loopVerdict ?? loopVerdict(findings, !isPartialSummary(review.summary)),
+    verdict: verdictOf(review, findings),
     fixed: review.fixedSinceLastRound,
     findings,
   })

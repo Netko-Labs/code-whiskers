@@ -1,0 +1,49 @@
+import type { Finding } from '@code-whiskers/whiskers-domain'
+import { findingTextOf } from '../render'
+import { isOpenBlocker, isRowOf, isSameFinding, threadClaim } from '../settle'
+import type { PriorThread, ReviewedFinding } from '../types'
+import { createFingerprintClaim, identityOfThread, lineageOf } from './fingerprint'
+import type { CarryInput, FingerprintClaim, ReopenedInput } from './types'
+import { categoryOf } from './utils'
+
+/** An open thread as a finding of the round, worded as it was stored, else as its comment is. */
+export function carry(
+  thread: PriorThread,
+  { ref, round, previous }: CarryInput,
+  claim: FingerprintClaim,
+): ReviewedFinding {
+  const identity = identityOfThread(thread, previous, lineageOf(ref), round)
+  const stored: Finding | undefined =
+    previous.find((row) => row.fingerprint === identity.fingerprint) ??
+    previous.find((row) => isSameFinding(row, threadClaim(thread)))
+  const { body, suggestion, doneWhen } = stored ?? findingTextOf(thread.comment ?? '')
+  const title = stored?.title ?? thread.title
+  return {
+    file: thread.path,
+    line: thread.line,
+    severity: thread.severity ?? 'high',
+    category: categoryOf(stored?.category ?? thread.category),
+    title,
+    body,
+    suggestion,
+    evidence: stored?.evidence ?? '',
+    doneWhen,
+    fingerprint: claim(identity.fingerprint, { file: thread.path, title }),
+    sinceRound: identity.sinceRound,
+    threadUrl: thread.url ?? stored?.threadUrl ?? null,
+  }
+}
+
+/**
+ * The blockers somebody opened again since the round ended, as its findings. Its review let go of
+ * an outdated one, so that counts only when a person says it still holds, on no line by now.
+ */
+export function reopenedFindings(input: ReopenedInput): ReviewedFinding[] {
+  const { rows, threads } = input
+  const claim = createFingerprintClaim(lineageOf(input.ref))
+  for (const row of rows) if (row.fingerprint) claim(row.fingerprint, row)
+  return threads
+    .filter((thread) => isOpenBlocker(thread) && (!thread.isOutdated || thread.isReopened === true))
+    .filter((thread) => !rows.some((row) => isRowOf(row, thread)))
+    .map((thread) => carry(thread.isOutdated ? { ...thread, line: null } : thread, input, claim))
+}

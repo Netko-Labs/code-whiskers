@@ -8,6 +8,8 @@ import {
   openCheckout,
   PROBE_MAX_TURNS,
   PROBE_TIMEOUT_MS,
+  RULING_MAX_TURNS,
+  RULING_TIMEOUT_MS,
 } from '../agent'
 import { PROBE_DIFF } from '../constants'
 import { credentialPresence } from '../credentials'
@@ -52,6 +54,16 @@ export function createClaudeProvider(
     }
   }
 
+  const rule: ReviewProvider['rule'] = async (target, question, tokens) => {
+    const limits = { maxTurns: RULING_MAX_TURNS, timeoutMs: RULING_TIMEOUT_MS }
+    const session = await openClaudeSession({ ...spec, limits }, await openCheckout(target))
+    try {
+      return await session.rule(question, tokens)
+    } finally {
+      await session.close()
+    }
+  }
+
   return {
     id: 'claude',
     model: review.model,
@@ -71,6 +83,7 @@ export function createClaudeProvider(
         await session.close()
       }
     },
+    ...(review.verifyModel && { rule }),
     status,
   }
 }

@@ -6,6 +6,9 @@ export const AGENT_CONCURRENCY = 2
 export const AGENT_RETRY: ChunkRetryPolicy = { maxAttempts: 1, splitsOnTimeout: false }
 export const PROBE_MAX_TURNS = 3
 export const PROBE_TIMEOUT_MS = 90_000
+// One finding takes a few files to settle, not a whole review's worth of reading.
+export const RULING_MAX_TURNS = 15
+export const RULING_TIMEOUT_MS = 3 * 60_000
 export const STDERR_TAIL_CHARS = 600
 
 /** Never inherited wholesale: the worker's own env holds the database URL and the GitHub App key. */

@@ -1,17 +1,13 @@
 import { createHash } from 'node:crypto'
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
-import { isSameFinding } from '../settle'
-import type { PriorClaim, PriorThread } from '../types'
+import { isSameFinding, threadClaim } from '../settle'
+import type { PriorThread } from '../types'
 import { FINGERPRINT_HEX_CHARS, FINGERPRINT_PREFIX } from './constants'
 import type { FindingIdentity, FingerprintClaim } from './types'
 
 export function lineageOf(ref: PrRef): string {
   return `${ref.owner}/${ref.repo}#${ref.prNumber}`
-}
-
-export function threadClaim(thread: PriorThread): PriorClaim {
-  return { file: thread.path, line: thread.line, title: thread.title }
 }
 
 function normalizedTitle(title: string): string {

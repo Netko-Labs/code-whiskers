@@ -45,6 +45,22 @@ export const AgentReplyBodySchema = z.object({
   message: z.string().trim().min(3).max(2_000),
   agent: z.string().trim().min(1).max(100),
 })
+export type AgentReplyBody = z.infer<typeof AgentReplyBodySchema>
+
+/**
+ * Studio → whiskers: a human decided about a finding in the console, dismissing it or bringing it
+ * back. Without the finding's name every recent pull request of the repository is looked at.
+ */
+export const RecomputeBodySchema = z
+  .object({
+    repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+    file: z.string().min(1).max(500).optional(),
+    title: z.string().min(1).max(500).optional(),
+  })
+  .refine(({ file, title }) => (file === undefined) === (title === undefined), {
+    message: 'file and title name a finding together',
+  })
+export type RecomputeBody = z.infer<typeof RecomputeBodySchema>
 
 export const MERGE_METHODS = ['merge', 'squash', 'rebase'] as const
 

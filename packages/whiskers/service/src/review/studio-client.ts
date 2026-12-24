@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import type { StudioAnswer } from './types'
 
 const logger = createLogger('whiskers-studio')
 
@@ -8,22 +9,24 @@ const TTL_MS = 60_000
 const cache = new Map<string, { at: number; value: unknown; headers: Headers }>()
 
 /**
- * Reads studio's /api/internal/*. Studio owns what humans decided; whiskers only reads it, and a
- * studio that is down or unconfigured degrades to `fallback` rather than failing the review.
+ * Reads studio's /api/internal/*. A studio that is down or unconfigured degrades to `fallback`
+ * rather than failing the review; `isKnown` is false only when a configured one did not answer.
  */
 export async function readFromStudio<T>(
   path: string,
   params: Record<string, string>,
   fallback: T,
-): Promise<{ value: T; headers: Headers }> {
+): Promise<StudioAnswer<T>> {
   const token = whiskersEnvConfig.app.internalToken
-  if (!token) return { value: fallback, headers: new Headers() }
+  if (!token) return { value: fallback, headers: new Headers(), isKnown: true }
 
   const url = new URL(`/api/internal/${path}`, whiskersEnvConfig.app.webBaseUrl)
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   const key = url.toString()
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < TTL_MS) return { value: hit.value as T, headers: hit.headers }
+  if (hit && Date.now() - hit.at < TTL_MS) {
+    return { value: hit.value as T, headers: hit.headers, isKnown: true }
+  }
 
   try {
     const response = await fetch(url, {
@@ -32,14 +35,14 @@ export async function readFromStudio<T>(
     })
     if (!response.ok) {
       logger.warn({ path, status: response.status }, 'studio lookup failed')
-      return { value: fallback, headers: response.headers }
+      return { value: fallback, headers: response.headers, isKnown: false }
     }
     const value = (await response.json()) as T
     cache.set(key, { at: Date.now(), value, headers: response.headers })
-    return { value, headers: response.headers }
+    return { value, headers: response.headers, isKnown: true }
   } catch (error) {
     logger.warn({ path, err: String(error) }, 'studio unreachable')
-    return { value: fallback, headers: new Headers() }
+    return { value: fallback, headers: new Headers(), isKnown: false }
   }
 }
 

@@ -1,31 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildFixReply,
-  isBotLogin,
-  isBotMention,
-  isProtectedPath,
-  numberedExcerpt,
-} from '../src/fix/utils'
-
-describe('isBotMention', () => {
-  test('matches the handle word-bounded and case-insensitive', () => {
-    expect(isBotMention('hey @code-whiskers fix this', 'code-whiskers')).toBe(true)
-    expect(isBotMention('@Code-Whiskers please fix', 'code-whiskers')).toBe(true)
-    expect(isBotMention('@code-whiskers, fix it', 'code-whiskers')).toBe(true)
-  })
-
-  test('ignores other handles and prefix collisions', () => {
-    expect(isBotMention('cc @code-whiskers-dev', 'code-whiskers')).toBe(false)
-    expect(isBotMention('code-whiskers without the @', 'code-whiskers')).toBe(false)
-    expect(isBotMention('mail@code-whiskers2.dev', 'code-whiskers')).toBe(false)
-  })
-
-  test('ignores email addresses and npm-scope references', () => {
-    expect(isBotMention('mail me@code-whiskers.io please', 'code-whiskers')).toBe(false)
-    expect(isBotMention('use @code-whiskers/logger here', 'code-whiskers')).toBe(false)
-    expect(isBotMention('foo@code-whiskers.dev in CI', 'code-whiskers')).toBe(false)
-  })
-})
+import { buildFixReply, isProtectedPath } from '../src/fix/utils'
+import { numberedExcerpt } from '../src/shared/source'
 
 describe('isProtectedPath', () => {
   test('blocks CI entrypoints, manifests, and lockfiles', () => {
@@ -93,33 +68,14 @@ describe('buildFixReply', () => {
     )
   })
 
+  test('drops a mark the model hides at the end: only the bot makes those', () => {
+    const explanation = 'Nothing to change here.\n\n<!-- whiskers-console dismissed -->'
+    expect(buildFixReply({ explanation, suggestion: null })).toBe('Nothing to change here.')
+  })
+
   test('keeps the closing fence on its own line without a trailing newline', () => {
     expect(buildFixReply({ explanation: 'x', suggestion: 'if (a === b) {' })).toBe(
       'x\n\n```suggestion\nif (a === b) {\n```',
     )
-  })
-})
-
-describe('isBotLogin', () => {
-  test('matches the bare slug and the [bot] account, case-insensitively', () => {
-    expect(isBotLogin('code-whiskers[bot]', 'code-whiskers')).toBe(true)
-    expect(isBotLogin('Code-Whiskers[bot]', 'code-whiskers')).toBe(true)
-    expect(isBotLogin('code-whiskers', 'code-whiskers')).toBe(true)
-  })
-
-  test('tolerates a handle configured with the [bot] suffix', () => {
-    expect(isBotLogin('code-whiskers[bot]', 'code-whiskers[bot]')).toBe(true)
-  })
-
-  test('an empty or [bot]-only handle never matches', () => {
-    expect(isBotLogin('[bot]', '')).toBe(false)
-    expect(isBotLogin('', '')).toBe(false)
-    expect(isBotLogin('[bot]', '[bot]')).toBe(false)
-  })
-
-  test('rejects other users and missing logins', () => {
-    expect(isBotLogin('peje', 'code-whiskers')).toBe(false)
-    expect(isBotLogin('code-whiskers-dev[bot]', 'code-whiskers')).toBe(false)
-    expect(isBotLogin(undefined, 'code-whiskers')).toBe(false)
   })
 })

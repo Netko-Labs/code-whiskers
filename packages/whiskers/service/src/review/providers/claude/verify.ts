@@ -1,17 +1,27 @@
 import {
   type LlmFinding,
   type LlmReview,
+  LlmRulingSchema,
   type LlmVerdicts,
   LlmVerdictsSchema,
 } from '@code-whiskers/whiskers-domain'
 import { z } from 'zod'
 
 const BLOCKING = new Set(['high', 'critical'])
-let schema: Record<string, unknown> | undefined
+let verdictsSchema: Record<string, unknown> | undefined
+let rulingSchema: Record<string, unknown> | undefined
+
+const jsonSchemaOf = (schema: z.ZodType) =>
+  z.toJSONSchema(schema, { target: 'draft-7' }) as Record<string, unknown>
 
 export function verdictsJsonSchema(): Record<string, unknown> {
-  schema ??= z.toJSONSchema(LlmVerdictsSchema, { target: 'draft-7' }) as Record<string, unknown>
-  return schema
+  verdictsSchema ??= jsonSchemaOf(LlmVerdictsSchema)
+  return verdictsSchema
+}
+
+export function rulingJsonSchema(): Record<string, unknown> {
+  rulingSchema ??= jsonSchemaOf(LlmRulingSchema)
+  return rulingSchema
 }
 
 export const VERIFY_SYSTEM = `You verify findings another reviewer raised on a pull request. The

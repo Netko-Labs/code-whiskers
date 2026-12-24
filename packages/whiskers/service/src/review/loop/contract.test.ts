@@ -5,8 +5,7 @@ import {
   type Review,
   ReviewContractSchema,
 } from '@code-whiskers/whiskers-domain'
-import { renderFinding, renderFindingMarker } from '../render'
-import { identityOf } from '../threads'
+import { findingIdentityOf, renderFinding, renderFindingMarker } from '../render'
 import { buildReviewContract, contractOfReview } from './contract'
 import { findingFingerprint } from './fingerprint'
 
@@ -101,6 +100,12 @@ describe('contractOfReview', () => {
     const contract = contractOfReview({ ...review, round: 3, loopVerdict: 'mergeable' }, [])
     expect(contract).toMatchObject({ round: 3, verdict: 'mergeable', blockers: [] })
   })
+
+  test('but never as mergeable beside a blocker somebody brought back since', () => {
+    const back = { ...source({}), doneWhen: null, evidence: null } as Finding
+    const contract = contractOfReview({ ...review, loopVerdict: 'mergeable' }, [back])
+    expect(contract).toMatchObject({ verdict: 'needs_changes', blockers: [{ id: 'wf_000001' }] })
+  })
 })
 
 describe('the id round-trips through the inline comment', () => {
@@ -122,7 +127,11 @@ describe('the id round-trips through the inline comment', () => {
     const body = `${renderFinding(posted)}${renderFindingMarker(posted)}`
     expect(body).toContain('_Done when verifyOtp rejects a contact owned by another shopper_')
     expect(body).toEndWith('<!-- whiskers-finding wf_7c1e00 round=2 -->')
-    expect(identityOf(body)).toEqual({ fingerprint: 'wf_7c1e00', round: 2, category: 'security' })
+    expect(findingIdentityOf(body)).toEqual({
+      fingerprint: 'wf_7c1e00',
+      round: 2,
+      category: 'security',
+    })
   })
 
   test('a suggestion keeps its comment free of the done-when line', () => {
@@ -130,6 +139,6 @@ describe('the id round-trips through the inline comment', () => {
   })
 
   test('older comments carry no id', () => {
-    expect(identityOf(renderFinding(posted)).fingerprint).toBeUndefined()
+    expect(findingIdentityOf(renderFinding(posted)).fingerprint).toBeUndefined()
   })
 })

@@ -1,6 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   clearFindings,
   completeReview,
@@ -10,6 +9,7 @@ import {
 import { getReviewRound, isOvertaken } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { beginCheckRun, completeCheckRun } from '../check-run'
+import { unreadPaths } from '../coverage'
 import { passDocsOnly } from '../docs-only'
 import { contractOfRound, learnFromFixed, resolveFixedThreads } from '../loop'
 import { runPipeline } from '../pipeline'
@@ -31,11 +31,10 @@ const logger = createLogger('whiskers-review')
  * is no answer either: the proxy in front gives it while studio's container is gone.
  */
 async function assertKeyIsKnown(reviewer: ReviewProvider): Promise<void> {
-  const isStudioAsked = whiskersEnvConfig.app.internalToken !== ''
   const { credentials } = await reviewer.status()
-  if (!isStudioAsked || credentials.some(({ isSet }) => isSet)) return
-  const { value } = await readFromStudio<unknown>('reviewer', {}, null)
-  if (value !== null) return
+  if (credentials.some(({ isSet }) => isSet)) return
+  const { isKnown } = await readFromStudio<unknown>('reviewer', {}, null)
+  if (isKnown) return
   throw new ReviewProviderError(
     'the AI reviewer has no key: the worker has none, and the console did not answer',
     { kind: 'transient' },
@@ -77,9 +76,9 @@ async function passedAsDocs(
   })
 }
 
-/** Publishes a verdict: the check, the threads it settles, the row, and the brief at the end. */
+/** Publishes a verdict: the check, the threads it settles, the row, and the brief. */
 async function conclude({ ref, review, tokens }: Flight, result: PipelineResult): Promise<void> {
-  const { report, merged, deltaFrom, loop, memoryApplied } = result
+  const { report, merged, deltaFrom, loop, memoryApplied, memorySkipped } = result
   const { headSha } = review
   const contract = contractOfRound(ref, headSha, loop)
   await completeCheckRun(ref, review, { report, contract }).catch((error: unknown) => {
@@ -91,16 +90,18 @@ async function conclude({ ref, review, tokens }: Flight, result: PipelineResult)
     status: 'completed',
     verdict: merged.verdict,
     loopVerdict: loop.verdict,
+    round: loop.round,
     fixedSinceLastRound: loop.fixedFingerprints,
+    unreadFiles: unreadPaths(report.coverage),
     memoryApplied,
+    memorySkipped,
     summary: merged.summary,
     diffScope: deltaFrom ? 'delta' : 'full',
     deltaFrom,
     ...usageOf(tokens),
   })
-  const isForSomeone = loop.verdict === 'mergeable' || loop.verdict === 'needs_human'
   // With a new base branch the same commit is read again, and this verdict is not the last word.
-  if (!isForSomeone || (await isOvertaken(review))) return
+  if (await isOvertaken(review)) return
   // Never throws. Waited for, so that a worker that is told to stop lets it out too.
   await publishMergeBrief(ref)
 }

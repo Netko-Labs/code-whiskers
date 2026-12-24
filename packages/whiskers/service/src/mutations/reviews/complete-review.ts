@@ -19,6 +19,8 @@ export const completeReview = async (
         | 'loopVerdict'
         | 'fixedSinceLastRound'
         | 'memoryApplied'
+        | 'memorySkipped'
+        | 'unreadFiles'
       >
     >,
 ): Promise<Review | undefined> => {

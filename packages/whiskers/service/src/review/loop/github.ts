@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { linkFindingThreads } from '../../mutations'
-import { octokitFor, type PrRef } from '../github'
-import { FINDING_MARKER, renderFixedReply } from '../render'
+import { answerThread, octokitFor, type PrRef } from '../github'
+import { findingIdentityOf, renderFixedReply } from '../render'
 import type { PriorThread } from '../types'
 
 const logger = createLogger('whiskers-review')
@@ -29,7 +29,7 @@ export async function linkPostedThreads(
   )
   const urls = new Map<string, string>()
   for (const comment of comments) {
-    const fingerprint = FINDING_MARKER.exec(comment.body)?.[1]
+    const { fingerprint } = findingIdentityOf(comment.body)
     if (fingerprint) urls.set(fingerprint, comment.html_url)
   }
   await linkFindingThreads(reviewId, urls)
@@ -46,25 +46,11 @@ export async function resolveFixedThreads(
   headSha: string,
   threads: PriorThread[],
 ): Promise<number> {
-  const resolvable = threads.filter((thread) => thread.id)
-  if (resolvable.length === 0) return 0
-  const octokit = await octokitFor(ref.owner, ref.repo).catch((error: unknown) => {
-    logger.warn({ ...ref, err: messageOf(error) }, 'fixed threads left open')
-    return null
-  })
-  if (!octokit) return 0
   let resolved = 0
-  for (const thread of resolvable) {
+  for (const thread of threads) {
+    if (!thread.id) continue
     try {
-      await octokit.graphql(
-        `mutation($id: ID!, $body: String!) {
-          addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $id, body: $body }) {
-            comment { id }
-          }
-          resolveReviewThread(input: { threadId: $id }) { thread { id } }
-        }`,
-        { id: thread.id, body: renderFixedReply(headSha) },
-      )
+      await answerThread(ref, thread.id, renderFixedReply(headSha), 'resolve')
       resolved += 1
     } catch (error) {
       logger.warn({ ...ref, thread: thread.url, err: messageOf(error) }, 'fixed thread left open')

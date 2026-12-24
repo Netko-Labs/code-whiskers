@@ -224,6 +224,9 @@ function read(url: URL, isDiff: boolean): Response {
     const all = github.reviews.map((review, index) => ({ ...review, id: index + 1, user }))
     return json(all.filter(({ number }) => number === Number(reviewsOf[1])))
   }
+  // Any review comment is taken for the first one of its thread.
+  const reviewComment = path.match(/\/pulls\/comments\/(\d+)$/)
+  if (reviewComment) return json({ id: Number(reviewComment[1]) })
   if (/\/(comments|files)$/.test(path)) return json([])
   return json({ message: 'Not Found' }, 404)
 }

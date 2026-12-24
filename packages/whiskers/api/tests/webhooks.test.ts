@@ -146,11 +146,20 @@ describe('a mention', () => {
     expect(mentions).toHaveLength(2)
   })
 
+  test('is answered once when both deliveries arrive before its author is looked up', async () => {
+    const same = { 'x-github-delivery': 'delivery-3' }
+    await Promise.all([
+      deliver('issue_comment', comment, same),
+      deliver('issue_comment', comment, same),
+    ])
+    expect(mentions).toHaveLength(1)
+  })
+
   test('that broke is taken again when its delivery is repeated', async () => {
     isMentionBroken = true
-    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-3' })
+    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-4' })
     isMentionBroken = false
-    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-3' })
+    await deliver('issue_comment', comment, { 'x-github-delivery': 'delivery-4' })
     expect(mentions).toHaveLength(2)
   })
 })

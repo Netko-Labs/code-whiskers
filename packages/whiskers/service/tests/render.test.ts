@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
+import { partialSummary } from '../src/review/coverage'
 import {
   type ReviewReport,
   renderFailureComment,
@@ -22,10 +23,13 @@ const finding = (overrides: Partial<LlmFinding> = {}): LlmFinding => ({
   ...overrides,
 })
 
-const report = (review: Partial<LlmReview>, reviewed = 1, total = 1): ReviewReport => ({
+const report = (
+  review: Partial<LlmReview>,
+  coverage: Partial<ReviewReport['coverage']> = {},
+): ReviewReport => ({
   review: { findings: [], summary: '', verdict: 'approve', ...review },
   model: 'openai/gpt-6-luna',
-  coverage: { reviewed, total },
+  coverage: { reviewed: 1, total: 1, unread: [], ...coverage },
 })
 
 const EMOJI = /\p{Extended_Pictographic}/u
@@ -87,9 +91,38 @@ describe('renderReviewBody', () => {
     expect(body).toContain('**Medium · bug** — Outside the diff')
   })
 
-  test('a partial review says how much was skipped', () => {
-    const body = renderReviewBody(report({ summary: 'x' }, 7, 9), TARGET)
-    expect(body).toContain('_2 of 9 sections could not be reviewed (provider timed out).')
+  test('a partial review names what it did not read, once, and who has to', () => {
+    const unread = [{ file: 'src/big.ts', reason: 'too_long' as const }]
+    const coverage = { reviewed: 7, total: 9, unread }
+    const body = renderReviewBody(
+      report({ summary: partialSummary('Adds retries.', coverage), verdict: 'comment' }, coverage),
+      TARGET,
+    )
+    expect(body).toStartWith('**Reviewed in part**')
+    expect(body).toContain(
+      '\n\n_Not read in full: `src/big.ts` (too long). Everything here covers the rest; a person has to read what is missing._',
+    )
+    expect(body).toContain('**What this changes**\n\n- Adds retries.')
+    expect(body.match(/Not read in full/g)).toHaveLength(1)
+  })
+
+  test('a section the model never answered for is read again by another review', () => {
+    const unread = [{ file: 'src/api.ts', reason: 'failed' as const }]
+    const body = renderReviewBody(report({}, { reviewed: 7, total: 9, unread }), TARGET)
+    expect(body).toContain(
+      '_2 of 9 sections could not be reviewed. Not read in full: `src/api.ts` (no answer from the model). Everything here covers the rest; another review reads it again._',
+    )
+  })
+
+  test('team rules nobody checked are named, one line each', () => {
+    const skippedRules = ['Money is integer cents.', 'Never log a token.\n\nNot even hashed.']
+    const body = renderReviewBody({ ...report({}), skippedRules }, TARGET)
+    expect(body).toContain('<summary>2 team rules did not fit and were not checked</summary>')
+    expect(body).toContain('- Money is integer cents.\n- Never log a token. Not even hashed.\n')
+    const many = Array.from({ length: 12 }, (_, at) => `Rule ${at}.`)
+    const long = renderReviewBody({ ...report({}), skippedRules: many }, TARGET)
+    expect(long).toContain('- Plus 2 more.')
+    expect(renderReviewBody({ ...report({}), skippedRules: [] }, TARGET)).not.toContain('did not')
   })
 
   test('long tables and long change lists are capped', () => {
@@ -102,7 +135,10 @@ describe('renderReviewBody', () => {
 
   test('never emits emoji', () => {
     const body = renderReviewBody(
-      report({ verdict: 'request_changes', findings: [finding({ severity: 'high' })] }, 1, 2),
+      report(
+        { verdict: 'request_changes', findings: [finding({ severity: 'high' })] },
+        { reviewed: 1, total: 2 },
+      ),
       TARGET,
     )
     expect(EMOJI.test(body)).toBe(false)

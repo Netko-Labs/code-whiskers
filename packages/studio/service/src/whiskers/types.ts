@@ -4,3 +4,9 @@ export interface WhiskersHealth {
   checkedAt: Date
   release: string | null
 }
+
+export interface FindingDecision {
+  repo: string
+  file: string
+  title: string
+}

@@ -1,6 +1,8 @@
-import type { FindingInsert } from '@code-whiskers/whiskers-domain'
+import type { Finding, FindingInsert } from '@code-whiskers/whiskers-domain'
+import type { PrRef } from '../github'
 import type { ClosedRound, ReviewedFinding } from '../types'
-import { textOrNull } from './utils'
+import { identityOfFinding, lineageOf } from './fingerprint'
+import { categoryOf, textOrNull } from './utils'
 
 export function findingRows(reviewId: string, findings: ReviewedFinding[]): FindingInsert[] {
   return findings.map((f) => ({
@@ -18,6 +20,23 @@ export function findingRows(reviewId: string, findings: ReviewedFinding[]): Find
     sinceRound: f.sinceRound,
     threadUrl: f.threadUrl,
   }))
+}
+
+/** A stored row as the finding it was; one from before ids existed gets its id derived. */
+export function findingOfRow(row: Finding, ref: PrRef, round: number): ReviewedFinding {
+  return {
+    file: row.file,
+    line: row.line,
+    severity: row.severity,
+    category: categoryOf(row.category),
+    title: row.title,
+    body: row.body,
+    suggestion: row.suggestion,
+    evidence: row.evidence ?? '',
+    doneWhen: row.doneWhen,
+    ...identityOfFinding(row, lineageOf(ref), round),
+    threadUrl: row.threadUrl,
+  }
 }
 
 /** Fresh findings learn their thread only once GitHub has them. */

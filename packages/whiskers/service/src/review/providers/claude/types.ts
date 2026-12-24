@@ -4,8 +4,9 @@ import type {
   SDKRateLimitInfo,
   SDKResultMessage,
 } from '@anthropic-ai/claude-agent-sdk'
-import type { ReviewerStatus, WhiskersConfig } from '@code-whiskers/whiskers-domain'
-import type { ReviewerCredentials } from '../types'
+import type { LlmRuling, ReviewerStatus, WhiskersConfig } from '@code-whiskers/whiskers-domain'
+import type { TokenTally } from '../../../shared/llm'
+import type { ReviewerCredentials, ReviewSession } from '../types'
 
 export type ClaudeRunInput = {
   cwd: string
@@ -24,12 +25,16 @@ export type ReviewSlice = {
   context: string
 }
 
-/** One agent run: the review itself, or the checker re-reading its findings. */
+/** One agent run: the review itself, or the checker on its findings or on a disputed one. */
 export type AgentCall = {
   prompt: string
   systemPrompt: string
   model: string
   outputSchema?: Record<string, unknown>
+}
+
+export interface ClaudeSession extends ReviewSession {
+  rule(question: string, tokens: TokenTally): Promise<LlmRuling>
 }
 
 export type ClaudeSessionSpec = {

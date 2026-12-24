@@ -1,5 +1,5 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
-import { isBotLogin } from '../fix/utils'
+import { isBotLogin } from '../shared/bot'
 import type { PrConversation } from './github'
 import type { Suppression } from './suppressions'
 import type { PriorThread } from './types'
@@ -67,19 +67,31 @@ function humanNotes(conversation: PrConversation, botHandle: string): string[] {
   return notes
 }
 
+const AGENT_SAYS = { disagree: 'disagreed', fixed: 'says fixed', question: 'asked' } as const
+
+function fateOf(thread: PriorThread): string {
+  if (thread.isResolved) return 'resolved'
+  if (thread.isDismissed) return 'dismissed in the console'
+  const answer = thread.replies.at(-1)
+  if (answer) return `${answer.author} answered: ${condense(answer.body)}`
+  if (thread.downvotedBy) return 'dismissed with 👎'
+  const pushback = thread.agentReplies?.at(-1)
+  if (pushback) {
+    const weight = pushback.isRefuted
+      ? 'checked against the code since: the finding stands'
+      : 'not a human decision: re-check it against the code'
+    return `coding agent ${pushback.agent} ${AGENT_SAYS[pushback.kind]}: ${condense(pushback.body)} (${weight})`
+  }
+  const remark = thread.remarks?.at(-1)
+  const said = remark && `${remark.author} wrote: ${condense(remark.body)}`
+  if (thread.isReopened) return said ? `opened again; ${said}` : 'opened again: it still holds'
+  return said ? `no answer yet; ${said} (settles nothing)` : 'no answer yet'
+}
+
 /** What became of each inline comment already posted: the answer is the part that matters. */
 function ledgerLine(thread: PriorThread): string {
   const where = thread.line ? `${thread.path}:${thread.line}` : thread.path
-  const reply = thread.replies[thread.replies.length - 1]
-  const pushback = thread.agentReplies?.[thread.agentReplies.length - 1]
-  const fate = thread.isResolved
-    ? 'resolved'
-    : reply
-      ? `${reply.author} answered: ${condense(reply.body)}`
-      : pushback
-        ? `coding agent ${pushback.agent} ${pushback.kind === 'disagree' ? 'disagreed' : pushback.kind === 'fixed' ? 'says fixed' : 'asked'}: ${condense(pushback.body)} (not a human decision: re-check it against the code)`
-        : 'no answer yet'
-  return `- ${where} ${condense(thread.title)} — ${fate}`
+  return `- ${where} ${condense(thread.title)} — ${fateOf(thread)}`
 }
 
 function section(title: string, lines: string[], limit: number): string {

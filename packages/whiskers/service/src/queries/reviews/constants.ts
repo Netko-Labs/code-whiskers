@@ -1,0 +1,1 @@
+export const MAX_DECIDED_PULL_REQUESTS = 20

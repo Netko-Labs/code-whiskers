@@ -7,6 +7,8 @@ import {
   change,
   eventOf,
   github,
+  model,
+  modelAsked,
   openPull,
   statuses,
   studio,
@@ -43,6 +45,17 @@ describe('@code-whiskers review', () => {
     expect(replies()).toEqual([])
   })
 
+  test('says nothing while that push is being reviewed: its check shows it', async () => {
+    model.hold()
+    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await modelAsked(1)
+    await ask(5, false)
+    model.release()
+    await allDone()
+    expect(replies()).toEqual([])
+    expect(await statuses()).toEqual(['a:completed'])
+  })
+
   test('says why no review is coming, where it was asked', async () => {
     const pull = openPull()
     studio.pause('acme/shop')
@@ -51,7 +64,7 @@ describe('@code-whiskers review', () => {
     change(pull, { state: 'closed' })
     await ask(6, true)
     expect(replies()).toEqual([
-      { number: 1, body: 'Reviews are paused for this repository.' },
+      { number: 1, body: '@ana Reviews are paused for this repository.' },
       { number: 1, body: 'This pull request is closed.' },
     ])
     expect(github.calls).toContain('POST /repos/acme/shop/issues/1/comments')

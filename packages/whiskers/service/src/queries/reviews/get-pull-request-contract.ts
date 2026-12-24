@@ -1,7 +1,9 @@
-import { findingTable, type ReviewContract, reviewTable } from '@code-whiskers/whiskers-domain'
+import { type ReviewContract, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, desc, eq, isNull, lt, ne, or } from 'drizzle-orm'
-import { contractOfReview } from '../../review/loop'
+import { and, count, eq, isNull, lt, max, ne, or, sql } from 'drizzle-orm'
+import { dismissedAmong } from '../../review/dismissed'
+import { contractOfReview, rowsOf } from '../../review/loop'
+import { getLoopHistory } from './get-loop-history'
 
 /** What the latest completed review of a PR asks of whoever is fixing it. */
 export const getPullRequestContract = async (
@@ -9,28 +11,19 @@ export const getPullRequestContract = async (
   repo: string,
   prNumber: number,
 ): Promise<ReviewContract | undefined> => {
-  const review = await db
-    .select()
-    .from(reviewTable)
-    .where(
-      and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        eq(reviewTable.status, 'completed'),
-      ),
-    )
-    .orderBy(desc(reviewTable.createdAt))
-    .limit(1)
-    .then(([row]) => row)
+  const history = await getLoopHistory(owner, repo, prNumber)
+  const review = history.reviews.at(-1)
   if (!review) return undefined
-  const findings = await db.select().from(findingTable).where(eq(findingTable.reviewId, review.id))
-  return contractOfReview(review, findings)
+  const isDismissed = await dismissedAmong(`${owner}/${repo}`, history.findings)
+  return contractOfReview(
+    review,
+    rowsOf(history, review.id).filter((row) => !isDismissed(row)),
+  )
 }
 
 /**
- * 1 + the completed reviews before `before`: a failed attempt is not a round of the loop, and
- * neither is a docs-only push that passed on the round before it.
+ * One more than the last completed round before `before`. Failed attempts and docs-only pushes are no
+ * rounds, and a push with nothing to review repeats one. Reviews without a round are counted.
  */
 export const getReviewRound = async (
   owner: string,
@@ -39,7 +32,7 @@ export const getReviewRound = async (
   before = new Date(),
 ): Promise<number> => {
   const [row] = await db
-    .select({ completed: count() })
+    .select({ last: sql<number>`coalesce(${max(reviewTable.round)}, ${count()})`.mapWith(Number) })
     .from(reviewTable)
     .where(
       and(
@@ -51,5 +44,5 @@ export const getReviewRound = async (
         or(isNull(reviewTable.diffScope), ne(reviewTable.diffScope, 'docs')),
       ),
     )
-  return (row?.completed ?? 0) + 1
+  return (row?.last ?? 0) + 1
 }

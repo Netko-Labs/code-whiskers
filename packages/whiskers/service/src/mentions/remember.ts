@@ -1,9 +1,9 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { FixTarget } from '../fix'
-import { type PrRef, postPrComment, replyToReviewComment } from '../review'
+import { type PrRef, replyWhereAsked } from '../review'
 import { postToStudio } from '../review/studio-client'
+import { parseRemember } from '../shared/bot'
 import { REMEMBER_USAGE } from './constants'
-import { parseRemember } from './utils'
 
 const KIND_LABEL = {
   rule: 'a rule',
@@ -18,10 +18,7 @@ const KIND_LABEL = {
  * reads. On an inline thread it applies to that file only. Studio keeps it, editable and undoable.
  */
 export async function rememberNote(ref: PrRef, target: FixTarget, text: string) {
-  const reply = (body: string) =>
-    target.commentId !== null && target.path
-      ? replyToReviewComment(ref, target.commentId, body)
-      : postPrComment(ref, body)
+  const reply = (body: string) => replyWhereAsked(ref, target, body)
   const request = parseRemember(text)
   if (!request) {
     await reply(REMEMBER_USAGE)

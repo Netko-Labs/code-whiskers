@@ -28,6 +28,15 @@ describe('createReviewProvider', () => {
     expect(provider.model).toBe('some/model')
   })
 
+  test('rules on a disputed finding only when it has a checker', () => {
+    const { review, ...rest } = withProvider('claude')
+    const checkedBy = (verifyModel?: string) =>
+      createReviewProvider({ ...rest, review: { ...review, verifyModel } }).rule
+    expect(checkedBy('claude-sonnet-5-6')).toBeFunction()
+    expect(checkedBy()).toBeUndefined()
+    expect(createReviewProvider(withProvider('openrouter')).rule).toBeUndefined()
+  })
+
   test('status reports credentials as booleans only', async () => {
     const status = await createReviewProvider(withProvider('openai')).status()
     expect(status.credentials).toEqual([{ name: 'OPENAI_API_KEY', isSet: expect.any(Boolean) }])

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,11 +51,19 @@ const api = Bun.serve({
 const baseUrl = process.env.ANTHROPIC_BASE_URL
 process.env.ANTHROPIC_BASE_URL = api.url.origin
 
+beforeEach(() => void requests.splice(0))
 afterAll(() => {
   if (baseUrl === undefined) delete process.env.ANTHROPIC_BASE_URL
   else process.env.ANTHROPIC_BASE_URL = baseUrl
   api.stop(true)
 })
+
+const SPEC = {
+  config: reviewConfigFrom({ REVIEW_PROVIDER: 'claude' }),
+  limits: { maxTurns: 10, timeoutMs: 45_000 },
+  binary: null,
+  credentials: { ANTHROPIC_API_KEY: 'sk-ant-test' },
+}
 
 async function checkoutWith(source: string) {
   const dir = await mkdtemp(join(tmpdir(), 'whiskers-session-'))
@@ -101,16 +109,7 @@ describe('a Claude review against a stand-in API', () => {
         },
       },
     ]
-    const config = reviewConfigFrom({ REVIEW_PROVIDER: 'claude' })
-    const session = await openClaudeSession(
-      {
-        config,
-        limits: { maxTurns: 10, timeoutMs: 45_000 },
-        binary: null,
-        credentials: { ANTHROPIC_API_KEY: 'sk-ant-test' },
-      },
-      checkout,
-    )
+    const session = await openClaudeSession(SPEC, checkout)
     const review = await session
       .review('+export const a = 1', '', createTokenTally())
       .finally(() => session.close())
@@ -128,5 +127,33 @@ describe('a Claude review against a stand-in API', () => {
     }
     expect(JSON.stringify(requests[1])).toContain('only files inside the checkout can be read')
     expect(JSON.stringify(requests[2])).toContain('export const a = 1')
+  }, 60_000)
+
+  test('a disputed finding is read again by the checker, not by the reviewer', async () => {
+    const checkout = await checkoutWith('export const a = 2\n')
+    const ruling = {
+      ruling: 'withdrawn',
+      reason: 'a is two already.',
+      file: 'src/a.ts',
+      line: 1,
+      evidence: 'export const a = 2',
+    }
+    replies = [
+      { name: 'Read', input: { file_path: join(checkout.root, 'src', 'a.ts') } },
+      { name: 'StructuredOutput', input: ruling },
+    ]
+    const config = { ...SPEC.config, model: 'claude-opus-5-5', verifyModel: 'claude-sonnet-5-6' }
+    const session = await openClaudeSession({ ...SPEC, config }, checkout)
+    const tokens = createTokenTally()
+    const answer = await session
+      .rule('<objection>a is two</objection>', tokens)
+      .finally(() => session.close())
+
+    expect(answer).toEqual(ruling as typeof answer)
+    expect(tokens.input).toBeGreaterThan(0)
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set(['claude-sonnet-5-6']))
+    expect(JSON.stringify(requests[0])).toContain('<objection>a is two</objection>')
+    expect(JSON.stringify(requests[0])).toContain('You settle a dispute about one finding')
+    expect(JSON.stringify(requests[1])).toContain('export const a = 2')
   }, 60_000)
 })

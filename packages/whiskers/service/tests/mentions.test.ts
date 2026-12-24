@@ -1,0 +1,216 @@
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { db } from '@code-whiskers/whiskers-repository'
+import { LoadAPIKeyError } from 'ai'
+import { runMention } from '../src/mentions'
+import * as factory from '../src/review/providers/factory'
+import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
+import { eventually } from './support/eventually'
+import { fakeMentionModel } from './support/model'
+import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { reviewPush } from './support/review-push'
+import { commentIdOf, sayOn } from './support/threads'
+
+const FIXED_LINE = 'const total = items.reduce(add, 0)'
+const EYES_ON_THREAD = 'POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions'
+const EYES_IN_CONVERSATION = 'POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions'
+const fix = (over = {}) =>
+  JSON.stringify({ explanation: 'Sums every item.', suggestion: `  ${FIXED_LINE}`, ...over })
+
+let pull: PullRequest
+
+beforeEach(async () => {
+  await emptyTestDatabase(db)
+  pull = openPullRequest()
+  pull.diff = CART_DIFF
+  pull.files[CART] = [
+    ...Array.from({ length: 9 }, (_, at) => `// line ${at + 1}`),
+    'export function totalOf(items: Item[]) {',
+    `  ${CART_LINES[0]}`,
+    `  ${CART_LINES[1]}`,
+    '}',
+  ].join('\n')
+  pull.raises = () => [SKIPS, ROUNDS]
+  await reviewPush(pull)
+})
+afterEach(() => mock.restore())
+
+const threadOn = (line: number) => {
+  const node = pull.threads.find((thread) => thread.line === line)
+  if (!node) throw new Error(`no thread on line ${line}`)
+  return node
+}
+/** What the thread on the first finding says last. */
+const lastWord = () => threadOn(11).latest.nodes.at(-1)?.body
+
+/** Types `@code-whiskers …` as a reply on the first finding, as the webhook reports it. */
+function replyOnFinding(words: string) {
+  const body = `@code-whiskers ${words}`
+  const typed = sayOn(threadOn(11), { by: 'ana', association: 'OWNER', body })
+  const commentId = commentIdOf(typed.url)
+  return runMention(
+    REF,
+    { commentId, path: CART, startLine: null, line: 11, body, author: 'ana' },
+    { commentId, isReviewComment: true },
+  )
+}
+/** Types it in the pull request's conversation instead. */
+function comment(words: string, commentId = 501) {
+  const body = `@code-whiskers ${words}`
+  return runMention(
+    REF,
+    { commentId: null, path: null, startLine: null, line: null, body, author: 'ana' },
+    { commentId, isReviewComment: false },
+  )
+}
+
+describe('fix, on a finding', () => {
+  test('tells the model what the finding is, and suggests on its thread', async () => {
+    const asked = fakeMentionModel(() => fix())
+    await replyOnFinding('fix')
+    expect(asked).toHaveLength(1)
+    for (const told of [SKIPS.title, SKIPS.body, `${CART}:11`, `11:   ${CART_LINES[0]}`]) {
+      expect(asked[0]).toContain(told)
+    }
+    expect(asked[0]).not.toContain(ROUNDS.title)
+    expect(lastWord()).toBe(`Sums every item.\n\n\`\`\`suggestion\n  ${FIXED_LINE}\n\`\`\``)
+    expect(pull.github.to(EYES_ON_THREAD)).toMatchObject([{ content: 'eyes' }])
+  })
+
+  test('proposes over the diff when GitHub does not serve the file, still naming the finding', async () => {
+    delete pull.files[CART]
+    const asked = fakeMentionModel(() => fix({ suggestion: null }))
+    await replyOnFinding('fix')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain(SKIPS.title)
+    expect(asked[0]).toContain('Pull request diff:')
+    expect(lastWord()).toBe('Sums every item.')
+  })
+
+  test('suggests nothing on lines that changed since', async () => {
+    threadOn(11).isOutdated = true
+    const asked = fakeMentionModel(() => fix({ suggestion: null }))
+    await replyOnFinding('fix')
+    expect(asked[0]).toContain('Pull request diff:')
+    expect(asked[0]).not.toContain('Lines to replace')
+  })
+})
+
+describe('fix, on the pull request', () => {
+  test('is about what is open there', async () => {
+    const asked = fakeMentionModel(() => fix({ suggestion: null }))
+    await comment('fix')
+    expect(asked[0]).toContain(`- high · ${CART}:11 · ${SKIPS.title}`)
+    expect(asked[0]).toContain(`- high · ${CART}:12 · ${ROUNDS.title}`)
+    expect(pull.comments.at(-1)?.body).toBe('@ana Sums every item.')
+    expect(pull.github.to(EYES_IN_CONVERSATION)).toMatchObject([{ comment_id: 501 }])
+  })
+
+  test('asks no model when nothing is open and nothing is named', async () => {
+    pull.dismissed = [`${CART}:${SKIPS.title}`, `${CART}:${ROUNDS.title}`]
+    const asked = fakeMentionModel(() => fix({ suggestion: null }))
+    await comment('fix')
+    expect(asked).toEqual([])
+    expect(pull.comments.at(-1)?.body).toStartWith('@ana No finding is open')
+    await comment('fix the typo in the README')
+    expect(asked).toHaveLength(1)
+  })
+
+  test('says so when another is being written, and drops the same request twice', async () => {
+    let finish = () => {}
+    const written = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const asked = fakeMentionModel(async () => {
+      await written
+      return fix({ suggestion: null })
+    })
+    const first = comment('fix', 501)
+    await eventually(() => expect(asked).toHaveLength(1))
+    await comment('fix', 501)
+    expect(pull.comments).toEqual([])
+    await replyOnFinding('fix')
+    expect(lastWord()).toStartWith('A fix is already being written')
+    finish()
+    await first
+    expect(asked).toHaveLength(1)
+    expect(pull.comments).toHaveLength(1)
+  })
+})
+
+describe('a request that fails is answered where it was made', () => {
+  const failing = (error: unknown) => spyOn(factory, 'mentionModel').mockRejectedValue(error)
+
+  test('a fix, after one call, on the thread', async () => {
+    const asked = fakeMentionModel(() => 'not json at all')
+    await expect(replyOnFinding('fix')).rejects.toThrow()
+    expect(asked).toHaveLength(1)
+    expect(lastWord()).toBe(
+      "No fix was written: the model's answer could not be read. It may work a second time: ask again with `@code-whiskers fix`.",
+    )
+  })
+
+  test('a question without a key, saying where to set one and never what the error said', async () => {
+    failing(new LoadAPIKeyError({ message: 'key sk-secret is wrong' }))
+    await expect(replyOnFinding('why?')).rejects.toThrow()
+    expect(lastWord()).toStartWith(
+      "The question was not answered: the model's key is missing or was refused. Set it in [Settings](",
+    )
+    expect(lastWord()).not.toContain('secret')
+  })
+
+  test('a question while the provider cannot be found on the network', async () => {
+    failing(Object.assign(new TypeError('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }))
+    await expect(replyOnFinding('why?')).rejects.toThrow()
+    expect(lastWord()).toBe(
+      "The question was not answered: the model's provider is busy or unreachable. In a few minutes, ask again.",
+    )
+  })
+
+  test('one asked in the conversation, by name', async () => {
+    failing(new DOMException('The operation timed out.', 'TimeoutError'))
+    await expect(comment('is this safe?')).rejects.toThrow()
+    expect(pull.comments.at(-1)?.body).toBe(
+      '@ana The question was not answered: the model did not answer in time. In a few minutes, ask again.',
+    )
+  })
+
+  test('one on a comment that is gone has nowhere to be answered, and still throws', async () => {
+    pull.threads = []
+    const target = { commentId: 1, path: CART, startLine: null, line: 11, author: 'ana' }
+    const body = '@code-whiskers fix'
+    const asking = runMention(REF, { ...target, body }, { commentId: null, isReviewComment: true })
+    await expect(asking).rejects.toThrow('HTTP 404')
+    expect(pull.comments).toEqual([])
+  })
+
+  test('one whose answer cannot be worded still throws what broke it', async () => {
+    const { app } = whiskersEnvConfig
+    const { webBaseUrl } = app
+    app.webBaseUrl = 'an address without a scheme'
+    failing(new Error('the model broke'))
+    const asking = comment('why?').finally(() => {
+      app.webBaseUrl = webBaseUrl
+    })
+    await expect(asking).rejects.toThrow('the model broke')
+    expect(pull.comments).toEqual([])
+  })
+})
+
+describe('other commands', () => {
+  test('a review that does not start says why', async () => {
+    pull.settings = { isWatched: false }
+    await comment('review')
+    expect(pull.comments.at(-1)?.body).toBe('@ana Reviews are paused for this repository.')
+  })
+
+  test('remember, typed as a reply, is answered on the thread', async () => {
+    await replyOnFinding('remember rule: money is integer cents')
+    expect(lastWord()).toStartWith('Remembered as a rule')
+    expect(pull.toStudio.at(-1)).toMatchObject({
+      path: 'memory',
+      body: { kind: 'rule', paths: [CART] },
+    })
+  })
+})

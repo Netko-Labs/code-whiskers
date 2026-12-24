@@ -1,0 +1,46 @@
+export type ThreadComment = {
+  author: { kind?: string; login: string } | null
+  authorAssociation?: string | null
+  body: string
+  url: string
+  createdAt: string
+}
+
+export type RootComment = ThreadComment & {
+  reactions: { nodes: Array<{ createdAt: string; user: { login: string } | null }> }
+}
+
+export type ThreadNode = {
+  id: string
+  isResolved: boolean
+  isOutdated: boolean
+  path: string
+  line: number | null
+  originalLine: number | null
+  resolvedBy: { login: string } | null
+  root: { nodes: RootComment[] }
+  latest: { nodes: ThreadComment[] }
+}
+
+export type ThreadsPage = {
+  repository: {
+    pullRequest: {
+      reviewThreads: {
+        pageInfo: { hasNextPage: boolean; endCursor: string | null }
+        nodes: ThreadNode[]
+      }
+    }
+  }
+}
+
+/** Whose word counts on a thread: the bot's own login, and the insiders by lower-case login. */
+export type ThreadReader = {
+  botHandle: string
+  insiders: ReadonlySet<string>
+}
+
+/** `unrecorded`: closed for a dismissal the console could not take, so it cannot bring it back. */
+export type ClosingWord = {
+  said: 'fixed' | 'withdrawn' | 'dismissed' | 'unrecorded' | 'restored'
+  at: string
+}

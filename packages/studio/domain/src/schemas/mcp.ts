@@ -47,7 +47,9 @@ export const McpReplyInputSchema = z.object({
   id: z.string().min(3).max(40).describe('The finding id from get_findings, e.g. wf_7c1e'),
   kind: z
     .enum(['fixed', 'disagree', 'question'])
-    .describe('fixed: point at the commit; disagree: the checker rules next round; question: ask'),
+    .describe(
+      'fixed: point at the commit; disagree: a checker reads the code again, once per round; question: ask',
+    ),
   message: z.string().trim().min(3).max(2_000),
 })
 

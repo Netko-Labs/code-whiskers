@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
+import { completeReview } from '../src/mutations'
+import { getReview } from '../src/queries'
+import { applyConsoleDecision, applyDecision } from '../src/review'
+import * as recompute from '../src/review/recompute/recompute'
+import * as studio from '../src/review/studio-client'
+import { CART, CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { holdLongWaits } from './support/clock'
+import { eventually } from './support/eventually'
+import { refuseCalls } from './support/github'
+import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { reviewPush } from './support/review-push'
+import { insertReview } from './support/reviews'
+
+let pull: PullRequest
+let reviewId: string
+
+async function reviewed(...findings: LlmFinding[]) {
+  pull.diff = CART_DIFF
+  pull.raises = () => findings
+  reviewId = (await reviewPush(pull)).review.id
+}
+
+const stored = async () => {
+  const found = await getReview(reviewId)
+  if (!found) throw new Error('review gone')
+  return found
+}
+const states = () => pull.reviews.map(({ state }) => state)
+const resolve = (line: number) =>
+  Object.assign(pull.threads.find((thread) => thread.line === line) ?? {}, {
+    isResolved: true,
+    resolvedBy: { login: 'ana' },
+  })
+const verdictBecomes = (verdict: string) =>
+  eventually(async () => expect((await stored()).review).toMatchObject({ verdict }))
+
+beforeEach(async () => {
+  await emptyTestDatabase(db)
+  pull = openPullRequest()
+})
+afterEach(() => mock.restore())
+
+describe('a decision that comes at a bad moment', () => {
+  beforeEach(async () => {
+    await reviewed(SKIPS)
+    resolve(11)
+  })
+
+  test('waits for the review under way, and is applied when that ends', async () => {
+    const { waits, tick } = holdLongWaits()
+    const next = await insertReview({ ...REF, headSha: 'bbbbbbb', status: 'running' })
+    expect(await applyDecision(REF)).toEqual({ state: 'running' })
+    expect(await applyDecision(REF)).toEqual({ state: 'running' })
+    expect(pull.checks).toEqual([])
+    expect(waits).toHaveLength(1)
+
+    const failed = { status: 'failed', verdict: null, summary: 'timed out', model: null } as const
+    await completeReview(next.id, failed)
+    await tick()
+    await verdictBecomes('approve')
+    expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('stores nothing while GitHub is down, and tells the whole of it later', async () => {
+    const { tick } = holdLongWaits()
+    const isVerdict = (route: string) => route.startsWith('POST') && route.endsWith('/reviews')
+    const isBack = await refuseCalls(isVerdict, 502)
+    expect(await applyDecision(REF)).toEqual({ state: 'unreachable' })
+    expect((await stored()).review.verdict).toBe('request_changes')
+
+    isBack()
+    await tick()
+    await verdictBecomes('approve')
+    expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+    expect(pull.checks).toHaveLength(1)
+  })
+
+  test('is left to the next review when GitHub stays away for half an hour', async () => {
+    let minutes = 0
+    spyOn(Bun, 'sleep').mockImplementation(async (ms) => {
+      minutes += Number(ms) / 60_000
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    spyOn(recompute, 'recomputeReview').mockResolvedValue({ state: 'unreachable' })
+    expect(await applyDecision(REF)).toEqual({ state: 'unreachable' })
+    await eventually(() => expect(minutes).toBeGreaterThanOrEqual(30))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(minutes).toBeLessThan(33)
+  })
+
+  test('is not guessed at while studio cannot say what was dismissed', async () => {
+    const { tick } = holdLongWaits()
+    const list = spyOn(studio, 'readFromStudio')
+    const answer = list.getMockImplementation()
+    list.mockImplementation(async (_path, _params, fallback) => ({
+      value: fallback,
+      headers: new Headers(),
+      isKnown: false,
+    }))
+    expect(await applyDecision(REF)).toEqual({ state: 'unreachable' })
+    expect((await stored()).review.verdict).toBe('request_changes')
+
+    if (answer) list.mockImplementation(answer)
+    await tick()
+    await verdictBecomes('approve')
+  })
+
+  test('holds even when GitHub refuses the bot its check', async () => {
+    await refuseCalls((route) => route.endsWith('/check-runs'), 403)
+    expect((await applyDecision(REF)).state).toBe('updated')
+    expect((await stored()).review.verdict).toBe('approve')
+    expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+})
+
+test('decisions made at once are weighed one after the other, the last ones together', async () => {
+  await reviewed(SKIPS, ROUNDS)
+  resolve(11)
+  const first = applyDecision(REF)
+  const second = applyDecision(REF)
+  const third = applyDecision(REF)
+  resolve(12)
+  await Promise.all([first, second, third])
+  expect(await second).toBe(await third)
+  expect((await stored()).review.verdict).toBe('approve')
+  expect(pull.reviews.filter(({ state }) => state === 'APPROVED')).toHaveLength(1)
+})
+
+describe('a finding dismissed in the console', () => {
+  beforeEach(async () => await reviewed(SKIPS))
+  // The correction goes on in the background; without its GitHub it would wait to be tried again,
+  // and the next file that decides on this pull request with it.
+  afterEach(async () => {
+    await applyDecision(REF)
+  })
+
+  test('is found by its name, and its pull request corrected in the background', async () => {
+    pull.dismissed = [nameOf(SKIPS)]
+    const { file, title } = SKIPS
+    expect(await applyConsoleDecision({ repo: 'acme/shop', file, title })).toEqual([REF])
+    await verdictBecomes('approve')
+    expect(states()).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('reaches a finding of the same file worded otherwise, and no other file', async () => {
+    const at = { repo: 'acme/shop', title: 'Totals leave out an item' }
+    expect(await applyConsoleDecision({ ...at, file: CART })).toEqual([REF])
+    expect(await applyConsoleDecision({ ...at, file: 'src/tax.ts' })).toEqual([])
+    expect(await applyConsoleDecision({ ...at, repo: 'acme/docs', file: CART })).toEqual([])
+  })
+
+  test('without a name reaches every pull request reviewed there', async () => {
+    expect(await applyConsoleDecision({ repo: 'acme/shop' })).toEqual([REF])
+  })
+})

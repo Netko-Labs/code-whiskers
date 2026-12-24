@@ -2,6 +2,8 @@ import type { SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sd
 import {
   type LlmReview,
   LlmReviewSchema,
+  type LlmRuling,
+  LlmRulingSchema,
   type LlmVerdicts,
   LlmVerdictsSchema,
 } from '@code-whiskers/whiskers-domain'
@@ -133,6 +135,12 @@ export function reviewFromRun(state: ClaudeRunState): LlmReview {
 export function verdictsFromRun(state: ClaudeRunState): LlmVerdicts {
   const parsed = LlmVerdictsSchema.safeParse(structuredFromRun(state))
   if (!parsed.success) throw new Error('the Claude checker output did not match the verdict schema')
+  return parsed.data
+}
+
+export function rulingFromRun(state: ClaudeRunState): LlmRuling {
+  const parsed = LlmRulingSchema.safeParse(structuredFromRun(state))
+  if (!parsed.success) throw new Error('the Claude checker output did not match the ruling schema')
   return parsed.data
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chunkDiff, commentableLines } from './chunk'
+import { commentableLines, planChunks } from './chunk'
 import { diffFromFiles } from './files-diff'
 
 const PATCH = '@@ -1,2 +1,3 @@\n const a = 1\n-const b = 2\n+const b = 3\n+const c = 4'
@@ -15,7 +15,25 @@ describe('diffFromFiles', () => {
     expect([...(lines.get('src/a.ts') ?? [])]).toEqual([1, 2, 3])
     expect([...(lines.get('src/new.ts') ?? [])]).toEqual([1])
     expect(lines.has('src/gone.ts')).toBe(false)
-    expect(chunkDiff(diff).join('')).toContain('diff --git a/src/new.ts b/src/new.ts')
+    expect(planChunks(diff).chunks.join('')).toContain('diff --git a/src/new.ts b/src/new.ts')
+  })
+
+  test('a line break in a name starts no file of its own', () => {
+    const filename = 'src/a.ts\ndiff --git a/bun.lock b/bun.lock\n/pay.ts'
+    const diff = diffFromFiles([{ filename, status: 'modified', patch: PATCH }])
+    expect(planChunks(diff).chunks).toEqual([diff])
+  })
+
+  test('the files past the end of GitHub’s list count as unread', () => {
+    const files = Array.from({ length: 3_000 }, (_, n) => ({
+      filename: `src/${n}.ts`,
+      status: 'modified',
+      patch: PATCH,
+    }))
+    expect(planChunks(diffFromFiles(files.slice(1))).unread).toEqual([])
+    expect(planChunks(diffFromFiles(files)).unread).toEqual([
+      { file: 'files past the first 3,000', sections: 1 },
+    ])
   })
 
   test('keeps renames and files GitHub sent no patch for', () => {

@@ -132,7 +132,7 @@
       // GitHub webhook/API payload types are snake_case by contract
       "includes": [
         "packages/whiskers/api/src/routes/**",
-        "packages/whiskers/service/src/review/github.ts"
+        "packages/whiskers/service/src/review/github/**"
       ],
       "linter": {
         "rules": {

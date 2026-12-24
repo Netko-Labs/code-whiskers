@@ -1,3 +1,5 @@
+import type { PrRef } from '../review'
+
 export type ReactionCommand = 'ignore' | 'fix' | 'explain'
 
 export type ReactionContent = '-1' | 'rocket' | 'confused'
@@ -27,7 +29,13 @@ export type ActivePullRequest = {
   prNumber: number
 }
 
-export type CachedPermission = {
-  isTrusted: boolean
-  at: number
+export type ResolvedThreads = {
+  repository: {
+    pullRequest: { reviewThreads: { nodes: { id: string; isResolved: boolean }[] } }
+  }
+}
+
+export type ThreadWatch = {
+  eventArrived: () => void
+  look: (ref: PrRef) => Promise<void>
 }

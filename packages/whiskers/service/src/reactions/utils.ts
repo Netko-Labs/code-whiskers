@@ -1,5 +1,5 @@
-import { isBotLogin } from '../fix'
-import { findingTitleOf } from '../mentions'
+import { findingTitleOf, splitHidden } from '../review'
+import { isBotLogin } from '../shared/bot'
 import { REACTION_COMMANDS } from './constants'
 import type { PendingReaction, ReactionContent, ScannedComment } from './types'
 
@@ -10,15 +10,24 @@ export function reactionMarker(content: ReactionContent): string {
   return `\n\n<!-- cw:reaction:${content} -->`
 }
 
-/**
- * Command reactions on the bot's own finding comments that no bot reply in the thread has
- * handled yet. Counts only — who reacted is checked afterwards, and only for these.
- */
 /** The key studio stores a dismissal under — `file:title`, exactly as the ignore flow writes it. */
 export function dismissalKey(finding: { file: string; title: string }): string {
   return `${finding.file}:${finding.title}`
 }
 
+/** The comment a finding was raised in, which opens its thread. */
+export function isOwnFinding(comment: ScannedComment, botHandle: string): boolean {
+  return (
+    comment.inReplyToId === null &&
+    isBotLogin(comment.author, botHandle) &&
+    findingTitleOf(comment.body) !== null
+  )
+}
+
+/**
+ * Command reactions on the bot's own finding comments that no bot reply in the thread has
+ * handled yet. Counts only — who reacted is checked afterwards, and only for these.
+ */
 export function pendingReactions(
   comments: ScannedComment[],
   botHandle: string,
@@ -28,13 +37,13 @@ export function pendingReactions(
   for (const comment of comments) {
     if (comment.inReplyToId === null || !isBotLogin(comment.author, botHandle)) continue
     const seen = handled.get(comment.inReplyToId) ?? new Set<string>()
-    for (const match of comment.body.matchAll(MARKER)) if (match[1]) seen.add(match[1])
+    const { hidden } = splitHidden(comment.body)
+    for (const match of hidden.matchAll(MARKER)) if (match[1]) seen.add(match[1])
     handled.set(comment.inReplyToId, seen)
   }
 
   return comments
-    .filter((c) => c.inReplyToId === null && isBotLogin(c.author, botHandle))
-    .filter((c) => findingTitleOf(c.body) !== null)
+    .filter((comment) => isOwnFinding(comment, botHandle))
     .flatMap((root) =>
       (Object.keys(REACTION_COMMANDS) as ReactionContent[])
         .filter((content) => (root.reactions[content] ?? 0) > 0)

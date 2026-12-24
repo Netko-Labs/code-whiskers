@@ -1,24 +1,26 @@
 import { generateText } from 'ai'
-import { clampBody, type FixTarget, numberedExcerpt } from '../fix'
+import { clampBody, type FixTarget } from '../fix'
 import {
   fetchFileAtRef,
   fetchPrDiff,
   fetchPrHeadSha,
+  fetchThreadRoot,
   mentionModel,
   type PrRef,
   postPrComment,
   replyToReviewComment,
 } from '../review'
-import { ANSWER_SYSTEM, ANSWER_TIMEOUT_MS, MAX_DIFF_CHARS } from './constants'
-import { fetchThreadRoot } from './thread'
+import { numberedExcerpt } from '../shared/source'
+import { AGENT_ANSWER_SYSTEM, ANSWER_SYSTEM, ANSWER_TIMEOUT_MS, MAX_DIFF_CHARS } from './constants'
+import type { AnswerOptions } from './types'
 import { answerFrom } from './utils'
 
 const EXCERPT_CONTEXT_LINES = 20
 
-async function generateAnswer(prompt: string): Promise<string> {
+async function generateAnswer(prompt: string, system = ANSWER_SYSTEM): Promise<string> {
   const { text, finishReason } = await generateText({
     model: await mentionModel(),
-    system: ANSWER_SYSTEM,
+    system,
     prompt,
     abortSignal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
   })
@@ -34,9 +36,14 @@ function quoted(text: string): string {
 
 /**
  * On a review thread the answer is grounded in the finding and the file at head; anywhere else in
- * the PR diff. It replies where it was asked; `marker` rides hidden in a thread reply.
+ * the PR diff. It replies where it was asked.
  */
-export async function answerQuestion(ref: PrRef, target: FixTarget, question: string, marker = '') {
+export async function answerQuestion(
+  ref: PrRef,
+  target: FixTarget,
+  question: string,
+  { marker = '', isAgent = false }: AnswerOptions = {},
+) {
   const asked = `Question from ${target.author}:\n${clampBody(question)}`
 
   if (target.commentId !== null && target.path) {
@@ -54,6 +61,7 @@ export async function answerQuestion(ref: PrRef, target: FixTarget, question: st
       ]
         .filter(Boolean)
         .join('\n\n'),
+      isAgent ? AGENT_ANSWER_SYSTEM : ANSWER_SYSTEM,
     )
     await replyToReviewComment(ref, root.id, `${answer}${marker}`)
     return

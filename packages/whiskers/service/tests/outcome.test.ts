@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
-import { chunkDiff } from '../src/review/chunk'
+import { planChunks } from '../src/review/chunk'
 import * as llm from '../src/review/llm'
 import { resolveOutcome, reviewChunkWithRetry } from '../src/review/outcome'
 import { ReviewProviderError, type ReviewSession } from '../src/review/providers'
@@ -51,10 +51,10 @@ describe('reviewChunkWithRetry', () => {
       '',
       createTokenTally(),
     )
-    expect(outcome).toEqual({ review, reviewed: 1, attempted: 1 })
+    expect(outcome).toEqual({ review, reviewed: 1, attempted: 1, failed: [] })
   })
 
-  test('a permanent failure counts as one skipped section', async () => {
+  test('a permanent failure counts as one skipped section, and names its file', async () => {
     mockReviewChunk()
     const outcome = await reviewChunkWithRetry(
       SINGLE_SHOT,
@@ -62,7 +62,7 @@ describe('reviewChunkWithRetry', () => {
       '',
       createTokenTally(),
     )
-    expect(outcome).toEqual({ review: null, reviewed: 0, attempted: 1 })
+    expect(outcome).toEqual({ review: null, reviewed: 0, attempted: 1, failed: ['bad.ts'] })
   })
 
   test('a split whose second half fails reports the gap', async () => {
@@ -71,6 +71,7 @@ describe('reviewChunkWithRetry', () => {
     expect(outcome.review?.findings).toEqual([finding])
     expect(outcome.reviewed).toBe(1)
     expect(outcome.attempted).toBe(2)
+    expect(outcome.failed).toEqual(['bad.ts'])
   })
 
   test('nested splits count every leaf', async () => {
@@ -85,7 +86,7 @@ describe('reviewChunkWithRetry', () => {
   test('an agent session neither retries nor splits a timed-out chunk', async () => {
     const spy = mockReviewChunk()
     const outcome = await reviewChunkWithRetry(session(1, false), TWO_FILES, '', createTokenTally())
-    expect(outcome).toEqual({ review: null, reviewed: 0, attempted: 1 })
+    expect(outcome).toMatchObject({ reviewed: 0, attempted: 1, failed: ['ok.ts', 'bad.ts'] })
     expect(spy).toHaveBeenCalledTimes(1)
   })
 
@@ -104,28 +105,50 @@ describe('resolveOutcome', () => {
     expect(review.verdict).toBe('approve')
     expect(review.findings).toEqual([])
     expect(review.summary).toStartWith('Nothing reviewable changed')
-    expect(coverage).toEqual({ reviewed: 0, total: 0 })
+    expect(coverage).toEqual({ reviewed: 0, total: 0, unread: [] })
   })
 
   test('a lockfile-only diff chunks to nothing', () => {
     const diff =
       'diff --git a/bun.lock b/bun.lock\n--- a/bun.lock\n+++ b/bun.lock\n@@ -1 +1 @@\n-a\n+b\n'
-    expect(chunkDiff(diff)).toEqual([])
+    expect(planChunks(diff).chunks).toEqual([])
   })
 
   test('coverage sums leaf sections across chunks', () => {
     const { coverage } = resolveOutcome([
-      { review, reviewed: 1, attempted: 2 },
-      { review, reviewed: 1, attempted: 1 },
+      { review, reviewed: 1, attempted: 2, failed: ['bad.ts'] },
+      { review, reviewed: 1, attempted: 1, failed: [] },
     ])
-    expect(coverage).toEqual({ reviewed: 2, total: 3 })
+    expect(coverage).toEqual({
+      reviewed: 2,
+      total: 3,
+      unread: [{ file: 'bad.ts', reason: 'failed' }],
+    })
+  })
+
+  test('sections too long to ask about are missing from the coverage, file by file', () => {
+    const { coverage } = resolveOutcome(
+      [{ review, reviewed: 8, attempted: 8, failed: [] }],
+      [{ file: 'src/huge.ts', sections: 7 }],
+    )
+    expect(coverage).toEqual({
+      reviewed: 8,
+      total: 15,
+      unread: [{ file: 'src/huge.ts', reason: 'too_long' }],
+    })
+  })
+
+  test('a change nothing of which could be read is not approved', () => {
+    const { review, coverage } = resolveOutcome([], [{ file: 'src/huge.ts', sections: 1 }])
+    expect(review.verdict).toBe('comment')
+    expect(coverage).toMatchObject({ reviewed: 0, total: 1 })
   })
 
   test('every section failing still throws', () => {
     expect(() =>
       resolveOutcome([
-        { review: null, reviewed: 0, attempted: 2 },
-        { review: null, reviewed: 0, attempted: 1 },
+        { review: null, reviewed: 0, attempted: 2, failed: ['a.ts'] },
+        { review: null, reviewed: 0, attempted: 1, failed: ['b.ts'] },
       ]),
     ).toThrow('all 3 diff sections failed to review')
   })
