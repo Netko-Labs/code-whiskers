@@ -148,8 +148,11 @@ describe('what studio hears about projects', () => {
   test('nothing when the link stays the same', async () => {
     await updateProject('1', { name: 'Shop' })
     await setProjectRepository('1', 'acme/shop')
-    await Bun.sleep(20)
-    expect(studio.posts).toEqual([])
+    await setProjectRepository('1', 'acme/till')
+    const moved = { repository: 'acme/till', previousRepository: 'acme/shop' }
+    expect(await told(1)).toEqual([
+      { path: 'projects/created', body: { projectId: '1', name: 'Shop', ...moved } },
+    ])
   })
 
   test('which ones exist, and who owns them', async () => {
