@@ -13,11 +13,16 @@ import {
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 
+// A console says a review is running after any 200, and shows the `error` of anything else.
+const REFUSED_WITH = { running: 409, paused: 409, closed: 409, unreachable: 503 } as const
+
 export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // (ง'̀-'́)ง run the review again on the pull request's current head
-  .post('/reviews/rerun', { body: ReviewRerunSchema }, async ({ body }) => {
+  .post('/reviews/rerun', { body: ReviewRerunSchema }, async ({ body, status }) => {
     const request = await requestReview(body)
-    return { queued: request.state === 'started' || request.state === 'running', ...request }
+    return request.state === 'started'
+      ? { queued: true, ...request }
+      : status(REFUSED_WITH[request.state], { error: request.message, ...request })
   })
   // ʕ•ᴥ•ʔ every review the cat has done
   .get('/reviews', () => getReviews())
