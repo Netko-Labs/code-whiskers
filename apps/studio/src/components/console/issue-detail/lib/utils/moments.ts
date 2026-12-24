@@ -1,3 +1,4 @@
+import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { formatTimeOfDay } from '@/shared/format-date'
 import { MINUTE_MS, SECOND_MS } from '../constants'
 
@@ -11,7 +12,7 @@ const STAMP = new Intl.DateTimeFormat('en-US', {
 })
 
 /** By the SDK's own clock when it sent one: what it reports around the error is on that clock too. */
-export function errorInstantOf(event: { occurredAt: Date | null; receivedAt: Date }): Date {
+export function errorInstantOf(event: WhiskersEventDetail): Date {
   return event.occurredAt ?? event.receivedAt
 }
 

@@ -2,10 +2,10 @@ import { countOf, formatInteger } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
 import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
-import type { IssueEventSearch, ReadStatus } from '../types'
+import type { IssueEventSearch, ReadResult, ReadStatus } from '../types'
 
 /** Only a 404 says a thing is gone; a worker that did not answer says nothing about it. */
-export function readStatusOf({ data, error }: { data: unknown; error: Error | null }): ReadStatus {
+export function readStatusOf({ data, error }: ReadResult): ReadStatus {
   if (data !== undefined) return 'ready'
   if (!error) return 'pending'
   return error instanceof ResponseError && error.status === 404 ? 'missing' : 'failed'
