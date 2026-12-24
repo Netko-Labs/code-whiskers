@@ -1,6 +1,15 @@
 name: Dependabot lockfile
-# Dependabot's npm updater never touches bun.lock and its subject fails commitlint. A GITHUB_TOKEN
-# push starts no workflow, so the job dispatches CI itself.
+# Dependabot's npm updater never touches bun.lock and its subject fails commitlint, so this rewrites
+# its branch. Pushed with the LOCKFILE_DEPLOY_KEY secret, the new commit gets its CI run like any
+# other. Until that key exists the push is GITHUB_TOKEN's: GitHub holds the runs it starts for
+# approval and fails them after 30 days, and the job dispatches a CI run the pull request does not
+# show. Once it exists, drop that step and both permissions here, and in ci.yml workflow_dispatch and
+# the two commitlint fallbacks.
+#
+#   ssh-keygen -t ed25519 -N '' -C 'dependabot lockfile' -f lockfile-key
+#   gh repo deploy-key add lockfile-key.pub --title 'dependabot lockfile' --allow-write
+#   gh secret set LOCKFILE_DEPLOY_KEY --app dependabot < lockfile-key
+#   rm lockfile-key lockfile-key.pub
 on:
   pull_request:
     branches: [main]
@@ -12,13 +21,21 @@ permissions:
 
 jobs:
   lockfile:
-    if: github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+    # The author and the branch's own repository, not only the actor: a fork can make Dependabot act.
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    env:
+      HAS_DEPLOY_KEY: ${{ secrets.LOCKFILE_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
+          ssh-key: ${{ secrets.LOCKFILE_DEPLOY_KEY }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
@@ -31,7 +48,8 @@ jobs:
           subject=$(git log -1 --format=%s)
           git log -1 --format=%b > /tmp/body
           git reset --soft "$(git merge-base HEAD origin/main)"
-          bun install
+          # The lockfile alone: nothing of the new version is installed where the push key is.
+          bun install --lockfile-only
           git add -A
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -40,7 +58,7 @@ jobs:
           git push --force-with-lease
           echo "pushed=true" >> "$GITHUB_OUTPUT"
       - name: run CI on the rewritten head
-        if: steps.rewrite.outputs.pushed == 'true'
+        if: steps.rewrite.outputs.pushed == 'true' && env.HAS_DEPLOY_KEY != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.head_ref }}
