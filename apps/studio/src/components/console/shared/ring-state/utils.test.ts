@@ -39,6 +39,12 @@ describe('issueRing', () => {
     expect(issueRing({ status: 'unresolved', level: 'info', badges: ['new'] }).tone).toBe('info')
   })
 
+  test('a level without a color of its own looks like an info, whatever word it is', () => {
+    const toneAt = (level: string) =>
+      issueRing({ status: 'unresolved', level, badges: ['new'] }).tone
+    expect(['debug', 'constructor'].map(toneAt)).toEqual(['info', 'info'])
+  })
+
   test('an open issue everyone knows is grey, whatever its level; a spike is loud again', () => {
     expect(issueRing({ status: 'unresolved', level: 'fatal', badges: [] })).toEqual({
       state: 'open',

@@ -60,7 +60,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     return [
       { label: 'Errors' },
       { label: 'Alerts', to: ALERTS_PATH },
-      ALERT_CRUMBS[id] ?? { label: 'Rule' },
+      ALERT_CRUMBS.get(id) ?? { label: 'Rule' },
     ]
   }
   if (area === 'traces' && id) {

@@ -3,16 +3,16 @@ import type { WhiskersEventCrumb, WhiskersEventDetail } from '@/integrations/whi
 import type { CrumbView } from '../types'
 import { clockOf, errorInstantOf, offsetOf } from './moments'
 
-const LEVEL_TONE: Record<string, Tone> = {
-  fatal: 'error',
-  error: 'error',
-  warning: 'warning',
-  warn: 'warning',
-}
+const LEVEL_TONE = new Map<string, Tone>([
+  ['fatal', 'error'],
+  ['error', 'error'],
+  ['warning', 'warning'],
+  ['warn', 'warning'],
+])
 
 /** Info and below carry no color. Loggers disagree on the case, and on the name of a warning. */
 export function toneOf(level: string): Tone {
-  return LEVEL_TONE[level.toLowerCase()] ?? 'neutral'
+  return LEVEL_TONE.get(level.toLowerCase()) ?? 'neutral'
 }
 
 /** An SDK logs a refused request at `info` like any other; the answer says how it went. */
