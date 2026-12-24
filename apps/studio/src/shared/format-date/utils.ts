@@ -1,11 +1,20 @@
+const CLOCK: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}
+const DAY: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }
+
 export function formatMessageTime(date: Date | string) {
   const value = typeof date === 'string' ? new Date(date) : date
-  return value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return value.toLocaleTimeString('en-US', CLOCK)
 }
 
+/** `Dec 24, 2026, 09:19:05`, for the tooltip of an age. */
 export function formatDateTime(date: Date | string) {
   const value = typeof date === 'string' ? new Date(date) : date
-  return value.toLocaleString()
+  const clock = value.toLocaleTimeString('en-US', { ...CLOCK, second: '2-digit' })
+  return `${value.toLocaleDateString('en-US', DAY)}, ${clock}`
 }
 
 const AGE_STEPS = [

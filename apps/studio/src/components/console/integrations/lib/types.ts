@@ -21,7 +21,7 @@ export type Connection = {
 /** One line of the map. Each reads its own source, so one failing says so and spares the rest. */
 export type ConnectionEntry = { name: string } & (
   | { status: 'loading' }
-  | { status: 'failed'; retry: () => void }
+  | { status: 'failed' }
   | ({ status: 'ready' } & Connection)
 )
 
@@ -43,5 +43,4 @@ export type ConnectionSummary = {
 export type ConnectionRead = {
   isPending: boolean
   isLoadingError: boolean
-  refetch: () => unknown
 }

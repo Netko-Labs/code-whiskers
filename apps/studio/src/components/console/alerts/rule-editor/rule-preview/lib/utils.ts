@@ -1,15 +1,13 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertPreview } from '@/integrations/alerts-api'
 import { spellMinutes } from '../../../shared/rule-copy'
 import type { DayTick, PreviewedRule, WeekBucket, WeekHistory } from './types'
 import { DAY_NAME, HOUR, HOUR_MS, TICK_ROOM, UNIT_NOUN } from './values'
 
-const count = (amount: number, [one, many]: readonly [string, string]) =>
-  `${amount.toLocaleString('en-US')} ${amount === 1 ? one : many}`
-
 /** "4 times", "at least 200 times", "once". */
 export function timesText({ count: total, isCapped }: Pick<AlertPreview, 'count' | 'isCapped'>) {
   if (total === 1 && !isCapped) return 'once'
-  return `${isCapped ? 'at least ' : ''}${total.toLocaleString('en-US')} times`
+  return `${isCapped ? 'at least ' : ''}${formatInteger(total)} times`
 }
 
 export function volumeOf(history: WeekHistory): number {
@@ -36,16 +34,14 @@ export function quietReason(
   }
   if (!peak) return null
   const { triggers, windowMinutes } = rule
-  const [who, what] = triggers.includes('error_rate')
-    ? (['project', ['error', 'errors']] as const)
-    : (['issue', ['event', 'events']] as const)
-  return `The busiest ${who} got ${count(peak, what)} in ${spellMinutes(windowMinutes)}.`
+  const [who, what] = triggers.includes('error_rate') ? ['project', 'error'] : ['issue', 'event']
+  return `The busiest ${who} got ${countOf(peak, what)} in ${spellMinutes(windowMinutes)}.`
 }
 
 /** The tallest column, with the hours it covers: a rule's own window is another one. */
 export function peakText({ buckets, stepMs }: WeekHistory): string {
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.volume))
-  return `peak ${peak.toLocaleString('en-US')} in ${stepMs / HOUR_MS} h`
+  return `peak ${formatInteger(peak)} in ${stepMs / HOUR_MS} h`
 }
 
 /** The midnights the chart runs past, by the reader's clock. */
@@ -68,12 +64,8 @@ export function describeColumn(bucket: WeekBucket, { stepMs, unit }: WeekHistory
   const end = new Date(bucket.at.getTime() + stepMs)
   const parts = [
     `${DAY_NAME.format(bucket.at)} ${HOUR.format(bucket.at)}–${HOUR.format(end)}`,
-    count(bucket.volume, UNIT_NOUN[unit]),
+    countOf(bucket.volume, UNIT_NOUN[unit]),
     bucket.firings > 0 && `fires ${timesText({ count: bucket.firings, isCapped: false })}`,
   ]
   return parts.filter(Boolean).join(' · ')
-}
-
-export function columnAt(fraction: number, length: number): number {
-  return Math.min(length - 1, Math.max(0, Math.floor(fraction * length)))
 }

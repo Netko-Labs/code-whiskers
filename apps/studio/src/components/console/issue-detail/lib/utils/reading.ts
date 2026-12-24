@@ -1,7 +1,7 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
 import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
-import { plural } from '../../../shared/issue-lifecycle'
 import type { IssueEventSearch, ReadStatus } from '../types'
 
 /** Only a 404 says a thing is gone; a worker that did not answer says nothing about it. */
@@ -25,8 +25,8 @@ export function eventNameOf(event: WhiskersEventDetail | undefined, seen: number
 
 /** Events expire and the issue's own count does not go down, so the two can differ. */
 export function storedNote(stored: number, seen: number): string {
-  if (stored >= seen) return plural(stored, 'event')
-  return `${plural(stored, 'event')} stored, of ${seen.toLocaleString('en-US')} seen`
+  if (stored >= seen) return countOf(stored, 'event')
+  return `${countOf(stored, 'event')} stored, of ${formatInteger(seen)} seen`
 }
 
 /** Names the key when there is none: the router would bring back what the address said. */

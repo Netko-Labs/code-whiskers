@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { receivePullRequest } from '../../src/review'
 import { RETRY_DELAYS_MS } from '../../src/review/retry'
 import { waitForRetry } from '../../src/review/run/checkpoint'
-import { MAX_CONCURRENT_REVIEWS } from '../../src/review/run/constants'
 import { land, takeOff } from '../../src/review/run/flights'
+import { serveQueue } from '../../src/review/run/queue'
 import {
   allDone,
   allReviews,
@@ -22,6 +23,7 @@ import {
   refuse,
   sha,
   statuses,
+  studio,
   useFakeWorld,
 } from './support'
 
@@ -96,7 +98,7 @@ describe('a push', () => {
   test('takes the place of one that still waits, which costs nothing', async () => {
     model.hold()
     for (const number of [1, 2, 3]) await opened(openPull({ number, head: sha(`${number}`) }))
-    await modelAsked(MAX_CONCURRENT_REVIEWS)
+    await modelAsked(whiskersEnvConfig.review.maxConcurrentReviews)
     const pull = openPull({ number: 4 })
     await opened(pull)
     await pushed(pull, sha('b'))
@@ -176,7 +178,7 @@ describe('the queue', () => {
     model.hold()
     const numbers = [1, 2, 3, 4, 5]
     for (const number of numbers) await opened(openPull({ number, head: sha(`${number}`) }))
-    await modelAsked(MAX_CONCURRENT_REVIEWS)
+    await modelAsked(whiskersEnvConfig.review.maxConcurrentReviews)
     expect(await statuses()).toEqual([
       '1:running',
       '2:running',
@@ -189,5 +191,20 @@ describe('the queue', () => {
     expect(new Set((await allReviews()).map(({ status }) => status))).toEqual(
       new Set(['completed']),
     )
+  })
+
+  test('runs as many as the console allows, from the next one on', async () => {
+    studio.allow(1)
+    model.hold()
+    for (const number of [1, 2, 3]) await opened(openPull({ number, head: sha(`${number}`) }))
+    await modelAsked(1)
+    expect(await statuses()).toEqual(['1:running', '2:pending', '3:pending'])
+
+    studio.allow(2)
+    await serveQueue()
+    await modelAsked(2)
+    expect(await statuses()).toEqual(['1:running', '2:running', '3:pending'])
+    model.release()
+    await allDone()
   })
 })

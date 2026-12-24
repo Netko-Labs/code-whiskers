@@ -1,6 +1,6 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { WhiskersLogPattern } from '@/integrations/whiskers'
 import { LEVEL_BANDS, levelBandOf } from '../../../shared/telemetry-levels'
-import { countOf } from '../../../shared/telemetry-words'
 import { MAX_PATTERNS, SCANNED_LINES } from './values'
 
 /** The worst level among the samples: one error in a shape is what the reader came for. */
@@ -17,7 +17,7 @@ export function loudestLevel(samples: WhiskersLogPattern['samples']): string {
 export function patternsNote(count: number, lines: number | undefined): string {
   const isSampled = lines !== undefined && lines > SCANNED_LINES
   const scope = isSampled
-    ? `in the newest ${SCANNED_LINES.toLocaleString()} of ${countOf(lines, 'line')}`
+    ? `in the newest ${formatInteger(SCANNED_LINES)} of ${countOf(lines, 'line')}`
     : lines
       ? `in ${countOf(lines, 'line')}`
       : ''

@@ -1,6 +1,6 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { LOG_PAGE_SIZE, type WhiskersLog } from '@/integrations/whiskers'
 import { formatDuration } from '../../../shared/telemetry-time'
-import { countOf } from '../../../shared/telemetry-words'
 
 /** Since the trace began; a line stamped by a clock that runs behind comes out before it. */
 export function offsetLabel(ms: number): string {
@@ -17,12 +17,12 @@ export function linesNote(shown: number, total: number | undefined): string | un
   if (!isCutShort(shown, total)) return undefined
   return total === undefined
     ? `The last ${countOf(shown, 'line')}`
-    : `The last ${shown.toLocaleString()} of ${countOf(total, 'line')}`
+    : `The last ${formatInteger(shown)} of ${countOf(total, 'line')}`
 }
 
 export function linesCount(shown: number, total: number | undefined): string {
-  if (total === undefined && isCutShort(shown, total)) return `${shown.toLocaleString()}+`
-  return Math.max(shown, total ?? 0).toLocaleString()
+  if (total === undefined && isCutShort(shown, total)) return `${formatInteger(shown)}+`
+  return formatInteger(Math.max(shown, total ?? 0))
 }
 
 /** Undefined when the trace's list was cut short: what is missing from it may be the span's. */

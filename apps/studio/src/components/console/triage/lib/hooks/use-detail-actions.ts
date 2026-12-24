@@ -15,9 +15,10 @@ import {
   restoreTriageCache,
 } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
+import { formatUntil } from '../../../shared/issue-lifecycle'
 import { useConsoleStore } from '../../../use-console-store'
 import type { DetailActions } from '../types'
-import { formatUntil, snoozeDeadline } from '../utils'
+import { snoozeDeadline } from '../utils'
 import { DISMISS_NOTE, NOTHING_TO_DECIDE } from '../values'
 
 type DecisionExtra = Pick<TriageDecision, 'note' | 'snoozedUntil'>

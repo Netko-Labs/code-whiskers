@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { type Member, type ResolveMode, triageQuery } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { issueTriageRef, triageKey } from '../../../shared/console-data'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
 import { usePageKeydown } from '../../../shared/page-keys'
 import type { IssueActionMenu, IssueActionsState } from '../types'
@@ -50,7 +51,7 @@ export function useIssueActions(issue: WhiskersIssue): IssueActionsState {
     ...actions,
     assigneeUserId: triage.data?.find((row) => triageKey(row) === key)?.assigneeUserId ?? null,
     assigneeStatus,
-    retryAssignee: () => void triage.refetch(),
+    retryAssignee: useRetryFailed(),
     menuProps: (menu) => ({
       isOpen: openMenu === menu,
       onOpenChange: (isMenuOpen) => setOpenMenu(isMenuOpen ? menu : null),

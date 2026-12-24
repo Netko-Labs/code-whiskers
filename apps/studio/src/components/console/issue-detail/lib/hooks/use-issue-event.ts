@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { whiskersIssueEventQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { EventChoice, IssueEventState } from '../types'
 import { readStatusOf } from '../utils'
 
@@ -42,6 +43,6 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
     goOlder: step(event?.prevId),
     goNewer: step(event?.nextId),
     goTo,
-    retry: () => void query.refetch(),
+    retry: useRetryFailed(),
   }
 }

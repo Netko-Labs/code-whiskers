@@ -1,17 +1,15 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import type { Review } from '@code-whiskers/whiskers-domain'
+import { maxConcurrentReviews } from '../../limits'
 import { claimNextReview } from '../../mutations'
-import { LOST_AFTER_MS, MAX_CONCURRENT_REVIEWS } from './constants'
+import { LOST_AFTER_MS } from './constants'
 import { isShuttingDown, land, takeOff } from './flights'
 import { reviewPush } from './review-push'
 import { messageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 let turn: Promise<void> = Promise.resolve()
-
-/** Asked whenever a review could start, so a change applies to the very next one. */
-const maxConcurrentReviews = (): number => MAX_CONCURRENT_REVIEWS
 
 async function fly(review: Review): Promise<void> {
   const flight = takeOff(review)
@@ -31,8 +29,11 @@ async function fly(review: Review): Promise<void> {
 
 async function startWaiting(): Promise<void> {
   while (!isShuttingDown()) {
-    const aliveSince = new Date(Date.now() - LOST_AFTER_MS)
-    const review = await claimNextReview(maxConcurrentReviews(), aliveSince)
+    // Across the instance, however many containers run; one pull request never has two at once.
+    const places = await maxConcurrentReviews()
+    // Studio can take seconds to answer, and a deploy may have begun meanwhile.
+    if (isShuttingDown()) return
+    const review = await claimNextReview(places, new Date(Date.now() - LOST_AFTER_MS))
     if (!review) return
     void fly(review)
   }

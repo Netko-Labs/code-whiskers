@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { formatDuration } from '../shared/telemetry-time'
 import { PeakText, TimeMoment } from '../shared/time-chart'
 import { SERVICE_GRID, type ServicesHeaderProps } from './lib'
@@ -20,7 +21,7 @@ export function ServicesHeader({ scales, columns, cursor, whole, describe }: Ser
         </th>
         <th scope="col" className={HEAD}>
           Requests
-          {scales.requests > 0 && <PeakText value={scales.requests.toLocaleString()} />}
+          {scales.requests > 0 && <PeakText value={formatInteger(scales.requests)} />}
         </th>
         <th scope="col" className={HEAD}>
           p50 to p95
@@ -30,7 +31,7 @@ export function ServicesHeader({ scales, columns, cursor, whole, describe }: Ser
         </th>
         <th scope="col" className={HEAD}>
           Log lines
-          {scales.logs > 0 && <PeakText value={scales.logs.toLocaleString()} />}
+          {scales.logs > 0 && <PeakText value={formatInteger(scales.logs)} />}
         </th>
         <th scope="col" className="text-right font-normal @max-4xl/list:hidden">
           Heard

@@ -159,9 +159,11 @@ export const ProjectCreatedBodySchema = z.object({
 })
 export type ProjectCreatedBody = z.infer<typeof ProjectCreatedBodySchema>
 
-/** Whiskers' answer to "which projects are there, and whose are they?". */
+/** Whiskers' answer to "which projects are there, and whose are they?". Older workers give no date. */
 export const RuleProjectListSchema = z.array(
-  ProjectCreatedBodySchema.omit({ previousRepository: true }),
+  ProjectCreatedBodySchema.omit({ previousRepository: true }).extend({
+    createdAt: z.coerce.date().optional(),
+  }),
 )
 export type RuleProject = z.infer<typeof RuleProjectListSchema>[number]
 

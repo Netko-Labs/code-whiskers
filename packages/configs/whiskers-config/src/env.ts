@@ -1,6 +1,11 @@
 import { dsnOf, environmentOf, releaseOf } from '@code-whiskers/observability'
-import { type WhiskersConfig, WhiskersConfigSchema } from '@code-whiskers/whiskers-domain'
+import {
+  DEFAULT_LIMITS,
+  type WhiskersConfig,
+  WhiskersConfigSchema,
+} from '@code-whiskers/whiskers-domain'
 import { mentionConfigFrom, reviewConfigFrom } from './review'
+import { numeric } from './utils'
 
 const whiskersConfig: WhiskersConfig = {
   app: {
@@ -35,8 +40,10 @@ const whiskersConfig: WhiskersConfig = {
   review: reviewConfigFrom(process.env),
   mention: mentionConfigFrom(process.env),
   telemetry: {
-    retentionDays: Number(process.env.TELEMETRY_RETENTION_DAYS ?? 7),
-    errorEventRetentionDays: Number(process.env.ERROR_EVENT_RETENTION_DAYS ?? 90),
+    retentionDays:
+      numeric(process.env, 'TELEMETRY_RETENTION_DAYS') ?? DEFAULT_LIMITS.telemetryRetentionDays,
+    errorEventRetentionDays:
+      numeric(process.env, 'ERROR_EVENT_RETENTION_DAYS') ?? DEFAULT_LIMITS.errorRetentionDays,
   },
   observability: {
     serviceName: 'whiskers',

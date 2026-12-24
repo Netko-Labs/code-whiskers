@@ -4,6 +4,7 @@ import {
   type AlertDeliveryRecord,
   type AlertLevel,
   type AlertTrigger,
+  type RuleProject,
 } from '@code-whiskers/studio-domain'
 import type { Destination } from '../integrations'
 import type { AlertRuleRecord, FiringStatus, IssueSignal, RuleFilters } from './types'
@@ -39,6 +40,12 @@ export function isProjectInInstallation(
   const owner = repositoryOwner(repository)
   return owner === null || owner === installationLogin.toLowerCase()
 }
+
+/** Everything is news to an installation that was never here; to one that was, what came since. */
+export const isMissedProject = (
+  { createdAt }: Pick<RuleProject, 'createdAt'>,
+  awaySince: Date | null | undefined,
+): boolean => !awaySince || (createdAt !== undefined && createdAt > awaySince)
 
 /** A filter the signal cannot answer (an older worker omits environment) does not match. */
 export function matchesIssueFilters(rule: RuleFilters, signal: IssueSignal): boolean {

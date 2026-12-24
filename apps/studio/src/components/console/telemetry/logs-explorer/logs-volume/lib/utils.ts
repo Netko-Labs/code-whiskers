@@ -1,6 +1,6 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { WhiskersLogVolume, WhiskersVolumeBucket } from '@/integrations/whiskers'
 import { LEVEL_BANDS, type LevelBand } from '../../../shared/telemetry-levels'
-import { countOf } from '../../../shared/telemetry-words'
 import { type BarSegment, NO_COLUMNS, type TimeColumns } from '../../../shared/time-chart'
 import { bandTotals } from '../../lib'
 
@@ -36,8 +36,8 @@ export function describeVolume(buckets: WhiskersVolumeBucket[]): string {
   const parts = [
     error > 0 && countOf(error, 'error'),
     warn > 0 && countOf(warn, 'warning'),
-    info > 0 && `${info.toLocaleString()} info`,
-    debug > 0 && `${debug.toLocaleString()} debug`,
+    info > 0 && `${formatInteger(info)} info`,
+    debug > 0 && `${formatInteger(debug)} debug`,
   ].filter(Boolean)
   return `${countOf(total, 'line')}: ${parts.join(', ')}`
 }

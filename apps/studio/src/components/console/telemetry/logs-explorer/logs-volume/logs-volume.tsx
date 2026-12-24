@@ -1,5 +1,5 @@
+import { formatInteger, nounFor } from '@/components/shared/stats'
 import { bandsOf, LEVEL_BANDS } from '../../shared/telemetry-levels'
-import { nounFor } from '../../shared/telemetry-words'
 import {
   LaneLabel,
   ReadoutRow,
@@ -37,7 +37,7 @@ export function LogsVolume({ explorer, hasLines }: LogsVolumeProps) {
         const rows = LEVEL_BANDS.filter(({ key }) => totals[key] > 0)
         if (rows.length === 0) return <span>No lines</span>
         return rows.map(({ key, label, fill }) => (
-          <ReadoutRow key={key} swatch={fill} label={label} value={totals[key].toLocaleString()} />
+          <ReadoutRow key={key} swatch={fill} label={label} value={formatInteger(totals[key])} />
         ))
       }}
       className={isPlaceholderData ? 'opacity-60' : undefined}
@@ -47,7 +47,10 @@ export function LogsVolume({ explorer, hasLines }: LogsVolumeProps) {
         cursor={cursor}
         className="h-16 cursor-crosshair md:h-auto"
         label={
-          <LaneLabel value={count?.toLocaleString()} name={nounFor(count, 'line')}>
+          <LaneLabel
+            value={count === undefined ? undefined : formatInteger(count)}
+            name={nounFor(count, 'line')}
+          >
             <LevelKey
               levels={levels}
               totals={volume && bandTotals(buckets)}

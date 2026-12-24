@@ -19,7 +19,6 @@ export type WhiskersTraceContext = z.infer<typeof whiskersTraceContextSchema>
 export type WhiskersServiceStats = z.infer<typeof whiskersServiceStatsSchema>
 export type WhiskersServiceStatsPage = z.infer<typeof whiskersServiceStatsPageSchema>
 export type WhiskersServicePoint = WhiskersServiceStats['points'][number]
-export type WhiskersServiceRun = WhiskersServiceStats['runs'][number]
 export type WhiskersTraceStats = z.infer<typeof whiskersTraceStatsSchema>
 export type WhiskersTracePoint = WhiskersTraceStats['points'][number]
 export type WhiskersLatestTelemetry = z.infer<typeof whiskersLatestTelemetrySchema>

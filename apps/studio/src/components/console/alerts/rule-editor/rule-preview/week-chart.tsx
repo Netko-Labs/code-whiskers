@@ -1,7 +1,8 @@
-import { type PointerEvent, useState } from 'react'
+import type { PointerEvent } from 'react'
+import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
+import { columnUnder, useChartCursor } from '../../../shared/chart-cursor'
 import {
-  columnAt,
   dayTicks,
   describeColumn,
   peakText,
@@ -14,28 +15,25 @@ import { WeekColumn } from './week-column'
 
 /** The overview's clock, for one rule: real volume in grey, and where it would have fired. */
 export function WeekChart({ history }: WeekChartProps) {
-  const [active, setActive] = useState<number | null>(null)
+  const { active, move, frame } = useChartCursor()
   const { buckets, unit } = history
   const volume = volumeOf(history)
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.volume))
   const fired = buckets.filter((bucket) => bucket.firings > 0)
   const shown = active === null ? undefined : buckets[active]
-  const track = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    setActive(columnAt((event.clientX - box.left) / box.width, buckets.length))
-  }
+  const track = (event: PointerEvent<HTMLDivElement>) => move(columnUnder(event, buckets.length))
 
   return (
     <div className="flex flex-col">
       <div
+        {...frame}
         role="img"
         aria-label={[
-          `${volume.toLocaleString('en-US')} ${UNIT_NOUN[unit][1]} over 7 days.`,
+          `${countOf(volume, UNIT_NOUN[unit])} over 7 days.`,
           ...fired.map((bucket) => describeColumn(bucket, history)),
         ].join(' ')}
         onPointerMove={track}
         onPointerDown={track}
-        onPointerLeave={() => setActive(null)}
         style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}
         className="grid h-28 touch-pan-y border-rule-soft border-b"
       >

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { receivePullRequest, requestReview } from '../../src/review'
 import { GITHUB_ANSWER_MS } from '../../src/review/constants'
-import { MAX_CONCURRENT_REVIEWS } from '../../src/review/run/constants'
 import {
   allDone,
   allReviews,
@@ -63,7 +63,7 @@ describe('a review is asked for', () => {
         'push',
       )
     }
-    await modelAsked(MAX_CONCURRENT_REVIEWS)
+    await modelAsked(whiskersEnvConfig.review.maxConcurrentReviews)
     openPull()
     expect(await ask()).toEqual({ state: 'started', message: 'aaaaaaa is waiting for its turn.' })
     expect(await ask()).toEqual({

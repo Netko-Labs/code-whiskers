@@ -1,12 +1,11 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { Sparkline } from '@/components/shared/stats'
+import { formatInteger, nounFor, Sparkline } from '@/components/shared/stats'
 import type { Tone } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { isPickingText } from '../../shared/copy-text'
 import { PLACEHOLDER_WORDS, patternParts } from '../../shared/log-pattern'
 import { type LevelBand, levelBandOf, levelInk } from '../../shared/telemetry-levels'
 import { formatStamp } from '../../shared/telemetry-time'
-import { nounFor } from '../../shared/telemetry-words'
 import { loudestLevel, PATTERN_GRID, type PatternRowProps } from './lib'
 import { PatternRowDetail } from './pattern-row-detail'
 
@@ -37,7 +36,7 @@ export function PatternRow({ pattern, isOpen, onToggle, explorer }: PatternRowPr
         )}
       >
         <span className="text-right text-foreground tabular-nums">
-          {pattern.count.toLocaleString()}
+          {formatInteger(pattern.count)}
           <span className="sr-only"> {nounFor(pattern.count, 'line')}</span>
         </span>
         <Sparkline

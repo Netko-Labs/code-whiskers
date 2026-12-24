@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from '@/components/shared/toolbar'
 import type { FacetMenuProps } from './lib'
 
@@ -52,7 +53,7 @@ export function FacetMenu({
               <span className="flex-1 truncate">{option.label}</span>
               {option.count !== undefined && (
                 <span className="pl-4 font-mono text-2xs text-muted-foreground tabular-nums">
-                  {option.count.toLocaleString()}
+                  {formatInteger(option.count)}
                 </span>
               )}
             </DropdownMenuRadioItem>

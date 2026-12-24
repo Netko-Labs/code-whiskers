@@ -13,7 +13,11 @@ export function OverviewActivity({ feed, isWorkerSilent }: OverviewActivityProps
   const missing = feed.missing.filter((name) => !(isWorkerSilent && name === 'reviews'))
 
   return (
-    <Section title="Activity" actions={<LiveStatus />} className="min-w-0 self-start">
+    <Section
+      title="Activity"
+      actions={!isWorkerSilent && <LiveStatus />}
+      className="min-w-0 self-start"
+    >
       {isLoading ? (
         <DataListSkeleton rows={8} isInset />
       ) : (

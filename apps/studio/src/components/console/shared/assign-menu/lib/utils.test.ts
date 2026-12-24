@@ -7,7 +7,6 @@ const MARA: Member = {
   name: 'Mara Ito',
   image: null,
   githubLogin: null,
-  role: 'member',
   organizations: [],
   lastSyncedAt: new Date(0),
   lastActiveAt: null,

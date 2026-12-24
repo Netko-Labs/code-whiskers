@@ -1,4 +1,6 @@
-export { useGithubConnection } from './hooks/use-github-connection'
+export * from './constants'
 export { useGithubSyncNow } from './hooks/use-github-sync-now'
+export { useInstallationDecision } from './hooks/use-installation-decision'
 export type * from './types'
 export * from './utils'
+export * from './values'

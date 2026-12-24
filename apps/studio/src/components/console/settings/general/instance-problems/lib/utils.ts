@@ -1,0 +1,118 @@
+import { ReviewerCredentialNameSchema } from '@code-whiskers/studio-domain'
+import { ResponseError } from '@/integrations/observability'
+import type { Installation, InstanceHealth } from '@/integrations/studio-api'
+import { formatAge } from '@/shared/format-date'
+import { formatNames } from '@/shared/format-names'
+import { CREDENTIAL_LABEL } from '../../ai-reviewer'
+import type { Problem, ProblemSources } from './types'
+
+const RECHECK = { kind: 'recheck' } as const
+
+const VARIABLE_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g
+
+function sentence(text: string): string {
+  const trimmed = text.trim().replace(/\.$/, '')
+  const said = `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`
+  return said.replace(VARIABLE_NAME, '`$&`')
+}
+
+/** Studio answers 502 when the worker told it nothing; any other failure lies on the way here. */
+export const isWorkerSilence = (error: unknown): boolean =>
+  error instanceof ResponseError && error.status === 502
+
+function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boolean) {
+  if (status === 'unreachable') {
+    return {
+      id: 'worker',
+      state: 'broken',
+      tone: 'error',
+      title: 'Whiskers does not answer',
+      detail:
+        'Nothing is reviewed or recorded until it does. Check that the worker runs and that `WHISKERS_URL` points at it.',
+      action: RECHECK,
+    } satisfies Problem
+  }
+  if (status === 'degraded') {
+    return {
+      id: 'worker',
+      state: 'broken',
+      tone: 'error',
+      title: 'Whiskers runs without its database',
+      detail:
+        'Nothing is reviewed or recorded until Postgres answers it. Check the worker’s `DATABASE_URL`.',
+      action: RECHECK,
+    } satisfies Problem
+  }
+  if (!isReviewerSilent) return null
+  return {
+    id: 'worker',
+    state: 'broken',
+    tone: 'error',
+    title: 'Whiskers runs, but does not answer studio',
+    detail:
+      'Most likely `INTERNAL_TOKEN` is not the same on both. Until it is, settings made here do not reach it.',
+    action: RECHECK,
+  } satisfies Problem
+}
+
+/** The worker's own words, "what is missing — what fails", as a title and a sentence. */
+function reviewerProblem(text: string): Problem {
+  const [missing = text, consequence = 'reviews fail without it'] = text.split(' — ')
+  const key = ReviewerCredentialNameSchema.options.find((name) => missing.includes(name))
+  if (!key) {
+    return {
+      id: text,
+      state: 'broken',
+      tone: 'error',
+      title: 'The reviewer cannot start',
+      detail: sentence(text),
+      action: null,
+    }
+  }
+  const isReviewer = consequence.startsWith('reviews')
+  return {
+    id: text,
+    state: isReviewer ? 'broken' : 'open',
+    tone: isReviewer ? 'error' : 'warning',
+    title: `No key for ${CREDENTIAL_LABEL[key]}`,
+    detail: `${sentence(consequence)} Add it below, or set \`${key}\` in the worker’s env.`,
+    action: { kind: 'key', name: key },
+  }
+}
+
+function waitingProblem(waiting: Installation[], now: Date): Problem | null {
+  const [first] = waiting
+  if (!first) return null
+  const isOne = waiting.length === 1
+  const installer = first.installedBy ? `@${first.installedBy}` : 'Someone'
+  const since = first.requestedAt ? ` ${formatAge(first.requestedAt, now)} ago` : ''
+  const who = isOne
+    ? `${installer} installed the App there${since}.`
+    : `${formatNames(waiting.map(({ login }) => login))}.`
+  return {
+    id: 'installations',
+    state: 'open',
+    tone: 'warning',
+    title: isOne
+      ? `${first.login} waits for approval`
+      : `${waiting.length.toLocaleString()} GitHub accounts wait for approval`,
+    detail: `${who} Nothing there is read or reviewed until a member approves.`,
+    action: { kind: 'installations' },
+  }
+}
+
+/**
+ * What stands between this instance and a review, worst first. While the worker is away its last
+ * words about the reviewer are not repeated: nobody knows whether they still hold.
+ */
+export function problemsOf(
+  { health, reviewer, isReviewerSilent, waiting }: ProblemSources,
+  now = new Date(),
+): Problem[] {
+  const isAway = health?.status === 'unreachable'
+  return [
+    health ? workerProblem(health.status, isReviewerSilent) : null,
+    ...(isAway || isReviewerSilent ? [] : (reviewer?.problems ?? []).map(reviewerProblem)),
+    waitingProblem(waiting, now),
+  ].filter((problem): problem is Problem => problem !== null)
+}

@@ -1,14 +1,6 @@
 import type { WhiskersLog } from '@/integrations/whiskers'
 import { RATE_UNITS, RESOURCE_NAMES } from './values'
 
-export function nounFor(count: number | undefined, noun: string): string {
-  return count === 1 ? noun : `${noun}s`
-}
-
-export function countOf(count: number, noun: string): string {
-  return `${count.toLocaleString()} ${nounFor(count, noun)}`
-}
-
 /** A share in the fewest digits that stay true: one failure in ten thousand is not 0%. */
 export function formatShare(part: number, whole: number): string {
   const share = whole > 0 ? part / whole : 0
@@ -29,7 +21,7 @@ export function formatRate(count: number, windowMs: number): string {
   const rate = perMs * unit.ms
   if (rate < 0.1) return `<0.1/${unit.label}`
   const shown = rate < 10 ? Math.round(rate * 10) / 10 : Math.round(rate)
-  return `${shown.toLocaleString()}/${unit.label}`
+  return `${shown.toLocaleString('en')}/${unit.label}`
 }
 
 /** The message, or what a line without one carries instead; nothing when it carries nothing. */

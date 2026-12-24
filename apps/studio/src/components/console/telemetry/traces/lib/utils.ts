@@ -1,3 +1,4 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { MenuOption } from '@/components/shared/toolbar'
 import type {
   ProjectScope,
@@ -6,14 +7,13 @@ import type {
   WhiskersTracePoint,
   WhiskersTraceStats,
 } from '@/integrations/whiskers'
+import { searchText } from '../../../shared/console-routing'
 import {
   formatDuration,
   parseRangeSearch,
   searchNumber,
-  searchText,
   WITHOUT_TAB,
 } from '../../shared/telemetry-time'
-import { countOf } from '../../shared/telemetry-words'
 import { type ColumnSpan, NO_COLUMNS, type TimeColumns } from '../../shared/time-chart'
 import type { DurationMark, DurationScale, TraceSearch } from './types'
 import { MIN_DURATIONS_MS } from './values'
@@ -133,7 +133,7 @@ export function describePoints(points: WhiskersTracePoint[], span: ColumnSpan): 
   if (count === 0) return 'no traces'
   return [
     countOf(count, 'trace'),
-    errors > 0 && `${errors.toLocaleString()} failed`,
+    errors > 0 && `${formatInteger(errors)} failed`,
     chosen.length === 1 && only?.p50Ms != null && `p50 ${formatDuration(only.p50Ms)}`,
     chosen.length === 1 && only?.p95Ms != null && `p95 ${formatDuration(only.p95Ms)}`,
   ]
@@ -147,9 +147,9 @@ export function tracesNote(shown: number, total: number | undefined, sort: Trace
   if (sort === 'slowest') {
     return isAll
       ? `${countOf(shown, 'trace')}, slowest first`
-      : `The ${shown.toLocaleString()} slowest of ${countOf(total, 'trace')}`
+      : `The ${formatInteger(shown)} slowest of ${countOf(total, 'trace')}`
   }
   return isAll
     ? `${countOf(shown, 'trace')}, newest first`
-    : `${shown.toLocaleString()} of ${countOf(total, 'trace')}, newest first`
+    : `${formatInteger(shown)} of ${countOf(total, 'trace')}, newest first`
 }

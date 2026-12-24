@@ -8,6 +8,7 @@ import {
   AlertDialogTitle,
 } from '@code-whiskers/ui/components/alert-dialog'
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { countOf } from '@/components/shared/stats'
 import { type AftermathGroupProps, type RemoveDestinationDialogProps, shortened } from './lib'
 
 function AftermathGroup({ label, names, isWarning = false }: AftermathGroupProps) {
@@ -52,7 +53,7 @@ export function RemoveDestinationDialog({
               ? 'Rules that tell it stop doing so.'
               : total === 0
                 ? 'No rule tells it.'
-                : `${total} rule${total === 1 ? ' stops' : 's stop'} telling it.`}{' '}
+                : `${countOf(total, 'rule')} ${total === 1 ? 'stops' : 'stop'} telling it.`}{' '}
             Its webhook URL cannot be read back, so adding it again means pasting it again.
           </AlertDialogDescription>
         </AlertDialogHeader>

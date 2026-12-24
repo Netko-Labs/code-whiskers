@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
-import { describeBucket, nextBucket, type TimelineAxisProps } from '../lib'
+import { columnAfter } from '../../shared/chart-cursor'
+import { describeBucket, type TimelineAxisProps } from '../lib'
 
 /** Labels the columns and is the keyboard's way in: arrows walk the same columns a pointer does. */
 export function TimelineAxis({ timeline, ticks, cursor }: TimelineAxisProps) {
@@ -9,7 +10,7 @@ export function TimelineAxis({ timeline, ticks, cursor }: TimelineAxisProps) {
   if (!current) return null
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const next = nextBucket(cursor.active, event.key, buckets.length)
+    const next = columnAfter(cursor.active, event.key, buckets.length)
     if (next === undefined) return
     event.preventDefault()
     cursor.move(next)

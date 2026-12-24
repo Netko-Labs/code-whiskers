@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { countOf, formatInteger, nounFor } from '@/components/shared/stats'
 import { formatDuration } from '../shared/telemetry-time'
-import { countOf, formatShare, nounFor } from '../shared/telemetry-words'
+import { formatShare } from '../shared/telemetry-words'
 import {
   LaneLabel,
   laneScale,
@@ -36,7 +37,7 @@ export function TracesChart({ state }: TracesPartProps) {
       cursor={cursor}
       label={
         stats
-          ? `Traces over time. ${countOf(stats.count, 'trace')}, ${stats.errors.toLocaleString()} failed, p50 ${formatDuration(stats.p50Ms ?? 0)}, p95 ${formatDuration(stats.p95Ms ?? 0)}`
+          ? `Traces over time. ${countOf(stats.count, 'trace')}, ${formatInteger(stats.errors)} failed, p50 ${formatDuration(stats.p50Ms ?? 0)}, p95 ${formatDuration(stats.p95Ms ?? 0)}`
           : 'Traces over time'
       }
       describe={(span) => describePoints(points, span)}
@@ -46,13 +47,9 @@ export function TracesChart({ state }: TracesPartProps) {
         const only = chosen.length === 1 ? chosen[0] : undefined
         return (
           <>
-            <ReadoutRow swatch="bg-chart-1" label="Traces" value={count.toLocaleString()} />
+            <ReadoutRow swatch="bg-chart-1" label="Traces" value={formatInteger(count)} />
             {errors > 0 && (
-              <ReadoutRow
-                swatch="bg-severity-error"
-                label="Failed"
-                value={errors.toLocaleString()}
-              />
+              <ReadoutRow swatch="bg-severity-error" label="Failed" value={formatInteger(errors)} />
             )}
             {only?.p50Ms != null && <ReadoutRow label="p50" value={formatDuration(only.p50Ms)} />}
             {only?.p95Ms != null && <ReadoutRow label="p95" value={formatDuration(only.p95Ms)} />}
@@ -66,7 +63,10 @@ export function TracesChart({ state }: TracesPartProps) {
         cursor={cursor}
         className="h-16 cursor-crosshair max-md:-mt-4 md:h-20"
         label={
-          <LaneLabel value={stats?.count.toLocaleString()} name={nounFor(stats?.count, 'trace')}>
+          <LaneLabel
+            value={stats && formatInteger(stats.count)}
+            name={nounFor(stats?.count, 'trace')}
+          >
             {stats && (
               <span
                 className={cn(
@@ -75,7 +75,7 @@ export function TracesChart({ state }: TracesPartProps) {
                 )}
               >
                 {stats.errors > 0
-                  ? `${stats.errors.toLocaleString()} failed, ${formatShare(stats.errors, stats.count)}`
+                  ? `${formatInteger(stats.errors)} failed, ${formatShare(stats.errors, stats.count)}`
                   : 'None failed'}
               </span>
             )}
@@ -84,7 +84,7 @@ export function TracesChart({ state }: TracesPartProps) {
       >
         {stats ? (
           <>
-            <PeakLabel value={busiest.toLocaleString()} />
+            <PeakLabel value={formatInteger(busiest)} />
             <span className={PLOT}>
               <TimeBars
                 peak={busiest}

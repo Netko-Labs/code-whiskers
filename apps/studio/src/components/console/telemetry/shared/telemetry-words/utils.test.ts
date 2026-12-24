@@ -1,16 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { countOf, formatRate, formatShare, lineText } from './utils'
+import { formatRate, formatShare, lineText } from './utils'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 describe('numbers in words', () => {
-  test('one is one, not one things', () => {
-    expect(countOf(1, 'line')).toBe('1 line')
-    expect(countOf(1_926, 'line')).toBe('1,926 lines')
-    expect(countOf(0, 'trace')).toBe('0 traces')
-  })
-
   test('a share never rounds a failure away, nor a success', () => {
     expect(formatShare(0, 500)).toBe('0%')
     expect(formatShare(1, 100_000)).toBe('<0.1%')

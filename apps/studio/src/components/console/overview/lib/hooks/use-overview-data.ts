@@ -5,6 +5,7 @@ import {
   whiskersProjectsQuery,
 } from '@/integrations/whiskers'
 import { useConsoleScope } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { OverviewData } from '../types'
 import { canCountScope } from '../utils'
 
@@ -29,6 +30,6 @@ export function useOverviewData(range: OverviewRange): OverviewData {
     isLoading: query.isPending && !isScopeMissing,
     isMissing: isScopeMissing || (query.isError && !query.data),
     isBehind: query.isPlaceholderData,
-    retry: () => void (isScopeMissing ? projects : query).refetch(),
+    retry: useRetryFailed(),
   }
 }

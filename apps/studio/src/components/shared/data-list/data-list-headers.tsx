@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import type { DataGroupHeaderProps, DataRowPartProps } from './lib'
 
 /** Column labels above a list that reads as a table. */
@@ -38,9 +39,7 @@ export function DataGroupHeader({
       )}
       <span className="font-medium text-foreground">{label}</span>
       {count !== undefined && (
-        <span className="font-mono text-muted-foreground tabular-nums">
-          {count.toLocaleString()}
-        </span>
+        <span className="font-mono text-muted-foreground tabular-nums">{formatInteger(count)}</span>
       )}
     </>
   )

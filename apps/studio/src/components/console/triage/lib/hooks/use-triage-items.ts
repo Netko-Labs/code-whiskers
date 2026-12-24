@@ -7,12 +7,12 @@ import {
   statusFor,
   unansweredOf,
   useConsoleItems,
-  useRetryFailed,
   useTriageRecords,
   useViewer,
 } from '../../../shared/console-data'
 import type { TriageBucket, TriageFilter } from '../../../shared/console-model'
 import { isInScope, useConsoleScope } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { useConsoleStore } from '../../../use-console-store'
 import type { SelectionAnchor, TriageItemsResult } from '../types'
 import { matchesFilter, nextSelection } from '../utils'

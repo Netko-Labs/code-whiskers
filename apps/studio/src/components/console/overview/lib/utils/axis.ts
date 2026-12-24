@@ -1,4 +1,4 @@
-import { plural } from '../../../shared/issue-lifecycle'
+import { countOf } from '@/components/shared/stats'
 import type { TimelineBucket, TimelineTick } from '../types'
 import { TOOLTIP_ROWS } from '../values'
 
@@ -9,19 +9,17 @@ const HOUR_TICK_EVERY = 6
 /** On a phone a date is about three columns wide, so a later tick keeps its guide and no words. */
 const LABEL_COLUMNS = 3
 
-const HOUR = new Intl.DateTimeFormat(undefined, { hour: 'numeric' })
-const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' })
-const DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
-const FULL_DAY = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
+const HOUR = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
-const FULL_HOURS = new Intl.DateTimeFormat(undefined, {
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' })
+const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const FULL_DAY = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
   month: 'short',
   day: 'numeric',
-  hour: 'numeric',
 })
 
 /**
@@ -53,40 +51,21 @@ export function axisTicksOf(buckets: Pick<TimelineBucket, 'at'>[], stepMs: numbe
 
 export function bucketSpan({ at }: Pick<TimelineBucket, 'at'>, stepMs: number): string {
   if (stepMs >= DAY_MS) return FULL_DAY.format(middleOf(at, stepMs))
-  return FULL_HOURS.formatRange(at, new Date(at.getTime() + stepMs))
-}
-
-export function bucketAt(fraction: number, length: number): number | null {
-  if (length === 0) return null
-  return Math.min(length - 1, Math.max(0, Math.floor(fraction * length)))
-}
-
-/** `undefined` leaves the key to the page. */
-export function nextBucket(
-  active: number | null,
-  key: string,
-  length: number,
-): number | null | undefined {
-  if (key === 'Escape') return null
-  if (length === 0) return undefined
-  const from = active ?? length
-  if (key === 'ArrowLeft') return Math.max(0, from - 1)
-  if (key === 'ArrowRight') return Math.min(length - 1, from + 1)
-  if (key === 'Home') return 0
-  return key === 'End' ? length - 1 : undefined
+  const end = new Date(at.getTime() + stepMs)
+  return `${FULL_DAY.format(at)}, ${HOUR.format(at)}–${HOUR.format(end)}`
 }
 
 /** The whole column in a sentence, for the slider's value text. */
 export function describeBucket(bucket: TimelineBucket, stepMs: number): string {
   const parts = [
-    plural(bucket.events, 'error'),
+    countOf(bucket.events, 'error'),
     bucket.newIssues > 0 && `${bucket.newIssues} new`,
     bucket.regressions > 0 && `${bucket.regressions} came back`,
-    bucket.deploys.length > 0 && plural(bucket.deploys.length, 'deploy'),
-    bucket.reviews > 0 && plural(bucket.reviews, 'review'),
+    bucket.deploys.length > 0 && countOf(bucket.deploys.length, 'deploy'),
+    bucket.reviews > 0 && countOf(bucket.reviews, 'review'),
     !!bucket.blockingReviews && `${bucket.blockingReviews} blocked`,
     bucket.failedReviews > 0 && `${bucket.failedReviews} failed`,
-    bucket.firings.length > 0 && plural(bucket.firings.length, 'alert'),
+    bucket.firings.length > 0 && countOf(bucket.firings.length, 'alert'),
   ].filter(Boolean)
   const names = bucket.open.slice(0, TOOLTIP_ROWS).map((item) => item.title)
   const stillOpen = names.length > 0 ? `. Still open: ${names.join('; ')}` : ''

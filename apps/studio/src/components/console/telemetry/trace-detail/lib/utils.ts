@@ -1,6 +1,7 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { WhiskersSpan } from '@/integrations/whiskers'
-import { searchText, WITHOUT_TAB } from '../../shared/telemetry-time'
-import { countOf } from '../../shared/telemetry-words'
+import { searchText } from '../../../shared/console-routing'
+import { WITHOUT_TAB } from '../../shared/telemetry-time'
 import type { Interval, SpanNode, Trace, TraceDetailSearch } from './types'
 import { MAX_SPANS } from './values'
 
@@ -100,7 +101,7 @@ export function buildTrace(spans: WhiskersSpan[]): Trace | undefined {
 export function sizeNote({ nodes, services, isPartial }: Trace, stored?: number): string {
   const where = countOf(services.length, 'service')
   if (!isPartial) return `${countOf(nodes.size, 'span')} in ${where}`
-  const first = `The first ${nodes.size.toLocaleString()}`
+  const first = `The first ${formatInteger(nodes.size)}`
   return `${first} ${stored ? `of ${countOf(stored, 'span')}` : 'spans'} in ${where}`
 }
 

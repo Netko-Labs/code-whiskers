@@ -1,13 +1,11 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App } from 'octokit'
-import { ACCESS_CACHE_MS } from './constants'
 import { readAccess } from './read-access'
-import type { AccessSnapshot, RecentAnswer } from './types'
-import { maxAgeOf } from './utils'
+import { recallAccess, rememberAccess } from './recent'
+import type { AccessSnapshot } from './types'
 
 const { appId, appPrivateKey } = whiskersEnvConfig.github
 const app = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
-const recent = new Map<number, RecentAnswer>()
 const running = new Map<number, Promise<AccessSnapshot>>()
 
 export const hasGithubApp = (): boolean => app !== null
@@ -24,9 +22,7 @@ async function askGithub(app: App, accountId: number): Promise<AccessSnapshot> {
       return app.getInstallationOctokit(installationId)
     },
   })
-  const now = Date.now()
-  for (const [id, { at }] of recent) if (now - at > ACCESS_CACHE_MS) recent.delete(id)
-  recent.set(accountId, { at: now, value, installationsAsked: asked })
+  rememberAccess(accountId, { value, installationsAsked: asked })
   return value
 }
 
@@ -40,8 +36,8 @@ export async function githubAccessFor(
   { isFresh = false }: { isFresh?: boolean } = {},
 ): Promise<AccessSnapshot | null> {
   if (!app) return null
-  const hit = recent.get(accountId)
-  if (hit && Date.now() - hit.at < maxAgeOf(hit, isFresh)) return hit.value
+  const known = recallAccess(accountId, isFresh)
+  if (known) return known
 
   const answer =
     running.get(accountId) ??

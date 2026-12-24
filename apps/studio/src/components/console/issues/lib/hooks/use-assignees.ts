@@ -8,11 +8,12 @@ import {
   useMembers,
   useTriageRecords,
 } from '../../../shared/console-data'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { AssigneesState } from '../types'
 
 /** Who has each issue; someone whose name has not loaded still counts as having it. */
 export function useAssignees(): AssigneesState {
-  const { isLoadingError, refetch } = useQuery({ ...triageQuery(), retry: false })
+  const { isLoadingError } = useQuery({ ...triageQuery(), retry: false })
   const records = useTriageRecords()
   const members = useMembers()
   const byId = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
@@ -23,5 +24,5 @@ export function useAssignees(): AssigneesState {
     },
     [records, byId],
   )
-  return { assigneeOf, isFailed: isLoadingError, retry: () => void refetch() }
+  return { assigneeOf, isFailed: isLoadingError, retry: useRetryFailed() }
 }

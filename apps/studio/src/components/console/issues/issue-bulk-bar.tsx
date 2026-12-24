@@ -8,6 +8,7 @@ import {
   IconUser,
   IconX,
 } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { AssignMenu } from '../shared/assign-menu'
 import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../shared/issue-ui'
 import { useConsoleStore } from '../use-console-store'
@@ -33,7 +34,7 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
       )}
     >
       <span className="px-2 font-medium text-ui tabular-nums" aria-live="polite">
-        {issues.length.toLocaleString()} selected
+        {formatInteger(issues.length)} selected
       </span>
       {canSelectAll && (
         <Button
@@ -48,7 +49,7 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
           ) : (
             <span>
               <span className={LABEL}>Select </span>
-              <span className="max-md:capitalize">all</span> {list.total.toLocaleString()}
+              <span className="max-md:capitalize">all</span> {formatInteger(list.total)}
             </span>
           )}
         </Button>

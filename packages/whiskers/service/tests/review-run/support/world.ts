@@ -23,6 +23,7 @@ const before = { ...app, delays: [...RETRY_DELAYS_MS] }
 const paused = new Set<string>()
 let isAway = false
 let credentials: Record<string, string> = {}
+let cap: number | null = null
 
 /** What a person sets in the console; the worker's minute of cache is over at once. */
 export const studio = {
@@ -51,6 +52,11 @@ export const studio = {
     credentials = key ? { OPENROUTER_API_KEY: key } : {}
     dropStudioCache('reviewer')
   },
+  /** Reviews at the same time; null leaves it to the worker's env. */
+  allow: (reviews: number | null) => {
+    cap = reviews
+    dropStudioCache('reviewer')
+  },
 }
 
 /** The key in the worker's own env, which counts while studio has none to give. */
@@ -63,7 +69,7 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   // What the proxy in front of it says while its container is gone.
   if (isAway) return new Response('404 page not found', { status: 404 })
   if (pathname === '/api/internal/reviewer') {
-    return Response.json({ settings: {}, credentials })
+    return Response.json({ settings: {}, credentials, limits: { maxConcurrentReviews: cap } })
   }
   if (pathname !== '/api/internal/repository') return new Response(null, { status: 404 })
   return Response.json({
@@ -150,6 +156,7 @@ export function useFakeWorld(): void {
     studio.comeBack()
     studio.resumeAll()
     studio.setKey(MODEL_KEY)
+    studio.allow(null)
     setWorkerKey('')
   })
   afterEach(async () => {

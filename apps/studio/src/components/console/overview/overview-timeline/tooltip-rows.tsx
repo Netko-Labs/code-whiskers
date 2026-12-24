@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import { TOOLTIP_ROWS, type TooltipItemsProps, type TooltipRowProps } from '../lib'
 
 export function TooltipRow({ mark, children }: TooltipRowProps) {
@@ -21,7 +22,7 @@ export function TooltipItems({ items }: TooltipItemsProps) {
       ))}
       {more > 0 && (
         <TooltipRow>
-          <span className="text-muted-foreground">{more.toLocaleString()} more</span>
+          <span className="text-muted-foreground">{formatInteger(more)} more</span>
         </TooltipRow>
       )}
     </>

@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { formatClock, formatDuration, formatWindow } from './format'
-import {
-  boundsOf,
-  parseRangeSearch,
-  presetReaching,
-  presetsWithin,
-  searchText,
-  windowSpecOf,
-} from './utils'
+import { boundsOf, parseRangeSearch, presetReaching, presetsWithin, windowSpecOf } from './utils'
 import { DAY_MS } from './values'
 
 describe('parseRangeSearch', () => {
@@ -89,13 +82,5 @@ describe('formatting', () => {
     expect(formatWindow(at(23, 21), at(23, 22))).toBe('Dec 23, 21:30 – 22:30')
     expect(formatWindow(at(22, 21), at(23, 9))).toBe('Dec 22, 21:30 – Dec 23, 09:30')
     expect(formatWindow(at(23, 21), at(23, 21, 15))).toBe('Dec 23, 21:30:00 – 21:30:15')
-  })
-
-  test('search text is trimmed and bounded', () => {
-    expect(searchText('  checkout ')).toBe('checkout')
-    expect(searchText('   ')).toBeUndefined()
-    expect(searchText(500)).toBe('500')
-    expect(searchText({})).toBeUndefined()
-    expect(searchText('x'.repeat(300))?.length).toBe(200)
   })
 })

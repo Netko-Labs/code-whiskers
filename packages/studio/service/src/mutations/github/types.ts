@@ -6,6 +6,13 @@ export type RepositoryInput = typeof repository.$inferInsert
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
+export interface GithubProfile {
+  login: string
+  /** Null for someone who never gave GitHub a name; their login stands in for it. */
+  name: string | null
+  avatarUrl: string
+}
+
 export interface GithubSnapshot {
   organizations: OrganizationInput[]
   repositories: RepositoryInput[]
@@ -16,4 +23,11 @@ export interface GithubSnapshot {
   installed: { installationId: number; repositoryIds: number[] }[]
   /** Installations GitHub would not answer for: nothing about them may change. */
   unreadInstallationIds: number[]
+}
+
+export interface SavedSnapshot {
+  organizations: number
+  repositories: number
+  /** Logins of installations this user belongs to that wait for a member's approval. */
+  waiting: string[]
 }

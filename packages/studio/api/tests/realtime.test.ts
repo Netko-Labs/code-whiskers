@@ -62,10 +62,10 @@ describe('realtimeCallerOf', () => {
     })
   })
 
-  test('no session, or no access to this instance, may not', async () => {
+  test('no session, or no access to this instance, may not, and the socket can say which', async () => {
     sessionUser = null
-    expect(await realtimeCallerOf(new Headers())).toBeNull()
+    expect(await realtimeCallerOf(new Headers())).toBe('signed-out')
     sessionUser = { id: 'outsider' }
-    expect(await realtimeCallerOf(new Headers())).toBeNull()
+    expect(await realtimeCallerOf(new Headers())).toBe('no-access')
   })
 })

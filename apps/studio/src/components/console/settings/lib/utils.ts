@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod'
-import type { Organization } from '@/integrations/studio-api'
+import type { GithubAccount } from './types'
 
 /** The first problem zod reports for a form value, or null when it parses. */
 export function formError(schema: ZodType, value: unknown): string | null {
@@ -8,15 +8,13 @@ export function formError(schema: ZodType, value: unknown): string | null {
 }
 
 /** Where GitHub configures this App's access for one installation. */
-export function installationSettingsUrl(org: Organization): string {
-  return org.accountType === 'Organization'
-    ? `https://github.com/organizations/${org.login}/settings/installations/${org.installationId}`
-    : `https://github.com/settings/installations/${org.installationId}`
+export function installationSettingsUrl(account: GithubAccount): string {
+  return account.accountType === 'Organization'
+    ? `https://github.com/organizations/${account.login}/settings/installations/${account.installationId}`
+    : `https://github.com/settings/installations/${account.installationId}`
 }
 
-/** Membership is GitHub's: an org's people page, or the account itself for a personal install. */
-export function githubPeopleUrl(org: Organization): string {
-  return org.accountType === 'Organization'
-    ? `https://github.com/orgs/${org.login}/people`
-    : `https://github.com/${org.login}`
+/** Where an organization's owner adds and removes people. */
+export function githubPeopleUrl(login: string): string {
+  return `https://github.com/orgs/${login}/people`
 }

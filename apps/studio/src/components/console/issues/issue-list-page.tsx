@@ -1,4 +1,5 @@
 import { Page } from '@/components/shared/page'
+import { ScopeOnlyToolbar } from '../shared/scope-gate'
 import { IssueBulkBar } from './issue-bulk-bar'
 import { IssueListBody } from './issue-list-body'
 import { IssueListChips } from './issue-list-chips'
@@ -18,7 +19,9 @@ export function IssueListPage({ kind, search }: IssueListPageProps) {
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <IssueListTopbar kind={kind} search={search} list={list} selection={selection} />
       <Page>
-        {!list.isFirstRun && (
+        {list.isUnused ? (
+          <ScopeOnlyToolbar />
+        ) : (
           <div className="@container/list sticky top-0 z-10 shrink-0 bg-background/90 backdrop-blur-sm max-md:static">
             <IssueListToolbar kind={kind} search={search} update={update} />
             <IssueListChips search={search} update={update} />

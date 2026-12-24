@@ -50,3 +50,12 @@ export const formatCompact: NumberFormat = (value) =>
   new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 
 export const formatInteger: NumberFormat = (value) => Math.round(value).toLocaleString('en')
+
+export function nounFor(count: number | null | undefined, noun: string, many = `${noun}s`): string {
+  return count === 1 ? noun : many
+}
+
+/** "1 event", "1,204 events". */
+export function countOf(count: number, noun: string, many?: string): string {
+  return `${formatInteger(count)} ${nounFor(count, noun, many)}`
+}

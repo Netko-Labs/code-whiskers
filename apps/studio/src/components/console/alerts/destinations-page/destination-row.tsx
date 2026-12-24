@@ -1,6 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
 import { DataRow, DataRowLead, DataRowMeta, DataRowTrail } from '@/components/shared/data-list'
+import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { destinationRing } from '../../shared/ring-state'
 import { DestinationLine } from '../shared/destination-line'
@@ -34,9 +35,7 @@ export function DestinationRow({
       <DataRowTrail>
         {rules && (
           <DataRowMeta isOptional>
-            {rules.length === 0
-              ? 'no rule tells it'
-              : `${rules.length} rule${rules.length === 1 ? '' : 's'}`}
+            {rules.length === 0 ? 'no rule tells it' : countOf(rules.length, 'rule')}
           </DataRowMeta>
         )}
         <Button

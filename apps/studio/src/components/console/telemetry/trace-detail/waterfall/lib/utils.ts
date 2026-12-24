@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import { formatDuration } from '../../../shared/telemetry-time'
 import { type Interval, mergeIntervals, type SpanNode, type Trace } from '../../lib'
 import type { AxisTick, LineWords, SpanRowShape, TreeMove, WaterfallRow } from './types'
@@ -122,7 +123,7 @@ export function withRow(
 export function spokenLine(words: LineWords): string {
   const { name, service, isServiceShown, took, count, isFailed } = words
   return [
-    count ? `${name} ×${count.toLocaleString()}` : name,
+    count ? `${name} ×${formatInteger(count)}` : name,
     isServiceShown && service,
     count ? `${took} together` : took,
     isFailed && 'failed',

@@ -1,13 +1,9 @@
-import { type PointerEvent as ReactPointerEvent, useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useDocumentPointerDown } from '@/shared/dom-events'
+import { columnUnder } from '../../../../shared/chart-cursor'
 import type { ColumnSpan, CursorState, TimeCursor } from '../types'
-import { columnAt, moveCursor, spanOf } from '../utils'
+import { moveCursor, spanOf } from '../utils'
 import { READING } from '../values'
-
-function columnUnder(event: ReactPointerEvent<HTMLElement>, count: number): number | null {
-  const box = event.currentTarget.getBoundingClientRect()
-  return columnAt((event.clientX - box.left) / box.width, count)
-}
 
 /**
  * One cursor for a whole chart. Hover or a tap reads; a mouse drag, or Shift and the arrows,

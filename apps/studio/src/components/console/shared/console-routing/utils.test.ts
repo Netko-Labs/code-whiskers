@@ -9,4 +9,10 @@ describe('searchText', () => {
     expect(searchText(Number.NaN)).toBeUndefined()
     expect(searchText({})).toBeUndefined()
   })
+
+  test('search text is trimmed and bounded', () => {
+    expect(searchText('  checkout ')).toBe('checkout')
+    expect(searchText('   ')).toBeUndefined()
+    expect(searchText('x'.repeat(300))?.length).toBe(200)
+  })
 })

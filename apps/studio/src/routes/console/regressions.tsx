@@ -6,7 +6,6 @@ function RegressionsRoute() {
 }
 
 export const Route = createFileRoute('/console/regressions')({
-  head: () => ({ meta: [{ title: 'Regressions · CodeWhiskers' }] }),
   validateSearch: parseIssueSearch,
   component: RegressionsRoute,
 })

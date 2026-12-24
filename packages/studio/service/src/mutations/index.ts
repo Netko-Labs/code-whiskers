@@ -1,5 +1,8 @@
 export * from './github'
+export type { InstallationDecision } from './installation'
+export { decideInstallation, forgetInstallation, seeInstallation } from './installation'
 export * from './instance'
+export * from './limits'
 export * from './memory'
 export * from './reviewer'
 export * from './triage'

@@ -1,2 +1,2 @@
-export { countOf, formatRate, formatShare, lineText, nounFor } from './utils'
+export { formatRate, formatShare, lineText } from './utils'
 export { VERBATIM } from './values'

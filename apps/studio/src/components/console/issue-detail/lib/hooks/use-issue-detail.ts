@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type IssuePeriod, type WhiskersIssue, whiskersIssueQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { readIssue } from '../../../shared/issue-lifecycle'
 import type { IssueDetailState } from '../types'
 import { firstPeriodOf, readStatusOf } from '../utils'
@@ -19,6 +20,6 @@ export function useIssueDetail(issueId: string, seed?: WhiskersIssue): IssueDeta
     status: readStatusOf(query),
     period,
     setPeriod,
-    retry: () => void query.refetch(),
+    retry: useRetryFailed(),
   }
 }

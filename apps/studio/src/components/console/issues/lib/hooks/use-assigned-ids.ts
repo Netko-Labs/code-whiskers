@@ -18,9 +18,5 @@ export function useAssignedIds(isOn: boolean, status: IssueStatusFilter): Assign
     ids,
     isPending: isOn && (triage.isPending || viewer.isPending),
     isFailed: isOn && (triage.isLoadingError || viewer.isLoadingError),
-    retry: () => {
-      if (triage.isLoadingError) void triage.refetch()
-      if (viewer.isLoadingError) void viewer.refetch()
-    },
   }
 }

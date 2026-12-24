@@ -1,6 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import type { PointerEvent } from 'react'
-import { columnAt, type TimelineLaneProps } from '../lib'
+import { formatInteger } from '@/components/shared/stats'
+import { columnUnder } from '../../shared/chart-cursor'
+import type { TimelineLaneProps } from '../lib'
 import { LaneFrame } from './lane-frame'
 
 /** One signal: its total and what qualifies it, then its marks on the shared columns. */
@@ -14,10 +16,7 @@ export function TimelineLane({
 }: TimelineLaneProps) {
   const { length, ticks, active, onActive } = columns
   const left = (index: number) => `${(index / length) * 100}%`
-  const track = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    onActive(columnAt((event.clientX - box.left) / box.width, length))
-  }
+  const track = (event: PointerEvent<HTMLDivElement>) => onActive(columnUnder(event, length))
 
   return (
     <LaneFrame
@@ -31,7 +30,7 @@ export function TimelineLane({
                 isTall ? 'text-title @max-2xl:text-ui' : 'text-ui',
               )}
             >
-              {value.toLocaleString()}
+              {formatInteger(value)}
             </span>
             <span className="text-muted-foreground text-ui">{label}</span>
           </span>

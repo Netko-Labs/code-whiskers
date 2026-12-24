@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import {
   countSources,
   inBucket,
@@ -10,7 +11,7 @@ import type { NavCount, NavCountInputs } from './types'
 
 /** Zero is left blank, and "143+" is the least it can be. */
 export function countText(value: number, isFloor = false): string {
-  return value > 0 ? `${value.toLocaleString()}${isFloor ? '+' : ''}` : ''
+  return value > 0 ? `${formatInteger(value)}${isFloor ? '+' : ''}` : ''
 }
 
 /** By `navKey`. A sum with a list missing looks like the whole of it, so it is left out. */

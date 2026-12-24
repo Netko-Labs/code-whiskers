@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { WhiskersLimitsSchema } from './limits'
+import { ReviewerOriginsSchema } from './setting'
 
 export const INSTANCE_NAME_MAX = 60
 
@@ -47,6 +49,8 @@ export const WhiskersReviewerSchema = z.object({
     .optional(),
   /** Every provider key the worker holds, from studio or its env, whichever provider is in use. */
   keys: HeldCredentialsSchema.optional(),
+  origins: ReviewerOriginsSchema.optional().catch(undefined),
+  limits: WhiskersLimitsSchema.optional().catch(undefined),
 })
 export type WhiskersReviewer = z.infer<typeof WhiskersReviewerSchema>
 

@@ -4,10 +4,10 @@ import {
   isCutShort,
   unansweredOf,
   useConsoleItems,
-  useRetryFailed,
   useTriageRecords,
   useViewer,
 } from '../../../shared/console-data'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { useConsoleStore } from '../../../use-console-store'
 import type { NotificationsResult } from '../types'
 import { bellFrom, gapText } from '../utils'

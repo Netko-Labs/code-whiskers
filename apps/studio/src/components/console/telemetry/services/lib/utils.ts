@@ -1,11 +1,8 @@
+import { countOf } from '@/components/shared/stats'
 import type { WhiskersServiceStats, WhiskersServiceStatsPage } from '@/integrations/whiskers'
-import {
-  formatDuration,
-  parseRangeSearch,
-  searchText,
-  WITHOUT_TAB,
-} from '../../shared/telemetry-time'
-import { countOf, formatRate, formatShare } from '../../shared/telemetry-words'
+import { searchText } from '../../../shared/console-routing'
+import { formatDuration, parseRangeSearch, WITHOUT_TAB } from '../../shared/telemetry-time'
+import { formatRate, formatShare } from '../../shared/telemetry-words'
 import { type ColumnSpan, laneScale, type TimeColumns, windowOf } from '../../shared/time-chart'
 import type {
   ServiceReading,

@@ -1,5 +1,5 @@
 const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-/** `h23`, not `hour12: false`: some locales write the hour after midnight as 24. */
+/** `h23`, not `hour12: false`: that can write the hour after midnight as 24. */
 const MINUTE_FORMAT: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
@@ -23,7 +23,7 @@ export function formatDuration(ms: number): string {
 
 /** Pass `UTC` for a day the worker counted, which begins at its own midnight. */
 export function formatDay(date: Date, timeZone?: string): string {
-  return date.toLocaleDateString(undefined, { ...DAY_FORMAT, timeZone })
+  return date.toLocaleDateString('en-US', { ...DAY_FORMAT, timeZone })
 }
 
 /** The day a list groups by, the way people say it. */
@@ -36,16 +36,16 @@ export function formatDayName(date: Date, now = new Date()): string {
 }
 
 export function formatMinute(date: Date): string {
-  return date.toLocaleTimeString(undefined, MINUTE_FORMAT)
+  return date.toLocaleTimeString('en-US', MINUTE_FORMAT)
 }
 
 export function formatSecond(date: Date): string {
-  return date.toLocaleTimeString(undefined, SECOND_FORMAT)
+  return date.toLocaleTimeString('en-US', SECOND_FORMAT)
 }
 
 /** `14:02:07.381`: what a log line shows; the day sits in its band and its tooltip. */
 export function formatClock(date: Date): string {
-  return date.toLocaleTimeString(undefined, { ...SECOND_FORMAT, fractionalSecondDigits: 3 })
+  return date.toLocaleTimeString('en-US', { ...SECOND_FORMAT, fractionalSecondDigits: 3 })
 }
 
 /** When something happened, in a list: a clock time today, the day with it before that. */
@@ -55,7 +55,7 @@ export function formatMoment(date: Date, now = new Date()): string {
 }
 
 export function formatStamp(date: Date): string {
-  return `${date.toLocaleDateString(undefined, { year: 'numeric', ...DAY_FORMAT })} ${formatClock(date)}`
+  return `${date.toLocaleDateString('en-US', { year: 'numeric', ...DAY_FORMAT })} ${formatClock(date)}`
 }
 
 /** `Dec 23, 21:40 – 22:10`, naming the second day only when it is another one. */

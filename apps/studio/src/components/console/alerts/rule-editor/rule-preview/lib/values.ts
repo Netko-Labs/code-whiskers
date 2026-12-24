@@ -9,10 +9,6 @@ export const HOUR = new Intl.DateTimeFormat('en-US', {
 
 export const HOUR_MS = 3_600_000
 
-/** Singular, plural. */
-export const UNIT_NOUN = {
-  events: ['error', 'errors'],
-  reviews: ['review', 'reviews'],
-} as const
+export const UNIT_NOUN = { events: 'error', reviews: 'review' } as const
 
 export const UNIT_LABEL = { events: 'Errors', reviews: 'Reviews' } as const

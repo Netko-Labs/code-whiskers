@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
+import { formatInteger } from '@/components/shared/stats'
 import { formatAge } from '@/shared/format-date'
 import { formatDuration, formatMoment, formatStamp } from '../shared/telemetry-time'
 import { DurationBar } from './duration-bar'
@@ -38,7 +39,7 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
             !isFailed && '@max-2xl/list:hidden',
           )}
         >
-          {isFailed && `${trace.errors.toLocaleString()} failed`}
+          {isFailed && `${formatInteger(trace.errors)} failed`}
         </span>
         <DurationBar
           durationMs={trace.durationMs}

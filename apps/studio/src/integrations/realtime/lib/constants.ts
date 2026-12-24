@@ -9,6 +9,7 @@ export const SILENCE_LIMIT_MS = 45_000
 export const RECHECK_MS = 200
 export const CLOSE_NORMAL = 1000
 export const CLOSE_SESSION_EXPIRED = 4001
+export const CLOSE_NO_ACCESS = 4003
 export const PONG = JSON.stringify({ type: 'pong' })
 
 /** Which whiskers queries each topic makes stale — prefixes under the `whiskers` root key. */

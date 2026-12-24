@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { whiskersTraceContextQuery, whiskersTraceQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../shared/failed-reads'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { TraceDetail } from '../types'
 import { buildTrace } from '../utils'
 

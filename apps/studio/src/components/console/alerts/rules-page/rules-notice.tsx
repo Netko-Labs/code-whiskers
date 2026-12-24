@@ -25,7 +25,7 @@ export function RulesNotice({ model }: RulesNoticeProps) {
       )}
       {!model.isWorkerReached && (
         <div className={STRIP}>
-          <LoadNote onRetry={model.retryNames}>
+          <LoadNote onRetry={model.retry}>
             Whiskers did not answer, so these rules may not be checked right now.
           </LoadNote>
         </div>

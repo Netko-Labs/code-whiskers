@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import type { PushCoverage, SeverityCounts } from '../types'
 import { PARTIAL_PATTERN, SEVERITY_ORDER } from '../values'
@@ -50,5 +51,5 @@ export function blobUrl(slug: string, sha: string, file: string, line?: number |
 
 export function diffLabel(review: WhiskersReview): string | null {
   if (review.additions === null && review.deletions === null) return null
-  return `+${(review.additions ?? 0).toLocaleString()} −${(review.deletions ?? 0).toLocaleString()}`
+  return `+${formatInteger(review.additions ?? 0)} −${formatInteger(review.deletions ?? 0)}`
 }

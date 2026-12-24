@@ -3,17 +3,6 @@ import { formatWindow } from './format'
 import type { RangeKey, RangePreset, RangeSearch } from './types'
 import { DAY_MS, LAST_EPOCH_MS, RANGE_PRESETS } from './values'
 
-const MAX_TEXT = 200
-
-/**
- * A trimmed, bounded string from a URL value. The router JSON-parses search values, so a typed
- * `500` arrives as a number and is read back as text.
- */
-export function searchText(value: unknown): string | undefined {
-  const text = typeof value === 'number' && Number.isFinite(value) ? String(value) : value
-  return typeof text === 'string' && text.trim() ? text.trim().slice(0, MAX_TEXT) : undefined
-}
-
 export function searchNumber(value: unknown): number | undefined {
   const number = typeof value === 'string' ? Number(value) : value
   return typeof number === 'number' && Number.isFinite(number) && number > 0 ? number : undefined

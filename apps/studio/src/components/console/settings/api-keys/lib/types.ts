@@ -1,20 +1,27 @@
+import type { ReactNode } from 'react'
+import type { RingState } from '@/components/shared/status'
 import type { ApiKey } from '@/integrations/studio-api'
+
+export type ApiKeyScope = ApiKey['scope']
 
 export type CreatedSecret = {
   name: string
   key: string
-  scope: ApiKey['scope']
+  scope: ApiKeyScope
 }
 
 export type ApiKeyCreateForm = {
+  isOpen: boolean
+  open: () => void
+  close: () => void
   name: string
-  scope: ApiKey['scope']
-  setScope: (scope: ApiKey['scope']) => void
+  setName: (name: string) => void
+  scope: ApiKeyScope
+  setScope: (scope: ApiKeyScope) => void
   error: string | null
   isPending: boolean
-  secret: CreatedSecret | null
-  setName: (name: string) => void
   submit: () => void
+  secret: CreatedSecret | null
   dismissSecret: () => void
 }
 
@@ -33,10 +40,25 @@ export type ApiKeyRevoke = {
   revoke: (key: ApiKey) => void
 }
 
-export type ApiKeyTab = 'active' | 'revoked'
+export type ApiKeyUse = {
+  state: RingState
+  text: string
+}
+
+export type ScopeChoice = {
+  value: ApiKeyScope
+  label: string
+  description: ReactNode
+}
 
 export type ApiKeyCreateProps = {
   form: ApiKeyCreateForm
+}
+
+export type ScopeCardProps = {
+  choice: ScopeChoice
+  isSelected: boolean
+  onSelect: () => void
 }
 
 export type ApiKeySecretDialogProps = {
@@ -49,7 +71,19 @@ export type ApiKeyRowProps = {
   onRevoke?: (key: ApiKey) => void
 }
 
-export type ApiKeyListProps = {
+export type ApiKeysListProps = {
+  label: string
+  keys: ApiKey[]
+  onRevoke?: (key: ApiKey) => void
+}
+
+export type CommandLineProps = {
+  label: string
+  command: string
+}
+
+export type ApiKeysBodyProps = {
   keys: ApiKeyListState
+  form: ApiKeyCreateForm
   onRevoke: (key: ApiKey) => void
 }

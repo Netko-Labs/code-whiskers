@@ -3,6 +3,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconBox, IconBrandGithub, IconCheck, IconSelector, IconStack2 } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { formatInteger } from '@/components/shared/stats'
 import { TOOLBAR_BUTTON, TOOLBAR_BUTTON_ACTIVE } from '@/components/shared/toolbar'
 import { type ScopeChoice, type ScopePickerProps, useScopeChoices } from './lib'
 
@@ -46,7 +47,7 @@ export function ScopePicker({ className }: ScopePickerProps) {
         </span>
         {!!choice.count && (
           <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-            {choice.count.toLocaleString()}
+            {formatInteger(choice.count)}
             <span className="sr-only">{choice.count === 1 ? ' needs you' : ' need you'}</span>
           </span>
         )}

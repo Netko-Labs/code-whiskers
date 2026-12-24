@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { recentTriageActivityQuery } from '@/integrations/studio-api'
 import { whiskersIssuesQuery, whiskersReviewsQuery } from '@/integrations/whiskers'
 import { isInScope, type ScopedSubject, useConsoleScope } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import { useConsoleStore } from '../../../use-console-store'
 import type { ActivityFeed } from '../types'
 import { activityIssueIds, activitySubject, toFeedEntries } from '../utils'
@@ -52,8 +53,6 @@ export function useActivityFeed(): ActivityFeed {
     entries,
     isLoading: activity.isPending || reviews.isPending,
     missing: missing.map(({ name }) => name),
-    retry: () => {
-      for (const { query } of missing) void query.refetch()
-    },
+    retry: useRetryFailed(),
   }
 }

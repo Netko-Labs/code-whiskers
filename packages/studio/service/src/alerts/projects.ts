@@ -18,7 +18,8 @@ import {
   giveDefaultRules,
   ownersOf,
 } from './defaults'
-import type { Account, Owner, ReadProjectsOptions } from './types'
+import type { Account, Newcomer, Owner, ReadProjectsOptions } from './types'
+import { isMissedProject } from './utils'
 
 const logger = createLogger('studio-alert-projects')
 
@@ -89,15 +90,17 @@ async function readProjects({
 }
 
 /**
- * Projects made before their installation was connected get the rule they missed. What GitHub names
- * and studio did not connect has no part in it.
+ * Projects made before their installation was connected get the rule they missed; one that comes back
+ * gets those of what was made while it was away. What GitHub names and studio did not connect has no
+ * part in it.
  */
 export const welcomeInstallations = async (
-  seen: Pick<Owner, 'installationId'>[],
+  newcomers: Newcomer[],
   options: ReadProjectsOptions = {},
 ): Promise<number> => {
+  const awaySince = new Map(newcomers.map((one) => [one.installationId, one.awaySince]))
   const installations = (await getInstallations()).filter(({ installationId }) =>
-    seen.some((owner) => owner.installationId === installationId),
+    awaySince.has(installationId),
   )
   if (installations.length === 0) return 0
   const projects = await readProjects(options)
@@ -107,14 +110,17 @@ export const welcomeInstallations = async (
   }
   let created = 0
   for (const project of projects) {
-    created += await giveDefaultRules(project, ownersOf(project.repository, installations))
+    const owners = ownersOf(project.repository, installations).filter(({ installationId }) =>
+      isMissedProject(project, awaySince.get(installationId)),
+    )
+    created += await giveDefaultRules(project, owners)
   }
   return created
 }
 
 /** For whoever just connected them: whiskers lists the projects, and nobody waits for that. */
-export const welcomeSoon = (seen: Pick<Owner, 'installationId'>[]): void => {
-  void welcomeInstallations(seen).catch((error) => {
+export const welcomeSoon = (newcomers: Newcomer[]): void => {
+  void welcomeInstallations(newcomers).catch((error) => {
     logger.warn({ err: String(error) }, 'default alert rules were not created')
   })
 }

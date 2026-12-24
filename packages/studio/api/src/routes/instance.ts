@@ -1,12 +1,14 @@
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   InstanceSettingsSchema,
+  LimitsSchema,
   ModelCatalogQuerySchema,
   ReviewerCredentialSchema,
   ReviewerSettingsSchema,
 } from '@code-whiskers/studio-domain'
 import {
   getInstanceSettings,
+  getLimits,
   getModelCatalog,
   getReviewerSettings,
   getStudioStorage,
@@ -15,6 +17,7 @@ import {
   setReviewerCredential,
   testReviewerInWhiskers,
   updateInstanceSettings,
+  updateLimits,
   updateReviewerSettings,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
@@ -46,6 +49,11 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
   .get('/health', { member: true }, () => probeWhiskers())
   // (￣ー￣) studio's side of the storage picture; whiskers answers /v1/instance for its own
   .get('/storage', { member: true }, () => getStudioStorage())
+  // (￣～￣) how many reviews at once, and how long errors, logs and traces are kept
+  .get('/limits', { member: true }, () => getLimits())
+  .patch('/limits', { member: true, body: LimitsSchema }, ({ body, user }) =>
+    updateLimits(user.id, body),
+  )
   // (・ω・) which AI reviewer the worker runs; credentials as presence flags only
   .get('/reviewer', { member: true }, async ({ status }) => {
     const reviewer = await reviewerInWhiskers()

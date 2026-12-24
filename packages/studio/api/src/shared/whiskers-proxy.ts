@@ -1,11 +1,12 @@
 import { createLogger } from '@code-whiskers/logger'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
-  auth,
   hasInstanceAccess,
   verifyApiKey,
   WHISKERS_REFUSED_TOKEN,
 } from '@code-whiskers/studio-service'
+import { noAccessResponse } from './no-access'
+import { signedInCaller } from './session'
 import { allowSlowAnswer } from './slow-answer'
 
 const logger = createLogger('whiskers-proxy')
@@ -55,13 +56,7 @@ async function callerOf(request: Request): Promise<string | null> {
   const bearer = request.headers.get('authorization')?.match(/^Bearer (cw_\S+)$/)?.[1]
   // API keys read; creating anything takes a person at a browser.
   if (bearer) return request.method === 'GET' ? await verifyApiKey(bearer) : null
-  const signedIn = await auth.api.getSession({ headers: request.headers })
-  return signedIn?.user?.id ?? null
-}
-
-async function isAllowed(request: Request): Promise<boolean> {
-  const userId = await callerOf(request)
-  return userId !== null && (await hasInstanceAccess(userId))
+  return (await signedInCaller(request.headers))?.user.id ?? null
 }
 
 /**
@@ -70,7 +65,9 @@ async function isAllowed(request: Request): Promise<boolean> {
  * here; the worker gets the token that says studio let them in.
  */
 export async function forwardSignedInToWhiskers(request: Request): Promise<Response> {
-  if (!(await isAllowed(request))) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const userId = await callerOf(request)
+  if (!userId) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  if (!(await hasInstanceAccess(userId))) return noAccessResponse()
   allowSlowAnswer(request)
 
   // Rebuilding the Request in Bun keeps its authorization header, so the swap happens where the

@@ -2,8 +2,8 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/empty-state'
+import { countOf } from '@/components/shared/stats'
 import { whiskersIssueTotalQuery } from '@/integrations/whiskers'
-import { plural } from '../shared/issue-lifecycle'
 import type { IssueListEmptyProps } from './lib'
 
 const NO_FILTERS = {
@@ -38,7 +38,7 @@ export function IssueNoMatches({ kind, search, update, list }: IssueListEmptyPro
       title="No matches"
       description={
         elsewhere > 0
-          ? `Nothing here passes every filter, but ${plural(elsewhere, 'issue')} in another status ${elsewhere === 1 ? 'does' : 'do'}.`
+          ? `Nothing here passes every filter, but ${countOf(elsewhere, 'issue')} in another status ${elsewhere === 1 ? 'does' : 'do'}.`
           : 'No issue passes every filter that is set.'
       }
       action={

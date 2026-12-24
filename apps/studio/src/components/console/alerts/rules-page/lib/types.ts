@@ -19,7 +19,6 @@ export type RuleListModel = {
   isLoading: boolean
   isError: boolean
   retry: () => void
-  retryNames: () => void
 }
 
 export type RulesNoticeProps = {

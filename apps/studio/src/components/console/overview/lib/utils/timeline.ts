@@ -1,3 +1,4 @@
+import { formatInteger, nounFor } from '@/components/shared/stats'
 import type { WhiskersOverview } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { itemRing } from '../../../shared/ring-state'
@@ -61,7 +62,7 @@ function alertFacts({
   alertsArmed,
 }: Pick<OverviewSignals, 'alertsFiring' | 'alertsArmed'>) {
   if (alertsFiring === null) return []
-  if (alertsFiring > 0) return [`${alertsFiring.toLocaleString()} firing now`]
+  if (alertsFiring > 0) return [`${formatInteger(alertsFiring)} firing now`]
   return [alertsArmed ? 'none firing now' : 'no rule armed']
 }
 
@@ -71,13 +72,13 @@ export function lanesOf(
   signals: Pick<OverviewSignals, 'alertsFiring' | 'alertsArmed'>,
 ): TimelineLaneSpec[] {
   const totals = overview?.totals
-  const count = (value: number | null | undefined) => value?.toLocaleString() ?? '—'
+  const count = (value: number | null | undefined) => (value == null ? '—' : formatInteger(value))
   const { newIssues = 0, regressions = 0, blockingReviews = 0, failedReviews = 0 } = totals ?? {}
   const deploys = totals?.deployCount ?? overview?.deploys?.length
   return [
     {
       key: 'errors',
-      label: totals?.events === 1 ? 'error' : 'errors',
+      label: nounFor(totals?.events, 'error'),
       total: count(totals?.events),
       facts: facts(
         newIssues > 0 && `${count(newIssues)} new`,
@@ -89,7 +90,7 @@ export function lanesOf(
     },
     {
       key: 'deploys',
-      label: deploys === 1 ? 'deploy' : 'deploys',
+      label: nounFor(deploys, 'deploy'),
       total: count(deploys),
       facts: [],
       isLoud: false,
@@ -97,7 +98,7 @@ export function lanesOf(
     },
     {
       key: 'reviews',
-      label: totals?.reviews === 1 ? 'review' : 'reviews',
+      label: nounFor(totals?.reviews, 'review'),
       total: count(totals?.reviews),
       facts: facts(
         blockingReviews > 0 && `${count(blockingReviews)} blocked`,
@@ -108,7 +109,7 @@ export function lanesOf(
     },
     {
       key: 'alerts',
-      label: timeline.firings === 1 ? 'alert' : 'alerts',
+      label: nounFor(timeline.firings, 'alert'),
       total: `${count(timeline.firings)}${timeline.isFiringsCapped ? '+' : ''}`,
       facts: alertFacts(signals),
       isLoud: !!signals.alertsFiring,

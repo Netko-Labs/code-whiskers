@@ -155,8 +155,8 @@ describe('what studio hears about projects', () => {
   test('which ones exist, and who owns them', async () => {
     await addProject('2', null)
     expect(await getRuleProjects()).toEqual([
-      { projectId: '1', name: 'shop-1', repository: 'acme/shop' },
-      { projectId: '2', name: 'shop-2', repository: null },
+      { projectId: '1', name: 'shop-1', repository: 'acme/shop', createdAt: expect.any(Date) },
+      { projectId: '2', name: 'shop-2', repository: null, createdAt: expect.any(Date) },
     ])
   })
 })

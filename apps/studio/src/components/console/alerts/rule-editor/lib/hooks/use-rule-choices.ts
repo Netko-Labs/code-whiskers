@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../../shared/failed-reads'
 import { byName } from '../../../shared/rule-names'
 import type { RuleChoices } from '../types'
 
@@ -19,9 +20,6 @@ export function useRuleChoices(installationId: number | null): RuleChoices {
     destinations: destinations.data
       ?.filter((destination) => destination.installationId === installationId)
       .sort(byName),
-    retry: () => {
-      if (projects.isError) void projects.refetch()
-      if (destinations.isError) void destinations.refetch()
-    },
+    retry: useRetryFailed(),
   }
 }

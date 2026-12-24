@@ -1,4 +1,5 @@
 export { useBreadcrumbs } from './hooks/use-breadcrumbs'
+export { useTabName } from './hooks/use-tab-name'
 export type * from './types'
 export * from './utils'
 export * from './values'

@@ -153,7 +153,7 @@ export function listViewOf(facts: IssueListFacts): IssueListView {
   if (facts.isFailed) return 'failed'
   if (facts.isPending) return 'loading'
   if (facts.hasNoProjects) return 'no-projects'
-  if (facts.isUnlinked) return 'unlinked'
+  if (facts.isOutOfReach) return 'out-of-reach'
   if (facts.isFiltered) return 'no-matches'
   return facts.isSilent ? 'silent' : 'empty'
 }

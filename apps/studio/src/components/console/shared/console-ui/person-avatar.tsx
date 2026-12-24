@@ -1,8 +1,10 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { useState } from 'react'
 import type { PersonAvatarProps } from './lib'
 
-/** GitHub's avatar when studio has one, initials when it does not. */
+/** GitHub's avatar when studio has one and it loads, initials when not. */
 export function PersonAvatar({ name, image, isSelf = false, className }: PersonAvatarProps) {
+  const [unloadable, setUnloadable] = useState<string | null>(null)
   const initials = name
     .trim()
     .split(/\s+/)
@@ -11,10 +13,16 @@ export function PersonAvatar({ name, image, isSelf = false, className }: PersonA
     .slice(0, 2)
     .join('')
     .toUpperCase()
-  return image ? (
+  // A picture in the server's HTML can fail before React is there to hear of it.
+  const noteEarlyFailure = (picture: HTMLImageElement | null) => {
+    if (image && picture?.complete && picture.naturalWidth === 0) setUnloadable(image)
+  }
+  return image && image !== unloadable ? (
     <img
+      ref={noteEarlyFailure}
       src={image}
       alt=""
+      onError={() => setUnloadable(image)}
       className={cn(
         'size-[26px] shrink-0 rounded-full border border-border object-cover',
         className,

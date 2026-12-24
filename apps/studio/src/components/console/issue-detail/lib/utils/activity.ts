@@ -1,5 +1,6 @@
+import { countOf } from '@/components/shared/stats'
 import type { TriageActivity } from '@/integrations/studio-api'
-import { formatUntil, plural, shortRelease } from '../../../shared/issue-lifecycle'
+import { formatUntil, shortRelease } from '../../../shared/issue-lifecycle'
 import type { RingSpec } from '../../../shared/ring-state'
 import type { ActivityData, ActivityView } from '../types'
 import { FORMER_MEMBER, SYSTEM_ACTOR } from '../values'
@@ -25,9 +26,9 @@ function archivedText(data: ActivityData, at: Date): string {
   const amount = count(data, 'count')
   if (mode === 'forever') return 'archived this forever'
   if (mode === 'events' && amount !== null)
-    return `archived this until ${plural(amount, 'more event')}`
+    return `archived this until ${countOf(amount, 'more event')}`
   if (mode === 'users' && amount !== null)
-    return `archived this until ${plural(amount, 'more user')}`
+    return `archived this until ${countOf(amount, 'more user')}`
   const until = text(data, 'until')
   if (mode === 'until' && until) return `snoozed this until ${formatUntil(new Date(until), at)}`
   return 'archived this'

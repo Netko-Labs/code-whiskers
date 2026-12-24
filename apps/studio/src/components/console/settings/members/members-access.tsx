@@ -1,43 +1,42 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Panel, SettingRow } from '@/components/shared/page'
-import { githubPeopleUrl, installationSettingsUrl } from '../lib'
-import { ExternalLink } from '../shared/settings-ui'
+import { githubPeopleUrl } from '../lib'
+import { ExternalLink, SettingsRows, SettingsSection } from '../shared/settings-ui'
 import type { MembersAccessProps } from './lib'
 
-/** There is no invite here: GitHub decides who belongs, and CodeWhiskers asks it every day. */
-export function MembersAccess({ installations, installUrl }: MembersAccessProps) {
+/** There is no invite here: GitHub decides who belongs, and studio asks it every day. */
+export function MembersAccess({ accounts }: MembersAccessProps) {
   return (
-    <Panel
-      title="How access works"
-      description="Anyone who signs in with GitHub and belongs to an installation below is a member. To add or remove someone, change it on GitHub: it applies when they next open the console, and within a day either way."
-      actions={
-        installUrl && (
-          <a
-            href={installUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
-            Install on another account
-          </a>
-        )
-      }
-      isFlush
+    <SettingsSection
+      title="Adding and removing people"
+      description="GitHub decides. Give someone access to a repository in one of these accounts and they get in when they sign in. Take it away and they are out within a day, and their API keys stop working."
     >
-      {installations.map((org) => (
-        <SettingRow
-          key={org.installationId}
-          label={<span className="font-mono text-xs">{org.login}</span>}
-          description={org.accountType === 'Organization' ? 'Organization' : 'Personal account'}
-        >
-          <span className="flex items-center gap-4 text-2xs">
-            <ExternalLink href={githubPeopleUrl(org)}>
-              {org.accountType === 'Organization' ? 'People' : 'Profile'}
-            </ExternalLink>
-            <ExternalLink href={installationSettingsUrl(org)}>App access</ExternalLink>
-          </span>
-        </SettingRow>
-      ))}
-    </Panel>
+      <SettingsRows label="Accounts that give access">
+        {accounts.map((account) => {
+          const isOrganization = account.accountType === 'Organization'
+          return (
+            <li
+              key={account.installationId}
+              className="flex items-center justify-between gap-4 border-rule-soft border-b py-3 text-ui last:border-b-0"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{account.login}</span>
+                <span className="text-2xs text-muted-foreground">
+                  {isOrganization
+                    ? 'Lets in everyone with access to one of its repositories'
+                    : 'A personal account lets in only its owner'}
+                </span>
+              </span>
+              {isOrganization && (
+                <ExternalLink
+                  href={githubPeopleUrl(account.login)}
+                  className="shrink-0 font-medium"
+                >
+                  People
+                </ExternalLink>
+              )}
+            </li>
+          )
+        })}
+      </SettingsRows>
+    </SettingsSection>
   )
 }

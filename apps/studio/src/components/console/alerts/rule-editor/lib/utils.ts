@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import type { AlertRule, AlertRuleInput, AlertRulePatch } from '@/integrations/alerts-api'
 import type { Integration } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
@@ -99,7 +100,7 @@ function conditionProblems(draft: RuleDraft): DraftProblems {
     ...(draft.triggers.length === 0 && { triggers: 'Choose what this rule watches for.' }),
     ...(isCountMissing && {
       threshold: draft.threshold.trim()
-        ? `Use a whole number from 1 to ${MAX_THRESHOLD.toLocaleString('en-US')}.`
+        ? `Use a whole number from 1 to ${formatInteger(MAX_THRESHOLD)}.`
         : 'Say how many it takes.',
     }),
     ...(!draft.isAnyProject &&

@@ -1,3 +1,4 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import {
   pullRequestState,
   type WhiskersIssue,
@@ -29,9 +30,6 @@ const ISSUE_BADGE_WORDS = [
 ] as const
 
 const NO_READ = 'Whiskers has not written a read for this one yet.'
-
-const counted = (count: number, noun: string) =>
-  `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
 
 function shortId(id: string) {
   return id.slice(0, 8)
@@ -66,7 +64,7 @@ export function issueToConsoleItem(
     age: formatAge(issue.lastSeen),
     title: issue.title,
     subtitle: `${name} · ${issue.level}${where}`,
-    meta: counted(issue.eventCount, 'event'),
+    meta: countOf(issue.eventCount, 'event'),
     badge: issue.level.toUpperCase(),
     badge2: '',
     confidence: 'from ingest',
@@ -78,7 +76,7 @@ export function issueToConsoleItem(
 function reviewOutcome({ status, findingCount }: WhiskersReview): string {
   if (status === 'failed') return 'review failed'
   if (status === 'pending' || status === 'running') return 'still reviewing'
-  return findingCount === 0 ? 'no findings' : counted(findingCount, 'finding')
+  return findingCount === 0 ? 'no findings' : countOf(findingCount, 'finding')
 }
 
 export function reviewToConsoleItem(review: WhiskersReview): ConsoleItem {
@@ -133,7 +131,7 @@ export function reviewToConsoleItem(review: WhiskersReview): ConsoleItem {
 
 export function formatDiff(review: WhiskersReview): string {
   if (review.additions === null && review.deletions === null) return '—'
-  return `+${(review.additions ?? 0).toLocaleString()} −${(review.deletions ?? 0).toLocaleString()}`
+  return `+${formatInteger(review.additions ?? 0)} −${formatInteger(review.deletions ?? 0)}`
 }
 
 /**
@@ -149,15 +147,6 @@ export function latestReviewPerOpenPullRequest(reviews: WhiskersReview[]): Whisk
     if (!seen || review.createdAt > seen.createdAt) newest.set(key, review)
   }
   return [...newest.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-}
-
-export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [name.slice(0, 2)]
-  return letters
-    .map((part) => part?.[0] ?? '')
-    .join('')
-    .toUpperCase()
 }
 
 const LOG_AXIS = ['-24h', '-18h', '-12h', '-6h', 'now']
@@ -190,14 +179,14 @@ export function logPatternToConsoleItem(
     age: formatAge(pattern.lastSeen),
     title: pattern.pattern,
     subtitle: `${pattern.service} · ${name} · first ${formatAge(pattern.firstSeen)} ago`,
-    meta: `${counted(pattern.count, 'line')} in 24h`,
+    meta: `${countOf(pattern.count, 'line')} in 24h`,
     badge: 'LOG PATTERN',
     badge2: `${pattern.count} ${pattern.count === 1 ? 'LINE' : 'LINES'}`,
     confidence: 'grouped by message shape',
-    read: `${counted(pattern.count, 'error line')} of this shape from ${pattern.service}, ${lastHour} in the last hour.`,
+    read: `${countOf(pattern.count, 'error line')} of this shape from ${pattern.service}, ${lastHour} in the last hour.`,
     metricLabel: 'Matching lines per hour',
     metricSub: 'last 24 hours',
-    metric: pattern.count.toLocaleString(),
+    metric: formatInteger(pattern.count),
     metricDelta: lastHour ? `${lastHour} this hour` : 'quiet this hour',
     matchCount: `${pattern.samples.length} newest of ${pattern.count}`,
     bars: pattern.hourly.map((count) => ({
@@ -206,7 +195,7 @@ export function logPatternToConsoleItem(
     })),
     axis: LOG_AXIS,
     lines: pattern.samples.map((line) => ({
-      time: line.timestamp.toLocaleTimeString(undefined, { hour12: false }),
+      time: line.timestamp.toLocaleTimeString('en-US', { hourCycle: 'h23' }),
       level: logLevel(line.level),
       message: line.message,
     })),

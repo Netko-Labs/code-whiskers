@@ -4,7 +4,7 @@ import { IconKeyboard, IconLogout } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Shortcut } from '@/components/shared/kbd'
-import { signOut } from '@/integrations/auth'
+import { endSession } from '@/integrations/auth'
 import { useViewer } from '../shared/console-data'
 import { PersonAvatar } from '../shared/console-ui'
 import { useConsoleStore } from '../use-console-store'
@@ -76,7 +76,11 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
         <div className="my-1 h-px bg-border" />
         <button
           type="button"
-          onClick={() => void signOut().then(() => navigate({ to: '/sign-in' }))}
+          onClick={() =>
+            void endSession().catch((error: Error) =>
+              useConsoleStore.getState().flash(error.message),
+            )
+          }
           className={MENU_ROW}
         >
           <IconLogout className="size-4 text-muted-foreground" stroke={1.75} />

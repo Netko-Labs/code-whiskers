@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
+import { formatInteger } from '@/components/shared/stats'
 import { ToolbarSearch } from '@/components/shared/toolbar'
 import { ScopePicker } from '../../scope-picker'
 import { TRIAGE_TITLES } from '../../shared/console-data'
@@ -18,7 +19,7 @@ export function TriageListHeader(props: TriageListHeaderProps) {
             key={count}
             className="animate-enter font-mono text-2xs text-muted-foreground tabular-nums"
           >
-            {`${count.toLocaleString()}${isCut ? '+' : ''}`}
+            {`${formatInteger(count)}${isCut ? '+' : ''}`}
           </span>
         )}
       </div>

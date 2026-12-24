@@ -3,6 +3,7 @@ import { Input } from '@code-whiskers/ui/components/input'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconCheck } from '@tabler/icons-react'
 import { useId } from 'react'
+import { countOf } from '@/components/shared/stats'
 import { isPinned, presetsWithin } from '../telemetry-time'
 import { type RangeChoicesProps, useRangeForm, useRetentionDays } from './lib'
 
@@ -65,7 +66,7 @@ export function RangeChoices(props: RangeChoicesProps) {
         )}
         <div className="flex items-center justify-between gap-3 pt-0.5">
           <span className="text-2xs text-muted-foreground">
-            Kept for {retentionDays} {retentionDays === 1 ? 'day' : 'days'}
+            Kept for {countOf(retentionDays, 'day')}
           </span>
           <Button type="submit" size="sm" variant="outline">
             Show range

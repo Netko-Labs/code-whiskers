@@ -45,25 +45,14 @@ const key = (name: string, overrides: Partial<ApiKey> = {}) =>
   ({ name, scope: 'loop', lastUsedAt: AT, revokedAt: null, ...overrides }) as ApiKey
 
 describe('entryOf', () => {
-  const read = { isPending: false, isLoadingError: false, refetch: () => undefined }
+  const read = { isPending: false, isLoadingError: false }
   const connection = () => githubConnection([], [], INSTALL_URL)
 
-  test('a failed read says so, and a retry asks every source again', () => {
-    let asked = 0
-    const refetch = () => {
-      asked += 1
-    }
-    const entry = entryOf(
-      'GitHub',
-      [
-        { ...read, isLoadingError: true, refetch },
-        { ...read, refetch },
-      ],
-      connection,
-    )
-    expect(entry.status).toBe('failed')
-    if (entry.status === 'failed') entry.retry()
-    expect(asked).toBe(2)
+  test('a failed read says so, whatever the other sources answered', () => {
+    expect(entryOf('GitHub', [{ ...read, isLoadingError: true }, read], connection)).toEqual({
+      name: 'GitHub',
+      status: 'failed',
+    })
   })
 
   test('nothing is claimed before every source has answered', () => {
@@ -75,7 +64,7 @@ describe('entryOf', () => {
 })
 
 describe('summaryOf', () => {
-  const read = { isPending: false, isLoadingError: false, refetch: () => undefined }
+  const read = { isPending: false, isLoadingError: false }
   const github = entryOf('GitHub', [read], () =>
     githubConnection([org], [repository('web', true)], INSTALL_URL),
   )

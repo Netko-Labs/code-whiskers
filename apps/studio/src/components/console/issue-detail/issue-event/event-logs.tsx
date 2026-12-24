@@ -1,6 +1,8 @@
+import { IconArrowRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Section } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
 import {
   type EventProps,
   errorInstantOf,
@@ -36,7 +38,10 @@ export function EventLogs({ event }: EventProps) {
             }}
             className={QUIET_LINK}
           >
-            {totalLogs > logs.length ? `All ${totalLogs} in Live logs` : 'Open in Live logs'}
+            {totalLogs > logs.length
+              ? `All ${formatInteger(totalLogs)} in Live logs`
+              : 'Open in Live logs'}
+            <IconArrowRight className="size-3" stroke={1.75} />
           </Link>
         )
       }

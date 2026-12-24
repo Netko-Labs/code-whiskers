@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { bandsOf, LEVEL_BANDS, toggledBand } from '../../shared/telemetry-levels'
 import type { LevelKeyProps } from './lib'
 
@@ -29,7 +30,7 @@ export function LevelKey({ levels, totals, onChange }: LevelKeyProps) {
             <span className="underline-offset-4 group-hover/level:underline">{band.label}</span>
             {totals && (
               <span className="font-mono tabular-nums md:ml-auto">
-                {totals[band.key].toLocaleString()}
+                {formatInteger(totals[band.key])}
               </span>
             )}
           </button>

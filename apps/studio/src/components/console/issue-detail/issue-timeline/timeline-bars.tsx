@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { TONE_DOT } from '@/components/shared/status'
 import { KNOWN_FILL, type TimelineBarsProps } from '../lib'
 
@@ -14,7 +15,7 @@ export function TimelineBars({ buckets, peak, trouble, tone }: TimelineBarsProps
           </>
         )}
         {peak > 0 && (
-          <span className="ml-auto font-mono tabular-nums">peak {peak.toLocaleString()}</span>
+          <span className="ml-auto font-mono tabular-nums">peak {formatInteger(peak)}</span>
         )}
       </span>
       {buckets.map(({ at, events, isTrouble }) => (

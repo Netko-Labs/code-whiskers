@@ -1,3 +1,5 @@
 export { CatExpression } from './cat-expression'
 export { CatMark } from './cat-mark'
 export * from './lib'
+export { arcBrush } from './lib/brush'
+export { MouseBody } from './mouse-parts'

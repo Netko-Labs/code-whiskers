@@ -1,5 +1,6 @@
 export { octokitForUser } from './client'
 export { getGithubLogin } from './login'
+export { decideAndWelcome } from './save'
 export { fetchGithubSnapshot } from './snapshot'
 export { syncGithubInstallations } from './sync'
 export type * from './types'

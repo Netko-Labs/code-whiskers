@@ -16,6 +16,7 @@ mock.module('@code-whiskers/studio-service', () => ({
   ...realService,
   resolveApiKey: async (key: string) =>
     key === 'cw_live' ? { keyId: 'k', name: 'laptop', userId: 'u1', scope: 'loop' } : null,
+  hasInstanceAccess: async () => true,
   handleMcpRequest: async (_request: Request, _caller: unknown, onFault: ToolFaultListener) => {
     onFault(fault, 'get_pr_context')
     return Response.json({ ok: true })

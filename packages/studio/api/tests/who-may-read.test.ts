@@ -20,6 +20,9 @@ type Access = Record<(typeof METHODS)[number], number>
 const EVERYTHING: Access = { GET: 200, POST: 200, PATCH: 200, DELETE: 200 }
 const READING: Access = { GET: 200, POST: 401, PATCH: 401, DELETE: 401 }
 const NOTHING: Access = { GET: 401, POST: 401, PATCH: 401, DELETE: 401 }
+/** Known, and in no approved installation: signing in again would change nothing. */
+const NO_ACCESS: Access = { GET: 403, POST: 403, PATCH: 403, DELETE: 403 }
+const NO_ACCESS_BY_KEY: Access = { ...NOTHING, GET: 403 }
 
 const UNKNOWN_KEY = `cw_${'x'.repeat(32)}`
 
@@ -85,13 +88,17 @@ describe('who may ask the worker what', () => {
   test.each([
     { caller: 'nobody', headers: async () => ({}), may: NOTHING },
     { caller: 'a member', headers: () => signedIn('member'), may: EVERYTHING },
-    { caller: 'someone in no installation', headers: () => signedIn('stranger'), may: NOTHING },
+    { caller: 'someone in no installation', headers: () => signedIn('stranger'), may: NO_ACCESS },
     { caller: 'an expired session', headers: () => expired('member'), may: NOTHING },
     { caller: 'a cookie studio did not sign', headers: () => forged('member'), may: NOTHING },
     { caller: 'a read key', headers: () => withKey('member', 'read'), may: READING },
     { caller: 'an agent key', headers: () => withKey('member', 'loop'), may: READING },
     { caller: 'a revoked key', headers: () => withRevokedKey('member'), may: NOTHING },
-    { caller: 'the key of a stranger', headers: () => withKey('stranger', 'read'), may: NOTHING },
+    {
+      caller: 'the key of a stranger',
+      headers: () => withKey('stranger', 'read'),
+      may: NO_ACCESS_BY_KEY,
+    },
     { caller: 'a key nobody made', headers: async () => bearer(UNKNOWN_KEY), may: NOTHING },
   ])('$caller', async ({ headers, may }) => {
     expect(await ask(await headers())).toEqual(may)
@@ -104,8 +111,8 @@ describe('who may ask the worker what', () => {
 
     await db.delete(organizationMember)
 
-    expect(await ask(session)).toEqual(NOTHING)
-    expect(await ask(key)).toEqual(NOTHING)
+    expect(await ask(session)).toEqual(NO_ACCESS)
+    expect(await ask(key)).toEqual(NO_ACCESS_BY_KEY)
   })
 
   test("the worker never sees the caller's cookie or key", async () => {

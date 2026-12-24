@@ -1,4 +1,5 @@
 import type { CatExpressionName } from '@code-whiskers/ui/brand'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import { LATEST_ISSUES_ONLY, WORKER_SILENT } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import type { SignalGaps } from '../types'
@@ -50,7 +51,7 @@ export function headlineOf(count: number, gaps: SignalGaps = NO_GAPS): string {
     return gaps.isCut ? 'Nothing recent needs you.' : 'Nothing needs you.'
   }
   const bound = boundOf(gaps)
-  const things = count === 1 ? 'one thing needs' : `${count.toLocaleString()} things need`
+  const things = count === 1 ? 'one thing needs' : `${formatInteger(count)} things need`
   const sentence = `${bound} ${things} you.`.trim()
   return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`
 }
@@ -75,7 +76,7 @@ export function breakdownOf(items: ConsoleItem[], gaps: SignalGaps = NO_GAPS): s
   }
   const parts = [...counts].map(([kind, count]) => {
     const [one, many] = ATTENTION_KINDS[kind]
-    return `${count.toLocaleString()} ${count === 1 ? one : many}`
+    return countOf(count, one, many)
   })
   return `${LIST.format(parts)}.`
 }

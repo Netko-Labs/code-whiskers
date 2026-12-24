@@ -1,7 +1,8 @@
 import { organization, organizationMember, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import type { RepositoryScope } from '../../shared'
+import { isApprovedInstallation, isInstanceClaimed } from '../installation'
 
 export type Organization = typeof organization.$inferSelect
 export type Repository = typeof repository.$inferSelect
@@ -13,15 +14,7 @@ export type RepositoryReviewSettings = Pick<
 /** Only the installations this user is a member of — never the whole table. */
 export const getOrganizationsForUser = async (userId: string): Promise<Organization[]> => {
   return await db
-    .select({
-      installationId: organization.installationId,
-      accountId: organization.accountId,
-      login: organization.login,
-      name: organization.name,
-      avatarUrl: organization.avatarUrl,
-      accountType: organization.accountType,
-      syncedAt: organization.syncedAt,
-    })
+    .select(getTableColumns(organization))
     .from(organization)
     .innerJoin(
       organizationMember,
@@ -82,13 +75,17 @@ export const isInstallationMember = async (
       and(
         eq(organizationMember.userId, userId),
         eq(organizationMember.installationId, installationId),
+        isApprovedInstallation(organizationMember.installationId),
       ),
     )
     .limit(1)
   return !!row
 }
 
-/** How whiskers should treat this repository; null when studio has never synced it. */
+/**
+ * How whiskers should treat this repository; null when studio has never synced it. One whose
+ * installation lost its approval reads as paused.
+ */
 export const getRepositoryWatch = async (
   slug: string,
 ): Promise<RepositoryReviewSettings | null> => {
@@ -96,7 +93,7 @@ export const getRepositoryWatch = async (
   if (!owner || !name) return null
   const [row] = await db
     .select({
-      isWatched: repository.isWatched,
+      isWatched: sql<boolean>`${repository.isWatched} AND ${isApprovedInstallation(repository.installationId)}`,
       isDocsOnlySkipped: repository.isDocsOnlySkipped,
       docsPaths: repository.docsPaths,
     })
@@ -112,20 +109,20 @@ export const getRepositoryWatch = async (
 }
 
 /**
- * Anyone with a GitHub account can sign in, so signing in is not access. A user reads the
- * worker's data once they belong to an installation — except on a fresh instance with none
- * synced yet, where the first operator has to get in to connect one.
+ * Anyone with a GitHub account can sign in, and anyone can install a public App, so neither is
+ * access. A user reads the worker's data once they belong to an installation a member approved —
+ * except on a fresh instance with none connected, where the first operator has to get in to do it.
  */
 export const hasInstanceAccess = async (userId: string): Promise<boolean> => {
   const [member] = await db
     .select({ userId: organizationMember.userId })
     .from(organizationMember)
-    .where(eq(organizationMember.userId, userId))
+    .where(
+      and(
+        eq(organizationMember.userId, userId),
+        isApprovedInstallation(organizationMember.installationId),
+      ),
+    )
     .limit(1)
-  if (member) return true
-  const [anyInstallation] = await db
-    .select({ installationId: organization.installationId })
-    .from(organization)
-    .limit(1)
-  return !anyInstallation
+  return !!member || !(await isInstanceClaimed())
 }

@@ -5,7 +5,6 @@ export {
   issueScope,
   lifecycleMessage,
   lifecycleRequests,
-  plural,
   readIssue,
   restoreRequests,
   shortRelease,

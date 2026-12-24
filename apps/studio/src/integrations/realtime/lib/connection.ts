@@ -1,4 +1,10 @@
-import { CLOSE_NORMAL, CLOSE_SESSION_EXPIRED, PONG, SILENCE_LIMIT_MS } from './constants'
+import {
+  CLOSE_NO_ACCESS,
+  CLOSE_NORMAL,
+  CLOSE_SESSION_EXPIRED,
+  PONG,
+  SILENCE_LIMIT_MS,
+} from './constants'
 import type { RealtimeConnectionOptions, RealtimeSocket } from './types'
 import { parseRealtimeMessage, reconnectDelayMs } from './utils'
 
@@ -70,8 +76,11 @@ export function openRealtimeConnection({
       if (message?.type === 'invalidate') onTopics(message.topics)
     }
     current.onclose = (event) => {
-      if (event.code === CLOSE_SESSION_EXPIRED) void resumeSession()
-      else retryLater()
+      if (event.code === CLOSE_SESSION_EXPIRED || event.code === CLOSE_NO_ACCESS) {
+        void resumeSession()
+      } else {
+        retryLater()
+      }
     }
   }
 

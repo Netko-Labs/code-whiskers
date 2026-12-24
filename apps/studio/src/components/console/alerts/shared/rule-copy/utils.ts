@@ -1,3 +1,4 @@
+import { countOf } from '@/components/shared/stats'
 import type { AlertTrigger } from '@/integrations/alerts-api'
 import type { RuleShape, RuleSubject, SentenceNames, SentencePart } from './types'
 import {
@@ -10,11 +11,8 @@ import {
 
 /** `5 minutes`, `1 hour`, `3 hours`. */
 export function spellMinutes(minutes: number): string {
-  if (minutes >= 60 && minutes % 60 === 0) {
-    const hours = minutes / 60
-    return `${hours} hour${hours === 1 ? '' : 's'}`
-  }
-  return `${minutes} minute${minutes === 1 ? '' : 's'}`
+  if (minutes >= 60 && minutes % 60 === 0) return countOf(minutes / 60, 'hour')
+  return countOf(minutes, 'minute')
 }
 
 /** Issue events combine with each other; anything else replaces the whole selection. */
@@ -53,13 +51,10 @@ export function listed(names: string[], conjunction: 'and' | 'or'): string {
   return sentenceText(nameParts(names, conjunction))
 }
 
-const count = (total: number, noun: string) =>
-  `${total.toLocaleString('en-US')} ${noun}${total === 1 ? '' : 's'}`
-
 /** "50 errors"; "? errors" while nobody has said how many. */
 function barText({ triggers, threshold }: RuleShape): string {
   const noun = triggers.includes('error_rate') ? 'error' : 'event'
-  return threshold > 0 ? count(threshold, noun) : `? ${noun}s`
+  return threshold > 0 ? countOf(threshold, noun) : `? ${noun}s`
 }
 
 function eventParts(triggers: AlertTrigger[]): SentencePart[] {
@@ -115,7 +110,7 @@ function scopeParts(rule: RuleShape, projects: string[] | null): SentencePart[] 
 function whoParts(destinations: string[] | number, isEveryone: boolean): SentencePart[] {
   const total = typeof destinations === 'number' ? destinations : destinations.length
   if (total === 0) return [{ text: 'nobody yet', isMissing: true }]
-  if (typeof destinations === 'number') return [value(count(total, 'destination'))]
+  if (typeof destinations === 'number') return [value(countOf(total, 'destination'))]
   if (isEveryone && total > NAMED_MAX) return [value(`all ${total} destinations`)]
   return nameParts(destinations, 'and')
 }

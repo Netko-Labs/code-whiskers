@@ -64,6 +64,16 @@ password the first time, to trust its certificate and take port 443. `PORTLESS=0
 `localhost:3000` and `:3002` instead; then set `BASE_URL` and `WHISKERS_URL` in studio's `.env` and
 `WEB_BASE_URL` in whiskers' to those addresses.
 
+## Who gets in
+
+Signing in takes a GitHub account; getting in takes an installation of the App that a member approved.
+The first installation on a fresh instance approves itself. Every later one waits in Settings →
+GitHub until a member approves or ignores it: until then nothing of it is reviewed and its people
+get a page that says how to ask. Every member sees everything on the instance and may do the same
+things. GitHub is asked again on every console load and once a day, so whoever leaves the
+organization loses access, API keys included. If nobody is left who belongs to an approved account,
+one statement on studio's database lets another one in: see *Who gets in* in `docs/architecture.md`.
+
 ## Reviews
 
 Create a GitHub App and install it on the organization: [`docs/github-app.md`](docs/github-app.md)
@@ -75,12 +85,12 @@ list, delta note, PR history) and its findings go through the same grounding, se
 Each review keeps its tokens, an agent's turns and its cost where the provider names one (`openai`
 does not): the review page shows them, Settings → General adds up the last seven days.
 
-Settings → General → **Reviewer settings** picks the provider, models and limits, and **Provider
-keys** stores the keys — encrypted with studio's `ENCRYPTION_KEY`, never shown again, and sent only
-to the worker over `/api/internal/reviewer` (cached a minute; Test and the status panel read fresh).
+Settings → General → **AI reviewer** picks the provider, models and limits, and **Keys** under it
+stores the keys — encrypted with studio's `ENCRYPTION_KEY`, never shown again, and sent only
+to the worker over `/api/internal/reviewer` (cached a minute; Test and the page itself read fresh).
 A field left empty falls back to the worker's env (`REVIEW_PROVIDER`, `REVIEW_MODEL`,
 `REVIEW_VERIFY_MODEL`, `MENTION_PROVIDER`, `MENTION_MODEL`, `REVIEW_AGENT_*`, the key names below),
-then the default.
+then the default. Under every field the page says which of the three its value came from.
 Model fields search [models.dev](https://models.dev) for the provider (studio fetches it at most
 every 6 hours and keeps tool-capable models only), showing context, price per million tokens and
 any dearer context tier; any id still saves.
@@ -146,8 +156,8 @@ Whatever shares the reviewer's provider and model is not asked, or paid for, twi
 ### Coding agents (MCP)
 
 A coding agent can drive a PR to mergeable against the reviewer: push, wait for the review, fix
-each blocker until its `done_when` holds, push again. Create a key with the **Review loop and
-merge · MCP** scope (Settings → API keys); the dialog prints the one line for Claude Code:
+each blocker until its `done_when` holds, push again. Create a key with the **Review loop and merge**
+scope (Settings → API keys); the dialog prints the one line for Claude Code:
 
 ```sh
 claude mcp add --transport http code-whiskers https://<studio host>/api/mcp \
@@ -251,8 +261,9 @@ encrypts webhook URLs and reviewer keys — changing it means re-entering them),
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,
 `INTERNAL_TOKEN` (the same value as studio's; also switches on alert evaluation and reading the
-reviewer settings), `TELEMETRY_RETENTION_DAYS` (default 7), `ERROR_EVENT_RETENTION_DAYS` (default
-90). Where the GitHub values come from: [`docs/github-app.md`](docs/github-app.md).
+reviewer settings), `MAX_CONCURRENT_REVIEWS` (default 3), `TELEMETRY_RETENTION_DAYS` (default 7) and
+`ERROR_EVENT_RETENTION_DAYS` (default 90); Settings → General → Limits wins over the last three.
+Where the GitHub values come from: [`docs/github-app.md`](docs/github-app.md).
 
 code-whiskers reports its own errors to a code-whiskers project when `SENTRY_DSN` is set (both apps;
 studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/observability.md`.
@@ -357,8 +368,8 @@ pushes; a person merges, or the agent where the repository lets it. Details in
   that says so. The Java, .NET and Ruby SDKs only send protobuf, and so does Go for logs: put an
   OpenTelemetry Collector in front of them whose `otlp_http` exporter (`otlphttp` before 0.144) has
   `encoding: json`. Python needs the package `opentelemetry-exporter-otlp-json-http`.
-- **Reading** — `/v1/*` answers a signed-in browser or `Authorization: Bearer cw_…` from an API key
-  (read-only).
+- **Reading** — `/v1/*` answers a member's browser or `Authorization: Bearer cw_…` from an API key
+  (read-only). A key whose owner lost access gets a 403 with `reason: "no-instance-access"`.
 
 ## Verify
 

@@ -1,3 +1,4 @@
+import { formatInteger } from '@/components/shared/stats'
 import type {
   WhiskersFinding,
   WhiskersPullRequestReviews,
@@ -101,5 +102,5 @@ export function suggestionBlock(suggestion: string): SuggestionBlock {
 
 export function tokensLabel(input: number | null, output: number | null): string | null {
   if (input === null && output === null) return null
-  return `${(input ?? 0).toLocaleString()} in · ${(output ?? 0).toLocaleString()} out`
+  return `${formatInteger(input ?? 0)} in · ${formatInteger(output ?? 0)} out`
 }

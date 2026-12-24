@@ -1,4 +1,4 @@
-import { countOf } from '../../shared/telemetry-words'
+import { countOf } from '@/components/shared/stats'
 import { FailedNav } from './failed-nav'
 import { useReveal, useTreeFocus, useWaterfallRows, type WaterfallProps } from './lib'
 import { RepeatsRow } from './repeats-row'

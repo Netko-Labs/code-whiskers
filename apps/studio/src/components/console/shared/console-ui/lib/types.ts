@@ -1,4 +1,4 @@
-import type { ConsoleSeverity, ConsoleTone, LogLine, PillTone } from '../../console-model'
+import type { ConsoleSeverity, LogLine, PillTone } from '../../console-model'
 
 export type SeverityDotProps = {
   severity: ConsoleSeverity
@@ -14,12 +14,6 @@ export type ConsolePillProps = {
 
 export type LogLinesProps = {
   lines: LogLine[]
-  className?: string
-}
-
-export type ToneTextProps = {
-  tone?: ConsoleTone
-  children: React.ReactNode
   className?: string
 }
 

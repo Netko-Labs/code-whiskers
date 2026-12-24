@@ -7,8 +7,10 @@ import {
   ACCESS_RETRY_MS,
 } from '../src/github-access/constants'
 import { readAccess } from '../src/github-access/read-access'
+import { recallAccess, rememberAccess } from '../src/github-access/recent'
 import type { AccessSnapshot, Installation } from '../src/github-access/types'
 import { maxAgeOf } from '../src/github-access/utils'
+import { trackInstallation } from '../src/installations'
 
 const NETKO = { id: 1, account: { id: 900, login: 'netko', type: 'Organization', name: 'Netko' } }
 const JUAN = { id: 2, account: { id: 101, login: 'juan', type: 'User' } }
@@ -189,4 +191,11 @@ describe('maxAgeOf', () => {
     expect(maxAgeOf(answer([], true, 0), true)).toBe(ACCESS_INSTALLING_MS)
     expect(maxAgeOf(answer([], true, 0), false)).toBe(ACCESS_FRESH_MS)
   })
+})
+
+test('what GitHub said before the App was installed or removed somewhere is not repeated', async () => {
+  rememberAccess(101, { value: await readAccess(101, github([JUAN], {})), installationsAsked: 1 })
+  expect(recallAccess(101, false)?.organizations).toHaveLength(1)
+  await trackInstallation({ action: 'deleted' })
+  expect(recallAccess(101, false)).toBeNull()
 })

@@ -113,6 +113,13 @@ export interface Account extends Owner {
   accountId?: number | null
 }
 
+/** An installation whose default rules are due. */
+export interface Newcomer {
+  installationId: number
+  /** When it was disconnected. A default rule it lacks for an older project was deleted by someone. */
+  awaySince?: Date | null
+}
+
 export interface ReadProjectsOptions {
   wait?: (ms: number) => Promise<unknown>
 }

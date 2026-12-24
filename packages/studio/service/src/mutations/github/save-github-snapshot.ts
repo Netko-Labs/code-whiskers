@@ -1,19 +1,35 @@
 import { db } from '@code-whiskers/studio-repository'
+import { admitSnapshot, lockApprovals } from '../installation'
 import { adoptReinstalled } from './adopt-reinstalled'
 import { pruneMemberships, pruneRepositories } from './prune-github'
-import type { GithubSnapshot } from './types'
+import type { GithubSnapshot, SavedSnapshot } from './types'
 import { upsertMemberships, upsertOrganizations, upsertRepositories } from './upsert-github'
 
-/** Makes studio match what GitHub says this user can see — additions and removals alike. */
-export const saveGithubSnapshot = async (userId: string, snapshot: GithubSnapshot) => {
-  const installationIds = snapshot.organizations.map((o) => o.installationId)
+/**
+ * Makes studio match what GitHub says this user can see, additions and removals alike. An
+ * installation no member approved stops here, so every table read by `installation_id` holds
+ * approved ones only.
+ */
+export const saveGithubSnapshot = async (
+  userId: string,
+  snapshot: GithubSnapshot,
+): Promise<SavedSnapshot> =>
   await db.transaction(async (tx) => {
-    await upsertOrganizations(tx, snapshot.organizations)
-    await adoptReinstalled(tx, snapshot)
-    await upsertMemberships(tx, userId, installationIds)
-    await upsertRepositories(tx, snapshot.repositories)
+    const approved = await adoptReinstalled(tx, snapshot, await lockApprovals(tx))
+    const admitted = await admitSnapshot(tx, userId, snapshot, approved)
+    await upsertOrganizations(tx, admitted.organizations)
+    await upsertMemberships(
+      tx,
+      userId,
+      admitted.organizations.map((o) => o.installationId),
+    )
+    await upsertRepositories(tx, admitted.repositories)
 
-    await pruneMemberships(tx, userId, snapshot)
-    await pruneRepositories(tx, snapshot)
+    await pruneMemberships(tx, userId, admitted)
+    await pruneRepositories(tx, admitted)
+    return {
+      organizations: admitted.organizations.length,
+      repositories: admitted.repositories.length,
+      waiting: admitted.waiting,
+    }
   })
-}

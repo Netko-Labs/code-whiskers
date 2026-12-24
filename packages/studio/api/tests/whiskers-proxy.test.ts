@@ -43,7 +43,7 @@ const realService = await import('@code-whiskers/studio-service')
 mock.module('@code-whiskers/studio-service', () => ({
   ...realService,
   auth: { api: { getSession: async () => (sessionUser ? { user: sessionUser } : null) } },
-  verifyApiKey: async (key: string) => (key === 'cw_live' ? 'u2' : null),
+  verifyApiKey: async (key: string) => ({ cw_live: 'u2', cw_former: 'outsider' })[key] ?? null,
   hasInstanceAccess: async (userId: string) => userId !== 'outsider',
 }))
 studioEnvConfig.whiskers.url = `http://localhost:${whiskers.port}`
@@ -108,10 +108,13 @@ describe('forwardSignedInToWhiskers', () => {
     })
   })
 
-  test('signed in is not enough: a user outside every installation is refused', async () => {
+  test('signed in is not enough, nor is the key of someone who left: both are told why', async () => {
     sessionUser = { id: 'outsider' }
-    const response = await forwardSignedInToWhiskers(request())
-    expect(response.status).toBe(401)
+    for (const refused of [request(), bearer('cw_former')]) {
+      const response = await forwardSignedInToWhiskers(refused)
+      expect(response.status).toBe(403)
+      expect(await response.json()).toMatchObject({ reason: 'no-instance-access' })
+    }
     expect(received).toHaveLength(0)
   })
 

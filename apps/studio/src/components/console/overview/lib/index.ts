@@ -1,5 +1,4 @@
 export { useOverview } from './hooks/use-overview'
-export { useTimelineCursor } from './hooks/use-timeline-cursor'
 export type * from './types'
 export * from './utils'
 export * from './values'

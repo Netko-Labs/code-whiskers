@@ -1,20 +1,16 @@
-import type { Instance, Organization, Repository } from '@/integrations/studio-api'
+import type { ReactNode } from 'react'
+import type { RingState, Tone } from '@/components/shared/status'
+import type { Installation } from '@/integrations/studio-api'
 
-export type InstallationSummary = {
-  org: Organization
-  repositories: number
-  watched: number
+export type InstallationDecision = {
+  approve: (installation: Installation) => void
+  /** Turns a waiting one away, or disconnects one that was approved. */
+  refuse: (installation: Installation) => void
 }
 
-export type GithubConnection = {
-  installations: InstallationSummary[]
-  repositories: number
-  watched: number
-  lastSyncedAt: Date | null
-  app: Instance['githubApp'] | undefined
-  isLoading: boolean
-  isError: boolean
-  retry: () => void
+export type DecisionInput = {
+  installation: Installation
+  isApproved: boolean
 }
 
 export type GithubSyncNow = {
@@ -22,15 +18,23 @@ export type GithubSyncNow = {
   isPending: boolean
 }
 
-export type GithubAppPanelProps = {
-  connection: GithubConnection
+export type InstallationState = {
+  state: RingState
+  tone: Tone
+  text: string
 }
 
 export type InstallationRowProps = {
-  installation: InstallationSummary
+  installation: Installation
+  status: InstallationState
+  children?: ReactNode
 }
 
-export type SummaryInput = {
-  orgs: Organization[]
-  repos: Repository[]
+export type InstallationListProps = {
+  installations: Installation[]
+  decision: InstallationDecision
+}
+
+export type GithubActionsProps = {
+  installUrl: string | undefined
 }

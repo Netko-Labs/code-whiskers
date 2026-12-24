@@ -5,6 +5,7 @@ import { Elysia } from 'elysia'
 import { alertRoutes } from './routes/alerts'
 import { githubRoutes } from './routes/github'
 import { ingestRoutes } from './routes/ingest'
+import { installationRoutes } from './routes/installations'
 import { instanceRoutes } from './routes/instance'
 import { integrationRoutes } from './routes/integrations'
 import { internalRoutes } from './routes/internal'
@@ -36,6 +37,8 @@ export const app = new Elysia({ prefix: '/api' })
   .use(sessionRoutes)
   // (ᵔᴥᵔ) installations and repositories, synced from GitHub
   .use(githubRoutes)
+  // (｀・ω・´) which installations may let people in
+  .use(installationRoutes)
   // (￣ω￣) which GitHub App this instance runs
   .use(instanceRoutes)
   // (ﾉ◕ヮ◕)ﾉ teammates, for assigning and the Members section

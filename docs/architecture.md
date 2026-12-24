@@ -66,11 +66,43 @@ their own GitHub installations. That is a design constraint, not a footnote:
 ### Identity — exists
 
 `user` `session` `account` `verification` `jwks` — better-auth owns these. `user.github_login`
-is ours: the GitHub sync writes it so Members can show handles; better-auth never reads it.
+is ours, and better-auth never reads it. It copies `name` and `image` from GitHub once, at the first
+sign-in; the GitHub sync writes all three on every console load, so a rename shows.
 
 ### GitHub connection
 
 Keyed by installation: an org we can see but are not installed on has nothing to show.
+
+**Who gets in.** Anyone with a GitHub account can sign in and anyone can install a public App, so
+neither is access. Access is a membership in an installation a member of this instance **approved**.
+The approved ids are one `setting` row, `github.approved_installations`, so one lock covers every
+decision about them. `hasInstanceAccess` is the one check, behind sessions, API keys, the realtime
+socket and the MCP server; a known caller without access gets a 403 whose body says
+`reason: "no-instance-access"`, and `GET /api/me` answers `hasAccess`.
+
+- *The first installation approves itself.* Until somebody connects GitHub there is no member to
+  ask: whoever signs in gets in, and the oldest installation their sync brings is the approved one.
+  A webhook that arrives before that is acted on too, but loses its place to the person who connects
+  first. Every later installation waits in Settings → GitHub, where a member approves or ignores it.
+- *The gate is at the write.* The sync drops what is not approved before it reaches `organization`,
+  `organization_member` or `repository`, so what waits is never in those tables. An account whose
+  approval was taken back keeps its rows there, without members: a read that does not start from a
+  member asks `isApprovedInstallation`, as the default rules of a new project do. The worker asks
+  `GET /api/internal/installation?id=` before it acts on a webhook (a yes is cached for a minute, a
+  no never) and posts the ones studio does not know to `/api/internal/installations`; while studio is
+  silent, its last clear answer stands. An install or a removal studio did not hear is a lost webhook,
+  so GitHub is asked for it again.
+- *A missing row means nobody decided yet*: everything connected counts, and the next sync writes the
+  row with exactly that. This is how an instance from before approvals keeps everyone in.
+- *The way back in after a lockout is the database*: once nobody belongs to an approved installation
+  there is no member left to approve one. Look up the id in `installation_request`, run
+  `update setting set value = value || '<id>'::jsonb where key = 'github.approved_installations'`
+  and open the console. Deleting the row does not help: the next sync writes the same list again.
+- *An approval can be taken back*, by someone who belongs to another approved installation, so nobody
+  locks themselves out. Memberships go and the installation's alert rules are muted at once; memory,
+  rules and destinations stay for the day it is approved again.
+- *Every member sees everything* and may do the same things. Approval is the only line: no roles, no
+  filtering per installation.
 
 **`organization`**
 
@@ -80,10 +112,11 @@ Keyed by installation: an org we can see but are not installed on has nothing to
 | `account_id` | bigint | GitHub's id for the account; a login can change hands |
 | `login` `name` `avatar_url` | text | |
 | `account_type` | enum | `User` \| `Organization` |
-| `synced_at` | timestamp | |
+| `synced_at` | timestamp | the last time GitHub listed it for somebody |
+| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when GitHub names it again; only the settings page reads it |
 
-**`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users see
-which installation, and with it the whole instance. GitHub decides: on a personal account its
+**`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users belong to
+which approved installation. GitHub decides: on a personal account its
 owner, in an organization whoever is a collaborator on one of the installed repositories (being
 able to read a public one is not enough). Written by the sync on every console load and re-checked
 within a day by a sweep, so an API key does not outlive its holder's access. When GitHub will not
@@ -93,8 +126,14 @@ owner sees them all, so their sync prunes at once, and an organization's wait fo
 
 An installation outlives its last member, because memory, alert rules and destinations hang off
 it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
-of the same `account_id`. A row saved before the id was kept counts as the same account when the
-login matches and the new installation holds one of its repositories.
+of the same `account_id`, its approval included. A row saved before the id was kept counts as the
+same account when the login matches and the new installation holds one of its repositories.
+
+**`installation_request`** — an installation nobody approved: `installation_id` PK, `account_id`,
+`login`, `avatar_url`, `account_type`, `installed_by` (a GitHub login, from the `installation`
+webhook), `is_ignored`, `created_at`. Written by a sync or a webhook that brings one, deleted when it
+is approved or the App is uninstalled. An ignored one stays ignored for as long as the App stays
+installed there; installing it again is a new installation, and asks again.
 
 **`repository`**
 
@@ -240,8 +279,11 @@ projects' repositories.
 owning installation (every installation when unlinked) "new or regressed issue in production →
 all destinations, once per issue per 30 min". Linking a project to another repository posts the same
 with `previousRepository`: the default rule moves to the new owner with its history, once that owner
-is connected; rules people wrote stay. An installation studio sees for the first time gets the rules
-of the projects that were there before it (whiskers lists them at `GET /internal/alerts/projects`).
+is connected; rules people wrote stay. An installation gets the rules of the projects that were there
+before it (whiskers lists them at `GET /internal/alerts/projects`) once it is in: with the sync that
+connects the first one, with a member's approval for every later one. An account that was disconnected
+and is approved again gets those of the projects made while it was away, so a rule somebody deleted
+stays deleted.
 A rule saved without a destination on its installation starts muted and waits: the first destination
 added arms it, and a default rule also arms when it moves to an owner that has one. `updated_at =
 created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule.
@@ -342,13 +384,22 @@ consoles. Until then the lists show such an issue as it was.
 
 No billing tables. A self-hosted instance has an operator, not a customer.
 
-**`setting`** — `key` PK, `value` jsonb, `updated_by`, `updated_at`. One row per knob:
-raw log retention days, rollup retention days, ingest rate cap, review concurrency,
-default review model. These are the things a plan tier would have decided for you.
-Exists since migration 0012. Knobs: `instance.name` (Settings → General; a missing row reads as
-"CodeWhiskers"), `reviewer.settings` (provider, models, effort, limits; null fields inherit the
-worker's env) and one `reviewer.credential.<NAME>` row per stored key, encrypted. Env-driven values
-(base URL, release) stay read-only.
+**`setting`** — `key` PK, `value` jsonb, `updated_by`, `updated_at`. One row per knob, the things a
+plan tier would have decided for you. Exists since migration 0012:
+
+- `instance.name` — a missing row reads as "CodeWhiskers".
+- `instance.limits` — how many reviews run at once, and how many days errors, and logs and traces,
+  are kept. Null inherits the worker's `MAX_CONCURRENT_REVIEWS` (3), `ERROR_EVENT_RETENTION_DAYS`
+  (90) and `TELEMETRY_RETENTION_DAYS` (7).
+- `reviewer.settings` — provider, models, effort, turns, budget; null fields inherit the worker's env.
+- `reviewer.credential.<NAME>` — one row per stored key, encrypted.
+- `github.approved_installations` — who gets in (above).
+
+The worker fetches the limits together with the reviewer settings. While studio does not answer it
+holds to the last answer, and with none it deletes no telemetry: rows kept longer than the env says
+would be gone for good. Its `GET /internal/reviewer` tells the console, for every value in force,
+whether the console, an env variable (by name) or the default set it. Env-driven values (base URL,
+release) stay read-only.
 
 ## whiskers-db
 
@@ -401,9 +452,10 @@ stateDiagram-v2
   interrupted --> pending: queued again, twice per push
 ```
 
-- *Admission.* One running review per pull request and three across every container
-  (`MAX_CONCURRENT_REVIEWS`, asked at each start). Both are counted in the table under one advisory
-  lock, which also orders everything else that changes a push, its review and its pull request.
+- *Admission.* One running review per pull request, and across every container as many as
+  `instance.limits` allows (three when nobody said), asked at each start. Both are counted in the
+  table under one advisory lock, which also orders everything else that changes a push, its review
+  and its pull request.
 - *The newest head wins.* A waiting review is dropped at once. A running one looks at its checkpoints
   whether it still has a point (before the model is asked, before each retry, before anything is
   posted), and asks GitHub, whose word can be ahead of its webhooks. A review dropped or stopped this
@@ -714,6 +766,7 @@ Timescale is the natural first move because nothing above the driver changes.
 | Live logs / Traces / Services | `saved_query` | `log_line` `span` `service` |
 | Saved queries | `saved_query` | — |
 | Members | `user` `organization_member` | — |
+| GitHub | `organization` `installation_request` `setting` | — |
 | Integrations | `organization` `repository` `integration` `api_key` | `project` and the last day of `log_line` `span` |
 | API keys | `api_key` | — |
 | Instance | `setting` | `usage_day`, live counts |
@@ -739,6 +792,7 @@ Timescale is the natural first move because nothing above the driver changes.
    `x-suppressions-truncated: true` and whiskers logs it. `POST /api/triage` only
    writes under an `owner/repo` scope the caller is a member of. Since then:
    `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched?),
+   `/api/internal/installation` and `/api/internal/installations` (is it approved?, above),
    `/api/internal/alert-rules`, `/api/internal/alert-rules/:id/fire|quiet`,
    `/api/internal/alert-rules/evaluated` and `/api/internal/projects/created` — whiskers
    evaluates alert conditions every minute and studio delivers them (see `alert_rule`).

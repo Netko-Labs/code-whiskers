@@ -8,6 +8,13 @@ export type {
   StatDelta,
   StatGridProps,
 } from './lib'
-export { formatCompact, formatInteger, sparkBars, sparklineGeometry } from './lib'
+export {
+  countOf,
+  formatCompact,
+  formatInteger,
+  nounFor,
+  sparkBars,
+  sparklineGeometry,
+} from './lib'
 export { Sparkline } from './sparkline'
 export { StatCard, StatCardSkeleton, StatGrid } from './stat-card'

@@ -1,5 +1,6 @@
 import type { PointerEvent } from 'react'
-import { bucketAt, freshEventsOf, type TimelineLaneProps } from '../lib'
+import { columnUnder } from '../../shared/chart-cursor'
+import { freshEventsOf, type TimelineLaneProps } from '../lib'
 import { LaneFrame } from './lane-frame'
 import { TimelineGuides } from './timeline-guides'
 import { TimelineKey } from './timeline-key'
@@ -11,10 +12,8 @@ export function TimelineLane({ lane, timeline, ticks, cursor }: TimelineLaneProp
   const { buckets } = timeline
   const isErrors = lane.key === 'errors'
   const peak = Math.max(0, ...buckets.map((bucket) => bucket.events))
-  const columnUnder = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    return bucketAt((event.clientX - box.left) / box.width, buckets.length)
-  }
+  const track = (event: PointerEvent<HTMLDivElement>) =>
+    cursor.move(columnUnder(event, buckets.length))
 
   return (
     <LaneFrame isTall={isErrors} label={<TimelineLaneLabel lane={lane} />}>
@@ -28,8 +27,8 @@ export function TimelineLane({ lane, timeline, ticks, cursor }: TimelineLaneProp
         <TimelineKey peak={peak} hasFresh={buckets.some((bucket) => freshEventsOf(bucket) > 0)} />
       )}
       <div
-        onPointerMove={(event) => cursor.move(columnUnder(event))}
-        onPointerDown={(event) => cursor.move(columnUnder(event))}
+        onPointerMove={track}
+        onPointerDown={track}
         style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}
         className="absolute inset-0 grid touch-pan-y"
       >

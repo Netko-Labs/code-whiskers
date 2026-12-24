@@ -1,5 +1,6 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { countOf } from '@/components/shared/stats'
 import {
   assignTriageMany,
   type IssueLifecycleInput,
@@ -27,7 +28,6 @@ import {
   lifecycleRequests,
   mergeLifecycleRows,
   patchIssueCaches,
-  plural,
   restoreIssueCaches,
   restoreRequests,
   rollbackIssues,
@@ -118,7 +118,7 @@ function assignLifecycle(queryClient: QueryClient, issues: WhiskersIssue[], memb
     queryClient,
     issues.map((issue) => ({ issue, assigneeUserId: member?.id ?? null })),
   )
-  const what = issues.length === 1 ? 'the issue' : plural(issues.length, 'issue')
+  const what = issues.length === 1 ? 'the issue' : countOf(issues.length, 'issue')
   flash(member ? `Assigned ${what} to ${member.name}` : `Unassigned ${what}`, () => {
     void sendAssignments(queryClient, before)
   })
