@@ -11,3 +11,9 @@ export interface Receiver {
   answerWith(...answers: Answer[]): void
   stop(): Promise<void>
 }
+
+/** Both as PEM. */
+export interface Certificate {
+  key: string
+  cert: string
+}

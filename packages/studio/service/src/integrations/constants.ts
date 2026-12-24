@@ -1,4 +1,8 @@
 export const DELIVERY_TIMEOUT_MS = 8_000
+/** Part of the above: how long a service's addresses have to take a connection. */
+export const CONNECT_TIMEOUT_MS = 3_000
+/** As many as Bun's `fetch` tries at once for a name with several addresses. */
+export const CONNECTS_MAX = 4
 export const DELIVERY_ATTEMPTS = 3
 /** The least before the second attempt, then before the third; each stretches up to twice that. */
 export const RETRY_DELAYS_MS = [3_000, 30_000]

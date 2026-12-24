@@ -1,4 +1,4 @@
-import { lookup } from 'node:dns/promises'
+import dns from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 import { DeliveryError } from './delivery-error'
 import type { AddressProblem } from './types'
@@ -24,11 +24,25 @@ const PRIVATE_SUBNETS: [string, number, 'ipv4' | 'ipv6'][] = [
 const PRIVATE = new BlockList()
 for (const [network, prefix, family] of PRIVATE_SUBNETS) PRIVATE.addSubnet(network, prefix, family)
 
-/** The IPv4 ranges also hold their addresses mapped into IPv6 (`::ffff:7f00:1`). */
+/**
+ * The IPv4 ranges also hold their addresses mapped into IPv6 (`::ffff:7f00:1`). An address with a
+ * zone (`%en0`) only means something on this machine's own links.
+ */
 export function isPrivateAddress(ip: string): boolean {
-  const [address = ''] = ip.split('%')
-  const version = isIP(address)
-  return version === 0 || PRIVATE.check(address, version === 4 ? 'ipv4' : 'ipv6')
+  const version = isIP(ip)
+  return version === 0 || ip.includes('%') || PRIVATE.check(ip, version === 4 ? 'ipv4' : 'ipv6')
+}
+
+async function addressesOf(url: string): Promise<string[]> {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '')
+  if (isIP(host)) return [host]
+  const found = await dns.lookup(host, { all: true }).catch(() => [])
+  return found.map(({ address }) => address)
+}
+
+function problemWith(addresses: string[]): AddressProblem | null {
+  if (addresses.length === 0) return 'unresolved'
+  return addresses.some(isPrivateAddress) ? 'private' : null
 }
 
 /**
@@ -37,18 +51,16 @@ export function isPrivateAddress(ip: string): boolean {
  * services only studio can reach.
  */
 export async function addressProblemOf(url: string): Promise<AddressProblem | null> {
-  const host = new URL(url).hostname.replace(/^\[|\]$/g, '')
-  if (isIP(host)) return isPrivateAddress(host) ? 'private' : null
-  const addresses = await lookup(host, { all: true }).catch(() => [])
-  if (addresses.length === 0) return 'unresolved'
-  return addresses.some(({ address }) => isPrivateAddress(address)) ? 'private' : null
+  return problemWith(await addressesOf(url))
 }
 
-/** Checked again at every send: the name may point somewhere else by now. */
-export async function assertPublicHost(url: string): Promise<void> {
-  const problem = await addressProblemOf(url)
+/** Looked up and checked at every send, which then goes to one of these and not to the name. */
+export async function publicAddressesOf(url: string): Promise<string[]> {
+  const addresses = await addressesOf(url)
+  const problem = problemWith(addresses)
   if (problem === 'private') throw new DeliveryError('points inside the network', {})
   if (problem === 'unresolved') {
     throw new DeliveryError('has a host that does not resolve', { isRetryable: true })
   }
+  return addresses
 }

@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { clip } from '@code-whiskers/studio-domain'
-import { assertPublicHost } from './address-guard'
+import { publicAddressesOf } from './address-guard'
 import {
   ANSWER_MAX,
   ANSWER_READ_MAX,
@@ -10,6 +10,7 @@ import {
   RETRY_DELAYS_MS,
 } from './constants'
 import { DeliveryError } from './delivery-error'
+import { firstToConnect, urlAt } from './dial'
 import { payloadFor } from './payload'
 import type { Notice, SendOptions, SendOutcome } from './types'
 
@@ -66,12 +67,15 @@ async function refusalOf(response: Response, url: string): Promise<string> {
 const isTimeout = (error: unknown) => error instanceof Error && error.name === 'TimeoutError'
 
 export async function postNotice(kind: string, url: string, notice: Notice): Promise<void> {
-  await assertPublicHost(url)
-  const response = await fetch(url, {
+  const addresses = await publicAddressesOf(url)
+  const signal = AbortSignal.timeout(DELIVERY_TIMEOUT_MS)
+  const address = await firstToConnect(url, addresses)
+  const response = await fetch(urlAt(url, address), {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    // `Host` is also the name TLS asks for and finds in the certificate.
+    headers: { 'content-type': 'application/json', host: new URL(url).host },
     body: JSON.stringify(payloadFor(kind, notice)),
-    signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
+    signal,
     // Never followed: the next address would skip the check above.
     redirect: 'manual',
   }).catch((error: unknown) => {
