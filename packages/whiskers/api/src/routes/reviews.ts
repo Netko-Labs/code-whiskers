@@ -9,15 +9,15 @@ import {
   getReview,
   getReviews,
   mergeBriefOf,
-  runReview,
+  requestReview,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 
 export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // (ง'̀-'́)ง run the review again on the pull request's current head
-  .post('/reviews/rerun', { body: ReviewRerunSchema }, ({ body }) => {
-    void runReview(body, { force: true }).catch(() => undefined)
-    return { queued: true }
+  .post('/reviews/rerun', { body: ReviewRerunSchema }, async ({ body }) => {
+    const request = await requestReview(body)
+    return { queued: request.state === 'started' || request.state === 'running', ...request }
   })
   // ʕ•ᴥ•ʔ every review the cat has done
   .get('/reviews', () => getReviews())

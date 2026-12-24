@@ -13,7 +13,7 @@ import { runPipeline } from './pipeline'
 import { reviewProvider } from './providers'
 import { renderFailureComment } from './render'
 import { RETRY_DELAYS_MS, retryDelayFor } from './retry'
-import type { PipelineAttempt, ReviewUsage, RunReviewOptions } from './types'
+import type { PipelineAttempt, ReviewRequest, ReviewUsage, RunReviewOptions } from './types'
 import { repositorySettings } from './watching'
 
 export * from './agent-reply'
@@ -38,7 +38,7 @@ export * from './retry'
 export * from './settle'
 export * from './suppressions'
 export * from './threads'
-export type { CiState, HumanReason, LoopReadiness } from './types'
+export type { CiState, HumanReason, LoopReadiness, ReviewRequest } from './types'
 export * from './watching'
 
 const logger = createLogger('whiskers-review')
@@ -56,6 +56,32 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+function headKeyOf(ref: PrRef, headSha: string): string {
+  return `${ref.owner}/${ref.repo}#${ref.prNumber}@${headSha}`
+}
+
+/** Reviews the current head again and says what became of the request; the review runs on its own. */
+export async function requestReview(ref: PrRef): Promise<ReviewRequest> {
+  const { isWatched } = await repositorySettings(`${ref.owner}/${ref.repo}`)
+  if (!isWatched) return { state: 'paused', message: 'Reviews are paused for this repository.' }
+  const head = await fetchPrHead(ref).catch((error: unknown) => {
+    logger.warn({ ...ref, err: messageOf(error) }, 'review requested, but GitHub did not answer')
+    return null
+  })
+  if (!head) {
+    return { state: 'unreachable', message: 'GitHub did not answer for this pull request.' }
+  }
+  if (head.state !== 'open') return { state: 'closed', message: 'This pull request is closed.' }
+  if (inFlight.has(headKeyOf(ref, head.sha))) {
+    return { state: 'running', message: 'This push is already being reviewed.' }
+  }
+  void runReview(ref, { force: true }).catch((error: unknown) => {
+    logger.error({ ...ref, err: messageOf(error) }, 'requested review crashed')
+    reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
+  })
+  return { state: 'started', message: `Reviewing ${head.sha.slice(0, 7)}.` }
+}
+
 /** The whole pipeline: diff -> chunks -> LLM -> settle against history -> PR review on GitHub. */
 export async function runReview(
   ref: PrRef,
@@ -67,7 +93,7 @@ export async function runReview(
     return undefined
   }
   const head = await fetchPrHead(ref)
-  const headKey = `${ref.owner}/${ref.repo}#${ref.prNumber}@${head.sha}`
+  const headKey = headKeyOf(ref, head.sha)
   if (inFlight.has(headKey)) {
     logger.info({ ...ref, headSha: head.sha }, 'this head is already being reviewed — skipped')
     return undefined
@@ -189,7 +215,7 @@ async function failReview(
     'review failed',
   )
   await completeCheckRun(ref, headSha, checkRunId, { error: message }).catch(() => {})
-  const failureKey = `${ref.owner}/${ref.repo}#${ref.prNumber}@${headSha}`
+  const failureKey = headKeyOf(ref, headSha)
   if (!failureNotified.has(failureKey)) {
     if (failureNotified.size >= FAILURE_NOTIFIED_CAP) failureNotified.clear()
     failureNotified.add(failureKey)
