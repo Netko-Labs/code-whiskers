@@ -12,10 +12,14 @@ const CURRENT_SCOPE = '@code-whiskers'
 const SOURCE_FILE = /\.(tsx?|jsx?|json|hbs|md|ya?ml)$/
 const INSTALLED_OR_BUILT = ['node_modules', 'dist']
 
+/** Hidden folders hold caches, builds and other checkouts. Only the workflows are sources. */
+const isSource = (name: string) =>
+  name === '.github' || !(name.startsWith('.') || INSTALLED_OR_BUILT.includes(name))
+
 function filesToScan(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(folder, entry.name)
-    if (entry.name.startsWith('.') || INSTALLED_OR_BUILT.includes(entry.name)) return []
+    if (!isSource(entry.name)) return []
     if (entry.isDirectory()) return filesToScan(entryPath)
     return entry.isFile() && SOURCE_FILE.test(entry.name) ? [entryPath] : []
   })

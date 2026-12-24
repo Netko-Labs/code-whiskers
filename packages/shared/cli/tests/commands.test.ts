@@ -37,18 +37,21 @@ describe('clean', () => {
 })
 
 describe('rename', () => {
-  test('covers the sources, not what was installed or built', () => {
-    const importing = [
-      'apps/demo/src/index.ts',
+  test('covers the sources and workflows, not what was installed, built or checked out', () => {
+    const sources = ['apps/demo/src/index.ts', '.github/workflows/ci.yml']
+    const others = [
       'apps/demo/node_modules/lib/index.js',
       'packages/demo/service/dist/index.js',
+      'apps/demo/.output/server/index.js',
+      '.claude/worktrees/other/package.json',
     ]
-    for (const file of importing) repo.write(file, "import '@code-whiskers/ui'")
+    for (const file of [...sources, ...others]) repo.write(file, '"@code-whiskers/ui"')
 
     const { exitCode, stdout } = repo.run('rename:preview', '@acme')
 
     expect(exitCode).toBe(0)
-    expect(importing.filter((file) => stdout.includes(file))).toEqual(['apps/demo/src/index.ts'])
+    expect(sources.filter((file) => !stdout.includes(file))).toEqual([])
+    expect(others.filter((file) => stdout.includes(file))).toEqual([])
   })
 })
 
