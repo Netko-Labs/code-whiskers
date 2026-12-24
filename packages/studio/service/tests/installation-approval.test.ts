@@ -194,6 +194,26 @@ describe('taking an approval back', () => {
     expect(await hasInstanceAccess('mallory')).toBe(false)
   })
 
+  test('an account that is then reinstalled waits like any other, with what was set up on it', async () => {
+    const again = { ...STRANGER, id: 17 }
+    await decideInstallation('juan', STRANGER.id, false)
+    expect(await signsIn('mallory', again)).toMatchObject({
+      organizations: 0,
+      repositories: 0,
+      waiting: ['mallory'],
+    })
+    expect(await hasInstanceAccess('mallory')).toBe(false)
+    expect(await getInstallationStanding(again.id)).toEqual({ isApproved: false, isKnown: true })
+    expect(await getRepositoryWatch('mallory/api')).toMatchObject({ isWatched: false })
+
+    await decideInstallation('juan', again.id, true)
+    await signsIn('mallory', again)
+    expect(await hasInstanceAccess('mallory')).toBe(true)
+    const kept = { installationId: again.id }
+    expect(await db.select().from(memoryNote)).toMatchObject([kept])
+    expect(await db.select().from(alertRule)).toMatchObject([{ ...kept, state: 'muted' }])
+  })
+
   test('nobody can lock themselves out: it takes a second way in', async () => {
     expect(await decideInstallation('juan', NETKO.id, false)).toBe('no-standing')
     expect(await hasInstanceAccess('juan')).toBe(true)

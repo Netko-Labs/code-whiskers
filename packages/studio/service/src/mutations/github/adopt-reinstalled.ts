@@ -81,8 +81,8 @@ const isLegacyRowOf = (tx: Transaction, { login }: OrganizationInput, repository
 /**
  * GitHub gives a reinstalled App a new installation id, and an account has only one at a time: any
  * other row for the same account is the one before, so what people set up there moves over, and so
- * does its approval. By account id, since a login can be given up and taken by someone else.
- * Returns the ids approved after the moves.
+ * does its approval, if it has one. By account id, since a login can be given up and taken by
+ * someone else. Returns the ids approved after the moves.
  */
 export const adoptReinstalled = async (
   tx: Transaction,
