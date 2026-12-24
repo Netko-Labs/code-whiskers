@@ -8,6 +8,7 @@ import {
   nextTail,
   startTail,
   waitingLines,
+  withNewest,
   withOlder,
   withToggled,
 } from './utils'
@@ -76,6 +77,28 @@ describe('reading', () => {
   test('older lines continue from the last one on screen, whatever arrived since', () => {
     const away = read(following, { isAway: true })
     expect(withOlder(away, lines(12, 11)).before).toBe(8)
+  })
+
+  test('older lines asked for with the top in sight stay until the reader left it and is back', () => {
+    const asked = read(withOlder(following, lines(9, 8)), { lines: lines(12, 9, 8) })
+    expect(asked).toMatchObject({ held: lines(9, 8), before: 8 })
+    expect(read(asked)).toBe(asked)
+
+    const away = read(asked, { isAway: true })
+    expect(away).toMatchObject({ held: lines(9, 8), before: 8 })
+    expect(read(away)).toMatchObject({ held: null, before: undefined })
+  })
+
+  test('letting the new lines in lets go of the older ones, and the new still stand out', () => {
+    const asked = withOlder(read(withToggled(following, 8)), lines(9, 8))
+    const newest = read(withNewest(asked), { lines: lines(12, 9, 8) })
+    expect(newest).toMatchObject({ held: null, before: undefined, seenId: 9 })
+    expect(newest.openIds.size).toBe(0)
+  })
+
+  test('closing a line at the top leaves the older ones where they are', () => {
+    const open = withOlder(read(withToggled(following, 8)), lines(9, 8))
+    expect(read(withToggled(open, 8))).toMatchObject({ held: lines(9, 8), before: 8 })
   })
 })
 

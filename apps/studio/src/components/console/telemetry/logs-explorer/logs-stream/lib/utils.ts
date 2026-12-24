@@ -17,6 +17,7 @@ export function startTail(filterKey: string, window: WindowSpec): TailState {
     seenId: null,
     held: null,
     before: undefined,
+    isAskedAtTop: false,
     openIds: new Set(),
   }
 }
@@ -50,9 +51,10 @@ export function nextTail(tail: TailState, input: TailInput, now = Date.now()): T
 
   const seen = tail.seenId === null ? { ...tail, seenId: newestId(input.lines) } : tail
   if (!('sinceMs' in input.window)) return seen
-  const isReading = input.isAway || seen.openIds.size > 0
-  if (isReading === (seen.held !== null)) return seen
-  return { ...seen, held: isReading ? input.lines : null, before: undefined }
+  const kept = seen.isAskedAtTop && input.isAway ? { ...seen, isAskedAtTop: false } : seen
+  const isReading = input.isAway || kept.isAskedAtTop || kept.openIds.size > 0
+  if (isReading === (kept.held !== null)) return kept
+  return { ...kept, held: isReading ? input.lines : null, before: undefined }
 }
 
 export function withToggled(tail: TailState, id: number): TailState {
@@ -64,7 +66,12 @@ export function withToggled(tail: TailState, id: number): TailState {
 /** Going back in time starts from what is on screen, which therefore has to stay. */
 export function withOlder(tail: TailState, lines: WhiskersLog[]): TailState {
   const held = tail.held ?? lines
-  return { ...tail, held, before: held.at(-1)?.id }
+  return { ...tail, held, before: held.at(-1)?.id, isAskedAtTop: true }
+}
+
+/** Lets go of all that was held; what arrived meanwhile still counts as new. */
+export function withNewest(tail: TailState): TailState {
+  return { ...tail, held: null, before: undefined, isAskedAtTop: false, openIds: new Set() }
 }
 
 export function waitingLines(tail: TailState, newest: WhiskersLog[] | undefined): number {

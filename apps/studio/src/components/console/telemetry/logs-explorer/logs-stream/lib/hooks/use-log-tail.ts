@@ -5,7 +5,15 @@ import { whiskersLogsQuery, whiskersOlderLogsQuery } from '@/integrations/whiske
 import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { type LogsExplorerState, TAIL_FALLBACK_MS } from '../../../lib'
 import type { LogTail } from '../types'
-import { isFullPage, nextTail, startTail, waitingLines, withOlder, withToggled } from '../utils'
+import {
+  isFullPage,
+  nextTail,
+  startTail,
+  waitingLines,
+  withNewest,
+  withOlder,
+  withToggled,
+} from '../utils'
 import { useAwayFromTop } from './use-away-from-top'
 
 /**
@@ -70,7 +78,7 @@ export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTa
     },
     toggle: (id) => setState((current) => withToggled(current, id)),
     showNewest: () => {
-      setState((current) => ({ ...current, held: null, before: undefined, openIds: new Set() }))
+      setState(withNewest)
       topRef.current?.scrollIntoView({ block: 'end' })
     },
     retry,
