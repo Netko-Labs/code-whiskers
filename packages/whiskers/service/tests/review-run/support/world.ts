@@ -4,6 +4,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc } from 'drizzle-orm'
+import { forgetLimits } from '../../../src/limits/limits'
 import { RETRY_DELAYS_MS } from '../../../src/review/retry'
 import { acceptReviews, land, ownFlights, ownReviewIds } from '../../../src/review/run/flights'
 import { serveQueue } from '../../../src/review/run/queue'
@@ -39,6 +40,7 @@ export const studio = {
   leave: () => {
     isAway = true
     dropStudioCache('')
+    forgetLimits()
   },
   comeBack: () => {
     isAway = false

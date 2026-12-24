@@ -11,6 +11,11 @@ import type { RetentionDays } from './types'
 
 let lastAnswer: Partial<StudioLimits> | null = null
 
+/** As little known of studio's limits as when the process starts. */
+export const forgetLimits = (): void => {
+  lastAnswer = null
+}
+
 /** Studio's limits, or its last ones while it is silent; null when it never said. */
 async function studioLimits(): Promise<Partial<StudioLimits> | null> {
   const studio = await studioReviewer()
