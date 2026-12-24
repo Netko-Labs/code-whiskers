@@ -21,11 +21,17 @@ async function tell(decision: FindingDecision): Promise<string | null> {
   }
 }
 
+/** Holds no process, as `Bun.sleep` does: a studio told to stop would wait for the next attempt. */
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms).unref()
+  })
+
 async function keepTelling(decision: FindingDecision): Promise<void> {
   let refusal = await tell(decision)
   for (const delay of DECISION_RETRY_DELAYS_MS) {
     if (!refusal) return
-    await Bun.sleep(delay)
+    await pause(delay)
     refusal = await tell(decision)
   }
   if (refusal) {

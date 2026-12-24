@@ -25,6 +25,8 @@ export type PullRequestNews = RecordedPullRequest & {
 export type PreparedReview = {
   head: PrHead
   settings: RepositorySettings
+  /** Nothing may be passed over for being read before. */
+  isWholeDiff: boolean
 }
 
 /**

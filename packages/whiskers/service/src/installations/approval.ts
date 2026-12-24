@@ -1,6 +1,7 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { InstallationWebhook } from '@code-whiskers/whiskers-domain'
 import { forgetAccess } from '../github-access'
+import { installationIdOf } from '../review'
 import { dropStudioCache, postToStudio, readFromStudio } from '../review/studio-client'
 import type { InstallationSeen, InstallationStanding } from './types'
 import { installationIn } from './utils'
@@ -20,6 +21,12 @@ async function standingOf(installationId: number): Promise<InstallationStanding 
 
 const announce = (seen: InstallationSeen): Promise<boolean> => postToStudio('installations', seen)
 
+function answerFor(installationId: number, standing: InstallationStanding | null): boolean {
+  if (!standing) return lastAnswers.get(installationId) ?? true
+  lastAnswers.set(installationId, standing.isApproved)
+  return standing.isApproved
+}
+
 /**
  * Anyone can install a public App, so its webhooks are acted on only once a member of this instance
  * let the installation in. Studio decides, and hears here of one it does not know. While it does not
@@ -33,9 +40,17 @@ export async function isInstallationApproved(webhook: InstallationWebhook): Prom
   if (standing && !standing.isKnown && (await announce(seen))) {
     standing = await standingOf(seen.installationId)
   }
-  if (!standing) return lastAnswers.get(seen.installationId) ?? true
-  lastAnswers.set(seen.installationId, standing.isApproved)
-  return standing.isApproved
+  return answerFor(seen.installationId, standing)
+}
+
+/** The same answer where no webhook asks: an approval can be taken back while the App stays. */
+export async function isRepositoryApproved(owner: string, repo: string): Promise<boolean> {
+  const id = await installationIdOf(owner, repo)
+  if (id === null || answerFor(id, await standingOf(id))) return true
+  // The App may have been installed anew since, and that installation be approved.
+  const current = await installationIdOf(owner, repo, true)
+  if (current === null || current === id) return false
+  return answerFor(current, await standingOf(current))
 }
 
 /**

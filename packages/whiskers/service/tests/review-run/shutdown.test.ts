@@ -1,6 +1,7 @@
 import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { claimLostReviews } from '../../src/mutations'
+import * as claims from '../../src/mutations/reviews/claim-review'
 import * as statusQuery from '../../src/queries/reviews/get-review-status'
 import { receivePullRequest, stopReviews } from '../../src/review'
 import { LOST_AFTER_MS, POSTING_PATIENCE_MS } from '../../src/review/run/constants'
@@ -61,6 +62,25 @@ describe('SIGTERM', () => {
     await nextWorker()
     expect(github.reviews.map(({ number }) => number).toSorted()).toEqual([1, 2, 3, 4])
     expect(failureComments()).toEqual([])
+  })
+
+  test('hands over a review as well that was just being started when the signal came', async () => {
+    const claim = claims.claimNextReview
+    const stopped = Promise.withResolvers<void>()
+    const claiming = spyOn(claims, 'claimNextReview').mockImplementationOnce(async (...asked) => {
+      const review = await claim(...asked)
+      void stopReviews().then(stopped.resolve)
+      await Bun.sleep(20)
+      return review
+    })
+    await opened(openPull())
+    await stopped.promise
+    claiming.mockRestore()
+    await allDone()
+    expect(await statuses()).toEqual(['a:running'])
+
+    await nextWorker()
+    expect(github.reviews).toHaveLength(1)
   })
 
   test('lets a verdict finish that is on its way, and nobody takes it over meanwhile', async () => {

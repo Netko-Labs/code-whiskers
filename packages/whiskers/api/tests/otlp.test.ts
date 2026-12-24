@@ -19,10 +19,11 @@ mock.module('@code-whiskers/whiskers-service', () => ({
   ingestSpans: store('spans'),
 }))
 
-const { otlpRoutes } = await import('../src/routes/otlp')
+// The whole app: an answer in its own error hook would win over the one these routes give.
+const { app } = await import('../src')
 
 const post = (path: string, body: BodyInit, headers: Record<string, string> = {}) =>
-  otlpRoutes.handle(
+  app.handle(
     new Request(`http://whiskers.test/otlp/v1${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${KEY}`, ...headers },

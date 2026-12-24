@@ -9,7 +9,8 @@ import type { Recomputed } from './types'
 const logger = createLogger('whiskers-review')
 const running = new Map<string, Promise<Recomputed>>()
 const waiting = new Map<string, Promise<Recomputed>>()
-const retrying = new Set<string>()
+/** Decisions that are tried again, each with what ends the wait for that. */
+const retrying = new Map<string, () => void>()
 
 const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`.toLowerCase()
 
@@ -54,14 +55,19 @@ const isWorthAsking = ({ state }: Recomputed) => state === 'running' || state ==
 async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
   const key = keyOf(ref)
   if (retrying.has(key)) return
-  retrying.add(key)
+  let woken = Promise.withResolvers<void>()
+  const wake = () => woken.resolve()
+  retrying.set(key, wake)
   let { state } = outcome
   logger.info({ ...ref, state }, 'a decision is tried again soon')
   try {
     let delay = RETRY_DELAY_MS
     let waited = 0
     while (waited < RETRY_FOR_MS) {
-      await Bun.sleep(delay)
+      await Promise.race([Bun.sleep(delay), woken.promise])
+      if (retrying.get(key) !== wake) return
+      // Renewed before looking: the review may end while this looks.
+      woken = Promise.withResolvers()
       waited += delay
       const latest = await inTurn(ref)
       if (!isWorthAsking(latest)) return
@@ -70,8 +76,23 @@ async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
     }
     logger.warn({ ...ref, state }, 'a decision waits for the next review')
   } finally {
-    retrying.delete(key)
+    if (retrying.get(key) === wake) retrying.delete(key)
   }
+}
+
+/** No decision waits to be tried again, as when the process starts. */
+export function forgetDecisions(): void {
+  const wakes = [...retrying.values()]
+  retrying.clear()
+  for (const wake of wakes) wake()
+}
+
+/**
+ * A review has ended, and a decision may have waited for that. Until it is counted the verdict that
+ * just went out stands, and an agent merges on it within seconds.
+ */
+export function tryAgainNow(ref: PrRef): void {
+  retrying.get(keyOf(ref))?.()
 }
 
 /**

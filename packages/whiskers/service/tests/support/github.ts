@@ -4,7 +4,8 @@ import * as client from '../../src/review/github/client'
 type Params = Record<string, unknown>
 type Answer = ((params: Params) => unknown) | object | string
 
-export type GithubCall = { route: string; params: Params }
+/** `isUnchanged`: answered with a 304, which GitHub does not count. */
+export type GithubCall = { route: string; params: Params; isUnchanged?: boolean }
 
 export type FakeGithub = {
   calls: GithubCall[]
@@ -23,13 +24,14 @@ export async function refuseCalls(
   status: number,
 ): Promise<() => void> {
   const octokit = await client.octokitFor('acme', 'shop')
-  const request = octokit.request as (route: string, params: Params) => Promise<unknown>
+  const unless = (reach: unknown) => async (route: string, params: Params) => {
+    if (isRefused(route)) throw httpError(status)
+    return await (reach as (route: string, params: Params) => Promise<unknown>)(route, params)
+  }
   const refusing = {
     ...octokit,
-    request: async (route: string, params: Params) => {
-      if (isRefused(route)) throw httpError(status)
-      return await request(route, params)
-    },
+    request: unless(octokit.request),
+    graphql: unless(octokit.graphql),
   }
   const reach = spyOn(client, 'octokitFor').mockResolvedValue(refusing as never)
   return () => void reach.mockResolvedValue(octokit)
@@ -67,8 +69,16 @@ export function fakeGithub(routes: Record<string, Answer>): FakeGithub {
     const given = routes[route]
     return typeof given === 'function' ? await given(params) : given
   }
+  const request = async (route: string, params: Params) => {
+    const data = await answer(route, params)
+    const etag = `"${Bun.hash(JSON.stringify(data) ?? '')}"`
+    const { 'if-none-match': known } = (params?.headers ?? {}) as Record<string, string>
+    if (known !== etag) return { data, headers: { etag } }
+    Object.assign(calls.findLast((call) => call.params === params) ?? {}, { isUnchanged: true })
+    throw httpError(304)
+  }
   const octokit = {
-    request: async (route: string, params: Params) => ({ data: await answer(route, params) }),
+    request,
     // Octokit gives the list alone, also where GitHub wraps it: `{ total_count, check_runs }`.
     paginate: async (route: string, params: Params) => {
       const page = await answer(route, params)
@@ -80,6 +90,7 @@ export function fakeGithub(routes: Record<string, Answer>): FakeGithub {
     },
   }
   spyOn(client, 'octokitFor').mockResolvedValue(octokit as never)
+  spyOn(client, 'installationIdOf').mockResolvedValue(77)
   return {
     calls,
     to: (route) => calls.filter((call) => call.route === route).map((call) => call.params),

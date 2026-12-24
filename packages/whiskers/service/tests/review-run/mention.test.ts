@@ -17,17 +17,20 @@ import {
 
 useFakeWorld()
 
+const ROOT = {
+  id: 6,
+  path: 'src/cart.ts',
+  startLine: null,
+  line: 11,
+  isOutdated: false,
+  body: 'Why the slice?',
+  author: 'mina',
+  finding: null,
+}
 const ask = (commentId: number, isReviewComment: boolean) =>
   runMention(
     { owner: 'acme', repo: 'shop', prNumber: 1 },
-    {
-      commentId: isReviewComment ? commentId : null,
-      path: null,
-      startLine: null,
-      line: null,
-      body: '@code-whiskers review',
-      author: 'ana',
-    },
+    { author: 'ana', body: '@code-whiskers review', thread: isReviewComment ? ROOT : null },
     { commentId, isReviewComment },
   )
 

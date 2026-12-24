@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MEMORY_PATH_MAX } from './memory'
 
 export const TRIAGE_ITEM_KINDS = ['issue', 'review', 'log', 'finding'] as const
 export const TRIAGE_STATUSES = [
@@ -60,7 +61,7 @@ export type TriageCommentBody = z.infer<typeof TriageCommentSchema>
 /** Whiskers relays an `@code-whiskers ignore` from a repo insider on one of its own threads. */
 export const FindingDismissSchema = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
-  file: z.string().min(1).max(400),
+  file: z.string().min(1).max(MEMORY_PATH_MAX),
   title: z.string().min(1).max(300),
   note: z.string().max(500),
 })

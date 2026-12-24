@@ -3,7 +3,8 @@ import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { triageState, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { recordTriageDecision, saveGithubSnapshot } from '../src/mutations'
+import { dismissFinding, recordTriageDecision, saveGithubSnapshot } from '../src/mutations'
+import { realtimeBus } from '../src/realtime'
 
 const FINDING = {
   scope: 'netko/api',
@@ -17,6 +18,23 @@ const TOLD = {
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+/** The waits between attempts pass at once. `held` are those a studio that stops would sit out. */
+function passWaits() {
+  const passed = { waits: [] as number[], held: 0 }
+  const wait = globalThis.setTimeout
+  spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms = 0) => {
+    if (ms < 1_000) return wait(run, ms)
+    passed.waits.push(ms)
+    passed.held += 1
+    queueMicrotask(run)
+    const unref = () => {
+      passed.held -= 1
+    }
+    return { unref }
+  }) as unknown as typeof setTimeout)
+  return passed
+}
 
 /** Whiskers, answering each call with the next of `answers` and then with the last. */
 function whiskers(...answers: (number | 'silent' | 'down')[]) {
@@ -66,21 +84,44 @@ describe('dismissing a finding in the console', () => {
   })
 
   test('is told again to a worker that was away, and never fails the click', async () => {
-    const waits: number[] = []
-    spyOn(Bun, 'sleep').mockImplementation(async (ms) => void waits.push(Number(ms)))
+    const passed = passWaits()
     const told = whiskers('down', 404, 200)
     expect(await recordTriageDecision('juan', { ...FINDING, status: 'dismissed' })).toBe(true)
     await settled()
     expect(told).toHaveLength(3)
-    expect(waits).toEqual([5_000, 60_000])
+    expect(passed).toEqual({ waits: [5_000, 60_000], held: 0 })
   })
 
   test('is given up in the end', async () => {
-    spyOn(Bun, 'sleep').mockResolvedValue(undefined)
+    passWaits()
     const told = whiskers('down')
     await recordTriageDecision('juan', { ...FINDING, status: 'dismissed' })
     await settled()
     expect(told).toHaveLength(3)
+  })
+})
+
+describe('an open console reads decisions again', () => {
+  const topics: string[] = []
+  let stop = () => {}
+  beforeEach(() => {
+    topics.length = 0
+    stop = realtimeBus.subscribe((published) => topics.push(...published))
+  })
+  afterEach(() => stop())
+
+  test('after one made in another console', async () => {
+    whiskers(200)
+    await recordTriageDecision('juan', { ...FINDING, status: 'dismissed' })
+    expect(topics).toEqual(['reviews'])
+  })
+
+  test('after one made on GitHub, not after one that was not kept', async () => {
+    const dismissal = { ...TOLD, note: 'ignored on GitHub by @ana: reacted 👎' }
+    expect(await dismissFinding({ ...dismissal, repo: 'other/repo' })).toBe(false)
+    expect(topics).toEqual([])
+    expect(await dismissFinding(dismissal)).toBe(true)
+    expect(topics).toEqual(['reviews'])
   })
 })
 

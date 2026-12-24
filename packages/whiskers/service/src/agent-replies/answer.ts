@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { answerQuestion, tellFailure } from '../mentions'
-import { acknowledge, type PrRef, renderRulingMarker } from '../review'
+import { acknowledge, fetchThreadRoot, type PrRef, renderRulingMarker } from '../review'
 import { settleDispute } from './dispute'
 import { inTurn } from './queue'
 import type { AgentRequest } from './types'
@@ -13,14 +13,13 @@ const underWay = new Set<string>()
 
 async function carryOut(ref: PrRef, request: AgentRequest): Promise<void> {
   if (request.kind === 'disagree') return await settleDispute(ref, request)
-  const { finding, threadId, agent: author, message: body } = request
-  const { file: path, line } = finding
-  const target = { commentId: threadId, path, startLine: null, line, body, author }
-  await answerQuestion(ref, target, body, { isAgent: true })
+  const { threadId, agent: author, message: body } = request
+  const thread = await fetchThreadRoot(ref, threadId)
+  await answerQuestion(ref, { author, isAgent: true, thread, body }, body)
 }
 
 async function respond(ref: PrRef, request: AgentRequest): Promise<void> {
-  const { kind, threadId: commentId, replyId, agent: author, round } = request
+  const { kind, threadId, replyId, agent: author, round } = request
   if (replyId !== null) await acknowledge(ref, replyId, true).catch(() => undefined)
   try {
     await carryOut(ref, request)
@@ -30,7 +29,7 @@ async function respond(ref: PrRef, request: AgentRequest): Promise<void> {
       'coding agent not answered',
     )
     reportError(error, { tags: { task: `agent-${kind}`, repo: `${ref.owner}/${ref.repo}` } })
-    const asked = { commentId, author }
+    const asked = { author, isAgent: true, thread: { id: threadId } }
     if (kind === 'question') return await tellFailure(ref, asked, 'question', error)
     const marker = renderRulingMarker({ outcome: 'failed', round })
     await tellFailure(ref, asked, 'ruling', error, marker)

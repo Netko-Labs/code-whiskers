@@ -33,19 +33,16 @@ async function showWaiting(ref: PrRef, { id, headSha }: Review): Promise<void> {
 }
 
 /**
- * Puts the push GitHub speaks of in the queue, where people and agents can see it wait. A new base
- * branch has it read whole, whoever brings the news: its own webhook may come late, or never.
+ * Puts the push GitHub speaks of in the queue, where people and agents can see it wait. The review
+ * a new base branch asks for is there already, whoever brought the news of it.
  */
 export async function admitPush(
-  { pull, github, isNewBase }: PullRequestNews,
+  { pull, github, replacement }: PullRequestNews,
   options: AdmissionOptions = {},
 ): Promise<ReviewAdmission> {
   const push = pushOf(pull, github)
   const ref = refOf(push)
-  const admission = await admitReview(
-    push,
-    isNewBase ? { isForced: true, isReplacing: true } : options,
-  )
+  const admission = replacement ?? (await admitReview(push, options))
   logger.info({ ...ref, headSha: push.headSha, outcome: admission.outcome }, 'review asked for')
   if (admission.outcome === 'admitted') {
     void showWaiting(ref, admission.review).catch(leftOpen(ref))

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { receivePullRequest, stopReviews } from '../../src/review'
-import { RETRY_DELAYS_MS } from '../../src/review/retry'
 import { acceptReviews } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
@@ -18,6 +17,7 @@ import {
   studio,
   until,
   useFakeWorld,
+  withSlowRetries,
 } from './support'
 
 useFakeWorld()
@@ -53,17 +53,14 @@ describe('what a review cost', () => {
 
   test('is kept up to the moment its worker had to stop', async () => {
     refuse(/POST .*\/pulls\/1\/reviews$/, 503, 1)
-    const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
-    try {
+    await withSlowRetries(async () => {
       await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
       await until('the verdict to be refused', () =>
         github.refusals.every(({ times }) => times === 0),
       )
       await stopReviews()
       await allDone()
-    } finally {
-      RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...quick)
-    }
+    })
     acceptReviews()
     await Bun.sleep(2)
     await sweepReviews()

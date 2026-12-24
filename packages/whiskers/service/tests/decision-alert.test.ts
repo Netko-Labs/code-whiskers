@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
+import { runAlertPass } from '../src/alerts'
 import { applyDecision } from '../src/review'
 import * as studio from '../src/review/studio-client'
 import { isBusy } from '../src/shared/busy'
+import { allDone, endReviews } from './review-run/support'
 import { rule } from './support/alerts'
-import { CART_DIFF, nameOf, SKIPS } from './support/cart'
+import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
@@ -34,7 +37,10 @@ beforeEach(async () => {
       : others(...asked),
   )
 })
-afterEach(() => mock.restore())
+afterEach(async () => {
+  await endReviews()
+  mock.restore()
+})
 
 test('dismissing the last blocker tells the rule that waits for a pull request to merge, once', async () => {
   pull.diff = CART_DIFF
@@ -48,4 +54,32 @@ test('dismissing the last blocker tells the rule that waits for a pull request t
 
   expect((await applyDecision(REF)).state).toBe('unchanged')
   expect(await alerts()).toEqual(['alert-rules/ready/fire'])
+})
+
+test('an answer to a mere suggestion on a pull request that may be merged is no news', async () => {
+  pull.diff = CART_DIFF
+  pull.raises = () => [{ ...ROUNDS, severity: 'medium' }]
+  await reviewPush(pull)
+  Object.assign(pull.threads[0] ?? {}, { isResolved: true, resolvedBy: { login: 'ana' } })
+  expect((await applyDecision(REF)).state).toBe('updated')
+  expect(await alerts()).toEqual([])
+})
+
+test('a docs-only push that counts such an answer tells the rule once, however many follow', async () => {
+  const pushed = async (head: string) => {
+    pull.head = head
+    await deliver(pull)
+    await allDone()
+  }
+  pull.diff = CART_DIFF
+  pull.raises = () => [SKIPS]
+  await pushed('aaaaaaa1')
+  Object.assign(pull.threads[0] ?? {}, { isResolved: true, resolvedBy: { login: 'ana' } })
+  pull.settings = { isDocsOnlySkipped: true }
+  pull.changedSince = ['README.md']
+  await pushed('bbbbbbb1')
+  await pushed('ccccccc1')
+  expect(pull.slices).toHaveLength(1)
+  await runAlertPass()
+  expect(await alerts()).toEqual(['alert-rules/ready/fire', 'alert-rules/evaluated'])
 })

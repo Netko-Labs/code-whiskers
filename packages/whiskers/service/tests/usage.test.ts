@@ -108,7 +108,7 @@ describe('the first pass', () => {
 test('a push is a review once it was read, not while it waits nor when a newer one took over', async () => {
   await reviewOn('19T08:00', 'superseded')
   await reviewOn('19T09:00', 'failed')
-  await reviewOn('20T08:00', 'pending')
+  await reviewOn('18T23:00', 'pending')
   await rollUpUsage(NOW)
   const reviews = async () => (await getUsage(2, NOW)).map((entry) => entry.reviews)
   expect(await reviews()).toEqual([1, 0])

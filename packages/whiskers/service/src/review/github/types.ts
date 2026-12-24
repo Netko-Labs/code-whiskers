@@ -1,3 +1,6 @@
+import type { Octokit } from 'octokit'
+import type { HttpFailure } from '../types'
+
 export interface PrRef {
   owner: string
   repo: string
@@ -55,6 +58,53 @@ export type CachedPermission = {
   at: number
 }
 
+/** The App on one account, as GitHub named it at `confirmedAt`, and the events it is sent there. */
+export type Installation = {
+  id: number
+  octokit: Octokit
+  events: ReadonlySet<string>
+  confirmedAt: number
+}
+
+/** What Octokit throws, as far as it is read. */
+export type FailedRequest = HttpFailure & {
+  request?: { url?: string }
+  response?: { headers?: QuotaHeaders }
+}
+
+export type QuotaHeaders = Readonly<Record<string, string | number | undefined>>
+
+export type Quota = {
+  limit: number
+  remaining: number
+  resetsAt: number
+}
+
+export type ConditionalHeaders = { 'if-none-match'?: string }
+
+export type TaggedAnswer<Data> = {
+  data: Data
+  headers?: { etag?: string }
+}
+
+export type KeptAnswer = {
+  etag: string
+  value: unknown
+}
+
+/** A review comment as GitHub sends it, in an answer as in an event. */
+export type ReviewComment = {
+  id: number | bigint
+  path: string
+  body: string
+  in_reply_to_id?: number | bigint | null
+  start_line?: number | null
+  original_start_line?: number | null
+  line?: number | null
+  original_line?: number | null
+  user?: { login?: string } | null
+}
+
 /**
  * The first comment of a review thread, where GitHub attaches every reply. `isOutdated`: the lines
  * it was written on have changed since, so its numbers are those of an earlier commit.
@@ -67,12 +117,22 @@ export type ThreadRoot = {
   isOutdated: boolean
   body: string
   author: string
+  /** The title of the finding it raises; null on a thread a person opened. */
+  finding: string | null
 }
 
-/** Who asked the bot for something, and where: on a comment of a thread, or in the conversation. */
+/** Who asked the bot for something, and on which thread: null in the conversation. */
 export type Asked = {
-  commentId: number | null
   author: string
+  /** A coding agent asks, through studio's MCP; `author` is what it calls itself. */
+  isAgent?: boolean
+  thread: Pick<ThreadRoot, 'id'> | null
+}
+
+/** What was asked, and all any command needs to know of where. */
+export type BotRequest = Asked & {
+  thread: ThreadRoot | null
+  body: string
 }
 
 export type ReviewThreadsPage = {

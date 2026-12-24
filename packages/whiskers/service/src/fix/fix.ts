@@ -3,12 +3,11 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import { getPullRequestContract } from '../queries'
 import {
+  type BotRequest,
   fetchFileAtRef,
   fetchPrDiff,
   fetchPrHead,
-  fetchThreadRoot,
   type PrRef,
-  replyToReviewComment,
   replyWhereAsked,
   type ThreadRoot,
 } from '../review/github'
@@ -23,7 +22,6 @@ import {
 } from './constants'
 import { ANCHORED_SYSTEM, generateFix, UNANCHORED_SYSTEM } from './llm'
 import { proposalPrompt, suggestionPrompt } from './prompt'
-import type { FixTarget } from './types'
 import { buildFixReply, isProtectedPath } from './utils'
 
 const logger = createLogger('whiskers-fix')
@@ -34,8 +32,8 @@ const running = new Map<string, string>()
 
 const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`
 /** GitHub may deliver one comment twice; two requests differ in where, by whom or what. */
-const requestOf = ({ commentId, author, body }: FixTarget) =>
-  JSON.stringify([commentId, author, body])
+const nameOf = ({ thread, author, body }: BotRequest) =>
+  JSON.stringify([thread?.id ?? null, author, body])
 
 export function isFixRunning(ref: PrRef): boolean {
   return running.has(keyOf(ref))
@@ -67,54 +65,49 @@ async function openFindings({ owner, repo, prNumber }: PrRef): Promise<ContractF
 }
 
 /** The bot is read-only: a fix is a committable suggestion on the thread, or prose over the diff. */
-async function proposeFix(ref: PrRef, headSha: string, target: FixTarget): Promise<void> {
-  const thread = target.commentId === null ? null : await fetchThreadRoot(ref, target.commentId)
+async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Promise<void> {
+  const { thread } = request
   const excerpt = thread && (await excerptOf(ref, headSha, thread))
   if (thread && excerpt) {
-    const prompt = suggestionPrompt({ thread, excerpt, request: target })
+    const prompt = suggestionPrompt({ thread, excerpt, request })
     const fix = await generateFix(ANCHORED_SYSTEM, prompt)
-    await replyToReviewComment(ref, thread.id, buildFixReply(fix))
+    await replyWhereAsked(ref, request, buildFixReply(fix))
     return
   }
 
   const open = thread ? [] : await openFindings(ref)
-  const { text: wish } = parseMention(target.body, whiskersEnvConfig.github.botHandle)
+  const { text: wish } = parseMention(request.body, whiskersEnvConfig.github.botHandle)
   if (!thread && open.length === 0 && !wish) {
-    await replyWhereAsked(ref, target, NOTHING_TO_FIX)
+    await replyWhereAsked(ref, request, NOTHING_TO_FIX)
     return
   }
   const diff = await fetchPrDiff(ref)
-  const fix = await generateFix(
-    UNANCHORED_SYSTEM,
-    proposalPrompt({ thread, open, diff, request: target }),
-  )
-  const reply = buildFixReply(fix)
-  if (thread) await replyToReviewComment(ref, thread.id, reply)
-  else await replyWhereAsked(ref, target, reply)
+  const fix = await generateFix(UNANCHORED_SYSTEM, proposalPrompt({ thread, open, diff, request }))
+  await replyWhereAsked(ref, request, buildFixReply(fix))
 }
 
 /**
  * Answers a request for a fix with one proposal. Whatever keeps it from starting is said where it
  * was asked; what goes wrong after that throws, for the caller to say.
  */
-export async function runFix(ref: PrRef, target: FixTarget): Promise<void> {
+export async function runFix(ref: PrRef, request: BotRequest): Promise<void> {
   const key = keyOf(ref)
-  const request = requestOf(target)
-  if (running.get(key) === request) {
+  const name = nameOf(request)
+  if (running.get(key) === name) {
     logger.info({ ...ref }, 'this fix is already being written — delivery dropped')
     return
   }
   const isFull = running.size >= MAX_CONCURRENT_FIXES
   if (running.has(key) || isFull) {
     logger.warn({ ...ref, running: running.size }, 'fix not started')
-    await replyWhereAsked(ref, target, running.has(key) ? ALREADY_FIXING : AT_CAPACITY)
+    await replyWhereAsked(ref, request, running.has(key) ? ALREADY_FIXING : AT_CAPACITY)
     return
   }
-  running.set(key, request)
+  running.set(key, name)
   try {
     const head = await fetchPrHead(ref)
-    if (head.state !== 'open') await replyWhereAsked(ref, target, NOT_OPEN)
-    else await proposeFix(ref, head.sha, target)
+    if (head.state !== 'open') await replyWhereAsked(ref, request, NOT_OPEN)
+    else await proposeFix(ref, head.sha, request)
   } finally {
     running.delete(key)
   }

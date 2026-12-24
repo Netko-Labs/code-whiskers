@@ -1,2 +1,2 @@
-export { isInstallationApproved, trackInstallation } from './approval'
+export { isInstallationApproved, isRepositoryApproved, trackInstallation } from './approval'
 export type * from './types'

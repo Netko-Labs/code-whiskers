@@ -17,7 +17,7 @@ type Commit = {
   combined?: string
   mergeableState?: string
   statusCode?: number
-  pull?: { state?: string; draft?: boolean; merged?: boolean }
+  pull?: { state?: string; draft?: boolean; merged?: boolean; head?: { sha: string } }
 }
 
 let commit: Commit = {}
@@ -81,6 +81,14 @@ describe('loopReadiness', () => {
     ).toMatchObject({ isReady: false, failingChecks: ['ci/old'] })
   })
 
+  test('a check run still going is waited for, by name', async () => {
+    const going = { name: 'e2e', status: 'in_progress', conclusion: null }
+    const statuses = [{ context: 'ci/legacy', state: 'success' }]
+    expect(
+      await ready({ runs: [{ name: 'build' }, going], statuses, combined: 'success' }),
+    ).toMatchObject({ isReady: false, ci: 'pending', pendingChecks: ['e2e'] })
+  })
+
   test('a commit status still running is waited for, by name', async () => {
     expect(
       await ready({
@@ -138,6 +146,15 @@ describe('loopReadiness', () => {
     })
   })
 
+  test('a push is not ready on the review of the commit before, heard of or not', async () => {
+    const sha = 'c'.repeat(40)
+    const old = { head: sha, reviewedHead: HEAD, verdict: 'mergeable' } as const
+    const unread = { ...old, isReady: false, isCurrentHead: false }
+    expect(await ready({ pull: { head: { sha } } })).toMatchObject(unread)
+    await db.insert(reviewTable).values({ ...PR, headSha: sha, status: 'pending' })
+    expect(await ready({ pull: { head: { sha } } })).toMatchObject(unread)
+  })
+
   test('a push back to a reviewed commit merges on its review until another was finished', async () => {
     const between = { ...PR, headSha: 'b'.repeat(40), createdAt: new Date(Date.now() + 60_000) }
     await db.insert(reviewTable).values({ ...between, status: 'superseded' })
@@ -162,6 +179,11 @@ describe('loopReadiness', () => {
     })
     expect(await ready({ pull: { draft: true } })).toMatchObject({ ...shut, pullState: 'draft' })
     expect(await ready({})).toMatchObject({ isReady: true, isOpen: true, pullState: 'open' })
+  })
+
+  test('nothing can be said before the first finished review', async () => {
+    await db.update(reviewTable).set({ status: 'running', loopVerdict: null })
+    expect(await ready({})).toBeNull()
   })
 
   test('GitHub failing is said as such, neither ready nor a missing permission', async () => {

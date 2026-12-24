@@ -24,6 +24,7 @@ const openRuns = new Map<string, Promise<number | null>>()
  * open check can hold a merge, but never after the word that took its place.
  */
 const unsaid = new Map<string, LastWord>()
+/** Two reviews of a commit can end at once: the second must see the run the first waited for. */
 const inTurn = createTurns()
 
 const keyOf = ({ owner, repo, prNumber }: PrRef, headSha: string) =>
@@ -192,7 +193,7 @@ export async function postCompletedCheckRun(
   if (!hasGithubApp()) return
   const word: LastWord = { ref, review, done, isRefused: false }
   unsaid.set(review.id, word)
-  await inTurn(review.id, () => say(word))
+  await inTurn(keyOf(ref, review.headSha), () => say(word))
 }
 
 export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult): Promise<void> =>
@@ -202,7 +203,7 @@ export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult
 export async function retryCheckRuns(): Promise<void> {
   for (const word of [...unsaid.values()].filter(({ isRefused }) => isRefused)) {
     const { ref, review } = word
-    await inTurn(review.id, () => say(word)).catch((error: unknown) => {
+    await inTurn(keyOf(ref, review.headSha), () => say(word)).catch((error: unknown) => {
       logger.warn(
         { ...ref, headSha: review.headSha, err: String(error) },
         'the check is still open',

@@ -1,10 +1,12 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { AgentMergeBody } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
-import { isKnownBase } from '../../queries'
+import { getPullRequestContract, hasStandingVerdict, isKnownBase } from '../../queries'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
-import { GRAPHQL_METHOD, HISTORY_DEPTH } from './constants'
+import { inTime } from '../in-time'
+import { applyDecision } from '../recompute'
+import { COUNTING_MS, GRAPHQL_METHOD, HISTORY_DEPTH } from './constants'
 import type { BaseRules, MergeMethod, MergeOutcome } from './types'
 import { blockedReason, historyOf, pickMergeMethod } from './utils'
 
@@ -58,13 +60,34 @@ async function enableAutoMerge(
   head: string,
 ): Promise<void> {
   await octokit.graphql(
-    `mutation ($id: ID!, $method: PullRequestMergeMethod!, $head: GitObjectID) {
+    `mutation ($id: ID!, $mergeMethod: PullRequestMergeMethod!, $head: GitObjectID) {
       enablePullRequestAutoMerge(
-        input: { pullRequestId: $id, mergeMethod: $method, expectedHeadOid: $head }
+        input: { pullRequestId: $id, mergeMethod: $mergeMethod, expectedHeadOid: $head }
       ) { clientMutationId }
     }`,
-    { id: nodeId, method: GRAPHQL_METHOD[method], head },
+    // Octokit sends no question with a variable called `method`.
+    { id: nodeId, mergeMethod: GRAPHQL_METHOD[method], head },
   )
+}
+
+/** Whether the commit is still cleared: the caller was told so by an earlier request. */
+async function isCleared(ref: PrRef, sha: string): Promise<boolean> {
+  const contract = await getPullRequestContract(ref.owner, ref.repo, ref.prNumber, sha)
+  return contract?.verdict === 'mergeable' && (await hasStandingVerdict(ref, sha))
+}
+
+/**
+ * Why the verdict does not clear this commit once all that people decided by now is counted, or null.
+ * The worker may not have heard of a decision yet, and one it is telling GitHub of is not stored.
+ */
+async function objectionTo(ref: PrRef, sha: string): Promise<string | null> {
+  const counted = await inTime(applyDecision(ref), COUNTING_MS).catch(() => null)
+  if (!(await isCleared(ref, sha))) {
+    return 'the verdict on this commit no longer stands; ask whether it is ready again'
+  }
+  return counted && 'contract' in counted
+    ? null
+    : 'what people decided about its findings is not counted yet; call again in a minute'
 }
 
 /** The commit a pull request was merged as, or null when it is not, or GitHub does not say. */
@@ -161,6 +184,8 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
     body.head,
   )
   if (blocked) return { error: blocked }
+  const objection = await objectionTo(ref, pull.head.sha)
+  if (objection) return { error: objection }
   try {
     const { data } = await octokit.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge', {
       owner: ref.owner,

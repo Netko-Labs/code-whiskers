@@ -6,6 +6,7 @@ export {
   isQuietSince,
   isReviewOf,
   isSamePull,
+  isWordOnEveryCommit,
   lockReviewState,
   only,
 } from './utils'

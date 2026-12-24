@@ -39,9 +39,9 @@ export const alertRoutes = new Elysia({ name: 'alerts', prefix: '/alerts' })
       const outcome = await resendAlertFiring(user.id, params.id)
       if (outcome === 'missing') return status(404, 'Not found')
       if (outcome === 'no_destination') {
-        return status(422, 'Its rule has no destination left. Choose one there first.')
+        return status(422, 'its rule has no destination left. Choose one there first.')
       }
-      if (outcome === 'delivered') return status(409, 'Everyone it goes to already has it.')
+      if (outcome === 'delivered') return status(409, 'everyone it goes to already has it.')
       return { ok: true }
     },
   )

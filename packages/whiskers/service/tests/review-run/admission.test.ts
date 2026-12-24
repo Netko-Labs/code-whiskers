@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { receivePullRequest } from '../../src/review'
-import { RETRY_DELAYS_MS } from '../../src/review/retry'
 import { waitForRetry } from '../../src/review/run/checkpoint'
 import { land, takeOff } from '../../src/review/run/flights'
 import { serveQueue } from '../../src/review/run/queue'
@@ -25,6 +24,7 @@ import {
   statuses,
   studio,
   useFakeWorld,
+  withSlowRetries,
 } from './support'
 
 useFakeWorld()
@@ -32,16 +32,6 @@ useFakeWorld()
 const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
 const pushed = (pull: FakePull, headSha: string) =>
   receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
-
-/** The next attempt is so far away that only news of the pull request can end the wait for it. */
-async function withSlowRetries(run: () => Promise<void>): Promise<void> {
-  const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
-  try {
-    await run()
-  } finally {
-    RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...quick)
-  }
-}
 
 describe('a push', () => {
   test('is reviewed once, under one check that ends with the verdict', async () => {
@@ -84,6 +74,19 @@ describe('a push', () => {
       output: { title: 'Not reviewed' },
     })
     expect(checkOf(sha('b'))).toMatchObject({ conclusion: 'success' })
+  })
+
+  test('stops the review before it also while GitHub does not say what the newest push is', async () => {
+    const pull = openPull()
+    model.hold()
+    await opened(pull)
+    await modelAsked(1)
+    await pushed(pull, sha('b'))
+    refuse(/GET .*\/pulls\/1$/, 403, 1)
+    model.release()
+    await allDone()
+    expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
+    expect(github.reviews.map(({ commit }) => commit)).toEqual([sha('b')])
   })
 
   test('stops the review before it before a model is paid, if there is still time', async () => {

@@ -1,17 +1,17 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { clearFindings, completeReview, createFindings } from '../../mutations'
-import { getPreviousReview } from '../../queries'
+import { getLoopHistory, getPreviousReview } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { postCompletedCheckRun } from '../check-run'
 import { isPartialSummary } from '../coverage'
-import { dismissedAmong } from '../dismissed'
 import { octokitFor, type PrHead, type PrRef } from '../github'
-import { contractOfReview } from '../loop'
+import { findingRows, historyUntil } from '../loop'
+import { followVerdict, weighNow } from '../recompute'
 import { hasStandingApproval } from '../review-state'
 import type { RepositorySettings } from '../types'
-import { COMPARE_FILE_LIMIT, DOCS_ONLY_TITLE } from './constants'
-import { docsOnlyCompletion, isDocsOnly } from './utils'
+import { COMPARE_FILE_LIMIT } from './constants'
+import { docsOnlyCompletion, docsOnlySummary, isDocsOnly } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -30,9 +30,10 @@ async function changedFiles(ref: PrRef, fromSha: string, toSha: string): Promise
 
 /**
  * A push that changed only docs since the last completed review passes on that review's verdict,
- * with no model call: `review` becomes a stored round for this head (same findings, same round
- * number) with a completed check. The first push of a PR is always reviewed, so every PR is read
- * at least once. Returns false when the push needs a real review.
+ * with no model call: `review` becomes a stored round for this head (same round number, and the
+ * same findings but for what people decided since) with a completed check. The first push of a PR
+ * is always reviewed, so every PR is read at least once. Returns false when the push needs a real
+ * review.
  */
 export async function passDocsOnly(
   ref: PrRef,
@@ -52,38 +53,38 @@ export async function passDocsOnly(
     return false
 
   const { review: last, findings } = previous
+  const stored = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
+  // Whoever answered a finding since, or opened it again, was told that the next review counts it.
+  const weighed = await weighNow(ref, last, historyUntil(stored, review.createdAt))
+  if (!weighed) return false
+  const contract = { ...weighed.contract, head: head.sha, fixed_since_last_round: [] }
+  const answered = new Set(weighed.answered.map(({ id }) => id))
   await clearFindings(review.id)
-  await createFindings(
-    findings.map(({ id: _id, createdAt: _at, reviewId: _review, ...finding }) => ({
-      ...finding,
-      reviewId: review.id,
-    })),
-  )
+  await createFindings([
+    ...findings
+      .filter(({ id }) => !answered.has(id))
+      .map(({ id: _id, createdAt: _at, ...finding }) => ({ ...finding, reviewId: review.id })),
+    ...findingRows(review.id, weighed.reopened),
+  ])
   const passed = {
     status: 'completed',
     round: last.round,
-    verdict: last.verdict,
-    loopVerdict: last.loopVerdict,
-    summary: `${DOCS_ONLY_TITLE}. ${last.summary ?? ''}`.trim(),
+    verdict: weighed.report.review.verdict,
+    loopVerdict: contract.verdict,
+    summary: docsOnlySummary(last.summary),
     model: null,
     diffScope: 'docs',
     deltaFrom: last.headSha,
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
   } satisfies Partial<Review>
-  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, findings)
-  const contract = contractOfReview(
-    { ...review, ...passed },
-    findings.filter((finding) => !isDismissed(finding)),
-  )
+  await followVerdict(ref, last, { ...weighed, contract })
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.
-  await postCompletedCheckRun(
-    ref,
-    review,
-    docsOnlyCompletion({ ...contract, head: head.sha }, last.headSha),
-  ).catch((error: unknown) => {
-    logger.warn({ ...ref, err: String(error) }, 'docs-only check run not posted')
-  })
+  await postCompletedCheckRun(ref, review, docsOnlyCompletion(contract, last.headSha)).catch(
+    (error: unknown) => {
+      logger.warn({ ...ref, err: String(error) }, 'docs-only check run not posted')
+    },
+  )
   await completeReview(review.id, passed)
   await publishMergeBrief(ref)
   logger.info(

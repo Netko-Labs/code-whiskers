@@ -3,14 +3,13 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
-import { runMention } from '../src/mentions'
 import * as factory from '../src/review/providers/factory'
 import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
 import { eventually } from './support/eventually'
+import { typeInConversation, typeOnThread } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { commentIdOf, sayOn } from './support/threads'
 
 const FIXED_LINE = 'const total = items.reduce(add, 0)'
 const EYES_ON_THREAD = 'POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions'
@@ -44,26 +43,8 @@ const threadOn = (line: number) => {
 /** What the thread on the first finding says last. */
 const lastWord = () => threadOn(11).latest.nodes.at(-1)?.body
 
-/** Types `@code-whiskers …` as a reply on the first finding, as the webhook reports it. */
-function replyOnFinding(words: string) {
-  const body = `@code-whiskers ${words}`
-  const typed = sayOn(threadOn(11), { by: 'ana', association: 'OWNER', body })
-  const commentId = commentIdOf(typed.url)
-  return runMention(
-    REF,
-    { commentId, path: CART, startLine: null, line: 11, body, author: 'ana' },
-    { commentId, isReviewComment: true },
-  )
-}
-/** Types it in the pull request's conversation instead. */
-function comment(words: string, commentId = 501) {
-  const body = `@code-whiskers ${words}`
-  return runMention(
-    REF,
-    { commentId: null, path: null, startLine: null, line: null, body, author: 'ana' },
-    { commentId, isReviewComment: false },
-  )
-}
+const replyOnFinding = (words: string) => typeOnThread(REF, threadOn(11), words)
+const comment = (words: string, id?: number) => typeInConversation(REF, words, id)
 
 describe('fix, on a finding', () => {
   test('tells the model what the finding is, and suggests on its thread', async () => {
@@ -182,13 +163,14 @@ describe('a request that fails is answered where it was made', () => {
     )
   })
 
-  test('one on a comment that is gone has nowhere to be answered, and still throws', async () => {
-    pull.threads = []
-    const target = { commentId: 1, path: CART, startLine: null, line: 11, author: 'ana' }
-    const body = '@code-whiskers fix'
-    const asking = runMention(REF, { ...target, body }, { commentId: null, isReviewComment: true })
-    await expect(asking).rejects.toThrow('HTTP 404')
-    expect(pull.comments).toEqual([])
+  test('one on a thread that was deleted meanwhile, in the conversation', async () => {
+    const node = threadOn(11)
+    fakeMentionModel(() => {
+      pull.threads = []
+      return fix({ suggestion: null })
+    })
+    await typeOnThread(REF, node, 'fix')
+    expect(pull.comments.at(-1)?.body).toBe('@ana Sums every item.')
   })
 
   test('one whose answer cannot be worded still throws what broke it', async () => {

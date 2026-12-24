@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { loopReadiness, loopStatus, receivePullRequest } from '../../src/review'
+import { loopReadiness, loopStatus, receivePullRequest, requestReview } from '../../src/review'
 import {
   allDone,
   allPulls,
@@ -18,6 +18,7 @@ import {
   statuses,
   studio,
   useFakeWorld,
+  withSlowRetries,
 } from './support'
 
 useFakeWorld()
@@ -51,6 +52,19 @@ describe('closing a pull request', () => {
     for (const commit of ['a', 'b']) {
       expect(await finishedCheckOf(sha(commit))).toMatchObject({ conclusion: 'cancelled' })
     }
+  })
+
+  test('ends the wait of a review that was going to try again: others need its place', async () => {
+    await withSlowRetries(async () => {
+      model.failures = 1
+      const pull = openPull()
+      await opened(pull)
+      await modelAsked(1)
+      await Bun.sleep(100)
+      await heard(change(pull, { state: 'closed' }), 'closed')
+      await allDone()
+      expect(await statuses()).toEqual(['a:superseded'])
+    })
   })
 
   test('and opening it again reviews the push that was left without a verdict', async () => {
@@ -173,6 +187,39 @@ describe('a commit that comes back', () => {
     expect(await statuses()).toEqual(['a:completed', 'b:superseded'])
     expect(await readinessOf(pull)).toMatchObject({ isReady: true })
   })
+
+  test('gets a verdict that counts, though somebody asked to have the push in between read', async () => {
+    const pull = openPull()
+    const ref = { owner: 'acme', repo: 'shop', prNumber: 1 }
+    model.hold()
+    await opened(pull)
+    await modelAsked(1)
+    change(pull, { head: sha('b') })
+    expect(await requestReview(ref)).toMatchObject({ state: 'started' })
+    await pushed(pull, sha('a'))
+    model.release()
+    await allDone()
+    expect(await loopStatus(ref)).toMatchObject({ state: 'completed', head: sha('a') })
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true })
+  })
+
+  test('does so too when its own review had not begun', async () => {
+    model.hold()
+    for (const number of [2, 3, 4]) {
+      await opened(openPull({ number, head: sha(`${number}`) }))
+    }
+    await modelAsked(3)
+    const pull = openPull()
+    const ref = { owner: 'acme', repo: 'shop', prNumber: 1 }
+    await opened(pull)
+    change(pull, { head: sha('b') })
+    expect(await requestReview(ref)).toMatchObject({ state: 'started' })
+    await pushed(pull, sha('a'))
+    model.release()
+    await allDone()
+    expect(await loopStatus(ref)).toMatchObject({ state: 'completed', head: sha('a') })
+    expect(model.prompts).toHaveLength(4)
+  })
 })
 
 describe('a repository', () => {
@@ -191,10 +238,26 @@ describe('a repository', () => {
   })
 
   test('that is paused has its pull requests followed, and none reviewed', async () => {
+    const reviewed = openPull({ number: 2 })
+    await opened(reviewed)
+    await allDone()
     studio.pause('acme/shop')
     expect(await opened(openPull())).toBeUndefined()
-    expect(await allPulls()).toHaveLength(1)
-    expect(await allReviews()).toEqual([])
-    expect(github.checks).toEqual([])
+    expect(await pushed(reviewed, sha('b'))).toBeUndefined()
+    expect(await allPulls()).toMatchObject([{ headSha: sha('a') }, { headSha: sha('b') }])
+    expect(await statuses()).toEqual(['a:completed'])
+    expect(github.checks).toHaveLength(1)
+  })
+
+  test('is paused, and watched again, from the very next push on', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    studio.pause('acme/shop')
+    await pushed(pull, sha('b'))
+    studio.resumeAll()
+    await pushed(pull, sha('c'))
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'c:completed'])
   })
 })

@@ -1,14 +1,14 @@
 import { type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, or } from 'drizzle-orm'
-import type { ReviewedPull } from '../../shared/review-state'
+import { isWordOnEveryCommit, type ReviewedPull } from '../../shared/review-state'
 import { isCommit, isNamed, isReviewOfCommit } from './utils'
 
 /**
  * The review whose verdict is still the last word on a commit. No other review of it was asked for
- * since, be it waiting, running or broken: with a new base branch the commit is the same and the
- * diff another. Nor did a review of another commit finish since: after a push back, what people
- * decided meanwhile is only in that one.
+ * since, be it waiting, running or broken, nor a whole read of any commit: with a new base branch
+ * the commits are the same and their diff another. Nor did a review of another commit finish since:
+ * after a push back, what people decided meanwhile is only in that one.
  */
 export const getStandingReview = async (
   { owner, repo, prNumber }: ReviewedPull,
@@ -22,7 +22,7 @@ export const getStandingReview = async (
         isNamed(reviewTable.owner, owner),
         isNamed(reviewTable.repo, repo),
         eq(reviewTable.prNumber, prNumber),
-        or(isCommit(reviewTable.headSha, sha), eq(reviewTable.status, 'completed')),
+        or(isCommit(reviewTable.headSha, sha), isWordOnEveryCommit),
       ),
     )
     .orderBy(desc(reviewTable.createdAt))

@@ -182,9 +182,9 @@ describe('summaryLines', () => {
 })
 
 describe('renderFailureComment', () => {
-  test('quotes every line of the error, and names both ways to ask again', () => {
+  test('quotes every line of the error, guesses no cause, and names both ways to ask again', () => {
     expect(renderFailureComment('abcdef123', 'one\ntwo')).toBe(
-      '**Review failed** on `abcdef1`\n\n> one\n> two\n\nUsually a transient provider error. Comment `@code-whiskers review`, or press Re-run on the check, to review this push again.',
+      '**Review failed** on `abcdef1`\n\n> one\n> two\n\nComment `@code-whiskers review`, or press Re-run on the check, to review this push again.',
     )
   })
 })

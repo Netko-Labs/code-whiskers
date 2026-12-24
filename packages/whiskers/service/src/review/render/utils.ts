@@ -267,6 +267,6 @@ export function renderFailureComment(headSha: string, message: string): string {
   return [
     `**Review failed** on \`${headSha.slice(0, 7)}\``,
     quote(message.slice(0, MAX_FAILURE_CHARS)),
-    `Usually a transient provider error. ${RUN_AGAIN_HINT}`,
+    RUN_AGAIN_HINT,
   ].join('\n\n')
 }

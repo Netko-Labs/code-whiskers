@@ -193,11 +193,11 @@ and only then: at most until three attempts on it have failed.
 **Docs-only pushes** pass at once: when every file changed since the last reviewed commit matches
 the repository's docs paths (`*.md` in any folder and `docs/**` by default; a bare name matches in
 any folder), no model runs. The `code-whiskers review` check completes as "Docs only, not
-reviewed" on the last round's verdict, and the round's open findings carry over. It is green only
-when that round was mergeable — a docs push never turns open blockers green. The first push of a
-PR is always reviewed, a forced re-review always reads, and a lost approval gets a real review
-to post it again. On by default; the file icon on each row of Repositories switches it, and
-`PATCH /api/repositories/:id` takes `docsPaths`.
+reviewed" on the last round's verdict, weighed again with what people decided since, and the
+findings still open carry over. It is green only when nothing blocks — a docs push never turns open
+blockers green. The first push of a PR is always reviewed, a forced re-review always reads, and a
+lost approval gets a real review to post it again. On by default; the file icon on each row of
+Repositories switches it, and `PATCH /api/repositories/:id` takes `docsPaths`.
 
 The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds, when two pushes in a
 row leave the same blockers standing, or when nothing blocks but a file is too long to read. Either
@@ -219,10 +219,13 @@ refusal returns GitHub's reason. `auto: true` turns on GitHub auto-merge instead
 review lands, only where the base branch requires the `code-whiskers review` check, so GitHub
 itself waits for a green review (one that breaks is `action_required`, which is not green); never
 once a review handed the PR to a human or CI is red. GitHub waits for the checks the branch requires
-and for no others, so require every one that should hold a merge. The App needs **Contents: read &
-write**, **Pull requests: read & write** and **Commit statuses: read** for it. Without the last one
-the check runs decide alone and the answer says so, unless GitHub calls the commit `unstable` with
-every check run fine: then a status nobody can see is not passing, and the merge waits.
+and for no others, so require every one that should hold a merge. The bot's approval is no
+substitute: one given for an earlier push, or against another base branch, stays until its next
+verdict unless the ruleset dismisses stale approvals. The App needs **Contents: read & write**,
+**Pull requests: read & write** and **Commit statuses: read** for it. Without the last one the check
+runs decide alone and the answer says so, unless GitHub calls the commit `unstable` with every check
+run fine: then a status nobody can see is not passing, and the merge waits. Right before it merges
+it counts what people have decided by then: a conversation opened again a moment ago holds it.
 
 ## Error tracking
 
@@ -303,7 +306,8 @@ deliveries for three days, and the worker asks for them again. It never goes loo
 that. A pull request that was open before the App came, or pushed to while its repository was
 paused, is read when somebody pushes to it or asks.
 
-Mention `@code-whiskers` in a PR comment or on one of its review threads (repo insiders only):
+Mention `@code-whiskers` in a PR comment, in a comment on a line or in a reply on a review thread. It
+answers there, and only insiders of the repository; the worker's log names whoever it refused:
 
 | Mention | Does |
 | --- | --- |
@@ -312,8 +316,9 @@ Mention `@code-whiskers` in a PR comment or on one of its review threads (repo i
 | `@code-whiskers ignore [why]` | on a review thread: dismisses the finding for the whole repo and resolves the thread |
 | `@code-whiskers <question>` | answers from the finding, the file at head or the diff |
 
-Or skip typing — react on one of its review comments (checked every minute for three days after the
-last review, and for one day once the PR is closed; write access needed):
+Or skip typing — react on one of its review comments (write access needed). They are read every
+minute, and every quarter of an hour once the last review is three days old: for 30 days while the PR
+is open, for one day after it closed.
 
 | React | Same as |
 | --- | --- |

@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { postAgentReply } from '../src/agent-replies'
-import { runMention } from '../src/mentions'
 import { getPullRequestContract } from '../src/queries'
-import { scanPullRequest } from '../src/reactions/scan'
 import { applyDecision, stopReviews } from '../src/review'
 import { acceptReviews } from '../src/review/run/flights'
 import { CART_DIFF, SKIPS } from './support/cart'
 import { eventually } from './support/eventually'
+import { typeInConversation } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { scan } from './support/scan'
 import { commentIdOf } from './support/threads'
 
 let pull: PullRequest
@@ -64,9 +64,7 @@ describe('a worker that stops', () => {
 
   test('first answers a question it has begun to answer', async () => {
     const model = slowModel('The first item is a header.')
-    const body = '@code-whiskers why?'
-    const target = { commentId: null, path: null, startLine: null, line: null, body, author: 'ana' }
-    void runMention(REF, target, { commentId: 501, isReviewComment: false })
+    void typeInConversation(REF, 'why?')
     await model.isAsked()
     const stopped = stopReviews()
     model.answers()
@@ -89,7 +87,7 @@ describe('a worker that stops', () => {
   test('first writes the fix a reaction asked for', async () => {
     const model = slowModel(FIX)
     reactWithRocket()
-    void scanPullRequest(REF)
+    void scan()
     await model.isAsked()
     const stopped = stopReviews()
     model.answers()
@@ -102,11 +100,11 @@ describe('a worker that stops', () => {
     reactWithRocket()
     const said = thread().latest.nodes.length
     await stopReviews()
-    await scanPullRequest(REF)
+    await scan()
     expect(thread().latest.nodes).toHaveLength(said)
 
     acceptReviews()
-    await scanPullRequest(REF)
+    await scan()
     expect(asked).toHaveLength(1)
     expect(lastWord()).toContain('```suggestion')
   })

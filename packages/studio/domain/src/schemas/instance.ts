@@ -8,8 +8,8 @@ export const InstanceSettingsSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Give the instance a name')
-    .max(INSTANCE_NAME_MAX, `Keep it under ${INSTANCE_NAME_MAX} characters`),
+    .min(1, 'Give the instance a name.')
+    .max(INSTANCE_NAME_MAX, `Keep it under ${INSTANCE_NAME_MAX} characters.`),
 })
 export type InstanceSettings = z.infer<typeof InstanceSettingsSchema>
 

@@ -1,16 +1,39 @@
 // Run by reinstalled-app.test.ts as a process of its own: the App's id and key are read at load.
-let installation = 1
+let installation: number | null = 1
+let token = 'first'
+const asked: string[] = []
+
+// Octokit gives GitHub seconds to get to know a token it has just made; here nobody waits for that.
+const RealDate = Date
+let later = 0
+class LaterDate extends RealDate {
+  constructor(at: string | number | Date = LaterDate.now()) {
+    super(at)
+  }
+  static now = () => RealDate.now() + later
+}
+globalThis.Date = LaterDate as DateConstructor
+const seconds = (count: number) => {
+  later += count * 1_000
+}
+
+const missing = () => Response.json({ message: 'Not Found' }, { status: 404 })
 
 function github({ pathname }: URL, headers: Headers): Response {
-  if (pathname.endsWith('/installation')) return Response.json({ id: installation })
-  if (pathname === `/app/installations/${installation}/access_tokens`) {
-    const expiry = { expires_at: '2099-01-01T00:00:00Z', permissions: {} }
-    return Response.json({ token: `token-${installation}`, ...expiry }, { status: 201 })
+  asked.push(pathname)
+  if (pathname.endsWith('/installation')) {
+    return installation ? Response.json({ id: installation, events: ['pull_request'] }) : missing()
   }
-  if (!headers.get('authorization')?.endsWith(`token-${installation}`)) {
+  if (pathname.endsWith('/access_tokens')) {
+    if (pathname !== `/app/installations/${installation}/access_tokens`) return missing()
+    return Response.json({ token, expires_at: '2099-01-01T00:00:00Z', permissions: {} })
+  }
+  if (!headers.get('authorization')?.endsWith(token)) {
     return Response.json({ message: 'Bad credentials' }, { status: 401 })
   }
-  const side = { sha: `head-${installation}`, ref: 'feature', repo: { full_name: 'acme/shop' } }
+  if (pathname === '/graphql') return Response.json({ data: { viewer: { login: token } } })
+  if (pathname.endsWith('/pulls/404')) return missing()
+  const side = { sha: token, ref: 'feature', repo: { full_name: 'acme/shop' } }
   return Response.json({ head: side, base: side, state: 'open', title: 'A pull request' })
 }
 
@@ -23,16 +46,49 @@ globalThis.fetch = Object.assign(
   { preconnect: () => {} },
 )
 
-const { fetchPrHead } = await import('../../src')
-const read = () =>
-  fetchPrHead({ owner: 'acme', repo: 'shop', prNumber: 1 }).then(
+const { fetchPrHead, octokitFor } = await import('../../src')
+const { installationIdOf } = await import('../../src/review')
+const read = (owner = 'acme', prNumber = 1) =>
+  fetchPrHead({ owner, repo: 'shop', prNumber }).then(
     ({ sha }) => sha,
     ({ status }: { status: number }) => status,
   )
+const lookups = () => asked.filter((path) => path.endsWith('/installation')).length
+const told: Record<string, unknown> = {}
 
-const before = await read()
+told.before = await read()
+told.otherSpelling = [await read('ACME'), lookups()]
+told.nothingThere = [await read('acme', 404), await read('acme', 404), lookups()]
+
+seconds(10)
 installation = 2
-const realNow = Date.now
-Date.now = () => realNow() + 60_000
-process.stdout.write(JSON.stringify([before, await read()]))
+token = 'second'
+told.reinstalled = [await read(), lookups()]
+
+const octokit = await octokitFor('acme', 'shop')
+seconds(10)
+installation = 3
+token = 'third'
+// Whoever holds the old client meanwhile, as a review does, gets there too.
+told.heldClient = await octokit.graphql('query { viewer { login } }')
+told.afterwards = [await read(), lookups()]
+
+seconds(10)
+token = 'fourth'
+told.tokenRevoked = await read()
+
+seconds(10)
+installation = null
+token = 'nobody'
+told.removed = await read()
+
+installation = 5
+const ids = [await installationIdOf('acme', 'shop')]
+installation = 6
+ids.push(await installationIdOf('acme', 'shop'))
+ids.push(await installationIdOf('acme', 'shop', true))
+ids.push(await installationIdOf('acme', 'shop'))
+told.installationIds = ids
+
+process.stdout.write(JSON.stringify(told))
 process.exit(0)
