@@ -28,7 +28,7 @@ export const CLAUDE_DENIED_TOOLS = [
 export const CLAUDE_CREDENTIALS = REVIEW_PROVIDER_CREDENTIALS.claude
 export const CLAUDE_PASS_THROUGH = [...CLAUDE_CREDENTIALS, 'ANTHROPIC_BASE_URL'] as const
 export const CLAUDE_FIXED_ENV = {
-  // Context past 100k tokens bills at a higher rate; the CLI auto-compacts to stay under it.
+  // Every turn re-reads the whole context, and Haiku bills more past 100k tokens: compact there.
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100000',
   CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
@@ -51,6 +51,9 @@ export const PERMANENT_CLAUDE_ERRORS: Record<string, string> = {
   cloud_credential_error: 'Claude cloud credentials were rejected',
   model_not_found: 'Claude does not know REVIEW_MODEL — check the model id',
 }
+
+// The SDK tags its warning with this when a PreToolUse hook could not run and the call went ahead.
+export const GUARD_SILENT_TAG = 'hook_no_verdict'
 
 export const TRANSIENT_CLAUDE_ERRORS: ReadonlySet<string> = new Set(['rate_limit', 'overloaded'])
 

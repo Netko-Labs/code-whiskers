@@ -52,7 +52,7 @@ export const MODEL_FIELDS: ReviewerTextFieldSpec[] = [
     field: 'verifyModel',
     label: 'Checker model',
     description: 'Re-reads each finding before it posts; Claude reviews only',
-    placeholder: 'claude-sonnet-5-5',
+    placeholder: 'claude-sonnet-5-6',
     inputMode: 'text',
     catalog: 'claude',
     offLabel: 'Off: findings post unchecked',

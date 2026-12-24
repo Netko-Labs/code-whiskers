@@ -75,7 +75,7 @@ export const LlmReviewSchema = z.object({
 })
 export type LlmReview = z.infer<typeof LlmReviewSchema>
 
-/** A second, stronger model's ruling on each finding the first one raised, by position. */
+/** The checker's ruling on each finding the reviewer raised, by position. */
 export const LlmVerdictsSchema = z.object({
   verdicts: z.array(
     z.object({

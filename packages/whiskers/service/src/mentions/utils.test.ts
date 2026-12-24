@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { findingTitleOf, parseMention, parseRemember } from './utils'
+import { NO_ANSWER } from './constants'
+import { answerFrom, findingTitleOf, parseMention, parseRemember } from './utils'
 
 const HANDLE = 'code-whiskers'
 
@@ -31,6 +32,15 @@ describe('parseMention', () => {
       command: 'question',
       text: '@code-whiskers',
     })
+  })
+})
+
+describe('answerFrom', () => {
+  test('posts what the model said, and says so when it said nothing', () => {
+    expect(answerFrom('  Line 12 races.\n', 'stop')).toBe('Line 12 races.')
+    expect(answerFrom('Cut at the cap', 'length')).toBe('Cut at the cap')
+    expect(answerFrom('   ', 'stop')).toBe(NO_ANSWER)
+    expect(answerFrom('Half a', 'content-filter')).toBe(NO_ANSWER)
   })
 })
 

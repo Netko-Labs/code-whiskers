@@ -78,7 +78,7 @@ any dearer context tier; any id still saves.
 | `openrouter` (default) | one structured call per 14k-char chunk, 6 in parallel, medium reasoning | `OPENROUTER_API_KEY` | `openai/gpt-6-luna` |
 | `ai-gateway` | the same, through Vercel AI Gateway; cost lands in the tally | `AI_GATEWAY_API_KEY` | `openai/gpt-6-luna` |
 | `openai` | the same, straight to OpenAI | `OPENAI_API_KEY` | `gpt-6-luna` |
-| `claude` | Claude Agent SDK over a read-only checkout of the PR head, 60k-char chunks, 2 in parallel | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
+| `claude` | Claude Agent SDK over a read-only checkout of the PR head, 60k-char chunks, 2 in parallel | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
 
 Single-shot chunks get three jittered attempts (a timeout splits the chunk) before they are skipped;
 malformed JSON is repaired and missing fields default. Mentions and fix replies answer through the
@@ -92,15 +92,19 @@ still quote changed lines. It gets `Read`, `Grep` and `Glob` only (every other t
 `permissionMode: dontAsk`, no setting sources (a PR's `CLAUDE.md`, `.claude/` hooks or MCP config
 never load; the repo's conventions reach the prompt as for every provider), a fresh config dir, no
 memory, no persisted session, and an env built from names (never the worker's database URL or App
-key). A hook refuses any path that resolves outside the checkout. The checkout is shallow at the
-head sha, cloned with a contents-read token, with `.git` and harness config removed.
+key). A hook refuses any path that resolves outside the checkout, and a run where that hook could not
+answer is thrown away. The checkout is shallow at the head sha, cloned with a contents-read token,
+with `.git` and harness config removed.
 
-Before anything is posted, a second model re-reads each `claude` finding in the same checkout,
+Before anything is posted, a second run re-reads each `claude` finding in the same checkout,
 with the same team memory, and drops what the code does not prove or what memory says not to
-flag, re-rating severity as it goes (**Checker model**, default `claude-sonnet-5-5`; its switch, or
-`REVIEW_VERIFY_MODEL=off`, posts findings unchecked). On 11 labelled PRs, Haiku raising and Sonnet checking held 75%
-precision with no false blockers at ~$0.03 a review, against Opus alone at 82% for ~$0.27. If the
-checker fails, the findings go out as raised.
+flag, re-rating severity as it goes (**Checker model**, default `claude-sonnet-5-6`; its switch, or
+`REVIEW_VERIFY_MODEL=off`, posts findings unchecked). If the checker fails, the findings go out as
+raised.
+
+Sonnet 5.6 raising and checking is not measured yet. The last eval, 11 labelled PRs on the 5.5
+models: Haiku raising with Sonnet checking held 75% precision with no false blockers at ~$0.03 a
+review, Opus alone 82% at ~$0.27. For the cheap pairing set **Model** to `claude-haiku-5-5`.
 
 Team memory grows from the PR itself: `@code-whiskers ignore <why>` or a 👎 on a finding records
 a don't-flag note on that file, and `@code-whiskers remember [rule|preference|dont-flag|context|lesson]: <text>`

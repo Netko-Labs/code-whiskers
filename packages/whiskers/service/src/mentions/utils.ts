@@ -1,4 +1,10 @@
-import { COMMAND_WORDS, MEMORY_BODY_MAX, MEMORY_KIND_WORDS } from './constants'
+import {
+  COMMAND_WORDS,
+  MEMORY_BODY_MAX,
+  MEMORY_KIND_WORDS,
+  NO_ANSWER,
+  NO_ANSWER_REASONS,
+} from './constants'
 import type { ParsedMention, RememberRequest } from './types'
 
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g
@@ -22,6 +28,12 @@ export function parseMention(body: string, handle: string): ParsedMention {
   return command
     ? { command, text: text.slice(first.length).trim() }
     : { command: 'question', text: text || body.trim() }
+}
+
+/** A refusal still arrives as a finished call, sometimes half a sentence in: never post that part. */
+export function answerFrom(text: string, finishReason: string): string {
+  const answer = text.trim()
+  return answer && !NO_ANSWER_REASONS.has(finishReason) ? answer : NO_ANSWER
 }
 
 export function findingTitleOf(body: string): string | null {
