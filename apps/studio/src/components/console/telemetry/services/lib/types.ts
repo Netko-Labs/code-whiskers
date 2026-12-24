@@ -93,6 +93,11 @@ export type ServiceRunsProps = {
   runs: ServiceRun[]
 }
 
+export type RunsInRow = {
+  shown: ServiceRun[]
+  more: ServiceRun[]
+}
+
 /** This service, in this window and environment: what every number of its row links with. */
 export type ServiceLink = ServicesWindow & {
   service: string

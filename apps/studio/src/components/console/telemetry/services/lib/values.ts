@@ -6,6 +6,8 @@ export const SERVICES_RANGE_FALLBACK: RangeKey = '24h'
 export const SERVICE_BUCKETS = 24
 /** A service with an environment per branch would push the others off the page. */
 export const RUNS_SHOWN = 4
+/** An environment that says nothing for this long, while another one does, is hardly in use. */
+export const RUN_QUIET_MS = 60 * 60_000
 
 export const SERVICE_SORTS: MenuOption<ServiceSort>[] = [
   { value: 'failing', label: 'Most failures' },
