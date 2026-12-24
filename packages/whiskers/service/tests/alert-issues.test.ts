@@ -88,6 +88,21 @@ describe('a new issue', () => {
     expect(told.slice(0, 19)).toEqual(ids.slice(0, 19))
     expect(new Set(told)).toEqual(new Set(ids))
   })
+
+  test('a storm in a single instant does not hold back what comes after it', async () => {
+    const at = ago(20_000)
+    for (let index = 0; index < 25; index += 1) {
+      await addEvent(await addIssue({ firstSeen: at, lastSeen: at }), { receivedAt: at })
+    }
+    const later = new Date(at.getTime() + 1)
+    const next = await addIssue({ firstSeen: later, lastSeen: later })
+    await addEvent(next, { receivedAt: later })
+    const first = await evaluateRule(rule({}), NOW)
+    expect(first.firings).toHaveLength(20)
+    const resumed = rule({ lastEvaluatedAt: first.cursor.toISOString() })
+    const second = await evaluateRule(resumed, new Date(NOW.getTime() + MIN))
+    expect(second.firings.map(({ subject }) => subject.ref)).toEqual([next])
+  })
 })
 
 describe('text from an error', () => {

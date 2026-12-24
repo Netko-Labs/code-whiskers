@@ -28,14 +28,17 @@ export function cursorFor(rule: Pick<AlertRule, 'lastEvaluatedAt'>, now: Date): 
 
 /**
  * As many rows as one pass sends, oldest first. A capped pass resumes at the last of them, since
- * another may share its instant and studio drops the repeat; a storm goes out over the next
- * passes, and what `cursorFor` has left behind by then never does.
+ * another may share its instant and studio drops the repeat, but after an instant that all of them
+ * share: it would be read for ever. A storm goes out over the next passes, and what `cursorFor` has
+ * left behind by then never does.
  * Read one row more than `ALERT_MAX_FIRINGS` to know.
  */
 export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
   const shown = rows.slice(0, ALERT_MAX_FIRINGS)
-  const last = rows.length > ALERT_MAX_FIRINGS ? shown.at(-1) : undefined
-  return { shown, cursor: last ? new Date(last.at.getTime() - 1 + ALERT_OVERLAP_MS) : until }
+  if (rows.length === shown.length) return { shown, cursor: until }
+  const times = shown.map(({ at }) => at.getTime())
+  const resumeAt = Math.max(Math.min(...times), Math.max(...times) - 1)
+  return { shown, cursor: new Date(resumeAt + ALERT_OVERLAP_MS) }
 }
 
 /** Studio's throttle, oldest first: one alert per subject and interval, across all triggers. */
