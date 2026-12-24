@@ -1,5 +1,4 @@
 import type { CatExpressionName } from '@code-whiskers/ui/brand'
-import type { IssueSort } from '@/integrations/whiskers'
 import type { ConsoleSeverity, ConsoleTone } from './types'
 
 export type SectionAlign = 'start' | 'end'
@@ -92,10 +91,6 @@ export type SectionFilters = {
   service?: string
   scope?: string
   environment?: string
-  release?: string
-  sort?: IssueSort
-  /** `1` keeps only issues assigned to the viewer. */
-  mine?: '1'
   /** Comma-separated project ids: the releases list's project facet. */
   project?: string
 }

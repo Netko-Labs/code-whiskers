@@ -1,18 +1,24 @@
-import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { type IssuePeriod, type WhiskersIssue, whiskersIssueQuery } from '@/integrations/whiskers'
+import { readIssue } from '../../../shared/issue-lifecycle'
 import type { IssueDetailState } from '../types'
+import { firstPeriodOf, readStatusOf } from '../utils'
 
-/** Reads whiskers, painting the list's row (the seed) until the detail arrives. */
-export function useIssueDetail(
-  issueId: string,
-  seed: WhiskersIssue | undefined,
-  period: IssuePeriod,
-): IssueDetailState {
-  const { data, isError } = useQuery({ ...whiskersIssueQuery(issueId, period), retry: false })
+/** Reads whiskers, painting the row a list already had until the whole issue arrives. */
+export function useIssueDetail(issueId: string, seed?: WhiskersIssue): IssueDetailState {
+  const queryClient = useQueryClient()
+  const [picked, setPeriod] = useState<IssuePeriod | null>(null)
+  const known = readIssue(queryClient, issueId) ?? seed
+  const period = picked ?? firstPeriodOf(known, new Date())
+  const query = useQuery({ ...whiskersIssueQuery(issueId, period), retry: false })
 
-  return useMemo(
-    () => ({ issue: data?.issue ?? seed, detail: data, isMissing: isError && !seed }),
-    [seed, data, isError],
-  )
+  return {
+    issue: query.data?.issue ?? known,
+    detail: query.data,
+    status: readStatusOf(query),
+    period,
+    setPeriod,
+    retry: () => void query.refetch(),
+  }
 }

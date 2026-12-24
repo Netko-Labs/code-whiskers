@@ -37,12 +37,39 @@ describe('destinationOf', () => {
     })
   })
 
-  test('issue views keep their tab', () => {
-    const destination = destinationOf(saved({ section: 'issues', tab: 2, query: 'crash' }))
+  test('an issue view comes back with every filter it was saved with', () => {
+    const search = {
+      status: 'resolved' as const,
+      environment: 'production',
+      release: 'api@1.4.0',
+      mine: '1' as const,
+      sort: 'users' as const,
+      q: 'crash',
+    }
+    const destination = destinationOf(saved({ section: 'issues', query: 'crash', params: search }))
+    expect(destination).toEqual({ section: 'issues', kind: 'issues', search })
+    expect(summaryOf(destination)).toBe(
+      'resolved · production · api@1.4.0 · assigned to me · “crash” · most users first',
+    )
+  })
+
+  test('a view of regressions opens Regressions', () => {
+    const destination = destinationOf(
+      saved({ section: 'issues', params: { regressed: true, environment: 'staging' } }),
+    )
     expect(destination).toEqual({
       section: 'issues',
-      search: { tab: 2, q: 'crash', service: undefined },
+      kind: 'regressions',
+      search: { environment: 'staging' },
     })
-    expect(summaryOf(destination)).toBe('“crash”')
+    expect(summaryOf(destination)).toBe('regressions · staging')
+  })
+
+  test('an old issue view keeps its tab and its search', () => {
+    expect(destinationOf(saved({ section: 'issues', tab: 2, query: 'crash' }))).toEqual({
+      section: 'issues',
+      kind: 'issues',
+      search: { status: 'archived', q: 'crash' },
+    })
   })
 })

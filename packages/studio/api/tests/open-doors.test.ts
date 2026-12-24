@@ -34,20 +34,33 @@ describe('what the worker checks itself reaches it untouched', () => {
     '/api/42/store',
     '/api/42/deploys',
   ])('POST %s, from any origin and without a session', async (path) => {
-    const headers = {
-      origin: 'https://customer.example',
-      'x-sentry-auth': 'Sentry sentry_key=k',
-      'content-encoding': 'gzip',
-    }
+    const checked = { 'x-sentry-auth': 'Sentry sentry_key=k', 'content-encoding': 'gzip' }
     const answer = await app.handle(
-      new Request(STUDIO + path, { method: 'POST', headers, body: BODY }),
+      new Request(STUDIO + path, {
+        method: 'POST',
+        headers: { ...checked, origin: 'https://customer.example' },
+        body: BODY,
+      }),
     )
 
     expect(answer.status).toBe(202)
     expect(handed?.url).toBe(path)
     expect(handed?.body).toEqual(BODY)
-    expect(handed?.headers.toJSON()).toMatchObject(headers)
+    expect(handed?.headers.toJSON()).toMatchObject(checked)
   })
+
+  test.each(['envelope', 'store'])(
+    'only the origin of /%s stays here: studio alone answers CORS',
+    async (endpoint) => {
+      const headers = { origin: 'https://customer.example' }
+      const answer = await app.handle(
+        new Request(`${STUDIO}/api/42/${endpoint}`, { method: 'POST', headers, body: BODY }),
+      )
+
+      expect(handed?.headers.has('origin')).toBe(false)
+      expect(answer.headers.get('access-control-allow-origin')).toBe('*')
+    },
+  )
 
   test("GitHub's signature still matches the body it was made for", async () => {
     const sign = (body: Uint8Array) =>

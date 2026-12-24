@@ -15,11 +15,15 @@ const VERDICT_FREE = ['pending', 'running', 'superseded'] as const
 const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
 const FINISHED = { state: 'closed', tone: 'resolved' } as const
 
+export function levelTone(level: string): Tone {
+  return LEVEL_TONE[level] ?? 'info'
+}
+
 /** Color is for what just changed: a known open issue waits in grey. */
 export function issueRing(issue: Pick<WhiskersIssue, 'status' | 'level' | 'badges'>): RingSpec {
   if (issue.status === 'resolved') return { ...FINISHED, label: 'Resolved' }
   if (issue.status === 'archived') return { ...PUT_AWAY, label: 'Archived' }
-  const tone = LEVEL_TONE[issue.level] ?? 'info'
+  const tone = levelTone(issue.level)
   const isNew = issue.badges.includes('new')
   if (issue.badges.includes('regressed')) return { state: 'broken', tone, label: 'Regressed' }
   if (issue.badges.includes('spiking')) return { state: 'open', tone, isNew, label: 'Spiking' }

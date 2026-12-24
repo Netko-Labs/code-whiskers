@@ -13,6 +13,7 @@ export const Route = createFileRoute('/api/$')({
       PATCH: handler,
       PUT: handler,
       DELETE: handler,
+      OPTIONS: handler,
     },
   },
 })

@@ -66,7 +66,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     { body: IssueTransitionBodySchema },
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-      await recordIssueTransition(body)
+      if (!(await recordIssueTransition(body))) return { ok: true }
       realtimeBus.publish(['issues'])
       // Delivery can take seconds per destination; ingest never waits on it.
       void alertOnIssueTransition(body).catch((error) => {

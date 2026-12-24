@@ -1,4 +1,4 @@
-export type SavedSection = 'live-logs' | 'traces'
+export type SavedSection = 'live-logs' | 'traces' | 'issues'
 
 export type SaveViewProps = {
   section: SavedSection

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import {
-  issueBadges,
+  assignFailureMessage,
+  lifecycleFailureMessage,
   lifecycleMessage,
-  partialFailureMessage,
   shortRelease,
-  statusBanner,
+  stateNote,
 } from './copy'
 
 const NOW = new Date(2026, 9, 4, 9, 0)
@@ -37,62 +37,39 @@ function issue(overrides: Partial<WhiskersIssue> = {}): WhiskersIssue {
   }
 }
 
-describe('statusBanner', () => {
-  test('an open issue has no banner', () => {
-    expect(statusBanner(issue(), NOW)).toBeNull()
+describe('stateNote', () => {
+  test('an open issue needs no words, however new it is', () => {
+    expect(stateNote(issue(), NOW)).toBeNull()
+    expect(stateNote(issue({ badges: ['new'] }), NOW)).toBeNull()
   })
 
-  test('resolved in next release names the release it waits on, sha shortened', () => {
-    const banner = statusBanner(
-      issue({ status: 'resolved', resolvedInRelease: 'a1b2c3d4e5f60718293a' }),
-      NOW,
-    )
-    expect(banner?.message).toBe('Resolved in next release (after a1b2c3d)')
-    expect(banner?.tone).toBe('ok')
+  test('a comeback outranks a spike and says when', () => {
+    const back = issue({
+      badges: ['new', 'spiking', 'regressed'],
+      regressedAt: new Date(2026, 9, 4, 2, 0),
+    })
+    expect(stateNote(back, NOW)).toBe('came back 7h ago')
+    expect(stateNote(issue({ badges: ['spiking'] }), NOW)).toBe('spiking')
   })
 
-  test('archived until a date far off reads as a calendar day', () => {
-    const banner = statusBanner(
-      issue({ status: 'archived', archivedUntil: new Date(2026, 9, 21, 14, 30) }),
-      NOW,
-    )
-    expect(banner?.message).toBe('Archived until Oct 21')
+  test('an archived issue says what it waits for', () => {
+    const archived = (overrides: Partial<WhiskersIssue>) =>
+      stateNote(issue({ status: 'archived', ...overrides }), NOW)
+    expect(archived({ archiveUntilEvents: 55 })).toBe('archived until 15 more events')
+    expect(archived({ archiveUntilUsers: 8 })).toBe('archived until 1 more user')
+    expect(archived({ archivedUntil: new Date(2026, 9, 4, 14, 30) })).toBe('snoozed until 14:30')
+    expect(archived({ archivedUntil: new Date(2026, 9, 21, 14, 30) })).toBe('snoozed until Oct 21')
+    expect(archived({})).toBe('archived forever')
   })
 
-  test('archived until later today reads as a clock', () => {
-    const banner = statusBanner(
-      issue({ status: 'archived', archivedUntil: new Date(2026, 9, 4, 14, 30) }),
-      NOW,
-    )
-    expect(banner?.message).toBe('Archived until 14:30')
-  })
-
-  test('archived by count shows how many are left', () => {
-    expect(statusBanner(issue({ status: 'archived', archiveUntilEvents: 140 }), NOW)?.message).toBe(
-      'Archived until 100 more events',
-    )
-    expect(statusBanner(issue({ status: 'archived', archiveUntilUsers: 8 }), NOW)?.message).toBe(
-      'Archived until 1 more user',
-    )
-  })
-
-  test('archived forever and regressed', () => {
-    expect(statusBanner(issue({ status: 'archived' }), NOW)?.message).toBe('Archived forever')
-    expect(statusBanner(issue({ badges: ['regressed'] }), NOW)?.tone).toBe('warn')
-  })
-})
-
-describe('issueBadges', () => {
-  test('server badges come in urgency order', () => {
-    const badges = issueBadges(issue({ badges: ['new', 'spiking', 'regressed'] }), false)
-    expect(badges.map((badge) => badge.label)).toEqual(['Regressed', 'Spiking', 'New'])
-  })
-
-  test('the status leads only where statuses mix', () => {
-    const resolved = issue({ status: 'resolved', badges: ['new'] })
-    expect(issueBadges(resolved, true).map((badge) => badge.key)).toEqual(['resolved', 'new'])
-    expect(issueBadges(resolved, false).map((badge) => badge.key)).toEqual(['new'])
-    expect(issueBadges(issue(), true)).toEqual([])
+  test('a resolved issue says when, or which release it waits for', () => {
+    expect(
+      stateNote(issue({ status: 'resolved', resolvedAt: new Date(2026, 9, 2, 9, 0) }), NOW),
+    ).toBe('resolved 2d ago')
+    expect(stateNote(issue({ status: 'resolved', resolvedAt: NOW }), NOW)).toBe('resolved just now')
+    expect(
+      stateNote(issue({ status: 'resolved', resolvedInRelease: 'a1b2c3d4e5f60718293a' }), NOW),
+    ).toBe('resolved in the release after a1b2c3d')
   })
 })
 
@@ -109,14 +86,30 @@ describe('lifecycle copy', () => {
     ).toBe('Archived 2 issues until 100 more events')
   })
 
+  test('archiving for a while is called what the button says', () => {
+    const snooze = (ms: number) =>
+      lifecycleMessage({ kind: 'archive', choice: { kind: 'for', ms } }, [issue()])
+    expect(snooze(2 * 3_600_000)).toBe('Snoozed TypeError: cannot read sessionId for 2 hours')
+    expect(snooze(1)).toBe('Snoozed TypeError: cannot read sessionId for a while')
+  })
+
   test('a named release stays as it is', () => {
     expect(shortRelease('api@4.18.2')).toBe('api@4.18.2')
   })
 })
 
-describe('partialFailureMessage', () => {
-  test('says how many did not save', () => {
-    expect(partialFailureMessage(1)).toBe('Could not save 1 issue — it is back as before')
-    expect(partialFailureMessage(3)).toBe('Could not save 3 issues — they are back as before')
+describe('failure messages', () => {
+  test('a bulk change says how many of how many did not save', () => {
+    expect(lifecycleFailureMessage(100, 150)).toBe(
+      'Could not save 100 of 150 issues — they are back as before',
+    )
+    expect(assignFailureMessage(1, 3)).toBe('Could not assign 1 of 3 issues — it is back as before')
+  })
+
+  test('when nothing landed, all of them are counted and a single one is not', () => {
+    expect(lifecycleFailureMessage(150, 150)).toBe(
+      'Could not save 150 issues — they are back as before',
+    )
+    expect(assignFailureMessage(1, 1)).toBe('Could not assign the issue — nothing changed')
   })
 })

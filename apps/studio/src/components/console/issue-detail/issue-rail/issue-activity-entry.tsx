@@ -1,27 +1,37 @@
-import { CatMark } from '@code-whiskers/ui/brand'
+import { Prose } from '@/components/shared/prose'
+import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { PersonAvatar } from '../../shared/console-ui'
-import type { IssueActivityEntryProps } from '../lib'
+import { type IssueActivityEntryProps, stampOf } from '../lib'
 
+/** Who did what, as on the overview: people carry their face, Whiskers the ring of what it saw. */
 export function IssueActivityEntry({ view }: IssueActivityEntryProps) {
+  const { who, image, ring, text, body, at } = view
+
   return (
-    <li className="flex items-start gap-2.5">
-      {view.isSystem ? (
-        <CatMark cut="round" tone="dark" size={22} className="shrink-0 rounded-full bg-ink" />
-      ) : (
-        <PersonAvatar name={view.who} image={view.image} className="size-[22px]" />
-      )}
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-[12px] leading-[17px]">
-          <span className="font-semibold">{view.who}</span>{' '}
-          <span className="text-body">{view.text}</span>{' '}
-          <span className="text-muted-foreground">· {formatAge(view.at)} ago</span>
+    <li className="flex gap-3">
+      {ring ? (
+        <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-muted">
+          <StateRing {...ring} label={undefined} />
         </span>
-        {view.body && (
-          <span className="whitespace-pre-wrap rounded-lg bg-surface-subtle px-2.5 py-1.5 text-[12.5px] text-body leading-[18px]">
-            {view.body}
+      ) : (
+        <PersonAvatar name={who} image={image} />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-[3px] text-ui">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 break-words">
+            <span className="font-medium text-foreground">{who}</span>{' '}
+            <span className="text-muted-foreground">{text}</span>
           </span>
-        )}
+          <time
+            dateTime={at.toISOString()}
+            title={stampOf(at)}
+            className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums"
+          >
+            {formatAge(at)}
+          </time>
+        </span>
+        {body && <Prose className="break-words text-body">{body}</Prose>}
       </div>
     </li>
   )

@@ -1,88 +1,92 @@
-import type { EventDetail, EventFrame } from './types'
+import { SentryEventSchema } from '@code-whiskers/whiskers-domain'
+import { AUTO_IP_ADDRESS, levelOf, messageOf, UNTITLED_EVENT } from '../../tracker'
+import {
+  breadcrumbsOf,
+  breadcrumbTotalOf,
+  cut,
+  exceptionsOf,
+  HIDDEN,
+  instant,
+  type Loose,
+  obj,
+  readable,
+  record,
+  str,
+  withoutCredentials,
+} from './event-payload'
+import type { EventDetail, EventRequest } from './types'
 
-type Loose = Record<string, unknown>
+/** Any of them can be a session, so only which ones came is told. */
+const cookieNamesOf = (cookies: unknown) =>
+  readable(Object.fromEntries(Object.keys(record(cookies)).map((name) => [name, HIDDEN])))
 
-function obj(value: unknown): Loose {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Loose) : {}
+/** Sent as the text it was, as pairs or as an object. */
+function queryOf(query: unknown): string | null {
+  if (typeof query !== 'object') return str(query)
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries(record(query))) params.set(name, String(value))
+  return str(params.toString())
 }
 
-function list(value: unknown): unknown[] {
-  if (Array.isArray(value)) return value
-  const values = obj(value).values
-  return Array.isArray(values) ? values : []
-}
-
-function str(value: unknown): string | null {
-  return typeof value === 'string' && value
-    ? value
-    : typeof value === 'number'
-      ? String(value)
-      : null
-}
-
-const MAX_FRAMES = 40
-const MAX_CRUMBS = 20
-
-/** Sentry sends frames oldest-first; a reader wants the throwing frame on top. */
-function framesOf(payload: Loose): EventFrame[] {
-  const exceptions = list(payload.exception)
-  const last = obj(exceptions[exceptions.length - 1])
-  return list(obj(last.stacktrace).frames)
-    .map((raw) => {
-      const frame = obj(raw)
-      return {
-        file: str(frame.filename) ?? str(frame.abs_path) ?? str(frame.module) ?? '<unknown>',
-        function: str(frame.function) ?? '<anonymous>',
-        line: typeof frame.lineno === 'number' ? frame.lineno : null,
-        column: typeof frame.colno === 'number' ? frame.colno : null,
-        isInApp: frame.in_app !== false && !String(frame.filename ?? '').includes('node_modules'),
-        context: str(frame.context_line),
-      }
-    })
-    .reverse()
-    .slice(0, MAX_FRAMES)
-}
-
-function tagsOf(payload: Loose): Record<string, string> {
-  const tags = payload.tags
-  if (Array.isArray(tags)) {
-    return Object.fromEntries(
-      tags
-        .filter((pair): pair is [unknown, unknown] => Array.isArray(pair) && pair.length === 2)
-        .map(([key, value]) => [String(key), String(value)]),
-    )
+function requestOf(event: Loose): EventRequest | null {
+  const { method, url, query_string: query, headers, cookies, data } = obj(event.request)
+  const request = {
+    method: str(method),
+    url: withoutCredentials(str(url) ?? '') || null,
+    query: withoutCredentials(queryOf(query) ?? '') || null,
+    headers: readable(headers),
+    cookies: cookieNamesOf(cookies),
+    data: readable({ data })?.data ?? null,
   }
-  return Object.fromEntries(Object.entries(obj(tags)).map(([key, value]) => [key, String(value)]))
+  return Object.values(request).some((part) => part !== null) ? request : null
 }
 
-export function normalizeEvent(payload: unknown): Omit<EventDetail, 'receivedAt' | 'logs'> {
+/** Contexts are named groups; a few SDKs put a bare value among them. */
+function contextsOf(event: Loose): Record<string, Loose> {
+  return Object.fromEntries(
+    Object.entries(obj(event.contexts)).flatMap(([name, context]) => {
+      const entries = readable(typeof context === 'object' ? context : { value: context })
+      return entries ? [[name, entries]] : []
+    }),
+  )
+}
+
+function userOf(event: Loose): Loose | null {
+  const { ip_address: address, ...user } = record(event.user)
+  return readable(address === AUTO_IP_ADDRESS ? user : event.user)
+}
+
+function sdkOf(event: Loose): string | null {
+  const { name, version } = obj(event.sdk)
+  return str(name) && [str(name), str(version)].filter(Boolean).join(' ')
+}
+
+/** One stored payload, for a human: whatever the SDK sent, in one shape. */
+export function normalizeEvent(payload: unknown): EventDetail {
   const event = obj(payload)
-  const exceptions = list(event.exception)
-  const last = obj(exceptions[exceptions.length - 1])
-  const request = obj(event.request)
+  const parsed = SentryEventSchema.safeParse(event)
+  const exceptions = exceptionsOf(event)
   return {
-    level: str(event.level) ?? 'error',
-    message:
-      [str(last.type), str(last.value)].filter(Boolean).join(': ') ||
-      str(obj(event.logentry).message) ||
-      str(event.message) ||
-      'No message',
+    occurredAt: instant(event.timestamp),
+    level: parsed.success ? levelOf(parsed.data) : 'error',
+    message: cut(parsed.success ? messageOf(parsed.data) : UNTITLED_EVENT),
     environment: str(event.environment),
     release: str(event.release),
     traceId: str(obj(obj(event.contexts).trace).trace_id),
-    frames: framesOf(event),
-    breadcrumbs: list(event.breadcrumbs)
-      .slice(-MAX_CRUMBS)
-      .map((raw) => {
-        const crumb = obj(raw)
-        return {
-          timestamp: str(crumb.timestamp),
-          category: str(crumb.category) ?? str(crumb.type) ?? 'default',
-          level: str(crumb.level) ?? 'info',
-          message: str(crumb.message) ?? JSON.stringify(crumb.data ?? {}),
-        }
-      }),
-    tags: tagsOf(event),
-    request: str(request.url) ? { method: str(request.method), url: str(request.url) } : null,
+    transaction: str(event.transaction),
+    serverName: str(event.server_name),
+    platform: str(event.platform),
+    sdk: sdkOf(event),
+    exceptions,
+    frames: exceptions.at(0)?.frames ?? [],
+    breadcrumbs: breadcrumbsOf(event),
+    totalBreadcrumbs: breadcrumbTotalOf(event),
+    tags: Object.fromEntries(
+      Object.entries(record(event.tags)).map(([key, value]) => [key, String(value)]),
+    ),
+    user: userOf(event),
+    request: requestOf(event),
+    contexts: contextsOf(event),
+    extra: readable(event.extra),
   }
 }

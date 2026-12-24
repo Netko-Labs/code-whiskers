@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import type { SavedQuery } from '@/integrations/studio-api'
+import type { SavedIssueView } from '../../../issues'
 import type { LogSearch } from '../../logs-explorer'
 import type { TraceSearch } from '../../traces'
 
 export type SavedDestination =
   | { section: 'live-logs'; search: LogSearch }
   | { section: 'traces'; search: TraceSearch }
-  | { section: 'issues'; search: { tab: number; q?: string; service?: string } }
+  | ({ section: 'issues' } & SavedIssueView)
 
 export type SavedQueryActions = {
   rename: (saved: SavedQuery, name: string) => Promise<boolean>

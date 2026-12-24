@@ -1,45 +1,44 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { DRAFT_HINT } from '../../shared/console-data'
-import { activityView, type IssueActivityProps, useIssueActivity } from '../lib'
+import { useState } from 'react'
+import { LoadNote } from '@/components/shared/empty-state'
+import { Section } from '@/components/shared/page'
+import {
+  activityView,
+  firstShown,
+  type IssueActivityProps,
+  RECENT_ACTIVITY,
+  useIssueActivity,
+} from '../lib'
+import { ShowMore } from '../shared/show-more'
+import { ActivitySkeleton } from './activity-skeleton'
 import { IssueActivityEntry } from './issue-activity-entry'
+import { IssueCommentBox } from './issue-comment-box'
 
-/** Decisions, transitions and comments in one timeline, oldest first, with the draft at the foot. */
+/** What the team decided and said, the newest first, and the place to add to it. */
 export function IssueActivity({ issue }: IssueActivityProps) {
-  const { ref, entries, draft, setDraft, post } = useIssueActivity(issue)
+  const { entries, status, retry } = useIssueActivity(issue)
+  const [isWhole, setWhole] = useState(false)
+  const shown = isWhole ? entries : entries.slice(0, firstShown(entries.length, RECENT_ACTIVITY))
 
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="m-0 font-semibold text-[13px]">Activity</h3>
-      {entries.length === 0 && (
-        <p className="m-0 text-[12px] text-muted-foreground">No decisions yet.</p>
+    <Section title="Activity">
+      <IssueCommentBox issue={issue} />
+      {status === 'pending' && <ActivitySkeleton />}
+      {status === 'failed' && <LoadNote onRetry={retry}>The activity did not load.</LoadNote>}
+      {status === 'ready' && entries.length === 0 && (
+        <p className="m-0 text-muted-foreground text-ui">Nothing decided yet.</p>
       )}
-      <ol className="m-0 flex list-none flex-col gap-3 p-0">
-        {entries.map((entry) => (
-          <IssueActivityEntry key={entry.id} view={activityView(entry)} />
-        ))}
-      </ol>
-      {ref && (
-        <div className="flex flex-col gap-2">
-          <textarea
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault()
-                post()
-              }
-            }}
-            placeholder="Leave a comment…"
-            className="min-h-16 w-full resize-none rounded-[10px] border border-border bg-transparent px-2.5 py-2 text-[13px] leading-[19px] outline-none focus-visible:border-ring"
-          />
-          <div className="flex items-center gap-2">
-            <Button size="sm" onClick={post}>
-              Comment
-            </Button>
-            <span className="text-[11px] text-muted-foreground">{DRAFT_HINT}</span>
-          </div>
-        </div>
+      {shown.length > 0 && (
+        <ol className="m-0 flex list-none flex-col gap-4 p-0">
+          {shown.map((entry) => (
+            <IssueActivityEntry key={entry.id} view={activityView(entry)} />
+          ))}
+        </ol>
       )}
-    </section>
+      <ShowMore
+        count={entries.length - shown.length}
+        what="earlier"
+        onShow={() => setWhole(true)}
+      />
+    </Section>
   )
 }

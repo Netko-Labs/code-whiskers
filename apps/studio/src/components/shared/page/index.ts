@@ -12,6 +12,7 @@ export type {
   SectionProps,
   SettingRowProps,
 } from './lib'
+export { PAGE_SCROLLER } from './lib'
 export { Page, PageBody } from './page'
 export { PageHeader } from './page-header'
 export { KeyValueSkeleton, PageHeaderSkeleton, PanelSkeleton } from './page-skeletons'

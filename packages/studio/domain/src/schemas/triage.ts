@@ -124,6 +124,8 @@ export const IssueTransitionBodySchema = z.object({
   projectId: z.string().min(1).max(200),
   kind: z.enum(ISSUE_TRANSITIONS),
   eventId: z.string().max(200).nullish(),
+  /** When it happened; the post can be minutes later when studio was away. */
+  at: z.coerce.date().optional(),
   release: z.string().max(200).nullish(),
   // Older workers omit these; regression alerts then match only rules without those filters.
   title: z.string().max(500).nullish(),

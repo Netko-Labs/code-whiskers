@@ -1,6 +1,14 @@
 import type { ArchiveSpec, IssueLifecycleInput } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import type { ArchiveChoice, LifecycleAction, LifecycleBody } from '../types'
+import { inBatches } from '@/shared/batches'
+import { MAX_ISSUES_PER_REQUEST } from '../constants'
+import type {
+  ArchiveChoice,
+  Assignment,
+  AssignRequest,
+  LifecycleAction,
+  LifecycleBody,
+} from '../types'
 
 export function issueScope(issue: Pick<WhiskersIssue, 'projectId'>): string {
   return `project:${issue.projectId}`
@@ -46,17 +54,31 @@ function restoreBodyFor(issue: WhiskersIssue): LifecycleBody {
   return { status: 'archived', archive: restoreArchiveSpec(issue) }
 }
 
-/** One request per scope and body: the bulk endpoint authorizes a single project at a time. */
-function grouped(entries: { issue: WhiskersIssue; body: LifecycleBody }[]): IssueLifecycleInput[] {
-  const groups = new Map<string, IssueLifecycleInput>()
+/** One request per project and body, split where an endpoint takes no more issues at once. */
+function requestsOf<Body extends object>(
+  entries: { issue: Pick<WhiskersIssue, 'id' | 'projectId'>; body: Body }[],
+): (Body & { scope: string; issueIds: string[] })[] {
+  const groups = new Map<string, { scope: string; body: Body; issueIds: string[] }>()
   for (const { issue, body } of entries) {
     const scope = issueScope(issue)
-    const key = JSON.stringify({ scope, ...body })
+    const key = JSON.stringify([scope, body])
     const group = groups.get(key)
     if (group) group.issueIds.push(issue.id)
-    else groups.set(key, { scope, issueIds: [issue.id], ...body })
+    else groups.set(key, { scope, body, issueIds: [issue.id] })
   }
-  return [...groups.values()]
+  return [...groups.values()].flatMap(({ scope, body, issueIds }) =>
+    inBatches(issueIds, MAX_ISSUES_PER_REQUEST).map((batch) => ({
+      ...body,
+      scope,
+      issueIds: batch,
+    })),
+  )
+}
+
+export function assignRequests(assignments: Assignment[]): AssignRequest[] {
+  return requestsOf(
+    assignments.map(({ issue, assigneeUserId }) => ({ issue, body: { assigneeUserId } })),
+  )
 }
 
 export function lifecycleRequests(
@@ -65,12 +87,12 @@ export function lifecycleRequests(
   now: Date,
 ): IssueLifecycleInput[] {
   const body = bodyFor(action, now)
-  return grouped(issues.map((issue) => ({ issue, body })))
+  return requestsOf(issues.map((issue) => ({ issue, body })))
 }
 
 /** The undo of any lifecycle change: each issue goes back exactly as it was. */
 export function restoreRequests(issues: WhiskersIssue[]): IssueLifecycleInput[] {
-  return grouped(issues.map((issue) => ({ issue, body: restoreBodyFor(issue) })))
+  return requestsOf(issues.map((issue) => ({ issue, body: restoreBodyFor(issue) })))
 }
 
 const CLEARED = {
@@ -113,9 +135,9 @@ export function applyAction(
   }
 }
 
-/** Every issue whose scope's request failed. */
+/** Every issue whose request failed. */
 export function failedIssueIds(
-  requests: IssueLifecycleInput[],
+  requests: { issueIds: string[] }[],
   results: PromiseSettledResult<unknown>[],
 ): string[] {
   return requests.flatMap((request, index) =>

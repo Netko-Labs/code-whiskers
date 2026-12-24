@@ -1,7 +1,7 @@
-import { eventTable, logLineTable } from '@code-whiskers/whiskers-domain'
+import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, desc, eq, type SQL, sql } from 'drizzle-orm'
-import { TRACE_LOG_LIMIT } from './constants'
+import { eventTraceOf } from './event-trace'
 import { normalizeEvent } from './normalize-event'
 import type { IssueEventDetail } from './types'
 import { isUuid } from './utils'
@@ -41,9 +41,8 @@ async function neighbourId(issueId: string, position: SQL, isNewer: boolean) {
 }
 
 /**
- * One event of an issue, read for a human: frames, breadcrumbs, tags, its neighbours for paging —
- * and when the SDK propagated a trace, the log lines that share it. `which` is a row id, `latest`
- * or `oldest`.
+ * One event of an issue, read for a human: what the SDK sent, its neighbours for paging and, when it
+ * was part of a trace, what else that trace left here. `which` is a row id, `latest` or `oldest`.
  */
 export const getIssueEvent = async (
   issueId: string,
@@ -55,33 +54,18 @@ export const getIssueEvent = async (
 
   const at = sql`(${row.receivedAt.toISOString()}::timestamp, ${row.id}::uuid)`
   const detail = normalizeEvent(row.payload)
-  const [prevId, nextId, logs] = await Promise.all([
+  const [prevId, nextId, trace] = await Promise.all([
     neighbourId(issueId, sql`(${eventTable.receivedAt}, ${eventTable.id}) < ${at}`, false),
     neighbourId(issueId, sql`(${eventTable.receivedAt}, ${eventTable.id}) > ${at}`, true),
-    detail.traceId
-      ? db
-          .select({
-            timestamp: logLineTable.timestamp,
-            level: logLineTable.level,
-            service: logLineTable.service,
-            message: logLineTable.message,
-          })
-          .from(logLineTable)
-          .where(eq(logLineTable.traceId, detail.traceId))
-          .orderBy(asc(logLineTable.timestamp))
-          .limit(TRACE_LOG_LIMIT)
-      : [],
+    eventTraceOf(detail.traceId, row.receivedAt),
   ])
   return {
     ...detail,
+    ...trace,
     id: row.id,
     eventId: row.eventId,
     receivedAt: row.receivedAt,
-    logs,
     prevId,
     nextId,
   }
 }
-
-/** The newest event; kept for `/v1/issues/:id/latest-event`. */
-export const getLatestEvent = (issueId: string) => getIssueEvent(issueId, 'latest')

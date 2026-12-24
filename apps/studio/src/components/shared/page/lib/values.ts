@@ -1,5 +1,8 @@
 import type { PageTabsProps, PageWidth } from './types'
 
+/** What the router knows a page's scroll container by. */
+export const PAGE_SCROLLER = 'page'
+
 export const PAGE_WIDTH: Record<PageWidth, string> = {
   full: 'w-full',
   default: 'mx-auto w-full max-w-[1200px]',

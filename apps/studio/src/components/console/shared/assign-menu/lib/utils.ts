@@ -12,3 +12,9 @@ export function assigneeAriaLabel(
   if (!assigneeUserId) return 'Assign'
   return `Assigned to ${assignee?.name ?? 'a teammate'} — change assignee`
 }
+
+/** Taking it yourself is the common case, so you come before everyone else. */
+export function viewerFirst(members: Member[], viewerId: string | undefined): Member[] {
+  const isViewer = (member: Member) => member.id === viewerId
+  return [...members.filter(isViewer), ...members.filter((member) => !isViewer(member))]
+}

@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
+import { PAGE_SCROLLER } from '@/components/shared/page'
 import { reportQueryError } from '@/integrations/observability'
 import { getContext } from '@/integrations/tanstack-query'
 
@@ -12,6 +13,9 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     scrollRestoration: true,
+    // Without this the router carries the place in one page over to the next. A change that must not
+    // move the reader, such as picking a row, navigates with `resetScroll: false`.
+    scrollToTopSelectors: [`[data-scroll-restoration-id="${PAGE_SCROLLER}"]`],
     defaultPreloadStaleTime: 0,
     // Search-only changes (filters, selection) must not blink the page; only path changes animate.
     defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ['route'] : false) },

@@ -1,11 +1,11 @@
 import { eventTable, type HistogramPeriod, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, desc, eq, isNotNull, min, sql } from 'drizzle-orm'
-import { BREAKDOWN_LIMIT, DAY_MS, HISTOGRAM_HOURS, HOUR_MS, TREND_DAYS } from './constants'
+import { BREAKDOWN_LIMIT, HISTOGRAM_WINDOWS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
 import { getIssueTags } from './issue-tags'
-import type { HistogramBucket, IssueDetail, NamedCount, ReleaseCount } from './types'
-import { denseSeries, isUuid, trendStartOf } from './utils'
+import type { BucketWindow, HistogramBucket, IssueDetail, NamedCount, ReleaseCount } from './types'
+import { bucketWindowOf, denseSeries, isUuid } from './utils'
 
 type Row = Record<string, unknown>
 
@@ -35,24 +35,16 @@ async function releasesOf(issueId: string): Promise<ReleaseCount[]> {
   }))
 }
 
-/** Hourly over the last 24h, else daily over 14 days; buckets are dense, oldest first. */
+/** Buckets are dense, oldest first; the last one is still filling. */
 async function histogramOf(
   issueId: string,
-  period: HistogramPeriod,
-  now: Date,
+  { start, stepMs, length }: BucketWindow,
 ): Promise<HistogramBucket[]> {
-  const isHourly = period === '24h'
-  const step = isHourly ? HOUR_MS : DAY_MS
-  const length = isHourly ? HISTOGRAM_HOURS : TREND_DAYS
-  const start = isHourly
-    ? new Date(Math.floor(now.getTime() / HOUR_MS) * HOUR_MS - (HISTOGRAM_HOURS - 1) * HOUR_MS)
-    : trendStartOf(now)
   const from = start.toISOString()
-  const bucket = isHourly
-    ? sql`floor(extract(epoch from (received_at - ${from}::timestamp)) / 3600)::int`
-    : sql`(date_trunc('day', received_at)::date - ${from}::date)`
   const rows = (await db.execute(sql`
-    select ${bucket} as bucket, count(*)::int as n from event
+    select floor(extract(epoch from (received_at - ${from}::timestamp)) / ${stepMs / 1000})::int
+      as bucket, count(*)::int as n
+    from event
     where issue_id = ${issueId} and received_at >= ${from}::timestamp
     group by 1`)) as Row[]
   const series = denseSeries(
@@ -60,14 +52,16 @@ async function histogramOf(
     rows.map((row) => ({ bucket: Number(row.bucket), count: Number(row.n) })),
   )
   return series.map((value, index) => ({
-    bucket: new Date(start.getTime() + index * step),
+    bucket: new Date(start.getTime() + index * stepMs),
     count: value,
   }))
 }
 
+/** `offset` is the reader's, in minutes west of UTC: a day in the histogram is their day. */
 export const getIssue = async (
   issueId: string,
   period: HistogramPeriod,
+  offset = 0,
 ): Promise<IssueDetail | null> => {
   if (!isUuid(issueId)) return null
   const [row] = await db
@@ -83,7 +77,7 @@ export const getIssue = async (
     environmentsOf(issueId),
     releasesOf(issueId),
     getIssueTags(issueId),
-    histogramOf(issueId, period, now),
+    histogramOf(issueId, bucketWindowOf(HISTOGRAM_WINDOWS[period], now, offset)),
   ])
   if (!issue) return null
   return { issue, environments, releases, tags, histogram }

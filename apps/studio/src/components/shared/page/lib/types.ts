@@ -15,6 +15,8 @@ export type PageBodyProps = {
 
 export type PageHeaderProps = {
   title: ReactNode
+  /** `h2` in a pane beside a list, where the top bar has the page's `h1`. */
+  titleAs?: 'h1' | 'h2'
   description?: ReactNode
   icon?: ReactNode
   /** The thing's own state, drawn: a `StateRing` or an `EnsoGauge`. */

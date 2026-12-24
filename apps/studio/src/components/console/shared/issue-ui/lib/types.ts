@@ -1,12 +1,16 @@
 import type { ReactElement } from 'react'
 import type { ResolveMode } from '@/integrations/studio-api'
-import type { WhiskersIssue } from '@/integrations/whiskers'
 import type { ArchiveChoice } from '../../issue-lifecycle'
 
-export type IssueBadgesProps = {
-  issue: WhiskersIssue
-  hasStatus?: boolean
+export type IssueCulpritProps = {
+  culprit: string
   className?: string
+}
+
+/** Both parts together read as the culprit did. */
+export type CulpritParts = {
+  directory: string
+  place: string
 }
 
 export type TrendBarsProps = {
@@ -26,6 +30,7 @@ export type IssueMenuProps<T> = {
 
 export type IssueResolveMenuProps = IssueMenuProps<ResolveMode>
 export type IssueArchiveMenuProps = IssueMenuProps<ArchiveChoice>
+export type IssueSnoozeMenuProps = IssueMenuProps<ArchiveChoice>
 
 export type LevelRuleProps = {
   level: string

@@ -28,6 +28,11 @@ export type DataRowRenderProps = {
 export type DataRowProps = {
   /** The interactive element the row becomes, e.g. `<Link to=… />` or `<button type="button" />`. */
   render?: ReactElement<DataRowRenderProps>
+  /**
+   * A checkbox or menu of the row's own, placed absolutely over it. It sits beside the link: inside
+   * it, a second control is invalid. `group-hover/item` tells it the row is hovered.
+   */
+  control?: ReactNode
   isSelected?: boolean
   /** A 1px severity rule on the left edge; never a filled row. */
   tone?: Tone

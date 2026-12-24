@@ -300,13 +300,18 @@ mirror on `issue`, and the two sides talk both ways with `INTERNAL_TOKEN`:
                                 system activity, realtime `issues`
 ```
 
+The transition is posted until studio answers, for two minutes, so a regression during a studio
+deploy still alerts. Its timeline entry carries the id of the event that caused it: a repeat changes
+nothing, and one that lands late leaves a newer decision alone.
+
 Resolve-in-next-release records the issue's latest release; an event regresses it only when its
-release differs *and* first reached the project after the resolve. Whiskers updates only
+release differs *and* first reached the project (`release.first_seen`) after the resolve. Whiskers updates only
 `issue.project_id = projectId`, so an id from another project changes nothing on either side. A
 write-through that fails cannot check the ids: studio records the whole selection under the
 authorized scope with `mirrored_at` null, the response says `mirrored: false`, and a sweep every
-five minutes pushes every unmirrored issue decision bound to its row's project (whiskers ignores
-mismatches; the sweep also carried the decisions made before the mirror existed).
+thirty seconds pushes every unmirrored issue decision bound to its row's project (whiskers ignores
+mismatches; the sweep also carried the decisions made before the mirror existed) and tells the open
+consoles. Until then the lists show such an issue as it was.
 
 ### Instance settings
 
@@ -552,11 +557,17 @@ secrets. `GET /internal/reviewer` says who reviews, who checks (`checker`) and w
 ### Errors
 
 **`issue`** — `id`, `project_id`, `fingerprint`, `title`, `level`, `culprit`, `event_count`,
-`user_count`, `first_seen`, `last_seen`, `last_release`. Unique on
-`(project_id, fingerprint)`. The lifecycle columns — `status` (`unresolved` \| `resolved` \|
+`user_count`, `first_seen`, `last_seen`, `first_release`, `last_release`. Unique on
+`(project_id, fingerprint)`. The fingerprint is the SDK's (`{{ default }}` in it stands for the key
+the event has anyway), else type, value and top in-app frame, else the message. What changes from one
+occurrence to the next — ids, numbers, dates, a query's values, text quoted next to a frame, a
+bundle's content hash — is taken out first; a key with none of those stays as it is, and an issue
+opened under its old key keeps its events. Keys over 2,000 bytes are cut and hashed.
+`first_release` is stored because retention deletes the event it came with first. The lifecycle columns — `status` (`unresolved` \| `resolved` \|
 `archived`), `resolved_in_release`, `resolved_at`, `archived_until`, `archive_until_events`,
 `archive_until_users` (target totals), `regressed_at` — are a **mirror** of studio's
-`triage_state`, never decided here except by a recurrence. Badges (`new`, `regressed`,
+`triage_state`, never decided here except by a recurrence. `regressed_at` is the last time a resolve
+did not hold; resolving or archiving again keeps it, so past regressions still count. Badges (`new`, `regressed`,
 `spiking`) are derived per read, never stored.
 
 `GET /v1/overview?range=24h|7d|30d&projectId=…&repository=…` buckets events (`received_at`), new
@@ -567,7 +578,9 @@ repository counts no reviews. Nothing is stored for it: it is a handful of group
 
 **`event`** — partitioned by `received_at`. `id`, `issue_id`, `project_id`, `event_id`,
 `level`, `message`, `environment`, `release`, `user_key` (sha256 of the SDK's user id, else
-email, else IP — counts people without holding who they are), `payload` jsonb, `received_at`.
+email, else IP; counting people needs no more), `payload` jsonb, `received_at`. The payload is
+everything the SDK sent, the user included, until the event expires; only characters Postgres refuses
+(NUL, half a surrogate pair) and anything nested more than 100 levels deep are dropped from it.
 Unique on `(project_id, event_id)` so SDK retries are stored once.
 
 **`release`** — `id`, `project_id`, `version` (unique per project), `repository` and
@@ -586,9 +599,6 @@ what runs there.
 release's sha, read through the GitHub App (newest 50, files per commit); a review verdict is joined
 per read from `review`. Suspect commits are commits of an issue's first release whose files match
 its in-app frames.
-
-**`regression`** — `id`, `issue_id`, `resolved_at`, `reopened_at`, `suspect_sha`,
-`suspect_pr`. Written when an issue fires after a `triage_state` resolve.
 
 ### Telemetry
 
@@ -660,7 +670,7 @@ Timescale is the natural first move because nothing above the driver changes.
 | Repositories | `repository` `organization` | review counts |
 | Codebase map | `repository` ownership | `finding` `span` risk |
 | Memory | `memory_note` `memory_activity` | reads per review |
-| Issues / Regressions | `triage_state` | `issue` `event` `regression` |
+| Issues / Regressions | `triage_state` | `issue` `event` |
 | Releases | — | `release` `deploy` `release_commit` |
 | Alert rules | `alert_rule` | evaluated every minute |
 | Live logs / Traces / Services | `saved_query` | `log_line` `span` `service` |

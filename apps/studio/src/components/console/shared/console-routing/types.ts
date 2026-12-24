@@ -1,5 +1,4 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { IssueSort } from '@/integrations/whiskers'
 import type { TriageFilter } from '../console-model'
 
 export type TriageSearch = {
@@ -17,9 +16,6 @@ export type SectionSearch = {
   q?: string
   service?: string
   environment?: string
-  release?: string
-  sort?: IssueSort
-  mine?: '1'
   project?: string
 }
 
@@ -28,9 +24,6 @@ export type SectionSearchInput = {
   q?: string
   service?: string
   environment?: string
-  release?: string
-  sort?: string
-  mine?: string
   project?: string
 } & SearchSchemaInput
 

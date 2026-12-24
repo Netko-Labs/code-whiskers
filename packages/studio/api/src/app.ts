@@ -4,6 +4,7 @@ import { reportError } from '@code-whiskers/observability/server'
 import { Elysia } from 'elysia'
 import { alertRoutes } from './routes/alerts'
 import { githubRoutes } from './routes/github'
+import { ingestRoutes } from './routes/ingest'
 import { instanceRoutes } from './routes/instance'
 import { integrationRoutes } from './routes/integrations'
 import { internalRoutes } from './routes/internal'
@@ -55,9 +56,8 @@ export const app = new Elysia({ prefix: '/api' })
   .use(internalRoutes)
   // (•̀ᴗ•́) resolve, approve, dismiss — durable, not just in the browser
   .use(triageRoutes)
-  // (=^･ω･^=) Sentry SDKs post here; whiskers checks the DSN key
-  .post('/:projectId/envelope', ({ request }) => forwardToWhiskers(request))
-  .post('/:projectId/store', ({ request }) => forwardToWhiskers(request))
+  // (=^･ω･^=) Sentry SDKs post here, from any origin
+  .use(ingestRoutes)
   // ┬─┬ノ( º _ ºノ) CI reports deploys with the same client key
   .post('/:projectId/deploys', ({ request }) => forwardToWhiskers(request))
 

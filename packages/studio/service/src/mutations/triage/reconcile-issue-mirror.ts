@@ -2,6 +2,7 @@ import { MAX_BULK_TRIAGE, triageState } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { PROJECT_SCOPE_PREFIX } from '../../queries/triage'
+import { realtimeBus } from '../../realtime'
 import { mirrorIssueLifecycle } from '../../whiskers'
 import { MIRROR_SWEEP_BATCH, UUID_PATTERN } from './constants'
 import { markMirrored } from './mark-mirrored'
@@ -64,6 +65,7 @@ export const reconcileIssueMirror = async (): Promise<number> => {
         startedAt,
       )
       settled += batch.length
+      realtimeBus.publish(['issues'])
     }
   }
   return settled

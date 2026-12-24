@@ -217,8 +217,14 @@ every check run fine: then a status nobody can see is not passing, and the merge
 
 Point any Sentry SDK at `https://whiskers.netko.dev/api/<projectId>/envelope` with one of the
 project's enabled client keys as `sentry_key` (the DSN does this). Events are grouped into issues by fingerprint (the SDK's, else the thrown exception plus
-its top in-app frame); `/v1/issues` and `/v1/overview` read them. Bodies may be gzip, deflate or br,
-up to 1 MiB on the wire and 20 MiB decoded (413 past that); a retried `event_id` is stored once.
+its top in-app frame, without the ids, numbers and dates in its message); `/v1/issues` and
+`/v1/overview` read them. Bodies may be gzip, deflate or br, up to 1 MiB on the wire and 20 MiB
+decoded (413 past that); a retried `event_id` is stored once. Browser SDKs may post from any origin:
+studio answers CORS on `/envelope` and `/store`, and nowhere else.
+
+There are no source maps yet. A browser stack reads as the bundle sent it, its content hash and
+minified function names stay out of the fingerprint so a new build does not reopen every issue, and
+its files cannot be matched to commits.
 
 An issue is **unresolved**, **resolved** (now, or in the next release) or **archived** (forever,
 until a time, or until N more events or users). Studio records the decision
@@ -226,7 +232,9 @@ until a time, or until N more events or users). Studio records the decision
 ingest can act on it: a resolved issue that recurs regresses, an archive whose condition runs out
 ends, and whiskers tells studio (`POST /api/internal/issues/transition`). `/v1/issues` pages,
 filters and sorts server-side and carries `new` / `regressed` / `spiking` badges and a 14-day trend;
-`/v1/issues/:id`, `/v1/issues/:id/events` and `/v1/issues/:id/events/:eventId` read one issue.
+`/v1/issues/:id`, `/v1/issues/:id/events` and `/v1/issues/:id/events/:eventId` read one issue, an
+event with its chain of causes, request, user and contexts as sent (credentials are named, their
+values hidden); `/v1/issues/environments` lists what `environment` can filter on.
 
 ## Deploy
 

@@ -32,7 +32,7 @@ export function SavedQueriesPage() {
       ) : saved.length === 0 ? (
         <EmptyState
           title="Nothing saved yet"
-          description="Filter logs or traces down to what matters, then use Save view to keep it here."
+          description="Filter issues, logs or traces down to what matters, then use Save view to keep it here."
           action={
             <Link to="/console/live-logs" className={buttonVariants({ size: 'sm' })}>
               Open live logs

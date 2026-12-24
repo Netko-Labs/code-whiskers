@@ -1,14 +1,47 @@
-import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
-import { type WhiskersIssue, whiskersIssueEventQuery } from '@/integrations/whiskers'
-import type { IssueEventState } from '../types'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useState } from 'react'
+import { whiskersIssueEventQuery } from '@/integrations/whiskers'
+import type { EventChoice, IssueEventState } from '../types'
+import { readStatusOf } from '../utils'
 
-/** `eventId` is a row id or `latest` / `oldest`; the navigator walks prev / next from there. */
-export function useIssueEvent(issue: WhiskersIssue, eventId: string): IssueEventState {
-  const { data, isLoading, isError } = useQuery({
-    ...whiskersIssueEventQuery(issue.id, eventId),
-    retry: false,
-  })
+const LATEST = 'latest'
 
-  return useMemo(() => ({ event: data, isLoading, isMissing: isError }), [data, isLoading, isError])
+/**
+ * One event at a time. The newest is held by its own id once it has loaded: `latest` would turn into
+ * another event under whoever is reading it, each time one arrives.
+ */
+export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEventState {
+  const queryClient = useQueryClient()
+  const [picked, setPicked] = useState<string | null>(null)
+  const [heldId, setHeldId] = useState<string | null>(null)
+  const { eventId, pick } = choice ?? { eventId: picked, pick: setPicked }
+  const shownId = eventId ?? heldId ?? LATEST
+  const query = useQuery({ ...whiskersIssueEventQuery(issueId, shownId), retry: false })
+  const { data: event, isFetching, isPlaceholderData } = query
+
+  useEffect(() => {
+    if (shownId !== LATEST || isFetching || isPlaceholderData || !event?.id) return
+    queryClient.setQueryData(whiskersIssueEventQuery(issueId, event.id).queryKey, event)
+    setHeldId(event.id)
+  }, [shownId, isFetching, isPlaceholderData, event, issueId, queryClient])
+
+  const goTo = useCallback(
+    (next: string | null) => {
+      if (next === null) setHeldId(null)
+      pick(next)
+    },
+    [pick],
+  )
+  const step = (next: string | null | undefined) => (next ? () => goTo(next) : null)
+
+  return {
+    event,
+    status: readStatusOf(query),
+    isNewest: shownId === LATEST,
+    isStepping: isPlaceholderData,
+    goOlder: step(event?.prevId),
+    goNewer: step(event?.nextId),
+    goTo,
+    retry: () => void query.refetch(),
+  }
 }

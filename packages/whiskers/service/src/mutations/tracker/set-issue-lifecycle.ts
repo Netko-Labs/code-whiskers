@@ -18,7 +18,6 @@ function patchOf(body: IssueLifecycleBody, now: Date): IssuePatch {
       resolvedAt: now,
       // No release seen yet means there is no "next" one to wait for: it resolves now.
       resolvedInRelease: isNextRelease ? sql`${issueTable.lastRelease}` : null,
-      regressedAt: null,
     }
   }
   const archive = body.archive ?? { mode: 'forever' }
@@ -26,7 +25,6 @@ function patchOf(body: IssueLifecycleBody, now: Date): IssuePatch {
     ...NOT_RESOLVED,
     ...NOT_ARCHIVED,
     status: 'archived',
-    regressedAt: null,
     ...(archive.mode === 'until' && { archivedUntil: archive.until }),
     ...(archive.mode === 'events' && {
       archiveUntilEvents: sql`${issueTable.eventCount} + ${archive.count}`,

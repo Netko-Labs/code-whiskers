@@ -34,6 +34,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ['j'], label: 'Next row' },
       { keys: ['k'], label: 'Previous row' },
       { keys: ['enter'], label: 'Open the focused row' },
+      { keys: ['x'], label: 'Pick an issue for a bulk change' },
+      { keys: ['shift', 'x'], label: 'Pick every issue up to it' },
       { keys: ['escape'], label: 'Close a dialog or leave a field' },
     ],
   },
@@ -41,8 +43,20 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: 'Triage',
     entries: [
       { keys: ['e'], label: 'Resolve the issue, or mark the item done' },
-      { keys: ['s'], label: 'Snooze a review or log pattern' },
+      { keys: ['s'], label: 'Snooze the item' },
       { keys: ['enter'], label: 'Open the selected item in full' },
+    ],
+  },
+  {
+    title: 'Issue, or the picked ones',
+    entries: [
+      { keys: ['e'], label: 'Resolve, or reopen' },
+      { keys: ['shift', 'e'], label: 'Resolve in the next release' },
+      { keys: ['s'], label: 'Snooze' },
+      { keys: ['a'], label: 'Archive' },
+      { keys: ['i'], label: 'Assign' },
+      { keys: ['o'], label: 'Show the older event' },
+      { keys: ['n'], label: 'Show the newer event' },
     ],
   },
 ]

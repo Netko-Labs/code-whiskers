@@ -1,5 +1,6 @@
 export { IssueArchiveMenu } from './issue-archive-menu'
-export { IssueBadges } from './issue-badges'
+export { IssueCulprit } from './issue-culprit'
 export { IssueResolveMenu } from './issue-resolve-menu'
+export { IssueSnoozeMenu } from './issue-snooze-menu'
 export { LevelRule } from './level-rule'
 export { TrendBars } from './trend-bars'

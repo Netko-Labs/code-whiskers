@@ -11,7 +11,7 @@ import {
   TREND_DAYS,
   UUID_PATTERN,
 } from './constants'
-import type { BadgeInput, Cursor, IssueBadge, OverviewWindow } from './types'
+import type { BadgeInput, BucketWindow, Cursor, IssueBadge } from './types'
 
 /** Opaque to clients: base64url of `[sortValue, id]`. */
 export function encodeCursor(value: string | number, id: string): string {
@@ -58,14 +58,21 @@ export function trendStartOf(now: Date, days = TREND_DAYS): Date {
 }
 
 /**
- * The range's buckets end with the one holding `now`; the oldest starts `length - 1` steps back.
- * `offset` minutes west of UTC line the steps up with the reader's midnight.
+ * The buckets end with the one holding `now`; the oldest starts `length - 1` steps back. `offset`
+ * minutes west of UTC line the steps up with the reader's midnight.
  */
-export function overviewWindowOf(range: OverviewRange, now: Date, offset = 0): OverviewWindow {
-  const { stepMs, length } = OVERVIEW_WINDOWS[range]
+export function bucketWindowOf(
+  { stepMs, length }: Pick<BucketWindow, 'stepMs' | 'length'>,
+  now: Date,
+  offset = 0,
+): BucketWindow {
   const shift = offset * MINUTE_MS
   const current = Math.floor((now.getTime() - shift) / stepMs) * stepMs + shift
   return { start: new Date(current - (length - 1) * stepMs), stepMs, length }
+}
+
+export function overviewWindowOf(range: OverviewRange, now: Date, offset = 0): BucketWindow {
+  return bucketWindowOf(OVERVIEW_WINDOWS[range], now, offset)
 }
 
 /** Sparse `(bucket, count)` rows into a dense series; out-of-range buckets are dropped. */

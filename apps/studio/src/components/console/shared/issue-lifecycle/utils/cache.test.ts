@@ -6,7 +6,7 @@ import {
   type WhiskersIssueDetail,
   type WhiskersIssuePage,
 } from '@/integrations/whiskers'
-import { patchIssueCaches, rollbackIssues, snapshotRows } from './cache'
+import { patchIssueCaches, readIssue, rollbackIssues, snapshotRows } from './cache'
 import { failedIssueIds } from './requests'
 
 const LIST_KEY = [WHISKERS_QUERY_KEY, 'issues', 'list', { status: 'all' }]
@@ -53,6 +53,15 @@ const statuses = (queryClient: QueryClient) => ({
     .getQueryData<InfiniteData<WhiskersIssuePage>>(LIST_KEY)
     ?.pages[0]?.issues.map((row) => row.status),
   detail: queryClient.getQueryData<WhiskersIssueDetail>(DETAIL_KEY)?.issue.status,
+})
+
+test('an issue a list or a page already read is known before its own answer', () => {
+  const queryClient = seeded()
+  expect(readIssue(queryClient, 'a')?.title).toBe('Issue a')
+  expect(readIssue(queryClient, 'z')).toBeUndefined()
+  queryClient.removeQueries({ queryKey: LIST_KEY })
+  expect(readIssue(queryClient, 'b')?.title).toBe('Issue b')
+  expect(readIssue(queryClient, 'a')).toBeUndefined()
 })
 
 describe('partial lifecycle failure', () => {

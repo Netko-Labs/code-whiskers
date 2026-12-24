@@ -75,6 +75,8 @@ export const issueTable = pgTable(
     regressedAt: timestamp('regressed_at'),
     eventCount: integer('event_count').notNull().default(0),
     userCount: integer('user_count').notNull().default(0),
+    /** Kept here because the event it came with is the first one retention deletes. */
+    firstRelease: text('first_release'),
     lastRelease: text('last_release'),
     /** Top in-app frame of the newest event that had one: `module:function`. */
     culprit: text('culprit'),
@@ -121,5 +123,6 @@ export const eventTable = pgTable(
     index('event_issue_received').on(t.issueId, t.receivedAt),
     index('event_issue_user').on(t.issueId, t.userKey),
     index('event_project_release').on(t.projectId, t.release, t.receivedAt),
+    index('event_project_environment').on(t.projectId, t.environment),
   ],
 )

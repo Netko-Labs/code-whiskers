@@ -1,7 +1,6 @@
 import { type ReleaseCommit, releaseCommitTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { desc, eq, sql } from 'drizzle-orm'
-import { EVENT_PAYLOAD } from '../tracker/constants'
 import { normalizeEvent } from '../tracker/normalize-event'
 import { SUSPECT_EVENT_SAMPLE } from './constants'
 import type { ReviewVerdict } from './types'
@@ -57,12 +56,12 @@ function payloadOf(value: unknown): unknown {
   }
 }
 
-/** In-app frame paths from each issue's newest events: where its stack actually runs. */
+/** In-app frame paths from each issue's newest events, causes included: where it actually runs. */
 export async function inAppFramesOf(issueIds: string[]): Promise<Map<string, string[]>> {
   if (issueIds.length === 0) return new Map()
   const rows = (await db.execute(sql`
     select issue_id, payload from (
-      select issue_id, ${EVENT_PAYLOAD} as payload,
+      select issue_id, payload,
         row_number() over (partition by issue_id order by received_at desc) as n
       from event where issue_id in (${sql.join(
         issueIds.map((id) => sql`${id}::uuid`),
@@ -73,7 +72,8 @@ export async function inAppFramesOf(issueIds: string[]): Promise<Map<string, str
   for (const row of rows) {
     const id = String(row.issue_id)
     const seen = frames.get(id) ?? new Set<string>()
-    for (const frame of normalizeEvent(payloadOf(row.payload)).frames) {
+    const { exceptions } = normalizeEvent(payloadOf(row.payload))
+    for (const frame of exceptions.flatMap(({ frames }) => frames)) {
       if (frame.isInApp && frame.file !== '<unknown>') seen.add(frame.file)
     }
     frames.set(id, seen)

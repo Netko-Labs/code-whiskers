@@ -9,6 +9,11 @@ export interface IngestOutcome {
   transition: IssueTransition | null
 }
 
+export interface TransitionReportOptions {
+  post?: (path: string, body: unknown) => Promise<boolean>
+  wait?: (ms: number) => Promise<void>
+}
+
 export type IssuePatch = PgUpdateSetSource<typeof issueTable>
 
 export type IssueLifecycle = Pick<

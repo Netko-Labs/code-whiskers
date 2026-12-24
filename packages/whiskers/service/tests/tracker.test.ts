@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib'
+import { MAX_EVENT_NAME } from '@code-whiskers/whiskers-domain'
 import {
-  fingerprintOf,
-  levelOf,
   MAX_COMPRESSED_BODY_BYTES,
   MAX_DECOMPRESSED_BODY_BYTES,
-  messageOf,
   parseEnvelope,
   parseStoreEvent,
   readIngestBody,
@@ -77,6 +75,56 @@ describe('parseStoreEvent', () => {
     expect(parseStoreEvent(bytesOf('{not json'))).toBeUndefined()
     expect(parseStoreEvent(bytesOf('{"event_id":"s1"}'))?.event_id).toBe('s1')
   })
+
+  test('loses the characters Postgres refuses, wherever they are, and nothing else', () => {
+    const event = parseStoreEvent(
+      bytesOf(
+        String.raw`{"message":"cut\u0000 off \ud83d here","extra":{"a\u0000b":["\udc00x",1,null]},`,
+        String.raw`"tags":{"kept":"\ud83d\ude00 and C:\\u0000"}}`,
+      ),
+    )
+    expect(event).toMatchObject({
+      message: 'cut off \ufffd here',
+      extra: { ab: ['\ufffdx', 1, null] },
+      tags: { kept: '\u{1f600} and C:\\u0000' },
+    })
+  })
+
+  test('is cut where it nests deeper than Postgres can read back', () => {
+    const nested = (levels: number) => `${'{"a":'.repeat(levels)}1${'}'.repeat(levels)}`
+    const read = (levels: number) =>
+      JSON.stringify(parseStoreEvent(bytesOf(`{"message":"m","extra":${nested(levels)}}`))?.extra)
+    expect(read(20)).toBe(nested(20))
+    expect(read(20_000).length).toBeLessThan(1_000)
+  })
+
+  test('a release cut inside an emoji is still text Postgres takes', () => {
+    const release = `${'r'.repeat(MAX_EVENT_NAME - 1)}\u{1f600}`
+    const event = parseStoreEvent(bytesOf(JSON.stringify({ message: 'm', release })))
+    expect(event?.release?.isWellFormed()).toBe(true)
+  })
+
+  test('an odd field reads as absent instead of costing the event', () => {
+    const event = parseStoreEvent(
+      bytesOf(
+        JSON.stringify({
+          event_id: 'x'.repeat(5_000),
+          level: null,
+          environment: { name: 'production' },
+          release: `web@${'1'.repeat(5_000)}`,
+          tags: null,
+          fingerprint: ['checkout', null, 7],
+          exception: { values: [null, { type: 'Error', value: { code: 'E_LIMIT' } }] },
+        }),
+      ),
+    )
+    expect(event?.event_id).toBeUndefined()
+    expect(event?.level).toBeUndefined()
+    expect(event?.environment).toBeUndefined()
+    expect(event?.release).toHaveLength(MAX_EVENT_NAME)
+    expect(event?.fingerprint).toEqual(['checkout', '7'])
+    expect(event?.exception).toMatchObject({ values: [{ value: '{"code":"E_LIMIT"}' }] })
+  })
 })
 
 describe('readIngestBody', () => {
@@ -112,88 +160,5 @@ describe('readIngestBody', () => {
     const bomb = gzipSync(new Uint8Array(MAX_DECOMPRESSED_BODY_BYTES + 1))
     expect(bomb.byteLength).toBeLessThan(MAX_COMPRESSED_BODY_BYTES)
     expect(await readIngestBody(post(bomb, 'gzip'))).toMatchObject({ ok: false, status: 413 })
-  })
-})
-
-describe('grouping', () => {
-  const exceptionEvent = {
-    exception: { values: [{ type: 'TypeError', value: 'x is not a function' }] },
-  }
-
-  const thrownAt = (frame: Record<string, unknown>) => ({
-    exception: {
-      values: [
-        {
-          type: 'Error',
-          value: 'request failed',
-          stacktrace: {
-            frames: [
-              { in_app: true, ...frame },
-              { filename: '/app/node_modules/pg/client.js', function: 'query', in_app: true },
-            ],
-          },
-        },
-      ],
-    },
-  })
-
-  test('exception identity drives fingerprint and title', () => {
-    expect(fingerprintOf(exceptionEvent)).toBe('TypeError|x is not a function')
-    expect(messageOf(exceptionEvent)).toBe('TypeError: x is not a function')
-    expect(levelOf(exceptionEvent)).toBe('error')
-  })
-
-  test('chained exceptions group and title by the thrown error, not its cause', () => {
-    const chained = {
-      exception: {
-        values: [
-          { type: 'ECONNREFUSED', value: 'connect failed' },
-          { type: 'SyncError', value: 'sync aborted' },
-        ],
-      },
-    }
-    expect(messageOf(chained)).toBe('SyncError: sync aborted')
-    expect(fingerprintOf(chained)).toBe('SyncError|sync aborted')
-  })
-
-  test('the top in-app frame splits same-message errors from different code', () => {
-    const users = thrownAt({ filename: '/app/src/users.ts', function: 'loadUser' })
-    const orders = thrownAt({ filename: '/app/src/orders.ts', function: 'loadOrder' })
-    expect(fingerprintOf(users)).toBe('Error|request failed|/app/src/users.ts:loadUser')
-    expect(fingerprintOf(users)).not.toBe(fingerprintOf(orders))
-  })
-
-  test('a root-relative module beats an absolute filename', () => {
-    const event = thrownAt({ filename: '/srv/r7/users.ts', module: 'users', function: 'load' })
-    expect(fingerprintOf(event)).toBe('Error|request failed|users:load')
-  })
-
-  test('line moves within a function keep the group', () => {
-    const at = (lineno: number) => thrownAt({ filename: '/app/src/a.ts', function: 'run', lineno })
-    expect(fingerprintOf(at(10))).toBe(fingerprintOf(at(42)))
-  })
-
-  test('frames outside the app never enter the fingerprint', () => {
-    const vendored = thrownAt({ filename: '/app/src/a.ts', function: 'run', in_app: false })
-    expect(fingerprintOf(vendored)).toBe('Error|request failed')
-  })
-
-  test('a malformed stacktrace falls back to exception identity', () => {
-    const odd = { exception: { values: [{ type: 'E', value: 'v', stacktrace: { frames: 'x' } }] } }
-    expect(fingerprintOf(odd)).toBe('E|v')
-  })
-
-  test('explicit fingerprint wins', () => {
-    expect(fingerprintOf({ ...exceptionEvent, fingerprint: ['custom'] })).toBe('custom')
-  })
-
-  test('message events group by message', () => {
-    expect(fingerprintOf({ message: 'plain warning' })).toBe('msg|plain warning')
-    expect(levelOf({ message: 'plain warning' })).toBe('info')
-  })
-
-  test('same error type, same fingerprint across events', () => {
-    const other = { exception: { values: [{ type: 'TypeError', value: 'x is not a function' }] } }
-    expect(fingerprintOf(exceptionEvent)).toBe(fingerprintOf(other))
   })
 })

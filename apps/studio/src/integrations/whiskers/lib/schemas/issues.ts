@@ -56,3 +56,5 @@ export const whiskersIssueDetailSchema = z.object({
     .default([]),
   histogram: z.array(z.object({ bucket: z.coerce.date(), count: z.number() })).default([]),
 })
+
+export const whiskersEnvironmentsSchema = z.object({ environments: z.array(z.string()) })

@@ -10,6 +10,7 @@ import {
   MAX_LIFECYCLE_ISSUES,
   RESOLVE_MODES,
 } from '../values'
+import { OverviewQuerySchema } from './overview'
 import { ProjectScopeSchema } from './project'
 
 export const IssueStatusSchema = z.enum(ISSUE_STATUSES)
@@ -63,7 +64,10 @@ export type IssueListQuery = z.infer<typeof IssueListQuerySchema>
 export const HistogramPeriodSchema = z.enum(HISTOGRAM_PERIODS)
 export type HistogramPeriod = z.infer<typeof HistogramPeriodSchema>
 
-export const IssueDetailQuerySchema = z.object({ period: HistogramPeriodSchema.default('14d') })
+export const IssueDetailQuerySchema = z.object({
+  period: HistogramPeriodSchema.default('14d'),
+  offset: OverviewQuerySchema.shape.offset,
+})
 
 export const IssueEventsQuerySchema = z.object({
   cursor: z.string().max(400).optional(),

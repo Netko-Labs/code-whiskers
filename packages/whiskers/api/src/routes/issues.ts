@@ -2,8 +2,10 @@ import {
   IssueDetailQuerySchema,
   IssueEventsQuerySchema,
   IssueListQuerySchema,
+  ProjectScopeSchema,
 } from '@code-whiskers/whiskers-domain'
 import {
+  getEventEnvironments,
   getIssue,
   getIssueEvent,
   getIssueEvents,
@@ -24,9 +26,13 @@ export const issueRoutes = new Elysia({ name: 'issues', prefix: '/v1/issues' })
     })
     return page ?? status(400, { error: 'unknown cursor' })
   })
+  // (o･ω･o) every environment its events can be narrowed to
+  .get('/environments', { query: ProjectScopeSchema }, async ({ query }) => ({
+    environments: await getEventEnvironments(projectIdsOf(query.projectId)),
+  }))
   // (・∀・) one issue with where, when and on what it happens
   .get('/:issueId', { query: IssueDetailQuerySchema }, async ({ params, query, status }) => {
-    const detail = await getIssue(params.issueId, query.period)
+    const detail = await getIssue(params.issueId, query.period, query.offset)
     return detail ?? status(404, { error: 'no such issue' })
   })
   // (・∀・) its events, newest first

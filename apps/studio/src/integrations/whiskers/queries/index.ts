@@ -1,3 +1,4 @@
+export * from './events'
 export * from './instance'
 export * from './issues'
 export * from './overview'

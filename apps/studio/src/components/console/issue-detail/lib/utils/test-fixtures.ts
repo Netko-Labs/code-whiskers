@@ -1,0 +1,88 @@
+import type {
+  WhiskersEventDetail,
+  WhiskersEventFrame,
+  WhiskersIssue,
+  WhiskersIssueDetail,
+} from '@/integrations/whiskers'
+
+export const frame = (
+  name: string,
+  overrides: Partial<WhiskersEventFrame> = {},
+): WhiskersEventFrame => ({
+  file: `${name}.ts`,
+  function: name,
+  line: 1,
+  column: 1,
+  isInApp: true,
+  context: null,
+  preContext: [],
+  postContext: [],
+  variables: null,
+  ...overrides,
+})
+
+export const eventWith = (overrides: Partial<WhiskersEventDetail> = {}): WhiskersEventDetail => ({
+  id: 'e1',
+  eventId: 'e1',
+  prevId: null,
+  nextId: null,
+  receivedAt: new Date('2026-12-24T10:00:01Z'),
+  occurredAt: new Date('2026-12-24T10:00:00Z'),
+  level: 'error',
+  message: 'Boom',
+  environment: null,
+  release: null,
+  traceId: null,
+  transaction: null,
+  serverName: null,
+  platform: null,
+  sdk: null,
+  exceptions: [],
+  frames: [],
+  breadcrumbs: [],
+  tags: {},
+  user: null,
+  request: null,
+  contexts: {},
+  extra: null,
+  logs: [],
+  hasSpans: false,
+  ...overrides,
+})
+
+export const issueWith = (overrides: Partial<WhiskersIssue> = {}): WhiskersIssue => ({
+  id: 'i1',
+  projectId: 'p1',
+  fingerprint: 'f',
+  title: 'Boom',
+  level: 'error',
+  status: 'unresolved',
+  eventCount: 31,
+  userCount: 12,
+  firstSeen: new Date('2026-12-20T10:00:00Z'),
+  lastSeen: new Date('2026-12-24T09:00:00Z'),
+  firstRelease: 'shop@1',
+  lastRelease: 'shop@2',
+  resolvedInRelease: null,
+  resolvedAt: null,
+  archivedUntil: null,
+  archiveUntilEvents: null,
+  archiveUntilUsers: null,
+  regressedAt: null,
+  badges: [],
+  trend: [],
+  culprit: null,
+  ...overrides,
+})
+
+export const detailWith = (overrides: Partial<WhiskersIssueDetail> = {}): WhiskersIssueDetail => ({
+  issue: issueWith(),
+  environments: [],
+  releases: [],
+  tags: [],
+  histogram: Array.from({ length: 14 }, (_, i) => ({
+    bucket: new Date(Date.UTC(2026, 11, 11 + i)),
+    count: i,
+  })),
+  ...overrides,
+})

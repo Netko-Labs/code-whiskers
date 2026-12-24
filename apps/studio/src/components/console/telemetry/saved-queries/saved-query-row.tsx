@@ -40,8 +40,7 @@ function SavedQueryLink({ saved, className, children }: SavedQueryLinkProps) {
   }
   return (
     <Link
-      to="/console/$section"
-      params={{ section: 'issues' }}
+      to={destination.kind === 'regressions' ? '/console/regressions' : '/console/issues'}
       search={destination.search}
       data-slot="data-row"
       className={className}

@@ -1,5 +1,4 @@
-import { ISSUE_SORTS } from '@/integrations/whiskers'
-import { SECTION_VIEWS, type SectionScreenView } from '../../section/lib'
+import { SECTION_VIEWS, type TableSectionView } from '../../section/lib'
 import type { TriageBucket, TriageFilter } from '../console-model'
 import type {
   ConsoleScopeSearch,
@@ -17,7 +16,7 @@ export function parseTriageBucket(value: string): TriageBucket {
   return BUCKETS.find((bucket) => bucket === value) ?? 'inbox'
 }
 
-export function toSectionView(value: string): SectionScreenView | undefined {
+export function toSectionView(value: string): TableSectionView | undefined {
   return SECTION_VIEWS.find((view) => view === value)
 }
 
@@ -41,9 +40,6 @@ export function parseSectionTab(search: SectionSearchInput): SectionSearch {
     q: searchText(search.q),
     service: searchText(search.service),
     environment: searchText(search.environment),
-    release: searchText(search.release),
-    sort: ISSUE_SORTS.find((sort) => sort === search.sort),
-    mine: searchText(search.mine) === '1' ? '1' : undefined,
     project: searchText(search.project),
   }
 }
