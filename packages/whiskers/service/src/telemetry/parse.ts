@@ -1,56 +1,88 @@
 import { MAX_SPAN_EVENTS, type SpanEvent } from '@code-whiskers/whiskers-domain'
 import {
+  anyValue,
+  attributesOf,
+  cutText,
+  fitted,
+  identityColumns,
+  identityOf,
+  identityText,
+  serviceOf,
+} from './attributes'
+import {
+  LEVEL_WORDS,
+  MAX_ATTRIBUTES_CHARS,
+  MAX_CLOCK_LEAD_MS,
+  MAX_ID_CHARS,
   MAX_MESSAGE_CHARS,
+  MAX_NAME_CHARS,
   MAX_RECORDS_PER_REQUEST,
+  MAX_SEVERITY,
+  MAX_SPAN_MS,
   SEVERITY_LEVELS,
-  UNKNOWN_SERVICE,
+  SPAN_KINDS,
 } from './constants'
 import type {
   LogLineInput,
-  OtlpAttribute,
   OtlpLogs,
   OtlpSpan,
   OtlpTraces,
   OtlpValue,
+  ParsedBatch,
   SpanInput,
 } from './types'
 
-export function anyValue(value: OtlpValue | undefined): unknown {
-  if (!value) return null
-  if (value.stringValue !== undefined) return value.stringValue
-  if (value.intValue !== undefined) return Number(value.intValue)
-  if (value.doubleValue !== undefined) return value.doubleValue
-  if (value.boolValue !== undefined) return value.boolValue
-  if (value.arrayValue) return (value.arrayValue.values ?? []).map(anyValue)
-  if (value.kvlistValue) return attributesOf(value.kvlistValue.values)
-  return null
+const NANOS_PER_MS = 1_000_000
+const NANOS = /^[1-9]\d{0,19}$/
+
+/**
+ * OTLP carries nanoseconds as the decimal text of a 64-bit integer; zero means the exporter did not
+ * know. Reading a number takes the square of its length, so one of any length is not even tried.
+ */
+function nanosOf(value: string | undefined): bigint | null {
+  return value && NANOS.test(value) ? BigInt(value) : null
 }
 
-export function attributesOf(attributes: OtlpAttribute[] | undefined): Record<string, unknown> {
-  return Object.fromEntries((attributes ?? []).map((a) => [a.key, anyValue(a.value)]))
+/** Null when it is not known, and when the sender's clock cannot be right. */
+export function fromNanos(nanos: string | undefined, now = new Date()): Date | null {
+  const ms = Number((nanosOf(nanos) ?? 0n) / BigInt(NANOS_PER_MS))
+  return ms > 0 && ms <= now.getTime() + MAX_CLOCK_LEAD_MS ? new Date(ms) : null
 }
 
-/** OTLP carries nanoseconds as a decimal string; Date wants milliseconds. */
-export function fromNanos(nanos: string | undefined, fallback = new Date()): Date {
-  if (!nanos || nanos === '0') return fallback
-  try {
-    return new Date(Number(BigInt(nanos) / 1_000_000n))
-  } catch {
-    return fallback
-  }
+/** What a Date drops past its millisecond, for spans that start within the same one. */
+function microsOf(nanos: string | undefined): number {
+  return Number(((nanosOf(nanos) ?? 0n) / 1_000n) % 1_000n)
 }
 
-export function logLevelOf(
-  severityNumber: number | undefined,
-  severityText: string | undefined,
-): string {
-  if (severityNumber) {
-    const match = SEVERITY_LEVELS.find((band) => severityNumber <= band.upTo)
+/** Subtracted before rounding: a Date only holds milliseconds and most spans are shorter. */
+export function durationMsOf(start: string | undefined, end: string | undefined): number {
+  const from = nanosOf(start)
+  const to = nanosOf(end)
+  if (from === null || to === null) return 0
+  const length = Number(to - from) / NANOS_PER_MS
+  return length > 0 && length <= MAX_SPAN_MS ? length : 0
+}
+
+/** Zero, OTLP's "unspecified", for a number outside the enum: the column may refuse the batch. */
+function enumNumber(value: number, last: number): number {
+  return Number.isInteger(value) && value > 0 && value <= last ? value : 0
+}
+
+/** `17`, or `SEVERITY_NUMBER_ERROR` and `SEVERITY_NUMBER_ERROR2` from exporters that send names. */
+export function severityOf(value: number | string | undefined): number {
+  if (typeof value === 'number') return enumNumber(value, MAX_SEVERITY)
+  const [, level, step] = value?.match(/^SEVERITY_NUMBER_([A-Z]+)([234])?$/) ?? []
+  const band = SEVERITY_LEVELS.find((candidate) => candidate.level === level)
+  return band ? band.upTo - 4 + Number(step ?? 1) : 0
+}
+
+export function logLevelOf(severity: number | undefined, severityText: string | undefined): string {
+  if (severity) {
+    const match = SEVERITY_LEVELS.find((band) => severity <= band.upTo)
     if (match) return match.level
   }
-  const text = severityText?.trim().toUpperCase()
-  if (text === 'WARNING') return 'WARN'
-  return text || 'INFO'
+  const word = identityText(severityText)?.toUpperCase() ?? 'INFO'
+  return LEVEL_WORDS[word] ?? word
 }
 
 /** Numeric (1, 2) in some exporters, the enum name in others. */
@@ -60,80 +92,128 @@ export function statusOf(code: number | string | undefined): 'unset' | 'ok' | 'e
   return 'unset'
 }
 
-function serviceOf(attributes: OtlpAttribute[] | undefined): string {
-  const name = attributes?.find((a) => a.key === 'service.name')?.value?.stringValue
-  return name?.trim() || UNKNOWN_SERVICE
+export function spanKindOf(kind: number | string | undefined): number {
+  if (typeof kind === 'number') return enumNumber(kind, SPAN_KINDS.length - 1)
+  return Math.max(0, SPAN_KINDS.indexOf(kind?.replace(/^SPAN_KIND_/, '') ?? ''))
+}
+
+function countOf(count: number, noun: string): string {
+  return `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`
+}
+
+function overCapReason(count: number, noun: string): string {
+  const cap = MAX_RECORDS_PER_REQUEST.toLocaleString('en')
+  return `${countOf(count, noun)} over the ${cap} one request may carry; lower the exporter's batch size`
 }
 
 function messageOf(body: OtlpValue | undefined): string {
   const value = anyValue(body)
-  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '')
-  return text.length > MAX_MESSAGE_CHARS ? `${text.slice(0, MAX_MESSAGE_CHARS)}…` : text
+  return cutText(typeof value === 'string' ? value : JSON.stringify(value ?? ''), MAX_MESSAGE_CHARS)
 }
 
-export function parseLogs(payload: OtlpLogs, now = new Date()): LogLineInput[] {
+const isId = (id: unknown): id is string =>
+  typeof id === 'string' && id.length > 0 && id.length <= MAX_ID_CHARS
+
+export function parseLogs(payload: OtlpLogs, now = new Date()): ParsedBatch<LogLineInput> {
   const rows: LogLineInput[] = []
+  let overCap = 0
   for (const resourceLogs of payload.resourceLogs ?? []) {
     const service = serviceOf(resourceLogs.resource?.attributes)
+    const identity = identityOf(resourceLogs.resource?.attributes)
     for (const scope of resourceLogs.scopeLogs ?? []) {
       for (const record of scope.logRecords ?? []) {
-        if (rows.length >= MAX_RECORDS_PER_REQUEST) return rows
+        if (rows.length >= MAX_RECORDS_PER_REQUEST) {
+          overCap += 1
+          continue
+        }
+        const severity = severityOf(record.severityNumber)
+        const attributes = fitted({ ...identity, ...attributesOf(record.attributes) })
         rows.push({
           service,
-          level: logLevelOf(record.severityNumber, record.severityText),
-          severity: record.severityNumber ?? 0,
+          level: logLevelOf(severity, record.severityText),
+          severity,
           message: messageOf(record.body),
-          attributes: attributesOf(record.attributes),
-          traceId: record.traceId || null,
-          spanId: record.spanId || null,
-          timestamp: fromNanos(record.timeUnixNano ?? record.observedTimeUnixNano, now),
+          attributes,
+          ...identityColumns(attributes),
+          traceId: isId(record.traceId) ? record.traceId : null,
+          spanId: isId(record.spanId) ? record.spanId : null,
+          timestamp:
+            fromNanos(record.timeUnixNano, now) ??
+            fromNanos(record.observedTimeUnixNano, now) ??
+            now,
         })
       }
     }
   }
-  return rows
+  return { rows, rejected: overCap, reason: overCap ? overCapReason(overCap, 'log record') : null }
 }
 
-function spanEventsOf(span: OtlpSpan, fallback: Date): SpanEvent[] {
+function nameOf(name: unknown): string {
+  return cutText(String(name || '(unnamed)'), MAX_NAME_CHARS)
+}
+
+function spanEventsOf(span: OtlpSpan, startTime: Date, now: Date): SpanEvent[] {
+  const room = { left: MAX_ATTRIBUTES_CHARS }
   return (span.events ?? []).slice(0, MAX_SPAN_EVENTS).map((event) => ({
-    name: event.name || '(unnamed)',
-    timestamp: fromNanos(event.timeUnixNano, fallback).toISOString(),
-    attributes: attributesOf(event.attributes),
+    name: nameOf(event.name),
+    timestamp: (fromNanos(event.timeUnixNano, now) ?? startTime).toISOString(),
+    attributes: fitted(attributesOf(event.attributes), room),
   }))
 }
 
 /** The status message is the one human sentence an exporter attaches to a failed span. */
-function spanAttributesOf(span: OtlpSpan): Record<string, unknown> {
-  const attributes = attributesOf(span.attributes)
+function spanAttributesOf(
+  span: OtlpSpan,
+  identity: Record<string, string>,
+): Record<string, unknown> {
   const message = span.status?.message?.trim()
-  return message ? { ...attributes, 'otel.status_description': message } : attributes
+  return fitted({
+    ...identity,
+    ...(message && { 'otel.status_description': cutText(message, MAX_MESSAGE_CHARS) }),
+    ...attributesOf(span.attributes),
+  })
 }
 
-export function parseTraces(payload: OtlpTraces, now = new Date()): SpanInput[] {
+export function parseTraces(payload: OtlpTraces, now = new Date()): ParsedBatch<SpanInput> {
   const rows: SpanInput[] = []
+  let overCap = 0
+  let withoutId = 0
   for (const resourceSpans of payload.resourceSpans ?? []) {
     const service = serviceOf(resourceSpans.resource?.attributes)
+    const identity = identityOf(resourceSpans.resource?.attributes)
     for (const scope of resourceSpans.scopeSpans ?? []) {
       for (const span of scope.spans ?? []) {
-        if (rows.length >= MAX_RECORDS_PER_REQUEST) return rows
-        if (!span.traceId || !span.spanId) continue
-        const start = fromNanos(span.startTimeUnixNano, now)
-        const end = fromNanos(span.endTimeUnixNano, start)
+        if (!isId(span.traceId) || !isId(span.spanId)) {
+          withoutId += 1
+          continue
+        }
+        if (rows.length >= MAX_RECORDS_PER_REQUEST) {
+          overCap += 1
+          continue
+        }
+        const startTime = fromNanos(span.startTimeUnixNano, now) ?? now
+        const attributes = spanAttributesOf(span, identity)
         rows.push({
           traceId: span.traceId,
           spanId: span.spanId,
-          parentSpanId: span.parentSpanId || null,
+          parentSpanId: isId(span.parentSpanId) ? span.parentSpanId : null,
           service,
-          name: span.name || '(unnamed)',
-          kind: typeof span.kind === 'number' ? span.kind : 0,
+          name: nameOf(span.name),
+          kind: spanKindOf(span.kind),
           status: statusOf(span.status?.code),
-          startTime: start,
-          durationMs: Math.max(0, end.getTime() - start.getTime()),
-          attributes: spanAttributesOf(span),
-          events: spanEventsOf(span, start),
+          startTime,
+          startMicros: microsOf(span.startTimeUnixNano),
+          durationMs: durationMsOf(span.startTimeUnixNano, span.endTimeUnixNano),
+          attributes,
+          ...identityColumns(attributes),
+          events: spanEventsOf(span, startTime, now),
         })
       }
     }
   }
-  return rows
+  const reasons = [
+    overCap > 0 && overCapReason(overCap, 'span'),
+    withoutId > 0 && `${countOf(withoutId, 'span')} without a valid trace id and span id`,
+  ].filter((reason) => reason !== false)
+  return { rows, rejected: overCap + withoutId, reason: reasons.join('; ') || null }
 }

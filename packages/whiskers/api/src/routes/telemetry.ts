@@ -1,13 +1,16 @@
 import {
-  LogFilterSchema,
+  LogPatternQuerySchema,
   LogQuerySchema,
   LogVolumeQuerySchema,
   ProjectScopeSchema,
   ServiceStatsQuerySchema,
+  TelemetryRangeSchema,
   TraceParamsSchema,
   TraceQuerySchema,
+  TraceStatsQuerySchema,
 } from '@code-whiskers/whiskers-domain'
 import {
+  getLatestTelemetry,
   getLogPatterns,
   getLogs,
   getLogVolume,
@@ -15,14 +18,19 @@ import {
   getServices,
   getTrace,
   getTraceContext,
+  getTraceStats,
   getTraces,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
-import { logFilterOf, projectIdsOf } from '../shared'
+import { logFilterOf, projectIdsOf, telemetryScopeOf, traceFilterOf } from '../shared'
 
 /** Logs, traces and services read back out of what OTLP ingest stored. */
 export const telemetryRoutes = new Elysia({ name: 'telemetry', prefix: '/v1' })
-  // (｀-´)> log lines, newest first; `before` pages back by id
+  // (｀-´)> when anything last arrived, however long ago: tells a quiet window from no set-up
+  .get('/telemetry/latest', { query: ProjectScopeSchema }, ({ query }) =>
+    getLatestTelemetry(projectIdsOf(query.projectId)),
+  )
+  // (｀-´)> log lines, newest first; `before` pages back from a line's id
   .get('/logs', { query: LogQuerySchema }, ({ query }) =>
     getLogs({ ...logFilterOf(query), before: query.before, limit: query.limit }),
   )
@@ -31,35 +39,32 @@ export const telemetryRoutes = new Elysia({ name: 'telemetry', prefix: '/v1' })
     getLogVolume(logFilterOf(query), query.buckets),
   )
   // (｀-´)> lines grouped by shape; error and fatal unless `levels` says otherwise
-  .get('/log-patterns', { query: LogFilterSchema }, ({ query }) =>
-    getLogPatterns(logFilterOf(query)),
+  .get('/log-patterns', { query: LogPatternQuerySchema }, ({ query }) =>
+    getLogPatterns({ ...logFilterOf(query), sort: query.sort }),
   )
-  // (｀-´)> traces in the window, one row each
+  // (｀-´)> traces in the window, one row each; `before` pages on from a trace's id
   .get('/traces', { query: TraceQuerySchema }, ({ query }) =>
     getTraces({
-      projectIds: projectIdsOf(query.projectId),
-      service: query.service,
-      query: query.q,
-      hasErrors: query.errors === 'true',
-      minMs: query.minMs,
+      ...traceFilterOf(query),
       sort: query.sort,
-      from: query.from,
-      to: query.to,
+      before: query.before,
+      limit: query.limit,
     }),
+  )
+  // (｀-´)> what all of those traces add up to, whole-window and per bucket
+  .get('/traces/stats', { query: TraceStatsQuerySchema }, ({ query }) =>
+    getTraceStats(traceFilterOf(query), query.buckets),
   )
   // (｀-´)> one trace's spans, and what else it left behind
   .get('/traces/:traceId', { params: TraceParamsSchema }, ({ params }) => getTrace(params.traceId))
   .get('/traces/:traceId/context', { params: TraceParamsSchema }, ({ params }) =>
     getTraceContext(params.traceId),
   )
-  // (｀-´)> every service that logged or traced today
-  .get('/services', { query: ProjectScopeSchema }, ({ query }) =>
-    getServices(projectIdsOf(query.projectId)),
+  // (｀-´)> every service that logged or traced in the window, today unless asked
+  .get('/services', { query: TelemetryRangeSchema }, ({ query }) =>
+    getServices(telemetryScopeOf(query)),
   )
-  // (｀-´)> request rate, errors and latency per service over the window
+  // (｀-´)> request rate, errors, latency and running versions per service over the window
   .get('/services/stats', { query: ServiceStatsQuerySchema }, ({ query }) =>
-    getServiceStats(
-      { projectIds: projectIdsOf(query.projectId), from: query.from, to: query.to },
-      query.buckets,
-    ),
+    getServiceStats(telemetryScopeOf(query), query.buckets),
   )

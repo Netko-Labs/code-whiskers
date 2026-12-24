@@ -1,6 +1,6 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { TriageItemRef } from '@/integrations/studio-api'
-import type { WhiskersIssue } from '@/integrations/whiskers'
+import type { WhiskersIssue, WhiskersLogPattern } from '@/integrations/whiskers'
 
 export type ConsoleSeverity = 'critical' | 'warning' | 'info' | 'ok' | 'idle'
 export type ConsoleItemKind = 'error' | 'review' | 'log' | 'alert'
@@ -51,6 +51,8 @@ export type ConsoleItem = {
   issue?: WhiskersIssue
   /** Alert items are firing rules; there is nothing to snooze or assign on them. */
   alert?: AlertRule
+  /** Log items carry their whiskers pattern: the service and the text that open its lines. */
+  log?: WhiskersLogPattern
   diff?: string
   fileCount?: string
   checks?: string

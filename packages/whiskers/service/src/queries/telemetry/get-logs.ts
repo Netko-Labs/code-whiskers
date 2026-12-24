@@ -1,22 +1,47 @@
-import { logLineTable } from '@code-whiskers/whiskers-domain'
+import { type LogLine, logLineTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { bucketSql, logConditions } from './conditions'
 import { LOG_PAGE, LOG_WINDOW_MS, VOLUME_WINDOW_MS } from './constants'
 import type { LogFilter, LogPage, LogVolume, VolumeRow } from './types'
-import { bucketPlan, fillVolume, windowOf } from './utils'
+import { bucketPlan, fillVolume, sliceStarts, windowOf } from './utils'
 
-/** Newest first by arrival; `before` pages back by id. */
-export const getLogs = async (page: LogPage) => {
-  const window = windowOf(page.from, page.to, LOG_WINDOW_MS)
-  const where = logConditions(page, window)
-  if (page.before) where.push(lt(logLineTable.id, page.before))
-  return await db
-    .select()
+const POSITION = sql`(${logLineTable.timestamp}, ${logLineTable.id})`
+
+const timeOf = async (id: number): Promise<Date | undefined> => {
+  const [line] = await db
+    .select({ timestamp: logLineTable.timestamp })
     .from(logLineTable)
-    .where(and(...where))
-    .orderBy(desc(logLineTable.id))
-    .limit(page.limit ?? LOG_PAGE)
+    .where(eq(logLineTable.id, id))
+  return line?.timestamp
+}
+
+/** Newest first by the line's own time; `before` is the id of the last line already read. */
+export const getLogs = async (page: LogPage): Promise<LogLine[]> => {
+  const window = windowOf(page.from, page.to, LOG_WINDOW_MS)
+  const limit = page.limit ?? LOG_PAGE
+  const where = logConditions(page, window)
+  if (page.before) {
+    const reached = await timeOf(page.before)
+    // Expired since the last page, and everything older with it.
+    if (!reached) return []
+    window.to = reached
+    where.push(
+      sql`${POSITION} < (select last.timestamp, last.id from log_line last where last.id = ${page.before})`,
+    )
+  }
+
+  let lines: LogLine[] = []
+  for (const start of sliceStarts(window)) {
+    lines = await db
+      .select()
+      .from(logLineTable)
+      .where(and(...where, gte(logLineTable.timestamp, start)))
+      .orderBy(desc(logLineTable.timestamp), desc(logLineTable.id))
+      .limit(limit)
+    if (lines.length === limit) break
+  }
+  return lines
 }
 
 /** Lines per bucket and level band over the window: the explorer's histogram. */

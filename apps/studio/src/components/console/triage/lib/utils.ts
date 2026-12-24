@@ -1,5 +1,7 @@
+import { linkOptions } from '@tanstack/react-router'
 import { formatAge } from '@/shared/format-date'
 import type { ConsoleItem, TriageFilter } from '../../shared/console-model'
+import { logPatternSearch } from '../../telemetry'
 import type {
   LeavingRow,
   RecencyGroup,
@@ -29,6 +31,23 @@ export function matchesQuery(item: ConsoleItem, query: string): boolean {
   return `${item.handle} ${item.title} ${item.subtitle} ${item.repository ?? ''} ${item.scopeLabel}`
     .toLowerCase()
     .includes(needle)
+}
+
+/** Where an item is shown in full; the inbox only has its summary. */
+export function itemPage(item: ConsoleItem) {
+  if (item.issue) {
+    return linkOptions({ to: '/console/issues/$issueId', params: { issueId: item.issue.id } })
+  }
+  if (item.alert) {
+    return linkOptions({ to: '/console/alerts/$ruleId', params: { ruleId: item.alert.id } })
+  }
+  if (item.log) {
+    return linkOptions({ to: '/console/live-logs', search: logPatternSearch(item.log) })
+  }
+  if (item.kind === 'review' && item.sourceId) {
+    return linkOptions({ to: '/console/reviews/$reviewId', params: { reviewId: item.sourceId } })
+  }
+  return undefined
 }
 
 export function primaryLabel(status: TriageStatus) {

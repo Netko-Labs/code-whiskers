@@ -1,7 +1,8 @@
 import { IconGitPullRequest } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Page, PageHeader } from '@/components/shared/page'
-import { LiveDot } from '@/components/shared/status'
+import { LiveStatus } from '../../shared/live-status'
+import { ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { type PullRequestsPageProps, usePullRequestList } from './lib'
 import { PullRequestsBody } from './pull-requests-body'
 import { PullRequestsToolbar } from './pull-requests-toolbar'
@@ -53,13 +54,15 @@ export function PullRequestsPage({ search }: PullRequestsPageProps) {
                   </span>
                 </>
               )}
-              <LiveDot label="Updates live" />
+              <LiveStatus label="Updates live" />
             </>
           )
         }
       />
-      {state.total > 0 && (
+      {state.total > 0 ? (
         <PullRequestsToolbar search={search} query={query} onQuery={setQuery} state={state} />
+      ) : (
+        <ScopeOnlyToolbar />
       )}
       <PullRequestsBody state={state} isFiltered={isFiltered} />
     </Page>

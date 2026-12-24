@@ -12,6 +12,7 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
+import { ScopePicker } from '../../scope-picker'
 import { VERDICT_META } from '../shared/review-model'
 import {
   listOf,
@@ -58,13 +59,16 @@ export function PullRequestsToolbar({ search, query, onQuery, state }: PullReque
 
   return (
     <Toolbar>
-      <FilterMenu
-        label="Repository"
-        icon={IconFolders}
-        options={state.repoOptions}
-        selected={listOf(search.repo)}
-        onToggle={(repo) => set({ repo: toggledList(search.repo, repo) })}
-      />
+      <ScopePicker />
+      {state.repoOptions.length > 1 && (
+        <FilterMenu
+          label="Repository"
+          icon={IconFolders}
+          options={state.repoOptions}
+          selected={listOf(search.repo)}
+          onToggle={(repo) => set({ repo: toggledList(search.repo, repo) })}
+        />
+      )}
       <FilterMenu
         label="State"
         icon={IconGitMerge}

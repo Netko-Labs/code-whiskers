@@ -1,15 +1,25 @@
+export {
+  formatClock,
+  formatDay,
+  formatDayName,
+  formatDuration,
+  formatMinute,
+  formatMoment,
+  formatSecond,
+  formatStamp,
+  formatWindow,
+} from './format'
 export type * from './types'
 export {
   boundsOf,
-  formatClock,
-  formatDuration,
-  formatStamp,
   isPinned,
   parseRangeSearch,
   presetOf,
+  presetReaching,
+  presetsWithin,
   rangeLabel,
   searchNumber,
   searchText,
   windowSpecOf,
 } from './utils'
-export { RANGE_PRESETS } from './values'
+export { DAY_MS, RANGE_PRESETS, WITHOUT_TAB } from './values'

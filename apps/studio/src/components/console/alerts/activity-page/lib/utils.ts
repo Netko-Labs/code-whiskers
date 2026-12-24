@@ -2,12 +2,14 @@ import type { AlertFiring } from '@/integrations/alerts-api'
 import type { ActivityBand, ActivitySearch, ActivitySearchInput } from './types'
 import { ACTIVITY_LIMIT, DAY_BANDS, RULE_ACTIVITY_LIMIT, RULE_ID } from './values'
 
-/** The router parses `missed=1` into a number, and hands on whatever else someone typed. */
+/**
+ * The router parses `missed=1` into a number, and lays what this returns over the address as it was
+ * typed: a filter left out here would come back unread.
+ */
 export function parseActivitySearch(search: ActivitySearchInput): ActivitySearch {
-  const rule = typeof search.rule === 'string' && RULE_ID.test(search.rule) ? search.rule : null
   return {
-    ...(rule && { rule }),
-    ...(String(search.missed ?? '') === '1' && { missed: '1' as const }),
+    rule: typeof search.rule === 'string' && RULE_ID.test(search.rule) ? search.rule : undefined,
+    missed: String(search.missed ?? '') === '1' ? '1' : undefined,
   }
 }
 

@@ -228,24 +228,26 @@ export function windowOptions(current: number): number[] {
   return [...new Set([...WINDOW_OPTIONS, current])].sort((a, b) => a - b)
 }
 
-/** Names the watched projects have really reported, before the usual ones. */
+/**
+ * Names the watched projects have really reported, before the usual ones. `reported` comes from
+ * events; a release also names where it was deployed, which may have sent nothing yet.
+ */
 export function suggestionsOf(
   releases: WhiskersRelease[],
+  reported: string[],
   { isAnyProject, projectIds }: Pick<RuleDraft, 'isAnyProject' | 'projectIds'>,
 ): FilterSuggestions {
   const watched = releases.filter(
     (release) => isAnyProject || projectIds.includes(release.projectId),
   )
-  const environments = watched.flatMap((release) =>
-    release.environments.map((environment) => environment.name),
-  )
+  const deployed = watched.flatMap((release) => release.environments.map(({ name }) => name))
   return {
-    environments: [...new Set([...environments, ...ENVIRONMENT_SUGGESTIONS])],
+    environments: [...new Set([...reported, ...deployed, ...ENVIRONMENT_SUGGESTIONS])],
     releases: [...new Set(watched.map((release) => release.release))].slice(0, SUGGESTED_RELEASES),
   }
 }
 
+/** Always names its key: the router lays this over the address, and would hand on what was typed. */
 export function parseRuleEditorSearch(search: RuleEditorSearchInput): RuleEditorSearch {
-  const template = RULE_TEMPLATES.find((candidate) => candidate.key === search.template)
-  return template ? { template: template.key } : {}
+  return { template: RULE_TEMPLATES.find(({ key }) => key === search.template)?.key }
 }

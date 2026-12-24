@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import type { WhiskersSpan, WhiskersTraceContext } from '@/integrations/whiskers'
 
 export type TraceDetailSearch = {
@@ -9,64 +10,78 @@ export type TraceDetailPageProps = {
   spanId: string | undefined
 }
 
-export type WaterfallRow = {
-  span: WhiskersSpan
-  depth: number
-  offsetMs: number
-  startPercent: number
-  widthPercent: number
-  childCount: number
-  colorIndex: number
+/** Milliseconds into the trace. */
+export type Interval = {
+  from: number
+  to: number
 }
 
-export type Waterfall = {
-  rows: WaterfallRow[]
-  startMs: number
+export type SpanNode = {
+  span: WhiskersSpan
+  parent: SpanNode | undefined
+  children: SpanNode[]
+  time: Interval
+  /** When none of the spans under it was running, so the time can only be its own. */
+  own: Interval[]
+  ownMs: number
+  /** It failed, or anything under it did. */
+  hasFailure: boolean
+}
+
+export type Trace = {
+  root: SpanNode
+  roots: SpanNode[]
+  /** By span id. */
+  nodes: ReadonlyMap<string, SpanNode>
+  startedAt: Date
   durationMs: number
   services: string[]
-  errors: number
-}
-
-export type AxisTick = {
-  percent: number
-  label: string
+  /** In the order they began. */
+  failed: SpanNode[]
+  /** The root names a parent that never arrived: the request began in something not seen here. */
+  isCutOff: boolean
+  /** Only its beginning: the worker reads a trace up to a number of spans. */
+  isPartial: boolean
 }
 
 export type TraceDetail = {
-  spans: WhiskersSpan[]
+  trace: Trace | undefined
   context: WhiskersTraceContext | undefined
   isPending: boolean
   isError: boolean
+  isContextError: boolean
   retry: () => void
 }
 
-export type TraceWaterfallProps = {
-  spans: WhiskersSpan[]
-  selectedId: string | undefined
-  onSelect: (spanId: string | undefined) => void
+export type SpanSelection = {
+  /** The span the details are of: the one in the URL, else the one that most likely explains the trace. */
+  current: SpanNode
+  /** Only what the reader picked: a phone opens nothing on its own. */
+  picked: SpanNode | undefined
+  select: (spanId: string | undefined) => void
+  /** Beside the waterfall when there is room; hidden, the details open under their row instead. */
+  asideRef: RefObject<HTMLElement | null>
 }
 
-export type WaterfallRowProps = {
-  row: WaterfallRow
-  isSelected: boolean
-  isCollapsed: boolean
-  onSelect: (spanId: string) => void
-  onToggle: (spanId: string) => void
+export type TracePartProps = {
+  trace: Trace
+  selection: SpanSelection
 }
 
-export type SpanPanelProps = {
-  span: WhiskersSpan
-  traceStartMs: number
-  colorIndex: number
-  onClose: () => void
-}
-
-export type TraceRelatedProps = {
+export type TraceHeaderProps = {
   traceId: string
-  context: WhiskersTraceContext | undefined
-  window: { from: number; to: number }
+  trace: Trace
+  /** Spans the worker has of it. */
+  stored: number | undefined
 }
 
-export type ServiceLegendProps = {
-  services: string[]
+export type TraceErrorsProps = {
+  context: WhiskersTraceContext | undefined
+  isError: boolean
+  onRetry: () => void
+}
+
+export type TraceViewProps = TraceDetailPageProps & {
+  trace: Trace
+  detail: TraceDetail
 }

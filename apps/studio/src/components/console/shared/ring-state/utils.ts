@@ -32,6 +32,15 @@ export function issueRing(issue: Pick<WhiskersIssue, 'status' | 'level' | 'badge
   return { state: 'open', tone: 'neutral', label: 'Open' }
 }
 
+/** Whether the request itself failed, or only something it asked for on the way. */
+export function traceRing(trace: { isRootFailed: boolean; errors: number }): RingSpec {
+  if (trace.isRootFailed) return { state: 'broken', tone: 'error', label: 'Failed' }
+  if (trace.errors > 0) {
+    return { state: 'broken', tone: 'warning', label: 'Finished with failures' }
+  }
+  return { ...FINISHED, label: 'Finished' }
+}
+
 export function reviewRing(review: Pick<WhiskersReview, 'status' | 'verdict'>): RingSpec {
   if (review.status === 'failed') return { state: 'broken', tone: 'warning', label: 'Failed' }
   if (review.status === 'superseded') return { ...PUT_AWAY, label: 'Not reviewed' }

@@ -219,9 +219,9 @@ every check run fine: then a status nobody can see is not passing, and the merge
 Point any Sentry SDK at `https://whiskers.netko.dev/api/<projectId>/envelope` with one of the
 project's enabled client keys as `sentry_key` (the DSN does this). Events are grouped into issues by fingerprint (the SDK's, else the thrown exception plus
 its top in-app frame, without the ids, numbers and dates in its message); `/v1/issues` and
-`/v1/overview` read them. Bodies may be gzip, deflate or br, up to 1 MiB on the wire and 20 MiB
-decoded (413 past that); a retried `event_id` is stored once. Browser SDKs may post from any origin:
-studio answers CORS on `/envelope` and `/store`, and nowhere else.
+`/v1/overview` read them. Bodies may be gzip, deflate or br (twice at most, 415 past that), up to
+1 MiB on the wire and 20 MiB decoded (413 past that); a retried `event_id` is stored once. Browser
+SDKs may post from any origin: studio answers CORS on `/envelope` and `/store`, and nowhere else.
 
 There are no source maps yet. A browser stack reads as the bundle sent it, its content hash and
 minified function names stay out of the fingerprint so a new build does not reopen every issue, and
@@ -349,8 +349,14 @@ pushes; a person merges, or the agent where the repository lets it. Details in
   With a repository and a sha, whiskers reads the commits since the previous release through the
   GitHub App, links each to its PR and review, and flags suspect commits on issues.
 - **Logs and traces** — OTLP over HTTP with JSON bodies: point an exporter at
-  `https://<host>/otlp` with `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` and the header
-  `Authorization: Bearer <an enabled client key>`. Protobuf is refused with a 415 that says so.
+  `https://<host>/otlp` with `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`, `OTEL_METRICS_EXPORTER=none`
+  (there is nowhere for metrics to go) and an enabled client key in the header `x-codewhiskers-key`
+  or as `Authorization: Bearer`. `service.version`, `deployment.environment.name` and
+  `service.owner` in `OTEL_RESOURCE_ATTRIBUTES` say which version runs where, and whose it is.
+  Records that cannot be kept come back in OTLP's `partialSuccess`. Protobuf is refused with a 415
+  that says so. The Java, .NET and Ruby SDKs only send protobuf, and so does Go for logs: put an
+  OpenTelemetry Collector in front of them whose `otlp_http` exporter (`otlphttp` before 0.144) has
+  `encoding: json`. Python needs the package `opentelemetry-exporter-otlp-json-http`.
 - **Reading** — `/v1/*` answers a signed-in browser or `Authorization: Bearer cw_…` from an API key
   (read-only).
 

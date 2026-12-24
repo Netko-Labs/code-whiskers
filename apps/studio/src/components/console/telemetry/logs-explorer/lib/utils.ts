@@ -1,22 +1,36 @@
-import {
-  type LogFilterParams,
-  type ProjectScope,
-  TELEMETRY_LEVELS,
-  type TelemetryLevel,
+import type {
+  LogFilterParams,
+  ProjectScope,
+  TelemetryLevel,
+  WhiskersLogPattern,
+  WhiskersVolumeBucket,
 } from '@/integrations/whiskers'
-import { isTelemetryLevel } from '../../shared/telemetry-levels'
-import { parseRangeSearch, searchText } from '../../shared/telemetry-time'
-import type { LogChip, LogSearch, ParsedQuery, QueryToken } from './types'
-import { LEGACY_TAB_LEVELS, LEVEL_KEYS, MAX_ATTRS, SERVICE_KEYS, TRACE_KEYS } from './values'
+import { projectScopeValue } from '../../../shared/console-scope'
+import { patternFilter } from '../../shared/log-pattern'
+import {
+  bandsOf,
+  isTelemetryLevel,
+  LEVEL_BANDS,
+  type LevelBand,
+  sortedLevels,
+} from '../../shared/telemetry-levels'
+import { parseRangeSearch, searchText, WITHOUT_TAB } from '../../shared/telemetry-time'
+import type { LogChip, LogSearch, ParsedQuery, QueryToken, ScopedLogSearch } from './types'
+import {
+  ENVIRONMENT_KEYS,
+  LEGACY_TAB_LEVELS,
+  LEVEL_KEYS,
+  MAX_ATTRS,
+  SERVICE_KEYS,
+  TRACE_KEYS,
+} from './values'
 
 function parseLevels(value: unknown, tab: unknown): TelemetryLevel[] | undefined {
   const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
-  const levels = [...new Set(raw.map((level) => String(level).trim().toLowerCase()))].filter(
-    isTelemetryLevel,
-  )
-  if (levels.length) return levels
+  const levels = raw.map((level) => String(level).trim().toLowerCase()).filter(isTelemetryLevel)
+  if (levels.length) return sortedLevels(levels)
   const legacy = LEGACY_TAB_LEVELS[Number(tab) as keyof typeof LEGACY_TAB_LEVELS]
-  return legacy ? [...legacy] : undefined
+  return legacy && sortedLevels([...legacy])
 }
 
 function parseAttrs(value: unknown): Record<string, string> | undefined {
@@ -30,38 +44,49 @@ function parseAttrs(value: unknown): Record<string, string> | undefined {
 
 /** The URL is untrusted input; legacy `?tab=` and a trace id typed into `q` still land well. */
 export function parseLogSearch(input: Record<string, unknown>): LogSearch {
-  return cleanLogSearch({
+  return {
+    ...WITHOUT_TAB,
     ...parseRangeSearch(input),
     q: searchText(input.q),
     service: searchText(input.service),
+    environment: searchText(input.environment),
     levels: parseLevels(input.levels, input.tab),
     attrs: parseAttrs(input.attrs),
     traceId: searchText(input.traceId),
     view: input.view === 'patterns' ? 'patterns' : undefined,
-    live: input.live === true || input.live === 'true' ? true : undefined,
-  })
+  }
+}
+
+/**
+ * The next URL, from what was read of this one: a legacy `?tab=` must not outlive its level. Keys
+ * that are not this page's own stay.
+ */
+export function nextLogSearch(
+  previous: Record<string, unknown>,
+  patch: Partial<LogSearch>,
+): LogSearch {
+  return cleanLogSearch({ ...previous, ...parseLogSearch(previous), ...patch })
 }
 
 /** Drops empty values so URLs stay short and equal searches compare equal. */
 export function cleanLogSearch(search: LogSearch): LogSearch {
   const clean: LogSearch = {}
   for (const [key, value] of Object.entries(search) as [keyof LogSearch, unknown][]) {
-    if (value === undefined || value === false || value === '') continue
+    if (value === undefined || value === '') continue
     if (Array.isArray(value) && value.length === 0) continue
     if (typeof value === 'object' && !Array.isArray(value) && !Object.keys(value ?? {}).length) {
       continue
     }
     Object.assign(clean, { [key]: value })
   }
-  if (clean.from === undefined || clean.to === undefined) return clean
-  const { live: _pinnedCannotTail, ...pinned } = clean
-  return pinned
+  return clean
 }
 
 export function toLogFilter(search: LogSearch, projectIds: ProjectScope): LogFilterParams {
   return {
     projectIds,
     service: search.service,
+    environment: search.environment,
     levels: search.levels,
     q: search.q,
     traceId: search.traceId,
@@ -73,15 +98,17 @@ export function isLogSearchFiltered(search: LogSearch): boolean {
   return !!(
     search.q ||
     search.service ||
+    search.environment ||
     search.levels?.length ||
     search.traceId ||
     Object.keys(search.attrs ?? {}).length
   )
 }
 
-function tokenOf(key: string, value: string): QueryToken {
+export function tokenOf(key: string, value: string): QueryToken {
   const name = key.toLowerCase()
   if (SERVICE_KEYS.includes(name)) return { kind: 'service', value }
+  if (ENVIRONMENT_KEYS.includes(name)) return { kind: 'environment', value }
   if (TRACE_KEYS.includes(name)) return { kind: 'trace', value }
   const level = value.toLowerCase()
   if (LEVEL_KEYS.includes(name) && isTelemetryLevel(level)) return { kind: 'level', value: level }
@@ -105,8 +132,9 @@ export function applyQuery(search: LogSearch, parsed: ParsedQuery): LogSearch {
   const next: LogSearch = { ...search, q: parsed.text || undefined }
   for (const token of parsed.tokens) {
     if (token.kind === 'service') next.service = token.value
+    if (token.kind === 'environment') next.environment = token.value
     if (token.kind === 'trace') next.traceId = token.value
-    if (token.kind === 'level') next.levels = [...new Set([...(next.levels ?? []), token.value])]
+    if (token.kind === 'level') next.levels = sortedLevels([...(next.levels ?? []), token.value])
     if (token.kind === 'attr' && Object.keys(next.attrs ?? {}).length < MAX_ATTRS) {
       next.attrs = { ...next.attrs, [token.key]: token.value }
     }
@@ -118,6 +146,7 @@ export function applyQuery(search: LogSearch, parsed: ParsedQuery): LogSearch {
 export function suggestViewName(search: LogSearch): string {
   const parts = [
     search.service,
+    search.environment,
     search.levels?.join(' and '),
     search.q && `“${search.q}”`,
     ...Object.entries(search.attrs ?? {}).map(([key, value]) => `${key}=${value}`),
@@ -125,24 +154,19 @@ export function suggestViewName(search: LogSearch): string {
   return (parts.length ? parts.join(' · ') : 'All logs').slice(0, 80)
 }
 
-/** Toggles one level and keeps the list in severity order, so URLs for the same set match. */
-export function toggleLevel(levels: TelemetryLevel[], value: string): TelemetryLevel[] {
-  if (!isTelemetryLevel(value)) return levels
-  const next = levels.includes(value)
-    ? levels.filter((level) => level !== value)
-    : [...levels, value]
-  return TELEMETRY_LEVELS.filter((level) => next.includes(level)).reverse()
-}
-
-/** Applied filters as chips; each carries the patch that removes it. */
+/**
+ * What no control on the page shows: the trace, the attributes, and a level finer than the chart's
+ * own four. Each chip carries the patch that removes it.
+ */
 export function logChips(search: LogSearch): LogChip[] {
   const chips: LogChip[] = []
-  if (search.service) {
+  const levels = search.levels ?? []
+  if (!bandsOf(levels).isWhole) {
     chips.push({
-      key: 'service',
-      label: 'service',
-      value: search.service,
-      without: { service: undefined },
+      key: 'levels',
+      label: 'level',
+      value: levels.join(', '),
+      without: { levels: undefined },
     })
   }
   if (search.traceId) {
@@ -158,4 +182,46 @@ export function logChips(search: LogSearch): LogChip[] {
     chips.push({ key: `attr:${key}`, label: key, value, without: { attrs: rest } })
   }
   return chips
+}
+
+/** The patch that removes all of these chips, and nothing the other controls show. */
+export function withoutChips(chips: LogChip[]): Partial<LogSearch> {
+  const removed = chips.flatMap(({ without }) => Object.keys(without))
+  return Object.fromEntries(removed.map((key) => [key, undefined]))
+}
+
+/** The lines behind one inbox item, which is a shape of error lines over the last day. */
+export function logPatternSearch({
+  projectId,
+  service,
+  pattern,
+  samples,
+}: WhiskersLogPattern): ScopedLogSearch {
+  return {
+    ...patternFilter({ service, pattern, sample: samples[0]?.message }),
+    levels: ['fatal', 'error'],
+    range: '24h',
+    scope: projectScopeValue(projectId),
+  }
+}
+
+export function bandTotals(buckets: WhiskersVolumeBucket[]): Record<LevelBand, number> {
+  const totals: Record<LevelBand, number> = { error: 0, warn: 0, info: 0, debug: 0 }
+  for (const bucket of buckets) {
+    for (const { key } of LEVEL_BANDS) totals[key] += bucket[key]
+  }
+  return totals
+}
+
+/** How many lines the page lists: every level is counted, the filter lets some of them through. */
+export function matchingLines(
+  buckets: WhiskersVolumeBucket[],
+  levels: TelemetryLevel[] = [],
+): number {
+  const { bands } = bandsOf(levels)
+  const totals = bandTotals(buckets)
+  return LEVEL_BANDS.filter(({ key }) => bands.length === 0 || bands.includes(key)).reduce(
+    (sum, { key }) => sum + totals[key],
+    0,
+  )
 }

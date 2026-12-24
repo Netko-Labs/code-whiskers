@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { AlertRule, AlertRuleInput } from '@/integrations/alerts-api'
 import type { Integration } from '@/integrations/studio-api'
+import type { WhiskersRelease } from '@/integrations/whiskers'
 import type { RuleDraft, RuleEditorSearchInput } from './types'
 import {
   draftFromRule,
@@ -16,6 +17,7 @@ import {
   previewInputOf,
   problemsOf,
   standingProblems,
+  suggestionsOf,
   windowOptions,
 } from './utils'
 import { EMPTY_DRAFT } from './values'
@@ -188,6 +190,18 @@ test('namesOfDraft: a list that did not load is not "nobody"', () => {
 test('a window made elsewhere stays one of the options', () => {
   expect(windowOptions(45)).toContain(45)
   expect(windowOptions(60).filter((minutes) => minutes === 60)).toHaveLength(1)
+})
+
+test('an environment is suggested without a release, and before anything was sent from it', () => {
+  const release = (projectId: string, version: string, place: string) =>
+    ({ projectId, release: version, environments: [{ name: place }] }) as WhiskersRelease
+  const watched = suggestionsOf(
+    [release('7', '1.4.0', 'canary'), release('8', '2.0.0', 'elsewhere')],
+    ['production', 'worker'],
+    draft({ isAnyProject: false, projectIds: ['7'] }),
+  )
+  expect(watched.environments).toEqual(['production', 'worker', 'canary', 'staging', 'development'])
+  expect(watched.releases).toEqual(['1.4.0'])
 })
 
 describe('templates and search', () => {

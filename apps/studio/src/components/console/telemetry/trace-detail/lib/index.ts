@@ -2,10 +2,11 @@ export { useSpanSelection } from './hooks/use-span-selection'
 export { useTraceDetail } from './hooks/use-trace-detail'
 export type * from './types'
 export {
-  axisTicks,
-  buildWaterfall,
+  buildTrace,
+  lengthOf,
+  mergeIntervals,
   parseTraceDetailSearch,
-  rootOf,
-  serviceFill,
+  sizeNote,
+  spanToExplain,
 } from './utils'
-export * from './values'
+export { RELATED_SLACK_MS, TRACE_COLUMNS } from './values'

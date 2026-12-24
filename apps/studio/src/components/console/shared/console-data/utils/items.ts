@@ -194,7 +194,7 @@ export function logPatternToConsoleItem(
     badge: 'LOG PATTERN',
     badge2: `${pattern.count} ${pattern.count === 1 ? 'LINE' : 'LINES'}`,
     confidence: 'grouped by message shape',
-    read: `${pattern.count} error lines from ${pattern.service} share this shape; ${lastHour} in the last hour.`,
+    read: `${counted(pattern.count, 'error line')} of this shape from ${pattern.service}, ${lastHour} in the last hour.`,
     metricLabel: 'Matching lines per hour',
     metricSub: 'last 24 hours',
     metric: pattern.count.toLocaleString(),
@@ -210,6 +210,7 @@ export function logPatternToConsoleItem(
       level: logLevel(line.level),
       message: line.message,
     })),
+    log: pattern,
   }
 }
 

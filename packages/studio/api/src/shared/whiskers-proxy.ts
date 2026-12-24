@@ -39,7 +39,16 @@ export async function forwardToWhiskers(
     headers,
     body: hasBody ? await request.arrayBuffer() : undefined,
     redirect: 'manual',
-  })
+  }).catch((error) => whiskersAway(error, incoming.pathname))
+}
+
+/**
+ * OpenTelemetry exporters send a batch again after a 503 and drop it after a 500. No Retry-After: a
+ * Sentry SDK takes one as a rate limit and drops every event until then.
+ */
+function whiskersAway(error: unknown, path: string): Response {
+  logger.warn({ err: String(error), path }, 'whiskers unreachable')
+  return Response.json({ error: 'whiskers is not answering' }, { status: 503 })
 }
 
 async function callerOf(request: Request): Promise<string | null> {

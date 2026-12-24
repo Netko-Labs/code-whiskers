@@ -1,15 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
+import { authClient, useSession } from '@/integrations/auth'
 import {
-  CLOSE_NORMAL,
-  CLOSE_SESSION_EXPIRED,
-  invalidateTopics,
-  PONG,
-  parseRealtimeMessage,
+  createRefresher,
+  invalidateMissed,
+  openRealtimeConnection,
   realtimeUrl,
-  reconnectDelayMs,
+  topicKeys,
 } from '../lib'
+import { useRealtimeStore } from './use-realtime-store'
 
 /**
  * One socket per signed-in user: whiskers' changes mark the matching queries stale, so open views
@@ -17,41 +16,29 @@ import {
  */
 export function useRealtimeInvalidation(userId: string | undefined): void {
   const queryClient = useQueryClient()
+  const { refetch: refetchSession } = useSession()
 
   useEffect(() => {
     if (!userId) return
-    let socket: WebSocket | undefined
-    let retry: ReturnType<typeof setTimeout> | undefined
-    let attempt = 0
-    let hasBeenReady = false
-    let isStopped = false
-
-    const connect = () => {
-      const current = new WebSocket(realtimeUrl())
-      socket = current
-      current.onmessage = (event) => {
-        const message = parseRealtimeMessage(event.data)
-        if (message?.type === 'ping') current.send(PONG)
-        if (message?.type === 'invalidate') invalidateTopics(queryClient, message.topics)
-        if (message?.type === 'ready') {
-          // Whatever changed while the socket was down was never announced.
-          if (hasBeenReady) void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
-          hasBeenReady = true
-          attempt = 0
-        }
-      }
-      current.onclose = (event) => {
-        if (isStopped || event.code === CLOSE_SESSION_EXPIRED) return
-        retry = setTimeout(connect, reconnectDelayMs(attempt))
-        attempt += 1
-      }
-    }
-
-    connect()
+    const { setState } = useRealtimeStore.getState()
+    const refresher = createRefresher(queryClient)
+    const close = openRealtimeConnection({
+      createSocket: () => new WebSocket(realtimeUrl()),
+      isSessionAlive: async () => {
+        const { data, error } = await authClient.getSession()
+        if (error) throw new Error(error.message ?? 'The session could not be checked')
+        // The console's guard reads the hook's copy; a dead session has to reach it.
+        if (!data) await refetchSession()
+        return data !== null
+      },
+      onState: setState,
+      onTopics: (topics) => topicKeys(topics).forEach(refresher.refresh),
+      onReconnect: () => invalidateMissed(queryClient),
+    })
     return () => {
-      isStopped = true
-      clearTimeout(retry)
-      socket?.close(CLOSE_NORMAL)
+      close()
+      refresher.stop()
+      setState('connecting')
     }
-  }, [userId, queryClient])
+  }, [userId, queryClient, refetchSession])
 }

@@ -1,16 +1,17 @@
-import type { z } from 'zod'
-import type { whiskersLogPatternSchema } from '@/integrations/whiskers'
-
-export type LogPattern = z.infer<typeof whiskersLogPatternSchema>
-
-export type PatternPart = {
-  text: string
-  isVariable: boolean
-}
+import type { WhiskersLogPattern } from '@/integrations/whiskers'
+import type { LogsExplorerState } from '../../lib'
 
 export type PatternRowProps = {
-  pattern: LogPattern
-  isExpanded: boolean
+  pattern: WhiskersLogPattern
+  isOpen: boolean
   onToggle: (hash: string) => void
-  onShowLines: (pattern: LogPattern) => void
+  explorer: LogsExplorerState
+}
+
+export type PatternRowDetailProps = Pick<PatternRowProps, 'pattern' | 'explorer'>
+
+export type PatternsFooterProps = {
+  /** How many patterns are listed. */
+  count: number
+  explorer: LogsExplorerState
 }

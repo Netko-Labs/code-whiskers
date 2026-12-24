@@ -1,15 +1,14 @@
-export { useDebouncedText } from './hooks/use-debounced-text'
-export { useTraceUpdate } from './hooks/use-trace-update'
 export { useTraces } from './hooks/use-traces'
 export type * from './types'
 export {
-  cleanTraceSearch,
-  durationBar,
+  describePoints,
+  durationMark,
   durationScale,
-  isTraceSearchFiltered,
-  p95Of,
+  minDurationOptions,
   parseTraceSearch,
   suggestTraceViewName,
-  toTraceParams,
+  sumPoints,
+  traceColumns,
+  tracesNote,
 } from './utils'
-export * from './values'
+export { SORT_OPTIONS, TRACE_GRID, TRACE_RANGE_FALLBACK } from './values'

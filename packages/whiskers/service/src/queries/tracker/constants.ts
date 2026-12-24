@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import { unwrappedJsonb } from '../../shared/jsonb'
 
 export const MINUTE_MS = 60 * 1000
 export const HOUR_MS = 60 * MINUTE_MS
@@ -32,14 +33,4 @@ export const HISTOGRAM_WINDOWS = {
 export const OVERVIEW_DEPLOYS = 200
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/**
- * bun-sql writes jsonb as a JSON string scalar; rows written by other clients are objects. Null for
- * a text that escapes a NUL or half a surrogate pair, which ingest once let in: jsonb refuses it,
- * and that would fail the query for every other event too.
- */
-export const EVENT_PAYLOAD = sql.raw(
-  String.raw`(case
-    when jsonb_typeof(payload) <> 'string' then payload
-    when payload #>> '{}' !~ '(^|[^\\])(\\\\)*\\u(0000|d[89a-f])' then (payload #>> '{}')::jsonb
-  end)`,
-)
+export const EVENT_PAYLOAD = unwrappedJsonb(sql.raw('payload'))

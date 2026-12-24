@@ -1,72 +1,85 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { useState } from 'react'
-import { DataListSkeleton } from '@/components/shared/data-list'
-import { ErrorState } from '@/components/shared/empty-state'
-import type { ExplorerPartProps } from '../lib'
-import { LogsEmpty } from '../logs-empty'
-import { STREAM_GRID, useLiveTail, useLogStream } from './lib'
+import { Fragment } from 'react'
+import { DataGroupHeader, DataList } from '@/components/shared/data-list'
+import { ErrorState, LoadNote } from '@/components/shared/empty-state'
+import { copyRows } from '../../shared/copy-text'
+import { QuietWindow } from '../../shared/quiet-window'
+import { LOG_RANGE_FALLBACK } from '../lib'
+import { LogsVolume } from '../logs-volume'
+import { dayBands, type LogsStreamProps, useLogTail } from './lib'
 import { LogRow } from './log-row'
-import { LogsStreamFooter, NewLinesPill } from './stream-parts'
+import { LogsSkeleton } from './logs-skeleton'
+import { LogsStreamFooter } from './logs-stream-footer'
+import { NewLinesPill } from './new-lines-pill'
 
-const HEADER = ['Time', 'Level', 'Service', 'Message']
-
-export function LogsStream({ explorer }: ExplorerPartProps) {
-  const stream = useLogStream(explorer)
-  const tail = useLiveTail(stream.lines, explorer.isLive)
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
-
-  const toggle = (id: number) =>
-    setExpanded((current) => {
-      const next = new Set(current)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  const filterBy = (key: string, value: string) =>
-    explorer.update({ attrs: { ...explorer.search.attrs, [key]: value } })
+/** Newest first, always by the time a line was written, also while more of them come in. */
+export function LogsStream({ explorer, toolbarFoot }: LogsStreamProps) {
+  const tail = useLogTail(explorer)
 
   return (
-    <section aria-label="Log lines" className="relative flex min-w-0 flex-col">
-      <div ref={tail.sentinelRef} aria-hidden className="h-px" />
-      <NewLinesPill count={tail.pending} onShow={tail.showNew} />
-      <div
-        aria-hidden
-        className={cn(
-          'grid gap-x-3 border-border border-b px-gutter py-1.5 text-2xs text-faint',
-          STREAM_GRID,
-        )}
+    <>
+      <LogsVolume explorer={explorer} hasLines={!tail.isPending && !tail.isError} />
+      <section
+        aria-label="Log lines"
+        onCopy={copyRows}
+        className="relative flex min-w-0 grow flex-col"
       >
-        {HEADER.map((label) => (
-          <span key={label}>{label}</span>
-        ))}
-      </div>
-      {stream.isPending ? (
-        <DataListSkeleton rows={14} density="compact" />
-      ) : stream.isError ? (
-        <ErrorState size="inline" onRetry={stream.retry} />
-      ) : tail.visible.length === 0 && tail.pending === 0 ? (
-        <LogsEmpty explorer={explorer} />
-      ) : (
-        <>
-          <div role="list" aria-label="Log lines" aria-live={explorer.isLive ? 'polite' : 'off'}>
-            {tail.visible.map((line) => (
-              <LogRow
-                key={line.id}
-                line={line}
-                isFresh={line.id > tail.freshAfter}
-                isExpanded={expanded.has(line.id)}
-                onToggle={toggle}
-                onFilter={filterBy}
-              />
-            ))}
+        <div ref={tail.topRef} aria-hidden className="h-px" />
+        <NewLinesPill
+          count={tail.waiting}
+          isAway={tail.isAway}
+          toolbarFoot={toolbarFoot}
+          onShow={tail.showNewest}
+        />
+        {tail.isBehind && (
+          <div role="status" className="border-border border-b px-gutter py-2">
+            <LoadNote>New lines did not load. Trying again every few seconds.</LoadNote>
           </div>
-          <LogsStreamFooter
-            shown={tail.visible.length}
-            hasMore={stream.hasMore}
-            isLoadingMore={stream.isLoadingMore}
-            onLoadMore={stream.loadMore}
+        )}
+        {tail.isPending ? (
+          <LogsSkeleton />
+        ) : tail.isError ? (
+          <ErrorState onRetry={tail.retry} />
+        ) : tail.lines.length === 0 ? (
+          <QuietWindow
+            signal="logs"
+            search={explorer.search}
+            fallback={LOG_RANGE_FALLBACK}
+            isFiltered={explorer.isFiltered}
+            onClear={explorer.clearFilters}
+            onRange={explorer.update}
           />
-        </>
-      )}
-    </section>
+        ) : (
+          <>
+            <DataList
+              label="Lines, newest first"
+              isAnimated={false}
+              className={cn(
+                'transition-opacity duration-base',
+                tail.isFollowing && '[overflow-anchor:none]',
+                tail.isStale && 'opacity-50',
+              )}
+            >
+              {dayBands(tail.lines).map((day) => (
+                <Fragment key={day.key}>
+                  {day.label && <DataGroupHeader label={day.label} />}
+                  {day.lines.map((line) => (
+                    <LogRow
+                      key={line.id}
+                      line={line}
+                      isFresh={line.id > tail.seenId}
+                      isOpen={tail.openIds.has(line.id)}
+                      onToggle={tail.toggle}
+                      explorer={explorer}
+                    />
+                  ))}
+                </Fragment>
+              ))}
+            </DataList>
+            <LogsStreamFooter shown={tail.lines.length} older={tail.older} explorer={explorer} />
+          </>
+        )}
+      </section>
+    </>
   )
 }

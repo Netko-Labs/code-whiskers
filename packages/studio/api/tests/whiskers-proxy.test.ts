@@ -227,7 +227,7 @@ describe('browser SDKs on other origins', () => {
     studioEnvConfig.whiskers.url = 'http://127.0.0.1:1'
     const response = await call('/api/42/envelope', { method: 'POST', body: '{}' })
     studioEnvConfig.whiskers.url = url
-    expect(response.status).toBe(500)
+    expect(response.status).toBe(503)
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
   })
 })

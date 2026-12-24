@@ -1,28 +1,67 @@
+import { REFRESH_CHART_MAX_MS, REFRESH_MAX_MS, WINDOW_GRAINS } from './constants'
 import type {
   IssueSort,
   LogFilterParams,
   ProjectScope,
   PullRequestState,
+  TraceFilterParams,
   WhiskersIssue,
   WhiskersIssuePage,
   WhiskersReview,
   WindowSpec,
 } from './types'
 
+/** On a whole grain, so a window that slides with the clock does not redraw its past each second. */
+function startOf(sinceMs: number, now: number): number {
+  const grain = sinceMs / WINDOW_GRAINS
+  return Math.floor((now - sinceMs) / grain) * grain
+}
+
 /** Epoch-millisecond bounds for a request made at `now`; a relative window has no upper bound. */
 export function windowParams(spec: WindowSpec, now = Date.now()): Record<string, string> {
-  if ('sinceMs' in spec) return { from: String(now - spec.sinceMs) }
+  if ('sinceMs' in spec) return { from: String(startOf(spec.sinceMs, now)) }
   return { from: String(spec.from), to: String(spec.to) }
+}
+
+/** The same window cut into columns; a sliding one ends in the column that is still filling. */
+export function columnParams(
+  spec: WindowSpec,
+  buckets: number,
+  now = Date.now(),
+): Record<string, string> {
+  if (!('sinceMs' in spec)) return { ...windowParams(spec), buckets: String(buckets) }
+  const from = startOf(spec.sinceMs, now)
+  const step = spec.sinceMs / buckets
+  const count = Math.ceil((now - from) / step)
+  return { from: String(from), to: String(from + count * step), buckets: String(count) }
+}
+
+/** A live chart is worth a tenth of its column; a window that is over only gains late arrivals. */
+export function refreshEveryMs(spec: WindowSpec, buckets: number): number {
+  if (!('sinceMs' in spec)) return REFRESH_MAX_MS
+  return Math.min(REFRESH_CHART_MAX_MS, Math.max(1_000, spec.sinceMs / buckets / 10))
 }
 
 export function logFilterParams(filter: LogFilterParams): Record<string, string | undefined> {
   const attrs = filter.attrs && Object.keys(filter.attrs).length ? filter.attrs : undefined
   return {
     service: filter.service,
+    environment: filter.environment,
     levels: filter.levels?.length ? filter.levels.join(',') : undefined,
     q: filter.q,
     traceId: filter.traceId,
+    spanId: filter.spanId,
     attrs: attrs ? JSON.stringify(attrs) : undefined,
+  }
+}
+
+export function traceFilterParams(filter: TraceFilterParams): Record<string, string | undefined> {
+  return {
+    service: filter.service,
+    environment: filter.environment,
+    q: filter.q,
+    errors: filter.hasErrors ? 'true' : undefined,
+    minMs: filter.minMs ? String(filter.minMs) : undefined,
   }
 }
 

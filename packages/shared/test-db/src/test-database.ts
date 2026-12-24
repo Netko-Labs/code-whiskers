@@ -28,15 +28,21 @@ export async function migrateTestDatabase(
   await migrate(db, { migrationsFolder })
 }
 
-/** For a `beforeEach`: every table empty again. */
+/**
+ * For a `beforeEach`: every table empty again. `TRUNCATE` does eight times the work, because it
+ * gives each table and index a new file. Foreign keys look away for this one statement, so the
+ * order of the tables does not matter.
+ */
 export async function emptyTestDatabase(db: BunSQLDatabase): Promise<void> {
   await assertIsTestDatabase(db)
   await db.execute(sql`
-    DO $$ BEGIN
-      EXECUTE (
-        SELECT 'TRUNCATE ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' CASCADE'
-        FROM pg_tables WHERE schemaname = 'public'
-      );
+    DO $$ DECLARE name text; BEGIN
+      PERFORM set_config('session_replication_role', 'replica', true);
+      FOR name IN
+        SELECT format('%I.%I', schemaname, tablename) FROM pg_tables WHERE schemaname = 'public'
+      LOOP
+        EXECUTE 'DELETE FROM ' || name;
+      END LOOP;
     END $$
   `)
 }

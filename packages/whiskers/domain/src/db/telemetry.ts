@@ -10,6 +10,13 @@ import {
 } from 'drizzle-orm/pg-core'
 import { projectTable } from './tracker'
 
+/** What the exporter's resource said about itself: the console filters and groups by these. */
+const identity = {
+  environment: text('environment'),
+  version: text('version'),
+  owner: text('owner'),
+}
+
 /**
  * Telemetry is append-only and read by time, so time is a BRIN index — a few pages for a
  * whole table, where a btree would grow with every row. Rows are deleted by age, never updated.
@@ -30,6 +37,7 @@ export const logLineTable = pgTable(
     spanId: text('span_id'),
     timestamp: timestamp('timestamp').notNull(),
     receivedAt: timestamp('received_at').defaultNow().notNull(),
+    ...identity,
   },
   (t) => [
     index('log_line_timestamp_brin').using('brin', t.timestamp),
@@ -57,6 +65,7 @@ export const spanTable = pgTable(
     durationMs: doublePrecision('duration_ms').notNull(),
     attributes: jsonb('attributes').$type<Record<string, unknown>>().notNull().default({}),
     events: jsonb('events').$type<SpanEvent[]>().notNull().default([]),
+    ...identity,
   },
   (t) => [
     index('span_start_time_brin').using('brin', t.startTime),

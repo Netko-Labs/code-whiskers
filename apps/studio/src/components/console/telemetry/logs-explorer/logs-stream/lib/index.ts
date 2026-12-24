@@ -1,5 +1,4 @@
-export { useLiveTail } from './hooks/use-live-tail'
-export { useLogStream } from './hooks/use-log-stream'
+export { useLogTail } from './hooks/use-log-tail'
 export type * from './types'
-export { nextAck, tailView } from './utils'
-export * from './values'
+export { dayBands } from './utils'
+export { AROUND_MS, LINE_GRID, MESSAGE_INDENT } from './values'

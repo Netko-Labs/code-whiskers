@@ -1,25 +1,6 @@
-import type { Tone } from '@/components/shared/status'
-
-/** Services take the five system blues in order of appearance; red stays for errors. */
-export const SERVICE_FILLS = ['bg-chart-1', 'bg-chart-3', 'bg-chart-2', 'bg-chart-5', 'bg-chart-4']
-
-export const SPAN_KINDS: Record<number, string> = {
-  0: 'Unspecified',
-  1: 'Internal',
-  2: 'Server',
-  3: 'Client',
-  4: 'Producer',
-  5: 'Consumer',
-}
-
-export const INDENT_PX = 14
-export const AXIS_TICKS = 5
-// Log lines and error events land on their own clocks; widen the link a little either side.
-export const RELATED_SLACK_MS = 60_000
-export const WATERFALL_SPLIT = 'grid-cols-[minmax(220px,38%)_minmax(0,1fr)]'
-
-export const SPAN_STATUS_TONE: Record<'error' | 'ok' | 'unset', Tone> = {
-  error: 'error',
-  ok: 'resolved',
-  unset: 'neutral',
-}
+/** The page folds to one column by its own width, not the viewport's. */
+export const TRACE_COLUMNS = 'grid gap-x-8 gap-y-8 @5xl/trace:grid-cols-[minmax(0,1fr)_340px]'
+/** The worker answers with this many at most, the first ones. */
+export const MAX_SPANS = 10_000
+/** Log lines and error events are stamped by other clocks, and an exporter may batch them. */
+export const RELATED_SLACK_MS = 15 * 60_000

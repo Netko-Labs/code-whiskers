@@ -1,7 +1,8 @@
-import { TEST_ERROR_MESSAGE } from '../constants'
+import { PROTOBUF_ONLY_NOTE, TEST_ERROR_MESSAGE } from '../constants'
 import type { CodeSnippet, InstallSnippets, Platform, PlatformId } from '../types'
 import { PLATFORMS } from '../values'
 import { dsnPartsOf } from './dsn'
+import { otlpEnv } from './otlp'
 
 const THROW_LATER = `setTimeout(() => {\n  throw new Error('${TEST_ERROR_MESSAGE}')\n})`
 // A server process must not die to prove the DSN: an uncaught throw exits Node and Bun.
@@ -21,15 +22,6 @@ function storeCurl(dsn: string): string {
     `  -H 'content-type: application/json' \\`,
     `  -H 'x-sentry-auth: Sentry sentry_version=7, sentry_key=${publicKey}' \\`,
     `  -d '{"message":"${TEST_ERROR_MESSAGE}","level":"error"}'`,
-  ].join('\n')
-}
-
-function otlpEnv(dsn: string): string {
-  const { origin, publicKey } = dsnPartsOf(dsn)
-  return [
-    `OTEL_EXPORTER_OTLP_ENDPOINT=${origin}/otlp`,
-    'OTEL_EXPORTER_OTLP_PROTOCOL=http/json',
-    `OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${publicKey}`,
   ].join('\n')
 }
 
@@ -104,7 +96,7 @@ const BODIES: Record<PlatformId, (dsn: string) => Body> = {
   otlp: () => ({
     init: null,
     verify: null,
-    note: 'OTLP carries logs and traces, which land in Live logs and Traces. Errors come in through a Sentry SDK.',
+    note: `OTLP carries logs and traces, which land in Live logs and Traces. Errors come in through a Sentry SDK. ${PROTOBUF_ONLY_NOTE}`,
   }),
 }
 
@@ -115,10 +107,9 @@ export function platformOf(id: PlatformId): Platform {
 /** Environment variable first, then the same DSN inline in the init call. */
 export function snippetsFor(id: PlatformId, dsn: string): InstallSnippets {
   const platform = platformOf(id)
-  const env = platform.envName
-    ? { label: 'Environment', code: `${platform.envName}=${dsn}` }
-    : { label: 'Environment', code: otlpEnv(dsn) }
-  return { install: platform.install, env, ...BODIES[id](dsn) }
+  const { origin, publicKey } = dsnPartsOf(dsn)
+  const code = platform.envName ? `${platform.envName}=${dsn}` : otlpEnv(origin, publicKey)
+  return { install: platform.install, env: { label: 'Environment', code }, ...BODIES[id](dsn) }
 }
 
 export function matchesPlatform(platform: Platform, query: string): boolean {

@@ -4,16 +4,10 @@ export type OtlpTarget = {
   isLoading: boolean
   project: WhiskersProject | null
   key: WhiskersProjectKey | null
-  endpoint: string
+  origin: string
 }
 
 export type OtlpSetupProps = {
   title: string
   description: string
-}
-
-export type OtlpFieldProps = {
-  label: string
-  value: string
-  copyLabel: string
 }

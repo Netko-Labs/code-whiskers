@@ -1,20 +1,27 @@
-import type { PatternPart } from './types'
+import type { WhiskersLogPattern } from '@/integrations/whiskers'
+import { LEVEL_BANDS, levelBandOf } from '../../../shared/telemetry-levels'
+import { countOf } from '../../../shared/telemetry-words'
+import { MAX_PATTERNS, SCANNED_LINES } from './values'
 
-const PLACEHOLDER = /(<(?:n|hex|uuid|email|str)>)/
-
-/** Literal text and the placeholders grouping put in its place, for dimming the variable parts. */
-export function patternParts(pattern: string): PatternPart[] {
-  return pattern
-    .split(PLACEHOLDER)
-    .filter(Boolean)
-    .map((text) => ({ text, isVariable: PLACEHOLDER.test(text) }))
+/** The worst level among the samples: one error in a shape is what the reader came for. */
+export function loudestLevel(samples: WhiskersLogPattern['samples']): string {
+  const levels = samples.map((sample) => sample.level)
+  for (const { key } of LEVEL_BANDS) {
+    const level = levels.find((candidate) => levelBandOf(candidate) === key)
+    if (level) return level
+  }
+  return 'info'
 }
 
-/** The longest literal run: a plain-text search that finds this pattern's lines. */
-export function literalOf(pattern: string): string | undefined {
-  const longest = patternParts(pattern)
-    .filter((part) => !part.isVariable)
-    .map((part) => part.text.trim())
-    .sort((a, b) => b.length - a.length)[0]
-  return longest && longest.length >= 3 ? longest : undefined
+/** What the list covers, and what it leaves out. */
+export function patternsNote(count: number, lines: number | undefined): string {
+  const isSampled = lines !== undefined && lines > SCANNED_LINES
+  const scope = isSampled
+    ? `in the newest ${SCANNED_LINES.toLocaleString()} of ${countOf(lines, 'line')}`
+    : lines
+      ? `in ${countOf(lines, 'line')}`
+      : ''
+  const what =
+    count >= MAX_PATTERNS ? `The ${count} most common patterns` : countOf(count, 'pattern')
+  return `${what} ${scope}`.trim()
 }

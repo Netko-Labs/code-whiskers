@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
 import type { ConsoleItem, TriageBucket } from '../../../shared/console-model'
+import { itemPage } from '../utils'
 
 /** j / k walk the visible list, enter opens the selected item in full; never while typing. */
 export function useTriageKeys(items: ConsoleItem[], selectedId: string, bucket: TriageBucket) {
@@ -12,20 +13,12 @@ export function useTriageKeys(items: ConsoleItem[], selectedId: string, bucket: 
       if (event.target instanceof HTMLElement && event.target.closest('[role="menu"]')) return
       const index = items.findIndex((item) => item.id === selectedId)
       if (event.key === 'Enter') {
-        const item = items[index]
-        if (!item || (event.target instanceof HTMLElement && event.target.closest('a, button'))) {
+        const page = items[index] && itemPage(items[index])
+        if (!page || (event.target instanceof HTMLElement && event.target.closest('a, button'))) {
           return
         }
         event.preventDefault()
-        if (item.issue) {
-          void navigate({ to: '/console/issues/$issueId', params: { issueId: item.issue.id } })
-        } else if (item.kind === 'review' && item.url) {
-          window.open(item.url, '_blank', 'noopener')
-        } else if (item.kind === 'alert' && item.alert) {
-          void navigate({ to: '/console/alerts/$ruleId', params: { ruleId: item.alert.id } })
-        } else {
-          void navigate({ to: '/console/$section', params: { section: 'live-logs' } })
-        }
+        void navigate(page)
         return
       }
       const step = event.key === 'j' ? 1 : event.key === 'k' ? -1 : 0

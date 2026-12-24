@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
-import { LiveDot } from '@/components/shared/status'
+import { LiveStatus } from '../../shared/live-status'
 import type { OverviewActivityProps } from '../lib'
 import { FeedEntry } from './feed-entry'
 
@@ -13,7 +13,7 @@ export function OverviewActivity({ feed, isWorkerSilent }: OverviewActivityProps
   const missing = feed.missing.filter((name) => !(isWorkerSilent && name === 'reviews'))
 
   return (
-    <Section title="Activity" actions={<LiveDot />} className="min-w-0 self-start">
+    <Section title="Activity" actions={<LiveStatus />} className="min-w-0 self-start">
       {isLoading ? (
         <DataListSkeleton rows={8} isInset />
       ) : (

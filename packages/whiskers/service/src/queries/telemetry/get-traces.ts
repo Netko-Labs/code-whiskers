@@ -1,40 +1,47 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { asDate, inProjects } from '../insights/utils'
+import { traceConditions, traceReach, tracesSql } from './conditions'
 import { TRACE_PAGE, TRACE_WINDOW_MS } from './constants'
-import type { TraceFilter, TraceSummary } from './types'
-import { containsPattern, windowOf } from './utils'
+import type { TimeWindow, TracePage, TraceSummary } from './types'
+import { sliceStarts, windowOf } from './utils'
 
-/**
- * One row per trace in the window: its root operation, span count and wall time. The service
- * filter keeps whole traces that touched the service, not just its spans.
- */
-export const getTraces = async (filter: TraceFilter): Promise<TraceSummary[]> => {
-  const window = windowOf(filter.from, filter.to, TRACE_WINDOW_MS)
-  const from = window.from.toISOString()
-  const upper = filter.to ? sql`and start_time < ${window.to.toISOString()}::timestamp` : sql``
+/** When the trace to go on from began, as the list it was read from has it. */
+const startOf = async (page: TracePage, window: TimeWindow): Promise<Date | undefined> => {
+  const { before, projectIds, to } = page
+  const rows = await db.execute(sql`
+    select started_at from (${tracesSql({ projectIds, to }, traceReach(window))}) traces
+    where trace_id = ${before}`)
+  const [trace] = rows as Record<string, unknown>[]
+  return trace && asDate(trace.started_at)
+}
+
+/** The traces that began in the window, or only in its newest end when `from` is later. */
+const readTraces = async (
+  page: TracePage,
+  window: TimeWindow,
+  limit: number,
+  from = window.from,
+): Promise<TraceSummary[]> => {
+  const reach = traceReach(window)
+  const isSlice = from > window.from
+  // Asked per trace as an expression, which the planner cannot turn into a scan of the table.
+  const wasRunning = sql`(
+    select true from span earlier
+    where earlier.trace_id = traces.trace_id
+      and earlier.start_time >= ${reach.from.toISOString()}::timestamp
+      and earlier.start_time < ${from.toISOString()}::timestamp
+      ${inProjects('earlier.project_id', page.projectIds)}
+    limit 1)`
+  const measure = sql.raw(page.sort === 'slowest' ? 'duration_ms' : 'started_at')
   const rows = (await db.execute(sql`
-    with traces as (
-      select trace_id,
-             min(start_time) as started_at,
-             extract(epoch from (max(start_time + duration_ms * interval '1 millisecond') - min(start_time))) * 1000 as duration_ms,
-             count(*)::int as spans,
-             count(*) filter (where status = 'error')::int as errors,
-             (array_agg(name order by (parent_span_id is null) desc, start_time asc))[1] as root_name,
-             (array_agg(service order by (parent_span_id is null) desc, start_time asc))[1] as root_service
-      from span
-      where start_time >= ${from}::timestamp ${upper}
-        ${inProjects('project_id', filter.projectIds)}
-        ${filter.service ? sql`and trace_id in (select trace_id from span where service = ${filter.service} and start_time >= ${from}::timestamp)` : sql``}
-      group by trace_id
-    )
+    with traces as (${tracesSql(page, isSlice ? { ...reach, from } : reach)})
     select * from traces
-    where true
-      ${filter.query ? sql`and (trace_id = ${filter.query} or root_name ilike ${containsPattern(filter.query)})` : sql``}
-      ${filter.hasErrors ? sql`and errors > 0` : sql``}
-      ${filter.minMs ? sql`and duration_ms >= ${filter.minMs}` : sql``}
-    order by ${filter.sort === 'slowest' ? sql`duration_ms desc` : sql`started_at desc`}
-    limit ${TRACE_PAGE}`)) as Record<string, unknown>[]
+    where ${traceConditions(page, { ...window, from })}
+      ${isSlice ? sql`and ${wasRunning} is null` : sql``}
+      ${page.before ? sql`and (${measure}, trace_id) < (select ${measure}, trace_id from traces where trace_id = ${page.before})` : sql``}
+    order by ${measure} desc, trace_id desc
+    limit ${limit}`)) as Record<string, unknown>[]
   return rows.map((row) => ({
     traceId: String(row.trace_id),
     rootName: String(row.root_name),
@@ -44,4 +51,24 @@ export const getTraces = async (filter: TraceFilter): Promise<TraceSummary[]> =>
     spans: Number(row.spans),
     errors: Number(row.errors),
   }))
+}
+
+/**
+ * One row per trace in the window: its root operation, span count and wall time. `before` is the
+ * id of the last trace already read, in the same order and window.
+ */
+export const getTraces = async (page: TracePage): Promise<TraceSummary[]> => {
+  const window = windowOf(page.from, page.to, TRACE_WINDOW_MS)
+  const limit = page.limit ?? TRACE_PAGE
+  // The slowest can be anywhere in the window; the newest are at its end, so that is read first.
+  if (page.sort === 'slowest') return await readTraces(page, window, limit)
+
+  const reached = page.before ? await startOf(page, window) : undefined
+  if (page.before && !reached) return []
+  let traces: TraceSummary[] = []
+  for (const from of sliceStarts({ from: window.from, to: reached ?? window.to })) {
+    traces = await readTraces(page, window, limit, from)
+    if (traces.length === limit) break
+  }
+  return traces
 }

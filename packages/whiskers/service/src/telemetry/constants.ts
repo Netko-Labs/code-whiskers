@@ -1,6 +1,31 @@
-/** One request may not flood the table; exporters batch far below this. */
-export const MAX_RECORDS_PER_REQUEST = 5_000
+import {
+  ENVIRONMENT_ATTRIBUTE,
+  OWNER_ATTRIBUTE,
+  VERSION_ATTRIBUTE,
+} from '@code-whiskers/whiskers-domain'
+import { MAX_VALUE_DEPTH } from '../shared/jsonb'
+
+const MIB = 1024 * 1024
+
+/** One request may not flood the table; an OpenTelemetry Collector batches 8,192 by default. */
+export const MAX_RECORDS_PER_REQUEST = 10_000
+/** Parsing happens before that cap, so the body itself is bounded, sent and unpacked. */
+export const OTLP_BODY_LIMITS = { sent: 5 * MIB, decoded: 20 * MIB }
+/** OTLP spells one level of a value in up to four of its JSON, below nine for the record. */
+export const MAX_BODY_DEPTH = 5 * MAX_VALUE_DEPTH
 export const MAX_MESSAGE_CHARS = 8_000
+/** Some instrumentations name a span after its whole SQL statement. */
+export const MAX_NAME_CHARS = 1_000
+/** What a row may carry besides its text, a long stack trace included: lists send rows whole. */
+export const MAX_ATTRIBUTES_CHARS = 64_000
+/** As long as a filter on it may be. */
+export const MAX_IDENTITY_CHARS = 200
+/** As long as `/v1/traces/:traceId` takes one; past a few thousand its index refuses the batch. */
+export const MAX_ID_CHARS = 200
+/** Longer than anybody waits for one span. Postgres fails to add up a length far past this. */
+export const MAX_SPAN_MS = 30 * 24 * 60 * 60 * 1000
+/** More than a clock drifts. A row from further ahead would lead every list and outlive retention. */
+export const MAX_CLOCK_LEAD_MS = 60 * 60 * 1000
 export const INSERT_BATCH = 500
 export const UNKNOWN_SERVICE = 'unknown'
 export const SEVERITY_LEVELS = [
@@ -11,4 +36,30 @@ export const SEVERITY_LEVELS = [
   { upTo: 20, level: 'ERROR' },
   { upTo: 24, level: 'FATAL' },
 ] as const
+export const MAX_SEVERITY = 24
+/** Other names for the same six, from syslog and the common loggers, for lines without a number. */
+export const LEVEL_WORDS: Record<string, string> = {
+  CRIT: 'FATAL',
+  CRITICAL: 'FATAL',
+  ALERT: 'FATAL',
+  EMERG: 'FATAL',
+  EMERGENCY: 'FATAL',
+  PANIC: 'FATAL',
+  ERR: 'ERROR',
+  SEVERE: 'ERROR',
+  WARNING: 'WARN',
+  NOTICE: 'INFO',
+  INFORMATION: 'INFO',
+  INFORMATIONAL: 'INFO',
+  VERBOSE: 'DEBUG',
+}
+/** By position: OTLP asks for the number, some exporters send `SPAN_KIND_SERVER`. */
+export const SPAN_KINDS = ['UNSPECIFIED', 'INTERNAL', 'SERVER', 'CLIENT', 'PRODUCER', 'CONSUMER']
+/** Stored name first, then the names exporters use for it; OpenTelemetry has none for an owner. */
+export const RESOURCE_ATTRIBUTES: Record<string, string[]> = {
+  [ENVIRONMENT_ATTRIBUTE]: [ENVIRONMENT_ATTRIBUTE, 'deployment.environment'],
+  [VERSION_ATTRIBUTE]: [VERSION_ATTRIBUTE],
+  [OWNER_ATTRIBUTE]: [OWNER_ATTRIBUTE, 'owner', 'team'],
+}
 export const RETENTION_INTERVAL_MS = 60 * 60 * 1000
+export const USAGE_INTERVAL_MS = 60 * 60 * 1000

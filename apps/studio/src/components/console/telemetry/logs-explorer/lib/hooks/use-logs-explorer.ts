@@ -1,39 +1,35 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useConsoleScope } from '../../../../shared/console-scope'
 import { isPinned, windowSpecOf } from '../../../shared/telemetry-time'
 import type { LogSearch, LogsExplorerState } from '../types'
-import { cleanLogSearch, isLogSearchFiltered, toLogFilter } from '../utils'
-import { LOG_RANGE_FALLBACK } from '../values'
-
-const WINDOW_KEYS = ['range', 'from', 'to', 'live'] as const
+import { applyQuery, isLogSearchFiltered, nextLogSearch, tokenOf, toLogFilter } from '../utils'
+import { LOG_RANGE_FALLBACK, NO_LOG_FILTERS } from '../values'
 
 /**
- * The URL owns the search. A paused view anchors its window at the moment it was asked for, so
- * realtime refetches return the same lines; live tail lets the window slide to now.
+ * The URL owns the search, and every change is a step Back undoes. The stream scrolls by itself:
+ * another list is read from its top, a paused one from where the reader is.
  */
 export function useLogsExplorer(search: LogSearch): LogsExplorerState {
   const navigate = useNavigate({ from: '/console/live-logs' })
-  const scope = useConsoleScope()
-  const [anchor, setAnchor] = useState(() => Date.now())
-  const isLive = !!search.live && !isPinned(search)
+  const { projectIds } = useConsoleScope()
 
   return useMemo(() => {
-    const update = (patch: Partial<LogSearch>) => {
-      if (WINDOW_KEYS.some((key) => key in patch)) setAnchor(Date.now())
+    const update = (patch: Partial<LogSearch>) =>
       void navigate({
-        search: (previous) => cleanLogSearch({ ...previous, ...patch }),
-        replace: true,
+        search: (previous) => nextLogSearch(previous, patch),
+        resetScroll: false,
       })
-    }
     return {
       search,
-      filter: toLogFilter(search, scope.projectIds),
-      window: windowSpecOf(search, LOG_RANGE_FALLBACK, isLive ? undefined : anchor),
-      isLive,
+      filter: toLogFilter(search, projectIds),
+      window: windowSpecOf(search, LOG_RANGE_FALLBACK),
+      isLive: !isPinned(search),
       isFiltered: isLogSearchFiltered(search),
       update,
-      refresh: () => setAnchor(Date.now()),
+      narrow: (key, value) =>
+        update(applyQuery(search, { tokens: [tokenOf(key, value)], text: search.q ?? '' })),
+      clearFilters: () => update(NO_LOG_FILTERS),
     }
-  }, [search, scope.projectIds, anchor, isLive, navigate])
+  }, [search, projectIds, navigate])
 }

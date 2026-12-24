@@ -1,89 +1,61 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { IconCopy, IconFilter, IconGitCommit } from '@tabler/icons-react'
+import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { KeyValue, KeyValueList } from '@/components/shared/page'
 import { formatAge } from '@/shared/format-date'
-import { useConsoleStore } from '../../../use-console-store'
-import { attributeEntries } from '../../shared/telemetry-attributes'
+import { AttributeList } from '../../shared/attribute-list'
+import { useCopyText } from '../../shared/copy-text'
 import { formatStamp } from '../../shared/telemetry-time'
-import type { LogRowDetailProps } from '../lib'
+import { lineText } from '../../shared/telemetry-words'
+import { NO_LOG_FILTERS } from '../lib'
+import { AROUND_MS, type LogRowDetailProps, MESSAGE_INDENT } from './lib'
 
-const ACTION = buttonVariants({ size: 'sm', variant: 'outline' })
-
-/** The line's evidence: the raw message on a dark pane, then every attribute — click to filter. */
-export function LogRowDetail({ line, onFilter }: LogRowDetailProps) {
-  const attributes = attributeEntries(line.attributes)
+/** What the line carries, in place under it: every value narrows the page to the lines that share it. */
+export function LogRowDetail({ line, explorer }: LogRowDetailProps) {
+  const copy = useCopyText()
+  const at = line.timestamp.getTime()
+  const text = lineText(line)
 
   return (
-    <div className="flex animate-enter flex-col gap-3 border-rule-soft border-t bg-surface-subtle px-gutter py-3">
-      <pre className="dark m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink px-3 py-2.5 font-mono text-ink-text text-xs leading-5">
-        {line.message}
-      </pre>
+    <div className={cn('flex flex-col gap-3 pt-1 pb-4 @max-2xl/list:pl-gutter', MESSAGE_INDENT)}>
       <div className="flex flex-wrap items-center gap-2">
         {line.traceId && (
-          <Link to="/console/traces/$traceId" params={{ traceId: line.traceId }} className={ACTION}>
-            <IconGitCommit className="size-3.5" stroke={1.75} />
-            View trace
+          <Link
+            to="/console/traces/$traceId"
+            params={{ traceId: line.traceId }}
+            search={{ span: line.spanId ?? undefined }}
+            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+          >
+            Open trace
           </Link>
         )}
-        <button
-          type="button"
-          className={ACTION}
-          onClick={() => {
-            void navigator.clipboard.writeText(line.message)
-            useConsoleStore.getState().flash('Message copied')
-          }}
+        <Button
+          size="sm"
+          variant="outline"
+          title="Every line from every service, half a minute either side"
+          onClick={() =>
+            explorer.update({ ...NO_LOG_FILTERS, from: at - AROUND_MS, to: at + AROUND_MS })
+          }
         >
-          <IconCopy className="size-3.5" stroke={1.75} />
-          Copy message
-        </button>
+          Show the minute around it
+        </Button>
+        {text && (
+          <Button size="sm" variant="ghost" onClick={() => copy(text, 'Line')}>
+            Copy line
+          </Button>
+        )}
       </div>
-      <div className="grid gap-x-8 lg:grid-cols-2">
-        <KeyValueList>
-          <KeyValue label="Time" isMono>
-            {formatStamp(line.timestamp)}
-            <span className="ml-2 text-muted-foreground">{formatAge(line.timestamp)} ago</span>
-          </KeyValue>
-          <KeyValue label="Service" isMono>
-            {line.service}
-          </KeyValue>
-          <KeyValue label="Level" isMono>
-            {line.level}
-          </KeyValue>
-          {line.traceId && (
-            <KeyValue label="Trace" isMono>
-              {line.traceId}
-            </KeyValue>
-          )}
-          {line.spanId && (
-            <KeyValue label="Span" isMono>
-              {line.spanId}
-            </KeyValue>
-          )}
-        </KeyValueList>
-        <KeyValueList>
-          {attributes.length === 0 && (
-            <p className="m-0 py-1.5 text-2xs text-faint">No attributes on this line</p>
-          )}
-          {attributes.map(([key, value]) => (
-            <KeyValue key={key} label={<span title={key}>{key}</span>} isMono>
-              <button
-                type="button"
-                title={`Filter to ${key}:${value}`}
-                onClick={() => onFilter(key, value)}
-                className="group/attr focus-ring inline-flex max-w-full items-center gap-1.5 rounded-sm text-left hover:text-severity-info-ink"
-              >
-                <span className="truncate">{value}</span>
-                <IconFilter
-                  aria-hidden
-                  className="size-3 shrink-0 opacity-0 transition-opacity group-hover/attr:opacity-100"
-                  stroke={1.75}
-                />
-              </button>
-            </KeyValue>
-          ))}
-        </KeyValueList>
-      </div>
+      <p className="m-0 font-mono text-muted-foreground text-xs tabular-nums">
+        {formatStamp(line.timestamp)} · {formatAge(line.timestamp)} ago
+      </p>
+      <AttributeList
+        attributes={{
+          ...line.attributes,
+          'service.name': line.service,
+          ...(line.traceId && { trace_id: line.traceId }),
+        }}
+        onPick={explorer.narrow}
+        pickLabel="Show only lines with"
+      />
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../console-model'
-import { issueToConsoleItem, reasonOf, reviewToConsoleItem } from './items'
+import { issueToConsoleItem, logPatternToConsoleItem, reasonOf, reviewToConsoleItem } from './items'
 
 const AT = new Date('2026-10-05T12:00:00.000Z')
 
@@ -62,4 +62,27 @@ describe('reasonOf', () => {
       '#7 · still reviewing',
     )
   })
+})
+
+test('a log shape is read out with how many lines have it, one included', () => {
+  const at = new Date(2026, 9, 5, 14)
+  const read = (hourly: number[]) =>
+    logPatternToConsoleItem(
+      {
+        hash: 'a1b2c3d4',
+        projectId: '7',
+        service: 'checkout-api',
+        pattern: 'charge <id> timed out',
+        count: hourly.reduce((total, count) => total + count, 0),
+        firstSeen: at,
+        lastSeen: at,
+        hourly,
+        samples: [],
+      },
+      undefined,
+    ).read
+  expect(read([1])).toBe('1 error line of this shape from checkout-api, 1 in the last hour.')
+  expect(read([1_200, 3])).toBe(
+    '1,203 error lines of this shape from checkout-api, 3 in the last hour.',
+  )
 })

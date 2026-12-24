@@ -1,5 +1,9 @@
 import type { ApiKey, Integration, Organization, Repository } from '@/integrations/studio-api'
-import type { WhiskersProject, WhiskersService } from '@/integrations/whiskers'
+import type {
+  WhiskersLatestTelemetry,
+  WhiskersProject,
+  WhiskersService,
+} from '@/integrations/whiskers'
 import { answerOf } from '../../alerts/shared/firing-list'
 import { listed } from '../../alerts/shared/rule-copy'
 import { destinationRing, type RingSpec } from '../../shared/ring-state'
@@ -144,27 +148,40 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
   }
 }
 
-/** Whiskers answers for the last day only, so this never says "never". */
-export function telemetryConnection(services: WhiskersService[]): Connection {
-  if (services.length === 0) {
+/**
+ * `services` are those of the last day; `heard` is over everything, so without it nothing was ever
+ * sent. It goes by what arrived last, which an exporter that lags can make older than the newest.
+ */
+export function telemetryConnection(
+  services: WhiskersService[],
+  heard: WhiskersLatestTelemetry | undefined,
+): Connection {
+  const seen = latest('last seen', [
+    heard?.lastLogAt ?? null,
+    heard?.lastSpanAt ?? null,
+    ...services.map((service) => service.lastSeen),
+  ])
+  if (!seen) {
     return {
       isConnected: false,
-      ring: { ...NOT_CONNECTED, label: 'Nothing received' },
-      state: 'Nothing in the last 24 hours. Any OpenTelemetry exporter can send here.',
-      seen: null,
+      ring: NOT_CONNECTED,
+      state: 'Any OpenTelemetry exporter can send logs and traces here.',
+      seen,
       link: { label: 'Set it up', to: '/console/services', isStep: true },
     }
+  }
+  const link = { label: 'Services', to: '/console/services' as const }
+  if (services.length === 0) {
+    const ring: RingSpec = { state: 'open', tone: 'neutral', label: 'Quiet' }
+    return { isConnected: true, ring, state: 'Nothing in the last 24 hours', seen, link }
   }
   const names = services.map((service) => service.service).sort()
   return {
     isConnected: true,
     ring: CLOSED,
     state: `${count(services.length, 'service')} in the last 24 hours: ${listed(names, 'and')}`,
-    seen: latest(
-      'last seen',
-      services.map((service) => service.lastSeen),
-    ),
-    link: { label: 'Services', to: '/console/services' },
+    seen,
+    link,
   }
 }
 
