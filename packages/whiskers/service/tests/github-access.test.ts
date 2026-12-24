@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Octokit } from 'octokit'
-import { ACCESS_CACHE_MS, ACCESS_FRESH_MS, ACCESS_RETRY_MS } from '../src/github-access/constants'
+import {
+  ACCESS_CACHE_MS,
+  ACCESS_FRESH_MS,
+  ACCESS_INSTALLING_MS,
+  ACCESS_RETRY_MS,
+} from '../src/github-access/constants'
 import { readAccess } from '../src/github-access/read-access'
 import type { AccessSnapshot, Installation } from '../src/github-access/types'
 import { maxAgeOf } from '../src/github-access/utils'
@@ -180,7 +185,8 @@ describe('maxAgeOf', () => {
     expect(maxAgeOf(answer([{}], false), false)).toBe(ACCESS_RETRY_MS)
   })
 
-  test('someone who has just installed the App is not told otherwise for a minute', () => {
+  test('someone who has just installed the App sees it on their next sync', () => {
+    expect(maxAgeOf(answer([], true, 0), true)).toBe(ACCESS_INSTALLING_MS)
     expect(maxAgeOf(answer([], true, 0), false)).toBe(ACCESS_FRESH_MS)
   })
 })
