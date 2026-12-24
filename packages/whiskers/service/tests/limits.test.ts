@@ -10,6 +10,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { limitsReport, maxConcurrentReviews, retentionDays } from '../src/limits'
+import { forgetLimits } from '../src/limits/limits'
 import { dropStudioCache } from '../src/review/studio-client'
 import { expireTelemetry } from '../src/telemetry'
 
@@ -92,6 +93,7 @@ const EVERYTHING = ['day 1', 'day 120', 'day 20']
 
 describe('how long errors, logs and traces are kept', () => {
   test('nothing is deleted while a studio that never answered may want it kept longer', async () => {
+    forgetLimits()
     fallSilent()
     expect(await retentionDays()).toBeNull()
     expect(await expireTelemetry(NOW)).toEqual({ logs: 0, spans: 0, events: 0 })
