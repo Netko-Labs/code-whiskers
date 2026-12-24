@@ -85,10 +85,12 @@ describe('what the provider refuses for every section', () => {
     expect((await failureOf('ai-gateway'))?.message).toContain('check AI_GATEWAY_API_KEY')
   })
 
-  test('a gateway refusal that is not about the key does not fail the review', async () => {
+  test('a gateway refusal that is not about the key fails its sections, not the review', async () => {
     process.env.NODE_ENV = 'production'
     fetchSpy.mockImplementation(network(refuse(400, 'Too long', 'invalid_request_error')))
     expect(await failureOf('ai-gateway')).toBeNull()
+    const outcomes = await review('ai-gateway')
+    expect(outcomes.map((one) => one.failed)).toEqual([['a.ts'], ['b.ts']])
   })
 
   test('an empty account and an unknown model say so', async () => {
