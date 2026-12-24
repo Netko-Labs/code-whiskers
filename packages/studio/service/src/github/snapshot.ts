@@ -41,7 +41,8 @@ export async function fetchGithubSnapshot(octokit: Octokit): Promise<GithubSnaps
         return null
       })
     if (!repos) continue
-    // Only the owner of a personal account is sure to see every repository installed there.
+    // Only the owner of a personal account is sure to see every repository installed there. What an
+    // organization lets go of is pruned by the membership sweep, which asks as the App.
     if (owner.type !== 'Organization') {
       installed.push({
         installationId: installation.id,

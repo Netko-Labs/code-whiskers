@@ -9,7 +9,7 @@ import {
   repository,
   triageState,
 } from '@code-whiskers/studio-domain'
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import type { OrganizationInput, Transaction } from './types'
 
 /** Tables whose rows simply follow the installation; none can collide with the new one's. */
@@ -49,20 +49,26 @@ async function moveInstallation(tx: Transaction, from: number, to: number): Prom
 /**
  * GitHub gives a reinstalled App a new installation id, and an account has only one at a time: any
  * other row for the same account is the one before, so what people set up there moves over. By
- * account id, since a login can be given up and taken by someone else.
+ * account id, since a login can be given up and taken by someone else; the login only speaks for
+ * rows saved before the id was kept, which a removed installation never gets filled in.
  */
 export const adoptReinstalled = async (
   tx: Transaction,
   organizations: OrganizationInput[],
 ): Promise<void> => {
-  for (const { installationId, accountId } of organizations) {
+  for (const { installationId, accountId, login } of organizations) {
     if (!accountId) continue
+    const isSameAccount = or(
+      eq(organization.accountId, accountId),
+      and(
+        isNull(organization.accountId),
+        eq(sql`lower(${organization.login})`, login.toLowerCase()),
+      ),
+    )
     const previous = await tx
       .select({ installationId: organization.installationId })
       .from(organization)
-      .where(
-        and(eq(organization.accountId, accountId), ne(organization.installationId, installationId)),
-      )
+      .where(and(isSameAccount, ne(organization.installationId, installationId)))
     for (const row of previous) await moveInstallation(tx, row.installationId, installationId)
   }
 }

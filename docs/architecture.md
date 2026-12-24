@@ -82,11 +82,12 @@ owner, in an organization whoever is a collaborator on one of the installed repo
 able to read a public one is not enough). Written by the sync on every console load and re-checked
 within a day by a sweep, so an API key does not outlive its holder's access. When GitHub will not
 answer for an installation, nothing about it changes. A repository row goes only when its
-installation no longer holds it, never because one member cannot see it.
+installation no longer holds it, never because one member cannot see it: a personal account's
+owner sees them all, so their sync prunes at once, and an organization's wait for the sweep.
 
 An installation outlives its last member, because memory, alert rules and destinations hang off
 it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
-of the same `account_id`.
+of the same `account_id` (of the same login, for a row saved before the id was kept).
 
 **`repository`**
 

@@ -130,6 +130,13 @@ describe('saveGithubSnapshot', () => {
     expect(web).toMatchObject({ installationId: 2, isWatched: false })
   })
 
+  test('a reinstall finds an installation saved before account ids were kept', async () => {
+    await db.update(organization).set({ accountId: null, login: 'Netko' })
+    await saveGithubSnapshot('juan', snapshot({ organizations: [{ ...NETKO, installationId: 2 }] }))
+    expect(await configurationOf(2)).toEqual({ notes: 1, rules: 1, destinations: 1 })
+    expect((await db.select().from(organization)).map((o) => o.installationId)).toEqual([2])
+  })
+
   test('an account that took over the login inherits nothing', async () => {
     await addUser('stranger')
     const taken = { ...NETKO, installationId: 2, accountId: 901 }
