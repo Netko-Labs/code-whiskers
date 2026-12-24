@@ -60,6 +60,30 @@ describe('docker', () => {
   })
 })
 
+describe('db:generate', () => {
+  const generating = (script: string) => {
+    const scripts = { 'db:generate': script }
+    repo.write('packages/demo/repository/package.json', JSON.stringify({ scripts }))
+    return repo.runBeside('db:generate', '--app', 'demo')
+  }
+
+  test('says so when there is nothing left to do', async () => {
+    const { exitCode, output } = await generating('echo "No schema changes, nothing to migrate"')
+
+    expect(exitCode).toBe(0)
+    expect(output).toContain('Schema generation for demo completed')
+  })
+
+  // As it does when a column may be renamed and nobody is there to ask, or a schema does not load
+  test('fails when drizzle-kit prints an error, which it never exits with', async () => {
+    const { exitCode, output } = await generating('echo "Prompts require a terminal" >&2')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('Prompts require a terminal')
+    expect(output).not.toContain('completed')
+  })
+})
+
 describe('without portless', () => {
   const inherited = process.env.PORT
   beforeEach(() => {

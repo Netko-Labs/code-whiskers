@@ -7,7 +7,6 @@ import {
   parseAppArg,
   validateApp,
 } from '../utils/apps'
-import { getPackageScope } from '../utils/scope'
 import { getRootDir, loadEnvFile, run } from '../utils/shell'
 
 /**
@@ -67,10 +66,14 @@ export async function dbGenerate(args: string[]) {
 
   console.log(`🗃️  Generating schema for ${appName}...`)
 
-  const scope = await getPackageScope()
-  await run(['bun', 'run', '--filter', `${scope}/${appName}-repository`, 'db:generate'], {
-    cwd: getRootDir(),
-  })
+  // drizzle-kit exits with 0 after any error, but only prints to stderr when there is one. It
+  // needs the terminal to ask whether a column was renamed.
+  const command = ['bun', 'run', '--silent', '--cwd', getRepositoryDir(appName), 'db:generate']
+  const generating = Bun.spawn(command, { stdio: ['inherit', 'inherit', 'pipe'] })
+  const complaint = await generating.stderr.text()
+  if ((await generating.exited) !== 0 || complaint) {
+    throw new Error(`drizzle-kit wrote no migration for ${appName}\n\n${complaint}`)
+  }
 
   console.log(`✅ Schema generation for ${appName} completed!`)
 }
