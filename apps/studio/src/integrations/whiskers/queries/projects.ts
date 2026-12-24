@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { fetchWhiskers, postWhiskers, sendWhiskers } from './client'
+import { fetchWhiskers, postWhiskers, sendWhiskers } from '../client'
 import {
   type ProjectKeyPatch,
   type ProjectPatch,
@@ -10,7 +10,7 @@ import {
   whiskersProjectListSchema,
   whiskersProjectSchema,
   whiskersTestEventSchema,
-} from './lib'
+} from '../lib'
 
 const projectPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`
 const keyPath = (projectId: string, keyId: string) =>

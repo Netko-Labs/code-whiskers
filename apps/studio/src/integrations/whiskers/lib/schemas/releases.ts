@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { whiskersIssueSchema } from './schemas'
+import { whiskersIssueSchema } from './issues'
 
 export const COMMIT_STATUSES = [
   'synced',

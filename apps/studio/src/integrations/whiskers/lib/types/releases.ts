@@ -9,7 +9,7 @@ import type {
   whiskersReviewVerdictSchema,
   whiskersSuspectCommitSchema,
   whiskersSuspectCommitsSchema,
-} from './release-schemas'
+} from '../schemas'
 
 export type WhiskersRelease = z.infer<typeof whiskersReleaseSchema>
 export type WhiskersReleaseEnvironment = WhiskersRelease['environments'][number]

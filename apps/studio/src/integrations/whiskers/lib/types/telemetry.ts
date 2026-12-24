@@ -6,8 +6,8 @@ import type {
   whiskersServiceStatsPageSchema,
   whiskersServiceStatsSchema,
   whiskersTraceContextSchema,
-} from './telemetry-schemas'
-import type { ProjectScope } from './types'
+} from '../schemas'
+import type { ProjectScope } from './projects'
 
 export type TelemetryLevel = (typeof TELEMETRY_LEVELS)[number]
 export type TraceSort = (typeof TRACE_SORTS)[number]
@@ -20,7 +20,6 @@ export type WhiskersServicePoint = WhiskersServiceStats['points'][number]
 
 /** A relative window is resolved when the request is made, so a refetch slides it forward. */
 export type WindowSpec = { sinceMs: number } | { from: number; to: number }
-
 export type LogFilterParams = {
   projectIds: ProjectScope
   service?: string

@@ -1,0 +1,68 @@
+import { WhiskersReviewerSchema, WhiskersReviewerTestSchema } from '@code-whiskers/studio-domain'
+import { queryOptions } from '@tanstack/react-query'
+import { fetchStudio, STUDIO_QUERY_KEY } from '../client'
+import {
+  type InstanceSettingsInput,
+  instanceHealthSchema,
+  instanceSchema,
+  instanceSettingsSchema,
+  modelCatalogSchema,
+  type ReviewerCredentialInput,
+  type ReviewerProvider,
+  type ReviewerSettings,
+  reviewerSettingsRecordSchema,
+  studioStorageSchema,
+} from '../lib'
+
+export const instanceQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance'],
+    queryFn: () => fetchStudio('/instance', instanceSchema),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+
+export const instanceHealthQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'health'],
+    queryFn: () => fetchStudio('/instance/health', instanceHealthSchema),
+    refetchInterval: 30_000,
+  })
+
+export const updateInstanceSettings = (input: InstanceSettingsInput) =>
+  fetchStudio('/instance', instanceSettingsSchema, 'PATCH', input)
+
+export const instanceReviewerQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'reviewer'],
+    queryFn: () => fetchStudio('/instance/reviewer', WhiskersReviewerSchema),
+  })
+
+export const testInstanceReviewer = () =>
+  fetchStudio('/instance/reviewer/test', WhiskersReviewerTestSchema, 'POST')
+
+export const reviewerSettingsQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'reviewer', 'settings'],
+    queryFn: () => fetchStudio('/instance/reviewer/settings', reviewerSettingsRecordSchema),
+  })
+
+/** models.dev moves slowly; studio caches it for hours, so the browser can hold it too. */
+export const reviewerModelsQuery = (provider: ReviewerProvider) =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'reviewer', 'models', provider],
+    queryFn: () =>
+      fetchStudio(`/instance/reviewer/models?provider=${provider}`, modelCatalogSchema),
+    staleTime: 60 * 60 * 1000,
+  })
+
+export const updateReviewerSettings = (input: ReviewerSettings) =>
+  fetchStudio('/instance/reviewer/settings', reviewerSettingsRecordSchema, 'PATCH', input)
+
+export const setReviewerCredential = (input: ReviewerCredentialInput) =>
+  fetchStudio('/instance/reviewer/credentials', reviewerSettingsRecordSchema, 'PUT', input)
+
+export const studioStorageQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'storage'],
+    queryFn: () => fetchStudio('/instance/storage', studioStorageSchema),
+  })

@@ -1,5 +1,4 @@
-import type { LogFilterParams, WindowSpec } from './telemetry-types'
-import type { ProjectScope } from './types'
+import type { LogFilterParams, ProjectScope, WindowSpec } from './types'
 
 /** Epoch-millisecond bounds for a request made at `now`; a relative window has no upper bound. */
 export function windowParams(spec: WindowSpec, now = Date.now()): Record<string, string> {

@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { fetchWhiskers } from './client'
+import { fetchWhiskers } from '../client'
 import {
   LOG_PAGE_SIZE,
   type LogFilterParams,
@@ -23,7 +23,7 @@ import {
   whiskersTraceContextSchema,
   whiskersTraceListSchema,
   windowParams,
-} from './lib'
+} from '../lib'
 
 function filterKey({ projectIds, ...filter }: LogFilterParams) {
   return [scopeKey(projectIds), filter]
