@@ -1,50 +1,97 @@
 import { describe, expect, test } from 'bun:test'
-import type { WhiskersDeployEntry } from '@/integrations/whiskers'
-import type { ReleaseSearchInput } from './types'
-import { deployGroupsOf, parseReleaseSearch } from './utils'
+import type { WhiskersReleaseCommit, WhiskersReleaseDetail } from '@/integrations/whiskers'
+import {
+  commitPreviewOf,
+  issueTotalsOf,
+  outcomeSentence,
+  totalsLabel,
+  uniqueById,
+  whereSentence,
+} from './utils'
 
-const parse = (input: Record<string, string>) => parseReleaseSearch(input as ReleaseSearchInput)
-
-const deploy = (
-  id: string,
-  environment: string,
-  day: number,
-  isThisRelease = false,
-): WhiskersDeployEntry => ({
-  id,
-  releaseId: isThisRelease ? 'this' : 'other',
-  environment,
-  deployedAt: new Date(Date.UTC(2026, 9, day)),
-  url: null,
-  name: null,
-  version: id,
-  isActive: false,
-  isThisRelease,
+const statsOf = (patch: Partial<WhiskersReleaseDetail['stats']>) => ({
+  stats: { events: 0, issues: 0, users: 0, newIssues: 0, ...patch },
 })
 
-describe('release search', () => {
-  test('an unknown tab falls back to the overview; the project is kept as given', () => {
-    expect(parse({ project: ' 7 ', tab: 'nope' })).toEqual({
-      project: '7',
-      tab: 'overview',
-    })
-    expect(parse({ tab: 'deploys' })).toEqual({ project: '', tab: 'deploys' })
+describe('outcomeSentence', () => {
+  const says = (patch: Partial<WhiskersReleaseDetail['stats']>) => outcomeSentence(statsOf(patch))
+
+  test('answers whether it broke something, and how much of that is left', () => {
+    expect(says({})).toBe('Nothing new broke in it.')
+    expect(says({ newIssues: 1, openNewIssues: 1 })).toBe('It brought 1 new issue, still open.')
+    expect(says({ newIssues: 3, openNewIssues: 3 })).toBe(
+      'It brought 3 new issues, all still open.',
+    )
+    expect(says({ newIssues: 3, openNewIssues: 2 })).toBe('It brought 3 new issues, 2 still open.')
+    expect(says({ newIssues: 3, openNewIssues: 0 })).toBe(
+      'It brought 3 new issues, none still open.',
+    )
+  })
+
+  test('a worker that does not count what is open says nothing about it', () => {
+    expect(says({ newIssues: 3 })).toBe('It brought 3 new issues.')
+  })
+
+  test('what came back leads', () => {
+    expect(says({ openRegressedIssues: 2 })).toBe('2 issues came back in it.')
+    expect(says({ openRegressedIssues: 1, newIssues: 2, openNewIssues: 1 })).toBe(
+      '1 issue came back in it, and it brought 2 new issues, 1 still open.',
+    )
   })
 })
 
-describe('deploy groups', () => {
-  test('environments this release reached lead, each newest first', () => {
-    const groups = deployGroupsOf([
-      deploy('p1', 'production', 1),
-      deploy('s1', 'staging', 3, true),
-      deploy('p2', 'production', 2),
+describe('whereSentence', () => {
+  const place = (name: string, isCurrent: boolean) => ({
+    name,
+    isCurrent,
+    deployedAt: null,
+    count: 1,
+  })
+
+  test('says where it is live and where it was', () => {
+    expect(
+      whereSentence({ environments: [place('production', true), place('staging', false)] }),
+    ).toBe('Live in production, was in staging.')
+    expect(whereSentence({ environments: [] })).toContain('No deploy')
+  })
+})
+
+describe('what a list says about itself', () => {
+  test('its total, and how much of it is still open', () => {
+    expect(totalsLabel({ total: 3, open: 2 })).toBe('3 issues, 2 still open')
+    expect(totalsLabel({ total: 1, open: 1 })).toBe('1 issue, still open')
+    expect(totalsLabel({ total: 4, open: 4 })).toBe('4 issues, all still open')
+    expect(totalsLabel({ total: 4, open: 0 })).toBe('4 issues, none still open')
+    expect(totalsLabel({ total: 1 })).toBe('1 issue')
+  })
+
+  test('a worker that sends no totals is counted from what it sent', () => {
+    const detail = {
+      ...statsOf({ newIssues: 2 }),
+      newIssues: [],
+      regressedIssues: [{ id: 'a' }],
+      resolvedIssues: [{ id: 'b' }, { id: 'c' }],
+    } as unknown as WhiskersReleaseDetail
+    expect(issueTotalsOf(detail, 'new')).toEqual({ total: 2, open: undefined })
+    expect(issueTotalsOf(detail, 'regressed').total).toBe(1)
+    expect(issueTotalsOf(detail, 'resolved').total).toBe(2)
+  })
+
+  test('a row that moved between two pages is drawn once', () => {
+    expect(uniqueById([{ id: 'a' }, { id: 'b' }, { id: 'a' }]).map((row) => row.id)).toEqual([
+      'a',
+      'b',
     ])
-    expect(groups.map((group) => group.environment)).toEqual(['staging', 'production'])
-    expect(groups[1]?.deploys.map((d) => d.id)).toEqual(['p2', 'p1'])
   })
+})
 
-  test('without this release anywhere, the most recently deployed environment leads', () => {
-    const groups = deployGroupsOf([deploy('p1', 'production', 1), deploy('s1', 'staging', 4)])
-    expect(groups.map((group) => group.environment)).toEqual(['staging', 'production'])
-  })
+test('the commit preview never hides a suspect', () => {
+  const commits = Array.from({ length: 14 }, (_, index) => ({
+    sha: `${index}`,
+    suspectIssueIds: index === 12 ? ['issue'] : [],
+  })) as unknown as WhiskersReleaseCommit[]
+  expect(commitPreviewOf(commits).map((commit) => commit.sha)).toEqual([
+    ...Array.from({ length: 10 }, (_, index) => `${index}`),
+    '12',
+  ])
 })

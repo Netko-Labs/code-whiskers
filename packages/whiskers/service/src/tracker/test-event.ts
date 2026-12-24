@@ -22,3 +22,7 @@ export function testEventOf(now: Date, eventId: string = crypto.randomUUID().rep
     sdk: { name: 'codewhiskers.test-event', version: '1' },
   } satisfies SentryEvent
 }
+
+/** Made by the console: it proves that events are stored, and says nothing about the app. */
+export const isTestEvent = ({ fingerprint }: Pick<SentryEvent, 'fingerprint'>): boolean =>
+  fingerprint?.[0] === TEST_EVENT_FINGERPRINT

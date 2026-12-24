@@ -1,28 +1,23 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import type {
+  ReleaseIssueList,
   WhiskersDeployEntry,
   WhiskersIssue,
   WhiskersProject,
   WhiskersReleaseDetail,
 } from '@/integrations/whiskers'
-import type { RELEASE_TABS } from './values'
-
-export type ReleaseTab = (typeof RELEASE_TABS)[number]
 
 export type ReleaseSearch = {
   project: string
-  tab: ReleaseTab
 }
 
 export type ReleaseSearchInput = {
   project?: string
-  tab?: string
 } & SearchSchemaInput
 
 export type ReleasePageProps = {
   version: string
   projectId: string
-  tab: ReleaseTab
 }
 
 export type ReleaseDetailState = {
@@ -33,34 +28,49 @@ export type ReleaseDetailState = {
   retry: () => void
 }
 
-export type ReleaseSectionProps = {
-  detail: WhiskersReleaseDetail
+/** A list whose first page came with the release. */
+export type PagedList<TRow> = {
+  rows: TRow[]
+  total: number
+  hasMore: boolean
+  isLoading: boolean
+  isError: boolean
+  showMore: () => void
 }
 
-export type ReleaseDeploysProps = {
-  detail: WhiskersReleaseDetail
-  project: WhiskersProject | undefined
-}
+export type CursorPage = { nextCursor: string | null }
 
-export type ReleaseIssueListProps = {
-  title: string
-  description: string
-  issues: WhiskersIssue[]
-  empty: string
-}
+export type SeededPages<TPage> = Omit<PagedList<never>, 'rows' | 'total'> & { pages: TPage[] }
 
 export type ReleaseHeaderProps = {
   detail: WhiskersReleaseDetail
   projectName: string | null
-  tab: ReleaseTab
-  onTab: (tab: ReleaseTab) => void
 }
 
-export type DeployGroup = {
-  environment: string
-  deploys: WhiskersDeployEntry[]
+export type ReleaseSectionProps = {
+  detail: WhiskersReleaseDetail
 }
 
-export type DeployTimelineProps = {
-  group: DeployGroup
+export type ReleaseIssuesProps = {
+  detail: WhiskersReleaseDetail
+  list: ReleaseIssueList
+}
+
+export type ReleaseIssueRowProps = {
+  issue: WhiskersIssue
+}
+
+export type ReleaseDeployRowProps = {
+  deploy: WhiskersDeployEntry
+}
+
+export type IssueListCopy = {
+  title: string
+  empty: string
+}
+
+export type IssueTotals = {
+  total: number
+  /** Not said for what it fixed: those are all closed. */
+  open?: number
 }

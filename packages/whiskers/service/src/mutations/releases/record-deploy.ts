@@ -13,6 +13,12 @@ import type { DeployOutcome } from './types'
 const isOtherRepository = (linked: string | null, named: string | undefined) =>
   !!linked && !!named && linked.toLowerCase() !== named.toLowerCase()
 
+/** A time sent without its offset can lie ahead, and would keep that deploy the newest until then. */
+function deployTimeOf({ deployedAt }: DeployBody): Date {
+  const now = new Date()
+  return deployedAt && deployedAt < now ? deployedAt : now
+}
+
 /**
  * A deploy names its release, creating it when no event has yet. A new sha or repository drops
  * the release's commits so they are read again for the new range.
@@ -22,7 +28,7 @@ export const recordDeploy = async (project: Project, body: DeployBody): Promise<
   if (isOtherRepository(project.repository, body.repository)) {
     return { ok: false, error: `repository must be ${project.repository}, the project's own` }
   }
-  const deployedAt = body.deployedAt ?? new Date()
+  const deployedAt = deployTimeOf(body)
   const commitSha = body.commitSha?.toLowerCase() ?? null
   const repository = body.repository ?? null
 

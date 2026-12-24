@@ -5,5 +5,5 @@ const NAMES_SHOWN = 3
 export function formatNames(names: string[]): string {
   if (names.length <= NAMES_SHOWN) return LIST.format(names)
   const shown = names.slice(0, NAMES_SHOWN - 1)
-  return LIST.format([...shown, `${(names.length - shown.length).toLocaleString()} more`])
+  return LIST.format([...shown, `${(names.length - shown.length).toLocaleString('en-US')} more`])
 }

@@ -52,6 +52,7 @@ export const READS_BY_ACCESS: ReadonlySet<unknown> = new Set([
   'integrations',
   'memory',
   'memory-activity',
+  'saved-queries',
   'triage',
   'triage-activity',
   'triage-comments',

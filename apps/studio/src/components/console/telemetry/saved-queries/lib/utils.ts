@@ -1,45 +1,53 @@
 import type { SavedQuery } from '@/integrations/studio-api'
-import { describeIssueSearch, parseSavedParams } from '../../../issues'
+import { parseSavedParams } from '../../../issues'
+import { searchText } from '../../../shared/console-routing'
+import { describeView, paramsOf } from '../../../shared/saved-view'
 import { parseLogSearch } from '../../logs-explorer'
-import { rangeLabel } from '../../shared/telemetry-time'
 import { parseTraceSearch } from '../../traces'
-import type { SavedDestination } from './types'
+import type { SavedDestination, SavedPlace, SavedQueryGroup } from './types'
 
-function legacySearch(saved: SavedQuery): Record<string, unknown> {
-  return { tab: saved.tab, q: saved.query ?? undefined, service: saved.service ?? undefined }
+/** An explicit `scope: undefined` clears the reader's scope; leaving the key out would keep it. */
+function placeOf(saved: SavedQuery): SavedPlace {
+  const place = { saved: saved.id }
+  return 'scope' in saved.params ? { ...place, scope: searchText(saved.params.scope) } : place
 }
 
-/**
- * Where a saved view opens. Views saved before `params` existed carry a tab, search and
- * service; each page's parser reads those the same way its URL once did.
- */
+/** Where a saved view opens, with every filter, the range and the scope it was saved with. */
 export function destinationOf(saved: SavedQuery): SavedDestination {
-  const source = Object.keys(saved.params).length ? saved.params : legacySearch(saved)
-  if (saved.section === 'live-logs') return { section: 'live-logs', search: parseLogSearch(source) }
-  if (saved.section === 'traces') return { section: 'traces', search: parseTraceSearch(source) }
-  return { section: 'issues', ...parseSavedParams(source) }
+  const source = paramsOf(saved)
+  const place = placeOf(saved)
+  if (saved.section === 'live-logs') {
+    return { section: 'live-logs', search: { ...parseLogSearch(source), ...place } }
+  }
+  if (saved.section === 'traces') {
+    return { section: 'traces', search: { ...parseTraceSearch(source), ...place } }
+  }
+  const { kind, search } = parseSavedParams(source)
+  return { section: 'issues', kind, search: { ...search, ...place } }
 }
 
-/** The view's filters in a line, the way they would be typed into the explorer. */
-export function summaryOf(destination: SavedDestination): string {
-  if (destination.section === 'issues') return describeIssueSearch(destination).join(' · ')
-  const parts: string[] = []
-  const { search } = destination
-  if (search.service) parts.push(`service:${search.service}`)
-  if (destination.section === 'live-logs') {
-    const logs = destination.search
-    if (logs.levels?.length) parts.push(`level:${logs.levels.join(',')}`)
-    if (logs.traceId) parts.push(`trace:${logs.traceId.slice(0, 8)}`)
-    for (const [key, value] of Object.entries(logs.attrs ?? {})) parts.push(`${key}:${value}`)
-    if (logs.q) parts.push(`“${logs.q}”`)
-    parts.push(rangeLabel(logs, '1h').toLowerCase())
-  } else {
-    const traces = destination.search
-    if (traces.errors) parts.push('with errors')
-    if (traces.minMs) parts.push(`≥ ${traces.minMs}ms`)
-    if (traces.q) parts.push(`“${traces.q}”`)
-    if (traces.sort) parts.push('slowest first')
-    parts.push(rangeLabel(traces, '24h').toLowerCase())
-  }
-  return parts.join(' · ')
+/** What the view filters, in words, as its page reads it now. */
+export function wordsFor(saved: SavedQuery, projectName: (id: string) => string): string {
+  const destination = destinationOf(saved)
+  const isRegressed = destination.section === 'issues' && destination.kind === 'regressions'
+  const params = { ...destination.search, regressed: isRegressed }
+  return describeView(destination.section, params, projectName)
+}
+
+/** The reader's own first; a group with nothing in it is left out. */
+export function groupsOf(views: SavedQuery[]): SavedQueryGroup[] {
+  const groups: SavedQueryGroup[] = [
+    { key: 'mine', label: 'Yours', views: views.filter((view) => view.isMine) },
+    { key: 'team', label: 'Shared with you', views: views.filter((view) => !view.isMine) },
+  ]
+  return groups.filter((group) => group.views.length > 0)
+}
+
+/** Every word typed has to be in the name, the owner or what the view filters. */
+export function matchesQuery(saved: SavedQuery, words: string, query: string): boolean {
+  const haystack = `${saved.name} ${saved.ownerName ?? ''} ${words}`.toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word))
 }

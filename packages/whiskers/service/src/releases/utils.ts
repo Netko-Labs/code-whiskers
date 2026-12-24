@@ -4,8 +4,6 @@ import type {
   CommitFiles,
   CommitStatus,
   CommitTarget,
-  EnvironmentCandidate,
-  ReleaseCurrentKey,
   ReleaseRef,
   ResolvedWindow,
   SuspectMatch,
@@ -25,6 +23,16 @@ export function commitTargetOf(
     repository: release.repository ?? projectRepository,
     sha: release.commitSha?.toLowerCase() ?? shaInVersion(release.version),
   }
+}
+
+/** Where GitHub shows the whole range, or the history of a release that has nothing before it. */
+export function compareUrlOf(
+  { repository, sha }: CommitTarget,
+  base: string | null,
+): string | null {
+  if (!repository || !sha) return null
+  const root = `https://github.com/${repository}`
+  return base && base !== sha ? `${root}/compare/${base}...${sha}` : `${root}/commits/${sha}`
 }
 
 export function commitStatusOf(
@@ -84,28 +92,6 @@ export function suspectMatchesOf(commits: CommitFiles[], framePaths: string[]): 
     }))
     .filter((match) => match.matchedFiles.length > 0)
     .sort((a, b) => b.matchedFiles.length - a.matchedFiles.length)
-}
-
-/**
- * The release each environment runs now: its newest deploy when it has any, else the newest
- * release whose events came from it.
- */
-export function currentReleases(
-  candidates: EnvironmentCandidate[],
-  deployed: ReleaseCurrentKey[],
-): Map<string, string> {
-  const current = new Map<string, string>()
-  const newestFirst = [...candidates].sort((a, b) => b.firstSeen.getTime() - a.firstSeen.getTime())
-  for (const release of newestFirst) {
-    for (const environment of release.environments) {
-      const key = pairKey(release.projectId, environment)
-      if (!current.has(key)) current.set(key, release.id)
-    }
-  }
-  for (const deploy of deployed) {
-    current.set(pairKey(deploy.projectId, deploy.environment), deploy.releaseId)
-  }
-  return current
 }
 
 /**

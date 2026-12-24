@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { formatInteger } from '@/components/shared/stats'
 import { formatAge } from '@/shared/format-date'
 import { formatBytes, type StoreTableProps } from './lib'
 
@@ -40,7 +41,7 @@ export function StoreTable({ rows }: StoreTableProps) {
             </td>
             <td className={CELL}>{formatBytes(row.bytes)}</td>
             <td className={cn(CELL, 'text-muted-foreground')}>
-              {row.rows !== null && `${row.isEstimate ? '≈' : ''}${row.rows.toLocaleString()}`}
+              {row.rows !== null && `${row.isEstimate ? '≈' : ''}${formatInteger(row.rows)}`}
             </td>
             <td className={cn(CELL, 'text-muted-foreground')}>
               {row.oldest && formatAge(row.oldest)}

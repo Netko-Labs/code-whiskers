@@ -1,5 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconPlus } from '@tabler/icons-react'
+import { formatInteger } from '@/components/shared/stats'
 import { TopbarActions, TopbarMeta } from '../../console-topbar'
 import { SettingsPage } from '../shared/settings-ui'
 import { ApiKeyCreate } from './api-key-create'
@@ -16,7 +17,7 @@ export function SettingsApiKeys() {
 
   return (
     <SettingsPage>
-      {keys.active.length > 0 && <TopbarMeta>{keys.active.length.toLocaleString()}</TopbarMeta>}
+      {keys.active.length > 0 && <TopbarMeta>{formatInteger(keys.active.length)}</TopbarMeta>}
       {!isEmpty && (
         <TopbarActions>
           <Button size="sm" disabled={form.isOpen} onClick={form.open}>

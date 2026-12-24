@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { commitSubject, deployCurl, verdictLook } from './utils'
 
 describe('deployCurl', () => {
-  test('one line, client key in the DSN header, sha from the build environment', () => {
+  test('one line, client key in the DSN header, version from the build environment', () => {
     const line = deployCurl('https://cw.example', '7', 'abc123')
     expect(line).not.toContain('\n')
     expect(line).toStartWith('curl -fsS -X POST https://cw.example/api/7/deploys ')
     expect(line).toContain('-H "Authorization: DSN abc123"')
     expect(line).toContain(
-      '-d "{\\"version\\":\\"$SOURCE_COMMIT\\",\\"environment\\":\\"production\\",\\"commitSha\\":\\"$SOURCE_COMMIT\\"}"',
+      '-d "{\\"version\\":\\"$SOURCE_COMMIT\\",\\"environment\\":\\"production\\"}"',
     )
   })
 
@@ -18,7 +18,6 @@ describe('deployCurl', () => {
     expect(JSON.parse(quoted.replaceAll('$SOURCE_COMMIT', 'abc1234'))).toEqual({
       version: 'abc1234',
       environment: 'staging',
-      commitSha: 'abc1234',
     })
   })
 })
@@ -26,6 +25,12 @@ describe('deployCurl', () => {
 describe('commits', () => {
   test('the subject is the first line', () => {
     expect(commitSubject('fix: a thing\n\nlong body')).toBe('fix: a thing')
+  })
+
+  test('a squash merge does not say its pull request twice', () => {
+    expect(commitSubject('fix: a thing (#421)\n\nbody', 421)).toBe('fix: a thing')
+    expect(commitSubject('fix: a thing (#421)', null)).toBe('fix: a thing (#421)')
+    expect(commitSubject('revert (#420) for now', 421)).toBe('revert (#420) for now')
   })
 
   test('a verdict reads as a status; a running or failed review says so', () => {

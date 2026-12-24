@@ -51,7 +51,15 @@ export function parseIssueSearch(input: Record<string, unknown>): IssueSearch {
   return { ...UNSET_SEARCH, ...search }
 }
 
-/** What a saved view keeps. The project scope stays out, as it does for logs and traces. */
+/** The next address, from what was read of this one. Keys that are not this page's own stay. */
+export function nextIssueSearch(
+  previous: Record<string, unknown>,
+  patch: Partial<IssueSearch>,
+): IssueSearch {
+  return cleanIssueSearch({ ...previous, ...parseIssueSearch(previous), ...patch })
+}
+
+/** What a saved view keeps of the address; the scope it was saved in is added by whoever saves. */
 export function toSavedParams({ kind, search }: SavedIssueView): Record<string, unknown> {
   return { ...parseIssueSearch(search), ...(kind === 'regressions' && { regressed: true }) }
 }

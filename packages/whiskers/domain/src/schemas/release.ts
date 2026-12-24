@@ -1,23 +1,62 @@
 import { z } from 'zod'
-import { COMMIT_SHA_PATTERN, MAX_ENVIRONMENT_LENGTH, MAX_VERSION_LENGTH } from '../values'
-import { RepositorySlugSchema } from './project'
+import {
+  COMMIT_SHA_PATTERN,
+  DEFAULT_RELEASE_PAGE,
+  MAX_ENVIRONMENT_LENGTH,
+  MAX_ENVIRONMENT_LIST_LENGTH,
+  MAX_RELEASE_PAGE,
+  MAX_VERSION_LENGTH,
+  RELEASE_ISSUE_LISTS,
+} from '../values'
+import { ProjectScopeSchema, RepositorySlugSchema } from './project'
 
 const VersionSchema = z.string().trim().min(1).max(MAX_VERSION_LENGTH)
+const EnvironmentSchema = z.string().trim().min(1).max(MAX_ENVIRONMENT_LENGTH)
+const CursorTokenSchema = z.string().max(400).optional()
+const PageLimitSchema = z.coerce.number().int().min(1).max(MAX_RELEASE_PAGE)
 
 /** CI or Coolify after a deploy: `POST /api/:projectId/deploys`, authenticated by a client key. */
 export const DeployBodySchema = z.object({
   version: VersionSchema,
-  environment: z.string().trim().min(1).max(MAX_ENVIRONMENT_LENGTH),
-  url: z.url().max(500).optional(),
+  environment: EnvironmentSchema,
+  /** Shown as a link in the console, so only a web address will do. */
+  url: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .optional(),
   name: z.string().trim().min(1).max(200).optional(),
   repository: RepositorySlugSchema.optional(),
   commitSha: z.string().trim().regex(COMMIT_SHA_PATTERN, 'a git sha').optional(),
-  deployedAt: z.coerce.date().optional(),
+  deployedAt: z.coerce.date().nullish(),
 })
 export type DeployBody = z.infer<typeof DeployBodySchema>
+
+export const ReleaseListQuerySchema = ProjectScopeSchema.extend({
+  /** Part of a version, or of the commit it was built from. */
+  q: z.string().max(200).optional(),
+  /** One environment, or several separated by commas: releases that reached any of them. */
+  environment: z.string().max(MAX_ENVIRONMENT_LIST_LENGTH).optional(),
+  /** Only releases that still have an unresolved issue they brought, or brought back. */
+  open: z.enum(['true', 'false']).optional(),
+  cursor: CursorTokenSchema,
+  /** Without it the answer is a plain array of the newest releases, as it was before paging. */
+  limit: PageLimitSchema.optional(),
+})
+export type ReleaseListQuery = z.infer<typeof ReleaseListQuerySchema>
 
 export const ReleaseDetailQuerySchema = z.object({
   projectId: z.string().min(1).max(200),
   version: VersionSchema,
 })
 export type ReleaseDetailQuery = z.infer<typeof ReleaseDetailQuerySchema>
+
+export const ReleaseDeploysQuerySchema = ReleaseDetailQuerySchema.extend({
+  cursor: CursorTokenSchema,
+  limit: PageLimitSchema.default(DEFAULT_RELEASE_PAGE),
+})
+export type ReleaseDeploysQuery = z.infer<typeof ReleaseDeploysQuerySchema>
+
+export const ReleaseIssuesQuerySchema = ReleaseDeploysQuerySchema.extend({
+  list: z.enum(RELEASE_ISSUE_LISTS),
+})
+export type ReleaseIssuesQuery = z.infer<typeof ReleaseIssuesQuerySchema>

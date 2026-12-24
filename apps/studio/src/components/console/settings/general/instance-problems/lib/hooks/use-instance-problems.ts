@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { instanceHealthQuery, instanceReviewerQuery } from '@/integrations/studio-api'
+import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { useInstallations } from '../../../../shared/installations'
 import { SILENCE_RECHECK_MS } from '../constants'
 import type { InstanceProblems } from '../types'
@@ -15,6 +16,7 @@ export function useInstanceProblems(): InstanceProblems {
     refetchInterval: ({ state }) => (state.error ? SILENCE_RECHECK_MS : false),
   })
   const { waiting } = useInstallations()
+  const retryFailed = useRetryFailed()
   // While studio itself is out of reach, a 502 is its proxy's and not about the worker.
   const isReviewerSilent = !health.isError && isWorkerSilence(reviewer.error)
 
@@ -29,6 +31,7 @@ export function useInstanceProblems(): InstanceProblems {
     recheck: () => {
       void health.refetch()
       void reviewer.refetch()
+      retryFailed()
     },
   }
 }

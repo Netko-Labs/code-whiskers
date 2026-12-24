@@ -1,11 +1,9 @@
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { Installation, SyncResult } from '@/integrations/studio-api'
 import { formatAge } from '@/shared/format-date'
 import { failureReason } from '../../../shared/failure-reason'
 import { STALE_AFTER_MS } from './constants'
 import type { DecisionInput, InstallationState } from './types'
-
-const countOf = (count: number, one: string, many = `${one}s`) =>
-  `${count.toLocaleString()} ${count === 1 ? one : many}`
 
 export function syncMessage(result: SyncResult): string {
   if (result.skipped) return 'No GitHub account is linked to this sign-in'
@@ -80,7 +78,7 @@ export function connectedState(installation: Installation, now = new Date()): In
   return {
     state: 'closed',
     tone: 'neutral',
-    text: `Connected · ${watched.toLocaleString()} of ${countOf(repositories, 'repository', 'repositories')} watched · ${countOf(members, 'member')}`,
+    text: `Connected · ${formatInteger(watched)} of ${countOf(repositories, 'repository', 'repositories')} watched · ${countOf(members, 'member')}`,
   }
 }
 

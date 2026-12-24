@@ -1,42 +1,73 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { DataRow, DataRowLead, DataRowTrail } from '@/components/shared/data-list'
-import { SeverityDot } from '@/components/shared/status'
-import { formatAge } from '@/shared/format-date'
-import { type ActivityRowProps, canUndo, describeActivity, KIND_META } from '../lib'
+import { DataRow, DataRowMeta } from '@/components/shared/data-list'
+import { CodeText } from '@/components/shared/prose'
+import { formatAgo, formatDateTime } from '@/shared/format-date'
+import {
+  type ActivityRowProps,
+  changesOf,
+  describeActivity,
+  onFirstClick,
+  wherePhraseOf,
+} from '../lib'
 
-export function MemoryActivityRow({ entry, onUndo }: ActivityRowProps) {
-  const note = entry.after ?? entry.before
-  const wasEdited = entry.action === 'edited' && entry.before && entry.after
+export function MemoryActivityRow(props: ActivityRowProps) {
+  const { entry, repositoryName, isUndoable, isUndoing, onUndo } = props
+  const { before, after } = entry
+  const text = (after ?? before)?.body
+  const isReworded = before !== null && after !== null && before.body !== after.body
+  const textId = `change-${entry.id}`
 
   return (
     <DataRow density="auto" className="items-start py-3">
-      <DataRowLead className="mt-1.5">
-        <SeverityDot tone={note ? KIND_META[note.kind].tone : 'neutral'} size="sm" />
-      </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-foreground text-ui">
-          {describeActivity(entry)}
-          <span className="text-muted-foreground"> · {entry.organization}</span>
-        </span>
-        {wasEdited && entry.before?.body !== entry.after?.body ? (
-          <span className="flex flex-col gap-0.5 text-2xs">
-            <del className="text-muted-foreground">{entry.before?.body}</del>
-            <ins className="text-foreground no-underline">{entry.after?.body}</ins>
+      <div id={textId} className="wrap-anywhere flex min-w-0 flex-1 flex-col gap-1">
+        <p className="m-0 text-pretty text-foreground text-ui leading-5">
+          {describeActivity(entry)}{' '}
+          <span className="inline-block text-2xs text-muted-foreground">
+            {wherePhraseOf(entry, repositoryName)}
+            <span className="@min-2xl/list:hidden">, {formatAgo(entry.createdAt)}</span>
           </span>
-        ) : (
-          note && <span className="text-pretty text-2xs text-muted-foreground">“{note.body}”</span>
+        </p>
+        {isReworded && (
+          <del className="text-pretty text-2xs text-faint">
+            <CodeText>{before.body}</CodeText>
+          </del>
         )}
-      </span>
-      <DataRowTrail className="mt-0.5 gap-3">
-        <span className="text-2xs text-faint">{formatAge(entry.createdAt)} ago</span>
-        {canUndo(entry) ? (
-          <Button size="sm" variant="outline" onClick={onUndo}>
+        {text && (
+          <p className="m-0 text-pretty text-2xs text-muted-foreground">
+            <CodeText>{text}</CodeText>
+          </p>
+        )}
+        {changesOf(entry, repositoryName).map(({ label, from, to }) => (
+          <p key={label} className="m-0 text-2xs text-muted-foreground">
+            {label}:{' '}
+            <del className="text-faint">
+              <CodeText>{from}</CodeText>
+            </del>
+            <span className="sr-only"> is now</span>{' '}
+            <ins className="text-foreground no-underline">
+              <CodeText>{to}</CodeText>
+            </ins>
+          </p>
+        ))}
+      </div>
+      <DataRowMeta isOptional className="mt-1">
+        <span title={formatDateTime(entry.createdAt)}>{formatAgo(entry.createdAt)}</span>
+      </DataRowMeta>
+      <span className="flex w-14 shrink-0 justify-end">
+        {isUndoable ? (
+          <Button
+            size="xs"
+            variant="outline"
+            aria-describedby={textId}
+            disabled={isUndoing}
+            onClick={onFirstClick(onUndo)}
+          >
             Undo
           </Button>
         ) : (
-          <span className="text-2xs text-faint">{entry.undoneAt ? 'Undone' : ''}</span>
+          entry.undoneAt && <span className="mt-1 text-2xs text-faint">Undone</span>
         )}
-      </DataRowTrail>
+      </span>
     </DataRow>
   )
 }

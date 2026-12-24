@@ -9,6 +9,7 @@ export function Sparkline({
   height = 28,
   tone = 'info',
   variant = 'line',
+  max,
   label,
   className,
 }: SparklineProps) {
@@ -24,7 +25,7 @@ export function Sparkline({
     >
       {variant === 'bars' ? (
         <g className="animate-enter">
-          {sparkBars(values, width, height).map((bar, index) => (
+          {sparkBars(values, width, height, 1, max).map((bar, index) => (
             <rect key={index} {...bar} rx={1} className="fill-current opacity-70" />
           ))}
         </g>

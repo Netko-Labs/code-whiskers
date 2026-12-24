@@ -9,6 +9,9 @@ export const COMMIT_STATUSES = [
   'no-commit',
 ] as const
 
+/** What a release brought, what came back in it, and what was resolved by it. */
+export const RELEASE_ISSUE_LISTS = ['new', 'regressed', 'resolved'] as const
+
 export const whiskersDeploySchema = z.object({
   id: z.string(),
   releaseId: z.string(),
@@ -18,26 +21,30 @@ export const whiskersDeploySchema = z.object({
   name: z.string().nullable(),
 })
 
+export const whiskersReleaseEnvironmentSchema = z.object({
+  name: z.string(),
+  isCurrent: z.boolean().default(false),
+  /** Null when only events say it ran there. */
+  deployedAt: z.coerce.date().nullable().default(null),
+})
+
+/** Optional counts are ones an older worker does not send. */
 export const whiskersReleaseSchema = z.object({
   id: z.string(),
   projectId: z.string(),
   release: z.string(),
   environment: z.string().nullable(),
-  environments: z
-    .array(
-      z.object({
-        name: z.string(),
-        isCurrent: z.boolean(),
-        deployedAt: z.coerce.date().nullable(),
-      }),
-    )
-    .default([]),
+  environments: z.array(whiskersReleaseEnvironmentSchema).default([]),
   firstSeen: z.coerce.date(),
   lastSeen: z.coerce.date(),
   events: z.number(),
   issues: z.number(),
   newIssues: z.number(),
   newErrors: z.number().default(0),
+  openNewIssues: z.number().optional(),
+  openNewErrors: z.number().optional(),
+  regressedIssues: z.number().optional(),
+  openRegressedIssues: z.number().optional(),
   trend: z.array(z.number()).default([]),
   commitCount: z.number().default(0),
   lastDeploy: whiskersDeploySchema.nullable().default(null),
@@ -45,6 +52,22 @@ export const whiskersReleaseSchema = z.object({
   commitSha: z.string().nullable().default(null),
 })
 export const whiskersReleaseListSchema = z.array(whiskersReleaseSchema)
+
+/** An older worker answers a page with everything it has: one page, and the last. */
+export const whiskersReleasePageSchema = z.union([
+  z.object({
+    releases: whiskersReleaseListSchema,
+    nextCursor: z.string().nullable(),
+    total: z.number(),
+    environments: z.array(z.string()).default([]),
+  }),
+  whiskersReleaseListSchema.transform((releases) => ({
+    releases,
+    nextCursor: null,
+    total: releases.length,
+    environments: [] as string[],
+  })),
+])
 
 export const whiskersReviewVerdictSchema = z.object({
   id: z.string(),
@@ -80,6 +103,14 @@ export const whiskersDeployEntrySchema = whiskersDeploySchema.extend({
   isThisRelease: z.boolean(),
 })
 
+export const whiskersDeployPageSchema = z.object({
+  deploys: z.array(whiskersDeployEntrySchema),
+  nextCursor: z.string().nullable(),
+  total: z.number(),
+})
+
+const nextCursorSchema = z.string().nullable().default(null)
+
 export const whiskersReleaseDetailSchema = z.object({
   release: z.object({
     id: z.string(),
@@ -93,6 +124,7 @@ export const whiskersReleaseDetailSchema = z.object({
     commitsSyncedAt: z.coerce.date().nullable(),
   }),
   repository: z.string().nullable(),
+  commitSha: z.string().nullable().default(null),
   previousVersion: z.string().nullable(),
   commitStatus: z.enum(COMMIT_STATUSES),
   stats: z.object({
@@ -100,14 +132,31 @@ export const whiskersReleaseDetailSchema = z.object({
     issues: z.number(),
     users: z.number(),
     newIssues: z.number(),
+    openNewIssues: z.number().optional(),
+    openNewErrors: z.number().optional(),
+    regressedIssues: z.number().optional(),
+    openRegressedIssues: z.number().optional(),
+    resolvedIssues: z.number().optional(),
+    deploys: z.number().optional(),
   }),
-  environments: z.array(z.object({ name: z.string(), count: z.number() })).default([]),
+  environments: z.array(whiskersReleaseEnvironmentSchema.extend({ count: z.number() })).default([]),
   histogram: z.array(z.object({ bucket: z.coerce.date(), count: z.number() })).default([]),
   newIssues: z.array(whiskersIssueSchema).default([]),
   regressedIssues: z.array(whiskersIssueSchema).default([]),
   resolvedIssues: z.array(whiskersIssueSchema).default([]),
-  commits: z.array(whiskersReleaseCommitSchema).default([]),
   deploys: z.array(whiskersDeployEntrySchema).default([]),
+  /** The lists above are first pages; these reach the rest. */
+  cursors: z
+    .object({
+      new: nextCursorSchema,
+      regressed: nextCursorSchema,
+      resolved: nextCursorSchema,
+      deploys: nextCursorSchema,
+    })
+    .default({ new: null, regressed: null, resolved: null, deploys: null }),
+  commits: z.array(whiskersReleaseCommitSchema).default([]),
+  isCommitsTruncated: z.boolean().default(false),
+  compareUrl: z.string().nullable().default(null),
 })
 
 export const whiskersSuspectCommitsSchema = z.object({

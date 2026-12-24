@@ -30,13 +30,21 @@ export function sparklineGeometry(
   return { line, area: `${line} L${lastX},${height} L${STROKE_INSET},${height} Z` }
 }
 
-/** Zero still gets a 1px stub so an empty hour reads as "nothing", not "missing". */
-export function sparkBars(values: number[], width: number, height: number, gap = 1): SparkBar[] {
+/**
+ * Zero still gets a 1px stub so an empty hour reads as "nothing", not "missing", and anything more
+ * stands above it. Pass the same `max` to several drawings to compare them.
+ */
+export function sparkBars(
+  values: number[],
+  width: number,
+  height: number,
+  gap = 1,
+  max = Math.max(...values),
+): SparkBar[] {
   if (values.length === 0) return []
-  const max = Math.max(...values) || 1
   const barWidth = Math.max(1, (width - gap * (values.length - 1)) / values.length)
   return values.map((value, index) => {
-    const barHeight = Math.max(1, round((value / max) * height))
+    const barHeight = Math.max(value > 0 ? 2 : 1, round((value / (max || 1)) * height))
     return {
       x: round(index * (barWidth + gap)),
       y: round(height - barHeight),

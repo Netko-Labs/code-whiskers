@@ -9,6 +9,7 @@ export function ConsoleNavItem({ item, count }: ConsoleNavItemProps) {
     <Link
       to={item.to}
       params={item.params}
+      activeOptions={item.isExact ? { exact: true, includeSearch: false } : undefined}
       className={cn(NAV_ROW, NAV_ROW_IDLE)}
       activeProps={{ className: cn(NAV_ROW, NAV_ROW_ACTIVE) }}
     >

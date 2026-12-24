@@ -6,6 +6,9 @@ export type RowDensity = 'default' | 'compact' | 'auto'
 /** -1/1 step; `first`/`last` jump. */
 export type RovingMove = -1 | 1 | 'first' | 'last'
 
+/** Where focus last was in a list, and what held it there. */
+export type RowPlace = { held: Element; row: HTMLElement; index: number }
+
 export type DataListProps = {
   children: ReactNode
   label: string

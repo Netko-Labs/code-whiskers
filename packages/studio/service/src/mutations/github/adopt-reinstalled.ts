@@ -7,6 +7,7 @@ import {
   organization,
   organizationMember,
   repository,
+  savedQuery,
   triageState,
 } from '@code-whiskers/studio-domain'
 import { and, eq, exists, inArray, isNull, ne, or, sql } from 'drizzle-orm'
@@ -15,7 +16,14 @@ import type { GithubSnapshot, OrganizationInput, Transaction } from './types'
 import { upsertOrganizations } from './upsert-github'
 
 /** Tables whose rows simply follow the installation; none can collide with the new one's. */
-const FOLLOWERS = [repository, memoryNote, memoryActivity, integration, triageState] as const
+const FOLLOWERS = [
+  repository,
+  memoryNote,
+  memoryActivity,
+  integration,
+  savedQuery,
+  triageState,
+] as const
 
 async function moveInstallation(tx: Transaction, from: number, to: number): Promise<void> {
   for (const table of FOLLOWERS) {

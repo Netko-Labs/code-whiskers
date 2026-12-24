@@ -29,6 +29,9 @@ export interface IngestedEventContext {
   now: Date
 }
 
+/** What lands in a project: an SDK's error events, OTLP log lines, OTLP spans. */
+export type ProjectSignal = 'event' | 'log' | 'span'
+
 export type KeyCheck = Pick<ProjectKey, 'id' | 'publicKey' | 'isEnabled'>
 
 export type KeyDeletion = 'allowed' | 'missing' | 'last-enabled'

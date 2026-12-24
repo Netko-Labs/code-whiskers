@@ -68,4 +68,18 @@ describe('POST /api/:projectId/deploys', () => {
     expect((await post('/api/7/deploys', { ...DEPLOY, commitSha: 'main' }, auth)).status).toBe(422)
     expect(recorded).toHaveLength(before)
   })
+
+  test('an empty time is one that was not said, not 1970', async () => {
+    const auth = { authorization: `DSN ${KEY}` }
+    const response = await post('/api/7/deploys', { ...DEPLOY, deployedAt: null }, auth)
+    expect(response.status).toBe(201)
+    expect(recorded.at(-1)?.deployedAt).toBeNull()
+  })
+
+  test('its link is a web address, whatever else parses as a URL', async () => {
+    const auth = { authorization: `DSN ${KEY}` }
+    const linked = (url: string) => post('/api/7/deploys', { ...DEPLOY, url }, auth)
+    expect((await linked('https://ci.acme.dev/run/8812')).status).toBe(201)
+    expect((await linked('javascript:void(0)')).status).toBe(422)
+  })
 })

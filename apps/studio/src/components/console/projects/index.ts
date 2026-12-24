@@ -1,3 +1,4 @@
-export { ProjectSettingsPage } from './project-settings'
-export { ProjectSetupPage, parseSetupSearch, type SetupSearch } from './project-setup'
-export { ProjectsIndexPage } from './projects-index'
+export { NewProjectPage, parseNewProjectSearch } from './new-project'
+export { ProjectList } from './project-list'
+export { ProjectPage } from './project-page'
+export { ProjectSetupPage, parseSetupSearch } from './project-setup'

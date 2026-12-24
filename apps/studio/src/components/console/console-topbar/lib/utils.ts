@@ -25,7 +25,7 @@ function decodedSegment(segment: string): string {
 
 /** The top bar's trail, read off the URL alone so it is right on the first paint. */
 export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Crumb[] {
-  const [, area, id] = pathname.split('/').filter(Boolean)
+  const [, area, id, page] = pathname.split('/').filter(Boolean)
   if (!area) return []
 
   if (area === 'overview') return [{ label: 'Overview' }]
@@ -76,8 +76,9 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     if (!id) return [{ label: 'Projects', isHeading: true }]
     const projects = { label: 'Projects', to: PROJECTS_PATH }
     if (id === 'new') return [projects, { label: 'New project' }]
-    const name = projectName(id)
-    return [projects, { label: name ?? id.slice(0, SHORT_ID), isMono: !name }]
+    const project = { label: projectName(id) ?? `Project ${id.slice(0, SHORT_ID)}` }
+    if (page !== 'setup') return [projects, project]
+    return [projects, { ...project, to: `${PROJECTS_PATH}/${id}` }, { label: 'Setup' }]
   }
   if (area === 'settings') {
     return [

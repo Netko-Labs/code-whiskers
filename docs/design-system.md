@@ -39,7 +39,9 @@ They resolve by theme; a component never picks a hex. Use the Tailwind names bel
 
 `ink`, `paper`, `fog`, `hairline`, `ash` and `ink-*` are fixed brand constants for surfaces that
 are dark (or light) in both themes, e.g. code panes. A pane that is dark regardless of theme
-carries the `dark` class so tokens inside it resolve dark (toasts, log and stack panes).
+carries the `dark` class so tokens inside it resolve dark (toasts, log and stack panes), and
+`text-foreground` beside it: an inherited color was resolved outside, so its buttons would be ink
+on ink in light mode.
 
 ### Type
 
@@ -53,7 +55,8 @@ carries the `dark` class so tokens inside it resolve dark (toasts, log and stack
 | Small 11/16 | `text-2xs` | labels, meta, column headers, hints |
 
 Inter for product, JetBrains Mono (`font-mono`) for evidence: ids, shas, paths, stack frames,
-counts and ages in tables. Numbers that line up use `tabular-nums`. Sentence case everywhere.
+counts and ages in tables. Its ligatures are off, so `--flag` and `https://` read as they are typed.
+Numbers that line up use `tabular-nums`. Sentence case everywhere.
 
 ### Density, radii, elevation
 
@@ -233,6 +236,8 @@ returns to the row it left. Use for inbox-style triage; full pages for anything 
 
 `EmptyState` (`expression`, `title`, `description`, one `action`, one quieter `secondary`,
 `size="page" | "inline"`, or an `illustration` instead of the mouse) and `ErrorState` (`onRetry`).
+When one stands in for a whole record (it was deleted, or did not load) pass `isPageTitle`: its
+title is then the page's `h1`, because no other heading is there.
 `LoadNote` is for a part of a page: one line that names what did not load, beside everything that
 did, with its own retry (`isPending` while it is only slow).
 
@@ -246,10 +251,11 @@ did, with its own retry (`isPending` while it is only slow).
 
 ### Numbers — `@/components/shared/stats`
 
-`Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row), `CountUp`
-(rolls to new values), `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and
-`nounFor` for the noun alone. A number labels the thing it counts: there is no page of loose stat
-cards, usage included (`settings/general/instance-usage`). Use recharts
+`Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row; `max` puts
+every row of a list on one scale, so a release with 3 errors looks quieter than one with 300),
+`CountUp` (rolls to new values), `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for
+"3 issues" and `nounFor` for the noun alone. A number labels the thing it counts: there is no page
+of loose stat cards, usage included (`settings/general/instance-usage`). Use recharts
 (`@code-whiskers/ui/components/chart`) only for real charts with axes.
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
@@ -266,21 +272,21 @@ stays until the next press outside `frame`; a finger that went on to scroll pick
 
 | `state` | Drawn as | Means | For example |
 | --- | --- | --- | --- |
-| `open` | a ring with a gap | waiting on someone | an unresolved issue, changes requested |
+| `open` | a ring with a gap | waiting on someone | an unresolved issue, changes requested, a release whose new issues are open, a quiet project |
 | `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
-| `closed` | a full ring and a check | finished and good | resolved, approved, armed |
-| `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell |
-| `dashed` | a dashed ring | put away | archived, snoozed, muted, dismissed, a push nobody read |
-| `running` | a turning arc | in flight | a review reading a push |
+| `closed` | a full ring and a check | finished and good | resolved, approved, armed, a project that receives, the deploy that runs now |
+| `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell, a release that brought issues back |
+| `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a replaced deploy, a project that never received anything or takes nothing any more |
+| `running` | a turning arc | in flight | a review reading a push, the wait for a project's first event |
 
 `tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's color
 only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
 the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
-headers). Never pick a state in a component: the mapping
-from a real issue, review, alert, trace or inbox item lives in `console/shared/ring-state`
-(`issueRing`, `reviewRing`, `alertRing`, `firingRing`, `destinationRing`, `traceRing`, `itemRing`)
-with tests, and gives the `label` too. The words beside a ring always say the state; without them
-pass `label`.
+headers). Never pick a state in a component: the mapping from a real thing lives in
+`console/shared/ring-state` (`issueRing`, `reviewRing`, `alertRing`, `firingRing`,
+`destinationRing`, `releaseRing`, `deployRing`, `projectRing`, `signalRing`, `arrivalRing`,
+`traceRing`, `itemRing`) with tests, and gives the `label` too. The words beside a ring always say
+the state; without them pass `label`.
 
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
@@ -292,6 +298,17 @@ itself shows `LiveStatus` (`console/shared/live-status`), the same dot reading t
 and no state: a log line's level, a chart key. `Tone` is
 `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
 it to classes.
+
+### Changes that fail, ask or can be taken back
+
+- **Failed**: say what was not done, then why: `` `Not saved: ${failureReason(error)}` ``
+  (`console/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
+  with "the server did not answer". Never show a route or a status.
+- **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question first.
+- **Cannot**: `ConfirmDialog` (`console/shared/confirm-dialog`) names what stops working, with a verb
+  for each answer ("Keep it", "Delete key"). `typed` also asks for the name, for what takes other
+  people's data along.
+- **When**: `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence (`4m ago`, `just now`).
 
 ### Prose — `@/components/shared/prose`
 
@@ -441,6 +458,42 @@ last row that leads to Issues.
 - **Integrations is a map**: one line of real state per source and the page that manages it. Nothing
   is managed there, so it never needs a second copy of a list.
 
+### Releases (`/console/releases`, `/console/releases/$version`)
+
+One row per version, newest first, with where it runs now, what it broke and how it is going since.
+The ring answers "did it break something" and goes grey once nothing runs the version any more.
+Search, "With open issues" and environments live in the address; a longer list says how many are shown of
+how many and loads the rest in place. The page of one release: what it changed (new, back, fixed),
+then its commits with their reviews, then its deploys.
+
+### Projects (`/console/projects`, `/$projectId`, `/$projectId/setup`)
+
+The list answers "is it alive": receiving (something in the last 24 hours), quiet, or nothing yet,
+and when each kind of thing last came. The page of one project goes from the answer to the danger:
+what arrives, the DSN, name and repository, client keys, deploys, delete. `#keys` and `#deploys`
+land on their sections. A project that is gone and a project that could not be read are two screens
+(`ProjectGate`).
+
+Setup is one column around one dark pane (`console/shared/project-setup`: `ProjectGuide`, also on an
+empty issue list as `ProjectInstallPanel`): pick a platform, copy the steps, and the ring at the foot of
+the pane turns until the first event closes it. A step's lines wrap, so what is copied is what is
+seen. The console's own test event closes the ring for whoever sent it and never counts as the app.
+The steps were run against the SDKs of December 2026, except PHP, Java and .NET, which were only
+read against their docs. When an SDK changes, change `guide-*.ts` and run it.
+
+### Memory (`/console/memory`)
+
+What Whiskers knows about the code, grouped by what a note does to a review: rules, what not to flag,
+lessons, context, preferences. The kinds are words, not severity colors: a rule is not an error. A note
+says where it applies, who wrote it or which pull request taught it, and how often a review read it.
+The tabs (In use, Retired, Activity) stay when the last note goes, so Undo is always reachable.
+
+### Saved views (`/console/saved-queries`)
+
+A view is an address with a name: every filter the page keeps in its URL, opened again as it was left.
+`console/shared/saved-view` is the one way to save, update and share one from a list page. Shared views
+belong to an organization and say whose they are; only their owner changes them.
+
 ## Empty, loading and error
 
 1. Every query-backed surface has three states: skeleton while the first answer is pending,
@@ -451,7 +504,12 @@ last row that leads to Issues.
 3. Unknown is never zero. A query's `undefined` is not an empty list, and a number counted from
    several lists says when one of them is missing, slow or old. `countSources` names what a count of
    inbox items needs and `unansweredOf(useConsoleItems().sources, names)` what is missing from it;
-   `useSources` does the same for your own queries.
+   `useSources` does the same for your own queries. A tab reads "In use" while its count loads or
+   after it failed, never "In use 0". Gone, unreadable and empty are three answers: `failRead`
+   (`@/shared/fail-read`) seeds the second one in a page test.
+   A scope that covers no project is a fourth, and comes before any filter: `NoProjectInScope`
+   (`console/shared/scope-empty`) names the repository without one, or the project that is gone, and
+   leads out of it.
 4. Skeletons mirror the real layout (row height, column widths) so nothing jumps.
 5. Quiet is not empty. A window without data from a source that has reported says when it was last
    heard and offers a longer one; the set-up prompt is for a source that never sent anything.
@@ -465,16 +523,19 @@ last row that leads to Issues.
 ## Accessibility
 
 Every interactive element is reachable by keyboard and shows `focus-ring` (or `focus-ring-inset`
-inside rows). Lists use `DataList`'s roving focus; dialogs and menus come from the ui package
-(focus trapped, Escape closes). Icon-only buttons carry `aria-label`. Color never carries meaning
-alone: a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are
-checked for every screen: nothing scrolls sideways except code, wide tables and long tab rows, each
-in its own box.
+inside rows). Lists use `DataList`'s roving focus, which enters a row of several controls at its
+first, and stays at its place when the row, or the button that was pressed, goes; dialogs and menus
+come from the ui package (focus trapped, Escape closes). Icon-only buttons carry `aria-label`, and a
+button repeated down a list says which row it is for, in that label or through `aria-describedby`.
+Color never carries meaning alone: a ring's shape repeats it and words or a `label` say it. Both
+themes and a 390px phone are checked for every screen: nothing scrolls sideways except code, wide
+tables and long tab rows, each in its own box.
 
 A disabled `Button` stays focusable (`aria-disabled`; style it with `data-disabled:`), so one that
 waits for its own answer never throws the keyboard back to the top of the page. A link in a page that
 leads up a level takes `activeOptions={{ exact: true }}`: the router calls a link to any parent of the
-page the current one.
+page the current one. In a dialog leave the first focus to the dialog: `autoFocus` moves it before the
+dialog has noted who opened it, and closing then loses the keyboard.
 
 ## Copy
 

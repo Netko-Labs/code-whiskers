@@ -1,39 +1,20 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
-import {
-  type MemoryActivity,
-  memoryActivityQuery,
-  memoryQuery,
-  undoMemoryActivity,
-} from '@/integrations/studio-api'
-import { useConsoleStore } from '../../../../use-console-store'
+import { useQuery } from '@tanstack/react-query'
+import { memoryActivityQuery } from '@/integrations/studio-api'
 import type { ActivityState } from '../types'
+import { useUndo } from './use-undo'
 
-/** The audit trail: everything people and the reviewer changed, each step undoable once. */
+/** Everything people and the reviewer changed, newest first, each undoable once. */
 export function useMemoryActivity(): ActivityState {
-  const queryClient = useQueryClient()
-  const activity = useQuery({ ...memoryActivityQuery(), retry: false })
-  const { data, isLoading, isError, refetch } = activity
+  const { data, isPending, isError, refetch } = useQuery({ ...memoryActivityQuery(), retry: false })
+  const undo = useUndo()
 
-  return useMemo(
-    () => ({
-      entries: data ?? [],
-      isLoading,
-      isError,
-      refetch: () => void refetch(),
-      undo: (entry: MemoryActivity) => {
-        const { flash } = useConsoleStore.getState()
-        undoMemoryActivity(entry.id)
-          .then(() =>
-            Promise.all([
-              queryClient.invalidateQueries({ queryKey: memoryQuery().queryKey }),
-              queryClient.invalidateQueries({ queryKey: memoryActivityQuery().queryKey }),
-            ]),
-          )
-          .then(() => flash('Change undone'))
-          .catch((error: Error) => flash(error.message))
-      },
-    }),
-    [data, isLoading, isError, refetch, queryClient],
-  )
+  return {
+    entries: data ?? [],
+    isLoading: isPending,
+    isError: isError && !data,
+    retry: () => void refetch(),
+    undo: (entry) => undo.mutate(entry.id),
+    // Until the list says "Undone": a refresh cut short by another ends before it does.
+    undoingId: undo.isError ? null : (undo.variables ?? null),
+  }
 }

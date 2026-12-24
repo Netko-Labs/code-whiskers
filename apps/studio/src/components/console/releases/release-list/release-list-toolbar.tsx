@@ -1,5 +1,5 @@
-import { IconServer2, IconStack2 } from '@tabler/icons-react'
-import { useNavigate } from '@tanstack/react-router'
+import { IconServer2 } from '@tabler/icons-react'
+import { PageTabs } from '@/components/shared/page'
 import {
   FilterChips,
   FilterMenu,
@@ -7,64 +7,71 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
+import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../../scope-picker'
-import type { SectionFilters } from '../../shared/console-model'
-import { listOf, optionLabel, type ReleaseListToolbarProps, toggled } from './lib'
+import { listOf, type ReleaseListToolbarProps, toggled } from './lib'
 
-/** Every facet writes the URL, so a filtered list is shareable and survives a reload. */
-export function ReleaseListToolbar({ tab, filters, facets }: ReleaseListToolbarProps) {
-  const navigate = useNavigate()
-  const set = (patch: Partial<SectionFilters>) =>
-    void navigate({
-      to: '/console/$section',
-      params: { section: 'releases' },
-      search: { ...filters, ...patch, tab },
-      replace: true,
-    })
+export function ReleaseListToolbar({
+  search,
+  update,
+  environments,
+  projectName,
+}: ReleaseListToolbarProps) {
+  const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q: q || undefined }))
+  const chosen = listOf(search.environment)
+  const names = [...new Set([...environments, ...chosen])]
   const chips = [
-    ...listOf(filters.project).map((id) => ({
+    ...listOf(search.project).map((id) => ({
       key: `project:${id}`,
       label: 'Project',
-      value: optionLabel(facets.projects, id),
-      onRemove: () => set({ project: toggled(filters.project, id) }),
+      value: projectName(id),
+      onRemove: () => update({ project: toggled(search.project, id) }),
     })),
-    ...listOf(filters.environment).map((name) => ({
+    ...chosen.map((name) => ({
       key: `environment:${name}`,
-      label: 'Environment',
+      label: 'Reached',
       value: name,
-      onRemove: () => set({ environment: toggled(filters.environment, name) }),
+      onRemove: () => update({ environment: toggled(search.environment, name) }),
     })),
   ]
 
   return (
     <Toolbar>
       <ScopePicker />
-      {facets.projects.length > 1 && (
+      <PageTabs
+        label="Which releases"
+        placement="toolbar"
+        className="@min-[60rem]/toolbar:mx-1.5"
+        items={[
+          {
+            key: 'all',
+            label: 'All',
+            isActive: !search.show,
+            onSelect: () => update({ show: undefined }),
+          },
+          {
+            key: 'open',
+            label: 'With open issues',
+            isActive: search.show === 'open',
+            onSelect: () => update({ show: 'open' }),
+          },
+        ]}
+      />
+      {names.length > 1 && (
         <FilterMenu
-          label="Project"
-          icon={IconStack2}
-          options={facets.projects}
-          selected={listOf(filters.project)}
-          onToggle={(id) => set({ project: toggled(filters.project, id) })}
+          label="Environment"
+          icon={IconServer2}
+          options={names.map((name) => ({ value: name, label: name }))}
+          selected={chosen}
+          onToggle={(name) => update({ environment: toggled(search.environment, name) })}
         />
       )}
-      <FilterMenu
-        label="Environment"
-        icon={IconServer2}
-        options={facets.environments}
-        selected={listOf(filters.environment)}
-        onToggle={(name) => set({ environment: toggled(filters.environment, name) })}
-      />
       <FilterChips
         chips={chips}
-        onClearAll={() => set({ project: undefined, environment: undefined })}
+        onClearAll={() => update({ project: undefined, environment: undefined })}
       />
       <ToolbarSpacer />
-      <ToolbarSearch
-        value={filters.q ?? ''}
-        onValueChange={(q) => set({ q: q || undefined })}
-        placeholder="Search versions…"
-      />
+      <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Version or commit…" />
     </Toolbar>
   )
 }

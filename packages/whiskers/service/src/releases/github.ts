@@ -6,7 +6,11 @@ const isNotFound = (error: unknown): boolean =>
   (error as { status?: number } | null)?.status === 404 ||
   (error as { status?: number } | null)?.status === 422
 
-/** Shas in `base...head`, oldest first; a sha GitHub does not know answers null. */
+/**
+ * Shas in `base...head`, oldest first; a sha GitHub does not know answers null. No paging
+ * parameter on purpose: with one the first page is the oldest commits, without one GitHub answers
+ * up to 250 and the last is always the newest of the range.
+ */
 export async function compareShas(
   { octokit, owner, repo }: RepoRef,
   base: string,
@@ -17,7 +21,6 @@ export async function compareShas(
       owner,
       repo,
       basehead: `${base}...${head}`,
-      per_page: 250,
     })
     return data.commits.map((commit) => commit.sha)
   } catch (error) {

@@ -25,6 +25,10 @@ export const projectTable = pgTable('project', {
   createdAt: timestamp('created_at')
     .$defaultFn(() => new Date())
     .notNull(),
+  /** When each signal last arrived: kept here because reading it off millions of rows is a scan. */
+  lastEventAt: timestamp('last_event_at'),
+  lastLogAt: timestamp('last_log_at'),
+  lastSpanAt: timestamp('last_span_at'),
 })
 
 /** What SDKs send as `sentry_key` (or OTLP as a bearer); any enabled key of a project ingests. */
@@ -124,5 +128,6 @@ export const eventTable = pgTable(
     index('event_issue_user').on(t.issueId, t.userKey),
     index('event_project_release').on(t.projectId, t.release, t.receivedAt),
     index('event_project_environment').on(t.projectId, t.environment),
+    index('event_project_release_environment').on(t.projectId, t.release, t.environment),
   ],
 )

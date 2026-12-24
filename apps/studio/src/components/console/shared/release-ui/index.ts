@@ -9,6 +9,5 @@ export {
   shortSha,
   verdictLook,
 } from './lib'
-export { ReleaseNote } from './release-note'
 export { ReviewVerdictChip } from './review-verdict-chip'
 export { SuspectCommits } from './suspect-commits'

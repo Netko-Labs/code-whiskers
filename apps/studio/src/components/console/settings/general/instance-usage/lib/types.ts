@@ -1,11 +1,12 @@
 import type { UsageDay, WhiskersInstance } from '@/integrations/whiskers'
+import type { ChartCursor } from '../../../../shared/chart-cursor'
 
 export type UsageKind = 'reviews' | 'events' | 'logs' | 'spans'
 
 export type UsageLaneSpec = {
   kind: UsageKind
-  /** One of them, then several. */
-  nouns: [string, string]
+  /** What one of them is called. */
+  noun: string
 }
 
 export type UsageLane = {
@@ -40,11 +41,9 @@ export type InstanceUsage = {
 
 export type UsageChartProps = Pick<InstanceUsage, 'days' | 'lanes'>
 
-export type UsageLaneProps = {
+export type UsageLaneProps = Pick<ChartCursor, 'active' | 'move'> & {
   lane: UsageLane
   days: UsageDay[]
-  active: number | null
-  onActive: (index: number | null) => void
 }
 
 export type UsageAxisProps = Omit<UsageLaneProps, 'lane'>

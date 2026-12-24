@@ -8,6 +8,7 @@ import {
   updateLimits,
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
+import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { failureReason } from '../../../../../shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { LimitsDraft, LimitsForm } from '../types'
@@ -18,6 +19,7 @@ export function useLimitsForm(): LimitsForm {
   const queryClient = useQueryClient()
   const query = useQuery({ ...limitsQuery(), retry: false })
   const worker = useQuery({ ...instanceReviewerQuery(), retry: false })
+  const retry = useRetryFailed()
   const [edits, setEdits] = useState<Partial<LimitsDraft>>({})
   const saved = limitsDraftFrom(query.data?.limits)
   const draft = { ...saved, ...edits }
@@ -51,7 +53,7 @@ export function useLimitsForm(): LimitsForm {
     isPending: mutation.isPending,
     isLoading: query.isPending,
     isError: query.isLoadingError,
-    retry: () => void query.refetch(),
+    retry,
     setValue: (name, value) => setEdits((current) => ({ ...current, [name]: value })),
     resetField: (name) => setEdits(({ [name]: _, ...others }) => others),
     reset: () => setEdits({}),

@@ -191,10 +191,14 @@ export interface IssueFilter {
   ids?: string[]
 }
 
-export type ProjectSummary = Pick<Project, 'id' | 'name' | 'repository' | 'createdAt'> & {
+export type ProjectSummary = Pick<
+  Project,
+  'id' | 'name' | 'repository' | 'createdAt' | 'lastEventAt' | 'lastLogAt' | 'lastSpanAt'
+> & {
   keys: ProjectKey[]
   issues: number
-  lastEventAt: Date | null
+  /** Still unresolved. */
+  openIssues: number
 }
 
 export interface BucketWindow {

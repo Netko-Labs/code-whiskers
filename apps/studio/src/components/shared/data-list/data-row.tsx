@@ -27,7 +27,11 @@ export function DataRow({
   }
 
   return (
-    <div role="listitem" className={cn('min-w-0', control && 'group/item relative')}>
+    <div
+      role="listitem"
+      tabIndex={-1}
+      className={cn('focus-ring-inset min-w-0', control && 'group/item relative')}
+    >
       {control}
       {render ? (
         cloneElement(render, {

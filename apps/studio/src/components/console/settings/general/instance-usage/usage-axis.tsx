@@ -1,15 +1,16 @@
 import type { KeyboardEvent } from 'react'
-import { describeDay, nextColumn, ticksOf, type UsageAxisProps } from './lib'
+import { columnAfter } from '../../../shared/chart-cursor'
+import { describeDay, ticksOf, type UsageAxisProps } from './lib'
 
 /** Names the days and is the keyboard's way in: arrows walk the columns a pointer walks. */
-export function UsageAxis({ days, active, onActive }: UsageAxisProps) {
+export function UsageAxis({ days, active, move }: UsageAxisProps) {
   const last = days.length - 1
   const current = days[active ?? last]
   const onKeyDown = (event: KeyboardEvent) => {
-    const next = nextColumn(active, event.key, days.length)
+    const next = columnAfter(active, event.key, days.length)
     if (next === undefined) return
     event.preventDefault()
-    onActive(next)
+    move(next)
   }
 
   return (
@@ -22,7 +23,7 @@ export function UsageAxis({ days, active, onActive }: UsageAxisProps) {
       aria-valuenow={active ?? last}
       aria-valuetext={current && describeDay(current, (active ?? last) === last)}
       onKeyDown={onKeyDown}
-      onBlur={() => onActive(null)}
+      onBlur={() => move(null)}
       className="focus-ring relative ml-(--lane-label) h-6 rounded-sm"
     >
       {ticksOf(days).map((tick) => (

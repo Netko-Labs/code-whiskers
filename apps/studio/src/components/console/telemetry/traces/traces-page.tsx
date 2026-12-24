@@ -1,11 +1,11 @@
 import { Page } from '@/components/shared/page'
 import { TopbarActions, TopbarMeta } from '../../console-topbar'
+import { SaveViewButton } from '../../shared/saved-view'
 import { ScopeGate, ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { useIsUnused } from '../shared/quiet-window'
-import { SaveViewButton } from '../shared/save-view'
 import { VERBATIM } from '../shared/telemetry-words'
 import { WindowStatus } from '../shared/window-status'
-import { suggestTraceViewName, type TracesPageProps, useTraces } from './lib'
+import { parseTraceSearch, suggestTraceViewName, type TracesPageProps, useTraces } from './lib'
 import { TracesChart } from './traces-chart'
 import { TracesList } from './traces-list'
 import { TracesSkeleton } from './traces-skeleton'
@@ -26,6 +26,7 @@ export function TracesPage({ search }: TracesPageProps) {
           <SaveViewButton
             section="traces"
             params={{ ...search }}
+            read={parseTraceSearch}
             suggestion={suggestTraceViewName(search)}
           />
         </TopbarActions>

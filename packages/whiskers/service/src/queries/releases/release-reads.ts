@@ -1,13 +1,19 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { type SQL, sql } from 'drizzle-orm'
-import { pairKey, type ReleaseCurrentKey } from '../../releases'
+import { pairKey } from '../../releases'
 import { asDate } from '../insights/utils'
 import { TREND_DAYS } from '../tracker/constants'
 import { FIRST_RELEASE } from '../tracker/issue-row'
 import { denseSeries, trendStartOf } from '../tracker/utils'
-import type { DeploySummary, NewIssueCount, ReleaseEventStats, ReleaseKey } from './types'
-
-type Row = Record<string, unknown>
+import { REGRESSED_RELEASE } from './constants'
+import type {
+  DeploySummary,
+  IssueTotals,
+  NewIssueCount,
+  ReleaseEventStats,
+  ReleaseKey,
+  Row,
+} from './types'
 
 /** `(project_id, release) in (…)` over `alias`; keys are bound, never spliced. */
 function inKeys(alias: string, keys: ReleaseKey[]): SQL {
@@ -17,7 +23,7 @@ function inKeys(alias: string, keys: ReleaseKey[]): SQL {
   )})`
 }
 
-const inList = (values: string[]): SQL =>
+export const inList = (values: string[]): SQL =>
   sql.join(
     values.map((value) => sql`${value}`),
     sql`, `,
@@ -80,9 +86,12 @@ export async function newIssueCountsOf(
   if (projectIds.length === 0 || versions.length === 0) return new Map()
   const rows = (await db.execute(sql`
     select project_id, release, count(*)::int as total,
-      (count(*) filter (where level in ('error', 'fatal')))::int as errors
+      (count(*) filter (where status = 'unresolved'))::int as open,
+      (count(*) filter (where level in ('error', 'fatal')))::int as errors,
+      (count(*) filter (where status = 'unresolved' and level in ('error', 'fatal')))::int
+        as open_errors
     from (
-      select project_id, level, ${FIRST_RELEASE} as release from issue
+      select project_id, level, status, ${FIRST_RELEASE} as release from issue
       where project_id in (${inList(projectIds)})
     ) introduced
     where release in (${inList(versions)})
@@ -90,7 +99,35 @@ export async function newIssueCountsOf(
   return new Map(
     rows.map((row) => [
       pairKey(String(row.project_id), String(row.release)),
-      { total: Number(row.total), errors: Number(row.errors) },
+      {
+        total: Number(row.total),
+        open: Number(row.open),
+        errors: Number(row.errors),
+        openErrors: Number(row.open_errors),
+      },
+    ]),
+  )
+}
+
+/** Issues counted in the release whose event reopened them. */
+export async function regressionCountsOf(
+  projectIds: string[],
+  versions: string[],
+): Promise<Map<string, IssueTotals>> {
+  if (projectIds.length === 0 || versions.length === 0) return new Map()
+  const rows = (await db.execute(sql`
+    select project_id, release, count(*)::int as total,
+      (count(*) filter (where status = 'unresolved'))::int as open
+    from (
+      select project_id, status, ${REGRESSED_RELEASE} as release from issue
+      where regressed_at is not null and project_id in (${inList(projectIds)})
+    ) reopened
+    where release in (${inList(versions)})
+    group by project_id, release`)) as Row[]
+  return new Map(
+    rows.map((row) => [
+      pairKey(String(row.project_id), String(row.release)),
+      { total: Number(row.total), open: Number(row.open) },
     ]),
   )
 }
@@ -106,28 +143,15 @@ function toDeploy(row: Row): DeploySummary {
   }
 }
 
-export async function deploysOf(releaseIds: string[]): Promise<DeploySummary[]> {
+/** The newest deploy of each release in each environment it was deployed to, newest first. */
+export async function newestDeploysOf(releaseIds: string[]): Promise<DeploySummary[]> {
   if (releaseIds.length === 0) return []
   const rows = (await db.execute(sql`
-    select id, release_id, environment, deployed_at, url, name from deploy
-    where release_id in (${inList(releaseIds)})
-    order by deployed_at desc`)) as Row[]
-  return rows.map(toDeploy)
-}
-
-/** The newest deploy per project and environment: what each environment runs now. */
-export async function deployedCurrentsOf(projectIds: string[]): Promise<ReleaseCurrentKey[]> {
-  if (projectIds.length === 0) return []
-  const rows = (await db.execute(sql`
-    select distinct on (r.project_id, d.environment) r.project_id, d.environment, d.release_id
-    from deploy d join release r on r.id = d.release_id
-    where r.project_id in (${inList(projectIds)})
-    order by r.project_id, d.environment, d.deployed_at desc`)) as Row[]
-  return rows.map((row) => ({
-    projectId: String(row.project_id),
-    environment: String(row.environment),
-    releaseId: String(row.release_id),
-  }))
+    select distinct on (release_id, environment)
+      id, release_id, environment, deployed_at, url, name
+    from deploy where release_id in (${inList(releaseIds)})
+    order by release_id, environment, deployed_at desc, id desc`)) as Row[]
+  return rows.map(toDeploy).sort((a, b) => b.deployedAt.getTime() - a.deployedAt.getTime())
 }
 
 export async function commitCountsOf(releaseIds: string[]): Promise<Map<string, number>> {

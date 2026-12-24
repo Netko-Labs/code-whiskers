@@ -109,7 +109,7 @@ describe('releases', () => {
       lastRelease: 'web@2',
     })
     const introduced = await newIssueCountsOf([PROJECT], ['web@1', 'web@2'])
-    expect([...introduced.values()]).toEqual([{ total: 1, errors: 1 }])
+    expect([...introduced.values()]).toEqual([{ total: 1, open: 1, errors: 1, openErrors: 1 }])
     expect((await getSuspectCommits(first.issueId))?.version).toBe('web@1')
   })
 

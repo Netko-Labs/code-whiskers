@@ -7,6 +7,7 @@ export function ErrorState({
   description = ERROR_DESCRIPTION,
   onRetry,
   size,
+  isPageTitle,
   className,
 }: ErrorStateProps) {
   return (
@@ -15,6 +16,7 @@ export function ErrorState({
       title={title}
       description={description}
       size={size}
+      isPageTitle={isPageTitle}
       className={className}
       action={
         onRetry && (

@@ -29,8 +29,11 @@ export type SectionSearchInput = {
 
 export type ConsoleScopeSearch = {
   scope?: string
+  /** The saved view the page was opened from; unlike the scope, it stays behind on the way out. */
+  saved?: string
 }
 
 export type ConsoleScopeSearchInput = {
   scope?: string
+  saved?: string
 } & SearchSchemaInput

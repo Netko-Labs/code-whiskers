@@ -1,91 +1,89 @@
 import { projectTable, releaseTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { desc, eq, inArray } from 'drizzle-orm'
-import { commitTargetOf, currentReleases, pairKey } from '../../releases'
-import { TREND_DAYS } from '../tracker/constants'
-import { RELEASE_LIST_LIMIT } from './constants'
-import {
-  commitCountsOf,
-  deployedCurrentsOf,
-  deploysOf,
-  eventStatsOf,
-  newIssueCountsOf,
-  trendsOf,
-} from './release-reads'
-import type { DeploySummary, ReleaseSummary } from './types'
-import { releaseEnvironmentsOf } from './utils'
+import { and, count, desc, eq, ilike, inArray, or, type SQL, sql } from 'drizzle-orm'
+import { containsPattern } from '../telemetry/utils'
+import { FIRST_RELEASE } from '../tracker/issue-row'
+import { encodeCursor } from '../tracker/utils'
+import { REGRESSED_RELEASE } from './constants'
+import { releaseCurrentsOf } from './release-currents'
+import { inList } from './release-reads'
+import { releaseSummariesOf } from './release-summaries'
+import type { ReleaseFilter, ReleasePage } from './types'
+import { cursorOf } from './utils'
 
-/** Newest releases first, each with what it brought, where it runs and what went into it. */
-export const getReleases = async (projectIds?: string[]): Promise<ReleaseSummary[]> => {
-  if (projectIds?.length === 0) return []
-  const rows = await db
-    .select({ release: releaseTable, projectRepository: projectTable.repository })
-    .from(releaseTable)
-    .innerJoin(projectTable, eq(projectTable.id, releaseTable.projectId))
-    .where(projectIds ? inArray(releaseTable.projectId, projectIds) : undefined)
-    .orderBy(desc(releaseTable.firstSeen))
-    .limit(RELEASE_LIST_LIMIT)
-  if (rows.length === 0) return []
+const NONE: ReleasePage = { releases: [], nextCursor: null, total: 0, environments: [] }
 
-  const keys = rows.map(({ release }) => ({
-    projectId: release.projectId,
-    version: release.version,
-  }))
-  const ids = rows.map(({ release }) => release.id)
-  const projects = [...new Set(keys.map((key) => key.projectId))]
-  const [stats, trends, newIssues, deploys, deployed, commitCounts] = await Promise.all([
-    eventStatsOf(keys),
-    trendsOf(keys, new Date()),
-    newIssueCountsOf(projects, [...new Set(keys.map((key) => key.version))]),
-    deploysOf(ids),
-    deployedCurrentsOf(projects),
-    commitCountsOf(ids),
+// Raw SQL on purpose: drizzle leaves a correlated subquery's columns unqualified.
+const hasReached = (environments: string[]): SQL => sql`(
+  exists (
+    select 1 from deploy d
+    where d.release_id = "release"."id" and d.environment in (${inList(environments)})
+  ) or exists (
+    select 1 from event e where e.project_id = "release"."project_id"
+      and e.release = "release"."version" and e.environment in (${inList(environments)})
+  )
+)`
+
+/** What `releaseRing` in the console draws as open or broken. */
+const HAS_OPEN_ISSUES = sql`("release"."project_id", "release"."version") in (
+  select issue.project_id, ${FIRST_RELEASE} from issue where issue.status = 'unresolved'
+  union all
+  select issue.project_id, ${REGRESSED_RELEASE} from issue
+  where issue.status = 'unresolved' and issue.regressed_at is not null
+)`
+
+const listOf = (value: string | undefined): string[] =>
+  (value ?? '').split(',').flatMap((entry) => entry.trim() || [])
+
+function filtersOf({ projectIds, query }: ReleaseFilter): (SQL | undefined)[] {
+  const text = query.q?.trim()
+  const pattern = text ? containsPattern(text) : null
+  const environments = listOf(query.environment)
+  return [
+    projectIds && inArray(releaseTable.projectId, projectIds),
+    pattern
+      ? or(ilike(releaseTable.version, pattern), ilike(releaseTable.commitSha, pattern))
+      : undefined,
+    environments.length > 0 ? hasReached(environments) : undefined,
+    query.open === 'true' ? HAS_OPEN_ISSUES : undefined,
+  ]
+}
+
+/** One page of releases, newest first. `null` means the cursor was not ours. */
+export const getReleases = async (filter: ReleaseFilter): Promise<ReleasePage | null> => {
+  const { projectIds, query } = filter
+  if (projectIds?.length === 0) return NONE
+  const cursor = cursorOf(query.cursor, 'date')
+  if (cursor === null) return null
+
+  const filters = filtersOf(filter)
+  const after = cursor
+    ? sql`(${releaseTable.firstSeen}, ${releaseTable.id}) < (${cursor.value}::timestamp, ${cursor.id}::uuid)`
+    : undefined
+  const [rows, [total], currents] = await Promise.all([
+    db
+      .select({ release: releaseTable, projectRepository: projectTable.repository })
+      .from(releaseTable)
+      .innerJoin(projectTable, eq(projectTable.id, releaseTable.projectId))
+      .where(and(...filters, after))
+      .orderBy(desc(releaseTable.firstSeen), desc(releaseTable.id))
+      .limit(query.limit + 1),
+    db
+      .select({ value: count() })
+      .from(releaseTable)
+      .where(and(...filters)),
+    releaseCurrentsOf(projectIds),
   ])
 
-  const deploysByRelease = new Map<string, DeploySummary[]>()
-  for (const deploy of deploys) {
-    deploysByRelease.set(deploy.releaseId, [
-      ...(deploysByRelease.get(deploy.releaseId) ?? []),
-      deploy,
-    ])
+  const page = rows.slice(0, query.limit)
+  const last = page.at(-1)?.release
+  return {
+    releases: await releaseSummariesOf(page, currents),
+    nextCursor:
+      rows.length > query.limit && last
+        ? encodeCursor(last.firstSeen.toISOString(), last.id)
+        : null,
+    total: total?.value ?? 0,
+    environments: currents.names,
   }
-  const currents = currentReleases(
-    rows.map(({ release }) => ({
-      id: release.id,
-      projectId: release.projectId,
-      firstSeen: release.firstSeen,
-      environments: stats.get(pairKey(release.projectId, release.version))?.environments ?? [],
-    })),
-    deployed,
-  )
-
-  return rows.map(({ release, projectRepository }) => {
-    const key = pairKey(release.projectId, release.version)
-    const releaseStats = stats.get(key)
-    const releaseDeploys = deploysByRelease.get(release.id) ?? []
-    const target = commitTargetOf(release, projectRepository)
-    return {
-      id: release.id,
-      projectId: release.projectId,
-      release: release.version,
-      environment: releaseStats?.environment ?? releaseDeploys[0]?.environment ?? null,
-      environments: releaseEnvironmentsOf(
-        release,
-        releaseStats?.environments ?? [],
-        releaseDeploys,
-        currents,
-      ),
-      firstSeen: release.firstSeen,
-      lastSeen: release.lastSeen,
-      events: releaseStats?.events ?? 0,
-      issues: releaseStats?.issues ?? 0,
-      newIssues: newIssues.get(key)?.total ?? 0,
-      newErrors: newIssues.get(key)?.errors ?? 0,
-      trend: trends.get(key) ?? new Array<number>(TREND_DAYS).fill(0),
-      commitCount: commitCounts.get(release.id) ?? 0,
-      lastDeploy: releaseDeploys[0] ?? null,
-      repository: target.repository,
-      commitSha: target.sha,
-    }
-  })
 }

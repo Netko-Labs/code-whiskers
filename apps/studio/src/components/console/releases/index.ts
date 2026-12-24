@@ -1,2 +1,2 @@
 export { parseReleaseSearch, ReleasePage } from './release-detail'
-export { ReleaseList } from './release-list'
+export { parseReleaseListSearch, ReleaseList } from './release-list'

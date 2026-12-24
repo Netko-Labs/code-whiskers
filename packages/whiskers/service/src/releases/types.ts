@@ -26,19 +26,6 @@ export interface SuspectMatch {
   matchedFiles: string[]
 }
 
-export interface ReleaseCurrentKey {
-  projectId: string
-  environment: string
-  releaseId: string
-}
-
-export interface EnvironmentCandidate {
-  id: string
-  projectId: string
-  firstSeen: Date
-  environments: string[]
-}
-
 export interface ResolvedWindow {
   /** Resolve-in-next-release decisions made in `[nextFrom, nextUntil)` ship in this release. */
   nextFrom: Date | null

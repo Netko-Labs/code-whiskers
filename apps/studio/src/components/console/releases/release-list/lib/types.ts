@@ -1,52 +1,79 @@
-import type { MenuOption } from '@/components/shared/toolbar'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
-import type { SectionFilters } from '../../../shared/console-model'
+import type { ConsoleScope } from '../../../shared/console-scope'
+
+export type ReleaseListSearch = {
+  /** `open`: only releases that left something unresolved. */
+  show?: 'open'
+  /** Several are separated by commas. */
+  environment?: string
+  project?: string
+  q?: string
+  /** Always dropped: kept in the address, an older tab would choose `show` again on every click. */
+  tab?: undefined
+}
+
+export type ReleaseListSearchInput = {
+  show?: string
+  environment?: string
+  project?: string
+  q?: string
+  /** From before the page had a route of its own: 1 was "With new issues". */
+  tab?: number
+} & SearchSchemaInput
 
 export type ReleaseListProps = {
-  tab: number
-  filters: SectionFilters
+  search: ReleaseListSearch
 }
 
-export type ReleaseFilter = {
-  projectIds: string[]
-  environments: string[]
-  q: string
-  hasNewIssuesOnly: boolean
-}
+export type ReleaseListUpdate = (patch: Partial<ReleaseListSearch>) => void
 
-export type ReleaseFacets = {
-  projects: MenuOption[]
-  environments: MenuOption[]
-}
+export type ReadOutcome = { data: unknown; isError: boolean }
 
 export type ReleaseListState = {
   releases: WhiskersRelease[]
-  /** Every release in scope, before the page's own filters. */
-  inScope: WhiskersRelease[]
-  facets: ReleaseFacets
+  total: number
+  environments: string[]
+  scope: ConsoleScope
+  /** What the reader could set a release on, in scope. */
   projects: WhiskersProject[]
   projectName: (projectId: string) => string
   isLoading: boolean
   isError: boolean
+  /** The rows on screen answer the previous filter. */
+  isStale: boolean
   retry: () => void
+  hasMore: boolean
+  isLoadingMore: boolean
+  isMoreError: boolean
+  showMore: () => void
+}
+
+export type ReleaseOutcome = {
+  text: string
+  isOpen: boolean
 }
 
 export type ReleaseListRowProps = {
   release: WhiskersRelease
-  projectName: string
-  hasProjectColumn: boolean
+  /** Absent when every row would say the same. */
+  projectName?: string
+  /** The busiest day of any release on screen. */
+  scale: number
 }
 
-export type ReleaseEnvChipsProps = {
-  release: WhiskersRelease
+export type ReleaseListRowsProps = {
+  list: ReleaseListState
 }
 
 export type ReleaseListToolbarProps = {
-  tab: number
-  filters: SectionFilters
-  facets: ReleaseFacets
+  search: ReleaseListSearch
+  update: ReleaseListUpdate
+  environments: string[]
+  projectName: (projectId: string) => string
 }
 
 export type ReleaseListEmptyProps = {
+  scope: ConsoleScope
   projects: WhiskersProject[]
 }

@@ -9,16 +9,20 @@ const STATUS_MESSAGE: Record<number, string> = {
   404: 'That no longer exists',
 }
 
-/** Validation failures carry the field that failed; everything else gets a plain sentence. */
+/**
+ * A route that knows why says so in `{ message }`, which wins. Plain text may be only the status by
+ * its name or a proxy's page, so it counts where there is no sentence for the status.
+ */
 async function failureMessage(response: Response): Promise<string> {
   const known = STATUS_MESSAGE[response.status]
-  if (known) return known
+  const unexplained =
+    known ?? (response.status < 500 ? 'The server refused it' : 'The server did not answer')
   const text = await response.text().catch(() => '')
   try {
     const body = JSON.parse(text) as { detail?: string; message?: string; summary?: string }
-    return body.summary ?? body.detail ?? body.message ?? `Request failed (${response.status})`
+    return body.summary ?? body.detail ?? body.message ?? unexplained
   } catch {
-    return text || `Request failed (${response.status})`
+    return known || !text || text.trimStart().startsWith('<') ? unexplained : text
   }
 }
 

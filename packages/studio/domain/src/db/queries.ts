@@ -1,9 +1,20 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { user } from './auth'
+import { organization } from './github'
 
 /**
- * A view someone wants back: which section and what was typed. `params` is the whole search of
- * the logs and traces explorers; `tab`, `query` and `service` stay for issue views.
+ * A view someone wants back: which page, and in `params` its whole search, scope included. `tab`,
+ * `query` and `service` are what views saved before `params` carried.
  */
 export const savedQuery = pgTable(
   'saved_query',
@@ -20,7 +31,17 @@ export const savedQuery = pgTable(
     query: text('query'),
     service: text('service'),
     params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
+    /** Opens for every member of `installation_id`; only the owner changes or deletes it. */
+    isShared: boolean('is_shared').notNull().default(false),
+    /** Uninstalling leaves the view to its owner alone. */
+    installationId: bigint('installation_id', { mode: 'number' }).references(
+      () => organization.installationId,
+      { onDelete: 'set null' },
+    ),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
-  (t) => [index('saved_query_user').on(t.userId)],
+  (t) => [
+    index('saved_query_user').on(t.userId),
+    index('saved_query_installation').on(t.installationId),
+  ],
 )

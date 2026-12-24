@@ -74,7 +74,10 @@ export const createProject = async (
       createdAt: project.createdAt,
       keys: [key],
       issues: 0,
+      openIssues: 0,
       lastEventAt: null,
+      lastLogAt: null,
+      lastSpanAt: null,
     }
   }
   throw new Error('project was not stored')

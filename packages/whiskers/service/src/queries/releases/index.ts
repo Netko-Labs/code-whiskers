@@ -1,5 +1,7 @@
 export * from './get-release'
+export { getReleaseDeploys } from './get-release-deploys'
+export * from './get-release-issues'
 export * from './get-releases'
 export * from './get-suspect-commits'
 export type * from './types'
-export { deployTimelineOf, releaseEnvironmentsOf } from './utils'
+export { releaseEnvironmentsOf } from './utils'

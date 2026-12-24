@@ -1,70 +1,59 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
+import { DataListSkeleton } from '@/components/shared/data-list'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { Page, PageHeader } from '@/components/shared/page'
-import { type SavedQuery, savedQueriesQuery } from '@/integrations/studio-api'
-import { useSavedQueryActions } from './lib'
-import { RenameDialog } from './rename-dialog'
-import { SavedQueryRow } from './saved-query-row'
+import { Page } from '@/components/shared/page'
+import { Toolbar, ToolbarSearch, ToolbarSpacer } from '@/components/shared/toolbar'
+import { TopbarMeta } from '../../console-topbar'
+import { groupsOf, matchesQuery, useSavedQueries } from './lib'
+import { SavedQueriesEmpty } from './saved-queries-empty'
+import { SavedQueryList } from './saved-query-list'
 
 export function SavedQueriesPage() {
-  const { data, isPending, isError, refetch } = useQuery({ ...savedQueriesQuery(), retry: false })
-  const [renaming, setRenaming] = useState<SavedQuery | null>(null)
-  const actions = useSavedQueryActions()
-  const saved = data ?? []
+  const { data, isPending, isError, refetch, wordsOf } = useSavedQueries()
+  const [query, setQuery] = useState('')
+  const all = data ?? []
+  const found = all.filter((saved) => matchesQuery(saved, wordsOf(saved), query.trim()))
+
+  if (isError && !data) {
+    return (
+      <ErrorState
+        title="Saved queries did not load"
+        description="Your views are safe; the server did not answer. Try again in a moment."
+        onRetry={() => void refetch()}
+      />
+    )
+  }
+  if (!isPending && all.length === 0) return <SavedQueriesEmpty />
 
   return (
     <Page>
-      <PageHeader
-        title="Saved queries"
-        description="Views you come back to: open one and its filters and time range come with it."
-        meta={
-          saved.length > 0 && <span className="font-mono tabular-nums">{saved.length} saved</span>
-        }
-      />
+      {!isPending && <TopbarMeta>{all.length}</TopbarMeta>}
+      <Toolbar>
+        <ToolbarSpacer />
+        <ToolbarSearch
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Name, owner or filter…"
+        />
+      </Toolbar>
       {isPending ? (
         <DataListSkeleton rows={6} />
-      ) : isError ? (
-        <ErrorState size="inline" onRetry={() => void refetch()} />
-      ) : saved.length === 0 ? (
+      ) : found.length === 0 ? (
         <EmptyState
-          title="Nothing saved yet"
-          description="Filter issues, logs or traces down to what matters, then use Save view to keep it here."
+          size="inline"
+          expression="sleeping"
+          title="No matches"
+          description={`No view mentions “${query.trim()}”.`}
           action={
-            <Link to="/console/live-logs" className={buttonVariants({ size: 'sm' })}>
-              Open live logs
-            </Link>
-          }
-          secondary={
-            <Link
-              to="/console/traces"
-              className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Open traces
-            </Link>
+            <Button size="sm" variant="outline" onClick={() => setQuery('')}>
+              Clear search
+            </Button>
           }
         />
       ) : (
-        <DataList label="Saved queries">
-          {saved.map((view) => (
-            <SavedQueryRow
-              key={view.id}
-              saved={view}
-              onRename={setRenaming}
-              onDelete={actions.remove}
-            />
-          ))}
-        </DataList>
+        <SavedQueryList groups={groupsOf(found)} wordsOf={wordsOf} />
       )}
-      <RenameDialog
-        key={renaming?.id ?? 'closed'}
-        saved={renaming}
-        onClose={() => setRenaming(null)}
-        onRename={actions.rename}
-      />
     </Page>
   )
 }

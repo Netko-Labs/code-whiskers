@@ -23,6 +23,14 @@
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss03";
   }
+  /* Evidence is read letter by letter and copied: `--flag` and `https://` keep every character. */
+  code,
+  kbd,
+  pre,
+  samp,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
   ::selection {
     background: color-mix(in oklab, var(--severity-info) 28%, transparent);
   }

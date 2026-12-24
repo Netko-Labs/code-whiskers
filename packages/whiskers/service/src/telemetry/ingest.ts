@@ -12,6 +12,7 @@ import { and, eq, lt, type SQL, sql } from 'drizzle-orm'
 import { retentionDays } from '../limits'
 import { announce } from '../realtime'
 import { touchKey } from '../tracker/key-usage'
+import { touchProject } from '../tracker/project-signal'
 import { INSERT_BATCH } from './constants'
 import type { LogLineInput, SpanInput } from './types'
 
@@ -51,6 +52,7 @@ export async function ingestLogs(projectId: string, rows: LogLineInput[]): Promi
     tx.insert(logLineTable).values(batch.map((row) => ({ ...row, projectId }))),
   )
   announce('logs')
+  if (rows.length > 0) touchProject(projectId, 'log')
   return rows.length
 }
 
@@ -71,6 +73,7 @@ export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise
     ),
   )
   announce('traces')
+  if (rows.length > 0) touchProject(projectId, 'span')
   return rows.length
 }
 

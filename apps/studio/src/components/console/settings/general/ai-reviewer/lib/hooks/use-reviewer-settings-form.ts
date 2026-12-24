@@ -6,6 +6,7 @@ import {
   reviewerSettingsQuery,
   updateReviewerSettings,
 } from '@/integrations/studio-api'
+import { useRetryFailed } from '../../../../../shared/failed-reads'
 import { failureReason } from '../../../../../shared/failure-reason'
 import { useConsoleStore } from '../../../../../use-console-store'
 import type { ReviewerEdits, ReviewerField, ReviewerSettingsForm } from '../types'
@@ -17,6 +18,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
   const queryClient = useQueryClient()
   const query = useQuery({ ...reviewerSettingsQuery(), retry: false })
   const worker = useQuery({ ...instanceReviewerQuery(), retry: false })
+  const retry = useRetryFailed()
   const [edits, setEdits] = useState<ReviewerEdits>({})
   const saved = draftFrom(query.data?.settings)
   const draft = { ...saved, ...edits }
@@ -49,7 +51,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
     isPending: mutation.isPending,
     isLoading: query.isPending,
     isError: query.isLoadingError,
-    retry: () => void query.refetch(),
+    retry,
     providers: activeProviders(draft, worker.data),
     setField: (field, value) => setEdits((current) => withEdit(current, saved, field, value)),
     resetField: (field) => setEdits(({ [field]: _, ...others }) => others),

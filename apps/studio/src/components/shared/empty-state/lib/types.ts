@@ -14,6 +14,8 @@ export type EmptyStateProps = {
   /** A quieter link, e.g. docs or "send a test event". */
   secondary?: ReactNode
   size?: EmptyStateSize
+  /** It stands where a record's own title would, so its title is the page's h1. */
+  isPageTitle?: boolean
   className?: string
   children?: ReactNode
 }
@@ -23,6 +25,7 @@ export type ErrorStateProps = {
   description?: ReactNode
   onRetry?: () => void
   size?: EmptyStateSize
+  isPageTitle?: boolean
   className?: string
 }
 

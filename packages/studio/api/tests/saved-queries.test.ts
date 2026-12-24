@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 const QUERY_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
-const renames: { userId: string; id: string; name: string }[] = []
+const FOREIGN_TEAM = 99
+const updates: { userId: string; id: string; patch: unknown }[] = []
 const created: unknown[] = []
 let sessionUser: { id: string } | null = null
 
@@ -18,14 +19,16 @@ mock.module('@code-whiskers/studio-service', () => ({
           : null,
     },
   },
-  createSavedQuery: async (_userId: string, input: unknown) => {
+  createSavedQuery: async (_userId: string, input: { installationId: number | null }) => {
+    if (input.installationId === FOREIGN_TEAM) return null
     created.push(input)
     return { id: QUERY_ID }
   },
-  renameSavedQuery: async (userId: string, id: string, input: { name: string }) => {
-    if (userId !== 'owner') return false
-    renames.push({ userId, id, name: input.name })
-    return true
+  updateSavedQuery: async (userId: string, id: string, patch: { installationId?: number }) => {
+    if (userId !== 'owner') return 'missing'
+    if (patch.installationId === FOREIGN_TEAM) return 'not-a-member'
+    updates.push({ userId, id, patch })
+    return 'done'
   },
 }))
 
@@ -42,7 +45,7 @@ const send = (method: string, path: string, body?: unknown) =>
 
 describe('saved queries', () => {
   beforeEach(() => {
-    renames.length = 0
+    updates.length = 0
     created.length = 0
     sessionUser = { id: 'owner' }
   })
@@ -51,18 +54,19 @@ describe('saved queries', () => {
     sessionUser = null
     const response = await send('PATCH', `/${QUERY_ID}`, { name: 'Checkout errors' })
     expect(response.status).toBe(401)
-    expect(renames).toHaveLength(0)
+    expect(updates).toHaveLength(0)
   })
 
   test("someone else's view is not found, not renamed", async () => {
     sessionUser = { id: 'stranger' }
     const response = await send('PATCH', `/${QUERY_ID}`, { name: 'Mine now' })
     expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ message: 'it is not there any more' })
   })
 
   test('the owner renames with a trimmed name; a blank one is refused', async () => {
     expect((await send('PATCH', `/${QUERY_ID}`, { name: '  Slow checkout  ' })).status).toBe(200)
-    expect(renames).toEqual([{ userId: 'owner', id: QUERY_ID, name: 'Slow checkout' }])
+    expect(updates).toEqual([{ userId: 'owner', id: QUERY_ID, patch: { name: 'Slow checkout' } }])
     expect((await send('PATCH', `/${QUERY_ID}`, { name: '   ' })).status).toBe(422)
   })
 
@@ -77,5 +81,24 @@ describe('saved queries', () => {
       params: { q: 'x'.repeat(5_000) },
     })
     expect(huge.status).toBe(422)
+  })
+
+  test('sharing needs a team, and one the owner belongs to', async () => {
+    expect((await send('PATCH', `/${QUERY_ID}`, { isShared: true })).status).toBe(422)
+    const foreign = { isShared: true, installationId: FOREIGN_TEAM }
+    const refused = await send('PATCH', `/${QUERY_ID}`, foreign)
+    expect(refused.status).toBe(403)
+    const message = 'you are not a member of the organization it is shared with'
+    expect(await refused.json()).toEqual({ message })
+    const view = { name: 'Pay errors', section: 'issues', params: { q: 'pay' } }
+    expect((await send('POST', '', { ...view, ...foreign })).status).toBe(403)
+    expect((await send('POST', '', { ...view, isShared: true })).status).toBe(422)
+    const shared = { isShared: true, installationId: 7 }
+    expect((await send('PATCH', `/${QUERY_ID}`, shared)).status).toBe(200)
+    expect(updates.at(-1)?.patch).toEqual(shared)
+  })
+
+  test('a patch that changes nothing is refused', async () => {
+    expect((await send('PATCH', `/${QUERY_ID}`, {})).status).toBe(422)
   })
 })

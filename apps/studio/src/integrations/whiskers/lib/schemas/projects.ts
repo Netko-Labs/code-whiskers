@@ -17,7 +17,11 @@ export const whiskersProjectSchema = z.object({
   createdAt: z.coerce.date(),
   keys: z.array(whiskersProjectKeySchema).default([]),
   issues: z.number().default(0),
+  openIssues: z.number().optional(),
+  /** When an error, a log line and a span last arrived. */
   lastEventAt: z.coerce.date().nullable().default(null),
+  lastLogAt: z.coerce.date().nullish(),
+  lastSpanAt: z.coerce.date().nullish(),
 })
 export const whiskersProjectListSchema = z.array(whiskersProjectSchema)
 

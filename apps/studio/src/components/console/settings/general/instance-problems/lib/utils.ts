@@ -1,4 +1,5 @@
 import { ReviewerCredentialNameSchema } from '@code-whiskers/studio-domain'
+import { countOf } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
 import type { Installation, InstanceHealth } from '@/integrations/studio-api'
 import { formatAge } from '@/shared/format-date'
@@ -95,7 +96,7 @@ function waitingProblem(waiting: Installation[], now: Date): Problem | null {
     tone: 'warning',
     title: isOne
       ? `${first.login} waits for approval`
-      : `${waiting.length.toLocaleString()} GitHub accounts wait for approval`,
+      : `${countOf(waiting.length, 'GitHub account')} wait for approval`,
     detail: `${who} Nothing there is read or reviewed until a member approves.`,
     action: { kind: 'installations' },
   }

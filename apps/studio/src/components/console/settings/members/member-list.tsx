@@ -1,6 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { useState } from 'react'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { formatInteger } from '@/components/shared/stats'
 import { ToolbarSearch } from '@/components/shared/toolbar'
 import { TopbarMeta } from '../../console-topbar'
 import { filterMembers, MEMBER_SEARCH_FROM, type MemberListProps } from './lib'
@@ -27,7 +28,7 @@ export function MemberList({ directory }: MemberListProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <TopbarMeta>{members.length.toLocaleString()}</TopbarMeta>
+      <TopbarMeta>{formatInteger(members.length)}</TopbarMeta>
       {members.length > MEMBER_SEARCH_FROM && (
         <ToolbarSearch value={query} onValueChange={setQuery} placeholder="Find a person…" />
       )}
