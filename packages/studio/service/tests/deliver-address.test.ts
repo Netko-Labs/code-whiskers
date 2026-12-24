@@ -104,30 +104,41 @@ describe('a webhook with a name', () => {
 })
 
 describe('a webhook with several addresses', () => {
-  const takingConnections = (...alive: string[]) =>
-    connect.mockImplementation(((options: net.TcpNetConnectOpts) =>
-      alive.includes(options.host ?? '')
-        ? openSocket({ ...options, host: '127.0.0.1' })
-        : new net.Socket().destroy(new Error('refused'))) as typeof net.connect)
+  const others = ['203.0.113.1', '203.0.113.2', '203.0.113.3']
+  /** Every other address refuses, and a silent one never says anything. */
+  const takingConnections = (alive: string[], silent: string[] = []) =>
+    connect.mockImplementation(((options: net.TcpNetConnectOpts) => {
+      const { host = '' } = options
+      if (alive.includes(host)) return openSocket({ ...options, host: '127.0.0.1' })
+      return silent.includes(host)
+        ? new net.Socket()
+        : new net.Socket().destroy(new Error('refused'))
+    }) as typeof net.connect)
 
   test('is sent to one that takes a connection', async () => {
-    takingConnections(SECOND)
+    takingConnections([SECOND])
     await sendTo('hooks.test', FIRST, SECOND)
     expect(sentTo).toEqual([SECOND])
     expect(received).toHaveLength(1)
   })
 
   test('does not wait for one that never answers', async () => {
-    connect.mockImplementation(((options: net.TcpNetConnectOpts) =>
-      options.host === FIRST
-        ? new net.Socket()
-        : openSocket({ ...options, host: '127.0.0.1' })) as typeof net.connect)
+    takingConnections([SECOND], [FIRST])
     await sendTo('hooks.test', FIRST, SECOND)
     expect(sentTo).toEqual([SECOND])
   })
 
+  test('goes on past the first four, which refuse or say nothing', async () => {
+    takingConnections([SECOND])
+    await sendTo('hooks.test', FIRST, ...others, SECOND)
+    expect(sentTo).toEqual([SECOND])
+    takingConnections([SECOND], [FIRST])
+    await sendTo('hooks.test', FIRST, ...others, SECOND)
+    expect(sentTo).toEqual([SECOND, SECOND])
+  })
+
   test('is still sent when none takes one, as behind a proxy', async () => {
-    takingConnections()
+    takingConnections([])
     await sendTo('hooks.test', FIRST, SECOND)
     expect(sentTo).toEqual([FIRST])
     expect(received).toHaveLength(1)

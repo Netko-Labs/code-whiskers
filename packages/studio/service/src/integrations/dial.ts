@@ -10,24 +10,36 @@ export function urlAt(url: string, address: string): URL {
 
 /**
  * Of a service's addresses the first to take a connection, so one that is down does not cost the
- * delivery. When none does it is the first listed, and the request itself finds out why.
+ * delivery. A few are tried at once, and the next takes the place of one that fails. When none takes
+ * one it is the first listed, and the request itself finds out why.
  */
 export async function firstToConnect(url: string, addresses: string[]): Promise<string> {
   const [first = '', ...others] = addresses
   if (others.length === 0) return first
   const port = Number(new URL(url).port || 443)
+  const deadline = Date.now() + CONNECT_TIMEOUT_MS
+  const untried = [...addresses]
   const sockets: net.Socket[] = []
-  const connections = addresses.slice(0, CONNECTS_MAX).map(
-    (host) =>
-      new Promise<string>((resolve, reject) => {
-        const socket = net.connect({ host, port, timeout: CONNECT_TIMEOUT_MS })
-        sockets.push(socket)
-        socket.once('connect', () => resolve(host))
-        socket.once('timeout', reject)
-        socket.on('error', reject)
-      }),
+
+  const tryNext = async (): Promise<string> => {
+    const host = untried.shift()
+    const timeout = deadline - Date.now()
+    if (!host || timeout <= 0) throw new Error('no address takes a connection')
+    const connection = new Promise<string>((resolve, reject) => {
+      const socket = net.connect({ host, port, timeout })
+      sockets.push(socket)
+      socket.once('connect', () => resolve(host))
+      socket.once('timeout', reject)
+      socket.on('error', reject)
+    })
+    return await connection.catch(tryNext)
+  }
+
+  const fastest = await Promise.any(Array.from({ length: CONNECTS_MAX }, tryNext)).catch(
+    () => first,
   )
-  const fastest = await Promise.any(connections).catch(() => first)
+  // Whatever fails from here on starts no other.
+  untried.length = 0
   for (const socket of sockets) socket.destroy()
   return fastest
 }
