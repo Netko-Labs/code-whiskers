@@ -134,9 +134,7 @@ export async function previewCondition(
   const matches = await Promise.all(
     condition.triggers.map((trigger) => matchesOf(trigger, condition, range)),
   )
-  const firings = rate
-    ? throttledFirings(matches.flat(), condition.actionIntervalMinutes)
-    : matches.flat()
+  const firings = throttledFirings(matches.flat(), condition.actionIntervalMinutes)
   const [history, recent, peak] = await Promise.all([
     historyOf(condition, firings, range),
     recentOf(firings),

@@ -38,19 +38,19 @@ export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
   return { shown, cursor: last ? new Date(last.at.getTime() - 1 + ALERT_OVERLAP_MS) : until }
 }
 
-/** Replays the per-subject action interval over windows that held, oldest first. */
+/** Studio's throttle, oldest first: one alert per subject and interval, across all triggers. */
 export function throttledFirings(
-  windows: PreviewFiring[],
+  matches: PreviewFiring[],
   intervalMinutes: number,
 ): PreviewFiring[] {
   const lastByRef = new Map<string, number>()
   const fired: PreviewFiring[] = []
-  for (const window of [...windows].sort((a, b) => a.at.getTime() - b.at.getTime())) {
-    const last = lastByRef.get(window.ref)
-    const at = window.at.getTime()
+  for (const match of [...matches].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const last = lastByRef.get(match.ref)
+    const at = match.at.getTime()
     if (last !== undefined && at - last < intervalMinutes * 60_000) continue
-    lastByRef.set(window.ref, at)
-    fired.push(window)
+    lastByRef.set(match.ref, at)
+    fired.push(match)
   }
   return fired
 }

@@ -274,9 +274,9 @@ Slack and Discord, and unable to mention anyone. Every write publishes the `aler
 Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`, which
 carries title, level, environment and the project's repository) fires matching `issue_regressed`
 rules at once. The editor's preview is `POST /api/alerts/preview` → whiskers `POST
-/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers),
-answered as what the rule reads and where it would have fired, 28 buckets on one clock, plus the
-last three by name and the busiest window of a rate rule.
+/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers) and the
+same throttle, answered as what the rule reads and where it would have fired, 28 buckets on one
+clock, plus the last three by name and the busiest window of a rate rule.
 
 **Scoping.** A rule with no project filter counts the projects its installation owns: a
 project belongs to the installation whose account owns the project's linked repository

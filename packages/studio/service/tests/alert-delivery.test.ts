@@ -172,6 +172,15 @@ describe('the throttle', () => {
     expect(await fire(rule, busy, at(31))).toMatchObject({ isThrottled: false })
   })
 
+  test('an issue that comes back within the interval is told once, whatever the trigger', async () => {
+    const triggers = ['new_issue' as const, 'issue_regressed' as const]
+    const rule = await addRule({ triggers, actionIntervalMinutes: 30 })
+    const isBack = alertAbout('i1', { trigger: 'issue_regressed' })
+    await fire(rule, alertAbout('i1'), at(0))
+    expect(await fire(rule, isBack, at(10))).toMatchObject({ isThrottled: true })
+    expect(await fire(rule, isBack, at(31))).toMatchObject({ isThrottled: false })
+  })
+
   test('two reports of the same thing at once make one alert', async () => {
     const rule = await addRule()
     const outcomes = await Promise.all([
