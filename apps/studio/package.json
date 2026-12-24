@@ -5,15 +5,15 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "bun test src",
-    "dev": "bun run repo dev --app studio",
-    "serve": "bun run repo serve --app studio",
-    "build": "bun run repo build --app studio",
+    "dev": "bun run --cwd ../.. repo dev --app studio",
+    "serve": "bun run --cwd ../.. repo serve --app studio",
+    "build": "bun run --cwd ../.. repo build --app studio",
     "start": "bun run .output/server/index.mjs",
-    "docker:up": "bun run repo docker:up --app studio",
-    "docker:down": "bun run repo docker:down --app studio",
-    "db:migrate": "bun run repo db:migrate --app studio",
-    "db:generate": "bun run repo db:generate --app studio",
-    "db:push": "bun run repo db:push --app studio"
+    "docker:up": "bun run --cwd ../.. repo docker:up --app studio",
+    "docker:down": "bun run --cwd ../.. repo docker:down --app studio",
+    "db:migrate": "bun run --cwd ../.. repo db:migrate --app studio",
+    "db:generate": "bun run --cwd ../.. repo db:generate --app studio",
+    "db:push": "bun run --cwd ../.. repo db:push --app studio"
   },
   "dependencies": {
     "@code-whiskers/logger": "workspace:*",

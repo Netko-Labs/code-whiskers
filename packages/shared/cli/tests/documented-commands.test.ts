@@ -11,23 +11,46 @@ const read = (file: string) => readFileSync(path.join(rootDir, file), 'utf8')
 const namesIn = (text: string, pattern: string) =>
   new Set([...text.matchAll(new RegExp(pattern, 'gm'))].map((match) => match[1]))
 
+/** Files to read. None at all is a mistake in the pattern, and would pass every test here. */
+function find(pattern: string): string[] {
+  const files = [...new Glob(pattern).scanSync({ cwd: rootDir })]
+  if (files.length === 0) throw new Error(`nothing matches ${pattern}`)
+  return files
+}
+
 const DOCS = [
   'README.md',
   'CLAUDE.md',
+  'docs/**/*.md',
   'packages/shared/cli/README.md',
   'packages/shared/cli/src/commands/generate.ts',
-  ...new Glob('docs/**/*.md').scanSync({ cwd: rootDir }),
-  ...new Glob('{apps,packages/*}/*/package.json').scanSync({ cwd: rootDir }),
-  ...new Glob('turbo/generators/**/*.{ts,hbs}').scanSync({ cwd: rootDir }),
-]
+  'apps/*/package.json',
+  'packages/*/*/package.json',
+  'turbo/generators/**/*.{ts,hbs}',
+].flatMap(find)
 
 test('every command the docs and package scripts tell you to run exists', () => {
   const unknown = DOCS.flatMap((file) =>
-    [...namesIn(read(file), `(?:bun |bun run |")repo (${COMMAND})`)]
+    [...namesIn(read(file), `(?:bun |bun run |--cwd \\S+ |")repo (${COMMAND})`)]
       .filter((name) => !commands[name as string])
       .map((name) => `${file}: ${name}`),
   )
   expect(unknown).toEqual([])
+})
+
+test('the scripts of an app reach the CLI from its own folder', () => {
+  for (const file of find('apps/*/package.json')) {
+    const { scripts } = JSON.parse(read(file)) as { scripts: Record<string, string> }
+    const calls = Object.values(scripts).flatMap(
+      (script) => script.match(/^(.*\brepo) /)?.[1] ?? [],
+    )
+    for (const call of new Set(calls)) {
+      const { exitCode, stderr } = Bun.spawnSync(['sh', '-c', `${call} help`], {
+        cwd: path.join(rootDir, path.dirname(file)),
+      })
+      expect({ file, exitCode, stderr: stderr.toString() }).toMatchObject({ file, exitCode: 0 })
+    }
+  }
 })
 
 test('the help and the README list the commands there are, all of them', () => {

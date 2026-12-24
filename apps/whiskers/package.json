@@ -5,15 +5,15 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "test": "bun test --isolate",
-    "dev": "bun run repo dev --app whiskers",
-    "serve": "bun run repo serve --app whiskers",
-    "build": "bun run repo build --app whiskers",
+    "dev": "bun run --cwd ../.. repo dev --app whiskers",
+    "serve": "bun run --cwd ../.. repo serve --app whiskers",
+    "build": "bun run --cwd ../.. repo build --app whiskers",
     "start": "NODE_ENV=production bun run dist/index.js",
-    "docker:up": "bun run repo docker:up --app whiskers",
-    "docker:down": "bun run repo docker:down --app whiskers",
-    "db:migrate": "bun run repo db:migrate --app whiskers",
-    "db:generate": "bun run repo db:generate --app whiskers",
-    "db:push": "bun run repo db:push --app whiskers"
+    "docker:up": "bun run --cwd ../.. repo docker:up --app whiskers",
+    "docker:down": "bun run --cwd ../.. repo docker:down --app whiskers",
+    "db:migrate": "bun run --cwd ../.. repo db:migrate --app whiskers",
+    "db:generate": "bun run --cwd ../.. repo db:generate --app whiskers",
+    "db:push": "bun run --cwd ../.. repo db:push --app whiskers"
   },
   "dependencies": {
     "@code-whiskers/logger": "workspace:*",
