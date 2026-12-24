@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+import { Button } from '@code-whiskers/ui/components/button'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { DataRow } from './data-row'
 import { DataRowText } from './data-row-parts'
-import { ROW_DENSITY } from './lib'
+import { ROW_CONTROL, ROW_DENSITY } from './lib'
 
 describe('DataRow', () => {
   test('a control sits beside the row link, never inside it', () => {
@@ -31,5 +32,15 @@ describe('DataRow', () => {
     )
     expect(new Set(slots)).toEqual(new Set(['row-text', 'row-title', 'row-description']))
     for (const slot of slots) expect(html).toContain(`data-slot="${slot}"`)
+  })
+
+  test('a button over the row link takes the press while it waits, and the row stays shut', () => {
+    const waiting = renderToStaticMarkup(
+      <Button disabled className={ROW_CONTROL}>
+        Sending…
+      </Button>,
+    )
+    expect(waiting).toContain('data-disabled:pointer-events-auto')
+    expect(waiting).not.toContain('data-disabled:pointer-events-none')
   })
 })

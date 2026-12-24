@@ -31,8 +31,11 @@ export const ROW_RULE =
 export const ROW_LINK =
   'outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring'
 
-/** Above the link that fills the row, below the filter bar the list scrolls under. */
-export const ROW_CONTROL = 'relative z-[1]'
+/**
+ * Above the link that fills the row, below the filter bar the list scrolls under. A button that waits
+ * lets the pointer through, and here the second half of a double click would open the row.
+ */
+export const ROW_CONTROL = 'relative z-[1] data-disabled:pointer-events-auto'
 
 /** What names the columns, also over a table that draws its own rows. */
 export const COLUMN_LABELS = 'border-border border-b font-medium text-2xs text-muted-foreground'
