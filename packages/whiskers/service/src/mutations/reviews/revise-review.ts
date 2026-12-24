@@ -37,7 +37,12 @@ export const reviseReview = async (
         .from(findingTable)
         .where(eq(findingTable.reviewId, id))
       const known = new Set(present.map(({ fingerprint }) => fingerprint))
-      const missing = added.filter(({ fingerprint }) => !fingerprint || !known.has(fingerprint))
+      const missing = added.filter(({ fingerprint }) => {
+        if (!fingerprint) return true
+        const isMissing = !known.has(fingerprint)
+        known.add(fingerprint)
+        return isMissing
+      })
       if (missing.length > 0) await tx.insert(findingTable).values(missing)
     }
   })

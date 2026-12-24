@@ -28,7 +28,10 @@ export async function octokitFor(owner: string, repo: string): Promise<Octokit> 
   return installed
 }
 
-/** A token that can only read this one repository's contents; the configured PAT without an App. */
+/**
+ * A token that can only read this one repository; without an App, the operator's own. No agent gets
+ * it: `git fetch` takes it through its environment, and the checkout keeps no `.git`.
+ */
 export async function readToken(owner: string, repo: string): Promise<string> {
   if (!githubApp) {
     if (!token) throw new Error('no GitHub credentials able to read the repository')

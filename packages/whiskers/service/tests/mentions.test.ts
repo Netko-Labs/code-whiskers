@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
 import { runMention } from '../src/mentions'
@@ -181,6 +182,18 @@ describe('a request that fails is answered where it was made', () => {
     const body = '@code-whiskers fix'
     const asking = runMention(REF, { ...target, body }, { commentId: null, isReviewComment: true })
     await expect(asking).rejects.toThrow('HTTP 404')
+    expect(pull.comments).toEqual([])
+  })
+
+  test('one whose answer cannot be worded still throws what broke it', async () => {
+    const { app } = whiskersEnvConfig
+    const { webBaseUrl } = app
+    app.webBaseUrl = 'an address without a scheme'
+    failing(new Error('the model broke'))
+    const asking = comment('why?').finally(() => {
+      app.webBaseUrl = webBaseUrl
+    })
+    await expect(asking).rejects.toThrow('the model broke')
     expect(pull.comments).toEqual([])
   })
 })

@@ -71,11 +71,12 @@ export async function tellFailure(
   error: unknown,
   marker = '',
 ): Promise<void> {
-  const words = `${describeFailure(command, error)}${marker}`
-  await replyWhereAsked(ref, asked, words).catch((unsaid: unknown) => {
+  try {
+    await replyWhereAsked(ref, asked, `${describeFailure(command, error)}${marker}`)
+  } catch (unsaid) {
     logger.warn(
       { ...ref, command, err: unsaid instanceof Error ? unsaid.message : String(unsaid) },
       'failure not told on the pull request',
     )
-  })
+  }
 }
