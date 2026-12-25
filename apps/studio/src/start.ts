@@ -11,13 +11,17 @@ const errorReportMiddleware = createMiddleware().server(async ({ next, request }
   try {
     return await next()
   } catch (error) {
-    if (!isControlFlow(error)) {
-      const { method, url } = request
-      const path = new URL(url).pathname
-      logger.error({ method, path, err: error }, '✗ failed')
-      reportError(error, { path, tags: { method, transport: 'server-route' } })
-    }
-    throw error
+    // Whoever closes a tab ends its requests, and TanStack Start throws that too.
+    if (isControlFlow(error) || request.signal.aborted) throw error
+    const { method, url } = request
+    const path = new URL(url).pathname
+    logger.error({ method, path, err: error }, '✗ failed')
+    reportError(error, { path, tags: { method, transport: 'server-route' } })
+    // Thrown on, h3 prints it whole: a stack for whoever develops, a failed query's values in a log.
+    if (import.meta.env.DEV) throw error
+    // Bun names a text's type only as it sends it: copied before that, a browser saves it as a file.
+    const headers = { 'content-type': 'text/plain; charset=utf-8' }
+    return new Response('Internal Server Error', { status: 500, headers })
   }
 })
 
