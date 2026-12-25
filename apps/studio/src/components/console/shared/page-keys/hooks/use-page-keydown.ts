@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isInOverlay, isTyping, type KeydownHandler, useDocumentKeydown } from '@/shared/dom-events'
 import { GO_SEQUENCE_MS } from '../../../lib'
-import { createJumpReader } from '../utils'
+import { createJumpReader, isHeldAction } from '../utils'
 
 /**
  * Single-key actions of the page on screen: never while typing, in a menu, or as half of a jump. The
@@ -19,6 +19,7 @@ export function usePageKeydown(handler: KeydownHandler, enabled = true): void {
     (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (isTyping(event.target) || isInOverlay(event.target) || jumpPartOf(event)) return
+      if (isHeldAction(event)) return
       latest.current(event)
     },
     [jumpPartOf],

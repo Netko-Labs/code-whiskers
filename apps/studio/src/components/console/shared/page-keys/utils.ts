@@ -1,6 +1,12 @@
+import { WALKING_KEYS } from './constants'
 import type { JumpPart, KeyedMenus } from './types'
 
 const NEVER = Number.NEGATIVE_INFINITY
+
+/** A held key repeats. Walking a list goes on; an action would also take every item that moves up. */
+export function isHeldAction({ key, repeat }: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean {
+  return repeat && !WALKING_KEYS.includes(key.toLowerCase())
+}
 
 /**
  * Reads `g` and the key after it as the jump they are. The shell acts on the target; a page leaves

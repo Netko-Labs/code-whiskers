@@ -2,8 +2,6 @@ import { z } from 'zod'
 
 export const RESOLVE_MODES = ['now', 'next_release'] as const
 
-export const ARCHIVE_MODES = ['forever', 'until', 'events', 'users'] as const
-
 /** What whiskers mirrors after a decision; it computes the release and archive targets itself. */
 export const issueLifecycleSchema = z.object({
   id: z.string(),

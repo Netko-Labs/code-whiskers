@@ -1,7 +1,22 @@
 import { describe, expect, test } from 'bun:test'
-import { createJumpReader, createKeyedMenus } from './utils'
+import { createJumpReader, createKeyedMenus, isHeldAction } from './utils'
 
 const press = (key: string, timeStamp: number) => ({ key, timeStamp })
+
+describe('isHeldAction', () => {
+  test('a key held too long on an item acts on that item alone', () => {
+    expect(isHeldAction({ key: 'e', repeat: false })).toBe(false)
+    for (const key of ['e', 'E', 's', 'a', 'i', 'x', 'Enter', 'Escape']) {
+      expect(isHeldAction({ key, repeat: true })).toBe(true)
+    }
+  })
+
+  test('held j, k, o and n keep walking, and the arrows: what is open follows the focus', () => {
+    for (const key of ['j', 'k', 'o', 'n', 'J', 'ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      expect(isHeldAction({ key, repeat: true })).toBe(false)
+    }
+  })
+})
 
 describe('createJumpReader', () => {
   test('g and the key after it are a jump, the next one is the page’s again', () => {

@@ -8,7 +8,9 @@ export function matchesModel(model: CatalogModel, query: string): boolean {
 }
 
 function formatTokens(count: number): string {
-  return count >= 1_000_000 ? `${count / 1_000_000}M` : `${Math.round(count / 1000)}k`
+  return count >= 1_000_000
+    ? `${Math.round(count / 10_000) / 100}M`
+    : `${Math.round(count / 1000)}k`
 }
 
 function formatPrice(input: number | null, output: number | null): string | null {

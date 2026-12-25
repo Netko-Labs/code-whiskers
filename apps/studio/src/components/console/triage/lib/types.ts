@@ -52,8 +52,6 @@ export type TriageRowEntry = TriageEntry & {
   isLeaving: boolean
 }
 
-export type DecisionExtra = Pick<TriageDecision, 'note' | 'snoozedUntil'>
-
 export type RecencyGroup = 'today' | 'week' | 'earlier'
 
 export type TriageGroup = {

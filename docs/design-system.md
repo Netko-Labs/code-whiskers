@@ -510,7 +510,9 @@ link it presses, not under a finger; the control itself carries `aria-keyshortcu
 its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use
 `usePageKeydown` from `components/console/shared/page-keys`: it stands down while typing, with a
 modifier held, inside a menu or dialog, and for the key after `g`. A key that opens a menu presses its
-button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it.
+button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it. Held down, only the keys
+that walk go on (`j`, `k`, the arrows, `o` and `n`): an action happens once a press, or it would take
+every item that moves up next.
 
 ## Page anatomy
 

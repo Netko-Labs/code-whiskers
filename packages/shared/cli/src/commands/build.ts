@@ -88,7 +88,7 @@ async function bundleMigrations(appName: string, outDir: string) {
   }
 
   const drizzleDir = path.join(dbDir, 'drizzle')
-  assertJournalComplete(drizzleDir)
+  assertJournalApplies(drizzleDir)
 
   console.log(`🗃️  Bundling migrations into ${path.relative(process.cwd(), migrateOut)}...`)
   await run(['bun', 'build', entry, '--outdir', migrateOut, '--target', 'bun'])
@@ -96,18 +96,29 @@ async function bundleMigrations(appName: string, outDir: string) {
 }
 
 /**
- * A journal entry without its .sql builds fine and only fails when the container boots.
- * Fail the build instead.
+ * A journal entry without its .sql builds fine and only fails when the container boots. One stamped
+ * earlier than the entry before it, as after two branches meet, does not even fail: a database that
+ * has the other one skips it, and the server starts without it. Fail the build instead.
  */
-function assertJournalComplete(drizzleDir: string) {
-  const journal = JSON.parse(
+function assertJournalApplies(drizzleDir: string) {
+  const { entries } = JSON.parse(
     fs.readFileSync(path.join(drizzleDir, 'meta', '_journal.json'), 'utf8'),
   ) as MigrationJournal
-  const missing = journal.entries
+  const missing = entries
     .map((entry) => `${entry.tag}.sql`)
     .filter((file) => !fs.existsSync(path.join(drizzleDir, file)))
-  if (missing.length === 0) return
+  const skipped = entries
+    .filter(({ when }, at) => entries.slice(0, at).some((earlier) => earlier.when >= when))
+    .map((entry) => entry.tag)
+  if (missing.length === 0 && skipped.length === 0) return
 
-  console.error(`❌ Migration journal lists files that do not exist: ${missing.join(', ')}`)
+  if (missing.length > 0) {
+    console.error(`❌ Migration journal lists files that do not exist: ${missing.join(', ')}`)
+  }
+  if (skipped.length > 0) {
+    console.error(
+      `❌ Migrations stamped before one they come after, which a deploy would skip: ${skipped.join(', ')}. Generate them again.`,
+    )
+  }
   process.exit(1)
 }
