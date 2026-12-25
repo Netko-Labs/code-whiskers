@@ -120,3 +120,7 @@ export function repository(extra: Partial<Repository> = {}): Repository {
     ...extra,
   }
 }
+
+/** What a review says that could not read these files, each with why. */
+export const partial = (names: string) =>
+  `Partial review — 1 of 4 sections could not be reviewed.\nNot read in full: ${names}.\nCounts cents.`

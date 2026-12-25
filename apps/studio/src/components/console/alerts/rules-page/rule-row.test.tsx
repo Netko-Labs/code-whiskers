@@ -1,37 +1,13 @@
 import { expect, test } from 'bun:test'
 import type { AlertRule } from '@/integrations/alerts-api'
 import { renderPage } from '@/shared/render-page'
+import { ruleRow } from '../../shared/console-fixtures'
 import { RuleRow } from './rule-row'
-
-const AT = new Date('2026-10-05T10:00:00Z')
-
-const RULE: AlertRule = {
-  id: 'rule-1',
-  installationId: 1,
-  organization: 'acme-labs',
-  name: 'Production issues',
-  triggers: ['new_issue'],
-  projectIds: [],
-  environment: null,
-  minLevel: null,
-  release: null,
-  threshold: 100,
-  windowMinutes: 60,
-  notifyAll: true,
-  destinationIds: [],
-  actionIntervalMinutes: 30,
-  defaultFor: null,
-  state: 'armed',
-  lastFiredAt: null,
-  lastEvaluatedAt: null,
-  createdAt: AT,
-  updatedAt: AT,
-}
 
 test('a rule is one row to the arrow keys, its switch beside the link and under the filter bar', async () => {
   const html = await renderPage(
     <RuleRow
-      entry={{ rule: RULE, names: { projects: [], destinations: ['#alerts'] } }}
+      entry={{ rule: ruleRow(), names: { projects: [], destinations: ['#alerts'] } }}
       isOwnerShown={false}
       onMutedChange={() => {}}
     />,
@@ -48,7 +24,7 @@ test('its switch is named after the rule, and only its state says whether it is 
   const switchOf = async (state: AlertRule['state']) => {
     const html = await renderPage(
       <RuleRow
-        entry={{ rule: { ...RULE, state }, names: { projects: [], destinations: [] } }}
+        entry={{ rule: ruleRow({ state }), names: { projects: [], destinations: [] } }}
         isOwnerShown={false}
         onMutedChange={() => {}}
       />,
@@ -65,7 +41,7 @@ test('its switch is named after the rule, and only its state says whether it is 
 test('a rule that waits for a destination says so, and is not switched off', async () => {
   const html = await renderPage(
     <RuleRow
-      entry={{ rule: { ...RULE, state: 'waiting' }, names: { projects: [], destinations: [] } }}
+      entry={{ rule: ruleRow({ state: 'waiting' }), names: { projects: [], destinations: [] } }}
       isOwnerShown={false}
       onMutedChange={() => {}}
     />,

@@ -1,36 +1,31 @@
 import { describe, expect, test } from 'bun:test'
-import { receivePullRequest, stopReviews } from '../../src/review'
+import { stopReviews } from '../../src/review'
 import { acceptReviews, land, ownFlights } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
   allDone,
   allReviews,
   blocker,
-  change,
   checkOf,
-  eventOf,
   github,
   model,
   modelAsked,
+  openAndReview,
+  opened,
   openPull,
+  pushed,
   refuse,
   sha,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
 
-const openAndReview = async () => {
-  const pull = openPull()
-  await receivePullRequest(eventOf(pull, 'opened'), 'push')
-  await allDone()
-  return pull
-}
-
 describe('what a review cost', () => {
   test('is kept with it, whatever became of it', async () => {
-    refuse(/POST .*\/pulls\/1\/reviews$/, 422)
+    refuse(VERDICT_GOES_OUT, 422)
     await openAndReview()
     expect(await allReviews()).toMatchObject([
       { status: 'failed', costUsd: 0.01, inputTokens: 100, cachedInputTokens: 40 },
@@ -40,9 +35,9 @@ describe('what a review cost', () => {
   test('is kept also when nobody waits for its verdict any more', async () => {
     const pull = openPull()
     model.hold()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await modelAsked(1)
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     model.release()
     await allDone()
     expect(await allReviews()).toMatchObject([
@@ -55,7 +50,7 @@ describe('what a review cost', () => {
     model.findings = [blocker('Money in floats')]
     const pull = await openAndReview()
     model.hold()
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await modelAsked(2)
     // The push is read and paid for; whether it settles the blocker is asked and not answered.
     model.release()
@@ -78,7 +73,7 @@ describe('what a review cost', () => {
     model.cost = 0
     github.pulls.length = 0
     const other = openPull({ number: 2 })
-    await receivePullRequest(eventOf(other, 'opened'), 'push')
+    await opened(other)
     await allDone()
     expect((await allReviews()).map(({ costUsd }) => costUsd)).toEqual([null, null])
   })
@@ -94,8 +89,7 @@ describe('what a review cost', () => {
   test('is unknown when no model was asked', async () => {
     const pull = await openAndReview()
     github.changedFiles = ['README.md']
-    const pushed = change(pull, { head: sha('b') })
-    await receivePullRequest(eventOf(pushed, 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await allDone()
     expect(model.prompts).toHaveLength(1)
     expect((await allReviews()).at(-1)).toMatchObject({

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { busInto, fakeService, signedInAs } from './support/service'
 
 // Config is parsed once per process; another test file may have loaded it first.
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
@@ -11,20 +12,9 @@ const lifecycles: unknown[] = []
 const recentReads: { userId: string; limit: number }[] = []
 let sessionUser: { id: string } | null = null
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  realtimeBus: { publish: (topics: string[]) => published.push(topics), subscribe: () => () => {} },
-  auth: {
-    api: {
-      getSession: async () =>
-        sessionUser
-          ? { user: sessionUser, session: { expiresAt: '2030-01-01T00:00:00.000Z' } }
-          : null,
-    },
-  },
+await fakeService({
+  realtimeBus: busInto(published),
+  auth: signedInAs(() => sessionUser),
   acceptIssueTransition: async (body: { eventId?: string }) => {
     if (body.eventId === 'lost') throw new Error('connection lost')
     transitions.push(body)
@@ -42,7 +32,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     recentReads.push({ userId, limit })
     return []
   },
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 const { triageRoutes } = await import('../src/routes/triage')

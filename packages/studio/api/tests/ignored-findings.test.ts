@@ -1,28 +1,20 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { busInto, fakeService, signedInAs } from './support/service'
 
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
 
 const NOTE_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
 let dismissal: { noteId: string | null } | 'brought-back' | null
-let published: string[][]
+const published: string[][] = []
 
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  realtimeBus: { publish: (topics: string[]) => published.push(topics), subscribe: () => () => {} },
-  auth: {
-    api: {
-      getSession: async () => ({
-        user: { id: 'juan' },
-        session: { expiresAt: '2030-01-01T00:00:00.000Z' },
-      }),
-    },
-  },
+await fakeService({
+  realtimeBus: busInto(published),
+  auth: signedInAs(() => ({ id: 'juan' })),
   hasInstanceAccess: async () => true,
   dismissFinding: async () => dismissal,
   recordTriageDecision: async () => true,
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 const { triageRoutes } = await import('../src/routes/triage')
@@ -38,7 +30,7 @@ const post = (path: string, body: unknown) =>
 
 beforeEach(() => {
   dismissal = { noteId: NOTE_ID }
-  published = []
+  published.length = 0
 })
 
 describe('a finding ignored on GitHub', () => {

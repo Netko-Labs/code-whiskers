@@ -5,6 +5,7 @@ import { eventually } from './support/eventually'
 import { fakeMentionModel } from './support/model'
 import { useOpenBlocker, withdrawn } from './support/open-blocker'
 import { type PullRequest, REF } from './support/pull-request'
+import { resolveAs } from './support/threads'
 
 const SECTION = '### What the loop withdrew (a second look found no problem)'
 const KEEPS_IT = `${CART_LINES[0]} // the header`
@@ -72,13 +73,13 @@ describe('a blocker withdrawn between two reviews', () => {
   test('is not once somebody opened its conversation again, nor when a person closes it then', async () => {
     fakeMentionModel(() => withdrawn())
     await disagree()
-    Object.assign(thread(), { isResolved: false, resolvedBy: null })
+    resolveAs(null, thread())
     await applyDecision(REF)
     expect(await contract()).toMatchObject({
       blockers: [{ title: SKIPS.title }],
       withdrawn_since_last_round: [],
     })
-    Object.assign(thread(), { isResolved: true, resolvedBy: { login: 'ana' } })
+    resolveAs('ana', thread())
     await applyDecision(REF)
     expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [] })
   })

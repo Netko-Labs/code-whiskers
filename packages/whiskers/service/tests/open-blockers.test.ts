@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract, getReview } from '../src/queries'
+import { getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
-import { allDone, endReviews } from './review-run/support'
+import { endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliverAndWait } from './support/deliver'
+import { timedOut } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { allOpen, ruleOn } from './support/rulings'
@@ -24,7 +26,7 @@ const ELSEWHERE = `diff --git a/${ITEMS} b/${ITEMS}
 +${WITH_HEADER}
 `
 const breaks = () => {
-  throw Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' })
+  throw timedOut()
 }
 
 let pull: PullRequest
@@ -42,7 +44,6 @@ const threadOf = (title: string) => {
   return node
 }
 const lastWordOn = (title: string) => threadOf(title).latest.nodes.at(-1)?.body ?? ''
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
@@ -188,8 +189,7 @@ describe('what a person reads on the pull request', () => {
   async function deliverPush(delta: string) {
     pull.head = `${pull.head.slice(0, -1)}${Number(pull.head.at(-1)) + 1}`
     pull.delta = delta
-    await deliver(pull)
-    await allDone()
+    await deliverAndWait(pull)
   }
   const brief = () => pull.comments.find(({ body }) => body.includes(BRIEF_MARKER))?.body ?? ''
   const check = () => pull.checks.at(-1)

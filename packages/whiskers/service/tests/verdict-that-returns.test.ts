@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, loopReadiness } from '../src/review'
-import { allDone, endReviews, statuses } from './review-run/support'
+import { endReviews, statuses } from './review-run/support'
 import { CART_DIFF, nameOf, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { deliver, deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { resolveAs } from './support/threads'
 
 let pull: PullRequest
 
@@ -16,8 +17,7 @@ beforeEach(async () => {
   pull.diff = CART_DIFF
   pull.delta = CART_DIFF
   pull.raises = () => [SKIPS]
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
 })
 afterEach(async () => {
   await endReviews()
@@ -29,8 +29,7 @@ const inConsole = (isLetGo: boolean) => {
   pull.dismissed = isLetGo ? [nameOf(SKIPS)] : []
 }
 const onGithub = (isLetGo: boolean) => {
-  const resolvedBy = isLetGo ? { login: 'ana' } : null
-  Object.assign(pull.threads[0] ?? {}, { isResolved: isLetGo, resolvedBy })
+  resolveAs(isLetGo ? 'ana' : null, pull.threads[0])
 }
 const PLACES = [
   { place: 'the console', decide: inConsole },

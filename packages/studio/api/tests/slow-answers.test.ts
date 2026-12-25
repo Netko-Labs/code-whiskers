@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, mock, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { fakeService, signedInAs } from './support/service'
 
 // Bun looks for idle connections every four seconds, so a one-second limit has cut by then.
 const IDLE_SECONDS = 1
@@ -16,26 +17,15 @@ const whiskers = Bun.serve({
   fetch: () => slowly(Response.json([{ id: 'r1' }])),
 })
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  auth: {
-    api: {
-      getSession: async () => ({
-        user: { id: 'u1' },
-        session: { expiresAt: '2030-01-01T00:00:00.000Z' },
-      }),
-    },
-  },
+await fakeService({
+  auth: signedInAs(() => ({ id: 'u1' })),
   hasInstanceAccess: async () => true,
   resolveApiKey: async () => ({ name: 'laptop', userId: 'u1', scope: 'loop' }),
   handleMcpRequest: () => slowly(Response.json({ ok: true })),
   testReviewerInWhiskers: () => slowly({ isOk: true }),
   syncGithubInstallations: () => slowly({ organizations: 0, repositories: 0 }),
   getStudioStorage: () => slowly({ databaseBytes: 1 }),
-}))
+})
 studioEnvConfig.whiskers.url = `http://localhost:${whiskers.port}`
 
 const { app } = await import('../src/app')

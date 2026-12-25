@@ -1,16 +1,13 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { fakeService } from './support/service'
 
 whiskersEnvConfig.app.internalToken = 'internal-test-token'
 
 const mirrored: unknown[] = []
 const previewed: unknown[] = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   setIssueLifecycle: async (body: unknown) => {
     mirrored.push(body)
     return []
@@ -20,7 +17,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     return { count: 3, days: [0, 0, 0, 0, 1, 0, 2], isCapped: false }
   },
   getRuleProjects: async () => [{ projectId: '4', name: 'checkout', repository: 'acme/checkout' }],
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 

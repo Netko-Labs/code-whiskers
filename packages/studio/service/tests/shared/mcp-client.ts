@@ -5,6 +5,7 @@ import { handleMcpRequest, type McpCaller, type ToolFaultListener } from '../../
 import { saveGithubSnapshot } from '../../src/mutations'
 
 export const LOOP_KEY: McpCaller = { name: 'laptop', userId: 'mina', scope: 'loop' }
+export const PR = 'acme-labs/checkout#418'
 
 /** Mina is in acme-labs, which has acme-labs/checkout; Eve has an account and nothing else. */
 export async function seedCheckout(): Promise<void> {
@@ -52,3 +53,7 @@ export async function callTool(
   const text = result.content[0]?.text ?? ''
   return { text, isError: result.isError ?? false, json: () => JSON.parse(text) }
 }
+
+/** The same about that pull request. */
+export const call = (name: string, args: Record<string, unknown> = {}, caller = LOOP_KEY) =>
+  callTool(name, { pr: PR, ...args }, caller)

@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract, getReview } from '../src/queries'
+import { getReview } from '../src/queries'
 import { applyDecision, loopReadiness, requestReview, retryCheckRuns } from '../src/review'
 import { ReviewProviderError } from '../src/review/providers'
 import { allDone, allReviews, endReviews } from './review-run/support'
 import { CART_DIFF, nameOf, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliver, deliverAndWait } from './support/deliver'
 import { tooLong } from './support/diff'
 import { eventually } from './support/eventually'
 import { holdCall, refuseCalls } from './support/github'
@@ -30,11 +31,7 @@ afterEach(async () => {
   mock.restore()
 })
 
-const pushed = async () => {
-  await deliver(pull)
-  await allDone()
-}
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
+const pushed = () => deliverAndWait(pull)
 const newest = async () => (await allReviews()).at(-1)
 const lastCheck = () => {
   const { status, conclusion } = pull.checks.at(-1) ?? {}

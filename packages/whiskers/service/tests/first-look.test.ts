@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { findingTable, type LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
 import { createThreadWatch } from '../src/reactions/threads'
 import { ReviewProviderError } from '../src/review'
 import { retryCheckRuns } from '../src/review/check-run'
-import { allDone, endReviews, statuses } from './review-run/support'
+import { endReviews, statuses } from './review-run/support'
 import { CART_DIFF, cartFinding, nameOf, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { verdict } from './support/contract'
+import { deliver, deliverAndWait } from './support/deliver'
 import { refuseCalls } from './support/github'
-import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { openPullRequest, type PullRequest } from './support/pull-request'
 import { scan } from './support/scan'
 
 let pull: PullRequest
@@ -39,15 +39,12 @@ async function pushed(head: string, ...findings: LlmFinding[]) {
 async function pushedWhen(head: string, raises: PullRequest['raises']) {
   pull.head = head
   pull.raises = raises
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
 }
 /** The first scan of a worker that has just started. */
 const scanAfterRestart = () => scan(createThreadWatch())
 const onGithub = () =>
   structuredClone([pull.checks, pull.reviews, pull.comments, pull.threads] as const)
-const verdict = async () =>
-  (await getPullRequestContract(REF.owner, REF.repo, REF.prNumber))?.verdict
 
 describe('the first look of a worker that has just started', () => {
   test('counts a dismissal its predecessor never heard of, also without a conversation', async () => {
@@ -106,8 +103,7 @@ describe('the first look of a worker that has just started', () => {
       const recover = await refuseCalls((route) => /check-runs/.test(route), 502)
       pull.raises = breaks
       pull.settings = settings
-      await deliver(pull, 'edited', 'whole_diff')
-      await allDone()
+      await deliverAndWait(pull, 'edited', 'whole_diff')
       expect(await statuses()).toEqual(['a:completed', `a:${status}`])
       recover()
       expect(pull.checks.at(-1)).toMatchObject({ conclusion: 'success' })

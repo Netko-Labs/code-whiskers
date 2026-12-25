@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
+import { SQL } from 'bun'
 import { sql } from 'drizzle-orm'
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql'
 import { migrate } from 'drizzle-orm/bun-sql/migrator'
@@ -18,6 +19,16 @@ export async function startTestDatabase({ maxConnections = 1 } = {}): Promise<vo
   const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0, maxConnections })
   await server.start()
   process.env.DATABASE_URL = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`
+}
+
+/** Another one, for a file that runs the migrations itself: only the client it gets leads there. */
+export async function databaseOfItsOwn(): Promise<SQL> {
+  const shared = process.env.DATABASE_URL
+  await startTestDatabase()
+  const own = new SQL(process.env.DATABASE_URL ?? '', { max: 1 })
+  if (shared === undefined) delete process.env.DATABASE_URL
+  else process.env.DATABASE_URL = shared
+  return own
 }
 
 export async function migrateTestDatabase(

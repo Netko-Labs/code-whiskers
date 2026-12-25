@@ -6,6 +6,7 @@ import { MAX_CHANGE_CHARS } from '../src/review/recheck/constants'
 import { CART, CART_DIFF, CART_LINES, cartChange, SUMS_ALL } from './support/cart'
 import { inFile } from './support/diff'
 import { fakeGithub, httpError } from './support/github'
+import { timedOut } from './support/model'
 import {
   blocker,
   CONTENTS,
@@ -36,7 +37,7 @@ describe('a check that breaks', () => {
     statusCode: 401,
     isRetryable: false,
   })
-  const slow = Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' })
+  const slow = timedOut()
 
   test('leaves them open and says why, never in the words of the provider', async () => {
     world.answers = [refused]

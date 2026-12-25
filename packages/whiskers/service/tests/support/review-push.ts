@@ -1,13 +1,13 @@
 import type { Finding, Review } from '@code-whiskers/whiskers-domain'
 import { completeReview, storeRound } from '../../src/mutations'
-import { getReview, getReviewRound } from '../../src/queries'
+import { getReviewRound } from '../../src/queries'
 import { findingRows } from '../../src/review/loop'
 import { type PipelineResult, postRound, runPipeline } from '../../src/review/pipeline'
 import { tellRulings } from '../../src/review/recheck'
 import { roundOf } from '../../src/review/run/utils'
 import { createTokenTally } from '../../src/shared/llm'
 import { type PullRequest, REF } from './pull-request'
-import { insertReview } from './reviews'
+import { insertReview, storedReview } from './reviews'
 
 export type Pushed = { result: PipelineResult; review: Review; findings: Finding[] }
 
@@ -62,7 +62,5 @@ export async function reviewPush(pull: PullRequest, isForced = false): Promise<P
     diffScope: weighed.deltaFrom ? 'delta' : 'full',
     model: 'test/model',
   })
-  const stored = await getReview(review.id)
-  if (!stored) throw new Error('review not stored')
-  return { result: { ...weighed, loop }, ...stored }
+  return { result: { ...weighed, loop }, ...(await storedReview(review.id)) }
 }

@@ -2,11 +2,12 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { allDone, endReviews } from './review-run/support'
+import { endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { deliverAndWait } from './support/deliver'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest } from './support/pull-request'
+import { rewrite } from './support/rewrite'
 
 const OTHER_FILE = `diff --git a/src/tax.ts b/src/tax.ts
 --- a/src/tax.ts
@@ -39,8 +40,7 @@ afterEach(async () => {
 
 async function push(head: string, delta: string, ...raised: LlmFinding[]) {
   Object.assign(pull, { head, delta, raises: () => raised })
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
 }
 
 const calledFixed = () =>
@@ -52,7 +52,7 @@ test('a fixed finding GitHub does not let the bot close is not called fixed agai
   await push('aaaaaaa1', '', SKIPS)
   // As it answers an App without the contents write permission.
   await refuseCalls((call) => call.includes('resolveReviewThread'), 403)
-  Object.assign(pull.threads[0] ?? {}, { isOutdated: true })
+  rewrite(pull.threads[0], { isOutdated: true })
   pull.diff = OTHER_FILE
   await push('bbbbbbb2', CART_AS_BEFORE)
   expect(pull.checks.at(-1)?.output.summary).toContain('1 fixed since last round')

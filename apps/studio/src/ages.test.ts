@@ -1,22 +1,21 @@
 import { expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { Glob } from 'bun'
+import { readSources } from '@/shared/read-sources'
 
-const HERE = import.meta.dir
 const DECLARED = /^export (?:async )?(?:function|const) (\w+)/gm
 const IMPORTED = /import (?:type )?\{([^}]*)\} from '([^']+)'/g
 const PRINTS_AGE = /\bformat(?:Age|Ago)\(/
 const KEEPS_TIME = /\buse(?:Minute|ConsoleItems)\(/
 /** Around every page or shared by them all: what these print, or know of the time, is no page's. */
-const FRAME = /^components\/console\/(?:console-topbar|command-palette|shared\/console-data)\//
+const FRAME =
+  /^components\/console\/(?:console-(?:nav|topbar)|command-palette|scope-picker|shared\/console-data)\//
 
 const sources = new Map<string, string>()
 const declaredIn = new Map<string, string[]>()
-for await (const path of new Glob('components/console/**/*.{ts,tsx}').scan(HERE)) {
-  if (path.includes('.test.') || FRAME.test(path)) continue
-  const source = await Bun.file(`${HERE}/${path}`).text()
-  sources.set(path, source)
-  for (const [, name = ''] of source.matchAll(DECLARED)) {
+for (const { path, text } of await readSources('', { files: 'components/console/**/*.{ts,tsx}' })) {
+  if (FRAME.test(path)) continue
+  sources.set(path, text)
+  for (const [, name = ''] of text.matchAll(DECLARED)) {
     declaredIn.set(name, [...(declaredIn.get(name) ?? []), path])
   }
 }
@@ -44,8 +43,8 @@ function partsOf(source: string, folder: string, seen = new Set<string>()): Set<
 
 test('an age on a page that stays open keeps counting', async () => {
   const [printing, standing]: [string[], string[]] = [[], []]
-  for await (const route of new Glob('routes/console/*.tsx').scan(HERE)) {
-    const page = partsOf(await Bun.file(`${HERE}/${route}`).text(), 'routes/console')
+  for (const { path: route, text } of await readSources('', { files: 'routes/console/*.tsx' })) {
+    const page = partsOf(text, 'routes/console')
     const has = (what: RegExp) => [...page].some((path) => what.test(sources.get(path) ?? ''))
     if (!has(PRINTS_AGE)) continue
     printing.push(route)

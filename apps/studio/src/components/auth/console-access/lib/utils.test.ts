@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
 import { type Viewer, viewerQuery } from '@/integrations/studio-api'
+import { withWindow } from '@/shared/open-window'
 import { accessOf, checkStateOf } from './utils'
 
 const viewer: Viewer = {
@@ -36,13 +37,12 @@ describe('accessOf', () => {
 describe('a studio that does not say whether someone may come in', () => {
   const { hasAccess: _, ...silent } = viewer
   const answer = spyOn(globalThis, 'fetch')
+  withWindow()
   beforeAll(() => {
-    Object.assign(globalThis, { window: {} })
     answer.mockImplementation((async () => Response.json(silent)) as unknown as typeof fetch)
   })
   afterAll(() => {
     answer.mockRestore()
-    Reflect.deleteProperty(globalThis, 'window')
   })
 
   async function accessAfterAsking(known?: Viewer) {

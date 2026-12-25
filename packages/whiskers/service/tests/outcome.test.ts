@@ -6,6 +6,7 @@ import * as llm from '../src/review/llm'
 import { resolveOutcome, reviewChunkWithRetry } from '../src/review/outcome'
 import { AgentRunError, ReviewProviderError, type ReviewSession } from '../src/review/providers'
 import { createTokenTally } from '../src/shared/llm'
+import { timedOut } from './support/model'
 
 const section = (file: string) => `diff --git a/${file} b/${file}\n+${'x'.repeat(40)}\n`
 const TWO_FILES = section('ok.ts') + section('bad.ts')
@@ -22,7 +23,7 @@ const finding: LlmFinding = {
   evidence: '',
 }
 const review: LlmReview = { findings: [finding], summary: 'reviewed', verdict: 'approve' }
-const timeout = Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' })
+const timeout = timedOut()
 const session = (maxAttempts = 3, splitsOnTimeout = true): ReviewSession => ({
   retry: { maxAttempts, splitsOnTimeout },
   review: async () => review,

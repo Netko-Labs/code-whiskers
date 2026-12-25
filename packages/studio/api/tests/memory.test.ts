@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { fakeService, signedInAs } from './support/service'
 
 const NOTE_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
 const ACTIVITY_ID = '5f0a7c1e-3f0b-4f0f-8a55-6d1f0e9b2c33'
@@ -6,19 +7,8 @@ let isAllowed = true
 let undoOutcome = 'done'
 const REOPENED = { status: 'open', count: 1 }
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  auth: {
-    api: {
-      getSession: async () => ({
-        user: { id: 'juan' },
-        session: { expiresAt: '2030-01-01T00:00:00.000Z' },
-      }),
-    },
-  },
+await fakeService({
+  auth: signedInAs(() => ({ id: 'juan' })),
   deleteMemoryNote: async () =>
     isAllowed ? { activityId: ACTIVITY_ID, findings: REOPENED } : null,
   updateMemoryNote: async () => (isAllowed ? { activityId: ACTIVITY_ID, findings: null } : null),
@@ -26,7 +16,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     outcome: undoOutcome,
     findings: undoOutcome === 'done' ? REOPENED : null,
   }),
-}))
+})
 
 const { memoryRoutes } = await import('../src/routes/memory')
 

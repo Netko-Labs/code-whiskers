@@ -82,6 +82,7 @@ describe('the stylesheet', () => {
       )
     const [fine = '', coarse = ''] = tokens.split('@media (pointer: coarse) {')
     const under = heightsIn(coarse)
+    expect(under).toHaveProperty('control-sm')
     expect(Object.keys(under)).toEqual(Object.keys(heightsIn(fine)))
     for (const [name, height] of Object.entries(heightsIn(fine))) {
       expect(under[name]).toBeGreaterThanOrEqual(Math.max(32, height + 8))

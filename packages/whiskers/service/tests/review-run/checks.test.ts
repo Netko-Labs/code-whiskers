@@ -7,28 +7,32 @@ import { postCompletedCheckRun } from '../../src/review/check-run'
 import { CHECK_NAME } from '../../src/review/constants'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
+  A_LIST_READ_MS,
   allDone,
   allReviews,
   change,
   checkOf,
+  conclusions,
   during,
   eventOf,
   type FakeCheck,
   finishedCheckOf,
   github,
+  heard,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   readPull,
   refuse,
+  retargeted,
   sha,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
-
-/** Longer than it takes to ask which checks are open. */
-const A_LIST_READ_MS = 50
 
 useFakeWorld()
 
@@ -86,12 +90,10 @@ async function dropElsewhere(): Promise<void> {
   await dropOutdatedReviews({ owner: 'acme', repo: 'shop', prNumber: 1 })
 }
 
-const conclusions = () => github.checks.map(({ conclusion }) => conclusion)
-
 describe('the check of a commit, with a second container beside this one', () => {
   test('is finished in all its runs: GitHub goes by the newest, whoever opened it', async () => {
-    during(/POST .*\/pulls\/1\/reviews$/, async () => openElsewhere())
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    during(VERDICT_GOES_OUT, async () => openElsewhere())
+    await opened(openPull())
     await allDone()
     expect(conclusions()).toEqual(['success', 'success'])
   })
@@ -101,7 +103,7 @@ describe('the check of a commit, with a second container beside this one', () =>
       await admitElsewhere()
       model.hold()
     })
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await opened(openPull())
     await modelAsked(2)
     expect(conclusions()).toEqual([null, null])
 
@@ -113,11 +115,11 @@ describe('the check of a commit, with a second container beside this one', () =>
   test('is open again while a second reading waits, though the other one finished it', async () => {
     await takeEveryPlace()
     const pull = openPull()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await until('the check to be queued', () => github.checks.length === 1)
     await endElsewhere('success')
 
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     await until('a check for the second reading', () => github.checks.length === 2)
     expect(checkOf(sha('a'))).toMatchObject({ status: 'queued', conclusion: null })
   })
@@ -125,7 +127,7 @@ describe('the check of a commit, with a second container beside this one', () =>
   test('is finished also when the other one dropped the push before GitHub had the check', async () => {
     await takeEveryPlace()
     during(/POST .*\/check-runs$/, dropElsewhere)
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await opened(openPull())
     await until('the check to be finished', () => checkOf(sha('a'))?.status === 'completed')
     expect(conclusions()).toEqual(['cancelled'])
   })
@@ -141,7 +143,7 @@ describe('the check of a commit, with a second container beside this one', () =>
 
   test('keeps what the last review found, when an older verdict gets through to GitHub late', async () => {
     refuse(/PATCH .*\/check-runs\/1$/, 502)
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await opened(openPull())
     await allDone()
     await admitElsewhere()
     await endElsewhere('failure')
@@ -164,7 +166,7 @@ describe('the last word on a review', () => {
   }
 
   test('comes last, however long GitHub takes over the one before', async () => {
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await opened(openPull())
     await allDone()
     const { ref, review } = await reviewOf(1)
     const slow = Promise.withResolvers<void>()
@@ -201,7 +203,7 @@ describe('the check of a push that waits', () => {
   test('is finished though two reviews of it end while GitHub is still opening it', async () => {
     const pull = openPull()
     model.hold()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await modelAsked(1)
     const slow = Promise.withResolvers<void>()
     during(/POST .*\/check-runs$/, () => slow.promise)
@@ -209,7 +211,7 @@ describe('the check of a push that waits', () => {
     change(pull, { base: 'release', state: 'closed' })
     model.release()
     await until('the first to stop', async () => (await statuses())[0] === 'a:superseded')
-    await receivePullRequest(eventOf(pull, 'closed'), 'none')
+    await heard(pull, 'closed')
     await until('the second to be dropped', async () => (await statuses())[1] === 'a:superseded')
     await Bun.sleep(A_LIST_READ_MS)
     slow.resolve()
@@ -220,13 +222,11 @@ describe('the check of a push that waits', () => {
 
   test('is finished once, also when the next push comes before GitHub had it', async () => {
     const pull = openPull()
-    const pushed = (headSha: string) =>
-      receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
     model.hold()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await modelAsked(1)
-    during(/POST .*\/check-runs$/, () => pushed(sha('c')))
-    await pushed(sha('b'))
+    during(/POST .*\/check-runs$/, () => pushed(pull, sha('c')))
+    await pushed(pull, sha('b'))
     model.release()
     await allDone()
     const check = await finishedCheckOf(sha('b'))

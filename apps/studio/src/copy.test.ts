@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
+import { readSources } from '@/shared/read-sources'
 
 /** Biome writes strings in single quotes, so a double-quoted one holds an apostrophe. */
 const IN_A_STRING = /"[^"\n]*[A-Za-z]'(t|s|re|ve|ll|d|m)\b[^"\n]*"/
@@ -19,13 +19,12 @@ const SEARCH_HINT = /^(Search|Find|Filter)\b/
 const NAMES_ACCOUNTS = ['components/console/settings/github/installation-row.tsx']
 
 async function linesOfCopy(): Promise<{ path: string; line: string }[]> {
-  const found: { path: string; line: string }[] = []
-  for await (const path of new Glob('**/*.{ts,tsx}').scan(import.meta.dir)) {
-    if (path.includes('.test.')) continue
-    const lines = (await Bun.file(`${import.meta.dir}/${path}`).text()).split('\n')
-    found.push(...lines.filter((line) => !COMMENT.test(line)).map((line) => ({ path, line })))
-  }
-  return found
+  return (await readSources('')).flatMap(({ path, text }) =>
+    text
+      .split('\n')
+      .filter((line) => !COMMENT.test(line))
+      .map((line) => ({ path, line })),
+  )
 }
 
 test('an apostrophe a person reads is a curly one', async () => {
@@ -47,5 +46,5 @@ test('an ellipsis says something is under way, never that a dialog follows', asy
 
 test('a GitHub account goes by its login, as in front of its repositories', async () => {
   const named = (await linesOfCopy()).filter(({ line }) => /\bname \?\? (\w+\.)?login\b/.test(line))
-  expect(named.map(({ path }) => path).sort()).toEqual(NAMES_ACCOUNTS)
+  expect(named.map(({ path }) => path)).toEqual(NAMES_ACCOUNTS)
 })

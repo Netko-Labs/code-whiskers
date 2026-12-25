@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { Glob } from 'bun'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { pathsWhere } from '@/shared/read-sources'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleToast } from './console-toast'
 import { ToastPane } from './toast-pane'
@@ -42,12 +42,6 @@ describe('what a toast says about its news', () => {
 })
 
 test('whoever has a reason why something failed says it as a failure', async () => {
-  const console = `${import.meta.dir}/..`
-  const plain: string[] = []
-  for await (const path of new Glob('**/*.{ts,tsx}').scan(console)) {
-    if (path.includes('.test.')) continue
-    const source = await Bun.file(`${console}/${path}`).text()
-    if (/\b(flash|say)\([^()]*(\bfailureReason\b|[fF]ailure|error)/.test(source)) plain.push(path)
-  }
-  expect(plain).toEqual([])
+  const saysItPlainly = /\b(flash|say)\([^()]*(\bfailureReason\b|[fF]ailure|error)/
+  expect(await pathsWhere('components/console', (text) => saysItPlainly.test(text))).toEqual([])
 })

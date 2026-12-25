@@ -11,7 +11,7 @@ import { CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './su
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { allOpen, skipsFixed } from './support/rulings'
-import { sayOn } from './support/threads'
+import { resolveAs, sayOn, threadOn } from './support/threads'
 
 // The bot's own words are said at ten.
 const EARLIER = '2026-12-20T09:30:00Z'
@@ -32,7 +32,7 @@ async function push(delta: string, isForced = false) {
 
 /** Opens the conversation again on GitHub, as Ana does when the bot was wrong to close it. */
 function openAgain(why?: string, at = LATER) {
-  Object.assign(thread, { isResolved: false, resolvedBy: null })
+  resolveAs(null, thread)
   if (why) sayOn(thread, { by: 'ana', association: 'MEMBER', body: why, at })
 }
 
@@ -52,9 +52,7 @@ beforeEach(async () => {
   pull.diff = CART_DIFF
   pull.raises = () => [SKIPS]
   await reviewPush(pull)
-  const [posted] = pull.threads
-  if (!posted) throw new Error('no thread')
-  thread = Object.assign(posted, { isOutdated: true })
+  thread = Object.assign(threadOn(pull), { isOutdated: true })
   pull.raises = () => []
   pull.rules = skipsFixed
   pull.diff = CART_DIFF.replace(WRONG, SUMS_ALL)
@@ -67,7 +65,7 @@ afterEach(() => mock.restore())
 
 /** GitHub did not let the bot close the conversation, whatever the bot said there. */
 function refuseToClose(body?: string) {
-  Object.assign(thread, { isResolved: false, resolvedBy: null })
+  resolveAs(null, thread)
   const said = thread.latest.nodes.pop()
   if (said && body) thread.latest.nodes.push({ ...said, body })
 }
@@ -238,7 +236,7 @@ describe('a blocker closed as fixed and opened again', () => {
 
   test('is settled by resolving it by hand, and not by an outsider doing so', async () => {
     openAgain()
-    Object.assign(thread, { isResolved: true, resolvedBy: { login: 'newcomer' } })
+    resolveAs('newcomer', thread)
     expect(await weighed()).toEqual(BLOCKED)
     Object.assign(thread, { resolvedBy: { login: 'ana' } })
     expect(await weighed()).toEqual(CLEAN)

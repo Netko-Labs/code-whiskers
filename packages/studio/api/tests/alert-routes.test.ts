@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { busInto, fakeService, signedInAs } from './support/service'
 
 // Config is parsed once per process; another test file may have loaded it first.
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
@@ -12,18 +13,9 @@ let resent = 'sending'
 let saved: unknown = { id: ID }
 let refused = 'missing'
 
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  realtimeBus: { publish: (topics: string[]) => published.push(topics), subscribe: () => () => {} },
-  auth: {
-    api: {
-      getSession: async () =>
-        isSignedIn
-          ? { user: { id: 'juan' }, session: { expiresAt: '2030-01-01T00:00:00.000Z' } }
-          : null,
-    },
-  },
+await fakeService({
+  realtimeBus: busInto(published),
+  auth: signedInAs(() => (isSignedIn ? { id: 'juan' } : null)),
   armRulesAwaitingDestination: async () => undefined,
   createAlertRule: async () => refused,
   updateAlertRule: async () => refused,
@@ -31,7 +23,7 @@ mock.module('@code-whiskers/studio-service', () => ({
   updateIntegration: async () => saved,
   resendAlertFiring: async () => resent,
   forgetProject: async () => undefined,
-}))
+})
 
 const { alertRoutes } = await import('../src/routes/alerts')
 const { integrationRoutes } = await import('../src/routes/integrations')

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { startTestDatabase } from '@code-whiskers/test-db'
-import { SQL } from 'bun'
+import { databaseOfItsOwn } from '@code-whiskers/test-db'
+import type { SQL } from 'bun'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 
 // A Postgres of its own and every migration: more than a hook's five seconds on a busy machine.
@@ -14,16 +14,6 @@ const HELD_LOCKS = `
 let database: SQL
 /** What the migration holds of the two tables after each of its statements. */
 const locks: string[][] = []
-
-/** The helper points the whole process at the database it starts; this one is for this file only. */
-async function databaseOfItsOwn(): Promise<SQL> {
-  const shared = process.env.DATABASE_URL
-  await startTestDatabase()
-  const own = new SQL(process.env.DATABASE_URL ?? '', { max: 1 })
-  if (shared === undefined) delete process.env.DATABASE_URL
-  else process.env.DATABASE_URL = shared
-  return own
-}
 
 const decided = (scope: string, itemRef: string, status = 'dismissed') =>
   database`insert into triage_state ${database({

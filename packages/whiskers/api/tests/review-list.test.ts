@@ -1,17 +1,15 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
+import { fakeService } from './support/service'
 
 const REVIEWS = ['pending', 'running', 'completed', 'failed', 'superseded'].map((status) => ({
   status,
 }))
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   getReviews: async () => REVIEWS,
   getLastReviews: async (statuses: string[]) => statuses.map((status) => ({ status })),
   getPullRequestReviews: async () => ({ pushes: REVIEWS, findings: [] }),
-}))
+})
 
 const { reviewRoutes } = await import('../src/routes/reviews')
 

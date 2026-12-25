@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { loopReadiness, receivePullRequest } from '../../src/review'
+import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allPulls,
@@ -7,11 +7,16 @@ import {
   change,
   checkOf,
   eventOf,
-  type FakePull,
   github,
+  heard,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
+  readinessOf,
+  reopened,
+  retargeted,
   sha,
   statuses,
   until,
@@ -21,22 +26,13 @@ import {
 
 useFakeWorld()
 
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const pushed = (pull: FakePull, headSha: string) =>
-  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
-const heard = (pull: FakePull, action: string) => receivePullRequest(eventOf(pull, action), 'none')
-const retargeted = (pull: FakePull) =>
-  receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
-const readinessOf = ({ owner, repo, number }: FakePull) =>
-  loopReadiness({ owner, repo, prNumber: number })
-
 describe('a new base branch', () => {
   test('has the whole diff read again, though the commits are the same', async () => {
     const pull = openPull()
     await opened(pull)
     await allDone()
-    const retargeted = change(pull, { base: 'release' })
-    await receivePullRequest(eventOf(retargeted, 'edited', { changes: { base: {} } }), 'whole_diff')
+    change(pull, { base: 'release' })
+    await receivePullRequest(eventOf(pull, 'edited', { changes: { base: {} } }), 'whole_diff')
     await allDone()
     expect(await allReviews()).toMatchObject([
       { status: 'completed', round: 1 },
@@ -243,7 +239,7 @@ describe('a new base branch', () => {
     await heard(change(pull, { state: 'closed' }), 'closed')
     model.release()
     await allDone()
-    await receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+    await reopened(pull)
     await allDone()
     expect(await allReviews()).toMatchObject([
       { status: 'completed' },
@@ -260,7 +256,7 @@ describe('a new base branch', () => {
     const late = eventOf(change(pull, { base: 'release' }), 'edited')
     await heard(change(pull, { state: 'closed' }), 'closed')
     await receivePullRequest(late, 'whole_diff')
-    await receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+    await reopened(pull)
     await allDone()
     expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'full' })
     expect(model.prompts).toHaveLength(2)
@@ -271,7 +267,7 @@ describe('a new base branch', () => {
     model.hold()
     await opened(pull)
     await modelAsked(1)
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     model.release()
     model.hold()
     await modelAsked(2)

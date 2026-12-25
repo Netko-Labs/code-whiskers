@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Mention } from '@code-whiskers/whiskers-service'
+import { fakeService } from './support/service'
 
 const SECRET = 'webhook-secret-for-tests'
 whiskersEnvConfig.github.webhookSecret = SECRET
@@ -17,10 +18,7 @@ let isGithubDown = false
 let isMentionBroken = false
 let isStopping = false
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   receivePullRequest: async ({ action }: { action: string }, wanted: string) => {
     if (isDatabaseDown) throw new Error('connection refused')
     received.push({ action, wanted })
@@ -44,7 +42,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     decided.push(ref)
   },
   isShuttingDown: () => isStopping,
-}))
+})
 
 const { webhookRoutes } = await import('../src/routes/webhooks')
 

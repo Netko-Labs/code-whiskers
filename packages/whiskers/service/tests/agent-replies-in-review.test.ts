@@ -3,7 +3,7 @@ import { findingTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { CART_LINES } from './support/cart'
 import { eventually } from './support/eventually'
-import { fakeMentionModel } from './support/model'
+import { fakeMentionModel, timedOut } from './support/model'
 import { EYES, OBJECTION, ruling, useOpenBlocker } from './support/open-blocker'
 import type { PullRequest } from './support/pull-request'
 import { reviewPush } from './support/review-push'
@@ -106,7 +106,7 @@ test('an agent hears once that a check came to nothing, and then what the next o
   const url = await reply('fixed', 'Fixed in bbbbbbb2.')
   pull.raises = () => []
   pull.rules = () => {
-    throw Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' })
+    throw timedOut()
   }
   await push(`${CART_LINES[0]} // the header`)
   const told = await answerTo(url)

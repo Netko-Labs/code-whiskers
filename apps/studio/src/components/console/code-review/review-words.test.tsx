@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { whiskersPullRequestsQuery } from '@/integrations/whiskers'
 import { proseOf, renderPage } from '@/shared/render-page'
 import { PullRequestsPage, ReviewPage } from '.'
-import { finding, pull, review, seedPullRequest } from './shared/review-fixtures'
+import { finding, partial, pull, review, seedPullRequest } from './shared/review-fixtures'
 
 const readPage = async (extra: Parameters<typeof review>[2], findings = [finding('r1', 'A bug')]) =>
   proseOf(
@@ -10,9 +10,6 @@ const readPage = async (extra: Parameters<typeof review>[2], findings = [finding
       seed: seedPullRequest({ pushes: [review('r1', 1, extra)], findings }),
     }),
   )
-
-const partial = (names: string) =>
-  `Partial review — 1 of 4 sections could not be reviewed.\nNot read in full: ${names}.\nCounts cents.`
 
 describe('what the review pages say Whiskers does', () => {
   test('a fix is a suggestion somebody commits, never a push', async () => {

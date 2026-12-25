@@ -1,6 +1,7 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { Elysia } from 'elysia'
+import { fakeService } from './support/service'
 
 // Bun releases a served Request once the handler returns, so keep what the assertions need.
 const received: {
@@ -37,15 +38,11 @@ const whiskers = Bun.serve({
 
 let sessionUser: { id: string } | null = null
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
+await fakeService({
   auth: { api: { getSession: async () => (sessionUser ? { user: sessionUser } : null) } },
   verifyApiKey: async (key: string) => ({ cw_live: 'u2', cw_former: 'outsider' })[key] ?? null,
   hasInstanceAccess: async (userId: string) => userId !== 'outsider',
-}))
+})
 studioEnvConfig.whiskers.url = `http://localhost:${whiskers.port}`
 
 const { forwardSignedInToWhiskers, forwardToWhiskers } = await import(

@@ -5,13 +5,14 @@ import { runAlertPass } from '../src/alerts'
 import { applyDecision } from '../src/review'
 import { isBusy } from '../src/shared/busy'
 import * as studio from '../src/shared/studio/studio-client'
-import { allDone, endReviews } from './review-run/support'
+import { endReviews } from './review-run/support'
 import { rule } from './support/alerts'
 import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { resolveAs } from './support/threads'
 
 let pull: PullRequest
 
@@ -60,7 +61,7 @@ test('an answer to a mere suggestion on a pull request that may be merged is no 
   pull.diff = CART_DIFF
   pull.raises = () => [{ ...ROUNDS, severity: 'medium' }]
   await reviewPush(pull)
-  Object.assign(pull.threads[0] ?? {}, { isResolved: true, resolvedBy: { login: 'ana' } })
+  resolveAs('ana', pull.threads[0])
   expect((await applyDecision(REF)).state).toBe('updated')
   expect(await alerts()).toEqual([])
 })
@@ -68,13 +69,12 @@ test('an answer to a mere suggestion on a pull request that may be merged is no 
 test('a docs-only push that counts such an answer tells the rule once, however many follow', async () => {
   const pushed = async (head: string) => {
     pull.head = head
-    await deliver(pull)
-    await allDone()
+    await deliverAndWait(pull)
   }
   pull.diff = CART_DIFF
   pull.raises = () => [SKIPS]
   await pushed('aaaaaaa1')
-  Object.assign(pull.threads[0] ?? {}, { isResolved: true, resolvedBy: { login: 'ana' } })
+  resolveAs('ana', pull.threads[0])
   pull.settings = { isDocsOnlySkipped: true }
   pull.changedSince = ['README.md']
   await pushed('bbbbbbb1')

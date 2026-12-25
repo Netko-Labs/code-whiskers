@@ -1,28 +1,25 @@
 import { describe, expect, test } from 'bun:test'
-import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allReviews,
-  change,
   checkOf,
   during,
-  eventOf,
   type FakePull,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
+  retargeted,
   sha,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
-
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const pushed = (pull: FakePull, headSha: string) =>
-  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
 
 /** Gives the pull request a new base branch while others take every place: its review has to wait. */
 async function retargetedInAQueue(pull: FakePull): Promise<void> {
@@ -30,7 +27,7 @@ async function retargetedInAQueue(pull: FakePull): Promise<void> {
   model.hold()
   for (const number of [2, 3, 4]) await opened(openPull({ number, head: sha(`${number}`) }))
   await modelAsked(asked + 2)
-  await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+  await retargeted(pull)
 }
 
 /** Until the first review has its verdict and the second one still waits. */
@@ -45,7 +42,7 @@ async function firstOneDone(count: number): Promise<void> {
 describe('a new base branch that comes while the old verdict goes out', () => {
   test('keeps the check open until the new diff was read', async () => {
     const pull = openPull()
-    during(/POST .*\/pulls\/1\/reviews$/, () => retargetedInAQueue(pull))
+    during(VERDICT_GOES_OUT, () => retargetedInAQueue(pull))
     await opened(pull)
     await firstOneDone(2)
     expect(checkOf(sha('a'))).toMatchObject({ status: 'queued', conclusion: null })
@@ -59,7 +56,7 @@ describe('a new base branch that comes while the old verdict goes out', () => {
 
   test('opens a new check when GitHub is already being told of the old verdict', async () => {
     const pull = openPull()
-    during(/POST .*\/pulls\/1\/reviews$/, async () =>
+    during(VERDICT_GOES_OUT, async () =>
       during(/PATCH .*\/check-runs\/1$/, () => retargetedInAQueue(pull)),
     )
     await opened(pull)

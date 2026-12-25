@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { fakeService, signedInAs } from './support/service'
 
 const QUERY_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
 const TEAMLESS_ID = '8e2f7f6d-0c1a-4a5e-8d0b-6b1f3c9d2e47'
@@ -7,19 +8,8 @@ const updates: { userId: string; id: string; patch: unknown }[] = []
 const created: unknown[] = []
 let sessionUser: { id: string } | null = null
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  auth: {
-    api: {
-      getSession: async () =>
-        sessionUser
-          ? { user: sessionUser, session: { expiresAt: '2030-01-01T00:00:00.000Z' } }
-          : null,
-    },
-  },
+await fakeService({
+  auth: signedInAs(() => sessionUser),
   createSavedQuery: async (_userId: string, input: { installationId: number | null }) => {
     if (input.installationId === FOREIGN_TEAM) return null
     created.push(input)
@@ -32,7 +22,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     updates.push({ userId, id, patch })
     return 'done'
   },
-}))
+})
 
 const { savedQueryRoutes } = await import('../src/routes/saved-queries')
 

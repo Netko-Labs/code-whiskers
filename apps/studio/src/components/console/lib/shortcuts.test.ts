@@ -1,21 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { Glob } from 'bun'
+import { readSources } from '@/shared/read-sources'
 import { shortcutsThatWork } from './utils'
 import { SHORTCUT_GROUPS } from './values'
 
-const CONSOLE = `${import.meta.dir}/..`
-
 /** The keys its buttons say they answer to. */
 async function keysOnButtons(folder: string): Promise<string[]> {
-  const keys = new Set<string>()
-  for await (const path of new Glob('**/*.tsx').scan(`${CONSOLE}/${folder}`)) {
-    if (path.endsWith('.test.tsx')) continue
-    const source = await Bun.file(`${CONSOLE}/${folder}/${path}`).text()
-    for (const [, key] of source.matchAll(/aria-keyshortcuts="([^"]+)"/g)) {
-      if (key) keys.add(key.toLowerCase())
-    }
-  }
-  return [...keys].sort()
+  const keys = (await readSources(`components/console/${folder}`)).flatMap(({ text }) =>
+    [...text.matchAll(/aria-keyshortcuts="([^"]+)"/g)].map(([, key = '']) => key.toLowerCase()),
+  )
+  return [...new Set(keys)].sort()
 }
 
 const keysOnSheet = (title: string): string[] =>

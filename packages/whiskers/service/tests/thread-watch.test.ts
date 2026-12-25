@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
 import { createThreadWatch } from '../src/reactions/threads'
 import { applyDecision } from '../src/review'
 import { CART_DIFF, SKIPS } from './support/cart'
+import { verdict } from './support/contract'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { rewrite } from './support/rewrite'
 
 let pull: PullRequest
 let look: () => Promise<void>
@@ -24,7 +25,7 @@ afterEach(() => mock.restore())
 
 /** `by` is null for an account that is gone. */
 const leave = (isResolved: boolean, by: string | null = 'ana') =>
-  Object.assign(pull.threads[0] ?? {}, {
+  rewrite(pull.threads[0], {
     isResolved,
     resolvedBy: isResolved && by ? { login: by } : null,
   })
@@ -34,9 +35,6 @@ async function askedByALook(): Promise<string[]> {
   await look()
   return pull.github.calls.slice(before).map(({ route }) => route)
 }
-
-const verdict = async () =>
-  (await getPullRequestContract(REF.owner, REF.repo, REF.prNumber))?.verdict
 
 /** Changed and changed back between two looks, while a merge or the console had it counted. */
 async function flickered(isResolved: boolean) {

@@ -1,21 +1,11 @@
-import { beforeAll, expect, mock, test } from 'bun:test'
+import { beforeAll, expect, test } from 'bun:test'
 import { organization, organizationMember, repository, user } from '@code-whiskers/studio-domain'
 import { db } from './setup/database'
+import { fakeService, signedInAs } from './support/service'
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  auth: {
-    api: {
-      getSession: async () => ({
-        user: { id: 'juan' },
-        session: { expiresAt: '2030-01-01T00:00:00.000Z' },
-      }),
-    },
-  },
-}))
+await fakeService({
+  auth: signedInAs(() => ({ id: 'juan' })),
+})
 
 const { app } = await import('../src/app')
 

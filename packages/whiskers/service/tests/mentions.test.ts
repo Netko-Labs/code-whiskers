@@ -5,13 +5,14 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
 import * as factory from '../src/review/providers/factory'
 import * as studio from '../src/shared/studio/studio-client'
-import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, cartFile, ROUNDS, SKIPS } from './support/cart'
 import { eventually } from './support/eventually'
 import { refuseCalls } from './support/github'
 import { typeInConversation, typeOnThread } from './support/mention'
-import { fakeMentionModel } from './support/model'
+import { fakeMentionModel, timedOut } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { lastWordOn, threadOn } from './support/threads'
 
 const FIXED_LINE = 'const total = items.reduce(add, 0)'
 const EYES_ON_THREAD = 'POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions'
@@ -25,27 +26,16 @@ beforeEach(async () => {
   await emptyTestDatabase(db)
   pull = openPullRequest()
   pull.diff = CART_DIFF
-  pull.files[CART] = [
-    ...Array.from({ length: 9 }, (_, at) => `// line ${at + 1}`),
-    'export function totalOf(items: Item[]) {',
-    `  ${CART_LINES[0]}`,
-    `  ${CART_LINES[1]}`,
-    '}',
-  ].join('\n')
+  pull.files[CART] = cartFile()
   pull.raises = () => [SKIPS, ROUNDS]
   await reviewPush(pull)
 })
 afterEach(() => mock.restore())
 
-const threadOn = (line: number) => {
-  const node = pull.threads.find((thread) => thread.line === line)
-  if (!node) throw new Error(`no thread on line ${line}`)
-  return node
-}
 /** What the thread on the first finding says last. */
-const lastWord = () => threadOn(11).latest.nodes.at(-1)?.body
+const lastWord = () => lastWordOn(pull, 11)
 
-const replyOnFinding = (words: string) => typeOnThread(REF, threadOn(11), words)
+const replyOnFinding = (words: string) => typeOnThread(REF, threadOn(pull, 11), words)
 const comment = (words: string, id?: number) => typeInConversation(REF, words, id)
 
 describe('fix, on a finding', () => {
@@ -72,7 +62,7 @@ describe('fix, on a finding', () => {
   })
 
   test('suggests nothing on lines that changed since', async () => {
-    threadOn(11).isOutdated = true
+    threadOn(pull, 11).isOutdated = true
     const asked = fakeMentionModel(() => fix({ suggestion: null }))
     await replyOnFinding('fix')
     expect(asked[0]).toContain('Pull request diff:')
@@ -158,7 +148,7 @@ describe('a request that fails is answered where it was made', () => {
   })
 
   test('one asked in the conversation, by name', async () => {
-    failing(new DOMException('The operation timed out.', 'TimeoutError'))
+    failing(timedOut())
     await expect(comment('is this safe?')).rejects.toThrow()
     expect(pull.comments.at(-1)?.body).toBe(
       '@ana The question was not answered: the model did not answer in time. In a few minutes, ask again.',
@@ -166,7 +156,7 @@ describe('a request that fails is answered where it was made', () => {
   })
 
   test('one on a thread that was deleted meanwhile, in the conversation', async () => {
-    const node = threadOn(11)
+    const node = threadOn(pull, 11)
     fakeMentionModel(() => {
       pull.threads = []
       return fix({ suggestion: null })
@@ -218,7 +208,7 @@ describe('other commands', () => {
   test('remember, typed as a reply, is answered on the thread and leads back to it', async () => {
     await replyOnFinding('remember rule: money is integer cents')
     expect(lastWord()).toStartWith('Remembered as a rule')
-    const sourceUrl = threadOn(11).root.nodes[0]?.url
+    const sourceUrl = threadOn(pull, 11).root.nodes[0]?.url
     expect(pull.toStudio.at(-1)).toMatchObject({
       path: 'memory',
       body: { kind: 'rule', paths: [CART], sourceUrl },

@@ -1,23 +1,21 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
+import { fakeService } from './support/service'
 
 const KEY = 'k'.repeat(32)
 const stored: { signal: string; rows: number }[] = []
 const database = { isAway: false }
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
 const store = (signal: string) => async (_projectId: string, rows: unknown[]) => {
   if (database.isAway) throw new Error('insert into "span" failed: connection closed')
   stored.push({ signal, rows: rows.length })
   return rows.length
 }
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   projectForKey: async (key: string | undefined) => (key === KEY ? { id: '7' } : undefined),
   ingestLogs: store('logs'),
   ingestSpans: store('spans'),
-}))
+})
 
 // The whole app: an answer in its own error hook would win over the one these routes give.
 const { app } = await import('../src')

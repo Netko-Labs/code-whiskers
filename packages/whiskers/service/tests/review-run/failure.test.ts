@@ -7,8 +7,9 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { getReview } from '../../src/queries'
-import { confirmEnding, receivePullRequest, rerunCheck } from '../../src/review'
+import { confirmEnding, rerunCheck } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
+import { rewrite } from '../support/rewrite'
 import { ruleOn } from '../support/rulings'
 import {
   allDone,
@@ -17,32 +18,25 @@ import {
   change,
   checkOf,
   during,
-  eventOf,
+  EVERY_ATTEMPT,
   failureComments,
   github,
   MODEL_KEY,
   model,
+  openAndReview,
+  opened,
   openPull,
+  pushed,
   refuse,
-  rewriteCheck,
   setWorkerKey,
   sha,
   statuses,
   studio,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
-
-/** Enough for a review and its two retries. */
-const EVERY_ATTEMPT = 3
-
-const openAndReview = async () => {
-  const pull = openPull()
-  await receivePullRequest(eventOf(pull, 'opened'), 'push')
-  await allDone()
-  return pull
-}
 
 // What GitHub sends has no pull request in it when the branch lives in a fork.
 const pressedRerun = (headSha: string, name = CHECK_NAME): CheckRerunEvent =>
@@ -75,7 +69,7 @@ describe('a review that breaks', () => {
   test('says so in the end, where the check still tells how the review before it ended', async () => {
     model.failures = EVERY_ATTEMPT
     await openAndReview()
-    rewriteCheck(checkOf(sha('a')), { conclusion: 'cancelled' })
+    rewrite(checkOf(sha('a')), { conclusion: 'cancelled' })
     await confirmEnding({ owner: 'acme', repo: 'shop', prNumber: 1 })
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
   })
@@ -91,7 +85,7 @@ describe('a review that breaks', () => {
 
   test('keeps nothing of what it had found when GitHub never took it', async () => {
     model.findings = [blocker('Money as floats')]
-    refuse(/POST .*\/pulls\/1\/reviews$/, 502)
+    refuse(VERDICT_GOES_OUT, 502)
     await openAndReview()
     const [review] = await allReviews()
     expect(review).toMatchObject({ status: 'failed', verdict: null, loopVerdict: null })
@@ -108,7 +102,7 @@ describe('a review that breaks', () => {
     expect(failureComments()).toHaveLength(1)
 
     model.failures = EVERY_ATTEMPT
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await allDone()
     expect(failureComments()).toHaveLength(2)
   })
@@ -131,7 +125,7 @@ describe('a review that breaks', () => {
     const pull = openPull()
     model.failures = EVERY_ATTEMPT - 1
     refuse(/\/pulls\/1\/reviews$/, 422, 1)
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     change(pull, { head: sha('b') })
     await allDone()
     expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
@@ -140,11 +134,9 @@ describe('a review that breaks', () => {
 
   test('is not reported either when that push came during its last call', async () => {
     const pull = openPull()
-    refuse(/POST .*\/pulls\/1\/reviews$/, 422, 1)
-    during(/POST .*\/pulls\/1\/reviews$/, () =>
-      receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push'),
-    )
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    refuse(VERDICT_GOES_OUT, 422, 1)
+    during(VERDICT_GOES_OUT, () => pushed(pull, sha('b')))
+    await opened(pull)
     await allDone()
     expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
     expect(failureComments()).toEqual([])
@@ -168,7 +160,7 @@ test('so is its ruling on a blocker that the next push leaves open', async () =>
   const pull = await openAndReview()
   model.findings = []
   model.rules = ruleOn('Money as floats', { reason: 'splits at \0' })
-  await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+  await pushed(pull, sha('b'))
   await allDone()
   const [, second] = await allReviews()
   expect(second).toMatchObject({ headSha: sha('b'), status: 'completed' })
@@ -246,7 +238,7 @@ describe('Re-run on GitHub', () => {
 
   test('of an older commit has the newest one read if that is how we learn of a new base', async () => {
     const pull = await openAndReview()
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await allDone()
     change(pull, { base: 'release' })
     expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'started' })
@@ -265,7 +257,7 @@ describe('Re-run on GitHub', () => {
     })
 
     studio.resumeAll()
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await allDone()
     studio.pause('acme/shop')
     expect(await rerunCheck(pressedRerun(sha('b')))).toMatchObject({ state: 'paused' })

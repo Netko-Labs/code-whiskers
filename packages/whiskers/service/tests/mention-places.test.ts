@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { replyWhereAsked } from '../src/review'
-import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
+import { CART, CART_DIFF, cartFile, SKIPS } from './support/cart'
 import { refuseCalls } from './support/github'
 import { rootOf, runTyped, typeInConversation, typeOnThread } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { sayOn, threadNode } from './support/threads'
+import { rewrite } from './support/rewrite'
+import { sayOn, threadNode, threadOn } from './support/threads'
 
 const ONE_COMMENT = 'GET /repos/{owner}/{repo}/pulls/comments/{comment_id}'
 const WRITTEN = JSON.stringify({ explanation: 'Sums every item.', suggestion: null })
@@ -19,17 +20,11 @@ beforeEach(async () => {
   await emptyTestDatabase(db)
   pull = openPullRequest()
   pull.diff = CART_DIFF
-  pull.files[CART] = [...Array(10).keys(), ...CART_LINES].join('\n')
+  pull.files[CART] = cartFile()
   pull.raises = () => [SKIPS]
   await reviewPush(pull)
 })
 afterEach(() => mock.restore())
-
-const finding = () => {
-  const [node] = pull.threads
-  if (!node) throw new Error('no thread')
-  return node
-}
 
 /** Beyond what the pull request counts to: two comments with one number share their answers. */
 const ANAS_COMMENT = 80_000
@@ -44,8 +39,8 @@ function openedByAna(words: string) {
     title: 'x',
   })
   const root = { author: { login: 'ana' }, body: words, url: node.latest.nodes[0]?.url ?? '' }
-  Object.assign(node.root.nodes[0] ?? {}, root)
-  Object.assign(node.latest.nodes[0] ?? {}, root)
+  rewrite(node.root.nodes[0], root)
+  rewrite(node.latest.nodes[0], root)
   pull.threads.push(node)
   return node
 }
@@ -68,9 +63,9 @@ const answers = () =>
 describe('a command typed as a reply under a finding', () => {
   test.each(COMMANDS)('%s: is answered there once', async (words, answer) => {
     const asked = answers()
-    const before = finding().latest.nodes.length
-    await typeOnThread(REF, finding(), words)
-    const said = finding().latest.nodes.slice(before + 1)
+    const before = threadOn(pull).latest.nodes.length
+    await typeOnThread(REF, threadOn(pull), words)
+    const said = threadOn(pull).latest.nodes.slice(before + 1)
     expect(said).toHaveLength(1)
     expect(said[0]?.body).toContain(answer)
     expect(asked.length).toBeLessThan(2)
@@ -81,14 +76,14 @@ describe('a command typed as a reply under a finding', () => {
     answers()
     for (const [words] of COMMANDS) {
       const before = pull.github.to(ONE_COMMENT).length
-      await typeOnThread(REF, finding(), words)
+      await typeOnThread(REF, threadOn(pull), words)
       expect(pull.github.to(ONE_COMMENT)).toHaveLength(before + 1)
     }
   })
 
   test('is told of the finding as a person reads it: no reactions hint, nothing hidden', async () => {
     const asked = answers()
-    await typeOnThread(REF, finding(), 'why?')
+    await typeOnThread(REF, threadOn(pull), 'why?')
     expect(asked[0]).toContain(SKIPS.title)
     expect(asked[0]).toContain(`Thread on ${CART}:11, opened by code-whiskers`)
     expect(asked[0]).not.toContain('to dismiss')
@@ -96,9 +91,9 @@ describe('a command typed as a reply under a finding', () => {
   })
 
   test('hears that the lines are not what they were', async () => {
-    finding().isOutdated = true
+    threadOn(pull).isOutdated = true
     const asked = answers()
-    await typeOnThread(REF, finding(), 'why?')
+    await typeOnThread(REF, threadOn(pull), 'why?')
     expect(asked[0]).toContain('those lines have changed since')
   })
 })
@@ -130,13 +125,13 @@ describe('a command typed in the conversation', () => {
     answers()
     await typeInConversation(REF, words)
     expect(inConversation()).toHaveLength(1)
-    expect(finding().latest.nodes).toHaveLength(1)
+    expect(threadOn(pull).latest.nodes).toHaveLength(1)
   })
 })
 
 describe('an answer to a reply', () => {
   const say = (isAgent: boolean) =>
-    replyWhereAsked(REF, { author: 'ana', isAgent, thread: rootOf(finding()) }, 'Done.')
+    replyWhereAsked(REF, { author: 'ana', isAgent, thread: rootOf(threadOn(pull)) }, 'Done.')
 
   test.each([404, 422])('goes to the conversation once the thread is gone: %d', async (status) => {
     await refuseCalls((route) => route.endsWith('/replies'), status)
@@ -156,13 +151,13 @@ describe('an answer to a reply', () => {
 
 describe('the thread of a mention', () => {
   test('names the finding only when the reviewer raised it', () => {
-    expect(rootOf(finding()).finding).toBe(SKIPS.title)
-    expect(rootOf(openedByAna(finding().root.nodes[0]?.body ?? '')).finding).toBeNull()
+    expect(rootOf(threadOn(pull)).finding).toBe(SKIPS.title)
+    expect(rootOf(openedByAna(threadOn(pull).root.nodes[0]?.body ?? '')).finding).toBeNull()
   })
 
   test('is the comment itself where the one that opened it was deleted', async () => {
     answers()
-    const node = finding()
+    const node = threadOn(pull)
     sayOn(node, { by: 'ana', association: 'OWNER', body: '@code-whiskers why?' })
     pull.threads = []
     await runTyped(REF, node)

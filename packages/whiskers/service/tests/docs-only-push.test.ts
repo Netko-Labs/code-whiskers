@@ -2,15 +2,16 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
 import { applyDecision, loopReadiness } from '../src/review'
-import { allDone, allReviews, endReviews } from './review-run/support'
+import { allReviews, endReviews } from './review-run/support'
 import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliverAndWait } from './support/deliver'
 import { inFile, tooLong } from './support/diff'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { ruleOn } from './support/rulings'
+import { resolveAs } from './support/threads'
 
 let pull: PullRequest
 
@@ -26,10 +27,7 @@ afterEach(async () => {
   mock.restore()
 })
 
-const pushed = async () => {
-  await deliver(pull)
-  await allDone()
-}
+const pushed = () => deliverAndWait(pull)
 const docsPushed = async (head = 'bbbbbbb1') => {
   pull.settings = { isDocsOnlySkipped: true }
   pull.changedSince = ['README.md']
@@ -37,7 +35,6 @@ const docsPushed = async (head = 'bbbbbbb1') => {
   pull.slices.length = 0
   await pushed()
 }
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
 const newest = async () => (await allReviews()).at(-1)
 const lastCheck = () => {
   const { status, conclusion } = pull.checks.at(-1) ?? {}
@@ -47,11 +44,7 @@ const states = () => pull.reviews.map(({ state }) => state)
 const dismiss = (...findings: LlmFinding[]) => {
   pull.dismissed = findings.map(nameOf)
 }
-const answered = (by: string | null) =>
-  Object.assign(pull.threads[0] ?? {}, {
-    isResolved: by !== null,
-    resolvedBy: by === null ? null : { login: by },
-  })
+const answered = (by: string | null) => resolveAs(by, pull.threads[0])
 
 describe('a docs-only push with blockers left', () => {
   beforeEach(async () => {

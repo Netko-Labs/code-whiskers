@@ -5,6 +5,7 @@ import {
   finding,
   openedOn,
   type PullRequestSeed,
+  partial,
   RACE,
   review,
   SECOND,
@@ -66,9 +67,6 @@ describe('a push that was not read', () => {
 })
 
 describe('files nobody read', () => {
-  const partial = (names: string) =>
-    `Partial review — 1 of 4 sections could not be reviewed.\nNot read in full: ${names}.\nCounts cents.`
-
   test('come first when a person has to read them, and are said once', async () => {
     const summary = partial('src/tax/tables.ts (too long)')
     const stopped = review('eeeeeee', 3, { loopVerdict: 'needs_human', round: 3, summary })

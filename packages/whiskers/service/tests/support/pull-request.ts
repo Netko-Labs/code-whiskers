@@ -14,6 +14,7 @@ import {
   BOT,
   type PostedComment,
   type Reacted,
+  resolveAs,
   restComments,
   sayOn,
   threadOf,
@@ -102,7 +103,7 @@ export function openPullRequest(): PullRequest {
     return node
   }
   const changeThread = ({ id }: Record<string, unknown>, isResolved: boolean) =>
-    Object.assign(threadById(id), { isResolved, resolvedBy: isResolved ? { login: BOT } : null })
+    resolveAs(isResolved ? BOT : null, threadById(id))
 
   const review = (params: Record<string, unknown>) => {
     lastId += 1
@@ -172,7 +173,9 @@ export function openPullRequest(): PullRequest {
     },
     'PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}': (params) => {
       const { check_run_id: id, status, conclusion, output = {} } = params
-      Object.assign(pull.checks[Number(id) - 1] ?? {}, { status, conclusion, output })
+      const check = pull.checks.find((one) => one.id === id)
+      if (!check) throw httpError(404)
+      Object.assign(check, { status, conclusion, output })
       return {}
     },
     'GET /repos/{owner}/{repo}/commits/{ref}/check-runs': (params) => ({

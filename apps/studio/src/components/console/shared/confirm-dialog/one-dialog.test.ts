@@ -1,31 +1,25 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
-
-const COMPONENTS = `${import.meta.dir}/../../..`
+import { dirname } from 'node:path'
+import { pathsWhere } from '@/shared/read-sources'
 
 /** Nothing is typed in these: one shows a key once, the other lists the shortcuts. */
 const NOT_A_FORM = [
   'console/settings/api-keys/api-key-secret-dialog.tsx',
-  'console/shortcuts-sheet/',
+  'console/shortcuts-sheet/shortcuts-sheet.tsx',
 ]
 
-async function usersOf(primitive: string): Promise<string[]> {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.tsx').scan(COMPONENTS)) {
-    if (path.endsWith('.test.tsx')) continue
-    const source = await Bun.file(`${COMPONENTS}/${path}`).text()
-    if (source.includes(`ui/components/${primitive}'`)) found.push(path)
-  }
-  return found
+/** The folders of what is built on a dialog of the library. */
+async function homesOf(primitive: string): Promise<string[]> {
+  const users = await pathsWhere('components', (text) =>
+    text.includes(`ui/components/${primitive}'`),
+  )
+  return [...new Set(users.filter((path) => !NOT_A_FORM.includes(path)).map(dirname))]
 }
 
 test('whatever cannot be undone is asked in the same dialog', async () => {
-  const found = await usersOf('alert-dialog')
-  expect(found.filter((path) => !path.startsWith('console/shared/confirm-dialog/'))).toEqual([])
+  expect(await homesOf('alert-dialog')).toEqual(['console/shared/confirm-dialog'])
 })
 
 test('whatever is made, named or changed in a dialog has the same one, and the same two buttons', async () => {
-  const found = await usersOf('dialog')
-  const own = found.filter((path) => !path.startsWith('console/shared/form-dialog/'))
-  expect(own.filter((path) => !NOT_A_FORM.some((known) => path.startsWith(known)))).toEqual([])
+  expect(await homesOf('dialog')).toEqual(['console/shared/form-dialog'])
 })

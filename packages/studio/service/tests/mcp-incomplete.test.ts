@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { LoopStatus } from '@code-whiskers/studio-domain'
 import { fakeWorker, HEAD, review, status } from './shared/fake-worker'
-import { callTool, seedCheckout } from './shared/mcp-client'
+import { call, seedCheckout } from './shared/mcp-client'
 
 const incomplete = { skipped: 2, total: 9, reason: 'no_answer', files: ['src/api.ts'] }
 const UNREAD = '2 of 9 sections could not be reviewed (src/api.ts)'
 
 const worker = fakeWorker()
 
-const call = (name: string) => callTool(name, { pr: 'acme-labs/checkout#418' })
 const reviewed = (patch: Partial<LoopStatus> = {}) =>
   worker.answers('status', () =>
     status({ state: 'completed', reviewedHead: HEAD, verdict: 'needs_changes', ...patch }),

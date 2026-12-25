@@ -1,18 +1,15 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { allDone, allReviews, endReviews } from './review-run/support'
+import { allReviews, endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
-import { deliver } from './support/deliver'
+import { deliverAndWait } from './support/deliver'
 import { openPullRequest, type PullRequest } from './support/pull-request'
 import { skipsFixed } from './support/rulings'
 
 let pull: PullRequest
 
-const pushed = async () => {
-  await deliver(pull)
-  await allDone()
-}
+const pushed = () => deliverAndWait(pull)
 
 beforeEach(async () => {
   await emptyTestDatabase(db)

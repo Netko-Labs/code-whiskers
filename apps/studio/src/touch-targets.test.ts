@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Glob } from 'bun'
 import { SEGMENT } from '@/components/shared/toolbar'
+import { readSources } from '@/shared/read-sources'
 
-const COMPONENTS = `${import.meta.dir}/components`
 const TOKENS = `${import.meta.dir}/../../../packages/shared/ui/src/styles/tokens.css`
 
 /** The classes of something pressable, wherever they are written. */
@@ -17,15 +16,12 @@ const AXIS = /-axis\.tsx$/
 
 describe('under a finger', () => {
   test('what sets a small height of its own answers on 40px all the same', async () => {
-    const found: string[] = []
-    for await (const path of new Glob('**/*.{ts,tsx}').scan(COMPONENTS)) {
-      if (path.includes('.test.') || AXIS.test(path)) continue
-      const source = await Bun.file(`${COMPONENTS}/${path}`).text()
-      for (const [, , classes = ''] of source.matchAll(PRESSABLE)) {
-        if (SMALL.test(classes) && !HAS_ROOM.test(classes)) found.push(`${path}: ${classes}`)
-      }
-    }
-    expect(found).toEqual([])
+    const pressable = (await readSources('components')).flatMap(({ path, text }) =>
+      [...text.matchAll(PRESSABLE)].map(([, , classes = '']) => ({ path, classes })),
+    )
+    const small = pressable.filter(({ path, classes }) => SMALL.test(classes) && !AXIS.test(path))
+    expect(small).not.toEqual([])
+    expect(small.filter(({ classes }) => !HAS_ROOM.test(classes))).toEqual([])
   })
 
   test('so does every button, at any size', () => {

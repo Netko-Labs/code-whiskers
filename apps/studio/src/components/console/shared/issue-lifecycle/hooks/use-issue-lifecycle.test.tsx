@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
 import { triageQuery } from '@/integrations/studio-api'
 import { whiskersIssuesQuery } from '@/integrations/whiskers'
+import { closeWindow, openWindow } from '@/shared/open-window'
 import { renderPage } from '@/shared/render-page'
 import { useConsoleStore } from '../../../use-console-store'
 import { issueRow } from '../../console-fixtures'
@@ -32,8 +33,7 @@ async function lifecycle(answer: () => Response) {
   })
   const { queryClient, api } = seen
   if (!queryClient || !api) throw new Error('the page did not render')
-  // Only now: a render with a window is not the server's.
-  Object.assign(globalThis, { window: { location: { origin: 'https://studio.test' } } })
+  openWindow()
   return {
     snooze: async () => {
       api.apply([ISSUE], SNOOZE)
@@ -46,7 +46,7 @@ async function lifecycle(answer: () => Response) {
 
 afterEach(() => {
   mock.restore()
-  Reflect.deleteProperty(globalThis, 'window')
+  closeWindow()
   useConsoleStore.setState({ toast: null })
 })
 

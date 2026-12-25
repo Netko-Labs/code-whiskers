@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
+import { inFile } from '../../../tests/support/diff'
 import { diffFromFiles } from '../files-diff'
 import type { PriorThread } from '../types'
 import { openBlockers } from './open'
@@ -11,10 +12,7 @@ const URL = 'https://github.com/acme/shop/pull/41#discussion_r1'
 const OTP = 'verifyOtp accepts a contact owned by another shopper'
 const QUOTE = "if (!contact) throw new Error('missing')"
 
-const section = (file: string, hunk: string) =>
-  `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n${hunk}`
-
-const DIFF = section(
+const DIFF = inFile(
   FILE,
   `@@ -80,4 +80,5 @@
  export async function verifyOtp(id: string) {
@@ -25,7 +23,7 @@ const DIFF = section(
 `,
 )
 /** Rewrites the flagged line. */
-const FIX = section(
+const FIX = inFile(
   FILE,
   `@@ -81,3 +81,3 @@
    const contact = await findContact(id)
@@ -35,7 +33,7 @@ const FIX = section(
 `,
 )
 /** Three lines added far above it. */
-const ABOVE = section(
+const ABOVE = inFile(
   FILE,
   `@@ -10,2 +10,5 @@
  const LIMIT = 5
@@ -45,7 +43,7 @@ const ABOVE = section(
  const attempts = new Map()
 `,
 )
-const OTHER = section('src/other.ts', '@@ -1,1 +1,2 @@\n one\n+two\n')
+const OTHER = inFile('src/other.ts', '@@ -1,1 +1,2 @@\n one\n+two\n')
 
 const row: Finding = {
   id: crypto.randomUUID(),

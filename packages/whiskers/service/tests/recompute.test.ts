@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract, getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { recomputeReview } from '../src/review/recompute/recompute'
 import * as studio from '../src/shared/studio/studio-client'
@@ -17,9 +16,12 @@ import {
   SKIPS,
   SUMS_ALL,
 } from './support/cart'
+import { contract } from './support/contract'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { storedReview } from './support/reviews'
 import { skipsFixed } from './support/rulings'
+import { lastWordOn, resolveAs, threadOn } from './support/threads'
 
 let pull: PullRequest
 let reviewId: string
@@ -33,22 +35,10 @@ async function reviewed(...findings: LlmFinding[]) {
   return review
 }
 
-const stored = async () => {
-  const found = await getReview(reviewId)
-  if (!found) throw new Error('review gone')
-  return found
-}
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
+const stored = () => storedReview(reviewId)
 const states = () => pull.reviews.map(({ state }) => state)
-const threadOn = (line: number) => {
-  const node = pull.threads.find((thread) => thread.line === line)
-  if (!node) throw new Error(`no thread on line ${line}`)
-  return node
-}
-const resolve = (line: number, by = 'ana') =>
-  Object.assign(threadOn(line), { isResolved: true, resolvedBy: { login: by } })
-const reopen = (line: number) =>
-  Object.assign(threadOn(line), { isResolved: false, resolvedBy: null })
+const resolve = (line: number, by = 'ana') => resolveAs(by, threadOn(pull, line))
+const reopen = (line: number) => resolveAs(null, threadOn(pull, line))
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
@@ -82,8 +72,8 @@ describe('dismissing the last blocker in the console', () => {
       },
     ])
     expect(states()).toEqual(['DISMISSED', 'APPROVED'])
-    expect(threadOn(11)).toMatchObject({ isResolved: true })
-    expect(threadOn(11).latest.nodes.at(-1)?.body).toContain('Dismissed in CodeWhiskers.')
+    expect(threadOn(pull, 11)).toMatchObject({ isResolved: true })
+    expect(lastWordOn(pull, 11)).toContain('Dismissed in CodeWhiskers.')
   })
 
   test('keeps the finding on the review for the console, and out of what agents are told', async () => {
@@ -111,12 +101,12 @@ describe('dismissing the last blocker in the console', () => {
     expect(states().at(-1)).toBe('CHANGES_REQUESTED')
     expect(pull.reviews.at(-1)?.body).toContain(SKIPS.title)
     expect(pull.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'failure'])
-    expect(threadOn(11).isResolved).toBe(false)
+    expect(threadOn(pull, 11).isResolved).toBe(false)
 
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
     expect(states().at(-1)).toBe('APPROVED')
-    expect(threadOn(11).isResolved).toBe(true)
+    expect(threadOn(pull, 11).isResolved).toBe(true)
   })
 
   test('stays closed when studio lists only its newest dismissals, and this one is gone', async () => {
@@ -129,14 +119,14 @@ describe('dismissing the last blocker in the console', () => {
     }))
     await applyDecision(REF)
     expect(await contract()).toMatchObject({ verdict: 'mergeable' })
-    expect(threadOn(11).isResolved).toBe(true)
+    expect(threadOn(pull, 11).isResolved).toBe(true)
   })
 
   test('leaves the thread open when somebody opened it again on GitHub', async () => {
     await applyDecision(REF)
     reopen(11)
     expect((await applyDecision(REF)).state).toBe('unchanged')
-    expect(threadOn(11).isResolved).toBe(false)
+    expect(threadOn(pull, 11).isResolved).toBe(false)
     expect((await stored()).review.verdict).toBe('approve')
   })
 })
@@ -208,7 +198,7 @@ describe('an answer on GitHub', () => {
     pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
     pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
     pull.rules = skipsFixed
-    threadOn(11).isOutdated = true
+    threadOn(pull, 11).isOutdated = true
     const fixed = await reviewPush(pull)
     reviewId = fixed.review.id
     expect(fixed.review).toMatchObject({ verdict: 'approve' })

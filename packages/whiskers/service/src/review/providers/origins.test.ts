@@ -10,18 +10,8 @@ import {
   type ReviewerOrigins,
   type StudioReviewer,
 } from '@code-whiskers/whiskers-domain'
+import { studioReviewer } from '../../../tests/support/reviewer'
 import { reviewerOriginsFrom } from './origins'
-
-const INHERIT: StudioReviewer['settings'] = {
-  provider: null,
-  model: null,
-  verifyModel: null,
-  mentionProvider: null,
-  mentionModel: null,
-  effort: null,
-  maxTurns: null,
-  maxBudgetUsd: null,
-}
 
 const originsOf = (
   env: NodeJS.ProcessEnv,
@@ -29,7 +19,7 @@ const originsOf = (
 ): ReviewerOrigins =>
   reviewerOriginsFrom(
     { ...whiskersEnvConfig, review: reviewConfigFrom(env), mention: mentionConfigFrom(env) },
-    settings && { settings: { ...INHERIT, ...settings }, credentials: {} },
+    settings && studioReviewer(settings),
     env,
   )
 

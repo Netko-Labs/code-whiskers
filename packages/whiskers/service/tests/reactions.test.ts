@@ -1,18 +1,19 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract, getReview } from '../src/queries'
+import { getReview } from '../src/queries'
 import { createThreadWatch } from '../src/reactions/threads'
 import { applyDecision } from '../src/review'
-import * as studio from '../src/shared/studio/studio-client'
 import { CART, CART_DIFF, CART_LINES, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { keepDismissals } from './support/console'
+import { blockers } from './support/contract'
 import { eventually } from './support/eventually'
 import { typeInConversation } from './support/mention'
-import { fakeMentionModel } from './support/model'
+import { fakeMentionModel, timedOut } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { scan } from './support/scan'
-import { commentIdOf } from './support/threads'
+import { commentIdOf, repliesOn, resolveAs, threadOn } from './support/threads'
 
 const HERE = [{ ref: REF, hasFindings: true }]
 
@@ -28,27 +29,13 @@ beforeEach(async () => {
 })
 afterEach(() => mock.restore())
 
-const threadOn = (line: number) => {
-  const node = pull.threads.find((thread) => thread.line === line)
-  if (!node) throw new Error(`no thread on line ${line}`)
-  return node
-}
-const resolve = (line: number) =>
-  Object.assign(threadOn(line), { isResolved: true, resolvedBy: { login: 'ana' } })
-const blockers = async () => {
-  const contract = await getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
-  return contract?.blockers.map(({ title }) => title)
-}
+const resolve = (line: number) => resolveAs('ana', threadOn(pull, line))
 
 /** Somebody reacts to the finding on that line. */
 function react(line: number, content: 'rocket' | 'confused', by = 'ana') {
-  pull.reacted.push({ on: commentIdOf(threadOn(line).root.nodes[0]?.url ?? ''), content, by })
+  pull.reacted.push({ on: commentIdOf(threadOn(pull, line).root.nodes[0]?.url ?? ''), content, by })
 }
 const FIX = '{"explanation":"Sums all.","suggestion":"total()"}'
-const saidOn = (line: number) =>
-  threadOn(line)
-    .latest.nodes.slice(1)
-    .map(({ body }) => body)
 
 describe('a conversation resolved on GitHub', () => {
   test('counts within a scan while the App hears of no thread events', async () => {
@@ -59,7 +46,7 @@ describe('a conversation resolved on GitHub', () => {
     expect(await blockers()).toEqual([])
     expect(pull.checks.at(-1)?.conclusion).toBe('success')
 
-    Object.assign(threadOn(12), { isResolved: false, resolvedBy: null })
+    resolveAs(null, threadOn(pull, 12))
     await scan()
     expect(await blockers()).toEqual([ROUNDS.title])
     expect(pull.checks.at(-1)?.conclusion).toBe('failure')
@@ -79,7 +66,7 @@ describe('a conversation resolved on GitHub', () => {
     resolve(11)
     resolve(12)
     await applyDecision(REF)
-    Object.assign(threadOn(12), { isResolved: false, resolvedBy: null })
+    resolveAs(null, threadOn(pull, 12))
     await createThreadWatch().look(HERE)
     expect(await blockers()).toEqual([ROUNDS.title])
     expect(pull.checks.at(-1)?.conclusion).toBe('failure')
@@ -133,7 +120,7 @@ describe('a reaction on a finding', () => {
     await scan()
     expect(asked).toHaveLength(1)
     expect(asked[0]).toContain(SKIPS.title)
-    expect(saidOn(11)).toEqual([
+    expect(repliesOn(pull, 11)).toEqual([
       expect.stringContaining('requested by @ana'),
       expect.stringContaining('```suggestion\ntotal()'),
     ])
@@ -146,13 +133,13 @@ describe('a reaction on a finding', () => {
     await eventually(() => expect(asked).toHaveLength(1))
     react(11, 'rocket')
     await scan()
-    expect(saidOn(11)).toEqual([])
+    expect(repliesOn(pull, 11)).toEqual([])
 
     resolve(FIX)
     await typed
     await scan()
     expect(asked).toHaveLength(2)
-    expect(saidOn(11).at(-1)).toContain('```suggestion')
+    expect(repliesOn(pull, 11).at(-1)).toContain('```suggestion')
   })
 
   test('🚀 that fails says so at once and is not tried again', async () => {
@@ -161,24 +148,28 @@ describe('a reaction on a finding', () => {
     await scan()
     await scan()
     expect(asked).toHaveLength(1)
-    expect(saidOn(11)).toHaveLength(2)
-    expect(saidOn(11)[1]).toStartWith("No fix was written: the model's answer could not be read.")
+    expect(repliesOn(pull, 11)).toHaveLength(2)
+    expect(repliesOn(pull, 11)[1]).toStartWith(
+      "No fix was written: the model's answer could not be read.",
+    )
   })
 
   test('😕 that fails is tried three times, and only then says so', async () => {
     const asked = fakeMentionModel(() => {
-      throw new DOMException('The operation timed out.', 'TimeoutError')
+      throw timedOut()
     })
     react(11, 'confused')
     await scan()
     await scan()
-    expect(saidOn(11)).toEqual([])
+    expect(repliesOn(pull, 11)).toEqual([])
     await scan()
-    expect(saidOn(11)).toHaveLength(1)
-    expect(saidOn(11)[0]).toStartWith('The question was not answered: the model did not answer')
+    expect(repliesOn(pull, 11)).toHaveLength(1)
+    expect(repliesOn(pull, 11)[0]).toStartWith(
+      'The question was not answered: the model did not answer',
+    )
     await scan()
     expect(asked).toHaveLength(3)
-    expect(saidOn(11)).toHaveLength(1)
+    expect(repliesOn(pull, 11)).toHaveLength(1)
   })
 
   test('waits while the approval of its installation is taken back', async () => {
@@ -190,7 +181,7 @@ describe('a reaction on a finding', () => {
     pull.isApproved = true
     await scan()
     expect(asked).toHaveLength(1)
-    expect(saidOn(11)).toEqual([expect.stringContaining('Because it starts at one.')])
+    expect(repliesOn(pull, 11)).toEqual([expect.stringContaining('Because it starts at one.')])
   })
 
   test('from someone without a say does nothing', async () => {
@@ -198,22 +189,17 @@ describe('a reaction on a finding', () => {
     react(11, 'confused', 'passer-by')
     await scan()
     expect(asked).toEqual([])
-    expect(saidOn(11)).toEqual([])
+    expect(repliesOn(pull, 11)).toEqual([])
   })
 })
 
 describe('a thumbs-down on a finding', () => {
   const downvote = (by: string, createdAt: string) =>
-    threadOn(11).root.nodes[0]?.reactions.nodes.push({ createdAt, user: { login: by } })
+    threadOn(pull, 11).root.nodes[0]?.reactions.nodes.push({ createdAt, user: { login: by } })
   const dismissals = () => pull.toStudio.filter(({ path }) => path === 'findings/dismiss')
 
   beforeEach(() => {
-    const record = studio.postToStudio as ReturnType<typeof mock>
-    record.mockImplementation(async (path: string, body: { file: string; title: string }) => {
-      pull.toStudio.push({ path, body })
-      if (path === 'findings/dismiss') pull.dismissed.push(`${body.file}:${body.title}`)
-      return true
-    })
+    keepDismissals(pull)
   })
 
   test('dismisses it without a word, until somebody brings it back in the console', async () => {
@@ -221,16 +207,16 @@ describe('a thumbs-down on a finding', () => {
     await scan()
     expect(pull.dismissed).toEqual([nameOf(SKIPS)])
     expect(await blockers()).toEqual([ROUNDS.title])
-    expect(threadOn(11).isResolved).toBe(true)
-    expect(saidOn(11)).toEqual([])
+    expect(threadOn(pull, 11).isResolved).toBe(true)
+    expect(repliesOn(pull, 11)).toEqual([])
 
     pull.dismissed = []
     await scan()
     expect(dismissals()).toHaveLength(1)
     await applyDecision(REF)
     expect(await blockers()).toEqual([SKIPS.title, ROUNDS.title])
-    expect(threadOn(11).isResolved).toBe(false)
-    expect(saidOn(11)).toEqual([expect.stringContaining('somebody brought it back')])
+    expect(threadOn(pull, 11).isResolved).toBe(false)
+    expect(repliesOn(pull, 11)).toEqual([expect.stringContaining('somebody brought it back')])
 
     await scan()
     expect(dismissals()).toHaveLength(1)
@@ -256,19 +242,13 @@ describe('a thumbs-down on a finding', () => {
   })
 
   test('waits while the console cannot say what was dismissed already', async () => {
-    const list = studio.readFromStudio as ReturnType<typeof mock>
-    const answer = list.getMockImplementation()
-    list.mockImplementation(async (_path: string, _params: unknown, fallback: unknown) => ({
-      value: fallback,
-      headers: new Headers(),
-      isKnown: false,
-    }))
+    pull.unanswered = ['suppressions']
     // The recompute is put off as well, and must not still be waiting when the next test starts.
     spyOn(Bun, 'sleep').mockResolvedValue(undefined)
     downvote('ana', '2026-12-20T09:30:00Z')
     await scan()
     expect(dismissals()).toEqual([])
-    if (answer) list.mockImplementation(answer)
+    pull.unanswered = []
     await scan()
     expect(dismissals()).toHaveLength(1)
     await eventually(async () => expect(await blockers()).toEqual([ROUNDS.title]))

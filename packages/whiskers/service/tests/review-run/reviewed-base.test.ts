@@ -21,13 +21,13 @@ import {
   github,
   model,
   openPull,
+  REF,
+  retargeted,
   sha,
   useFakeWorld,
 } from './support'
 
 useFakeWorld()
-
-const REF = { owner: 'acme', repo: 'shop', prNumber: 1 }
 
 const pushed = async (pull: FakePull, action = 'synchronize') => {
   await receivePullRequest(eventOf(pull, action), 'push')
@@ -46,7 +46,7 @@ describe('a verdict is about the base branch it was read against', () => {
   test('which is kept with the review', async () => {
     const pull = openPull()
     await pushed(pull, 'opened')
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     await allDone()
     expect(await allReviews()).toMatchObject([{ baseRef: 'main' }, { baseRef: 'release' }])
   })
@@ -107,7 +107,7 @@ describe('a verdict is about the base branch it was read against', () => {
     const pull = openPull()
     const late = eventOf(pull, 'synchronize')
     await pushed(pull, 'opened')
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     await allDone()
     await receivePullRequest(late, 'push')
     await allDone()

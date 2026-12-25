@@ -44,6 +44,7 @@ test('the scripts of an app reach the CLI from its own folder', () => {
     const calls = Object.values(scripts).flatMap(
       (script) => script.match(/^(.*\brepo) /)?.[1] ?? [],
     )
+    expect({ file, calls }).not.toEqual({ file, calls: [] })
     for (const call of new Set(calls)) {
       const { exitCode, stderr } = Bun.spawnSync(['sh', '-c', `${call} help`], {
         cwd: path.join(rootDir, path.dirname(file)),

@@ -9,6 +9,7 @@ import {
   eventOf,
   model,
   modelAsked,
+  opened,
   openPull,
   refuse,
   sha,
@@ -75,7 +76,7 @@ describe('a review is asked for', () => {
   test('while the diff against the old base branch is read: the new one is read instead', async () => {
     const pull = openPull()
     model.hold()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await modelAsked(1)
     change(pull, { base: 'release' })
     expect(await ask()).toEqual({ state: 'started', message: 'aaaaaaa is waiting for its turn.' })

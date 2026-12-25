@@ -7,6 +7,9 @@ const USAGE = {
   outputTokens: { total: 1, text: 1, reasoning: 0 },
 }
 
+/** What a call to a model ends with that took too long. */
+export const timedOut = () => new DOMException('The operation timed out.', 'TimeoutError')
+
 /**
  * Stands in for the model that answers mentions and writes fixes: `answer` gets everything it is
  * told as one text. Returns what it was asked, in order.

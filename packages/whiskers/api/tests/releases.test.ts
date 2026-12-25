@@ -1,13 +1,11 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import type { ReleaseIssuesQuery } from '@code-whiskers/whiskers-domain'
+import { fakeService } from './support/service'
 
 const PAGE = { releases: [{ id: 'r1' }], nextCursor: 'next', total: 140, environments: ['prod'] }
 const asked: Array<{ projectIds?: string[]; query: Record<string, unknown> }> = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   getReleases: async (filter: (typeof asked)[number]) => {
     asked.push(filter)
     return filter.query.cursor === 'foreign' ? null : PAGE
@@ -16,7 +14,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     if (version === 'gone') return undefined
     return cursor === 'foreign' ? null : { issues: [], nextCursor: null, total: 0 }
   },
-}))
+})
 
 const { releaseRoutes } = await import('../src/routes/releases')
 

@@ -1,9 +1,9 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test'
 import { db } from '@code-whiskers/studio-repository'
-import { callTool, LOOP_KEY, listTools, seedCheckout } from './shared/mcp-client'
+import { callTool, LOOP_KEY, listTools, PR, seedCheckout } from './shared/mcp-client'
 
 const EVERY_ARGUMENT = {
-  pr: 'acme-labs/checkout#418',
+  pr: PR,
   repo: 'acme-labs/checkout',
   sha: 'abcdef1',
   id: 'wf_7c1e',

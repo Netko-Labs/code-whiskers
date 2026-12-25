@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
-
-const COMPONENTS = `${import.meta.dir}/../..`
+import { pathsWhere } from '@/shared/read-sources'
 
 /** A button or a link around more than its words: only the words are underlined. */
 const PART_OF_A_CONTROL = [
@@ -11,38 +9,24 @@ const PART_OF_A_CONTROL = [
   'console/telemetry/shared/attribute-list/attribute-list.tsx',
 ]
 
-/** Not on the shared links yet. Take a folder out of this list when its last one is. */
-const STILL_OWN = ['console/shared/project-setup/']
-
-const isKnown = (path: string): boolean =>
-  path.startsWith('shared/text-link/') ||
-  PART_OF_A_CONTROL.includes(path) ||
-  STILL_OWN.some((folder) => path.startsWith(folder))
-
 test('a link in the text looks the same on every page', async () => {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.{ts,tsx}').scan(COMPONENTS)) {
-    if (/\bunderline-offset-/.test(await Bun.file(`${COMPONENTS}/${path}`).text())) found.push(path)
-  }
-  expect(found.filter((path) => !isKnown(path))).toEqual([])
+  const found = await pathsWhere('components', (text) => /\bunderline-offset-/.test(text))
+  expect(found.filter((path) => !path.startsWith('shared/text-link/'))).toEqual(PART_OF_A_CONTROL)
 })
 
 test('a link that cuts itself short still answers a finger above and below it', async () => {
-  const cut: string[] = []
-  for await (const path of new Glob('**/*.tsx').scan(COMPONENTS)) {
-    const text = await Bun.file(`${COMPONENTS}/${path}`).text()
-    for (const [classes] of text.matchAll(/cn\([^()]*QUIET_LINK[^()]*\)/g)) {
-      if (classes.includes('truncate') && !classes.includes('tap-room')) cut.push(path)
-    }
-  }
+  const cut = await pathsWhere('components', (text) =>
+    [...text.matchAll(/cn\([^()]*QUIET_LINK[^()]*\)/g)].some(
+      ([classes]) => classes.includes('truncate') && !classes.includes('tap-room'),
+    ),
+  )
   expect(cut).toEqual([])
 })
 
 test('the arrow up and out is only on what leaves CodeWhiskers', async () => {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.tsx').scan(COMPONENTS)) {
-    const text = await Bun.file(`${COMPONENTS}/${path}`).text()
-    if (text.includes('IconArrowUpRight') && !text.includes('target="_blank"')) found.push(path)
-  }
+  const found = await pathsWhere(
+    'components',
+    (text) => text.includes('IconArrowUpRight') && !text.includes('target="_blank"'),
+  )
   expect(found).toEqual([])
 })

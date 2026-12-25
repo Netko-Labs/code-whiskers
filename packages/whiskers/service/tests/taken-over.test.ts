@@ -4,7 +4,7 @@ import { type LlmFinding, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { takeStoredRound } from '../src/mutations'
-import { getPullRequestContract, getReview } from '../src/queries'
+import { getReview } from '../src/queries'
 import { postRound } from '../src/review/pipeline'
 import { tellRulings } from '../src/review/recheck'
 import { renderLetGo } from '../src/review/render'
@@ -12,24 +12,19 @@ import { LOST_AFTER_MS } from '../src/review/run/constants'
 import { sweepReviews } from '../src/review/run/sweep'
 import { allDone, endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliver, deliverAndWait } from './support/deliver'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { weighPush } from './support/review-push'
 import { allOpen, ruleOn, skipsFixed } from './support/rulings'
-import { BOT, sayOn } from './support/threads'
+import { BOT, resolveAs, sayOn, threadOn } from './support/threads'
 
 const FIXED = 'Fixed in aaaaaaa.'
 
 let pull: PullRequest
 
-const thread = () => {
-  const [node] = pull.threads
-  if (!node) throw new Error('no thread')
-  return node
-}
-const saidFixed = () => thread().latest.nodes.filter(({ body }) => body.startsWith(FIXED))
+const saidFixed = () => threadOn(pull).latest.nodes.filter(({ body }) => body.startsWith(FIXED))
 const lessons = () => pull.toStudio.filter(({ path }) => path === 'memory')
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
 
 async function nextWorker(): Promise<void> {
   await db
@@ -45,8 +40,7 @@ beforeEach(async () => {
   pull = openPullRequest()
   pull.diff = CART_DIFF
   pull.raises = () => [SKIPS]
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
   pull.raises = () => []
 })
 afterEach(async () => {
@@ -75,7 +69,7 @@ describe('a round that let go of a blocker, and whose worker is gone', () => {
     const before = asked()
     await nextWorker()
     expect(asked()).toEqual(before)
-    expect(thread().isResolved).toBe(true)
+    expect(threadOn(pull).isResolved).toBe(true)
     expect(saidFixed()).toHaveLength(1)
     expect(lessons()).toHaveLength(1)
     expect(await contract()).toMatchObject({
@@ -89,7 +83,7 @@ describe('a round that let go of a blocker, and whose worker is gone', () => {
   })
 
   test('says why the conversation is closed, if it was closed without a word', async () => {
-    Object.assign(thread(), { isResolved: true, resolvedBy: { login: BOT } })
+    resolveAs(BOT, threadOn(pull))
     await nextWorker()
     expect(saidFixed()).toHaveLength(1)
   })
@@ -99,10 +93,10 @@ describe('a round that let go of a blocker, and whose worker is gone', () => {
     ['which GitHub kept open', false],
   ])('does not say it twice on a conversation %s', async (_, isClosed) => {
     pull.isResolvable = isClosed
-    if (isClosed) Object.assign(thread(), { isResolved: true, resolvedBy: { login: BOT } })
+    if (isClosed) resolveAs(BOT, threadOn(pull))
     const letGo = { outcome: 'fixed', reason: 'Every item is summed now.', proof: null } as const
     const target = { owner: REF.owner, repo: REF.repo, headSha: pull.head }
-    sayOn(thread(), {
+    sayOn(threadOn(pull), {
       by: BOT,
       kind: 'Bot',
       body: renderLetGo(letGo, target, { round: 2, isClosed }),
@@ -221,8 +215,7 @@ test('a suggestion found again has its conversation, also for the worker that ta
     ['aaaaaaa3', []],
   ] as const) {
     push(head, [...raised])
-    await deliver(pull)
-    await allDone()
+    await deliverAndWait(pull)
   }
   expect((await contract())?.suggestions).toEqual([])
   const posted = [pull.threads.length, pull.reviews.length]
