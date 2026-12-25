@@ -55,7 +55,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
   // Asking around took a moment, and a review that started meanwhile has the later word.
   const latest = await obstacleTo(ref, review)
   if (latest) return { state: latest }
-  const { contract, report, answered, reopened, isChanged } = weighed
+  const { contract, report, answered, reopened, dismissed, isChanged } = weighed
   let isNews: boolean
   try {
     isNews = await tellVerdict(ref, review, weighed)
@@ -73,7 +73,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
       fixedSinceLastRound: contract.fixed_since_last_round,
       withdrawnSinceLastRound: contract.withdrawn_since_last_round,
       removed: answered.map(({ id }) => id),
-      added: findingRows(review.id, reopened),
+      added: findingRows(review.id, [...reopened, ...dismissed]),
     })
     if (contract.verdict !== review.loopVerdict) void busyWith(alertOnRevisedReview(review.id))
   } else if (isNews) {

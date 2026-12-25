@@ -1,4 +1,4 @@
-import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { Finding, Review } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory } from './types'
 
 /** The rounds that had ended by `until`, for a review that started then. */
@@ -6,6 +6,11 @@ export function historyUntil({ reviews, findings }: LoopHistory, until: Date): L
   const earlier = reviews.filter((review) => review.createdAt < until)
   const ids = new Set(earlier.map(({ id }) => id))
   return { reviews: earlier, findings: findings.filter((row) => ids.has(row.reviewId)) }
+}
+
+/** When the round of a review began: a push that read nothing shares the number of the one before. */
+export function roundBeganAt({ reviews }: LoopHistory, { round, createdAt }: Review): Date {
+  return reviews.find((review) => review.round === round)?.createdAt ?? createdAt
 }
 
 export function rowsOf({ findings }: LoopHistory, reviewId: string | undefined): Finding[] {

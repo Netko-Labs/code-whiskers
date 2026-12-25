@@ -143,9 +143,12 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
   const answers = others.filter(
     (comment) => isStanding(comment.createdAt) && isAnswer(comment, reader, undone),
   )
-  const downvotedBy = root.reactions.nodes.find(
+  const downvote = root.reactions.nodes.find(
     ({ createdAt, user }) => isStanding(createdAt) && isVouchedFor(user?.login, reader),
-  )?.user?.login
+  )
+  const downvotedBy = downvote?.user?.login
+  // Of what is said to the bot only a decision is an answer.
+  const ignore = answers.findLast(({ body }) => isBotMention(body, botHandle))
   const agentReplies = agentRepliesAmong(own)
   // The bot died, or was refused, before it could say why: what nobody explains is no answer.
   const isUnexplained =
@@ -160,6 +163,10 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     closedBy: closerOf(node),
     isOutdated: node.isOutdated,
     downvotedBy,
+    ignoredAt: [downvote, ignore]
+      .flatMap((word) => word?.createdAt ?? [])
+      .sort()
+      .at(-1),
     replies: answers.map(replyOf),
     remarks: others.filter((comment) => !answers.includes(comment)).map(replyOf),
     agentReplies,

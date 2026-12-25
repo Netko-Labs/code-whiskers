@@ -3,6 +3,7 @@ import { generateObject } from 'ai'
 import { mentionModel } from '../review/providers'
 import { repairText } from '../shared/llm'
 import { LLM_TIMEOUT_MS } from './constants'
+import type { FixPrompt } from './types'
 
 export const ANCHORED_SYSTEM = `You are the code-whiskers PR review agent. A maintainer asked you
 to fix what a review comment says. You get that comment — a finding of the reviewer, or a
@@ -20,12 +21,11 @@ there is no line range to replace — and answer in "explanation" with short mar
 thing to fix, name the file and show the proposed change in a fenced code block. Stay minimal
 and in scope; if something cannot be fixed from the diff, say what is missing.`
 
-export async function generateFix(system: string, prompt: string): Promise<LlmFix> {
+export async function generateFix(asked: FixPrompt): Promise<LlmFix> {
   const { object } = await generateObject({
     model: await mentionModel(),
     schema: LlmFixSchema,
-    system,
-    prompt,
+    ...asked,
     abortSignal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     repairText,
   })

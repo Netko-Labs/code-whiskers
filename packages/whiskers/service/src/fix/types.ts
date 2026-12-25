@@ -3,6 +3,12 @@ import type { BotRequest, ThreadRoot } from '../review/github'
 
 export type FixRequest = Pick<BotRequest, 'author' | 'body'>
 
+/** What the model is told: who it is, and what to fix. */
+export type FixPrompt = {
+  system: string
+  prompt: string
+}
+
 /** Lines the suggestion replaces, and the code around them at the head. */
 export type SuggestionInput = {
   thread: ThreadRoot
@@ -14,6 +20,6 @@ export type SuggestionInput = {
 export type ProposalInput = {
   thread: ThreadRoot | null
   open: ContractFinding[]
-  diff: string
+  changes: string
   request: FixRequest
 }

@@ -1,16 +1,18 @@
-import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequestContract, getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
+import * as client from '../src/review/github/client'
 import * as studio from '../src/review/studio-client'
 import { CART, CART_DIFF, CART_LINES, nameOf, ROUNDS, SKIPS } from './support/cart'
-import { refuseCalls } from './support/github'
+import { eventually } from './support/eventually'
+import { holdCall, refuseCalls } from './support/github'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { scan } from './support/scan'
-import { commentIdOf } from './support/threads'
+import { commentIdOf, threadsPage } from './support/threads'
 
 let pull: PullRequest
 let reviewId: string
@@ -93,6 +95,18 @@ test('a 👎 whose conversation GitHub will not close is answered with what is l
   ])
 })
 
+test('a 👎 stays without a word when something else is counted before its conversation is closed', async () => {
+  downvote(11)
+  const closing = await holdCall((call) => call.includes('{ resolveReviewThread'))
+  const scanned = scan()
+  await eventually(() => expect(closing.isOnItsWay()).toBe(true))
+  await applyDecision(REF)
+  closing.release()
+  await scanned
+  expect(threadOn(11).isResolved).toBe(true)
+  expect(saidOn(11)).toEqual([])
+})
+
 test('a 👎 does not wait for a fix asked for in the same minute', async () => {
   pull.files[CART] = `${'\n'.repeat(10)}  ${CART_LINES[0]}\n  ${CART_LINES[1]}\n`
   const openWhileFixing: (string[] | undefined)[] = []
@@ -105,4 +119,33 @@ test('a 👎 does not wait for a fix asked for in the same minute', async () => 
   downvote(12)
   await scan()
   expect(openWhileFixing).toEqual([[SKIPS.title]])
+})
+
+test('a 👎 counts a scan later when GitHub did not say who gave it at first', async () => {
+  const before = threadsPage(structuredClone(pull.threads))
+  downvote(11)
+  const octokit = await client.octokitFor(REF.owner, REF.repo)
+  spyOn(octokit, 'graphql').mockResolvedValueOnce(before)
+  await scan()
+  expect(pull.dismissed).toEqual([])
+  await scan()
+  expect(pull.dismissed).toEqual([nameOf(SKIPS)])
+  expect(await blockers()).toEqual([ROUNDS.title])
+})
+
+test.each([
+  ['', true],
+  [', which GitHub keeps open', false],
+])('a 👎 the console cannot record holds on this conversation%s', async (_, isClosed) => {
+  const record = studio.postToStudio as ReturnType<typeof mock>
+  record.mockImplementation(async () => false)
+  if (!isClosed) await refuseCalls((route) => route.includes('resolveReviewThread('), 403)
+  downvote(11)
+  await scan()
+  expect(await blockers()).toEqual([ROUNDS.title])
+  await applyDecision(REF)
+  await scan()
+  expect(await blockers()).toEqual([ROUNDS.title])
+  expect(threadOn(11).isResolved).toBe(isClosed)
+  expect(saidOn(11)).toEqual([expect.stringContaining('ask again with `@code-whiskers ignore`')])
 })

@@ -4,11 +4,13 @@ import { readDecisions } from '../decisions'
 import { askInsider, type PrRef } from '../github'
 import {
   buildReviewContract,
+  dismissedLate,
   findingOfRow,
   type LoopHistory,
   limitLoop,
   loopVerdict,
   reopenedFindings,
+  roundBeganAt,
   rowsBeforeRound,
   rowsNewestFirst,
   rowsOf,
@@ -32,13 +34,9 @@ function weighAgain(input: WeighInput): WeighedRound {
     suppressed,
   })
   const answered = rows.filter((row) => !isOpen(row) && !isDismissed(row))
-  const reopened = reopenedFindings({
-    ref,
-    round,
-    threads,
-    rows,
-    previous: rowsNewestFirst(history),
-  })
+  const state = { ref, round, threads, rows, previous: rowsNewestFirst(history) }
+  const reopened = reopenedFindings(state)
+  const dismissed = dismissedLate(state, roundBeganAt(history, review))
   const findings = [...rows.filter(isOpen).map((row) => findingOfRow(row, ref, round)), ...reopened]
 
   const coverage = coverageOf(review)
@@ -65,10 +63,12 @@ function weighAgain(input: WeighInput): WeighedRound {
     }),
     answered,
     reopened,
+    dismissed,
     threads,
     isChanged:
       answered.length > 0 ||
       reopened.length > 0 ||
+      dismissed.length > 0 ||
       verdict !== review.verdict ||
       loop.verdict !== review.loopVerdict,
   }

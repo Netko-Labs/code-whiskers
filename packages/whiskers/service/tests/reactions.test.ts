@@ -273,17 +273,4 @@ describe('a thumbs-down on a finding', () => {
     expect(dismissals()).toHaveLength(1)
     await eventually(async () => expect(await blockers()).toEqual([ROUNDS.title]))
   })
-
-  test('that the console cannot record holds on this pull request, and says so', async () => {
-    const record = studio.postToStudio as ReturnType<typeof mock>
-    record.mockImplementation(async () => false)
-    downvote('ana', '2026-12-20T09:30:00Z')
-    await scan()
-    expect(saidOn(11)).toEqual([expect.stringContaining('The console could not record')])
-    expect(await blockers()).toEqual([ROUNDS.title])
-    await applyDecision(REF)
-    await scan()
-    expect(await blockers()).toEqual([ROUNDS.title])
-    expect(threadOn(11).isResolved).toBe(true)
-  })
 })

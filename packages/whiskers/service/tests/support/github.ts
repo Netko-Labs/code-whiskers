@@ -3,6 +3,7 @@ import * as client from '../../src/review/github/client'
 
 type Params = Record<string, unknown>
 type Answer = ((params: Params) => unknown) | object | string
+type Call = (call: string, params: Params) => Promise<unknown>
 
 /** `isUnchanged`: answered with a 304, which GitHub does not count. */
 export type GithubCall = { route: string; params: Params; isUnchanged?: boolean }
@@ -18,40 +19,49 @@ export function httpError(status: number, message = `HTTP ${status}`): Error {
   return Object.assign(new Error(message), { name: 'HttpError', status })
 }
 
-/** From now on the calls `isRefused` picks get this status, until the function it returns is called. */
+const unlessRefused =
+  (send: Call, isRefused: (call: string) => boolean, status: number): Call =>
+  async (call, params) => {
+    if (isRefused(call)) throw httpError(status)
+    return await send(call, params)
+  }
+
+/**
+ * From now on the calls `isRefused` picks, by route or by the text of a GraphQL question, get this
+ * status, until the function it returns is called.
+ */
 export async function refuseCalls(
-  isRefused: (route: string) => boolean,
+  isRefused: (call: string) => boolean,
   status: number,
 ): Promise<() => void> {
   const octokit = await client.octokitFor('acme', 'shop')
-  const unless = (reach: unknown) => async (route: string, params: Params) => {
-    if (isRefused(route)) throw httpError(status)
-    return await (reach as (route: string, params: Params) => Promise<unknown>)(route, params)
-  }
   const refusing = {
     ...octokit,
-    request: unless(octokit.request),
-    graphql: unless(octokit.graphql),
+    request: unlessRefused(octokit.request as Call, isRefused, status),
+    graphql: unlessRefused(octokit.graphql as Call, isRefused, status),
   }
   const reach = spyOn(client, 'octokitFor').mockResolvedValue(refusing as never)
   return () => void reach.mockResolvedValue(octokit)
 }
 
 /** The next call `isHeld` picks reaches GitHub only when the function this returns is called. */
-export async function holdCall(isHeld: (route: string) => boolean) {
+export async function holdCall(isHeld: (call: string) => boolean) {
   const octokit = await client.octokitFor('acme', 'shop')
-  const request = octokit.request as (route: string, params: Params) => Promise<unknown>
   const { promise, resolve: release } = Promise.withResolvers<void>()
   let isOnItsWay = false
-  const holding = {
-    ...octokit,
-    request: async (route: string, params: Params) => {
-      if (!isOnItsWay && isHeld(route)) {
+  const inTime =
+    (send: Call): Call =>
+    async (call, params) => {
+      if (!isOnItsWay && isHeld(call)) {
         isOnItsWay = true
         await promise
       }
-      return await request(route, params)
-    },
+      return await send(call, params)
+    }
+  const holding = {
+    ...octokit,
+    request: inTime(octokit.request as Call),
+    graphql: inTime(octokit.graphql as Call),
   }
   spyOn(client, 'octokitFor').mockResolvedValue(holding as never)
   return { release, isOnItsWay: () => isOnItsWay }

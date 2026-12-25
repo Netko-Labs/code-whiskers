@@ -1,11 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { StudioAnswer } from './types'
+import type { StudioAnswer, StudioWrite } from './types'
 
 const logger = createLogger('whiskers-studio')
 
 /** A webhook must not pay a studio round trip per event. */
 const TTL_MS = 60_000
+/** Read once a review, which must have what somebody taught a moment ago. */
+const NEVER_KEPT = new Set(['memory'])
 const cache = new Map<string, { at: number; value: unknown; headers: Headers }>()
 
 /**
@@ -38,7 +40,9 @@ export async function readFromStudio<T>(
       return { value: fallback, headers: response.headers, isKnown: false }
     }
     const value = (await response.json()) as T
-    cache.set(key, { at: Date.now(), value, headers: response.headers })
+    if (!NEVER_KEPT.has(path)) {
+      cache.set(key, { at: Date.now(), value, headers: response.headers })
+    }
     return { value, headers: response.headers, isKnown: true }
   } catch (error) {
     logger.warn({ path, err: String(error) }, 'studio unreachable')
@@ -46,10 +50,10 @@ export async function readFromStudio<T>(
   }
 }
 
-/** Writes to studio's /api/internal/*; failures are the caller's to log, never to throw past. */
-export async function postToStudio(path: string, body: unknown): Promise<boolean> {
+/** Writes to studio's /api/internal/* and says what came of it. Never throws. */
+export async function writeToStudio(path: string, body: unknown): Promise<StudioWrite> {
   const token = whiskersEnvConfig.app.internalToken
-  if (!token) return false
+  if (!token) return { isDone: false, status: null, value: null }
   try {
     const response = await fetch(
       new URL(`/api/internal/${path}`, whiskersEnvConfig.app.webBaseUrl),
@@ -64,13 +68,18 @@ export async function postToStudio(path: string, body: unknown): Promise<boolean
         signal: AbortSignal.timeout(10_000),
       },
     )
-    if (!response.ok) logger.warn({ path, status: response.status }, 'studio write failed')
-    return response.ok
+    const { ok: isDone, status } = response
+    if (!isDone) logger.warn({ path, status }, 'studio write failed')
+    const value: unknown = isDone ? await response.json().catch(() => null) : null
+    return { isDone, status, value }
   } catch (error) {
     logger.warn({ path, err: String(error) }, 'studio unreachable')
-    return false
+    return { isDone: false, status: null, value: null }
   }
 }
+
+export const postToStudio = async (path: string, body: unknown): Promise<boolean> =>
+  (await writeToStudio(path, body)).isDone
 
 export function dropStudioCache(path: string): void {
   for (const key of cache.keys()) if (key.includes(`/api/internal/${path}`)) cache.delete(key)

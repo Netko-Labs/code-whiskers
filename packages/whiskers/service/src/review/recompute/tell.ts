@@ -1,15 +1,18 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { postCompletedCheckRun } from '../check-run'
-import { answerThread, isCheckCurrent, type PrRef } from '../github'
+import { answerThread, isCheckCurrent, type PrRef, type ThreadRoot } from '../github'
 import { renderDismissedReply, renderRestoredReply } from '../render'
 import { isTransient } from '../retry'
 import { restateVerdict } from '../review-state'
+import { commentIdOf } from '../settle'
 import type { PriorThread } from '../types'
 import type { WeighedRound } from './types'
 import { restatement, weighedCompletion } from './utils'
 
 const logger = createLogger('whiskers-review')
+/** Threads whose finding somebody dismisses on GitHub right now, by their first comment. */
+const beingDismissed = new Set<string>()
 
 /** GitHub being down means trying it all again; what it refuses for good must not hold the rest. */
 async function say<T>(ref: PrRef, what: string, telling: () => Promise<T>): Promise<T | undefined> {
@@ -56,12 +59,29 @@ export async function tellVerdict(
 }
 
 /**
+ * `dismiss` closes the threads of what it dismisses and answers there. The console has the decision
+ * a moment before, and whatever is counted then must not announce it as made in the console.
+ */
+export async function whileDismissing(
+  threads: (Pick<ThreadRoot, 'id'> | null)[],
+  dismiss: () => Promise<void>,
+): Promise<void> {
+  const ids = threads.flatMap((thread) => (thread ? [String(thread.id)] : []))
+  for (const id of ids) beingDismissed.add(id)
+  try {
+    await dismiss()
+  } finally {
+    for (const id of ids) beingDismissed.delete(id)
+  }
+}
+
+/**
  * Closes the threads of findings dismissed in the console, and opens again those brought back. A
  * thread somebody else has touched since stays as they left it.
  */
 export async function followConsole(ref: PrRef, threads: PriorThread[]): Promise<void> {
   for (const { id, url, isDismissed, isResolved, consoleClosing } of threads) {
-    if (!id) continue
+    if (!id || beingDismissed.has(commentIdOf(url) ?? '')) continue
     const isToClose = isDismissed === true && !isResolved && !consoleClosing
     const isToOpen = !isDismissed && consoleClosing === 'closed'
     if (!isToClose && !isToOpen) continue

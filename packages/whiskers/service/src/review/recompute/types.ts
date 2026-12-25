@@ -14,14 +14,16 @@ export type WeighInput = {
 }
 
 /**
- * A round weighed again. `answered` are rows to take off it, `reopened` blockers to put back;
- * findings the console dismissed stay on the review, for the console to bring them back.
+ * A round weighed again. `answered` are rows to take off it, `reopened` blockers to put back.
+ * Findings the console dismissed stay on the review, for the console to bring them back;
+ * `dismissed` are those to put back for that.
  */
 export type WeighedRound = {
   report: ReviewReport
   contract: ReviewContract
   answered: Finding[]
   reopened: ReviewedFinding[]
+  dismissed: ReviewedFinding[]
   threads: PriorThread[]
   isChanged: boolean
 }

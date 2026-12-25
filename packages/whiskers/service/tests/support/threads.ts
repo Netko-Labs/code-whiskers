@@ -147,6 +147,7 @@ export function restComments(node: ThreadNode, reacted: Reacted[] = []) {
       line: node.isOutdated ? null : node.line,
       original_line: node.originalLine,
       body: said.body,
+      created_at: said.createdAt,
       user: { login: said.author?.login },
       ...(id === first ? { reactions } : { in_reply_to_id: first }),
     }

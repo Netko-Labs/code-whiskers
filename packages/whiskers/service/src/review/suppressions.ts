@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
+import { MAX_SUPPRESSION_PAGES } from './constants'
 import { readFromStudio } from './studio-client'
-import type { SuppressionList } from './types'
+import type { StudioAnswer, SuppressionList } from './types'
 
 const logger = createLogger('whiskers-suppressions')
 
@@ -12,21 +13,30 @@ export interface Suppression {
 }
 
 /**
- * Findings humans have already dismissed, resolved or snoozed on this repo; null when studio did
- * not answer, which is not the same as none.
+ * Findings humans have already dismissed, resolved or snoozed on this repo, newest first; null when
+ * studio did not answer, which is not the same as none.
  */
 export async function readSuppressions(scope: string): Promise<SuppressionList | null> {
-  const { value, headers, isKnown } = await readFromStudio<Suppression[]>(
-    'suppressions',
-    { scope },
-    [],
-  )
-  if (!isKnown) return null
-  const isWhole = headers.get('x-suppressions-truncated') !== 'true'
-  if (!isWhole) {
-    logger.warn({ scope, kept: value.length }, 'suppressions truncated; oldest decisions dropped')
+  const suppressions: Suppression[] = []
+  let after: string | null = null
+  for (let page = 0; page < MAX_SUPPRESSION_PAGES; page += 1) {
+    const answer: StudioAnswer<Suppression[]> = await readFromStudio(
+      'suppressions',
+      after ? { scope, after } : { scope },
+      [],
+    )
+    if (!answer.isKnown) return null
+    suppressions.push(...answer.value.filter(({ itemKind }) => itemKind === 'finding'))
+    after = answer.headers.get('x-suppressions-next')
+    if (after) continue
+    // An older studio says that there is more, and has no way to ask for it.
+    if (answer.headers.get('x-suppressions-truncated') !== 'true') {
+      return { suppressions, isWhole: true }
+    }
+    break
   }
-  return { suppressions: value.filter(({ itemKind }) => itemKind === 'finding'), isWhole }
+  logger.warn({ scope, kept: suppressions.length }, 'oldest dismissals not read')
+  return { suppressions, isWhole: false }
 }
 
 export async function fetchSuppressions(scope: string): Promise<Suppression[]> {

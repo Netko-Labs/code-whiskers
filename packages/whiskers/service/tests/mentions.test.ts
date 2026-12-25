@@ -4,8 +4,10 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
 import * as factory from '../src/review/providers/factory'
+import * as studio from '../src/review/studio-client'
 import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
 import { eventually } from './support/eventually'
+import { refuseCalls } from './support/github'
 import { typeInConversation, typeOnThread } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
@@ -173,6 +175,24 @@ describe('a request that fails is answered where it was made', () => {
     expect(pull.comments.at(-1)?.body).toBe('@ana Sums every item.')
   })
 
+  test.each([
+    ['ignore', 'ignore', 'The finding may not have been dismissed'],
+    ['remember rule: tax is rounded', 'remember', 'The note may not have been saved'],
+  ])(
+    '%s, which the console has kept by then, never says it is lost',
+    async (words, command, said) => {
+      let tries = 0
+      await refuseCalls((route) => route.endsWith('/replies') && ++tries === 1, 502)
+      // Not with `rejects`: that waits without turning the loop, and each query then takes a second.
+      const failure = await replyOnFinding(words).catch((error: Error) => error.message)
+      expect(failure).toContain('502')
+      expect(pull.toStudio).toHaveLength(1)
+      expect(lastWord()).toBe(
+        `${said}: GitHub did not answer. In a few minutes, ask again with \`@code-whiskers ${command}\`.`,
+      )
+    },
+  )
+
   test('one whose answer cannot be worded still throws what broke it', async () => {
     const { app } = whiskersEnvConfig
     const { webBaseUrl } = app
@@ -195,12 +215,38 @@ describe('other commands', () => {
     )
   })
 
-  test('remember, typed as a reply, is answered on the thread', async () => {
+  test('remember, typed as a reply, is answered on the thread and leads back to it', async () => {
     await replyOnFinding('remember rule: money is integer cents')
     expect(lastWord()).toStartWith('Remembered as a rule')
+    const sourceUrl = threadOn(11).root.nodes[0]?.url
     expect(pull.toStudio.at(-1)).toMatchObject({
       path: 'memory',
-      body: { kind: 'rule', paths: [CART] },
+      body: { kind: 'rule', paths: [CART], sourceUrl },
     })
+    await comment('remember rule: tax is rounded')
+    expect(pull.toStudio.at(-1)).toMatchObject({
+      body: { paths: [], sourceUrl: 'https://github.com/acme/shop/pull/41' },
+    })
+  })
+
+  test('a note that is too long is not saved in part: it says by how much', async () => {
+    await comment(`remember rule: ${'a'.repeat(812)}`)
+    expect(pull.comments.at(-1)?.body).toStartWith(
+      '@ana Nothing was saved: that is 812 characters, and a note takes 600',
+    )
+    expect(pull.toStudio).toEqual([])
+    await comment(`remember rule: ${'a'.repeat(600)}`)
+    expect(pull.comments.at(-1)?.body).toStartWith('@ana Remembered as a rule')
+  })
+
+  test.each([
+    [404, 'Nothing was saved: the console does not know `acme/shop` yet'],
+    [422, 'Nothing was saved: the console refused it'],
+    [503, 'Nothing was saved: the console did not answer'],
+    [null, 'The note may not have been saved: the console did not answer'],
+  ])('a note the console did not keep, answered with %p, says why', async (status, said) => {
+    spyOn(studio, 'writeToStudio').mockResolvedValue({ isDone: false, status, value: null })
+    await comment('remember rule: money is integer cents')
+    expect(pull.comments.at(-1)?.body).toStartWith(`@ana ${said}`)
   })
 })

@@ -7,6 +7,7 @@ import { createThreadWatch } from '../src/reactions/threads'
 import * as client from '../src/review/github/client'
 import { noteQuota } from '../src/review/github/quota'
 import * as recompute from '../src/review/recompute'
+import { CUT_OFF_PATIENCE_MS, POSTING_PATIENCE_MS } from '../src/review/run/constants'
 import * as failure from '../src/review/run/failure'
 import * as studio from '../src/review/studio-client'
 import { eventually } from './support/eventually'
@@ -61,23 +62,19 @@ async function lookedAt(at: number): Promise<number[]> {
     .map(({ pull_number: number }) => Number(number))
 }
 
-test('the worker looks soon after it starts, and every minute from then on', async () => {
+test('the worker looks every minute, the first time after the one it replaces is gone', async () => {
   await reviewed(1, ago(HOUR))
-  const start = spyOn(globalThis, 'setTimeout').mockReturnValue(0 as never)
+  const later = spyOn(globalThis, 'setTimeout').mockReturnValue(0 as never)
   const repeat = spyOn(globalThis, 'setInterval').mockReturnValue(0 as never)
   startReactionLoop()
-  const [[begin, delay] = []] = start.mock.calls
-  start.mockRestore()
-  expect(Number(delay)).toBeLessThanOrEqual(MINUTE)
-  const looked = (times: number) =>
-    eventually(() => expect(github.to(COMMENTS)).toHaveLength(times))
+  const [first, ...others] = [...later.mock.calls, ...repeat.mock.calls]
+  later.mockRestore()
+  expect(others).toEqual([])
+  expect(first?.[1]).toBe(MINUTE)
+  expect(first?.[1]).toBeGreaterThan(POSTING_PATIENCE_MS + CUT_OFF_PATIENCE_MS)
 
-  begin?.()
-  await looked(1)
-  const [[goOn, pause] = []] = repeat.mock.calls
-  expect(pause).toBe(MINUTE)
-  goOn?.()
-  await looked(2)
+  first?.[0]()
+  await eventually(() => expect(github.to(COMMENTS)).toHaveLength(1))
 })
 
 describe('how often a pull request is looked at', () => {

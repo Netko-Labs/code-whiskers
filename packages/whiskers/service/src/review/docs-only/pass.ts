@@ -69,7 +69,7 @@ export async function passDocsOnly(
     ...findings
       .filter(({ id }) => !answered.has(id))
       .map(({ id: _id, createdAt: _at, ...finding }) => ({ ...finding, reviewId: review.id })),
-    ...findingRows(review.id, weighed.reopened),
+    ...findingRows(review.id, [...weighed.reopened, ...weighed.dismissed]),
   ])
   const passed = {
     status: 'completed',

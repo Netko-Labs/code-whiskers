@@ -61,10 +61,8 @@ export type AgentReply = {
 export type ConsoleClosing = 'closed' | 'touched'
 
 /**
- * An inline comment of ours and what people did with it. `replies`, `isResolved` and `downvotedBy`
- * count insiders only, `remarks` is what anyone else said and `closedBy` whoever resolved it;
- * `isDismissed` is the console's word, and `isReopened` is a blocker somebody opened again. The
- * other optional fields come from GitHub.
+ * An inline comment of ours and what insiders did with it; `remarks` and `closedBy` are anybody's.
+ * `ignoredAt`: their last 👎 or `ignore`; `isDismissed`: in the console; `isReopened`: open again.
  */
 export type PriorThread = {
   path: string
@@ -76,6 +74,7 @@ export type PriorThread = {
   isOutdated: boolean
   replies: ThreadReply[]
   downvotedBy?: string
+  ignoredAt?: string
   remarks?: ThreadReply[]
   agentReplies?: AgentReply[]
   rulings?: PastRuling[]
@@ -270,6 +269,9 @@ export type SuppressionList = {
   suppressions: Suppression[]
   isWhole: boolean
 }
+
+/** `status` is null when studio did not answer at all. */
+export type StudioWrite = { isDone: boolean; status: number | null; value: unknown }
 
 export type StudioAnswer<T> = {
   value: T

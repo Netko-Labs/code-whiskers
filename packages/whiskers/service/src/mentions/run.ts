@@ -6,7 +6,7 @@ import { type ParsedMention, parseMention } from '../shared/bot'
 import { busyWith } from '../shared/busy'
 import { answerQuestion } from './answer'
 import { SLOW_COMMANDS } from './constants'
-import { tellFailure } from './failure'
+import { tellCutShort, tellFailure } from './failure'
 import { ignoreFinding } from './ignore'
 import { rememberNote } from './remember'
 import type { MentionSource } from './types'
@@ -24,8 +24,12 @@ async function carryOut(ref: PrRef, request: BotRequest, { command, text }: Pars
   await replyWhereAsked(ref, request, message)
 }
 
-async function respond(ref: PrRef, request: BotRequest, source: MentionSource): Promise<void> {
-  const mention = parseMention(request.body, whiskersEnvConfig.github.botHandle)
+async function respond(
+  ref: PrRef,
+  request: BotRequest,
+  source: MentionSource,
+  mention: ParsedMention,
+): Promise<void> {
   const { command } = mention
   logger.info({ ...ref, command, author: request.author }, 'mention received')
 
@@ -45,5 +49,13 @@ async function respond(ref: PrRef, request: BotRequest, source: MentionSource): 
  * Routes one `@code-whiskers …` from a repo insider to the command it names. One that fails is
  * answered on the pull request, and still throws for whoever keeps track of errors.
  */
-export const runMention = (ref: PrRef, request: BotRequest, source: MentionSource): Promise<void> =>
-  busyWith(respond(ref, request, source))
+export async function runMention(
+  ref: PrRef,
+  request: BotRequest,
+  source: MentionSource,
+): Promise<void> {
+  const mention = parseMention(request.body, whiskersEnvConfig.github.botHandle)
+  await busyWith(respond(ref, request, source, mention), () =>
+    tellCutShort(ref, request, mention.command),
+  )
+}

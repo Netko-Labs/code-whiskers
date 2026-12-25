@@ -10,23 +10,24 @@ import {
   type PrRef,
   postPrComment,
   replyWhereAsked,
+  selectChanges,
   type ThreadRoot,
 } from '../review'
+import { createDrafts } from '../shared/drafts'
 import { numberedExcerpt } from '../shared/source'
-import { AGENT_ANSWER_SYSTEM, ANSWER_SYSTEM, ANSWER_TIMEOUT_MS, MAX_DIFF_CHARS } from './constants'
+import { AGENT_ANSWER_SYSTEM, ANSWER_SYSTEM, ANSWER_TIMEOUT_MS } from './constants'
 import { answerFrom } from './utils'
 
 const EXCERPT_CONTEXT_LINES = 20
 
-async function generateAnswer(prompt: string, system = ANSWER_SYSTEM): Promise<string> {
+const answer = createDrafts(async (asked: { system: string; prompt: string }) => {
   const { text, finishReason } = await generateText({
     model: await mentionModel(),
-    system,
-    prompt,
+    ...asked,
     abortSignal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
   })
   return answerFrom(text, finishReason)
-}
+})
 
 function quoted(text: string): string {
   return text
@@ -53,7 +54,8 @@ async function threadContext(ref: PrRef, thread: ThreadRoot): Promise<string> {
 
 /**
  * On a review thread the answer is grounded in the finding and the file at head; anywhere else in
- * the PR diff. It replies where it was asked, with `marker` hidden in the reply.
+ * the changes, as far as one prompt takes them, and then it ends with what it did not read. It
+ * replies where it was asked, with `marker` hidden in the reply.
  */
 export async function answerQuestion(
   ref: PrRef,
@@ -61,19 +63,25 @@ export async function answerQuestion(
   question: string,
   marker = '',
 ): Promise<void> {
-  const { author, isAgent, thread } = request
-  const asked = `Question from ${author}:\n${clampBody(question)}`
+  const { author, isAgent, thread, body } = request
+  // What stands before a mention belongs to the question; a reaction has no words of its own.
+  const text = clampBody(body || question)
+  const asked = `Question from ${author}:\n${text}`
 
   if (thread) {
-    const answer = await generateAnswer(
-      `${await threadContext(ref, thread)}\n\n${asked}`,
-      isAgent ? AGENT_ANSWER_SYSTEM : ANSWER_SYSTEM,
+    const system = isAgent ? AGENT_ANSWER_SYSTEM : ANSWER_SYSTEM
+    const prompt = `${await threadContext(ref, thread)}\n\n${asked}`
+    return await answer({ system, prompt }, (said) =>
+      replyWhereAsked(ref, request, `${said}${marker}`),
     )
-    await replyWhereAsked(ref, request, `${answer}${marker}`)
-    return
   }
 
-  const diff = (await fetchPrDiff(ref)).slice(0, MAX_DIFF_CHARS)
-  const answer = await generateAnswer(`Pull request diff:\n${diff}\n\n${asked}`)
-  await postPrComment(ref, `${quoted(clampBody(question))}\n\n${answer}`)
+  const changes = selectChanges(await fetchPrDiff(ref), { files: [], text })
+  const prompt = `${changes.text}\n\n${asked}`
+  await answer({ system: ANSWER_SYSTEM, prompt }, (said) =>
+    postPrComment(
+      ref,
+      [quoted(clampBody(question)), said, changes.note].filter(Boolean).join('\n\n'),
+    ),
+  )
 }

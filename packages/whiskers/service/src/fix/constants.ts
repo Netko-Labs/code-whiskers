@@ -1,6 +1,5 @@
 // A stuck provider socket must surface as a failed run, never a silent hang.
 export const LLM_TIMEOUT_MS = 180_000
-export const MAX_DIFF_CHARS = 60_000
 // Untrusted comment bodies are data for the prompt, never unbounded.
 export const REQUEST_BODY_LIMIT = 10_000
 // Concurrent mention-triggered fix replies across all PRs.

@@ -1,8 +1,6 @@
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
-import { pathOf, sectionsOf } from '../review/chunk'
 import type { ThreadRoot } from '../review/github'
 import { findingProse } from '../review/render'
-import { MAX_DIFF_CHARS } from './constants'
 import type { FixRequest, ProposalInput, SuggestionInput } from './types'
 import { clampBody } from './utils'
 
@@ -37,15 +35,6 @@ function requestText({ author, body }: FixRequest): string {
   return `Request from @${author}:\n${clampBody(body)}`
 }
 
-/** The files the request is about come first, for a diff too long to be shown whole. */
-export function diffAbout(diff: string, files: readonly string[]): string {
-  const sections = sectionsOf(diff)
-  const isAbout = (section: string) => files.includes(pathOf(section))
-  return [...sections.filter(isAbout), ...sections.filter((section) => !isAbout(section))]
-    .join('')
-    .slice(0, MAX_DIFF_CHARS)
-}
-
 /** For a suggestion on the thread's own lines. */
 export function suggestionPrompt({ thread, excerpt, request }: SuggestionInput): string {
   const { startLine, line } = thread
@@ -57,13 +46,12 @@ export function suggestionPrompt({ thread, excerpt, request }: SuggestionInput):
   ])
 }
 
-/** For a change told in prose, over the diff. */
-export function proposalPrompt({ thread, open, diff, request }: ProposalInput): string {
-  const files = thread ? [thread.path] : open.map(({ file }) => file)
+/** For a change told in prose, over what the pull request changes. */
+export function proposalPrompt({ thread, open, changes, request }: ProposalInput): string {
   return joined([
     thread && threadText(thread),
     open.length > 0 ? openText(open) : null,
-    `Pull request diff:\n${diffAbout(diff, files)}`,
+    changes,
     requestText(request),
   ])
 }

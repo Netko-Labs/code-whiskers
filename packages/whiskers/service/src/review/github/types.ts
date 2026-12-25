@@ -108,6 +108,7 @@ export type ReviewComment = {
   id: number | bigint
   path: string
   body: string
+  created_at?: string
   in_reply_to_id?: number | bigint | null
   start_line?: number | null
   original_start_line?: number | null
@@ -140,10 +141,11 @@ export type Asked = {
   thread: Pick<ThreadRoot, 'id'> | null
 }
 
-/** What was asked, and all any command needs to know of where. */
+/** What was asked, and all any command needs to know of where. GitHub may tell days after `saidAt`. */
 export type BotRequest = Asked & {
   thread: ThreadRoot | null
   body: string
+  saidAt?: string
 }
 
 export type ReviewThreadsPage = {
