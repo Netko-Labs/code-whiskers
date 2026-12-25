@@ -27,7 +27,7 @@ import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
-import { headOf, isWeighed, messageOf, roundOf, usageOf } from './utils'
+import { headOf, isWeighed, messageOf, reasonOf, roundOf, usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -179,11 +179,11 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
         reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
         // Nobody needs to hear that the review of a replaced push broke.
         await stopIfOutdated(flight)
-        return await failReview(review, messageOf(error), usageOf(tokens))
+        return await failReview(review, reasonOf(error), usageOf(tokens))
       }
       delayMs = next
       logger.warn(
-        { ...ref, headSha: review.headSha, attempt: attempt + 1, delayMs, err: messageOf(error) },
+        { ...ref, headSha: review.headSha, attempt: attempt + 1, delayMs, err: error },
         'review attempt failed — retrying',
       )
     }

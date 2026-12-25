@@ -1,4 +1,5 @@
 import type { GithubPullRequest, PullRequest, Review } from '@code-whiskers/whiskers-domain'
+import { DrizzleQueryError } from 'drizzle-orm'
 import type { PullRequestFacts, ReviewPush, ReviewUsage, StoredRound } from '../../mutations'
 import type { TokenTally } from '../../shared/llm'
 import { unreadPaths } from '../coverage'
@@ -8,6 +9,12 @@ import type { PipelineResult } from '../pipeline'
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+/** Why a review broke, for the pull request to read: a failed query quotes our tables and rows. */
+export const reasonOf = (error: unknown): string =>
+  error instanceof DrizzleQueryError
+    ? 'the reviewer could not read or write its own database'
+    : messageOf(error)
 
 export const refOf = ({ owner, repo, prNumber }: PrRef): PrRef => ({ owner, repo, prNumber })
 

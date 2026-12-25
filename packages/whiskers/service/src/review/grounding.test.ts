@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import { type LlmFinding, LlmFindingSchema } from '@code-whiskers/whiskers-domain'
 import { diffFromFiles } from './files-diff'
 import { buildFileManifest, groundFindings, newSideLines, quotedAt } from './grounding'
 import { redactSecrets } from './providers/agent'
@@ -51,6 +51,13 @@ describe('groundFindings', () => {
     )
     expect(result.kept).toHaveLength(1)
     expect(result.kept[0]?.line).toBe(3)
+  })
+
+  test('finds the quote of a model that answered the character an escape in the code stands for', () => {
+    const line = String.raw`const end = text.indexOf('\u0000')`
+    const answered = { ...finding('rates.json', line.replace(String.raw`\u0000`, '\0'), 1) }
+    const { kept } = groundFindings([LlmFindingSchema.parse(answered)], onlyLine(line))
+    expect(kept).toMatchObject([{ line: 1, evidence: line }])
   })
 
   test('a quote far from the reported line does not ground it; a near one snaps it', () => {

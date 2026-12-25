@@ -1,8 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { type CheckRerunEvent, CheckRerunEventSchema } from '@code-whiskers/whiskers-domain'
+import {
+  type CheckRerunEvent,
+  CheckRerunEventSchema,
+  findingTable,
+} from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
+import { sql } from 'drizzle-orm'
 import { getReview } from '../../src/queries'
 import { receivePullRequest, rerunCheck } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
+import { ruleOn } from '../support/rulings'
 import {
   allDone,
   allReviews,
@@ -97,6 +104,20 @@ describe('a review that breaks', () => {
     expect(failureComments()).toHaveLength(2)
   })
 
+  test('on its own database says so in plain words, and is over', async () => {
+    model.findings = [blocker('Refused')]
+    await db.execute(sql`alter table finding add constraint refused check (title <> 'Refused')`)
+    await openAndReview().finally(() =>
+      db.execute(sql`alter table finding drop constraint refused`),
+    )
+    const said = 'the reviewer could not read or write its own database'
+    expect(await allReviews()).toMatchObject([{ status: 'failed', summary: said }])
+    expect(checkOf(sha('a'))?.output?.summary).toStartWith(`${said}\n`)
+    expect(failureComments().map(({ body }) => body)).toEqual([
+      expect.stringContaining(`\n\n> ${said}\n\n`),
+    ])
+  })
+
   test('is not reported when a newer push had already replaced it', async () => {
     const pull = openPull()
     model.failures = EVERY_ATTEMPT - 1
@@ -119,6 +140,33 @@ describe('a review that breaks', () => {
     expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
     expect(failureComments()).toEqual([])
   })
+})
+
+test('an answer that holds a character Postgres cannot store is stored all the same', async () => {
+  const nul = 'splits at \0'
+  model.findings = [{ ...blocker(nul), body: nul, suggestion: nul, doneWhen: nul }]
+  await openAndReview()
+  expect(await statuses()).toEqual(['a:completed'])
+  expect(model.prompts).toHaveLength(1)
+  const written = String.raw`splits at \u0000`
+  expect(await db.select().from(findingTable)).toMatchObject([
+    { title: written, body: written, suggestion: written, doneWhen: written },
+  ])
+})
+
+test('so is its ruling on a blocker that the next push leaves open', async () => {
+  model.findings = [blocker('Money as floats')]
+  const pull = await openAndReview()
+  model.findings = []
+  model.rules = ruleOn('Money as floats', { reason: 'splits at \0' })
+  await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+  await allDone()
+  const [, second] = await allReviews()
+  expect(second).toMatchObject({ headSha: sha('b'), status: 'completed' })
+  expect(model.questions).toHaveLength(1)
+  expect((await getReview(second?.id ?? ''))?.findings).toMatchObject([
+    { recheck: 'open', recheckReason: String.raw`splits at \u0000` },
+  ])
 })
 
 describe('studio, which keeps the key', () => {
