@@ -47,6 +47,8 @@ export type ContractSource = Pick<Finding, 'file' | 'line' | 'severity' | 'title
   fingerprint: string | null
   sinceRound: number | null
   threadUrl: string | null
+  body?: string | null
+  suggestion?: string | null
   doneWhen?: string | null
   evidence?: string | null
   recheck?: Finding['recheck']
@@ -62,6 +64,7 @@ export type ContractInput = {
   withdrawn: string[]
   findings: ContractSource[]
   coverage: ReviewCoverage
+  isExplained?: boolean
 }
 
 export type FingerprintClaim = (

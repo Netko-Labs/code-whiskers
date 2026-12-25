@@ -114,6 +114,17 @@ describe('the loop over MCP', () => {
     expect((await call('get_findings')).text).toContain('abcdef1 could not be reviewed: Out of c')
   })
 
+  test('full says why a finding is one and what was proposed; the digest stays one line', async () => {
+    const [finding] = review().blockers
+    const words = { explanation: 'The handle stays open.', proposed_fix: 'Close it.' }
+    worker.answers('status', () => status({ state: 'completed', reviewedHead: HEAD }))
+    worker.answers('contract', () => review({ blockers: [{ ...finding, ...words }] }))
+    expect((await call('get_findings', { detail: 'full' })).json().blockers).toEqual([
+      { ...finding, ...words },
+    ])
+    expect((await call('get_findings')).text).not.toContain('handle')
+  })
+
   test('findings of a verdict that was to be replaced say that it no longer counts', async () => {
     const replaced = { state: 'failed', error: 'Out of credit.', reviewedHead: HEAD } as const
     worker.answers('status', () => status({ reviewedHead: HEAD }))

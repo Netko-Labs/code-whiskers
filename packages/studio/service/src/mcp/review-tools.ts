@@ -77,7 +77,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Get findings',
       description:
-        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, what the review could not read or check again, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. One that was checked again says what the code still misses. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
+        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, what the review could not read or check again, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. One that was checked again says what the code still misses. detail "full" adds why each is a problem, the fix the reviewer proposed, the code it quotes and the GitHub thread. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
       inputSchema: McpFindingsInputSchema,
       annotations: { readOnlyHint: true },
     },

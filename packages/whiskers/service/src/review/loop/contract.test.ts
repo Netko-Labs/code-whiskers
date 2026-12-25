@@ -123,6 +123,20 @@ describe('contractOfReview', () => {
     expect(contract.blockers[0]?.since_round).toBe(1)
   })
 
+  test('says why and how only to whoever asks for it, and nothing where there is nothing', () => {
+    const told = source({ body: 'The first item is sliced away.', suggestion: 'Drop the slice.' })
+    const bare = source({ fingerprint: 'wf_000002', file: 'src/b.ts', body: ' ', suggestion: null })
+    const findings = [told, bare] as Finding[]
+    const [first, second] = contractOfReview(review, findings, true).blockers
+    expect(first).toMatchObject({
+      explanation: 'The first item is sliced away.',
+      proposed_fix: 'Drop the slice.',
+    })
+    const short = contractOfReview(review, findings).blockers
+    expect(second).toEqual(short[1])
+    expect(JSON.stringify(short)).not.toContain('slice')
+  })
+
   test('a stored loop verdict wins', () => {
     const contract = contractOfReview({ ...review, round: 3, loopVerdict: 'mergeable' }, [])
     expect(contract).toMatchObject({ round: 3, verdict: 'mergeable', blockers: [] })

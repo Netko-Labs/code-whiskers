@@ -210,8 +210,8 @@ only look.
 
 - **What to fix** comes as a digest: the verdict with round and commit, what was not read and
   whether another review would read it, then a line per finding with its place, claim, `done when`,
-  what the last check still missed, and its id, which survives the rounds. `detail: "full"` returns
-  every field.
+  what the last check still missed, and its id, which survives the rounds. `detail: "full"` adds why
+  each is a problem, the fix the reviewer proposed, the code it quotes and the conversation.
 - **One wait lasts 45 seconds**, because clients drop a call that stays silent for longer. It then
   says how far the review is and to call again. When no verdict will come, it says so at once: the
   review failed, reviews are paused, the pull request is closed, or a newer push took over.
@@ -239,8 +239,9 @@ only look.
 
 Without MCP, the same verdict is JSON at the end of the check's details, and at
 `GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,
-`done_when`, and what was fixed or withdrawn since the round before. With `is_replaced: true` the
-commit was to be reviewed again: do not merge on it.
+`done_when`, and what was fixed or withdrawn since the round before. `/v1` adds why each is a
+problem and the proposed fix, for which a check has no room. With `is_replaced: true` the commit was
+to be reviewed again: do not merge on it.
 
 ## Settings
 

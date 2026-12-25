@@ -36,6 +36,16 @@ function checkOf({
   return recheck === 'open' ? { still_missing: reason } : { not_checked: reason }
 }
 
+/** Why it is one, and how the reviewer would mend it. */
+function wordsOf({
+  body,
+  suggestion,
+}: ContractSource): Pick<ContractFinding, 'explanation' | 'proposed_fix'> {
+  const explanation = textOrNull(body)
+  const fix = textOrNull(suggestion)
+  return { ...(explanation && { explanation }), ...(fix && { proposed_fix: fix }) }
+}
+
 function entryOf(finding: ContractSource, lineage: string, round: number): ContractFinding {
   return {
     id: finding.fingerprint ?? findingFingerprint(lineage, finding.file, finding.title),
@@ -55,7 +65,12 @@ function entryOf(finding: ContractSource, lineage: string, round: number): Contr
 export function buildReviewContract(input: ContractInput): ReviewContract {
   const { ref } = input
   const lineage = lineageOf(ref)
-  const entries = input.findings.map((f) => entryOf(f, lineage, input.round)).sort(byWeight)
+  const entries = input.findings
+    .map((finding) => ({
+      ...entryOf(finding, lineage, input.round),
+      ...(input.isExplained && wordsOf(finding)),
+    }))
+    .sort(byWeight)
   const incomplete = incompleteOf(input.coverage)
   return {
     pr: lineage,
@@ -71,8 +86,13 @@ export function buildReviewContract(input: ContractInput): ReviewContract {
 }
 
 /** A stored review; one from before the loop existed gets its verdict and round derived. */
-export function contractOfReview(review: Review, findings: Finding[]): ReviewContract {
+export function contractOfReview(
+  review: Review,
+  findings: Finding[],
+  isExplained = false,
+): ReviewContract {
   return buildReviewContract({
+    isExplained,
     ref: { owner: review.owner, repo: review.repo, prNumber: review.prNumber },
     headSha: review.headSha,
     round: review.round ?? 1,
