@@ -42,8 +42,11 @@ export type ThreadReader = {
   insiders: ReadonlySet<string>
 }
 
-/** `unrecorded`: closed for a dismissal the console could not take, so it cannot bring it back. */
+/**
+ * `unrecorded`: closed for a dismissal the console could not take, so it cannot bring it back.
+ * `left_open`: the bot let go of the finding, and GitHub refused to close the thread.
+ */
 export type ClosingWord = {
-  said: 'fixed' | 'withdrawn' | 'dismissed' | 'unrecorded' | 'restored'
+  said: 'fixed' | 'withdrawn' | 'dismissed' | 'unrecorded' | 'restored' | 'left_open'
   at: string
 }

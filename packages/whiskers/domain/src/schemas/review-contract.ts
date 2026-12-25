@@ -4,7 +4,11 @@ import { LOOP_VERDICTS } from '../values'
 export const LoopVerdictSchema = z.enum(LOOP_VERDICTS)
 export type LoopVerdict = z.infer<typeof LoopVerdictSchema>
 
-/** One open finding as a coding agent reads it; `id` is stable across rounds. */
+/**
+ * One open finding as a coding agent reads it; `id` is stable across rounds. A blocker of an earlier
+ * round was checked again: `still_missing` is what the code lacks, or `not_checked` why nobody could
+ * tell.
+ */
 export const ContractFindingSchema = z.object({
   id: z.string(),
   since_round: z.number().int().positive(),
@@ -15,10 +19,30 @@ export const ContractFindingSchema = z.object({
   done_when: z.string().nullable(),
   evidence: z.string().nullable(),
   thread: z.url().nullable(),
+  still_missing: z.string().optional(),
+  not_checked: z.string().optional(),
 })
 export type ContractFinding = z.infer<typeof ContractFindingSchema>
 
-/** What the latest completed review says about a PR: the reviewer's half of the fix loop. */
+/**
+ * What a review went without: `skipped` of `total` sections of the diff, which are of `files` and,
+ * where that list would grow too long, of `more_files` others. `no_answer`: the model failed on them,
+ * and another review reads them. `too_long`: no review does.
+ */
+export const IncompleteReviewSchema = z.object({
+  skipped: z.number().int().positive(),
+  total: z.number().int().positive(),
+  reason: z.enum(['no_answer', 'too_long']),
+  files: z.array(z.string()),
+  more_files: z.number().int().positive().optional(),
+})
+export type IncompleteReview = z.infer<typeof IncompleteReviewSchema>
+
+/**
+ * What the latest completed review says about a PR: the reviewer's half of the fix loop. A withdrawn
+ * blocker is one that a later check of the code found to be wrong. `incomplete` is there only when
+ * part of the change was not read.
+ */
 export const ReviewContractSchema = z.object({
   pr: z.string(),
   head: z.string(),
@@ -27,6 +51,8 @@ export const ReviewContractSchema = z.object({
   blockers: z.array(ContractFindingSchema),
   suggestions: z.array(ContractFindingSchema),
   fixed_since_last_round: z.array(z.string()),
+  withdrawn_since_last_round: z.array(z.string()).optional(),
+  incomplete: IncompleteReviewSchema.optional(),
 })
 export type ReviewContract = z.infer<typeof ReviewContractSchema>
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-import { buildFileManifest, groundFindings, newSideLines, unchangedAt } from './grounding'
+import { diffFromFiles } from './files-diff'
+import { buildFileManifest, groundFindings, newSideLines, quotedAt } from './grounding'
 import { redactSecrets } from './providers/agent'
 
 const DIFF = `diff --git a/src/scan.ts b/src/scan.ts
@@ -70,23 +71,14 @@ describe('groundFindings', () => {
     ])
   })
 
-  test('two quoted lines stand only while both are as they were', () => {
-    const now = (second: string) =>
-      unchangedAt('const order = read()\nsave(order)', [
-        { number: 4, text: 'const order = read()' },
-        { number: 5, text: second },
-      ])
-    expect(now('save(order)')).toBe(4)
-    expect(now('await save(order)')).toBeNull()
-  })
-
   test.each(['12,', '12, '])(
     'of a file that is one long line of "%s" it quotes the beginning, and knows it again',
     (rate) => {
       const data = `{ "rates": [${rate.repeat(400)}0] }`
       const [kept] = groundFindings([finding('rates.json', '"rates"', 1)], onlyLine(data)).kept
       expect(kept?.evidence).toBe(data.slice(0, 500).trimEnd())
-      expect(unchangedAt(kept?.evidence ?? '', [{ number: 1, text: data }])).toBe(1)
+      const quote = { evidence: kept?.evidence ?? '', line: null }
+      expect(quotedAt(quote, [{ number: 4, text: data }])).toBe(4)
     },
   )
 
@@ -98,8 +90,9 @@ describe('groundFindings', () => {
     const quoted = groundFindings([raw, ...masked.findings], diff).kept.map((kept) => kept.evidence)
     expect(quoted).toEqual([connect('[redacted]'), connect('[redacted]')])
 
+    const quote = { evidence: connect('[redacted]'), line: null }
     const later = (line: string) =>
-      unchangedAt(connect('[redacted]'), newSideLines(onlyLine(line)).get('rates.json') ?? [])
+      quotedAt(quote, newSideLines(onlyLine(line)).get('rates.json') ?? [])
     expect(later(connect(`ghp_${'c3D4'.repeat(9)}`))).toBe(1)
     expect(later('const github = connect({ auth: env.GITHUB_TOKEN })')).toBeNull()
   })
@@ -127,6 +120,22 @@ describe('buildFileManifest', () => {
     expect(manifest).toContain('(2)')
     expect(manifest).toContain('- src/scan.ts (+2 −1)')
     expect(manifest).toContain('- README.md (added)')
+  })
+
+  test('says of no file that it exists once the pull request deletes it', () => {
+    const manifest = buildFileManifest(
+      diffFromFiles([
+        { filename: 'src/new.ts', status: 'added', patch: '@@ -0,0 +1 @@\n+export {}' },
+        { filename: 'src/gone.ts', status: 'removed', patch: '@@ -1 +0,0 @@\n-export {}' },
+        { filename: 'src/huge.ts', status: 'removed', changes: 9_000 },
+      ]),
+    )
+    expect(manifest).toContain(
+      '- src/new.ts (added)\n- src/gone.ts (deleted)\n- src/huge.ts (deleted)',
+    )
+    expect(manifest).toContain(
+      'Every file listed exists at the head of this PR unless it says deleted',
+    )
   })
 
   test('says nothing for an empty diff', () => {

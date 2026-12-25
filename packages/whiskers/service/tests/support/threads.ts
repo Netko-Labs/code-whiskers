@@ -23,6 +23,9 @@ type ThreadSpec = {
   downvotedBy?: string[]
 }
 
+/** An inline comment as a review posts it. */
+export type PostedComment = { path: string; line: number; body: string }
+
 /** 🚀 or 😕 on a thread's first comment; its 👎 are the thread's own. */
 export type Reacted = { on: number; content: 'rocket' | 'confused'; by: string }
 
@@ -99,6 +102,28 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
     latest: {
       nodes: [root, ...(spec.said ?? []).map((said, at) => commentOf(said, id * 100 + at))],
     },
+  }
+}
+
+/** The thread a posted inline comment opens. */
+export function threadOf(comment: PostedComment, id: number): ThreadNode {
+  const root = {
+    author: { kind: 'Bot', login: BOT },
+    authorAssociation: 'NONE',
+    body: comment.body,
+    url: threadUrl(id),
+    createdAt: COMMENTED_AT,
+  }
+  return {
+    id: `PRRT_${id}`,
+    isResolved: false,
+    isOutdated: false,
+    path: comment.path,
+    line: comment.line,
+    originalLine: comment.line,
+    resolvedBy: null,
+    root: { nodes: [{ ...root, reactions: { nodes: [] } }] },
+    latest: { nodes: [root] },
   }
 }
 

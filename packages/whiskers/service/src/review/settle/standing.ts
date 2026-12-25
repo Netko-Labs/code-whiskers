@@ -1,9 +1,10 @@
+import type { LoopHistory } from '../loop'
 import type { Suppression } from '../suppressions'
 import type { PriorThread, Suppressed } from '../types'
-import { isRowOf, threadOfRow } from './rows'
+import { commentIdOf, isRowOf, threadOfRow } from './rows'
 import { isAnswered } from './settle'
 import { isSameFinding } from './similar'
-import type { FindingName, NamedFinding, Standing, StandingInput } from './types'
+import type { Fate, FindingName, NamedFinding, Standing, StandingInput } from './types'
 
 /** Console dismissals are keyed `file:title` — the file never holds a colon, the title may. */
 export function suppressedFindings(suppressions: Suppression[]): Suppressed[] {
@@ -42,18 +43,57 @@ function dismissedKeys(named: NamedFinding[], suppressed: Suppressed[]): Readonl
   )
 }
 
+/** Which findings the console dismissed. `known` has every title a finding has had. */
+export function matchDismissals(
+  suppressed: Suppressed[],
+  known: (FindingName | PriorThread)[],
+): (finding: FindingName | PriorThread) => boolean {
+  const dismissed = dismissedKeys(known.map(nameOf), suppressed)
+  return (finding) => dismissed.has(nameOf(finding).key)
+}
+
+/**
+ * The findings a round let go of, by id. One raised again since is open on the conversation it got
+ * then, and on no older one.
+ */
+function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> {
+  const fates = new Map<string, Fate>()
+  for (const { id, fixedSinceLastRound, withdrawnSinceLastRound } of reviews) {
+    for (const { reviewId, fingerprint, threadUrl } of findings) {
+      const fate = reviewId === id && fingerprint ? fates.get(fingerprint) : undefined
+      if (!fate || !fingerprint) continue
+      if (threadUrl) fates.set(fingerprint, { ...fate, openOn: threadUrl })
+      else fates.delete(fingerprint)
+    }
+    for (const fixed of fixedSinceLastRound) fates.set(fixed, { outcome: 'fixed' })
+    for (const wrong of withdrawnSinceLastRound) fates.set(wrong, { outcome: 'withdrawn' })
+  }
+  return fates
+}
+
+/**
+ * A thread whose finding was let go of reads as closed, also where GitHub refused to close it. Only
+ * a person who opens a closed one again, or answers it, has a later word.
+ */
+function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): PriorThread {
+  const fate = fates.get(thread.fingerprint ?? '')
+  if (!fate || thread.isReopened || isAnswered(thread)) return thread
+  if (fate.openOn && commentIdOf(fate.openOn) === commentIdOf(thread.url)) return thread
+  return fate.outcome === 'fixed' ? { ...thread, isFixed: true } : { ...thread, isResolved: true }
+}
+
 /**
  * What still stands once GitHub's and the console's decisions count. `history` knows every title a
  * finding has had. When GitHub listed no threads, the last review's `rows` stand in, unanswered.
  */
 export function standingOf(input: StandingInput): Standing {
   const { rows, history, suppressed } = input
-  const shown = input.threads ?? rows.map(threadOfRow)
-  const dismissed = dismissedKeys([...history, ...shown].map(nameOf), suppressed)
+  const fates = letGoIn(history)
+  const shown = input.threads?.map((thread) => withFate(thread, fates)) ?? rows.map(threadOfRow)
+  const isDismissed = matchDismissals(suppressed, [...history.findings, ...shown])
   const threads = shown.map((thread) =>
-    dismissed.has(nameOf(thread).key) ? { ...thread, isDismissed: true } : thread,
+    isDismissed(thread) ? { ...thread, isDismissed: true } : thread,
   )
-  const isDismissed = (row: FindingName) => dismissed.has(nameOf(row).key)
   return {
     threads,
     isDismissed,

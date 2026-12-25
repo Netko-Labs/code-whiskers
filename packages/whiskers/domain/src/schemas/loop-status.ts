@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { LOOP_STATES } from '../values'
-import { LoopVerdictSchema } from './review-contract'
+import { IncompleteReviewSchema, LoopVerdictSchema } from './review-contract'
 
 export const LoopStateSchema = z.enum(LOOP_STATES)
 export type LoopState = z.infer<typeof LoopStateSchema>
@@ -44,5 +44,6 @@ export const LoopStatusSchema = z.object({
   round: z.number().int().positive().nullable(),
   blockers: z.number().int().nonnegative(),
   suggestions: z.number().int().nonnegative(),
+  incomplete: IncompleteReviewSchema.nullable(),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>

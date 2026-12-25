@@ -2,15 +2,11 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import { inFile } from './support/diff'
 import { tooManyRules } from './support/memory'
 import { openPullRequest, type PullRequest } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-
-const newFile = (file: string, count: number) =>
-  `diff --git a/${file} b/${file}\nnew file mode 100644\n--- /dev/null\n+++ b/${file}\n@@ -0,0 +1,${count} @@\n${Array.from(
-    { length: count },
-    (_, i) => `+const total${i + 1} = add(${i + 1}, previous)\n`,
-  ).join('')}`
+import { ruleOn } from './support/rulings'
 
 const finding = (line: number, over: Partial<LlmFinding> = {}): LlmFinding => ({
   file: 'src/cart.ts',
@@ -23,9 +19,6 @@ const finding = (line: number, over: Partial<LlmFinding> = {}): LlmFinding => ({
   evidence: `const total${line} = add(${line}, previous)`,
   ...over,
 })
-
-const inFile = (file: string, hunk: string) =>
-  `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n${hunk}`
 
 const CART = 'src/cart.ts'
 const SKIPS = 'const total = items.slice(1).reduce(add, 0)'
@@ -46,6 +39,9 @@ const MERGED = inFile(
 )
 
 const blocker = finding(11, { evidence: SKIPS })
+/** The checker sees the blocker settled on this line. */
+const fixedBy = (line: number, evidence: string) =>
+  ruleOn(blocker.title, { ruling: 'fixed', reason: 'It is added.', file: CART, line, evidence })
 
 function push(pull: PullRequest, delta: string) {
   pull.head = `${pull.head.slice(0, -1)}${Number(pull.head.at(-1)) + 1}`
@@ -60,71 +56,6 @@ beforeEach(async () => {
   pull = openPullRequest()
 })
 afterEach(() => mock.restore())
-
-describe('a file too long to read', () => {
-  test('is read as far as the cap, named, stored, and never approved', async () => {
-    pull.diff = newFile('src/cart.ts', 6_000)
-    const { result, review } = await reviewPush(pull)
-    expect(pull.slices).toHaveLength(8)
-    expect(result.merged.verdict).toBe('comment')
-    expect(result.loop).toMatchObject({ verdict: 'needs_human', humanReason: 'unread' })
-    expect(review.unreadFiles).toEqual(['src/cart.ts'])
-    expect(review.summary).toContain('Not read in full: src/cart.ts (too long).')
-    expect(pull.reviews.map(({ state }) => state)).toEqual(['COMMENTED'])
-  })
-
-  test('takes back the approval an earlier push got', async () => {
-    pull.diff = newFile('src/small.ts', 10)
-    await reviewPush(pull)
-    expect(pull.reviews.map(({ state }) => state)).toEqual(['APPROVED'])
-
-    pull.head = 'aaaaaaa2'
-    pull.delta = newFile('src/cart.ts', 6_000)
-    pull.diff += pull.delta
-    await reviewPush(pull)
-    expect(pull.reviews.map(({ state }) => state)).toEqual(['DISMISSED', 'COMMENTED'])
-  })
-
-  test('leaves the changes an earlier push asked for standing, though they were made', async () => {
-    pull.diff = CART_DIFF
-    pull.raises = (diff) => (diff.includes(SKIPS) ? [blocker] : [])
-    await reviewPush(pull)
-    const long = newFile('src/big.ts', 6_000)
-    push(pull, inFile(CART, `@@ -11,1 +11,1 @@\n-  ${SKIPS}\n+  const total = add()\n`) + long)
-    pull.diff = CART_DIFF.replace(SKIPS, 'const total = add()') + long
-    for (const node of pull.threads) node.isOutdated = true
-    const { result } = await reviewPush(pull)
-    expect(result.loop).toMatchObject({ verdict: 'needs_human', fixed: [{ title: blocker.title }] })
-    expect(pull.reviews.map(({ state }) => state)).toEqual(['CHANGES_REQUESTED', 'COMMENTED'])
-  })
-
-  test('is not read again by the next push, and stays unread until it is short enough', async () => {
-    pull.diff = newFile('src/cart.ts', 6_000)
-    await reviewPush(pull)
-    pull.slices.length = 0
-
-    pull.head = 'aaaaaaa2'
-    pull.delta = newFile('src/small.ts', 10)
-    pull.diff += pull.delta
-    const next = await reviewPush(pull)
-    expect(pull.slices).toHaveLength(1)
-    expect(next.review).toMatchObject({ diffScope: 'delta', unreadFiles: ['src/cart.ts'] })
-    expect(next.result.loop.verdict).toBe('needs_human')
-
-    pull.head = 'aaaaaaa3'
-    pull.diff = newFile('src/cart.ts', 600) + newFile('src/small.ts', 10)
-    const split = await reviewPush(pull)
-    expect(split.review).toMatchObject({ diffScope: 'full', unreadFiles: [], verdict: 'approve' })
-  })
-
-  test('a blocker in the part that was read still asks for changes', async () => {
-    pull.diff = newFile('src/cart.ts', 6_000)
-    pull.raises = (diff) => (diff.includes('+const total7 =') ? [finding(7)] : [])
-    const { result } = await reviewPush(pull)
-    expect(result.merged.verdict).toBe('request_changes')
-    expect(result.loop.verdict).toBe('needs_changes')
-  })
-})
 
 describe('more team rules than there is room for', () => {
   test('the closest reach the model, the others are stored and named on the review', async () => {
@@ -151,17 +82,19 @@ describe('a merge from the base branch', () => {
     await reviewPush(pull)
   })
 
-  test('asks no model, spends no round and leaves the blocker standing', async () => {
+  test('is not read and spends no round, but the blocker is checked, and stands', async () => {
     push(pull, MERGED)
     const merged = await reviewPush(pull)
     expect(pull.slices).toEqual([])
+    expect(pull.questions).toHaveLength(1)
+    expect(pull.questions[0]).toContain('+const to = "b"')
     expect(merged.review).toMatchObject({
       diffScope: 'delta',
       round: 1,
       verdict: 'request_changes',
     })
     expect(merged.review.summary).toContain('Nothing reviewable of this pull request changed')
-    expect(merged.findings).toMatchObject([{ title: blocker.title, line: 11 }])
+    expect(merged.findings).toMatchObject([{ title: blocker.title, line: 11, recheck: 'open' }])
     expect(pull.reviews).toHaveLength(1)
 
     push(
@@ -169,6 +102,23 @@ describe('a merge from the base branch', () => {
       inFile(CART, '@@ -12,3 +12,3 @@\n   return total\n }\n-const EMPTY = 1\n+const EMPTY = 0\n'),
     )
     expect((await reviewPush(pull)).review.round).toBe(2)
+  })
+
+  test('that brings the fix in clears the blocker, still without a round', async () => {
+    push(pull, MERGED)
+    pull.files['src/mail.ts'] = 'const from = "a"\nconst to = "b"\nsend()\n'
+    pull.rules = ruleOn(blocker.title, {
+      ruling: 'fixed',
+      reason: 'The base branch sends it.',
+      file: 'src/mail.ts',
+      line: 2,
+      evidence: 'const to = "b"',
+    })
+    const { review } = await reviewPush(pull)
+    expect(review).toMatchObject({ round: 1, verdict: 'approve', loopVerdict: 'mergeable' })
+    expect(review.summary).toEndWith('still stands, but one blocker of it is settled.')
+    expect(pull.reviews.map(({ state }) => state)).toEqual(['DISMISSED', 'APPROVED'])
+    expect(pull.threads).toMatchObject([{ isResolved: true }])
   })
 
   test('that comes with a change of its own is read for that change only', async () => {
@@ -179,11 +129,12 @@ describe('a merge from the base branch', () => {
     pull.diff = CART_DIFF.replace(SKIPS, 'const total = items.reduce(add, 0)')
     for (const node of pull.threads) node.isOutdated = true
     push(pull, MERGED + fix)
+    pull.rules = fixedBy(11, 'const total = items.reduce(add, 0)')
     const { review, result } = await reviewPush(pull)
     expect(pull.slices).toHaveLength(1)
     expect(pull.slices[0]).not.toContain('src/mail.ts')
     expect(review).toMatchObject({ round: 2, verdict: 'approve' })
-    expect(result.loop.fixed).toMatchObject([{ title: blocker.title }])
+    expect(result.loop.fixedFingerprints).toHaveLength(1)
   })
 
   test('leaves nothing out when a newer push has moved the lines to tell it by', async () => {
@@ -217,7 +168,7 @@ describe('a blocker GitHub could not hang on a line', () => {
 `,
   )
 
-  test('survives the next push, and clears when its own line changes', async () => {
+  test('survives the next push at the line it has by then, and clears once it is settled', async () => {
     pull.diff = CART_DIFF
     await reviewPush(pull)
     push(pull, reaching)
@@ -239,6 +190,7 @@ describe('a blocker GitHub could not hang on a line', () => {
 
     pull.diff = CART_DIFF + inFile(CART, `@@ -19,1 +19,1 @@\n-${far}\n+const legacyTotal = total\n`)
     push(pull, inFile(CART, `@@ -19,1 +19,1 @@\n-${far}\n+const legacyTotal = total\n`))
+    pull.rules = fixedBy(19, 'const legacyTotal = total')
     const last = await reviewPush(pull)
     expect(last.review).toMatchObject({ verdict: 'approve', loopVerdict: 'mergeable' })
     expect(last.review.fixedSinceLastRound).toHaveLength(1)

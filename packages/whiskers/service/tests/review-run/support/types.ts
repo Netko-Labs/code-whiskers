@@ -1,4 +1,4 @@
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import type { LlmFinding, LlmRecheck } from '@code-whiskers/whiskers-domain'
 import type { WebhookDelivery } from '../../../src/review/run/types'
 
 export type FakePull = {
@@ -32,8 +32,11 @@ export type FakeCheck = {
 
 export type FakeReview = { number: number; commit: string; state: string; body: string }
 
-/** Calls whose `METHOD /path` matches get this status, `times` times; null: no answer, ever. */
-export type Refusal = { calls: RegExp; status: number | null; times: number }
+/**
+ * Calls whose `METHOD /path` matches get this status, `times` times; null: no answer, ever. With
+ * `isDone` GitHub has done what they ask for all the same.
+ */
+export type Refusal = { calls: RegExp; status: number | null; times: number; isDone?: boolean }
 
 /** Something that happens while GitHub answers the first call whose `METHOD /path` matches. */
 export type Coincidence = { calls: RegExp; happen: () => Promise<unknown> }
@@ -56,8 +59,11 @@ export type FakeGithub = {
 }
 
 export type FakeModel = {
-  /** What each paid call was asked, oldest first. */
+  /** What each paid call that reads a diff was asked, oldest first. */
   prompts: string[]
+  /** What each paid call about the blockers left open was asked, and what it is answered. */
+  questions: string[]
+  rules: (question: string) => LlmRecheck
   findings: LlmFinding[]
   /** Calls to refuse before one is answered. */
   failures: number

@@ -24,6 +24,8 @@ function row(title: string, patch: Partial<Finding> = {}): Finding {
     evidence: null,
     sinceRound: 1,
     threadUrl: null,
+    recheck: null,
+    recheckReason: null,
     createdAt: new Date(),
     ...patch,
   }
@@ -42,6 +44,7 @@ function thread(title: string, patch: Partial<PriorThread> = {}): PriorThread {
   }
 }
 
+const seen = (...findings: Finding[]) => ({ reviews: [], findings })
 const dismissed = (...titles: string[]) =>
   suppressedFindings(
     titles.map((title) => ({
@@ -64,7 +67,7 @@ describe('a console dismissal', () => {
     const standing = standingOf({
       threads,
       rows: [signIn, signOut],
-      history: [signIn, signOut],
+      history: seen(signIn, signOut),
       suppressed: dismissed(SIGN_IN),
     })
     expect(standing.threads.map(({ isDismissed }) => isDismissed)).toEqual([true, undefined])
@@ -80,7 +83,7 @@ describe('a console dismissal', () => {
     const standing = standingOf({
       threads,
       rows: [reworded],
-      history: [signIn, reworded],
+      history: seen(signIn, reworded),
       suppressed: dismissed(SIGN_IN),
     })
     expect(standing.isOpen(reworded)).toBe(false)
@@ -90,7 +93,7 @@ describe('a console dismissal', () => {
     const standing = standingOf({
       threads: [thread(SIGN_IN)],
       rows: [],
-      history: [],
+      history: seen(),
       suppressed: dismissed('The session token is logged at sign in'),
     })
     expect(standing.threads[0]?.isDismissed).toBe(true)
@@ -102,7 +105,7 @@ describe('a stored finding stands', () => {
     standingOf({
       threads: own ? [thread(SIGN_IN, { url: url(1), ...own })] : [],
       rows: [signIn],
-      history: [signIn],
+      history: seen(signIn),
       suppressed: [],
     }).isOpen(signIn)
 
@@ -114,7 +117,7 @@ describe('a stored finding stands', () => {
   })
 
   test('when it never got a thread', () => {
-    const standing = standingOf({ threads, rows: [], history: [], suppressed: [] })
+    const standing = standingOf({ threads, rows: [], history: seen(), suppressed: [] })
     expect(standing.isOpen(row('Cookie is not marked secure'))).toBe(true)
   })
 
@@ -126,7 +129,7 @@ describe('a stored finding stands', () => {
     const standing = standingOf({
       threads: null,
       rows: [signIn, signOut],
-      history: [signIn, signOut],
+      history: seen(signIn, signOut),
       suppressed: dismissed(SIGN_OUT),
     })
     expect(standing.threads).toMatchObject([

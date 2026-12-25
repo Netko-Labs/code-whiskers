@@ -2,8 +2,9 @@ import { posix } from 'node:path'
 import { MAX_NAME_GUESSES } from './constants'
 import type { NamedPlace } from './types'
 
+/** Without a longest name, a comment of nothing but brackets is gone through once for each of them. */
 const PLACE =
-  /(?<![\w./@-])([\w.@()[\]$~+/-]*[\w)\]]\.[A-Za-z]\w{0,9})(?::(\d{1,6})(?:-(\d{1,6}))?)?/g
+  /(?<![\w./@-])([\w.@()[\]$~+/-]{0,250}[\w)\]]\.[A-Za-z]\w{0,9})(?::(\d{1,6})(?:-(\d{1,6}))?)?/g
 
 /** `src/a.ts`, `src/a.ts:12` or `a.ts:12-15` in a text; `items.length` and such are no files. */
 export function namedPlaces(text: string): NamedPlace[] {

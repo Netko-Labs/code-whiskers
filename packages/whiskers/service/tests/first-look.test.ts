@@ -117,11 +117,15 @@ describe('the first look of a worker that has just started', () => {
   )
 
   test.each([
-    ['clean', []],
-    ['blocked', [SKIPS, cartFinding(1, { severity: 'low', title: 'Name it better' })]],
+    ['clean', 'Docs only', []],
+    [
+      'blocked',
+      'Needs changes',
+      [SKIPS, cartFinding(1, { severity: 'low', title: 'Name it better' })],
+    ],
   ])(
     'says nothing about a %s one nobody has touched, nor after a docs-only push',
-    async (_, found) => {
+    async (_, title, found) => {
       await pushed('aaaaaaa1', ...found)
       const reviewed = onGithub()
       await scanAfterRestart()
@@ -131,7 +135,7 @@ describe('the first look of a worker that has just started', () => {
       pull.changedSince = ['README.md']
       await pushed('bbbbbbb2')
       const passed = onGithub()
-      expect(pull.checks.at(-1)?.output.title).toStartWith('Docs only')
+      expect(pull.checks.at(-1)?.output.title).toStartWith(title)
       await scanAfterRestart()
       expect(onGithub()).toEqual(passed)
     },

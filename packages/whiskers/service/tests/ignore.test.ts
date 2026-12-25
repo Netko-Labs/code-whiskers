@@ -6,6 +6,7 @@ import { getPullRequestContract } from '../src/queries'
 import { applyDecision } from '../src/review'
 import * as studio from '../src/review/studio-client'
 import { CART_DIFF, nameOf, SKIPS } from './support/cart'
+import { tooLong } from './support/diff'
 import { rootOf, typeOnThread } from './support/mention'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
@@ -66,6 +67,19 @@ describe('ignoring the last blocker on GitHub', () => {
     await typeOnThread(REF, thread(), 'ignore')
     expect(await verdict()).toBe('mergeable')
     expect(thread().latest.nodes.at(-1)?.body).toContain('The console could not record')
+  })
+
+  test('says so when part of the change was never read, and the check still fails', async () => {
+    pull.delta = tooLong()
+    pull.diff = CART_DIFF + pull.delta
+    pull.head = 'bbbbbbb1'
+    await reviewPush(pull)
+    await ignoreByWord()
+    expect(await verdict()).toBe('needs_human')
+    expect(pull.checks.at(-1)?.conclusion).toBe('failure')
+    expect(thread().latest.nodes.at(-1)?.body).toStartWith(
+      'Dismissed — not raised again on `acme/shop`. No blocker is open, but part of the change was not read: a person has to read what is missing.',
+    )
   })
 
   test('and bringing it back in the console makes it a blocker again', async () => {

@@ -171,7 +171,7 @@ describe('a commit that comes back', () => {
     expect(await readinessOf(pull)).toMatchObject({ isReady: false, isCurrentHead: false })
     model.release()
     await allDone()
-    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 4 })
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 3 })
   })
 
   test('still has its verdict if none was, and nothing is paid for again', async () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { buildMemoryContext, markMemoryUsed, memoryForFiles } from './memory'
 import * as studio from './studio-client'
-import type { MemoryNote } from './types'
+import type { MemoryKind, MemoryNote } from './types'
 
 const note = (overrides: Partial<MemoryNote> = {}): MemoryNote => ({
   id: crypto.randomUUID(),
@@ -51,6 +51,30 @@ describe('memoryForFiles', () => {
     const all = note({ paths: ['**'] })
     expect(memoryForFiles([all], ['anything/at/all.ts'])).toEqual([all])
   })
+
+  test.each([
+    'app/[slug]/page.tsx',
+    'app/(shop)/cart/[id]/page.tsx',
+    'pages/[...all].vue',
+    'src/{legacy}/a.ts',
+    'src/routes/$issueId.tsx',
+  ])('a note saved on %s applies to that file and not to its neighbours', (file) => {
+    const saved = note({ kind: 'dont_flag', paths: [file] })
+    expect(memoryForFiles([saved], ['README.md', file])).toEqual([saved])
+    expect(memoryForFiles([saved], ['README.md', `${file}.bak`])).toEqual([])
+  })
+
+  test('a folder with brackets in its name takes a glob after it, sets and braces still work', () => {
+    const route = note({ paths: ['app/[slug]/**'] })
+    const both = note({ paths: ['app/{shop,blog}/[id]/*.tsx'] })
+    const set = note({ paths: ['src/[ab].ts'] })
+    const kept = (...files: string[]) => memoryForFiles([route, both, set], files)
+    expect(kept('app/[slug]/edit/page.tsx')).toEqual([route])
+    expect(kept('app/s/page.tsx')).toEqual([route])
+    expect(kept('app/blog/[id]/page.tsx')).toEqual([both])
+    expect(kept('src/b.ts')).toEqual([set])
+    expect(kept('src/c.ts')).toEqual([])
+  })
 })
 
 describe('buildMemoryContext', () => {
@@ -83,6 +107,55 @@ describe('buildMemoryContext', () => {
     for (const rule of rules) expect(noteIds).toContain(rule.id)
     expect(noteIds.length + skippedIds.length).toBe(203)
     expect(text.length).toBeLessThan(4_000)
+  })
+
+  test('lessons that pile up on a file never crowd out what people asked not to flag', () => {
+    const lessons = Array.from({ length: 14 }, (_, at) =>
+      note({
+        kind: 'lesson',
+        body: `The one-time password is not tied to its owner, case ${at} `.padEnd(180, '.'),
+        paths: ['src/auth/otp.ts'],
+        rank: 0.5 - at / 100,
+      }),
+    )
+    const quiet = note({ kind: 'dont_flag', body: 'Apple Wallet scales icons.' })
+    const about = note({ kind: 'context', body: 'jobs/ runs on a cron.' })
+    const memory = buildMemoryContext([...lessons, quiet, about])
+    expect(memory.noteIds).toContain(quiet.id)
+    expect(memory.noteIds).toContain(about.id)
+    expect(memory.applied.filter(({ kind }) => kind === 'lesson')).toEqual(
+      lessons.slice(0, 3).map(({ kind, body }) => ({ kind, body })),
+    )
+    expect(memory.skippedIds).toEqual(lessons.slice(3).map(({ id }) => id))
+  })
+
+  test('a kind that fills its room leaves the others theirs, however well its notes match', () => {
+    const filling = (kind: MemoryKind) =>
+      Array.from({ length: 30 }, (_, at) =>
+        note({ kind, rank: 1, body: `${kind} ${at} `.padEnd(180, '.'), paths: [`src/${at}.ts`] }),
+      )
+    const quiet = Array.from({ length: 9 }, (_, at) =>
+      note({ kind: 'dont_flag', body: `Quiet ${at} `.padEnd(600, '.') }),
+    )
+    const { applied } = buildMemoryContext([...filling('lesson'), ...filling('context'), ...quiet])
+    const count = (kind: MemoryKind) => applied.filter((one) => one.kind === kind).length
+    expect(count('dont_flag')).toBe(9)
+    expect(count('lesson')).toBeWithin(5, 30)
+    expect(count('context')).toBeWithin(5, 30)
+  })
+
+  test('three lessons a file, so one file does not take the room of the others', () => {
+    const lesson = (path: string, at: number) =>
+      note({ kind: 'lesson', body: `Lesson ${at} of ${path}.`, paths: [path] })
+    const notes = ['src/a.ts', 'src/b.ts'].flatMap((path) =>
+      Array.from({ length: 5 }, (_, at) => lesson(path, at)),
+    )
+    const everywhere = Array.from({ length: 5 }, (_, at) =>
+      note({ kind: 'lesson', body: `Lesson ${at} for the whole repository.` }),
+    )
+    const { applied } = buildMemoryContext([...notes, ...everywhere])
+    const about = (what: string) => applied.filter(({ body }) => body.includes(what)).length
+    expect([about('src/a.ts'), about('src/b.ts'), about('whole repository')]).toEqual([3, 3, 5])
   })
 
   test('a dozen rules of the longest kind all reach the reviewer', () => {

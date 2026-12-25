@@ -12,6 +12,8 @@ export type ReviewPush = Pick<Review, 'owner' | 'repo' | 'prNumber' | 'headSha'>
 export type AdmissionOptions = {
   /** Read the whole diff, even when this push was already reviewed. */
   isForced?: boolean
+  /** Look once more at a push that was reviewed, for what that review could not tell. */
+  isRepeated?: boolean
   /** The push is the same but what it is compared with changed: a running review no longer counts. */
   isReplacing?: boolean
 }
@@ -23,6 +25,21 @@ export type ReviewAdmission =
 
 /** `exhausted`: this push stopped the worker too often to be tried again. */
 export type RestartOutcome = 'restarted' | 'outdated' | 'exhausted' | 'finished'
+
+/** What a round came to, without the verdict GitHub shows: that comes with the end of the review. */
+export type StoredRound = Pick<
+  Review,
+  | 'loopVerdict'
+  | 'round'
+  | 'fixedSinceLastRound'
+  | 'withdrawnSinceLastRound'
+  | 'unreadFiles'
+  | 'remarks'
+  | 'memoryApplied'
+  | 'memorySkipped'
+  | 'summary'
+  | 'deltaFrom'
+>
 
 /** What a review used, null or absent where the provider did not say. */
 export type ReviewUsage = Partial<

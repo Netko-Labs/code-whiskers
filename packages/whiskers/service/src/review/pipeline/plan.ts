@@ -4,7 +4,7 @@ import { isBase } from '../coverage'
 import { type Delta, fetchDeltaDiff, narrowDelta } from '../delta'
 import type { PrRef } from '../github'
 import { isStillHead } from '../review-state'
-import type { ReadingPlan } from './types'
+import type { ReadingPlan, RunReviewOptions } from './types'
 import { warnWithout } from './utils'
 
 async function deltaSince(
@@ -13,6 +13,7 @@ async function deltaSince(
   headSha: string,
   diff: string,
 ): Promise<Delta | null> {
+  if (from === headSha) return { from, raw: '', own: '' }
   const raw = await fetchDeltaDiff(ref, from, headSha).catch(warnWithout('delta diff', null))
   if (raw === null) return null
   const own = narrowDelta(raw, diff)
@@ -22,26 +23,27 @@ async function deltaSince(
 }
 
 /**
- * What there is to read. A push after a review is read for what it changes in the pull request; a
- * first push, a forced review and one with no base to stand on are read whole.
+ * What there is to read. A push after a review is read for what it changes in the pull request, which
+ * is nothing when the same commit is looked at again; a first push, a forced review and one with no
+ * base to stand on are read whole.
  */
 export async function planReading(input: {
   ref: PrRef
   headSha: string
   diff: string
   previous: PreviousReview | undefined
-  isForced: boolean
+  options: RunReviewOptions
   chunkChars: number | undefined
 }): Promise<ReadingPlan> {
-  const { ref, headSha, diff, previous, isForced, chunkChars } = input
+  const { ref, headSha, diff, previous, options, chunkChars } = input
   const whole = planChunks(diff, chunkChars)
   const tooLong = whole.unread.map(({ file }) => file)
   const last = previous?.review
-  const from = !isForced && last && last.headSha !== headSha && isBase(last, tooLong)
+  const from = !options.force && last && isBase(last, tooLong)
   const delta = from ? await deltaSince(ref, last.headSha, headSha, diff) : null
   if (!delta || !last) return { delta: null, plan: whole, leftUnread: [] }
 
-  const plan = planChunks(delta.own, chunkChars)
+  const plan = planChunks(options.isDocsOnly ? '' : delta.own, chunkChars)
   // What the last review left unread for being too long stays unread while only a delta is read.
   const leftUnread = whole.unread.filter(
     ({ file }) =>

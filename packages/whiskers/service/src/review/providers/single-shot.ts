@@ -1,7 +1,12 @@
-import { type LlmReview, LlmReviewSchema } from '@code-whiskers/whiskers-domain'
+import {
+  type LlmRecheck,
+  LlmRecheckSchema,
+  type LlmReview,
+  LlmReviewSchema,
+} from '@code-whiskers/whiskers-domain'
 import { generateObject } from 'ai'
-import { addCost, addUsage, type TokenTally } from '../../shared/llm'
-import { REVIEW_SYSTEM, reviewPrompt } from '../prompt'
+import { addCost, addUsage, repairText, type TokenTally } from '../../shared/llm'
+import { RECHECK_SYSTEM, REVIEW_SYSTEM, reviewPrompt } from '../prompt'
 import { repairReviewText } from '../repair'
 import { PROBE_DIFF, SINGLE_SHOT_RETRY, SINGLE_SHOT_TIMEOUT_MS } from './constants'
 import { credentialPresence } from './credentials'
@@ -21,25 +26,48 @@ export function reportedCostUsd(metadata: unknown): number | null {
   return prices.length > 0 ? Math.max(...prices) : null
 }
 
-/** One `generateObject` per slice: what OpenRouter has always done, with the model swapped in. */
+/** One `generateObject` per question: what OpenRouter has always done, with the model swapped in. */
 export function createSingleShotProvider(spec: SingleShotSpec): ReviewProvider {
+  const callOptions = () => ({
+    model: spec.languageModel(),
+    abortSignal: AbortSignal.timeout(SINGLE_SHOT_TIMEOUT_MS),
+    ...(spec.providerOptions ? { providerOptions: spec.providerOptions } : {}),
+  })
+  const refused = (error: unknown): never => {
+    throw classifyApiError(error, spec)
+  }
+
   const review = async (diff: string, context: string, tokens: TokenTally): Promise<LlmReview> => {
     const { object, usage, providerMetadata } = await generateObject({
-      model: spec.languageModel(),
+      ...callOptions(),
       schema: LlmReviewSchema,
       system: REVIEW_SYSTEM,
       prompt: reviewPrompt(diff, context),
-      abortSignal: AbortSignal.timeout(SINGLE_SHOT_TIMEOUT_MS),
       repairText: repairReviewText,
-      ...(spec.providerOptions ? { providerOptions: spec.providerOptions } : {}),
-    }).catch((error: unknown) => {
-      throw classifyApiError(error, spec)
-    })
+    }).catch(refused)
     addUsage(tokens, usage)
     addCost(tokens, reportedCostUsd(providerMetadata))
     return object
   }
-  const session: ReviewSession = { retry: SINGLE_SHOT_RETRY, review, close: async () => {} }
+
+  const recheck = async (question: string, tokens: TokenTally): Promise<LlmRecheck> => {
+    const { object, usage, providerMetadata } = await generateObject({
+      ...callOptions(),
+      schema: LlmRecheckSchema,
+      system: RECHECK_SYSTEM,
+      prompt: question,
+      repairText,
+    }).catch(refused)
+    addUsage(tokens, usage)
+    addCost(tokens, reportedCostUsd(providerMetadata))
+    return object
+  }
+  const session: ReviewSession = {
+    retry: SINGLE_SHOT_RETRY,
+    review,
+    recheck,
+    close: async () => {},
+  }
 
   return {
     id: spec.id,

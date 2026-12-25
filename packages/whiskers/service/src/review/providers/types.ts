@@ -1,4 +1,5 @@
 import type {
+  LlmRecheck,
   LlmReview,
   LlmRuling,
   ReviewerStatus,
@@ -22,11 +23,21 @@ export type ChunkRetryPolicy = {
   splitsOnTimeout: boolean
 }
 
-/** One review's provider state (a checkout), released by `close`; answers are ungrounded. */
+/**
+ * One review's provider state (a checkout), released by `close`; answers are ungrounded. `recheck`
+ * asks about all blockers of earlier rounds at once: of the checker, where there is one.
+ */
 export interface ReviewSession {
   retry: ChunkRetryPolicy
   review(diff: string, context: string, tokens: TokenTally): Promise<LlmReview>
+  recheck(question: string, tokens: TokenTally): Promise<LlmRecheck>
   close(): Promise<void>
+}
+
+/** `close` ends the session if anybody opened it, and is no reason to open one. */
+export type SessionOnDemand = {
+  open: () => Promise<ReviewSession>
+  close: () => Promise<void>
 }
 
 /** The second model that re-reads findings before they post. */

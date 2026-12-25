@@ -1,4 +1,5 @@
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
+import { allOpen } from '../../support/rulings'
 import type { FakeModel } from './types'
 
 /** Kept where the console keeps it: in studio, not in the worker's env. */
@@ -8,6 +9,8 @@ let gate = Promise.withResolvers<void>()
 
 export const model: FakeModel = {
   prompts: [],
+  questions: [],
+  rules: allOpen,
   findings: [],
   failures: 0,
   cost: 0.01,
@@ -21,7 +24,14 @@ export const model: FakeModel = {
 
 export function resetModel(): void {
   gate.resolve()
-  Object.assign(model, { prompts: [], findings: [], failures: 0, cost: 0.01 })
+  Object.assign(model, {
+    prompts: [],
+    questions: [],
+    rules: allOpen,
+    findings: [],
+    failures: 0,
+    cost: 0.01,
+  })
 }
 
 export const blocker = (title: string): LlmFinding => ({
@@ -36,10 +46,24 @@ export const blocker = (title: string): LlmFinding => ({
   doneWhen: 'the total is an integer',
 })
 
+/** A message is one text, or a list of parts. */
+const textOf = (content: unknown): string =>
+  typeof content === 'string'
+    ? content
+    : (content as { text?: string }[]).map(({ text }) => text ?? '').join('')
+const isAboutBlockers = (text: string) => text.startsWith('Blockers of earlier rounds: ')
+
+function readingOf(findings: LlmFinding[]): LlmReview {
+  const verdict = findings.length > 0 ? 'request_changes' : 'approve'
+  return { findings, summary: 'Read it all.', verdict }
+}
+
 /** Stands where OpenRouter does: the one place a review's money goes. */
 export async function answerAsModel(request: Request): Promise<Response> {
   const { messages } = (await request.json()) as { messages: { content: unknown }[] }
-  model.prompts.push(JSON.stringify(messages))
+  const question = messages.map(({ content }) => textOf(content)).find(isAboutBlockers)
+  if (question) model.questions.push(question)
+  else model.prompts.push(JSON.stringify(messages))
   if (request.headers.get('authorization') !== `Bearer ${MODEL_KEY}`) {
     return Response.json({ error: { message: 'no such user', code: 401 } }, { status: 401 })
   }
@@ -49,11 +73,7 @@ export async function answerAsModel(request: Request): Promise<Response> {
     model.failures -= 1
     return Response.json({ error: { message: 'not this time', code: 400 } }, { status: 400 })
   }
-  const review = {
-    findings,
-    summary: 'Read it all.',
-    verdict: findings.length > 0 ? 'request_changes' : 'approve',
-  }
+  const said = question ? model.rules(question) : readingOf(findings)
   return Response.json({
     id: 'gen-1',
     object: 'chat.completion',
@@ -62,7 +82,7 @@ export async function answerAsModel(request: Request): Promise<Response> {
     choices: [
       {
         index: 0,
-        message: { role: 'assistant', content: JSON.stringify(review) },
+        message: { role: 'assistant', content: JSON.stringify(said) },
         finish_reason: 'stop',
       },
     ],

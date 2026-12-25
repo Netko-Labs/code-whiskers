@@ -5,8 +5,14 @@ export type Delta = {
   raw: string
 }
 
-/** `line` is null when the push rewrote or removed it. */
+/** `line` is null when the push rewrote or removed it, and `near` the line that stands there now. */
 export type Place = {
   file: string
   line: number | null
+  near?: number
+}
+
+export type DescriptionContext = {
+  text: string
+  isCut: boolean
 }

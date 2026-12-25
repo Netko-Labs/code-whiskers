@@ -45,6 +45,15 @@ describe('diffFromFiles', () => {
       'rename from src/old.ts\nrename to src/b.ts\n--- a/src/old.ts\n+++ b/src/b.ts',
     )
     expect([...(commentableLines(diff).get('src/b.ts') ?? [])]).toEqual([1, 2, 3])
-    expect(diff).toContain('diff --git a/assets/blob.bin b/assets/blob.bin\n[added; no patch')
+    expect(diff).toContain('+++ b/assets/blob.bin\n[added; no patch')
+  })
+
+  test('a file without a patch has the name and the fate GitHub says it has', () => {
+    const diff = diffFromFiles([
+      { filename: 'docs/Annex b/terms.ts', status: 'modified', changes: 9_000 },
+      { filename: 'src/gone.ts', status: 'removed', changes: 9_000 },
+    ])
+    expect([...commentableLines(diff).keys()]).toEqual(['docs/Annex b/terms.ts'])
+    expect(planChunks(diff).unread).toEqual([{ file: 'docs/Annex b/terms.ts', sections: 1 }])
   })
 })

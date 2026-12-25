@@ -10,7 +10,7 @@ import { and, count, eq, inArray, like, ne } from 'drizzle-orm'
 import { announce } from '../../realtime'
 import { isReviewOf, lockReviewState, only } from '../../shared/review-state'
 import { isHeadOfOpenPull } from './admit-review'
-import { INTERRUPTED_LATE_SUMMARY, INTERRUPTED_SUMMARY } from './constants'
+import { INTERRUPTED_LATE_SUMMARY, INTERRUPTED_SUMMARY, NO_ROUND } from './constants'
 import type { RestartOutcome } from './types'
 
 /**
@@ -47,6 +47,7 @@ export const restartReview = async (lost: Review, maxRestarts: number): Promise<
     await tx
       .update(reviewTable)
       .set({
+        ...NO_ROUND,
         status: 'superseded',
         summary: isStillWanted ? INTERRUPTED_SUMMARY : INTERRUPTED_LATE_SUMMARY,
         completedAt: new Date(),

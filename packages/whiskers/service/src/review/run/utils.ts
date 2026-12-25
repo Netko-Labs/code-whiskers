@@ -1,7 +1,9 @@
-import type { GithubPullRequest, PullRequest } from '@code-whiskers/whiskers-domain'
-import type { PullRequestFacts, ReviewPush, ReviewUsage } from '../../mutations'
+import type { GithubPullRequest, PullRequest, Review } from '@code-whiskers/whiskers-domain'
+import type { PullRequestFacts, ReviewPush, ReviewUsage, StoredRound } from '../../mutations'
 import type { TokenTally } from '../../shared/llm'
+import { unreadPaths } from '../coverage'
 import type { PrHead, PrRef } from '../github'
+import type { PipelineResult } from '../pipeline'
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -80,3 +82,27 @@ export const usageOf = (tokens: TokenTally): ReviewUsage =>
         costUsd: tokens.costUsd,
         verifyModel: tokens.verifyModel,
       }
+
+/** A weighed round as its row keeps it. */
+export const roundOf = ({
+  report,
+  merged,
+  loop,
+  deltaFrom,
+  memoryApplied,
+  memorySkipped,
+}: PipelineResult): StoredRound => ({
+  loopVerdict: loop.verdict,
+  round: loop.round,
+  fixedSinceLastRound: loop.fixedFingerprints,
+  withdrawnSinceLastRound: loop.withdrawnFingerprints,
+  unreadFiles: unreadPaths(report.coverage),
+  remarks: report.remarks ?? [],
+  memoryApplied,
+  memorySkipped,
+  summary: merged.summary,
+  deltaFrom,
+})
+
+/** Read and paid for by a worker that was gone before everybody had heard: it is only to be told. */
+export const isWeighed = ({ loopVerdict }: Review): boolean => loopVerdict !== null

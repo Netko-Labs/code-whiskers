@@ -23,7 +23,7 @@ describe('agent replies', () => {
   })
 
   test('the next review sees the pushback as something to re-check, not a decision', () => {
-    const context = buildPrContext({
+    const { text: context } = buildPrContext({
       reviewCount: 1,
       conversation: { verdicts: [], discussion: [], inline: [] },
       botHandle: 'code-whiskers',

@@ -35,20 +35,15 @@ export function docsOnlySummary(said: string | null): string {
 }
 
 /**
- * The check a docs-only push gets: the last round's verdict carried over, unreviewed. Green only
- * when nothing of that round blocks: a docs push must never turn open blockers into a green check.
+ * The check a docs-only push gets: the last round's verdict carried over, unreviewed. Green only when
+ * that was mergeable: nothing may turn green for changing docs.
  */
 export function docsOnlyCompletion(contract: ReviewContract, fromSha: string): CheckCompletion {
-  const isGreen = contract.verdict === 'mergeable'
-  const open = contract.blockers.length
-  const title = isGreen
-    ? DOCS_ONLY_TITLE
-    : `${DOCS_ONLY_TITLE} · ${open} ${open === 1 ? 'blocker' : 'blockers'} from round ${contract.round} still open`
   const output: CheckOutput = {
-    title,
+    title: DOCS_ONLY_TITLE,
     summary: `Every file changed since ${fromSha.slice(0, 7)}, the last reviewed commit, is docs, so no model read this push. The last round stands, with what people decided since.\n\n${renderLoopLine(contract)}`,
     text: renderContractText(contract),
     annotations: [],
   }
-  return { conclusion: isGreen ? 'success' : 'failure', output }
+  return { conclusion: contract.verdict === 'mergeable' ? 'success' : 'failure', output }
 }

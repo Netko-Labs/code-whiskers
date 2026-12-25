@@ -1,6 +1,7 @@
-import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, desc, eq } from 'drizzle-orm'
+import { and, count, desc, eq, inArray } from 'drizzle-orm'
+import type { ReviewedPull } from '../../shared/review-state'
 import type { NewestAttempt } from './types'
 import { isNamed } from './utils'
 
@@ -38,14 +39,14 @@ export const getNewestAttempt = async (
   return { attempt: attempt ?? null, pull: pull ?? null }
 }
 
-export const countFailedReviews = async (
-  owner: string,
-  repo: string,
-  prNumber: number,
+/** How often a commit was reviewed with one of these ends. */
+export const countReviewsOf = async (
+  { owner, repo, prNumber }: ReviewedPull,
   headSha: string,
+  ends: Review['status'][],
 ): Promise<number> => {
   const [row] = await db
-    .select({ failed: count() })
+    .select({ reviews: count() })
     .from(reviewTable)
     .where(
       and(
@@ -53,8 +54,8 @@ export const countFailedReviews = async (
         isNamed(reviewTable.repo, repo),
         eq(reviewTable.prNumber, prNumber),
         eq(reviewTable.headSha, headSha),
-        eq(reviewTable.status, 'failed'),
+        inArray(reviewTable.status, ends),
       ),
     )
-  return row?.failed ?? 0
+  return row?.reviews ?? 0
 }

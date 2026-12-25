@@ -4,24 +4,30 @@ import {
   clearFindings,
   completeReview,
   describeReview,
+  storeRound,
   supersedePausedReview,
 } from '../../mutations'
 import { getReviewRound, isOvertaken, isWholeReadOwed } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { beginCheckRun, completeCheckRun } from '../check-run'
-import { unreadPaths } from '../coverage'
-import { passDocsOnly } from '../docs-only'
-import { contractOfRound, learnFromFixed, resolveFixedThreads } from '../loop'
-import { runPipeline } from '../pipeline'
+import { type DocsOnlyOutcome, passDocsOnly } from '../docs-only'
+import { contractOfRound, findingRows, learnFromFixed } from '../loop'
+import {
+  type PipelineAttempt,
+  type PipelineResult,
+  postRound,
+  runPipeline,
+  storedRound,
+} from '../pipeline'
 import { type ReviewProvider, ReviewProviderError, reviewProvider } from '../providers'
+import { tellRulings } from '../recheck'
 import { retryDelayFor } from '../retry'
 import { readFromStudio } from '../studio-client'
-import type { PipelineAttempt, PipelineResult } from '../types'
 import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
-import { headOf, messageOf, usageOf } from './utils'
+import { headOf, isWeighed, messageOf, roundOf, usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -43,7 +49,7 @@ async function assertKeyIsKnown(reviewer: ReviewProvider): Promise<void> {
 
 /** What must be known before a model is paid, and what the console shows of a review that runs. */
 async function prepare(flight: Flight): Promise<PreparedReview> {
-  const { github } = await lookAgain(flight)
+  const { github, pull } = await lookAgain(flight)
   const { owner, repo, prNumber } = flight.ref
   const settings = await repositorySettings(`${owner}/${repo}`)
   if (!settings.isWatched) {
@@ -56,6 +62,7 @@ async function prepare(flight: Flight): Promise<PreparedReview> {
   const reviewer = await reviewProvider()
   flight.review = await describeReview(flight.review.id, {
     headRef: head.branch,
+    baseRef: pull.baseRef,
     title: head.title,
     author: head.author,
     additions: head.additions,
@@ -67,39 +74,74 @@ async function prepare(flight: Flight): Promise<PreparedReview> {
   return { head, settings, isWholeDiff: await isWholeReadOwed(flight.review) }
 }
 
-async function passedAsDocs(
+async function tryDocsOnly(
   { ref, review }: Flight,
   { head, settings, isWholeDiff }: PreparedReview,
-): Promise<boolean> {
-  if (isWholeDiff) return false
+): Promise<DocsOnlyOutcome> {
+  if (isWholeDiff) return 'reviewable'
   return await passDocsOnly(ref, head, settings, review).catch((error: unknown) => {
     logger.warn({ ...ref, err: messageOf(error) }, 'docs-only check failed — reviewing')
-    return false
+    return 'reviewable' as const
   })
 }
 
-/** Publishes a verdict: the check, the threads it settles, the row, and the brief. */
-async function conclude({ ref, review, tokens }: Flight, result: PipelineResult): Promise<void> {
-  const { report, merged, deltaFrom, loop, memoryApplied, memorySkipped } = result
+/**
+ * The round to tell: read and paid for now, or what a worker that is gone had stored of it. None when
+ * the push changed only docs and that settled it.
+ */
+async function weigh(
+  flight: Flight,
+  progress: PipelineAttempt,
+): Promise<PipelineResult | undefined> {
+  if (isWeighed(flight.review)) return await storedRound(flight.ref, flight.review)
+  const prepared = await prepare(flight)
+  const docs = await tryDocsOnly(flight, prepared)
+  if (docs === 'passed') return undefined
+  return await runPipeline(flight.ref, prepared.head, flight.review, flight.tokens, progress, {
+    force: prepared.isWholeDiff,
+    isDocsOnly: docs === 'blocked',
+  })
+}
+
+async function store(
+  { review, tokens }: Flight,
+  result: PipelineResult,
+  progress: PipelineAttempt,
+): Promise<void> {
+  if (progress.isStored) return
+  const findings = findingRows(review.id, result.loop.findings)
+  await storeRound(review.id, { ...roundOf(result), ...usageOf(tokens) }, findings)
+  progress.isStored = true
+}
+
+/** Publishes a verdict: the review, the check, the threads it settles, the row, and the brief. */
+async function conclude(
+  { ref, review, tokens }: Flight,
+  result: PipelineResult,
+  progress: PipelineAttempt,
+): Promise<void> {
+  const loop = await postRound(ref, review, result, progress)
+  const { report, merged, deltaFrom } = result
   const { headSha } = review
-  const contract = contractOfRound(ref, headSha, loop)
+  const contract = contractOfRound(ref, headSha, loop, report.coverage)
   await completeCheckRun(ref, review, { report, contract }).catch((error: unknown) => {
     logger.warn({ ...ref, headSha, err: messageOf(error) }, 'check run update failed')
   })
-  await resolveFixedThreads(ref, headSha, loop.fixed)
-  learnFromFixed(ref, headSha, loop.fixed)
+  if (!progress.isAnswered) {
+    progress.isAnswered = true
+    await tellRulings(ref, { headSha, round: loop.round }, loop.ruled)
+    const fixed = loop.ruled.filter(({ ruling }) => ruling.outcome === 'fixed')
+    learnFromFixed(
+      ref,
+      headSha,
+      fixed.map(({ thread }) => thread),
+    )
+  }
   await completeReview(review.id, {
+    ...roundOf(result),
     status: 'completed',
     verdict: merged.verdict,
-    loopVerdict: loop.verdict,
-    round: loop.round,
-    fixedSinceLastRound: loop.fixedFingerprints,
-    unreadFiles: unreadPaths(report.coverage),
-    memoryApplied,
-    memorySkipped,
-    summary: merged.summary,
     diffScope: deltaFrom ? 'delta' : 'full',
-    deltaFrom,
     ...usageOf(tokens),
   })
   // With a new base branch the same commit is read again, and this verdict is not the last word.
@@ -113,8 +155,11 @@ async function conclude({ ref, review, tokens }: Flight, result: PipelineResult)
  * so a transient failure never reads as one, and a verdict already paid for is only published again.
  */
 async function reviewUntilDone(flight: Flight): Promise<void> {
+  const isTakenOver = isWeighed(flight.review)
   const progress: PipelineAttempt = {
-    isPosted: false,
+    isStored: isTakenOver,
+    postedAs: isTakenOver ? undefined : null,
+    isAnswered: false,
     checkpoint: (next) => checkpoint(flight, next),
   }
   let result: PipelineResult | undefined
@@ -122,14 +167,10 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       if (delayMs > 0) await waitForRetry(flight, delayMs)
-      if (!result) {
-        const prepared = await prepare(flight)
-        if (await passedAsDocs(flight, prepared)) return
-        const { ref, review, tokens } = flight
-        const options = { force: prepared.isWholeDiff }
-        result = await runPipeline(ref, prepared.head, review, tokens, progress, options)
-      }
-      return await conclude(flight, result)
+      result ??= await weigh(flight, progress)
+      if (!result) return
+      await store(flight, result, progress)
+      return await conclude(flight, result, progress)
     } catch (error) {
       if (error instanceof ReviewStopped) throw error
       const next = retryDelayFor(error, attempt)
@@ -152,8 +193,11 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
 /** One claimed review from start to end. What it throws leaves a running row for the sweep. */
 export async function reviewPush(flight: Flight): Promise<void> {
   const { ref, review } = flight
-  logger.info({ ...ref, headSha: review.headSha, reviewId: review.id }, 'review started')
-  beginCheckRun(ref, review.headSha)
+  const { id: reviewId, headSha } = review
+  flight.isPosting = isWeighed(review)
+  logger.info({ ...ref, headSha, reviewId, isWeighed: flight.isPosting }, 'review started')
+  // The worker that weighed it left its check open.
+  if (!flight.isPosting) beginCheckRun(ref, headSha)
   try {
     await reviewUntilDone(flight)
   } catch (error) {

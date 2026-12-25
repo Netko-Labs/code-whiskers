@@ -1,6 +1,7 @@
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
 import type { CheckOutput, PrRef } from '../github'
 import {
+  incompleteNote,
   LOOP_HEADLINE,
   type ReviewReport,
   type ReviewTarget,
@@ -9,6 +10,7 @@ import {
   renderContractText,
   renderLoopLine,
   renderReviewBody,
+  stillMissingNote,
 } from '../render'
 import type { CheckCompletion, CheckResult } from '../types'
 import { ANNOTATION_LEVEL, MAX_ANNOTATIONS } from './constants'
@@ -32,9 +34,16 @@ export function buildCheckOutput(
     .map((s) => `${counts[s]} ${s}`)
     .join(', ')
   const headline = `${LOOP_HEADLINE[contract.verdict]} — round ${contract.round}`
+  const gap = incompleteNote(contract.incomplete)
   return {
-    title: `${headline} · ${breakdown || 'no findings'}`,
-    summary: `${renderLoopLine(contract)}\n\n${renderReviewBody(report, target)}`,
+    title: [headline, gap, breakdown || 'no findings'].filter(Boolean).join(' · '),
+    summary: [
+      renderLoopLine(contract),
+      stillMissingNote(contract.blockers),
+      renderReviewBody(report, target),
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
     text: renderContractText(contract),
     annotations: review.findings
       .filter((f) => f.line !== null)

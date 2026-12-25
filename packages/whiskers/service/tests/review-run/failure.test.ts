@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { type CheckRerunEvent, CheckRerunEventSchema } from '@code-whiskers/whiskers-domain'
+import { getReview } from '../../src/queries'
 import { receivePullRequest, rerunCheck } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
 import {
@@ -70,6 +71,16 @@ describe('a review that breaks', () => {
     expect(model.prompts).toEqual([])
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
     expect(failureComments()).toHaveLength(1)
+  })
+
+  test('keeps nothing of what it had found when GitHub never took it', async () => {
+    model.findings = [blocker('Money as floats')]
+    refuse(/POST .*\/pulls\/1\/reviews$/, 502)
+    await openAndReview()
+    const [review] = await allReviews()
+    expect(review).toMatchObject({ status: 'failed', verdict: null, loopVerdict: null })
+    expect((await getReview(review?.id ?? ''))?.findings).toEqual([])
+    expect(model.prompts).toHaveLength(1)
   })
 
   test('comments once per push, however often it is asked for', async () => {
@@ -161,7 +172,7 @@ describe('Re-run on GitHub', () => {
     await allDone()
     expect(await allReviews()).toMatchObject([
       { status: 'completed', round: 1 },
-      { status: 'completed', round: 2, diffScope: 'full' },
+      { status: 'completed', round: 1, diffScope: 'full' },
     ])
     expect(github.checks).toHaveLength(2)
   })

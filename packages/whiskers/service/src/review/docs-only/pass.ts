@@ -8,9 +8,10 @@ import { isPartialSummary } from '../coverage'
 import { octokitFor, type PrHead, type PrRef } from '../github'
 import { findingRows, historyUntil } from '../loop'
 import { followVerdict, weighNow } from '../recompute'
-import { hasStandingApproval } from '../review-state'
+import { standingVerdict } from '../review-state'
 import type { RepositorySettings } from '../types'
 import { COMPARE_FILE_LIMIT } from './constants'
+import type { DocsOnlyOutcome } from './types'
 import { docsOnlyCompletion, docsOnlySummary, isDocsOnly } from './utils'
 
 const logger = createLogger('whiskers-review')
@@ -32,32 +33,36 @@ async function changedFiles(ref: PrRef, fromSha: string, toSha: string): Promise
  * A push that changed only docs since the last completed review passes on that review's verdict,
  * with no model call: `review` becomes a stored round for this head (same round number, and the
  * same findings but for what people decided since) with a completed check. The first push of a PR
- * is always reviewed, so every PR is read at least once. Returns false when the push needs a real
- * review.
+ * is always reviewed, so every PR is read at least once. While blockers are open there is no such
+ * pass: docs can be what settles one.
  */
 export async function passDocsOnly(
   ref: PrRef,
   head: PrHead,
   settings: RepositorySettings,
   review: Review,
-): Promise<boolean> {
-  if (!settings.isDocsOnlySkipped) return false
+): Promise<DocsOnlyOutcome> {
+  if (!settings.isDocsOnlySkipped) return 'reviewable'
   const previous = await getPreviousReview(ref.owner, ref.repo, ref.prNumber, review.createdAt)
   // A partial review is no base to stand on; the next push reads the whole PR again.
-  if (!previous || isPartialSummary(previous.review.summary)) return false
-  if (previous.review.headSha === head.sha) return false
+  if (!previous || isPartialSummary(previous.review.summary)) return 'reviewable'
+  if (previous.review.headSha === head.sha) return 'reviewable'
   const files = await changedFiles(ref, previous.review.headSha, head.sha).catch(() => null)
-  if (!files || !isDocsOnly(files, settings.docsPaths)) return false
+  if (!files || !isDocsOnly(files, settings.docsPaths)) return 'reviewable'
   // An approval GitHub dismissed on push needs a real review to post it again.
-  if (previous.review.verdict === 'approve' && !(await hasStandingApproval(ref).catch(() => false)))
-    return false
+  if (previous.review.verdict === 'approve') {
+    const standing = await standingVerdict(ref).catch(() => undefined)
+    if (standing !== 'approve') return 'reviewable'
+  }
 
   const { review: last, findings } = previous
   const stored = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
   // Whoever answered a finding since, or opened it again, was told that the next review counts it.
   const weighed = await weighNow(ref, last, historyUntil(stored, review.createdAt))
-  if (!weighed) return false
-  const contract = { ...weighed.contract, head: head.sha, fixed_since_last_round: [] }
+  if (!weighed) return 'reviewable'
+  if (weighed.contract.blockers.length > 0) return 'blocked'
+  const settled = { fixed_since_last_round: [], withdrawn_since_last_round: [] }
+  const contract = { ...weighed.contract, ...settled, head: head.sha }
   const answered = new Set(weighed.answered.map(({ id }) => id))
   await clearFindings(review.id)
   await createFindings([
@@ -77,6 +82,7 @@ export async function passDocsOnly(
     deltaFrom: last.headSha,
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
+    remarks: last.remarks,
   } satisfies Partial<Review>
   await followVerdict(ref, last, { ...weighed, contract })
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.
@@ -97,5 +103,5 @@ export async function passDocsOnly(
     },
     'docs-only push — passed on the last round, no model call',
   )
-  return true
+  return 'passed'
 }

@@ -68,12 +68,12 @@ export const touchReviews = async (runningIds: string[]): Promise<void> => {
  */
 export const releaseReview = async (
   id: string,
-  usage: ReviewUsage,
+  kept: ReviewUsage & Partial<Pick<Review, 'loopVerdict'>>,
   quietSince: Date,
 ): Promise<void> => {
   await db
     .update(reviewTable)
-    .set({ ...usage, heartbeatAt: quietSince })
+    .set({ ...kept, heartbeatAt: quietSince })
     .where(and(eq(reviewTable.status, 'running'), eq(reviewTable.id, id)))
 }
 

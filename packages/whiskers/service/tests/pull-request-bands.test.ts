@@ -59,6 +59,16 @@ describe('what an open pull request waits for', () => {
     expect(await standsAt([{ loopVerdict: 'mergeable' }, later])).toBe('unread')
   })
 
+  test.each([
+    ['unread', 'main', 'release'],
+    ['ready', 'main', 'main'],
+    ['ready', null, 'release'],
+    ['ready', 'main', null],
+  ] as const)('%s with a review against %s that now goes into %s', async (band, read, now) => {
+    const approved = { loopVerdict: 'mergeable' as const, baseRef: read }
+    expect(await standsAt([approved], { baseRef: now })).toBe(band)
+  })
+
   test('a draft with nothing left to fix is not up for merging yet', async () => {
     expect(await standsAt([{ loopVerdict: 'mergeable' }], { isDraft: true })).toBe('in_loop')
   })

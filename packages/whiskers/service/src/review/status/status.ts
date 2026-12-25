@@ -5,6 +5,7 @@ import {
   getStandingReview,
   type NewestAttempt,
 } from '../../queries'
+import { isSameBase } from '../../shared/review-state'
 import type { PrRef } from '../github'
 import { isRepositoryWatched } from '../watching'
 import { STATE_OF_STATUS, UNEXPLAINED } from './constants'
@@ -37,17 +38,19 @@ async function newestPush(
 }
 
 /**
- * The review of the newest push. The newest review is of another commit after a push back to an
- * earlier one: the verdict that commit has stands if the push between them was never reviewed, and
- * nothing reviews it again then.
+ * The review of the newest push, if its verdict is about the base branch of now. The newest review is
+ * of another commit after a push back to an earlier one: the verdict that commit has stands if the
+ * push between them was never reviewed, and nothing reviews it again then.
  */
 async function reviewOf(
   ref: PrRef,
-  attempt: Review | null,
+  { attempt, pull }: NewestAttempt,
   sha: string | undefined,
 ): Promise<Review | null> {
-  if (!attempt || !sha || isSameCommit(attempt.headSha, sha)) return attempt
-  return await getStandingReview(ref, sha)
+  if (!attempt) return null
+  if (sha && !isSameCommit(attempt.headSha, sha)) return await getStandingReview(ref, sha)
+  const isOutdated = attempt.status === 'completed' && !isSameBase(attempt.baseRef, pull?.baseRef)
+  return isOutdated ? null : attempt
 }
 
 async function stateOf(
@@ -76,13 +79,14 @@ export async function readLoop(
   const push = await newestPush(ref, known, sha, source)
   const newest = push?.sha ?? sha
   const [current, contract] = await Promise.all([
-    reviewOf(ref, attempt, newest),
+    reviewOf(ref, known, newest),
     getPullRequestContract(owner, repo, asked.prNumber, newest),
   ])
   const state = await stateOf(ref, push, current, source)
   return {
     ref,
     attempt,
+    contract,
     status: {
       pr: `${owner}/${repo}#${asked.prNumber}`,
       state,
@@ -95,6 +99,7 @@ export async function readLoop(
       round: contract?.round ?? null,
       blockers: contract?.blockers.length ?? 0,
       suggestions: contract?.suggestions.length ?? 0,
+      incomplete: contract?.incomplete ?? null,
     },
   }
 }

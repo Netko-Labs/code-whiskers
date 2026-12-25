@@ -1,8 +1,7 @@
 import type { AgentReplyBody } from '@code-whiskers/whiskers-domain'
 import { getPullRequestContract } from '../queries'
 import { commentIdOf, type PrRef, renderAgentReply, replyToReviewComment } from '../review'
-import { busyWith } from '../shared/busy'
-import { answerAgent } from './answer'
+import { answerAfterReview } from './after-review'
 
 function refOf(pr: string): PrRef | null {
   const [, owner, repo, number] = /^([\w.-]+)\/([\w.-]+)#(\d+)$/.exec(pr) ?? []
@@ -33,19 +32,15 @@ export async function postAgentReply(
   const words = renderAgentReply(agent, kind, message)
   const url = await replyToReviewComment(ref, Number(threadId), words)
   if (kind !== 'fixed') {
-    const replyId = Number(commentIdOf(url)) || null
-    const { round } = contract
-    void busyWith(
-      answerAgent(ref, {
-        kind,
-        finding,
-        threadId: Number(threadId),
-        replyId,
-        round,
-        agent,
-        message,
-      }),
-    )
+    void answerAfterReview(ref, {
+      kind,
+      finding,
+      threadId: Number(threadId),
+      replyId: Number(commentIdOf(url)) || null,
+      round: contract.round,
+      agent,
+      message,
+    })
   }
   return { url }
 }

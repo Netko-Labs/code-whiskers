@@ -1,2 +1,13 @@
+export { excerptOf } from './excerpt'
+export { namedPlaces, pathsOf } from './places'
+export { provenAt, repositoryPath } from './proof'
+export { readAtHead } from './read'
 export { ruleOnDispute } from './rule'
-export type { Dispute, ProvenLine, Ruled } from './types'
+export type {
+  Dispute,
+  PastRuling,
+  ProvenLine,
+  Ruled,
+  RulingOutcome,
+  ShownFile,
+} from './types'

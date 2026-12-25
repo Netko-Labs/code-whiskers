@@ -4,7 +4,8 @@ import { isDeletion, pathOf, readSection, sectionsOf } from './sections'
 import { pack, splitSection } from './split'
 import type { ChunkPlan } from './types'
 
-function isReviewable(file: string): boolean {
+/** Not a lockfile, a bundle, a picture or anything else a reviewer has nothing to say about. */
+export function isReviewable(file: string): boolean {
   return !SKIP_PATTERNS.some((pattern) => pattern.test(file))
 }
 

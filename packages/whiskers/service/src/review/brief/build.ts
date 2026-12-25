@@ -1,6 +1,5 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { MAX_ROUNDS, verdictOf } from '../loop'
-import { rulesAmong } from '../memory'
 import { BLOCKING_SEVERITIES } from '../render'
 import type { HumanReason } from '../types'
 import {
@@ -11,16 +10,27 @@ import {
   LIST_LIMIT,
   MEMORY_LIMIT,
 } from './constants'
-import type { BriefInput, BriefItem, BriefRound, MergeBrief } from './types'
+import type { BriefInput, BriefItem, BriefNote, BriefRound, MergeBrief } from './types'
 
 const where = (item: Pick<BriefItem, 'file' | 'line'>) =>
   `\`${item.file}${item.line ? `:${item.line}` : ''}\``
 
+/** Two pushes later what the last check missed says more than what was asked for at first. */
+function whatIsLeft({ doneWhen, recheck, recheckReason }: BriefItem): string {
+  if (recheck === 'open' && recheckReason) return ` — still missing: ${recheckReason}`
+  const done = doneWhen ? ` — done when ${doneWhen}` : ''
+  return recheck === 'unchecked' && recheckReason
+    ? `${done} (not checked again: ${recheckReason})`
+    : done
+}
+
 function itemLine(item: BriefItem): string {
   const title = item.threadUrl ? `[${item.title}](${item.threadUrl})` : item.title
-  const done = item.doneWhen ? ` — done when ${item.doneWhen}` : ''
-  return `- **${item.severity}** ${title} ${where(item)}${done}`
+  return `- **${item.severity}** ${title} ${where(item)}${whatIsLeft(item)}`
 }
+
+const bodiesOf = (notes: BriefNote[], kind: string) =>
+  notes.filter((note) => note.kind === kind).map((note) => `- ${note.body}`)
 
 function list(title: string, lines: string[]): string {
   if (lines.length === 0) return ''
@@ -56,12 +66,14 @@ function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   const read = reviews.filter((review) => review.diffScope !== 'docs')
   for (const [index, review] of read.entries()) {
     const round = review.round ?? index + 1
-    const fixed = review.fixedSinceLastRound.map((id) => titleOf.get(id) ?? id)
+    const known = rounds.get(round)
+    const titlesOf = (ids: string[] = []) => ids.map((id) => titleOf.get(id) ?? id)
     rounds.set(round, {
       round,
       head: review.headSha,
       verdict: review.loopVerdict,
-      fixed: [...(rounds.get(round)?.fixed ?? []), ...fixed],
+      fixed: [...(known?.fixed ?? []), ...titlesOf(review.fixedSinceLastRound)],
+      withdrawn: [...(known?.withdrawn ?? []), ...titlesOf(review.withdrawnSinceLastRound)],
     })
   }
   return [...rounds.values()]
@@ -89,6 +101,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const memory = (latest.memoryApplied ?? []).slice(0, MEMORY_LIMIT)
   const memorySkipped = latest.memorySkipped ?? []
   const unread = latest.unreadFiles ?? []
+  const remarks = latest.remarks ?? []
   const round = latest.round ?? rounds.length
   const fixedCount = rounds.reduce((total, r) => total + r.fixed.length, 0)
 
@@ -107,10 +120,18 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
       'What the loop fixed',
       rounds.flatMap((r) => r.fixed.map((title) => `- round ${r.round}: ${title}`)),
     ),
+    list(
+      'What the loop withdrew (a second look found no problem)',
+      rounds.flatMap((r) => r.withdrawn.map((title) => `- round ${r.round}: ${title}`)),
+    ),
     list('Still blocking', open.map(itemLine)),
     list(
       'Not read in full',
       unread.map((file) => `- \`${file}\``),
+    ),
+    list(
+      'What the reviewer went without',
+      remarks.map((remark) => `- ${remark}`),
     ),
     list('Suggestions left (non-blocking)', suggestions.map(itemLine)),
     list(
@@ -121,10 +142,8 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
       'Team memory applied',
       memory.map((note) => `- (${note.kind}) ${note.body}`),
     ),
-    list(
-      'Team rules not checked (they did not fit)',
-      rulesAmong(memorySkipped).map((rule) => `- ${rule}`),
-    ),
+    list('Team rules not checked (they did not fit)', bodiesOf(memorySkipped, 'rule')),
+    list('“Do not flag” notes not read (they did not fit)', bodiesOf(memorySkipped, 'dont_flag')),
     `\n\n${BRIEF_MARKER}`,
   ].join('')
 
@@ -139,6 +158,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     open,
     suggestions,
     unread,
+    remarks,
     hotspots,
     memory,
     memorySkipped,

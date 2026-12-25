@@ -6,6 +6,7 @@ export * from './chunk'
 export * from './conventions'
 export { isCountOutdated } from './decisions'
 export * from './docs-only'
+export * from './failures'
 export * from './github'
 export * from './grounding'
 export * from './llm'
@@ -16,6 +17,7 @@ export * from './production'
 export * from './prompt'
 export * from './providers'
 export * from './readiness'
+export { isWaitedFor } from './recheck'
 export * from './recompute'
 export * from './render'
 export * from './retry'
@@ -25,5 +27,11 @@ export * from './settle'
 export * from './status'
 export * from './suppressions'
 export * from './threads'
-export type { CiState, HumanReason, LoopReadiness, PastRuling, ReviewRequest } from './types'
+export type {
+  CiState,
+  HumanReason,
+  LoopReadiness,
+  PriorThread,
+  ReviewRequest,
+} from './types'
 export * from './watching'

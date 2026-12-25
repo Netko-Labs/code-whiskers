@@ -1,5 +1,5 @@
 import { spyOn } from 'bun:test'
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import type { LlmFinding, LlmRecheck } from '@code-whiskers/whiskers-domain'
 import * as access from '../../src/github-access'
 import type { CheckOutput, PrRef } from '../../src/review'
 import * as factory from '../../src/review/providers/factory'
@@ -9,12 +9,14 @@ import type { ThreadNode } from '../../src/review/threads'
 import type { MemoryNote, RepositorySettings } from '../../src/review/types'
 import { type FakeGithub, fakeGithub, httpError } from './github'
 import { providerFor } from './provider'
+import { allOpen } from './rulings'
 import {
   BOT,
-  COMMENTED_AT,
+  type PostedComment,
   type Reacted,
   restComments,
   sayOn,
+  threadOf,
   threadsPage,
   threadUrl,
 } from './threads'
@@ -25,10 +27,10 @@ const REVIEW_STATE: Record<string, string> = {
   COMMENT: 'COMMENTED',
 }
 const PULL = '/repos/{owner}/{repo}/pulls/{pull_number}'
+const SENT_BY_TIMERS = ['events', 'issues/transition']
 
 export const REF: PrRef = { owner: 'acme', repo: 'shop', prNumber: 41 }
 
-type PostedComment = { path: string; line: number; body: string }
 type PostedCheck = {
   id: number
   head: unknown
@@ -40,12 +42,18 @@ type PostedCheck = {
 /** One pull request on a GitHub that remembers what the bot does to it. */
 export type PullRequest = {
   head: string
+  body: string
   diff: string
-  /** What GitHub's compare answers for the commits since the last reviewed one. */
+  /** What GitHub's compare answers for the commits since the last reviewed one, or since another. */
   delta: string
+  deltaSince: Record<string, string>
   changedSince: string[]
+  /** A force-push: earlier commits are no longer in the branch. */
+  isRewritten: boolean
   state: 'open' | 'closed'
   threads: ThreadNode[]
+  /** GitHub lets the bot resolve conversations. */
+  isResolvable: boolean
   /** 🚀 and 😕 on a thread's first comment; its 👎 are the thread's own. */
   reacted: Reacted[]
   /** The files at the head, by path. */
@@ -58,35 +66,19 @@ export type PullRequest = {
   /** The model's answer to each slice it is shown, and how many it was. */
   raises: (diff: string) => LlmFinding[] | Promise<LlmFinding[]>
   slices: string[]
+  /** Its answer about the blockers left open, and each question it was asked about them. */
+  rules: (question: string) => LlmRecheck | Promise<LlmRecheck>
+  questions: string[]
   /** Studio's side: whether a member let the App in, dismissed findings as `file:title`, and so on. */
   isApproved: boolean
   dismissed: string[]
   memory: MemoryNote[]
   settings: Partial<RepositorySettings>
-  /** What studio is told. Without `events`: a timer sends those, so one may be an earlier test's. */
+  /** What studio is asked for and does not answer. */
+  unanswered: string[]
+  /** What studio is told, without what a timer sends: that may be an earlier test's. */
   toStudio: { path: string; body: unknown }[]
   github: FakeGithub
-}
-
-function threadOf(comment: PostedComment, id: number): ThreadNode {
-  const root = {
-    author: { kind: 'Bot', login: BOT },
-    authorAssociation: 'NONE',
-    body: comment.body,
-    url: threadUrl(id),
-    createdAt: COMMENTED_AT,
-  }
-  return {
-    id: `PRRT_${id}`,
-    isResolved: false,
-    isOutdated: false,
-    path: comment.path,
-    line: comment.line,
-    originalLine: comment.line,
-    resolvedBy: null,
-    root: { nodes: [{ ...root, reactions: { nodes: [] } }] },
-    latest: { nodes: [root] },
-  }
 }
 
 /** The pull request as GitHub describes it, in its API and in its webhooks. */
@@ -97,7 +89,7 @@ export const describePull = (pull: PullRequest) => ({
   mergeable: true,
   mergeable_state: 'clean',
   title: 'Cart totals',
-  body: '',
+  body: pull.body,
   user: { login: 'ana' },
   head: { sha: pull.head, ref: 'cart', repo: { full_name: 'acme/shop' } },
   base: { sha: 'base000', ref: 'main', repo: { id: 900, full_name: 'acme/shop' } },
@@ -142,8 +134,11 @@ export function openPullRequest(): PullRequest {
     [`GET ${PULL}`]: (params) => (params.mediaType ? pull.diff : describePull(pull)),
     'GET /repos/{owner}/{repo}/compare/{basehead}': (params) =>
       params.mediaType
-        ? pull.delta
-        : { status: 'ahead', files: pull.changedSince.map((filename) => ({ filename })) },
+        ? (pull.deltaSince[String(params.basehead).split('...')[0] ?? ''] ?? pull.delta)
+        : {
+            status: pull.isRewritten ? 'diverged' : 'ahead',
+            files: pull.changedSince.map((filename) => ({ filename })),
+          },
     'GET /repos/{owner}/{repo}/git/trees/{tree_sha}': { tree: [], truncated: false },
     'GET /repos/{owner}/{repo}/collaborators/{username}/permission': (params) => ({
       permission: pull.insiders.includes(String(params.username)) ? 'write' : 'read',
@@ -235,7 +230,10 @@ export function openPullRequest(): PullRequest {
       return { html_url: comment.url }
     },
     unresolveReviewThread: (params) => changeThread(params, false),
-    resolveReviewThread: (params) => changeThread(params, true),
+    resolveReviewThread: (params) => {
+      if (!pull.isResolvable) throw httpError(403, 'Resource not accessible by integration')
+      return changeThread(params, true)
+    },
     addPullRequestReviewThreadReply: ({ id, body }) =>
       sayOn(threadById(id), { by: BOT, kind: 'Bot', body: String(body) }),
     ResolvedThreads: () => ({ pull0: threadsPage(pull.threads).repository }),
@@ -244,11 +242,15 @@ export function openPullRequest(): PullRequest {
 
   const pull: PullRequest = {
     head: 'aaaaaaa1',
+    body: '',
     diff: '',
     delta: '',
+    deltaSince: {},
     changedSince: ['any.ts'],
+    isRewritten: false,
     state: 'open',
     threads: [],
+    isResolvable: true,
     reacted: [],
     files: {},
     reviews: [],
@@ -257,10 +259,13 @@ export function openPullRequest(): PullRequest {
     insiders: ['ana'],
     raises: () => [],
     slices: [],
+    rules: allOpen,
+    questions: [],
     isApproved: true,
     dismissed: [],
     memory: [],
     settings: {},
+    unanswered: [],
     toStudio: [],
     github,
   }
@@ -278,13 +283,13 @@ export function openPullRequest(): PullRequest {
     repository: pull.settings,
     installation: { isApproved: pull.isApproved, isKnown: true },
   })
-  spyOn(studio, 'readFromStudio').mockImplementation(async (path, _params, fallback) => ({
-    value: (studioSays()[path] ?? fallback) as typeof fallback,
-    headers: new Headers(),
-    isKnown: true,
-  }))
+  spyOn(studio, 'readFromStudio').mockImplementation(async (path, _params, fallback) => {
+    const isKnown = !pull.unanswered.includes(path)
+    const value = (isKnown ? (studioSays()[path] ?? fallback) : fallback) as typeof fallback
+    return { value, headers: new Headers(), isKnown }
+  })
   spyOn(studio, 'postToStudio').mockImplementation(async (path, body) => {
-    if (path !== 'events') pull.toStudio.push({ path, body })
+    if (!SENT_BY_TIMERS.includes(path)) pull.toStudio.push({ path, body })
     return true
   })
   return pull

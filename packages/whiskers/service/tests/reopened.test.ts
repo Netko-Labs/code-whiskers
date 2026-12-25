@@ -1,23 +1,22 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import { eq } from 'drizzle-orm'
 import { getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
-import { resolveFixedThreads } from '../src/review/loop'
+import { FINDING_MARKER } from '../src/review/render/constants'
 import type { ThreadNode } from '../src/review/threads'
-import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
+import { CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { allOpen, skipsFixed } from './support/rulings'
 import { sayOn } from './support/threads'
 
 // The bot's own words are said at ten.
 const EARLIER = '2026-12-20T09:30:00Z'
 const LATER = '2026-12-20T12:00:00Z'
 const [WRONG, TAX] = CART_LINES
-const FIXED = WRONG.replace('.slice(1)', '')
-
-const changing = (line: number, from: string, to: string) =>
-  `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -${line},1 +${line},1 @@\n-  ${from}\n+  ${to}\n`
 
 let pull: PullRequest
 let reviewId: string
@@ -57,30 +56,89 @@ beforeEach(async () => {
   if (!posted) throw new Error('no thread')
   thread = Object.assign(posted, { isOutdated: true })
   pull.raises = () => []
-  pull.diff = CART_DIFF.replace(WRONG, FIXED)
-  const { result } = await push(changing(11, WRONG, FIXED))
-  await resolveFixedThreads(REF, pull.head, result.loop.fixed)
+  pull.rules = skipsFixed
+  pull.diff = CART_DIFF.replace(WRONG, SUMS_ALL)
+  await push(cartChange(11, WRONG, SUMS_ALL))
   expect(thread.isResolved).toBe(true)
   expect(await weighed()).toEqual(CLEAN)
+  pull.rules = allOpen
 })
 afterEach(() => mock.restore())
+
+/** GitHub did not let the bot close the conversation, whatever the bot said there. */
+function refuseToClose(body?: string) {
+  Object.assign(thread, { isResolved: false, resolvedBy: null })
+  const said = thread.latest.nodes.pop()
+  if (said && body) thread.latest.nodes.push({ ...said, body })
+}
 
 test.each([
   ['where an older version had called it fixed first', 'Fixed in aaaaaaa.'],
   ['where nothing was said', undefined],
 ])('a fixed blocker GitHub refused to close stays fixed, %s', async (_, body) => {
-  Object.assign(thread, { isResolved: false, resolvedBy: null })
-  const said = thread.latest.nodes.pop()
-  if (said && body) thread.latest.nodes.push({ ...said, body })
+  refuseToClose(body)
   expect(await weighed()).toEqual(CLEAN)
   expect((await push('')).review.verdict).toBe('approve')
+})
+
+test('one from before findings had ids stays fixed too, though no round says so', async () => {
+  refuseToClose()
+  const [comment] = thread.root.nodes
+  if (comment) comment.body = comment.body.replace(FINDING_MARKER, '')
+  await db.update(findingTable).set({ fingerprint: null, threadUrl: null })
+  await db.update(reviewTable).set({ fixedSinceLastRound: [] })
+  const asked = pull.questions.length
+  expect((await push('')).review.verdict).toBe('approve')
+  expect(pull.questions).toHaveLength(asked)
+})
+
+describe('a fixed blocker that comes back blocks until it is fixed again, and once', () => {
+  const comesBack = async () => {
+    pull.raises = () => [SKIPS]
+    pull.diff = CART_DIFF
+    expect((await push(cartChange(11, SUMS_ALL, WRONG))).review.verdict).toBe('request_changes')
+    expect(pull.threads).toHaveLength(2)
+    pull.raises = () => []
+    await push(cartChange(12, TAX, `${TAX} // cents`))
+    expect(pull.questions.at(-1)).toContain('Blockers of earlier rounds: 1.')
+    expect(await weighed()).toEqual(BLOCKED)
+  }
+
+  test('where the bot had closed its conversation', comesBack)
+
+  test('where GitHub had not let it, and the conversation is on an old line', async () => {
+    refuseToClose('Fixed in aaaaaaa.')
+    await comesBack()
+  })
+
+  test('where GitHub had not let it, and the conversation is on a current line', async () => {
+    refuseToClose('Fixed in aaaaaaa.')
+    thread.isOutdated = false
+    await comesBack()
+  })
+
+  test('and has its new conversation closed then, also when nobody could link that to it', async () => {
+    pull.raises = () => [SKIPS]
+    pull.diff = CART_DIFF
+    await push(cartChange(11, SUMS_ALL, WRONG))
+    await db
+      .update(findingTable)
+      .set({ threadUrl: null })
+      .where(eq(findingTable.reviewId, reviewId))
+    pull.raises = () => []
+    pull.rules = skipsFixed
+    pull.diff = CART_DIFF.replace(WRONG, SUMS_ALL)
+    await push(cartChange(11, WRONG, SUMS_ALL))
+    expect(await weighed()).toEqual(CLEAN)
+    expect(pull.threads.map(({ isResolved }) => isResolved)).toEqual([true, true])
+  })
 })
 
 test('a closing the bot never got to explain waives nothing: raised again, the blocker blocks', async () => {
   thread.latest.nodes.pop()
   pull.raises = () => [SKIPS]
   pull.diff = CART_DIFF
-  expect((await push(changing(11, FIXED, WRONG))).review.verdict).toBe('request_changes')
+  expect((await push(cartChange(11, SUMS_ALL, WRONG))).review.verdict).toBe('request_changes')
   expect(await weighed()).toEqual(BLOCKED)
 })
 
@@ -96,27 +154,86 @@ describe('a blocker closed as fixed and opened again', () => {
 
   test('is listed again beside another one that blocks already', async () => {
     pull.raises = () => [ROUNDS]
-    await push(changing(12, TAX, `${TAX} // cents`))
+    await push(cartChange(12, TAX, `${TAX} // cents`))
     expect(await weighed()).toEqual({ ...BLOCKED, titles: [ROUNDS.title] })
     openAgain()
     expect(await weighed()).toEqual({ ...BLOCKED, titles: [ROUNDS.title, SKIPS.title] })
   })
 
   test('blocks the next push too, when that comes before anything was weighed again', async () => {
+    const asked = pull.questions.length
     openAgain()
     expect((await push('')).review.verdict).toBe('request_changes')
     expect(await weighed()).toEqual(BLOCKED)
+    expect(pull.questions).toHaveLength(asked)
   })
 
   test('is not fixed by other changes to its file, nor by reading it all again', async () => {
     openAgain()
     await weighed()
     pull.diff = pull.diff.replace(TAX, `${TAX} // cents`)
-    const pushed = await push(changing(12, TAX, `${TAX} // cents`))
-    expect(pushed.result.loop.fixed).toEqual([])
+    const pushed = await push(cartChange(12, TAX, `${TAX} // cents`))
+    expect(pushed.result.loop.fixedFingerprints).toEqual([])
     expect(await weighed()).toEqual(BLOCKED)
     await push('', true)
     expect(await weighed()).toEqual(BLOCKED)
+  })
+
+  test('is not closed again by a check that repeats itself, but by a push that settles it', async () => {
+    openAgain('It still skips the last item of a cart of one.')
+    pull.rules = skipsFixed
+    await push(cartChange(12, TAX, `${TAX} // cents`))
+    expect(thread.isResolved).toBe(false)
+    expect(await weighed()).toEqual(BLOCKED)
+    const [said] = (await getReview(reviewId))?.findings ?? []
+    expect(said?.recheckReason).toStartWith('A person has to settle this')
+
+    await push(cartChange(11, WRONG, SUMS_ALL))
+    expect(thread.isResolved).toBe(true)
+    expect(await weighed()).toEqual(CLEAN)
+  })
+
+  test('is closed by a push that settles it when the whole pull request is read, but not after a force-push', async () => {
+    openAgain('It still skips the last item of a cart of one.')
+    pull.rules = skipsFixed
+    pull.isRewritten = true
+    await push(cartChange(11, WRONG, SUMS_ALL), true)
+    expect(thread.isResolved).toBe(false)
+    expect(await weighed()).toEqual(BLOCKED)
+
+    pull.isRewritten = false
+    await push(cartChange(11, WRONG, SUMS_ALL), true)
+    expect(thread.isResolved).toBe(true)
+    expect(await weighed()).toEqual(CLEAN)
+  })
+
+  test('is closed by the push that settled it, also when the check of that one came to nothing', async () => {
+    openAgain('It still skips the last item of a cart of one.')
+    const seen = pull.head
+    pull.rules = () => {
+      throw new Error('the model is away')
+    }
+    const fix = cartChange(11, WRONG, SUMS_ALL)
+    await push(fix)
+    expect(await weighed()).toEqual(BLOCKED)
+
+    pull.rules = skipsFixed
+    pull.deltaSince[seen] = fix
+    await push(cartChange(12, TAX, `${TAX} // cents`))
+    expect(thread.isResolved).toBe(true)
+    expect(await weighed()).toEqual(CLEAN)
+  })
+
+  test('stays closed once a push settled it, also when GitHub refuses to close it that time', async () => {
+    openAgain('It still skips the last item of a cart of one.')
+    pull.rules = skipsFixed
+    pull.isResolvable = false
+    await push(cartChange(11, WRONG, SUMS_ALL))
+    expect(thread.isResolved).toBe(false)
+    expect(thread.latest.nodes.at(-1)?.body).toContain('It blocks nothing any more.')
+    expect(await weighed()).toEqual(CLEAN)
+    await push(cartChange(12, TAX, `${TAX} // cents`))
+    expect(await weighed()).toEqual(CLEAN)
   })
 
   test('is settled by resolving it by hand, and not by an outsider doing so', async () => {

@@ -4,8 +4,9 @@ import type {
   Review,
   ReviewContract,
 } from '@code-whiskers/whiskers-domain'
+import { coverageOf, incompleteOf } from '../coverage'
 import type { PrRef } from '../github'
-import { BLOCKING_SEVERITIES } from '../render'
+import { BLOCKING_SEVERITIES, type ReviewCoverage } from '../render'
 import type { ClosedRound } from '../types'
 import { SEVERITY_RANK } from './constants'
 import { findingFingerprint, lineageOf } from './fingerprint'
@@ -21,6 +22,16 @@ function byWeight(a: ContractFinding, b: ContractFinding): number {
   )
 }
 
+/** What the check of an earlier blocker came to; a finding of this round has had none. */
+function checkOf({
+  recheck,
+  recheckReason,
+}: ContractSource): Pick<ContractFinding, 'still_missing' | 'not_checked'> {
+  const reason = textOrNull(recheckReason)
+  if (!recheck || !reason) return {}
+  return recheck === 'open' ? { still_missing: reason } : { not_checked: reason }
+}
+
 function entryOf(finding: ContractSource, lineage: string, round: number): ContractFinding {
   return {
     id: finding.fingerprint ?? findingFingerprint(lineage, finding.file, finding.title),
@@ -32,6 +43,7 @@ function entryOf(finding: ContractSource, lineage: string, round: number): Contr
     done_when: textOrNull(finding.doneWhen),
     evidence: textOrNull(finding.evidence),
     thread: finding.threadUrl,
+    ...checkOf(finding),
   }
 }
 
@@ -40,6 +52,7 @@ export function buildReviewContract(input: ContractInput): ReviewContract {
   const { ref } = input
   const lineage = lineageOf(ref)
   const entries = input.findings.map((f) => entryOf(f, lineage, input.round)).sort(byWeight)
+  const incomplete = incompleteOf(input.coverage)
   return {
     pr: lineage,
     head: input.headSha,
@@ -48,6 +61,8 @@ export function buildReviewContract(input: ContractInput): ReviewContract {
     blockers: entries.filter((entry) => BLOCKING_SEVERITIES.has(entry.severity)),
     suggestions: entries.filter((entry) => !BLOCKING_SEVERITIES.has(entry.severity)),
     fixed_since_last_round: input.fixed,
+    withdrawn_since_last_round: input.withdrawn,
+    ...(incomplete && { incomplete }),
   }
 }
 
@@ -59,17 +74,26 @@ export function contractOfReview(review: Review, findings: Finding[]): ReviewCon
     round: review.round ?? 1,
     verdict: verdictOf(review, findings),
     fixed: review.fixedSinceLastRound,
+    withdrawn: review.withdrawnSinceLastRound,
     findings,
+    coverage: coverageOf(review),
   })
 }
 
-export function contractOfRound(ref: PrRef, headSha: string, loop: ClosedRound): ReviewContract {
+export function contractOfRound(
+  ref: PrRef,
+  headSha: string,
+  loop: ClosedRound,
+  coverage: ReviewCoverage,
+): ReviewContract {
   return buildReviewContract({
     ref,
     headSha,
     round: loop.round,
     verdict: loop.verdict,
     fixed: loop.fixedFingerprints,
+    withdrawn: loop.withdrawnFingerprints,
     findings: loop.findings,
+    coverage,
   })
 }

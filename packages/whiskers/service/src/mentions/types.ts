@@ -27,14 +27,3 @@ export type Dismissal = {
 
 /** What can come to nothing: a mention, or the check a coding agent's objection asks for. */
 export type RequestKind = MentionCommand | 'ruling'
-
-export type FailureKind =
-  | 'slow'
-  | 'busy'
-  | 'key'
-  | 'credit'
-  | 'refused'
-  | 'unreadable'
-  | 'github_down'
-  | 'github_refused'
-  | 'unknown'

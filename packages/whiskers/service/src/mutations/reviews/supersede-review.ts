@@ -12,6 +12,7 @@ import { isPullRequestOfReview, isReviewOf, type ReviewedPull } from '../../shar
 import {
   ASKED_AGAIN_SUMMARY,
   CLOSED_SUMMARY,
+  NO_ROUND,
   PAUSED_SUMMARY,
   PUSHED_OVER_SUMMARY,
 } from './constants'
@@ -55,7 +56,7 @@ async function supersede(
 ): Promise<Review[]> {
   const closed = await db
     .update(reviewTable)
-    .set({ ...usage, status: 'superseded', summary, completedAt: new Date() })
+    .set({ ...NO_ROUND, ...usage, status: 'superseded', summary, completedAt: new Date() })
     .where(condition)
     .returning()
   if (closed.length > 0) announce('reviews')

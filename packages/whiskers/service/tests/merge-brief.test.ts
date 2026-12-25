@@ -5,12 +5,13 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
 import { allDone, endReviews } from './review-run/support'
-import { CART, CART_DIFF, CART_LINES, nameOf, SKIPS } from './support/cart'
+import { CART_DIFF, CART_LINES, cartChange, nameOf, SKIPS, SUMS_ALL } from './support/cart'
 import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
 import { holdCall, httpError } from './support/github'
 import { tooManyRules } from './support/memory'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { skipsFixed } from './support/rulings'
 import { BOT } from './support/threads'
 
 let pull: PullRequest
@@ -49,9 +50,9 @@ const outOfCredits = () => {
 describe('the merge brief on the pull request', () => {
   test('waits while the loop runs, and is posted when that ends', async () => {
     await push('aaaaaaa1', [SKIPS])
-    pull.delta = `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -11,1 +11,1 @@\n-  ${CART_LINES[0]}\n+  const total = items.reduce(add, 0)\n`
-    pull.diff = CART_DIFF.replace('.slice(1)', '')
-    for (const thread of pull.threads) thread.isOutdated = true
+    pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
+    pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
+    pull.rules = skipsFixed
     await push('bbbbbbb1', [], '## Merge brief — Mergeable', `round 2: ${SKIPS.title}`)
     expect(briefs()).toHaveLength(1)
     expect(edits()).toEqual([])

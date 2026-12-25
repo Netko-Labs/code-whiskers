@@ -14,7 +14,8 @@ export function placeAfter(delta: string, file: string, line: number | null): Pl
     const lines = readHunk(text)?.lines ?? []
     if ((lines[0]?.oldLine ?? 0) > line) break
     const hit = lines.find((shown) => shown.sign !== '+' && shown.oldLine === line)
-    if (hit) return { file: now, line: hit.sign === '-' ? null : hit.newLine }
+    if (hit?.sign === '-') return { file: now, line: null, near: hit.newLine }
+    if (hit) return { file: now, line: hit.newLine }
     for (const { sign } of lines) {
       if (sign === '+') shift += 1
       if (sign === '-') shift -= 1
@@ -23,10 +24,12 @@ export function placeAfter(delta: string, file: string, line: number | null): Pl
   return { file: now, line: line + shift }
 }
 
-/** Whether `delta` changes lines of a file, by its old name or its new one: a rename alone does not. */
-export function isChangedIn(delta: string, file: string): boolean {
-  return sectionsOf(delta).some(
-    (section) =>
-      [pathOf(section), oldPathOf(section)].includes(file) && readSection(section).hunks.length > 0,
-  )
+/** Whether `delta` wrote this line, by the number and the file name it has since. */
+export function isWrittenIn(delta: string, file: string, line: number): boolean {
+  return sectionsOf(delta)
+    .filter((section) => pathOf(section) === file)
+    .flatMap((section) => readSection(section).hunks)
+    .some((hunk) =>
+      readHunk(hunk)?.lines.some(({ sign, newLine }) => sign === '+' && newLine === line),
+    )
 }

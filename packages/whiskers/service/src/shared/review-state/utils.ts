@@ -47,6 +47,10 @@ export const isPullRequestOfReview = and(
 export const isSamePull = (a: ReviewedPull, b: ReviewedPull): boolean =>
   a.prNumber === b.prNumber && a.repo === b.repo && a.owner === b.owner
 
+/** Reviews from before it was kept name no base branch, and count as being about any. */
+export const isSameBase = (a: string | null | undefined, b: string | null | undefined): boolean =>
+  !a || !b || a === b
+
 /**
  * When the process that runs a review last touched it. A review from before heartbeats counts from
  * its start.

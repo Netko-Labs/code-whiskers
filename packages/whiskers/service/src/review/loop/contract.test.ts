@@ -32,6 +32,8 @@ describe('buildReviewContract', () => {
       round: 2,
       verdict: 'blocked',
       fixed: ['wf_19ab00'],
+      withdrawn: [],
+      coverage: { reviewed: 1, total: 1, unread: [] },
       findings: [
         source({ severity: 'low', fingerprint: 'wf_000003' }),
         source({ severity: 'high', fingerprint: 'wf_000002', file: 'src/b.ts' }),
@@ -82,6 +84,8 @@ test('findings are listed by weight, then by place, whatever order they come in'
     round: 1,
     verdict: 'blocked',
     fixed: [],
+    withdrawn: [],
+    coverage: { reviewed: 1, total: 1, unread: [] },
     findings: places.map(source),
   })
   expect(blockers.map(({ file, line }) => `${file}:${line}`)).toEqual([

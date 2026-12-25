@@ -106,23 +106,38 @@ describe('renderReviewBody', () => {
     expect(body.match(/Not read in full/g)).toHaveLength(1)
   })
 
-  test('a section the model never answered for is read again by another review', () => {
+  test('a section the model never answered for says how to get it read', () => {
     const unread = [{ file: 'src/api.ts', reason: 'failed' as const }]
     const body = renderReviewBody(report({}, { reviewed: 7, total: 9, unread }), TARGET)
     expect(body).toContain(
-      '_2 of 9 sections could not be reviewed. Not read in full: `src/api.ts` (no answer from the model). Everything here covers the rest; another review reads it again._',
+      '_2 of 9 sections could not be reviewed. Not read in full: `src/api.ts` (no answer from the model). Everything here covers the rest; push again or comment `@code-whiskers review` to get it read._',
     )
   })
 
   test('team rules nobody checked are named, one line each', () => {
-    const skippedRules = ['Money is integer cents.', 'Never log a token.\n\nNot even hashed.']
-    const body = renderReviewBody({ ...report({}), skippedRules }, TARGET)
+    const rules = (...bodies: string[]) => bodies.map((body) => ({ kind: 'rule', body }))
+    const skippedNotes = rules('Money is integer cents.', 'Never log a token.\n\nNot even hashed.')
+    const body = renderReviewBody({ ...report({}), skippedNotes }, TARGET)
     expect(body).toContain('<summary>2 team rules did not fit and were not checked</summary>')
     expect(body).toContain('- Money is integer cents.\n- Never log a token. Not even hashed.\n')
-    const many = Array.from({ length: 12 }, (_, at) => `Rule ${at}.`)
-    const long = renderReviewBody({ ...report({}), skippedRules: many }, TARGET)
+    const many = rules(...Array.from({ length: 12 }, (_, at) => `Rule ${at}.`))
+    const long = renderReviewBody({ ...report({}), skippedNotes: many }, TARGET)
     expect(long).toContain('- Plus 2 more.')
-    expect(renderReviewBody({ ...report({}), skippedRules: [] }, TARGET)).not.toContain('did not')
+    expect(renderReviewBody({ ...report({}), skippedNotes: [] }, TARGET)).not.toContain('did not')
+  })
+
+  test('a finding the team silenced may come back when its note was not read: it says so', () => {
+    const skippedNotes = [
+      { kind: 'dont_flag', body: 'Apple Wallet scales icons.' },
+      { kind: 'lesson', body: 'OTP must check the owner.' },
+      { kind: 'context', body: 'jobs/ runs on a cron.' },
+    ]
+    const body = renderReviewBody({ ...report({}), skippedNotes }, TARGET)
+    expect(body).toContain(
+      '<summary>1 “do not flag” note did not fit, so what it silences may come back</summary>\n\n- Apple Wallet scales icons.\n',
+    )
+    expect(body).toContain('<sub>2 more notes from team memory did not fit</sub>')
+    expect(body).not.toContain('OTP must check')
   })
 
   test('long tables and long change lists are capped', () => {

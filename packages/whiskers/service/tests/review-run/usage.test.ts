@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { receivePullRequest, stopReviews } from '../../src/review'
-import { acceptReviews } from '../../src/review/run/flights'
+import { acceptReviews, land, ownFlights } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
   allDone,
   allReviews,
+  blocker,
   change,
   checkOf,
   eventOf,
@@ -14,10 +15,8 @@ import {
   openPull,
   refuse,
   sha,
-  studio,
   until,
   useFakeWorld,
-  withSlowRetries,
 } from './support'
 
 useFakeWorld()
@@ -39,35 +38,37 @@ describe('what a review cost', () => {
   })
 
   test('is kept also when nobody waits for its verdict any more', async () => {
-    refuse(/POST .*\/pulls\/1\/reviews$/, 503, 1)
+    const pull = openPull()
     model.hold()
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await receivePullRequest(eventOf(pull, 'opened'), 'push')
     await modelAsked(1)
-    studio.pause('acme/shop')
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
     model.release()
     await allDone()
     expect(await allReviews()).toMatchObject([
-      { status: 'superseded', summary: expect.stringContaining('paused'), costUsd: 0.01 },
+      { headSha: sha('a'), status: 'superseded', costUsd: 0.01, inputTokens: 100 },
+      { headSha: sha('b'), status: 'completed', costUsd: 0.01 },
     ])
   })
 
   test('is kept up to the moment its worker had to stop', async () => {
-    refuse(/POST .*\/pulls\/1\/reviews$/, 503, 1)
-    await withSlowRetries(async () => {
-      await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
-      await until('the verdict to be refused', () =>
-        github.refusals.every(({ times }) => times === 0),
-      )
-      await stopReviews()
-      await allDone()
-    })
+    model.findings = [blocker('Money in floats')]
+    const pull = await openAndReview()
+    model.hold()
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await modelAsked(2)
+    // The push is read and paid for; whether it settles the blocker is asked and not answered.
+    model.release()
+    model.hold()
+    await until('the question about the blocker', () => model.questions.length > 0)
+    await stopReviews()
+    ownFlights().forEach(land)
     acceptReviews()
     await Bun.sleep(2)
     await sweepReviews()
-    await allDone()
-    expect(await allReviews()).toMatchObject([
+    expect((await allReviews()).slice(1)).toMatchObject([
       { status: 'superseded', costUsd: 0.01, inputTokens: 100 },
-      { status: 'completed', costUsd: 0.01 },
+      { headSha: sha('b'), status: 'running' },
     ])
   })
 

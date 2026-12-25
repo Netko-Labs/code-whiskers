@@ -1,6 +1,6 @@
-import type { LoopStatus, Review } from '@code-whiskers/whiskers-domain'
+import type { LoopStatus, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
-import type { ReviewRequest } from '../types'
+import type { RequestScope, ReviewRequest } from '../types'
 
 /** The newest commit of a pull request, and whether it can still be merged. */
 export type NewestPush = {
@@ -15,11 +15,15 @@ export type LoopSource = {
   isWatched: (ref: PrRef) => Promise<boolean>
 }
 
-/** A status with what it was read from: the names as GitHub spells them, and the newest review. */
+/**
+ * A status with what it was read from: the names as GitHub spells them, the newest review, and what
+ * the last finished one says.
+ */
 export type LoopReading = {
   ref: PrRef
   status: LoopStatus
   attempt: Review | null
+  contract: ReviewContract | undefined
 }
 
-export type ReviewStarter = (ref: PrRef) => Promise<ReviewRequest>
+export type ReviewStarter = (ref: PrRef, scope?: RequestScope) => Promise<ReviewRequest>

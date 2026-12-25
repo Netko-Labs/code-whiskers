@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding, LlmReview, ReviewContract } from '@code-whiskers/whiskers-domain'
 import { buildCheckOutput } from '../src/review/check-run'
+import type { CheckOutput } from '../src/review/github'
 import type { ReviewReport } from '../src/review/render'
 
 const TARGET = { owner: 'o', repo: 'r', headSha: 'abc1234' }
@@ -9,6 +10,8 @@ const report = (review: LlmReview): ReviewReport => ({
   model: 'test/model',
   coverage: { reviewed: 1, total: 1, unread: [] },
 })
+const contractIn = ({ text }: CheckOutput): ReviewContract | null =>
+  JSON.parse(text?.match(/```json\n([\s\S]+)\n```/)?.[1] ?? 'null')
 const contract = (patch: Partial<ReviewContract> = {}): ReviewContract => ({
   pr: 'o/r#1',
   head: 'abc1234',
@@ -72,8 +75,68 @@ describe('buildCheckOutput', () => {
       TARGET,
       sent,
     )
-    const json = output.text?.match(/```json\n([\s\S]+)\n```/)?.[1]
-    expect(JSON.parse(json ?? 'null')).toEqual(sent)
+    expect(contractIn(output)).toEqual(sent)
+  })
+
+  describe('a contract longer than GitHub takes in a check', () => {
+    const entry = (i: number, severity: LlmFinding['severity'] = 'high') => ({
+      id: `wf_${i}`,
+      since_round: 1,
+      file: 'src/app.ts',
+      line: i + 1,
+      severity,
+      title: 't'.repeat(200),
+      done_when: 'd'.repeat(300),
+      evidence: 'e'.repeat(200),
+      thread: null,
+    })
+    const entries = (count: number, severity?: LlmFinding['severity']) =>
+      Array.from({ length: count }, (_, i) => entry(i, severity))
+    const checkOf = (patch: Partial<ReviewContract>) =>
+      buildCheckOutput(
+        report({ findings: [], summary: 's', verdict: 'request_changes' }),
+        TARGET,
+        contract({ verdict: 'needs_changes', ...patch }),
+      )
+
+    test('goes without its suggestions, and says so', () => {
+      const blockers = entries(40)
+      const output = checkOf({ blockers, suggestions: entries(60, 'low') })
+      expect(contractIn(output)).toMatchObject({ blockers, suggestions: [] })
+      expect(output.text).toEndWith(
+        'Left out to fit in a check: 60 suggestions. `get_findings` and the CodeWhiskers console have everything.',
+      )
+    })
+
+    test('then without the blockers that weigh least, and without no more than it must', () => {
+      const blockers = entries(900)
+      const output = checkOf({ blockers, suggestions: entries(1, 'low') })
+      const { length } = output.text ?? ''
+      expect(length).toBeLessThanOrEqual(65_535)
+      expect(length).toBeGreaterThan(55_000)
+      const told = contractIn(output)?.blockers ?? []
+      expect(told).toEqual(blockers.slice(0, told.length))
+      expect(output.text).toContain(
+        `Left out to fit in a check: ${900 - told.length} blockers, 1 suggestion.`,
+      )
+    })
+  })
+
+  test('files too long to read are counted, also those the contract does not name', () => {
+    const files = Array.from({ length: 50 }, (_, i) => `src/${i}.sql`)
+    const incomplete = {
+      skipped: 90,
+      total: 120,
+      reason: 'too_long' as const,
+      files,
+      more_files: 10,
+    }
+    const output = buildCheckOutput(
+      report({ findings: [], summary: 's', verdict: 'comment' }),
+      TARGET,
+      contract({ verdict: 'needs_human', incomplete }),
+    )
+    expect(output.title).toContain(' · 60 files not read in full · ')
   })
 
   test('findings without a line are excluded from annotations', () => {

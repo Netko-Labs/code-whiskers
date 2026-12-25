@@ -5,12 +5,21 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequestContract, getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { recomputeReview } from '../src/review/recompute/recompute'
-import { renderFixedReply } from '../src/review/render'
 import * as studio from '../src/review/studio-client'
-import { CART, CART_DIFF, CART_LINES, cartFinding, nameOf, ROUNDS, SKIPS } from './support/cart'
+import {
+  CART,
+  CART_DIFF,
+  CART_LINES,
+  cartChange,
+  cartFinding,
+  nameOf,
+  ROUNDS,
+  SKIPS,
+  SUMS_ALL,
+} from './support/cart'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { BOT, sayOn } from './support/threads'
+import { skipsFixed } from './support/rulings'
 
 let pull: PullRequest
 let reviewId: string
@@ -196,15 +205,16 @@ describe('an answer on GitHub', () => {
     await reviewed(SKIPS)
     pull.raises = () => []
     pull.head = 'aaaaaaa2'
-    pull.diff = CART_DIFF.replace('.slice(1)', '')
-    pull.delta = `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -11,1 +11,1 @@\n-  ${CART_LINES[0]}\n+  ${CART_LINES[0]?.replace('.slice(1)', '')}\n`
+    pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
+    pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
+    pull.rules = skipsFixed
     threadOn(11).isOutdated = true
     const fixed = await reviewPush(pull)
     reviewId = fixed.review.id
     expect(fixed.review).toMatchObject({ verdict: 'approve' })
     expect(fixed.review.fixedSinceLastRound).toHaveLength(1)
 
-    sayOn(threadOn(11), { by: BOT, kind: 'Bot', body: renderFixedReply(pull.head) })
+    reopen(11)
     await applyDecision(REF)
     const { review, findings } = await stored()
     expect(findings).toMatchObject([{ title: SKIPS.title, line: null, evidence: SKIPS.evidence }])
@@ -214,7 +224,7 @@ describe('an answer on GitHub', () => {
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
     pull.head = 'aaaaaaa3'
-    pull.delta = `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -12,1 +12,1 @@\n-  ${CART_LINES[1]}\n+  ${CART_LINES[1]} \n`
+    pull.delta = cartChange(12, CART_LINES[1], `${CART_LINES[1]} `)
     const later = await reviewPush(pull)
     reviewId = later.review.id
     expect(later).toMatchObject({ review: { verdict: 'approve' }, findings: [] })
@@ -240,24 +250,6 @@ describe('dismissing a finding that blocks nothing', () => {
       false,
     ])
     expect(states()).toEqual(['APPROVED'])
-  })
-})
-
-describe('a review that could not read everything', () => {
-  test('asks for a person, not for changes, once its blockers are answered', async () => {
-    pull.diff = `${CART_DIFF}diff --git a/src/big.ts b/src/big.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/big.ts\n@@ -0,0 +1,6000 @@\n${Array.from({ length: 6_000 }, (_, i) => `+const total${i} = add(${i}, previous)\n`).join('')}`
-    pull.raises = (slice) => (slice.includes(CART_LINES[0] ?? '') ? [SKIPS] : [])
-    reviewId = (await reviewPush(pull)).review.id
-    resolve(11)
-    expect(await applyDecision(REF)).toMatchObject({ contract: { verdict: 'needs_human' } })
-    expect((await stored()).review).toMatchObject({
-      verdict: 'comment',
-      unreadFiles: ['src/big.ts'],
-    })
-    expect(states()).not.toContain('APPROVED')
-    expect(pull.checks.at(-1)?.output.summary).toContain(
-      'Not read in full: `src/big.ts` (too long)',
-    )
   })
 })
 

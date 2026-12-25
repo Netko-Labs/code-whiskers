@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
+import { APICallError, RetryError } from 'ai'
 import { planChunks } from '../src/review/chunk'
 import * as llm from '../src/review/llm'
 import { resolveOutcome, reviewChunkWithRetry } from '../src/review/outcome'
-import { ReviewProviderError, type ReviewSession } from '../src/review/providers'
+import { AgentRunError, ReviewProviderError, type ReviewSession } from '../src/review/providers'
 import { createTokenTally } from '../src/shared/llm'
 
 const section = (file: string) => `diff --git a/${file} b/${file}\n+${'x'.repeat(40)}\n`
@@ -25,6 +26,7 @@ const timeout = Object.assign(new Error('The operation timed out.'), { name: 'Ti
 const session = (maxAttempts = 3, splitsOnTimeout = true): ReviewSession => ({
   retry: { maxAttempts, splitsOnTimeout },
   review: async () => review,
+  recheck: async () => ({ rulings: [] }),
   close: async () => {},
 })
 const SINGLE_SHOT = session()
@@ -51,7 +53,7 @@ describe('reviewChunkWithRetry', () => {
       '',
       createTokenTally(),
     )
-    expect(outcome).toEqual({ review, reviewed: 1, attempted: 1, failed: [] })
+    expect(outcome).toEqual({ review, reviewed: 1, attempted: 1, failed: [], reasons: [] })
   })
 
   test('a permanent failure counts as one skipped section, and names its file', async () => {
@@ -62,7 +64,7 @@ describe('reviewChunkWithRetry', () => {
       '',
       createTokenTally(),
     )
-    expect(outcome).toEqual({ review: null, reviewed: 0, attempted: 1, failed: ['bad.ts'] })
+    expect(outcome).toMatchObject({ review: null, reviewed: 0, attempted: 1, failed: ['bad.ts'] })
   })
 
   test('a split whose second half fails reports the gap', async () => {
@@ -116,8 +118,8 @@ describe('resolveOutcome', () => {
 
   test('coverage sums leaf sections across chunks', () => {
     const { coverage } = resolveOutcome([
-      { review, reviewed: 1, attempted: 2, failed: ['bad.ts'] },
-      { review, reviewed: 1, attempted: 1, failed: [] },
+      { review, reviewed: 1, attempted: 2, failed: ['bad.ts'], reasons: ['why'] },
+      { review, reviewed: 1, attempted: 1, failed: [], reasons: [] },
     ])
     expect(coverage).toEqual({
       reviewed: 2,
@@ -128,7 +130,7 @@ describe('resolveOutcome', () => {
 
   test('sections too long to ask about are missing from the coverage, file by file', () => {
     const { coverage } = resolveOutcome(
-      [{ review, reviewed: 8, attempted: 8, failed: [] }],
+      [{ review, reviewed: 8, attempted: 8, failed: [], reasons: [] }],
       [{ file: 'src/huge.ts', sections: 7 }],
     )
     expect(coverage).toEqual({
@@ -147,9 +149,70 @@ describe('resolveOutcome', () => {
   test('every section failing still throws', () => {
     expect(() =>
       resolveOutcome([
-        { review: null, reviewed: 0, attempted: 2, failed: ['a.ts'] },
-        { review: null, reviewed: 0, attempted: 1, failed: ['b.ts'] },
+        { review: null, reviewed: 0, attempted: 2, failed: ['a.ts'], reasons: [] },
+        { review: null, reviewed: 0, attempted: 1, failed: ['b.ts'], reasons: [] },
       ]),
     ).toThrow('all 3 diff sections failed to review')
+  })
+})
+
+describe('when every section fails, the review says why', () => {
+  const refusal = (statusCode: number) =>
+    new APICallError({
+      message: 'Incorrect API key provided: sk-live-1234',
+      url: 'https://provider.example/v1',
+      requestBodyValues: {},
+      statusCode,
+      isRetryable: statusCode === 429,
+    })
+  const repeated = (error: Error) =>
+    new RetryError({
+      message: `Last error: ${error.message}`,
+      reason: 'maxRetriesExceeded',
+      errors: [error],
+    })
+
+  async function failingWith(error: Error): Promise<string> {
+    spyOn(llm, 'reviewChunk').mockRejectedValue(error)
+    const chunks = [section('a.ts'), section('b.ts')]
+    const ask = (chunk: string) => reviewChunkWithRetry(session(1), chunk, '', createTokenTally())
+    const outcomes = await Promise.all(chunks.map(ask))
+    try {
+      resolveOutcome(outcomes)
+    } catch (failure) {
+      return failure instanceof Error ? failure.message : ''
+    }
+    throw new Error('the review went through')
+  }
+
+  test('once, however many sections it was', async () => {
+    expect(await failingWith(timeout)).toBe(
+      'all 2 diff sections failed to review: the model did not answer in time',
+    )
+  })
+
+  test('for a quota that is used up', async () => {
+    expect(await failingWith(repeated(refusal(429)))).toBe(
+      "all 2 diff sections failed to review: the model's provider takes no more requests for now, or its quota is used up (429)",
+    )
+  })
+
+  test('for a request the provider refuses, without the words it used', async () => {
+    const said = await failingWith(refusal(403))
+    expect(said).toContain("the model's provider refused the request (403)")
+    expect(said).not.toContain('sk-live')
+  })
+
+  test('for an agent that ran out of turns', async () => {
+    const error = new AgentRunError('the Claude agent ran out of turns (40) before answering')
+    expect(await failingWith(error)).toEndWith(
+      ': the Claude agent ran out of turns (40) before answering',
+    )
+  })
+
+  test('for anything else, only that it broke', async () => {
+    expect(await failingWith(new Error('400 bad key sk-live-1234'))).toEndWith(
+      ': something broke on the server',
+    )
   })
 })

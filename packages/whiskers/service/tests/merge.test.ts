@@ -48,9 +48,13 @@ const REVIEW = { owner: 'acme-labs', repo: 'checkout', prNumber: 418, headSha: H
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
-  await db
-    .insert(reviewTable)
-    .values({ ...REVIEW, status: 'completed', loopVerdict: 'mergeable', round: 1 })
+  await db.insert(reviewTable).values({
+    ...REVIEW,
+    status: 'completed',
+    loopVerdict: 'mergeable',
+    round: 1,
+    createdAt: new Date(Date.now() - 60_000),
+  })
   isTaken = false
   isMerged = false
   github.mockImplementation((async (input: Request | URL | string, init?: RequestInit) =>
@@ -119,5 +123,23 @@ describe('mergePullRequest', () => {
       })
     }
     expect(isMerged).toBe(false)
+  })
+
+  test('nor is one that is known by now, while the verdict is still about another', async () => {
+    isTaken = true
+    const pull = { owner: 'acme-labs', repo: 'checkout' }
+    await db.insert(pullRequestTable).values({ ...pull, number: 418, baseRef: 'main' })
+    await db.insert(reviewTable).values({
+      ...pull,
+      prNumber: 418,
+      headSha: HEAD,
+      baseRef: 'feature',
+      status: 'completed',
+      loopVerdict: 'mergeable',
+    })
+    const order = { ...ORDER, method: 'squash', isAuto: true } as const
+    expect(await mergePullRequest(order)).toEqual({
+      error: expect.stringContaining('its review has not begun'),
+    })
   })
 })

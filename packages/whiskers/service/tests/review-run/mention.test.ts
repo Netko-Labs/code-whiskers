@@ -44,7 +44,7 @@ describe('@code-whiskers review', () => {
     await ask(5, false)
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'a:completed'])
-    expect((await allReviews()).at(-1)).toMatchObject({ round: 2, diffScope: 'full' })
+    expect((await allReviews()).at(-1)).toMatchObject({ round: 1, diffScope: 'full' })
     expect(replies()).toEqual([])
   })
 

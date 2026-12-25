@@ -1,40 +1,27 @@
 import { createLogger } from '@code-whiskers/logger'
 import { mapWithConcurrency, type TokenTally } from '../shared/llm'
 import { pathOf, sectionsOf, splitChunk, type UnreadPart } from './chunk'
+import { failureReasonOf } from './failures'
 import { mergeReviews, reviewChunk } from './llm'
-import {
-  type ReviewCommit,
-  type ReviewProvider,
-  ReviewProviderError,
-  type ReviewSession,
-} from './providers'
+import { ReviewProviderError, type ReviewSession, type SessionOnDemand } from './providers'
+import { backoffMs, hasTimedOut, isWorthAsking } from './retry'
 import type { ChunkOutcome, ReviewOutcome } from './types'
 
 const logger = createLogger('whiskers-review')
 
-// A malformed sample counts as transient too: cheap models emit unparseable JSON
-// a few percent of the time, and a fresh sample almost always parses.
-const TRANSIENT_ERROR =
-  /timed out|timeout|abort|429|5\d\d|overloaded|rate limit|no object generated|could not parse|did not match schema/i
-// A timeout says the prompt was too big for the window, not that the provider is
-// unwell — the same chunk will time out again, so that retry splits instead.
-const TIMEOUT_ERROR = /timed out|timeout|abort/i
-const RETRY_BASE_MS = 1_500
 // Halving twice turns one 24k chunk into four; past that the timeout is not size.
 const MAX_SPLIT_DEPTH = 2
 const NOTHING_REVIEWABLE =
   'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, generated or vendored code, binaries).'
 const NOTHING_READ = 'Everything reviewable in this change is too long to read.'
 
-/** Said of a push that only merged the base branch, or touched only what no review reads. */
-export function nothingNewSince(sha: string): string {
-  return `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}; the last review still stands.`
-}
-
-/** Full jitter — four chunks retrying in lockstep would re-create the congestion. */
-function backoffMs(attempt: number): number {
-  const ceiling = RETRY_BASE_MS * 2 ** (attempt - 1)
-  return Math.round(ceiling * (0.5 + Math.random() * 0.5))
+/**
+ * Said of a push that only merged the base branch, or touched only what no review reads. A merge can
+ * bring the fix of a blocker all the same.
+ */
+export function nothingNewSince(sha: string, settled = 0): string {
+  const what = settled === 1 ? 'one blocker of it is' : `${settled} blockers of it are`
+  return `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}; the last review still stands${settled > 0 ? `, but ${what} settled` : ''}.`
 }
 
 function combineOutcomes(outcomes: ChunkOutcome[]): ChunkOutcome {
@@ -44,12 +31,17 @@ function combineOutcomes(outcomes: ChunkOutcome[]): ChunkOutcome {
     reviewed: outcomes.reduce((sum, o) => sum + o.reviewed, 0),
     attempted: outcomes.reduce((sum, o) => sum + o.attempted, 0),
     failed: outcomes.flatMap((o) => o.failed),
+    reasons: outcomes.flatMap((o) => o.reasons),
   }
 }
 
-function failedOutcome(chunk: string): ChunkOutcome {
-  return { review: null, reviewed: 0, attempted: 1, failed: sectionsOf(chunk).map(pathOf) }
-}
+const failedOutcome = (chunk: string, reasons: string[]): ChunkOutcome => ({
+  review: null,
+  reviewed: 0,
+  attempted: 1,
+  failed: sectionsOf(chunk).map(pathOf),
+  reasons,
+})
 
 /**
  * Up to the session's attempts per chunk with jittered backoff. A chunk that still
@@ -72,17 +64,20 @@ export async function reviewChunkWithRetry(
         reviewed: 1,
         attempted: 1,
         failed: [],
+        reasons: [],
       }
     } catch (error) {
       if (error instanceof ReviewProviderError) throw error
       const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
       const last = attempt === maxAttempts
-      if (!TRANSIENT_ERROR.test(message) || last) {
+      if (!isWorthAsking(error) || last) {
         logger.warn({ err: message, attempt }, 'chunk failed — skipping this section')
-        return failedOutcome(chunk)
+        return failedOutcome(chunk, [failureReasonOf(error)])
       }
 
-      if (splitsOnTimeout && TIMEOUT_ERROR.test(message) && depth < MAX_SPLIT_DEPTH) {
+      // A timeout says the prompt was too big for the window, not that the provider is unwell: the
+      // same chunk will time out again, so that retry splits instead.
+      if (splitsOnTimeout && hasTimedOut(error) && depth < MAX_SPLIT_DEPTH) {
         const halves = splitChunk(chunk)
         if (halves.length > 1) {
           logger.warn({ attempt, depth, chars: chunk.length }, 'chunk timed out — splitting')
@@ -98,28 +93,24 @@ export async function reviewChunkWithRetry(
       logger.warn({ err: message, attempt }, 'transient chunk failure — retrying')
     }
   }
-  return failedOutcome(chunk)
+  return failedOutcome(chunk, [])
 }
 
-/** Every chunk through one provider session — a checkout opens only when there is work. */
+/** Every chunk through one provider session, which stays closed when there is nothing to read. */
 export async function reviewChunks(
-  provider: ReviewProvider,
-  target: ReviewCommit,
+  session: SessionOnDemand,
   chunks: string[],
   context: string,
   tokens: TokenTally,
+  concurrency?: number,
 ): Promise<ChunkOutcome[]> {
   if (chunks.length === 0) return []
-  const session = await provider.open(target)
-  try {
-    return await mapWithConcurrency(
-      chunks,
-      (chunk) => reviewChunkWithRetry(session, chunk, context, tokens),
-      provider.concurrency,
-    )
-  } finally {
-    await session.close()
-  }
+  const opened = await session.open()
+  return await mapWithConcurrency(
+    chunks,
+    (chunk) => reviewChunkWithRetry(opened, chunk, context, tokens),
+    concurrency,
+  )
 }
 
 /**
@@ -141,8 +132,11 @@ export function resolveOutcome(
     }
   }
 
-  const { review, reviewed, attempted, failed } = combineOutcomes(outcomes)
-  if (!review) throw new Error(`all ${attempted} diff sections failed to review`)
+  const { review, reviewed, attempted, failed, reasons } = combineOutcomes(outcomes)
+  if (!review) {
+    const why = [...new Set(reasons)].join('; ')
+    throw new Error(`all ${attempted} diff sections failed to review${why && `: ${why}`}`)
+  }
   const missed = [...new Set(failed)].map((file) => ({ file, reason: 'failed' as const }))
   return {
     review,

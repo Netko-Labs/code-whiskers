@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
-import { completeReview, type ReviewUsage } from '../../mutations'
+import { clearFindings, completeReview, type ReviewUsage } from '../../mutations'
 import { getDroppedReviews, getNewestAttempt, hasFailedBefore } from '../../queries'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
@@ -44,7 +44,9 @@ export async function failReview(
       logger.warn({ ...ref, err: messageOf(error) }, 'failure comment delivery failed')
     })
   }
-  await completeReview(review.id, { status: 'failed', verdict: null, summary: message, ...usage })
+  const end = { status: 'failed', verdict: null, summary: message, ...usage } as const
+  // Only once the row is closed: a round without its findings would be told as a clean one.
+  if (await completeReview(review.id, end)) await clearFindings(review.id)
   await publishMergeBrief(ref)
 }
 

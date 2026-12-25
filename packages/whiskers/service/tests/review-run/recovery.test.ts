@@ -95,6 +95,7 @@ describe('a review whose worker stopped', () => {
       // This worker dies as well: it says nothing more, and its row stays as it was.
       const [id = ''] = ownReviewIds()
       await stopReviews()
+      model.failures = 1
       model.release()
       await allDone()
       acceptReviews()

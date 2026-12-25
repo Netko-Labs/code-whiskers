@@ -16,11 +16,13 @@ export type BriefRound = {
   head: string
   verdict: LoopVerdict | null
   fixed: string[]
+  /** Blockers a later check of the code found to be wrong. */
+  withdrawn: string[]
 }
 
 export type BriefItem = Pick<
   Finding,
-  'severity' | 'title' | 'file' | 'line' | 'doneWhen' | 'threadUrl'
+  'severity' | 'title' | 'file' | 'line' | 'doneWhen' | 'threadUrl' | 'recheck' | 'recheckReason'
 >
 
 export type MergeBrief = {
@@ -35,6 +37,8 @@ export type MergeBrief = {
   suggestions: BriefItem[]
   /** Changed files no model read, whole or in part. */
   unread: string[]
+  /** What else the reviewer went without, one sentence each. */
+  remarks: string[]
   hotspots: { file: string; findings: number }[]
   memory: BriefNote[]
   /** Notes that applied but did not fit what the reviewer is told. */

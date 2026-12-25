@@ -48,13 +48,11 @@ const isQuoteOf = (shown: string, quoted: string) =>
   overlaps(shown, quoted) || overlaps(redact(shown), quoted)
 
 const asEvidence = (line: string) => redact(line).slice(0, MAX_QUOTED_CHARS).trimEnd()
-const isSameLine = (shown: string, quoted: string) => asEvidence(shown) === asEvidence(quoted)
 
 /** The shown lines a quote is taken from; none when it is not there. */
 function linesQuoted(
   { evidence, line }: Pick<LlmFinding, 'evidence' | 'line'>,
   lines: ShownLine[],
-  isMatch = isQuoteOf,
 ): ShownLine[] {
   const [first, ...rest] = evidence
     .split('\n')
@@ -63,12 +61,14 @@ function linesQuoted(
   if (!first) return []
   for (const shown of lines) {
     const isNear = line === null || Math.abs(shown.number - line) <= LINE_WINDOW
-    if (!isNear || !isMatch(shown.text, first)) continue
+    if (!isNear || !isQuoteOf(shown.text, first)) continue
     // The rest of a multi-line quote must follow the first line, not appear anywhere in the file.
     const next = lines.filter(
       ({ number }) => number > shown.number && number <= shown.number + rest.length + 2,
     )
-    const following = rest.flatMap((text) => next.find((other) => isMatch(other.text, text)) ?? [])
+    const following = rest.flatMap(
+      (text) => next.find((other) => isQuoteOf(other.text, text)) ?? [],
+    )
     if (following.length === rest.length) return [shown, ...following]
   }
   return []
@@ -85,16 +85,11 @@ export function quotedAt(
   return linesQuoted(finding, lines)[0]?.number ?? null
 }
 
-/** Where the lines a finding stands on are as it quoted them: with a word more or less they are not. */
-export function unchangedAt(evidence: string, lines: ShownLine[]): number | null {
-  return linesQuoted({ evidence, line: null }, lines, isSameLine)[0]?.number ?? null
-}
-
 /**
  * A finding stands on the lines it was shown: its file must be in this slice, and its evidence —
  * the line it quotes — must be there, near the line it reports; the finding moves onto that line and
- * quotes it whole, or nobody could tell later whether it changed. Everything else is speculation
- * about unseen code.
+ * quotes it whole, which is how a later round finds it again. Everything else is speculation about
+ * unseen code.
  */
 export function groundFindings(findings: LlmFinding[], diff: string): GroundedFindings {
   const shown = newSideLines(diff)
@@ -114,10 +109,11 @@ export function groundFindings(findings: LlmFinding[], diff: string): GroundedFi
 export function buildFileManifest(diff: string): string {
   const files = parseDiff(diff)
     .map((file) => {
-      const path = file.to && file.to !== '/dev/null' ? file.to : (file.from ?? '')
-      const state = file.deleted
+      const isDeleted = file.to === '/dev/null'
+      const path = (isDeleted ? file.from : file.to) ?? ''
+      const state = isDeleted
         ? 'deleted'
-        : file.new
+        : file.from === '/dev/null'
           ? 'added'
           : `+${file.additions} −${file.deletions}`
       return path ? `- ${path} (${state})` : ''
@@ -130,5 +126,6 @@ export function buildFileManifest(diff: string): string {
 
 ${shown.join('\n')}${more > 0 ? `\n- …and ${more} more` : ''}
 
-Every file listed exists at the head of this PR, whether or not your slice shows it.`
+Every file listed exists at the head of this PR unless it says deleted, also where your slice does
+not show it.`
 }

@@ -19,6 +19,13 @@ describe('namedPlaces', () => {
     const text = 'items.length is 3.14 since v2.0.1, ask ana@acme.dev or e.g. docs; it is fine.'
     expect(namedPlaces(text)).toEqual([])
   })
+
+  test('is not held up by a long comment that only looks like the beginning of a path', () => {
+    const from = performance.now()
+    const text = `${'['.repeat(64_000)} ${'a/'.repeat(32_000)} src/cart.ts:3`
+    expect(namedPlaces(text)).toEqual([{ path: 'src/cart.ts', lines: [3] }])
+    expect(performance.now() - from).toBeLessThan(500)
+  })
 })
 
 describe('pathsOf', () => {

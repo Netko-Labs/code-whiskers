@@ -1,4 +1,4 @@
-import { type FindingName, standingOf, suppressedFindings } from './settle'
+import { type FindingName, matchDismissals, suppressedFindings } from './settle'
 import { fetchSuppressions } from './suppressions'
 import type { Suppressed } from './types'
 
@@ -10,13 +10,10 @@ export const dismissalsIn = async (scope: string): Promise<Suppressed[]> =>
  * Which findings of one pull request those are about. Their rows stay on the review, to be brought
  * back from there; whoever says what is open leaves them out.
  */
-export function dismissedBy(
+export const dismissedBy = (
   suppressed: Suppressed[],
   findings: FindingName[],
-): (row: FindingName) => boolean {
-  if (suppressed.length === 0) return () => false
-  return standingOf({ threads: null, rows: [], history: findings, suppressed }).isDismissed
-}
+): ((row: FindingName) => boolean) => matchDismissals(suppressed, findings)
 
 export const dismissedAmong = async (scope: string, findings: FindingName[]) =>
   dismissedBy(await dismissalsIn(scope), findings)

@@ -8,17 +8,12 @@ import {
   findingIdentityOf,
   findingSeverityOf,
   findingTitleOf,
+  LEFT_OPEN_MARKER,
   RULING_MARKER,
   splitHidden,
 } from '../render'
-import type {
-  AgentReply,
-  ConsoleClosing,
-  PastRuling,
-  PriorThread,
-  RulingOutcome,
-  ThreadReply,
-} from '../types'
+import type { PastRuling, RulingOutcome } from '../ruling'
+import type { AgentReply, ConsoleClosing, PriorThread, ThreadReply } from '../types'
 import type { ClosingWord, SeenThread, ThreadComment, ThreadNode, ThreadReader } from './types'
 
 const isVouchedFor = (login: string | undefined, { botHandle, insiders }: ThreadReader) =>
@@ -46,6 +41,7 @@ function replyOf(comment: ThreadComment): ThreadReply {
 function closingWordIn(body: string): ClosingWord['said'] | undefined {
   const { hidden } = splitHidden(body)
   if (hidden.includes(FIXED_MARKER)) return 'fixed'
+  if (hidden.includes(LEFT_OPEN_MARKER)) return 'left_open'
   if (RULING_MARKER.exec(hidden)?.[1] === 'withdrawn') return 'withdrawn'
   return CONSOLE_MARKER.exec(hidden)?.[1] as ClosingWord['said'] | undefined
 }
@@ -75,13 +71,20 @@ function rulingsAmong(own: ThreadComment[]): PastRuling[] {
   })
 }
 
-/** What coding agents said, oldest first, each with what a later check of the code made of it. */
+/**
+ * What coding agents said, oldest first, each with what became of it since: the code was checked and
+ * the finding stands, or nobody has looked yet. A check that came to nothing looked at nothing.
+ */
 function agentRepliesAmong(own: ThreadComment[]): AgentReply[] {
   return own.flatMap((comment, at) => {
     const reply = parseAgentReply(comment.body)
     if (!reply) return []
-    const ruling = rulingsAmong(own.slice(at + 1)).at(-1)
-    return [{ ...reply, isRefuted: reply.kind === 'disagree' && ruling?.outcome === 'stands' }]
+    if (reply.kind === 'question') return [reply]
+    const since = own.slice(at + 1)
+    const rulings = rulingsAmong(since)
+    const outcome = rulings.findLast((ruling) => ruling.outcome !== 'failed')?.outcome
+    const isWaiting = !outcome && !closingWord(since)
+    return [{ ...reply, isRefuted: outcome === 'stands', isWaiting, hasHeard: rulings.length > 0 }]
   })
 }
 
@@ -165,7 +168,8 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     url: root.url,
     ...findingIdentityOf(root.body),
     isFixed: isClosedByBot && (isUnexplained || isCalledFixed(own, word)),
-    isReopened: undone !== undefined,
+    isExplained: (isClosedByBot && !isWordless(word)) || undone?.said === 'left_open',
+    isReopened: undone !== undefined && undone.said !== 'left_open',
     consoleClosing: consoleClosingOf(word, isClosedByBot, downvotedBy !== undefined),
     comment: root.body,
   }

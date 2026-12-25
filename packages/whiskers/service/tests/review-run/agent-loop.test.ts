@@ -38,9 +38,10 @@ const retargeted = (pull: FakePull) =>
   receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
 const askAgain = () => requestAnotherReview(REF, requestReview)
 
-/** This worker stops in the middle of a review, and says nothing more. */
+/** This worker stops before the model has answered, and says nothing more. */
 async function die(): Promise<void> {
   await stopReviews()
+  model.failures = 1
   model.release()
   await allDone()
   await db.update(reviewTable).set({ heartbeatAt: new Date(Date.now() - 2 * LOST_AFTER_MS) })
@@ -139,7 +140,7 @@ describe('a verdict that was to be replaced', () => {
 
     expect(await askAgain()).toMatchObject({ state: 'started' })
     await allDone()
-    expect(await loopReadiness(TYPED)).toMatchObject({ isReady: true, round: 2 })
+    expect(await loopReadiness(TYPED)).toMatchObject({ isReady: true, round: 1 })
   })
 
   test('is not merged on while GitHub leaves the new review waiting', async () => {

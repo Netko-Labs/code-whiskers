@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { LOOP_VERDICTS, PULL_REQUEST_STATES, REVIEW_STATUSES } from '../values'
+import { FINDING_RECHECKS, LOOP_VERDICTS, PULL_REQUEST_STATES, REVIEW_STATUSES } from '../values'
 
 /** GitHub's side of a pull request, from its webhooks. Reviews join it on owner, repo and number. */
 export const pullRequestTable = pgTable(
@@ -63,6 +63,8 @@ export const reviewTable = pgTable(
     installationId: bigint('installation_id', { mode: 'number' }),
     headSha: text('head_sha').notNull(),
     headRef: text('head_ref'),
+    /** The branch the head was compared with; null on reviews from before it was kept. */
+    baseRef: text('base_ref'),
     title: text('title'),
     author: text('author'),
     additions: integer('additions'),
@@ -72,6 +74,8 @@ export const reviewTable = pgTable(
     loopVerdict: text('loop_verdict', { enum: LOOP_VERDICTS }),
     round: integer('round'),
     fixedSinceLastRound: text('fixed_since_last_round').array().notNull().default([]),
+    /** Ids a second look at the code found to be wrong, whether or not GitHub closed their thread. */
+    withdrawnSinceLastRound: text('withdrawn_since_last_round').array().notNull().default([]),
     /** The team-memory notes this review was given, for the merge brief. */
     memoryApplied: jsonb('memory_applied')
       .$type<{ kind: string; body: string }[]>()
@@ -84,6 +88,8 @@ export const reviewTable = pgTable(
       .default([]),
     /** Changed files no model read, whole or in part. */
     unreadFiles: text('unread_files').array().notNull().default([]),
+    /** What else the reviewer did not know or look at, one sentence each, for whoever reads it. */
+    remarks: text('remarks').array().notNull().default([]),
     summary: text('summary'),
     model: text('model'),
     /** The model that checked the findings, when it is not `model`. */
@@ -135,6 +141,10 @@ export const findingTable = pgTable(
     evidence: text('evidence'),
     sinceRound: integer('since_round'),
     threadUrl: text('thread_url'),
+    /** How a blocker of an earlier round stands in this one; null when this round raised it. */
+    recheck: text('recheck', { enum: FINDING_RECHECKS }),
+    /** What is still missing, or why nobody could look. */
+    recheckReason: text('recheck_reason'),
     createdAt: timestamp('created_at')
       .$defaultFn(() => new Date())
       .notNull(),

@@ -8,7 +8,7 @@ export { fetchFileAtRef, fetchPrDiff, fetchPrHead, fetchPrHeadSha } from './pull
 export { pausedUntil } from './quota'
 export { postPrReview, postPrVerdict } from './reviews'
 export { fetchThreadRoot, threadOfComment, threadRootOf } from './thread-root'
-export { answerThread, resolveThreadForComment } from './threads'
+export { answerThread, changeThread, resolveThreadForComment } from './threads'
 export type {
   Asked,
   AskInsider,

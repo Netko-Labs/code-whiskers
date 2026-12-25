@@ -41,14 +41,10 @@ export async function resolveThreadForComment(
   } while (cursor)
 }
 
-/**
- * Closes a thread or opens it again, and says why. In this order: the words on a thread GitHub
- * then refuses to close would read as if somebody had opened it again.
- */
-export async function answerThread(
+/** Closes a thread or opens it again, without a word. */
+export async function changeThread(
   { owner, repo }: PrRef,
   threadId: string,
-  body: string,
   change: 'resolve' | 'unresolve',
 ): Promise<void> {
   const octokit = await octokitFor(owner, repo)
@@ -56,6 +52,20 @@ export async function answerThread(
     `mutation($id: ID!) { ${change}ReviewThread(input: { threadId: $id }) { thread { id } } }`,
     { id: threadId },
   )
+}
+
+/**
+ * Closes a thread or opens it again, and says why. In this order: the words on a thread GitHub
+ * then refuses to close would read as if somebody had opened it again.
+ */
+export async function answerThread(
+  ref: PrRef,
+  threadId: string,
+  body: string,
+  change: 'resolve' | 'unresolve',
+): Promise<void> {
+  await changeThread(ref, threadId, change)
+  const octokit = await octokitFor(ref.owner, ref.repo)
   await octokit.graphql(
     `mutation($id: ID!, $body: String!) {
       addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $id, body: $body }) {

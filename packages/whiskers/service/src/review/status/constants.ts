@@ -7,8 +7,8 @@ export const PUSH_ANSWER_MS = 4_000
 
 export const UNEXPLAINED = 'the review failed without saying why'
 
-/** Failed attempts on one push before an agent has to leave it to a person: each one costs. */
-export const MAX_FAILED_ATTEMPTS = 3
+/** Reviews of one push before an agent has to leave it to a person: each one costs. */
+export const MAX_ATTEMPTS = 3
 
 export const STATE_OF_STATUS: Record<Review['status'], LoopState> = {
   pending: 'queued',
@@ -18,7 +18,10 @@ export const STATE_OF_STATUS: Record<Review['status'], LoopState> = {
   superseded: 'superseded',
 }
 
-/** Why asking for a review does nothing in every state but `failed`. */
+export const HANDED_OVER =
+  'The review handed this pull request to a person, who can ask for another one on GitHub'
+
+/** Why asking for a review does nothing, unless the last one failed or left something unanswered. */
 export const NOT_NEEDED: Record<Exclude<LoopState, 'failed'>, string> = {
   none: 'No review of the newest push has failed: a push starts its review by itself, within seconds. If none began, a person can ask for it on the pull request',
   queued: 'The newest push is already waiting for its review',

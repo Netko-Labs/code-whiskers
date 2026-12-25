@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { findingTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { CART_DIFF, CART_LINES, cartFinding, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, cartFinding, SKIPS } from './support/cart'
 import { openPullRequest, type PullRequest } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { ruleOn } from './support/rulings'
 
 const [SKIPPING] = CART_LINES
 const QUOTE = 'items.slice(1)'
@@ -30,7 +31,7 @@ describe('a blocker the model quoted a part of its line for, once everything is 
   })
   afterEach(() => mock.restore())
 
-  test('stays while its line is as it was, wherever that is now and however indented', async () => {
+  test('stays while the check finds it in the code, wherever that is now and however indented', async () => {
     const moved = CART_DIFF.replace('@@ -10,2 +10,4 @@', '@@ -30,2 +30,4 @@')
     const { review, findings } = await readAgain(moved.replaceAll('+  ', '+\t\t'))
     expect(review).toMatchObject({ verdict: 'request_changes', loopVerdict: 'needs_changes' })
@@ -39,9 +40,18 @@ describe('a blocker the model quoted a part of its line for, once everything is 
 
   test('ends when the line was mended, though it still says what the model quoted', async () => {
     const mended = SKIPPING.replace('items', 'items[0].price + items')
-    const { review, result } = await readAgain(CART_DIFF.replace(SKIPPING, mended))
+    const reason = 'The first item is added by itself.'
+    pull.rules = ruleOn(SKIPS.title, {
+      ruling: 'fixed',
+      reason,
+      file: CART,
+      line: 11,
+      evidence: mended,
+    })
+    const { review, findings } = await readAgain(CART_DIFF.replace(SKIPPING, mended))
     expect(review).toMatchObject({ verdict: 'approve', loopVerdict: 'mergeable' })
-    expect(result.loop.fixed).toMatchObject([{ title: SKIPS.title }])
+    expect(findings).toEqual([])
+    expect(pull.threads[0]?.latest.nodes.at(-1)?.body).toContain(reason)
   })
 
   test('stays also when the part is all that was stored, and a push has copied it since', async () => {
@@ -51,9 +61,12 @@ describe('a blocker the model quoted a part of its line for, once everything is 
     pull.raises = () => []
     await reviewPush(pull)
 
-    const { review, findings, result } = await readAgain(CART_DIFF)
-    expect(review).toMatchObject({ verdict: 'request_changes', loopVerdict: 'needs_changes' })
+    const { review, findings } = await readAgain(CART_DIFF)
+    expect(review).toMatchObject({
+      verdict: 'request_changes',
+      loopVerdict: 'needs_changes',
+      fixedSinceLastRound: [],
+    })
     expect(findings).toMatchObject([{ line: 11, evidence: QUOTE }])
-    expect(result.loop.fixed).toEqual([])
   })
 })

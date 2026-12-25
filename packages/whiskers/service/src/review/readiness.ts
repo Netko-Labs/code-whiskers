@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Octokit } from 'octokit'
-import { getPullRequestContract, hasStandingVerdict, isKnownBase } from '../queries'
+import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../queries'
 import { CHECK_NAME, GITHUB_ANSWER_MS } from './constants'
 import { octokitFor, type PrRef } from './github'
 import { inTime } from './in-time'
@@ -116,7 +116,7 @@ export async function loopReadiness(
   const isCurrentHead =
     pull.head.sha === contract.head &&
     (await hasStandingVerdict(ref, contract.head)) &&
-    (await isKnownBase(ref, pull.base.ref))
+    (await isReviewedBase(ref, contract.head, pull.base.ref))
   const pullState = pullStateOf(pull)
   return {
     pr: contract.pr,
@@ -125,6 +125,7 @@ export async function loopReadiness(
     isCurrentHead,
     verdict: contract.verdict,
     round: contract.round,
+    incomplete: contract.incomplete ?? null,
     ci: ci.state,
     failingChecks: ci.failing,
     pendingChecks: ci.pending,

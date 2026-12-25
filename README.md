@@ -125,7 +125,8 @@ Before anything is posted, a second run re-reads each `claude` finding in the sa
 with the same team memory, and drops what the code does not prove or what memory says not to
 flag, re-rating severity as it goes (**Checker model**, default `claude-sonnet-5-6`; its switch, or
 `REVIEW_VERIFY_MODEL=off`, posts findings unchecked). If the checker fails, the findings go out as
-raised.
+raised. In the same checkout it says whether the blockers earlier rounds left open are settled; a
+provider without a checker answers that in one more structured call, made only when there are any.
 
 Sonnet 5.6 raising and checking is not measured yet. The last eval, 11 labelled PRs on the 5.5
 models: Haiku raising with Sonnet checking held 75% precision with no false blockers at ~$0.03 a
@@ -135,8 +136,10 @@ Team memory grows from the PR itself: `@code-whiskers ignore <why>` or a 👎 on
 a don't-flag note on that file, and `@code-whiskers remember [rule|preference|dont-flag|context|lesson]: <text>`
 saves a note for the repository (or, on an inline thread, that file). Both apply to the next
 review at once; the console's Memory → Activity shows and undoes every change. A review is told the
-rules for the files the PR changes, up to 9,000 characters, best match first, and names on the PR any
-that did not fit: nobody checked those. Other notes share 2,000 characters.
+notes for the files the PR changes, best match first, each kind in room of its own so that none
+pushes out another: 9,000 characters of rules, 6,000 of don't-flag notes, 2,000 of context and
+preferences, and 1,500 of lessons, three a file at most. Rules and don't-flag notes that did not fit
+are named on the PR: nobody checked the first, and what the second silence may come back.
 
 The harness runs in the worker process, no sandbox: the bot is read-only, and those tool limits,
 the path guard and the trimmed env are the boundary.
@@ -171,40 +174,45 @@ that owns the repository. `reply_to_finding` posts on the finding's GitHub threa
 labelled as the agent, so the PR keeps the whole conversation, and the answer follows there within
 minutes. A "disagree" has the finding checked against the code, once per round: it is withdrawn
 only when a line in the code shows it wrong, and the verdict follows without a push; else it
-stands, with the reason. An agent's word alone never settles a finding or teaches memory, and a
-withdrawn finding somebody opens again waits for a person. Agents may add context notes only, and
-open consoles show one at once. `memory_search` answers the 30 best notes, how many apply in all
-and whether it left some out. A read-only key can use every tool that only looks.
+stands, with the reason. An agent's word alone never settles a finding or teaches memory, and one
+whose conversation somebody opened again is not checked for it: that waits for a push or a person.
+Agents may add context notes only, and open consoles show one at once. `memory_search` answers the 30
+best notes, how many apply in all and whether it left some out. A read-only key can use every tool
+that only looks.
 [`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a Claude Code skill for the loop (copy it
 to `~/.claude/skills/whiskers-loop/`).
 
 `wait_for_review` and `get_findings` answer with a **to-fix digest** by default — the verdict,
-round and head on one line, then one line per blocker (`file:line · severity · claim · done when … ·
-id`) and per suggestion — so an agent starts fixing without reading the review, its inline comments
-or the brief. `detail: "full"` returns every field (evidence, GitHub thread).
+round and head on one line, what the review could not read and whether another one would, which
+findings of the last round are settled, then one line per blocker (`file:line · severity · claim ·
+done when … · still missing: … · id`) and per suggestion — so an agent starts fixing without reading
+the review, its inline comments or the brief. `detail: "full"` returns every field (evidence, GitHub
+thread).
 
 One `wait_for_review` call lasts 45 seconds at most, because clients and proxies drop a call that
 stays silent for about a minute; it then says how far the review is and to call again. It ends at
 once when no verdict will come: the review failed (with the reason), the repository is paused, the
 PR is closed, or a newer push took over. `review_status` answers the same question without
-waiting, and `request_review` asks for another review of a push whose review failed or was dropped,
-and only then: at most until three attempts on it have failed.
+waiting. `request_review` asks for another review of a push whose review failed or was dropped, or
+got no answer for a section or for an open blocker (then only that blocker is looked at), and only
+then: three per push at most.
 
 **Docs-only pushes** pass at once: when every file changed since the last reviewed commit matches
 the repository's docs paths (`*.md` in any folder and `docs/**` by default; a bare name matches in
 any folder; as in `.gitignore`, the last pattern that matches decides and `!docs/api/**` takes files
 out again), no model runs. The `code-whiskers review` check completes as "Docs only, not reviewed"
 on the last round's verdict, weighed again with what people decided since, and the findings still
-open carry over. It is green only when nothing blocks — a docs push never turns open blockers green.
-The first push of a PR is always reviewed, a forced re-review always reads, and a lost approval gets
-a real review to post it again. On by default; Repositories in the console switches it for each
-repository and edits the patterns (30 at most, `PATCH /api/repositories/:id` takes them as
-`docsPaths`).
+open carry over. It is green only when nothing blocks. While a blocker is open the docs are not read
+either, but the blocker is checked again, as after any push: docs can be what settles it. The first
+push of a PR is always reviewed, a forced re-review always reads, and a lost approval gets a real
+review to post it again. On by default; Repositories in the console switches it for each repository
+and edits the patterns (30 at most, `PATCH /api/repositories/:id` takes them as `docsPaths`).
 
 The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds, when two pushes in a
-row leave the same blockers standing, or when nothing blocks but a file is too long to read. Either
-way a **merge brief** is posted on the PR: what each round fixed, what still blocks, non-blocking
-suggestions, files the reviewer kept returning to, and the team notes it applied. It is one
+row leave the same blockers standing though they were checked again after each, or when nothing
+blocks but a file is too long to read. Either way a **merge brief** is posted on the PR: what each
+round fixed or withdrew, what still blocks and what it still misses, non-blocking suggestions, what
+the reviewer went without, files it kept returning to, and the team notes it applied. It is one
 comment, which every later round, docs-only push and decision keeps current. An alert rule ("A pull
 request needs a human", "A pull request can merge") can tell Slack, Discord or a webhook about
 either. A blocker a push fixes becomes a lesson note on that file. A person merges unless **Who
@@ -265,6 +273,8 @@ The previous worker keeps serving meanwhile, and all pending migrations are one 
 changes whiskers' busy tables begins with a lock where the worker's own writes begin, or the two can
 deadlock: `project`, where a deletion starts, then `log_line` and `span` (`0017`, `0019`). `issue`
 gets none of its own: ingest reads an issue before it writes it, and would stop between the two.
+`review` and `finding` come after the worker's own turn, an advisory lock, and only both at once
+(`0020`).
 Production refuses to boot without its required env. Studio serves the public host; whiskers has
 none and is reached at `WHISKERS_URL=http://<whiskers app uuid>:3002` on the Coolify network.
 
@@ -285,22 +295,30 @@ studio's browser also needs `VITE_SENTRY_DSN` as a build variable): see `docs/ob
 
 Every push is reviewed once: the first push reads the whole PR, later pushes only what they change of
 it since the last reviewed commit (a force-push or `@code-whiskers review` reads it all again). What a
-merge from the base branch brings in is not read, and a push with nothing else in it is no round of the
-loop. A blocker stays open until its own line changes or somebody answers it, on the PR or by
-dismissing it in the console. The PR description counts as intended design. When the head's typecheck-like CI check (`type`,
-`tsc`, `check-types`, `quality`, `build`) is green, "callers not updated / missing / does not
-compile" findings are dropped. Once a commit reviews clean, the reviewer dismisses its own
-earlier "changes requested". Generator templates (`*.hbs`, `turbo/generators/templates/**`) are
-not reviewed as text. The reviewer reads the repository's `CLAUDE.md` and `AGENTS.md` (the
-root one and any above the changed files, plus what they `@import`) and flags violations as
-`convention` findings.
+merge from the base branch brings in is not read. A push with nothing else in it is no round of the
+loop, nor is another review of the same commit. After every push each blocker that is still open is
+checked against the code as it is then, so the fix may sit in any file. It is let go of when a line in
+the code shows that what it asked for holds, or when somebody answers it, on the PR or by dismissing
+it in the console. That a review did not find it again clears nothing, and a check that could not be
+made leaves it open and says why. At most 12 are checked after one push: those a coding agent waits
+for, those the last push left unchecked, then the most severe. The PR description counts as intended
+design. When the head's typecheck-like CI check (`type`, `tsc`, `check-types`, `quality`, `build`) is
+green, "callers not updated / missing / does not compile" findings are dropped. Once a commit reviews
+clean, the reviewer dismisses its own earlier "changes requested". Generator templates (`*.hbs`,
+`turbo/generators/templates/**`) are not reviewed as text. The reviewer reads the repository's
+`CLAUDE.md` and `AGENTS.md` (the root one and any above the changed files, plus what they `@import`)
+and flags violations as `convention` findings. Up to 32,000 characters of them fit, shared by need; of
+a longer one the sections that speak of the changed files are read first. The review names what it had
+no room for, of these, of the description or of a long conversation, and says so when the console gave
+it no team memory.
 
 One review runs per pull request and three across the instance; the others wait their turn, and their
 check says `queued` meanwhile. The newest push wins: a review still waiting for an older one is
 dropped, and a running one stops before its next step. Neither posts anything or counts as a round.
 Closing the pull request does the same. A new base branch has the whole diff read again, and until
 that is done the verdict on the old one clears no merge. A review cut off by a deploy or a crash
-starts again on its own, twice per push at most.
+starts again on its own, twice per push at most. One that had its verdict only goes on posting it:
+nothing is paid for, or posted, twice.
 
 A failed review retries twice (after 30 s and 2 min) before it posts the failure, once per push. Its
 check ends as `action_required`, which never satisfies a required check: press **Re-run** on it, or
@@ -338,23 +356,28 @@ An insider's reply, 👎 or resolved thread counts as an answer: that finding is
 PR. Insiders are the repository's owners, members and collaborators and anyone with write access, never
 a bot. Asking for something (`fix`, `review`, a question) is not an answer, and what an outsider
 writes, reacts or resolves settles nothing: the finding stays open and the next review reads what was
-said. If the bot closed a conversation too early, open it again: the finding counts again, whatever is
-pushed next, until one of you resolves the conversation or reacts 👎. A reply there only says why.
+said. If the bot closed a conversation too early, open it again: the finding counts again, until a
+push writes a line that settles it or one of you resolves the conversation or reacts 👎. A reply there
+only says why, for the next check to read.
 
 A decision needs no push to count. `ignore`, a 👎, a thread resolved or opened again, and a finding
 dismissed or brought back in the console update the check, the bot's own review and the merge brief
 without a model; when a review is running, right after it. A plain reply counts with the next of
-these, or with the next push.
+these, or with the next push. A pull request the reviewer could not read whole is not approved by
+answering its last blocker: the reply to `ignore` says what gets the rest read.
 
 **For a coding agent in the loop.** The check run's title is the loop verdict and the round:
 `Mergeable` (success), `Needs changes` or `Blocked` (a critical; both failure). Its details end
 with the verdict contract as fenced JSON, and `GET /v1/reviews/pr/<owner>/<repo>/<number>` (an API
 key will do) returns the same for the latest completed review: blockers and suggestions with ids
-that survive rounds, a one-line "done when" per blocker, and the ids fixed since the last round.
+that survive rounds, a one-line "done when" per blocker, what the last check of an earlier one still
+missed, and the ids fixed or withdrawn since the last round.
 With `is_replaced: true` that commit was to be reviewed again: do not merge on it.
-A blocker a push fixes gets a `Fixed in <sha>.` reply and its thread resolved. The bot still never
-pushes; a person merges, or the agent where the repository lets it. Details in
-`docs/architecture.md` → The fix loop.
+A blocker a push fixes gets a `Fixed in <sha>.` reply with the reason and the line that shows it, and
+its thread resolved. What one that was checked again still misses stands in the check's details, and
+on its thread too where a coding agent had called it fixed, or wrong. The bot still never pushes; a
+person merges, or the agent where the repository lets it. Details in `docs/architecture.md` → The fix
+loop.
 
 ### Sending data in
 

@@ -13,6 +13,7 @@ import { buildMemoryContext, fetchMemory, markMemoryUsed, memoryForFiles } from 
 import { buildProductionContext, productionSignals } from '../production'
 import { standingOf, suppressedFindings } from '../settle'
 import { planReading } from './plan'
+import { remarksOf } from './remarks'
 import type { PullRequestReading, ReadInput } from './types'
 import { warnWithout } from './utils'
 
@@ -25,7 +26,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
   const [diff, conversation, stored, reviewCount, decisions] = await Promise.all([
     fetchPrDiff(ref),
     fetchPrConversation(ref).catch(
-      warnWithout('conversation', { verdicts: [], discussion: [], inline: [] }),
+      warnWithout('conversation', { verdicts: [], discussion: [], inline: [], isUnread: true }),
     ),
     getLoopHistory(ref.owner, ref.repo, ref.prNumber),
     countReviews(ref.owner, ref.repo, ref.prNumber, review.createdAt),
@@ -39,7 +40,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     headSha: head.sha,
     diff,
     previous,
-    isForced: options.force ?? false,
+    options,
     chunkChars,
   })
   const { delta, plan } = reading
@@ -47,43 +48,53 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
 
   const changedFiles = [...commentableLines(diff).keys()]
   // Read at the base branch: the PR's own CLAUDE.md must not rewrite the rules it is judged by.
-  const [conventions, notes, issues] = await Promise.all([
-    fetchConventions(ref, head.baseSha, changedFiles).catch(warnWithout('conventions', [])),
+  const [conventionFiles, notes, issues] = await Promise.all([
+    fetchConventions(ref, head.baseSha, changedFiles).catch(warnWithout('conventions', null)),
     fetchMemory(slug, head.title, changedFiles),
     getRepositoryIssues(slug).catch(warnWithout('production errors', [])),
   ])
   const production = productionSignals(issues, changedFiles)
-  const memory = buildMemoryContext(memoryForFiles(notes, changedFiles))
+  const memory = buildMemoryContext(memoryForFiles(notes ?? [], changedFiles))
+  const conventions = buildConventionsContext(conventionFiles ?? [], changedFiles)
+  const description = buildDescriptionContext(head.body, changedFiles)
   if (plan.chunks.length > 0) markMemoryUsed(memory.noteIds)
 
   const standing = standingOf({
     threads: decisions.threads,
     rows: previous?.findings ?? [],
-    history: history.findings,
+    history,
     suppressed: suppressedFindings(suppressions),
+  })
+  const progress = buildPrContext({
+    reviewCount,
+    previous: previous && {
+      headSha: previous.review.headSha,
+      verdict: previous.review.verdict,
+      findings: previous.findings.filter(standing.isOpen),
+    },
+    conversation,
+    suppressions,
+    threads: decisions.threads ? standing.threads : [],
+    changedFiles,
+    botHandle: whiskersEnvConfig.github.botHandle,
   })
   const context = [
     memory.text,
-    buildConventionsContext(conventions),
+    conventions.text,
     buildProductionContext(production),
-    buildDescriptionContext(head.body),
+    description.text,
     buildFileManifest(diff),
     delta?.own ? buildDeltaNote(delta.from) : '',
-    buildPrContext({
-      reviewCount,
-      previous: previous && {
-        headSha: previous.review.headSha,
-        verdict: previous.review.verdict,
-        findings: previous.findings.filter(standing.isOpen),
-      },
-      conversation,
-      suppressions,
-      threads: decisions.threads ? standing.threads : [],
-      botHandle: whiskersEnvConfig.github.botHandle,
-    }),
+    progress.text,
   ]
     .filter(Boolean)
     .join('\n\n')
+  const remarks = remarksOf({
+    isMemoryUnread: notes === null,
+    conventions: conventionFiles && conventions.left,
+    isDescriptionCut: description.isCut,
+    conversation: { ...progress.left, isUnread: conversation.isUnread ?? false },
+  })
   if (context) {
     logger.info(
       {
@@ -92,11 +103,12 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
         memoryNotes: memory.noteIds.length,
         memorySkipped: memory.skippedIds,
         liveErrors: production.length,
-        conventions: conventions.map((file) => file.path),
+        conventions: conventionFiles?.map((file) => file.path),
+        remarks,
         delta: delta?.from ?? null,
       },
       'review has context',
     )
   }
-  return { ...reading, diff, context, history, previous, decisions, memory }
+  return { ...reading, diff, context, history, previous, decisions, memory, remarks }
 }
