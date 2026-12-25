@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
+import { replyWhereAsked } from '../src/review'
 import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
+import { refuseCalls } from './support/github'
 import { rootOf, runTyped, typeInConversation, typeOnThread } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
@@ -120,6 +122,26 @@ describe('a command typed in the conversation', () => {
     await typeInConversation(REF, words)
     expect(inConversation()).toHaveLength(1)
     expect(finding().latest.nodes).toHaveLength(1)
+  })
+})
+
+describe('an answer to a reply', () => {
+  const say = (isAgent: boolean) =>
+    replyWhereAsked(REF, { author: 'ana', isAgent, thread: rootOf(finding()) }, 'Done.')
+
+  test.each([404, 422])('goes to the conversation once the thread is gone: %d', async (status) => {
+    await refuseCalls((route) => route.endsWith('/replies'), status)
+    await say(false)
+    expect(inConversation().map(({ body }) => body)).toEqual(['@ana Done.'])
+  })
+
+  test('goes nowhere else while GitHub is away, or when a coding agent asked', async () => {
+    const isBack = await refuseCalls((route) => route.endsWith('/replies'), 502)
+    await expect(say(false)).rejects.toThrow()
+    isBack()
+    await refuseCalls((route) => route.endsWith('/replies'), 404)
+    await expect(say(true)).rejects.toThrow()
+    expect(inConversation()).toEqual([])
   })
 })
 

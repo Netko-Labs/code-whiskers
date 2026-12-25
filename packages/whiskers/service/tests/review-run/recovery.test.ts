@@ -127,6 +127,19 @@ describe('a review whose worker stopped', () => {
     expect(model.prompts).toEqual([])
   })
 
+  test('is done again once, also when the push was to be read again anyway', async () => {
+    const pull = await abandoned()
+    model.hold()
+    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await until('the model', () => model.prompts.length === 1)
+    expect(await statuses()).toEqual(['a:running', 'a:running'])
+    await sweepReviews()
+    model.release()
+    await allDone()
+    expect(await statuses()).toEqual(['a:superseded', 'a:completed'])
+    expect(model.prompts).toHaveLength(1)
+  })
+
   test('does not wait until GitHub has heard of another one that was dropped', async () => {
     const dropped = await abandoned()
     await receivePullRequest(eventOf(change(dropped, { state: 'closed' }), 'closed'), 'none')

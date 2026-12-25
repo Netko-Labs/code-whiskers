@@ -5,7 +5,7 @@ import { getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { resolveFixedThreads } from '../src/review/loop'
 import type { ThreadNode } from '../src/review/threads'
-import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { sayOn } from './support/threads'
@@ -40,7 +40,8 @@ function openAgain(why?: string, at = LATER) {
 async function weighed() {
   await applyDecision(REF)
   const stored = await getReview(reviewId)
-  return { verdict: stored?.review.verdict, titles: stored?.findings.map(({ title }) => title) }
+  const titles = stored?.findings.map(({ title }) => title).toSorted()
+  return { verdict: stored?.review.verdict, titles }
 }
 const BLOCKED = { verdict: 'request_changes' as const, titles: [SKIPS.title] }
 const CLEAN = { verdict: 'approve' as const, titles: [] }
@@ -91,6 +92,14 @@ describe('a blocker closed as fixed and opened again', () => {
   ])('%s blocks again', async (_, why) => {
     openAgain(why)
     expect(await weighed()).toEqual(BLOCKED)
+  })
+
+  test('is listed again beside another one that blocks already', async () => {
+    pull.raises = () => [ROUNDS]
+    await push(changing(12, TAX, `${TAX} // cents`))
+    expect(await weighed()).toEqual({ ...BLOCKED, titles: [ROUNDS.title] })
+    openAgain()
+    expect(await weighed()).toEqual({ ...BLOCKED, titles: [ROUNDS.title, SKIPS.title] })
   })
 
   test('blocks the next push too, when that comes before anything was weighed again', async () => {

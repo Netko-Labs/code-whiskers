@@ -223,6 +223,9 @@ describe('asking for another review', () => {
   })
 
   test('works after a failure, under the name GitHub uses', async () => {
+    for (const minutes of [9, 6, 3]) {
+      await addReview({ status: 'superseded', createdAt: minutesAgo(minutes) })
+    }
     await addReview({ status: 'failed', summary: 'timed out' })
     expect(await requestAnotherReview(lowerCased, start, source())).toEqual({
       state: 'started',

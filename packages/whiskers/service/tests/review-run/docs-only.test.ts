@@ -11,6 +11,7 @@ import {
   type FakePull,
   github,
   model,
+  modelAsked,
   openPull,
   refuse,
   sha,
@@ -41,6 +42,22 @@ describe('a docs-only push', () => {
     await docsPushed(pull)
     expect(model.prompts).toHaveLength(2)
     expect(github.reviews.map(({ state }) => state)).toEqual(['DISMISSED', 'APPROVED'])
+  })
+
+  test('is compared with the last push that was read, not with one nobody finished', async () => {
+    const pull = await opened()
+    model.hold()
+    await receivePullRequest(eventOf(change(pull, { head: sha('c') }), 'synchronize'), 'push')
+    await modelAsked(2)
+    const compared = github.calls.length
+    github.changedFiles = ['src/a.ts', 'README.md']
+    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    model.release()
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'c:superseded', 'b:completed'])
+    const pairs = github.calls.slice(compared).flatMap((call) => call.split('/compare/')[1] ?? [])
+    expect(new Set(pairs)).toEqual(new Set([`${sha('a')}...${sha('b')}`]))
+    expect((await allReviews()).at(-1)).toMatchObject({ round: 2, diffScope: 'delta' })
   })
 
   test('is read whole when the branch was rewritten: what was wrong once may be back', async () => {

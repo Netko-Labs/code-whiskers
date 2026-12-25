@@ -182,19 +182,12 @@ describe('a reaction on a finding', () => {
   })
 
   test('waits while the approval of its installation is taken back', async () => {
-    const standing = { isApproved: false, isKnown: true }
-    const read = studio.readFromStudio as ReturnType<typeof mock>
-    const answer = read.getMockImplementation()
-    read.mockImplementation(async (path: string, ...rest: unknown[]) =>
-      path === 'installation'
-        ? { value: standing, headers: new Headers(), isKnown: true }
-        : answer?.(path, ...rest),
-    )
+    pull.isApproved = false
     const asked = fakeMentionModel(() => 'Because it starts at one.')
     react(11, 'confused')
     await scan()
     expect(asked).toEqual([])
-    standing.isApproved = true
+    pull.isApproved = true
     await scan()
     expect(asked).toHaveLength(1)
     expect(saidOn(11)).toEqual([expect.stringContaining('Because it starts at one.')])

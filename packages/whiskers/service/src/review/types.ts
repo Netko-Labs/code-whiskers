@@ -58,8 +58,9 @@ export type ConsoleClosing = 'closed' | 'touched'
 
 /**
  * An inline comment of ours and what people did with it. `replies`, `isResolved` and `downvotedBy`
- * count insiders only, `remarks` is what anyone else said, `isDismissed` is the console's word, and
- * `isReopened` is a blocker somebody opened again. The other optional fields come from GitHub.
+ * count insiders only, `remarks` is what anyone else said and `closedBy` whoever resolved it;
+ * `isDismissed` is the console's word, and `isReopened` is a blocker somebody opened again. The
+ * other optional fields come from GitHub.
  */
 export type PriorThread = {
   path: string
@@ -67,6 +68,7 @@ export type PriorThread = {
   title: string
   severity: LlmFinding['severity'] | null
   isResolved: boolean
+  closedBy?: string
   isOutdated: boolean
   replies: ThreadReply[]
   downvotedBy?: string

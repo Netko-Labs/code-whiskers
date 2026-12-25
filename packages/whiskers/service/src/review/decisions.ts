@@ -3,12 +3,12 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { AskInsider, PrRef } from './github'
 import { dropStudioCache } from './studio-client'
 import { readSuppressions } from './suppressions'
-import { fetchBotThreads } from './threads'
+import { closerOf, fetchBotThreads, type SeenThread } from './threads'
 import type { Decisions, PriorThread } from './types'
 
 const logger = createLogger('whiskers-review')
-/** Which conversations were resolved when decisions were last counted, by pull request. */
-const countedAs = new Map<string, ReadonlyMap<string | undefined, boolean>>()
+/** Who had resolved each conversation when decisions were last counted, by pull request. */
+const countedAs = new Map<string, ReadonlyMap<string | undefined, string | undefined>>()
 
 const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`.toLowerCase()
 
@@ -46,7 +46,7 @@ export async function readDecisions(ref: PrRef, ask?: AskInsider): Promise<Decis
     readSuppressions(`${ref.owner}/${ref.repo}`),
   ])
   const isWhole = listed?.isWhole ?? false
-  if (threads) countedAs.set(keyOf(ref), new Map(threads.map((one) => [one.id, one.isResolved])))
+  if (threads) countedAs.set(keyOf(ref), new Map(threads.map((one) => [one.id, one.closedBy])))
   return {
     threads: threads?.map((thread) => asConsoleSays(thread, isWhole)) ?? null,
     suppressions: listed?.suppressions ?? null,
@@ -58,12 +58,11 @@ export async function readDecisions(ref: PrRef, ask?: AskInsider): Promise<Decis
  * looks now and then misses what changed and changed back in between, while a merge or the console
  * had it counted. Says so once: counting it anew may be impossible, as after a newer push.
  */
-export function isCountOutdated(
-  ref: PrRef,
-  threads: Pick<PriorThread, 'id' | 'isResolved'>[],
-): boolean {
+export function isCountOutdated(ref: PrRef, threads: SeenThread[]): boolean {
   const counted = countedAs.get(keyOf(ref))
-  const isOutdated = threads.some(({ id, isResolved }) => counted?.get(id) === !isResolved)
+  const isOutdated = threads.some(
+    (seen) => counted?.has(seen.id) && counted.get(seen.id) !== closerOf(seen),
+  )
   if (isOutdated) countedAs.delete(keyOf(ref))
   return isOutdated
 }

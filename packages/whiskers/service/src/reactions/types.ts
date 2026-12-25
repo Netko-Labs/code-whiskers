@@ -1,4 +1,4 @@
-import type { PrRef, ReviewComment, ThreadRoot } from '../review'
+import type { PrRef, ReviewComment, SeenThread, ThreadRoot } from '../review'
 
 export type ReactionCommand = 'ignore' | 'fix' | 'explain'
 
@@ -40,12 +40,6 @@ export type Look = {
 export type LookedAt = {
   ref: PrRef
   hasFindings: boolean
-}
-
-/** A conversation as a mere look sees it. */
-export type SeenThread = {
-  id: string
-  isResolved: boolean
 }
 
 /** GitHub's answer to one question about many pull requests, by the names the question gave them. */

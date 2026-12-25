@@ -91,7 +91,7 @@ describe('mergePullRequest', () => {
     expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual(refusal)
     await db.update(reviewTable).set({ loopVerdict: 'mergeable', summary: null })
     const later = new Date(Date.now() + 60_000)
-    await db.insert(reviewTable).values({ ...REVIEW, status: 'pending', createdAt: later })
+    await db.insert(reviewTable).values({ ...REVIEW, status: 'failed', createdAt: later })
     expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual(refusal)
     expect(isMerged).toBe(false)
   })

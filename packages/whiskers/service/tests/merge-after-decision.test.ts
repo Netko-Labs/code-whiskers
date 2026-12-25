@@ -5,6 +5,7 @@ import { applyDecision, loopReadiness, mergePullRequest } from '../src/review'
 import * as client from '../src/review/github/client'
 import { allDone, endReviews } from './review-run/support'
 import { CART_DIFF, SKIPS } from './support/cart'
+import { holdLongWaits } from './support/clock'
 import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
 import { holdCall, refuseCalls } from './support/github'
@@ -99,6 +100,7 @@ describe('a mergeable pull request is', () => {
   })
 
   test('not merged while GitHub does not say whose decision it was', async () => {
+    const { tick } = holdLongWaits()
     // Nobody else's name: who may write is remembered between tests.
     pull.insiders.push('iris')
     resolve('iris')
@@ -107,5 +109,9 @@ describe('a mergeable pull request is', () => {
     expect(merges).toBe(0)
     isBack()
     expect(await merge()).toMatchObject({ merged: true })
+    // What the refused merge left to be tried again may only run after the first of these.
+    await tick()
+    await applyDecision(REF)
+    expect((await applyDecision(REF)).state).toBe('unchanged')
   })
 })

@@ -22,11 +22,21 @@ beforeEach(async () => {
 })
 afterEach(() => mock.restore())
 
-const leave = (isResolved: boolean) =>
+/** `by` is null for an account that is gone. */
+const leave = (isResolved: boolean, by: string | null = 'ana') =>
   Object.assign(pull.threads[0] ?? {}, {
     isResolved,
-    resolvedBy: isResolved ? { login: 'ana' } : null,
+    resolvedBy: isResolved && by ? { login: by } : null,
   })
+
+async function askedByALook(): Promise<string[]> {
+  const before = pull.github.calls.length
+  await look()
+  return pull.github.calls.slice(before).map(({ route }) => route)
+}
+
+const verdict = async () =>
+  (await getPullRequestContract(REF.owner, REF.repo, REF.prNumber))?.verdict
 
 /** Changed and changed back between two looks, while a merge or the console had it counted. */
 async function flickered(isResolved: boolean) {
@@ -41,11 +51,10 @@ describe('a conversation that changed twice since the last look', () => {
   test.each([
     ['resolved', true, 'mergeable', 'success'],
     ['open', false, 'needs_changes', 'failure'],
-  ] as const)('counts as it is left: %s', async (_, isResolved, verdict, conclusion) => {
+  ] as const)('counts as it is left: %s', async (_, isResolved, counted, conclusion) => {
     await flickered(isResolved)
     await look()
-    const contract = await getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
-    expect(contract?.verdict).toBe(verdict)
+    expect(await verdict()).toBe(counted)
     expect(pull.checks.at(-1)?.conclusion).toBe(conclusion)
   })
 
@@ -53,8 +62,36 @@ describe('a conversation that changed twice since the last look', () => {
     await flickered(true)
     pull.head = 'bbbbbbb1'
     await look()
-    const asked = pull.github.calls.length
-    await look()
-    expect(pull.github.calls.slice(asked).map(({ route }) => route)).toEqual(['ResolvedThreads'])
+    expect(await askedByALook()).toEqual(['ResolvedThreads'])
   })
+})
+
+describe('a conversation resolved by somebody without a say', () => {
+  test.each([
+    ['an outside author', 'newcomer'],
+    ['the bot of another App', 'other-agent[bot]'],
+    ['an account that is gone', null],
+  ])('is weighed once, not at every look: %s', async (_, by) => {
+    await look()
+    leave(true, by)
+    expect((await askedByALook()).length).toBeGreaterThan(1)
+    expect(await askedByALook()).toEqual(['ResolvedThreads'])
+    expect(await askedByALook()).toEqual(['ResolvedThreads'])
+    expect(await verdict()).toBe('needs_changes')
+  })
+
+  test.each([
+    ['newcomer', 'ana', 'mergeable', 'success'],
+    ['ana', 'newcomer', 'needs_changes', 'failure'],
+  ] as const)(
+    'counts by who did so last: first %s, then %s',
+    async (first, last, counted, conclusion) => {
+      leave(true, first)
+      await look()
+      leave(true, last)
+      await look()
+      expect(await verdict()).toBe(counted)
+      expect(pull.checks.at(-1)?.conclusion).toBe(conclusion)
+    },
+  )
 })

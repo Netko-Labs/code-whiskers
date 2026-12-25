@@ -35,6 +35,21 @@ describe('narrowDelta after a merge from the base branch', () => {
     )
   })
 
+  test('keeps a removal at the end of the file, after the last line there is', () => {
+    const removal =
+      '@@ -1,3 +1,2 @@\n export const A = 1\n export const B = 2\n-export const C = 3\n'
+    const delta = file('src/new.ts', removal)
+    expect(narrowDelta(delta, PR_DIFF)).toBe(delta)
+  })
+
+  test('keeps a file the pull request deletes', () => {
+    const deleted = (hunk: string) =>
+      `diff --git a/src/old.ts b/src/old.ts\ndeleted file mode 100644\n--- a/src/old.ts\n+++ /dev/null\n${hunk}`
+    const delta = deleted('@@ -1,2 +0,0 @@\n-export const OLD = 1\n-export const OLDER = 2\n')
+    const own = deleted('@@ -1 +0,0 @@\n-export const OLD = 1\n')
+    expect(narrowDelta(delta, PR_DIFF + own)).toBe(delta)
+  })
+
   test('keeps a file whose name git quotes, however the other diff writes it', () => {
     const quoted = `diff --git "a/a\\tb.ts" "b/a\\tb.ts"\n--- "a/a\\tb.ts"\n+++ "b/a\\tb.ts"\n${THEIRS}`
     expect(narrowDelta(quoted, PR_DIFF)).toBe(quoted)
@@ -45,11 +60,12 @@ describe('narrowDelta after a merge from the base branch', () => {
     expect(narrowDelta(file('src/cart.ts', hunk), PR_DIFF)).toBe(file('src/cart.ts', hunk))
   })
 
-  test('keeps a file whole when GitHub sends no patch to compare it with', () => {
+  test('keeps a file whole when GitHub sends no patch of it for either side', () => {
     const unsent =
       'diff --git a/src/huge.ts b/src/huge.ts\n[modified; 21000 changed lines, but GitHub sends no patch for them.]\n'
-    const delta = file('src/huge.ts', THEIRS)
-    expect(narrowDelta(delta, PR_DIFF + unsent)).toBe(delta)
+    const sent = file('src/huge.ts', THEIRS)
+    expect(narrowDelta(sent, PR_DIFF + unsent)).toBe(sent)
+    expect(narrowDelta(unsent, PR_DIFF + sent)).toBe(unsent)
   })
 })
 

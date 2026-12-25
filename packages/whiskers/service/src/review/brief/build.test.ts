@@ -98,6 +98,24 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain('### Not read in full\n- `src/big.ts`')
   })
 
+  test('the files it kept coming back to are named, and a list with nothing in it is not', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [review('r1', 1), review('r2', 2, { loopVerdict: 'mergeable' })],
+      findings: [
+        finding('r1', 'wf_a'),
+        finding('r1', 'wf_b'),
+        finding('r1', 'wf_c', { file: 'src/sms.ts' }),
+        finding('r2', 'wf_b', { severity: 'low' }),
+      ],
+    })
+    expect(brief?.hotspots).toEqual([{ file: 'src/otp.ts', findings: 2 }])
+    expect(brief?.markdown.match(/^### .+$/gm)).toEqual([
+      '### Suggestions left (non-blocking)',
+      '### Where to look',
+    ])
+  })
+
   test('a push that left nothing to read moves its round to the new head, listed once', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',

@@ -18,6 +18,10 @@ describe('the client of a repository', () => {
     expect(told.nothingThere).toEqual([404, 404, 1])
   })
 
+  test('hears from every answer, also from a no, how much of the hour is left', () => {
+    expect(told.paused).toEqual([false, true, false, true])
+  })
+
   test('answers at once after the App was removed and installed again', () => {
     expect(told.reinstalled).toEqual(['second', 2])
   })
@@ -29,6 +33,14 @@ describe('the client of a repository', () => {
 
   test('gets a new token when GitHub no longer takes the one it has', () => {
     expect(told.tokenRevoked).toBe('fourth')
+  })
+
+  test('learns within the hour that the App is sent other events', () => {
+    expect(told.events).toEqual([false, true])
+  })
+
+  test('tries once more with a new token, and not for ever', () => {
+    expect(told.refusedForGood).toEqual([401, 1])
   })
 
   test('gives up with what GitHub said when the App is gone for good', () => {

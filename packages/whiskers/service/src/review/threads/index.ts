@@ -1,3 +1,3 @@
 export { fetchBotThreads } from './fetch'
-export { priorThreadOf } from './parse'
-export type { ThreadComment, ThreadNode, ThreadReader } from './types'
+export { closerOf, priorThreadOf } from './parse'
+export type { SeenThread, ThreadComment, ThreadNode, ThreadReader } from './types'

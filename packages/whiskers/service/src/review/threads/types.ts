@@ -22,6 +22,9 @@ export type ThreadNode = {
   latest: { nodes: ThreadComment[] }
 }
 
+/** A conversation as a mere look sees it. */
+export type SeenThread = Pick<ThreadNode, 'id' | 'isResolved' | 'resolvedBy'>
+
 export type ThreadsPage = {
   repository: {
     pullRequest: {
