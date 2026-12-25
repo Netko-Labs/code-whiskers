@@ -3,7 +3,6 @@
 @theme {
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
   --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
 

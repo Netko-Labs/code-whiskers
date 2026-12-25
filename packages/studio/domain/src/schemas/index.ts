@@ -1,6 +1,5 @@
 export * from './alerts'
-export * from './auth'
-export * from './context'
+export * from './config'
 export * from './github'
 export * from './installations'
 export * from './instance'
