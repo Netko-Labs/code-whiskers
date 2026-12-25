@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import type { ThreadRoot } from '../review/github'
-import { REACTION_HINT, renderFinding, renderFindingMarker } from '../review/render'
+import { renderFindingComment } from '../review/render'
 import { proposalPrompt, suggestionPrompt } from './prompt'
 
 const finding = {
@@ -23,7 +23,7 @@ const thread = (over: Partial<ThreadRoot> = {}): ThreadRoot => ({
   startLine: null,
   line: finding.line,
   isOutdated: false,
-  body: `${renderFinding(finding)}\n\n${REACTION_HINT}${renderFindingMarker(finding)}`,
+  body: renderFindingComment(finding),
   author: 'code-whiskers[bot]',
   finding: finding.title,
   ...over,

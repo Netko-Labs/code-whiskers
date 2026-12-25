@@ -11,6 +11,8 @@ import {
   MAX_HIGHLIGHTS,
   MAX_TABLE_ROWS,
   MAX_TEXT_CHARS,
+  REACTION_HINT,
+  REPLY_HINT,
   RESTORED_MARKER,
   SEVERITY_LABEL,
   SEVERITY_ORDER,
@@ -148,9 +150,16 @@ export function renderFinding(finding: LlmFinding): string {
 }
 
 /** Invisible on GitHub; the next round reads the finding's id back from its thread. */
-export function renderFindingMarker(finding: ReportFinding): string {
+function renderFindingMarker(finding: ReportFinding): string {
   if (!finding.fingerprint || !finding.sinceRound) return ''
   return `\n<!-- whiskers-finding ${finding.fingerprint} round=${finding.sinceRound} -->`
+}
+
+/** The whole inline comment. What is parsed back out of it ends at the first hint. */
+export function renderFindingComment(finding: ReportFinding): string {
+  const isBlocking = BLOCKING_SEVERITIES.has(finding.severity)
+  const hints = isBlocking ? `${REACTION_HINT}\n${REPLY_HINT}` : REACTION_HINT
+  return `${renderFinding(finding)}\n\n${hints}${renderFindingMarker(finding)}`
 }
 
 /** Invisible on GitHub; whoever takes the review with this id over sees that its verdict is out. */

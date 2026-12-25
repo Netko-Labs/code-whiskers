@@ -1,10 +1,8 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { httpStatusOf, messageOf } from '../../shared/errors'
 import {
-  REACTION_HINT,
   type ReviewReport,
-  renderFinding,
-  renderFindingMarker,
+  renderFindingComment,
   renderReviewBody,
   renderReviewMarker,
 } from '../render'
@@ -79,7 +77,7 @@ export async function postPrReview(
           // SAFETY: filter above guarantees line is non-null for inline findings
           line: f.line as number,
           side: 'RIGHT' as const,
-          body: `${renderFinding(f)}\n\n${REACTION_HINT}${renderFindingMarker(f)}`,
+          body: renderFindingComment(f),
         })),
         // GitHub may have the review although it answered with an error: Octokit would post another.
         request: { retries: 0 },

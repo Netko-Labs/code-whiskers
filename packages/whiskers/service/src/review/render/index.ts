@@ -7,7 +7,6 @@ export {
   FIXED_REPLY,
   LEFT_OPEN_MARKER,
   LOOP_HEADLINE,
-  REACTION_HINT,
   RULING_MARKER,
   UNRECORDED_MARKER,
 } from './constants'
@@ -40,7 +39,7 @@ export {
   renderDismissedReply,
   renderFailureComment,
   renderFinding,
-  renderFindingMarker,
+  renderFindingComment,
   renderLoopLine,
   renderRestoredReply,
   renderReviewBody,

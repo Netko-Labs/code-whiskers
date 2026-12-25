@@ -65,7 +65,9 @@ describe('a blocker stays open when', () => {
     '@code-whiskers review',
     '@code-whiskers why does this matter?',
     '@code-whiskers remember rule: codes have six digits',
-  ])('an insider only asks: %s', async (body) => {
+    "Good catch, I'll fix it.",
+    'Intended: the caller limits attempts.',
+  ])('an insider decides nothing: %s', async (body) => {
     const { read } = github('insider-asks', {
       said: [{ by: 'mina', association: 'MEMBER', body }],
     })
@@ -88,7 +90,6 @@ describe('a blocker stays open when', () => {
 
 describe('a finding is answered when', () => {
   test.each([
-    'Intended: the caller limits attempts.',
     '@code-whiskers ignore, the caller limits attempts',
     '@code-whiskers remember dont-flag: attempt limits live in the caller',
   ])('an insider writes: %s', async (body) => {
@@ -99,6 +100,14 @@ describe('a finding is answered when', () => {
     expect(thread?.replies).toHaveLength(1)
     expect(thread && isOpenBlocker(thread)).toBe(false)
     expect(fake.to(PERMISSION)).toHaveLength(0)
+  })
+
+  test('it is a suggestion, and an insider writes anything at all', async () => {
+    const { read } = github('insider-on-suggestion', {
+      severity: 'medium',
+      said: [{ by: 'mina', association: 'MEMBER', body: 'Next week.' }],
+    })
+    expect((await read())?.replies).toEqual([{ author: 'mina', body: 'Next week.' }])
   })
 
   test('someone with write access reacts, or resolves it', async () => {
@@ -113,7 +122,7 @@ describe('a finding is answered when', () => {
   test('a private member GitHub calls a contributor has write access', async () => {
     const { read } = github(
       'private-member',
-      { said: [{ by: 'sho', association: 'CONTRIBUTOR', body: 'Intended.' }] },
+      { said: [{ by: 'sho', association: 'CONTRIBUTOR', body: '@code-whiskers ignore' }] },
       ['sho'],
     )
     expect((await read())?.replies).toHaveLength(1)
@@ -206,7 +215,7 @@ describe('the console’s word on a thread', () => {
     expect(older).toMatchObject({ replies: [], downvotedBy: undefined })
     expect(older && isOpenBlocker(older)).toBe(true)
 
-    const after = { ...intended, at: '2026-12-20T13:00:00Z' }
+    const after = { ...intended, body: '@code-whiskers ignore', at: '2026-12-20T13:00:00Z' }
     const newer = await github('answered-again', { said: [dismissed, restored, after] }).read()
     expect(newer && isOpenBlocker(newer)).toBe(false)
   })
