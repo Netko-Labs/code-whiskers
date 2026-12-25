@@ -84,7 +84,7 @@ describe('a push after somebody answered the one blocker', () => {
   ])('that the model %s: the approval says so', async (_, raised) => {
     pull.raises = () => [SKIPS]
     await reviewPush(pull)
-    sayOn(threadOn(pull), { by: 'ana', body: 'Intended: the first row is a header.' })
+    sayOn(threadOn(pull), { by: 'ana', body: '@code-whiskers ignore: that row is a header' })
     pull.head = 'aaaaaaa2'
     pull.delta = CART_DIFF
     pull.raises = () => raised

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-import { REACTION_HINT } from './constants'
+import { REACTION_HINT, REPLY_HINT } from './constants'
 import { findingIdentityOf, findingProse, findingTextOf, findingTitleOf } from './parse'
-import { renderFinding, renderFindingMarker } from './utils'
+import { renderFinding, renderFindingComment } from './utils'
 
 const finding = (over: Partial<LlmFinding> = {}): LlmFinding => ({
   file: 'src/cart.ts',
@@ -16,7 +16,7 @@ const finding = (over: Partial<LlmFinding> = {}): LlmFinding => ({
   ...over,
 })
 const posted = (over: Partial<LlmFinding>) =>
-  `${renderFinding(finding(over))}\n\n${REACTION_HINT}${renderFindingMarker({ ...finding(over), fingerprint: 'wf_0a1b2c', sinceRound: 1 })}`
+  renderFindingComment({ ...finding(over), fingerprint: 'wf_0a1b2c', sinceRound: 1 })
 
 describe('findingTitleOf', () => {
   test('reads the title from a posted finding comment', () => {
@@ -42,6 +42,15 @@ describe('a posted finding, read back', () => {
 
   test('as prose it ends before the hint and hides nothing', () => {
     expect(findingProse(posted({}))).toBe(renderFinding(finding()))
+  })
+
+  test('one that blocks says that a plain reply leaves it open, a suggestion does not', () => {
+    for (const severity of ['critical', 'high'] as const) {
+      expect(posted({ severity })).toContain(`${REACTION_HINT}\n${REPLY_HINT}\n<!--`)
+    }
+    for (const severity of ['medium', 'low'] as const) {
+      expect(posted({ severity })).toContain(`${REACTION_HINT}\n<!--`)
+    }
   })
 
   test('its id is the bot’s own mark, not one it quotes from the code', () => {

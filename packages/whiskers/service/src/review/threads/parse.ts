@@ -2,6 +2,7 @@ import { isBotLogin, isBotMention, isDecision, parseMention } from '../../shared
 import { parseAgentReply } from '../agent-reply'
 import type { GithubActor } from '../github'
 import {
+  BLOCKING_SEVERITIES,
   CONSOLE_MARKER,
   FIXED_MARKER,
   FIXED_REPLY,
@@ -20,17 +21,20 @@ const isVouchedFor = (login: string | undefined, { botHandle, insiders }: Thread
   !!login && !isBotLogin(login, botHandle) && insiders.has(login.toLowerCase())
 
 /**
- * An insider's word on the finding; asking the bot to fix, review or explain it is not one. Where
- * somebody undid the bot's closing, a plain reply says why, so there only a command is.
+ * An insider's word on the finding; asking the bot to fix, review or explain it is not one. A plain
+ * reply is one on a suggestion alone: on a blocker it may as well promise the fix or ask what is
+ * meant, and where somebody undid the bot's closing it says why.
  */
 function isAnswer(
   { author, body }: ThreadComment,
   reader: ThreadReader,
   undone: ClosingWord | undefined,
+  severity: PriorThread['severity'],
 ): boolean {
   if (!isVouchedFor(author?.login, reader)) return false
   const { botHandle } = reader
   if (isBotMention(body, botHandle)) return isDecision(parseMention(body, botHandle))
+  if (severity && BLOCKING_SEVERITIES.has(severity)) return false
   return !undone || undone.said === 'restored'
 }
 
@@ -132,6 +136,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
   const title = root && findingTitleOf(root.body)
   if (!root || !title || !isOwnFinding(node, botHandle)) return null
 
+  const severity = findingSeverityOf(root.body)
   const rest = node.latest.nodes.filter((comment) => comment.url !== root.url)
   const own = rest.filter((comment) => isBotLogin(comment.author?.login, botHandle))
   const others = rest.filter((comment) => !own.includes(comment))
@@ -144,7 +149,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
   const undone = isResolved ? undefined : word
   const isStanding = (at: string) => !undone || at > undone.at
   const answers = others.filter(
-    (comment) => isStanding(comment.createdAt) && isAnswer(comment, reader, undone),
+    (comment) => isStanding(comment.createdAt) && isAnswer(comment, reader, undone, severity),
   )
   const downvote = root.reactions.nodes.find(
     ({ createdAt, user }) => isStanding(createdAt) && isVouchedFor(user?.login, reader),
@@ -161,7 +166,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     path: node.path,
     line: node.line ?? node.originalLine,
     title,
-    severity: findingSeverityOf(root.body),
+    severity,
     isResolved,
     closedBy: closerOf(node),
     isOutdated: node.isOutdated,

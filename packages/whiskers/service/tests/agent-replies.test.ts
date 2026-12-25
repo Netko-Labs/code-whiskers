@@ -106,7 +106,8 @@ describe('a coding agent that disagrees', () => {
 
   test('is not what decides once a person has answered', async () => {
     const asked = fakeMentionModel(() => ruling())
-    sayOn(thread(), { by: 'ana', association: 'OWNER', body: 'Meant that way.' })
+    const body = '@code-whiskers ignore: meant that way'
+    sayOn(thread(), { by: 'ana', association: 'OWNER', body })
     expect(await disagree()).toBe('')
     expect(await contract()).toMatchObject({ verdict: 'mergeable' })
     expect(asked).toEqual([])

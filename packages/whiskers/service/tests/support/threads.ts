@@ -1,6 +1,6 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-import { renderFinding, renderFindingMarker } from '../../src/review/render'
+import { renderFindingComment } from '../../src/review/render'
 import type { ThreadComment, ThreadNode } from '../../src/review/threads'
 import { rewrite } from './rewrite'
 
@@ -96,7 +96,7 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
     {
       by: botLogin(),
       kind: 'Bot',
-      body: `${renderFinding(finding)}${renderFindingMarker(finding)}`,
+      body: renderFindingComment(finding),
       at: '2026-12-19T09:00:00Z',
     },
     id,

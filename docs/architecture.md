@@ -708,7 +708,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   nothing by itself: raised again, the finding is open and keeps its id.
 - **Whose word counts.** `isInsider` is the one rule, for conversations, reactions and mentions:
   GitHub's `OWNER`, `MEMBER` or `COLLABORATOR`, else write permission, never a bot. An insider's
-  reply, 👎 or resolved conversation is an answer; a mention that asks for something is not.
+  `ignore`, 👎 or resolved conversation is an answer, and to a suggestion so is any reply; a mention
+  that asks for something is not.
   Everybody else's words reach the next review as remarks. A dismissal in the console counts by
   `file:title`, under any title the finding has had. Decisions are read when a review starts, and
   again when the model is done.

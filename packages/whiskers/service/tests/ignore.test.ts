@@ -104,12 +104,12 @@ describe('ignoring the last blocker on GitHub', () => {
     await applyDecision(REF)
     expect(await verdict()).toBe('needs_changes')
     expect(threadOn(pull).isResolved).toBe(false)
-    // The old `ignore` no longer answers it, but a new word would.
+    // The old `ignore` no longer answers it, but a new one would.
     expect((await applyDecision(REF)).state).toBe('unchanged')
     sayOn(threadOn(pull), {
       by: 'ana',
       association: 'OWNER',
-      body: 'On purpose: the first item is the header.',
+      body: '@code-whiskers ignore: the first item is the header',
       at: '2026-12-21T10:00:00Z',
     })
     await applyDecision(REF)

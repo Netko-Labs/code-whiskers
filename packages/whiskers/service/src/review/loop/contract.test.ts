@@ -5,7 +5,7 @@ import {
   type Review,
   ReviewContractSchema,
 } from '@code-whiskers/whiskers-domain'
-import { findingIdentityOf, renderFinding, renderFindingMarker } from '../render'
+import { findingIdentityOf, renderFinding, renderFindingComment } from '../render'
 import { buildReviewContract, contractOfReview } from './contract'
 import { findingFingerprint } from './fingerprint'
 
@@ -151,7 +151,7 @@ describe('the id round-trips through the inline comment', () => {
   }
 
   test('a blocker says when it is done; the id stays invisible', () => {
-    const body = `${renderFinding(posted)}${renderFindingMarker(posted)}`
+    const body = renderFindingComment(posted)
     expect(body).toContain('_Done when verifyOtp rejects a contact owned by another shopper_')
     expect(body).toEndWith('<!-- whiskers-finding wf_7c1e00 round=2 -->')
     expect(findingIdentityOf(body)).toEqual({

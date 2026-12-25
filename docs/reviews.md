@@ -127,19 +127,20 @@ no event for a reaction, so they are read every minute, and every quarter of an 
 review is three days old or the pull request is closed. That ends 30 days after the last review, and
 a day after the pull request closed.
 
-A reply of yours, whatever it says, a 👎 and a conversation you resolved are answers: the finding is
-not raised again on this pull request, and holds the merge no longer. The bot does not check it for
-a fix then. When you push one, leave the conversation to the bot, which closes it once it has seen
-the fix. To ask something about it, or for a fix, mention the bot: that settles nothing. If the bot
-closed one too early, open the conversation again. The finding then counts until a push writes a line
-that settles it, or until one of you resolves the conversation or reacts with 👎.
+An `ignore`, a 👎 and a conversation you resolved are answers: the finding is not raised again on this
+pull request, and holds the merge no longer. The bot does not check it for a fix then. When you push
+one, leave the conversation to the bot, which closes it once it has seen the fix. For a suggestion
+any plain reply of yours is an answer as well. What you write under a finding that blocks settles
+nothing by itself: the next review weighs it when it checks the code. If the bot closed one too
+early, open the conversation again. The finding then counts until a push writes a line that settles
+it, or until one of you resolves the conversation or reacts with 👎.
 
 Findings can be dismissed in the console as well, and one that was dismissed, by `ignore` or 👎 too,
 comes back only there. That covers it in other words too, but not the same mistake in another
 function, nor in another file on the next pull request. No decision needs a push: the check, the
-bot's own review and the merge brief follow within seconds, without a model. A plain reply counts
-with the next of them, or with the next push. Answering the last blocker does not approve a pull
-request that was not read whole: the bot says what gets the rest read.
+bot's own review and the merge brief follow within seconds, without a model. A plain reply to a
+suggestion counts with the next of them, or with the next push. Answering the last blocker does not
+approve a pull request that was not read whole: the bot says what gets the rest read.
 
 ## Team memory
 
