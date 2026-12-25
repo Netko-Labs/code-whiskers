@@ -180,6 +180,16 @@ describe('one that came back on a conversation of its own', () => {
     expect((await contract())?.fixed_since_last_round).toHaveLength(2)
     expect((await mergeBriefOf(REF))?.waived).toEqual([])
   })
+
+  test('is called fixed on neither while nobody fixed it, though a push found both open', async () => {
+    const cents = `${TAX} // cents`
+    resolveAs(null, old)
+    await pushed(12, TAX, cents)
+    await pushed(12, cents, TAX)
+    expect(await blockers()).toHaveLength(3)
+    expect((await contract())?.fixed_since_last_round).toEqual([])
+    expect([old, fresh()].map((thread) => thread?.isResolved)).toEqual([false, false])
+  })
 })
 
 test('a blocker whose answer is taken back some rounds later is open in the next one', async () => {

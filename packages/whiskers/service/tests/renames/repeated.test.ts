@@ -63,16 +63,16 @@ describe('a look somebody asked for is repeated until GitHub and studio have bot
   /** In seconds. */
   let pauses: number[]
 
-  /**
-   * A second of them is a millisecond here. What else waits is left alone: Postgres, which runs in
-   * this process, sets a timer of ten seconds.
-   */
+  /** It runs in this process, and its timers are as long as an earlier test has moved the clock. */
+  const isOfPostgres = () => new Error().stack?.includes('/pglite/') === true
+
+  /** A second of them is a millisecond here. What else waits is left alone. */
   function hurryPauses() {
     const { setTimeout: wait } = globalThis
     const hurryFrom =
       (least: number) =>
       (run: () => void, ms = 0, ...own: unknown[]) => {
-        if (ms < least || own.length > 0) return wait(run, ms, ...own)
+        if (ms < least || own.length > 0 || isOfPostgres()) return wait(run, ms, ...own)
         pauses.push(Math.ceil(ms / 1_000))
         return wait(run, ms / 1_000)
       }

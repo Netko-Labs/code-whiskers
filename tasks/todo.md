@@ -12,11 +12,6 @@ Done when a studio migration drops both tables, the plugin is gone from
 `packages/studio/service/src/auth/auth.ts`, the two addresses answer 404, and signing in, a session
 renewed after a day and signing out work as before.
 
-## `origin: null` can leave studio's ingest routes
-
-`origin: null` in `packages/studio/api/src/routes/ingest.ts` stays for the minutes of a deploy, in
-which the old worker still answers, and goes one release later.
-
 ## `LATE_TOPICS` can be emptied
 
 The realtime topics `triage` and `repositories` each travel in a message of their own, for tabs from

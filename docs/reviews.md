@@ -256,7 +256,8 @@ are reviewed, whether docs-only pushes are skipped, and whether agents may merge
 **While reviews are paused** nobody reads a push. Where the branch requires the check, it ends as
 *Reviews are paused* with the conclusion `neutral`, which GitHub counts as passed, so that a pause
 holds no merge; elsewhere a push gets no check. For a layer that is the branch its stack goes to.
-The bot approves nothing. A verdict on the newest commit stands, and answering its findings still
+The bot approves nothing, but what it approved before counts for later pushes too, unless the branch
+dismisses stale approvals. A verdict on the newest commit stands, and answering its findings still
 settles it; once another push has come, a person dismisses the bot's request for changes on GitHub.
 A coding agent merges nothing unread: `merge_pr` refuses a commit without a verdict, its own or that
 of a layer below, also with `auto: true`, and auto-merge that an agent turned on before is turned

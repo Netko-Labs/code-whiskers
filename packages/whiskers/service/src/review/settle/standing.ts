@@ -79,22 +79,25 @@ export function matchDismissals(
 }
 
 /**
- * The findings a round let go of, by id. One raised again since is open on the conversation it got
- * then, and on no older one.
+ * What became of a thread's finding, if a round let go of it. One raised again since is open on the
+ * conversation it got then, and on no older one. The id is that of the last row: two that are open
+ * at once have one each, while both comments carry the first.
  */
-function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> {
+function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => Fate | undefined {
   const fates = new Map<string, Fate>()
+  const ids = new Map<string | undefined, string>()
   for (const { id, fixedSinceLastRound, withdrawnSinceLastRound } of reviews) {
     for (const { reviewId, fingerprint, threadUrl } of findings) {
-      const fate = reviewId === id && fingerprint ? fates.get(fingerprint) : undefined
-      if (!fate || !fingerprint) continue
-      if (threadUrl) fates.set(fingerprint, { ...fate, openOn: threadUrl })
+      if (reviewId !== id || !fingerprint) continue
+      if (threadUrl) ids.set(commentIdOf(threadUrl), fingerprint)
+      const fate = fates.get(fingerprint)
+      if (fate && threadUrl) fates.set(fingerprint, { ...fate, openOn: threadUrl })
       else fates.delete(fingerprint)
     }
     for (const fixed of fixedSinceLastRound) fates.set(fixed, { outcome: 'fixed' })
     for (const wrong of withdrawnSinceLastRound) fates.set(wrong, { outcome: 'withdrawn' })
   }
-  return fates
+  return (thread) => fates.get(ids.get(commentIdOf(thread.url)) ?? thread.fingerprint ?? '')
 }
 
 /**
@@ -102,8 +105,7 @@ function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> 
  * a person who opens a closed one again, or answers it, has a later word. Taking a dismissal back
  * in the console is none on what was fixed before it.
  */
-function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): PriorThread {
-  const fate = fates.get(thread.fingerprint ?? '')
+function withFate(thread: PriorThread, fate: Fate | undefined): PriorThread {
   const isStillFixed = fate?.outcome === 'fixed' && thread.consoleClosing === 'closed'
   if (!fate || (thread.isReopened && !isStillFixed) || isAnswered(thread)) return thread
   if (fate.openOn && commentIdOf(fate.openOn) === commentIdOf(thread.url)) return thread
@@ -116,8 +118,9 @@ function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): Prior
  */
 export function standingOf(input: StandingInput): Standing {
   const { rows, history, suppressed } = input
-  const fates = letGoIn(history)
-  const shown = input.threads?.map((thread) => withFate(thread, fates)) ?? rows.map(threadOfRow)
+  const fateOf = letGoIn(history)
+  const shown =
+    input.threads?.map((thread) => withFate(thread, fateOf(thread))) ?? rows.map(threadOfRow)
   const isDismissed = matchDismissals(suppressed, [...history.findings, ...shown])
   const threads = shown.map((thread) =>
     isDismissed(thread) ? { ...thread, isDismissed: true } : thread,

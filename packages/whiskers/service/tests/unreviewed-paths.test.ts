@@ -109,6 +109,19 @@ describe('a file on the list', () => {
     expect(pull.reviews.at(-1)?.body).toContain(NAMED)
   })
 
+  test('is named by the push that brings nothing else, and then nothing is read', async () => {
+    pull.diff = CART_DIFF
+    list(SCHEMA)
+    await deliverAndWait(pull)
+    expect(await newest()).toMatchObject({ verdict: 'approve', remarks: [] })
+    await push('bbbbbbb1', tooLong(SCHEMA))
+    expect(pull.slices).toEqual([])
+    expect(await contract()).toMatchObject({ head: 'bbbbbbb1', remarks: [NAMED] })
+    expect(check()).toMatchObject({ head: 'bbbbbbb1', conclusion: 'success' })
+    expect(check()?.output.summary).toContain(NAMED)
+    expect(brief()).toContain(NAMED)
+  })
+
   test('is named once, also where its folder passes for build output', async () => {
     pull.diff = CART_DIFF + newFile('build/release.ts', 3)
     list('build/**')
