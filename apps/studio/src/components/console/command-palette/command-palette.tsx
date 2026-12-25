@@ -6,11 +6,11 @@ import {
   CommandInput,
   CommandList,
 } from '@code-whiskers/ui/components/command'
+import { nothingMatches } from '@/components/shared/empty-state'
 import { StateRing } from '@/components/shared/status'
-import { matchOf } from '@/shared/text-match'
 import { useFinalFocus } from '../shared/page-focus'
 import { useConsoleStore } from '../use-console-store'
-import { PALETTE_PLACEHOLDER, usePalette } from './lib'
+import { fitOf, PALETTE_PLACEHOLDER, usePalette } from './lib'
 import { PaletteKeys } from './palette-keys'
 import { PaletteRow } from './palette-row'
 
@@ -30,7 +30,7 @@ export function CommandPalette() {
       <Command
         loop
         label="Search or jump to"
-        filter={(_id, search, words) => matchOf(search, words ?? [])}
+        filter={(_id, search, words) => fitOf(search, words)}
         className="rounded-none! bg-transparent p-0"
       >
         <CommandInput value={query} onValueChange={setQuery} placeholder={PALETTE_PLACEHOLDER}>
@@ -53,9 +53,7 @@ export function CommandPalette() {
           {trouble ? (
             <p className="m-0 px-4 py-3 text-muted-foreground text-ui">{trouble}</p>
           ) : (
-            <CommandEmpty>
-              {isSearching ? 'Searching…' : `Nothing matches “${query.trim()}”.`}
-            </CommandEmpty>
+            <CommandEmpty>{isSearching ? 'Searching…' : nothingMatches(query)}</CommandEmpty>
           )}
         </div>
         <PaletteKeys />

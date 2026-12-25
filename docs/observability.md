@@ -38,7 +38,7 @@ for the configuration, `./server`, `./client`).
 | --- | --- |
 | studio `/api/*` | The error hook in `packages/studio/api/src/app.ts`: 5xx and what nobody expected |
 | studio's MCP tools (`/api/mcp`) | The guard every tool is registered through, `packages/studio/service/src/mcp/guard.ts`, tagged with the tool. The agent reads that it failed, never the error |
-| studio's server routes and rendering | The middleware in `apps/studio/src/start.ts`, sign-in and server functions included. Not redirects, pages that do not exist and requests whose tab was closed |
+| studio's server routes and rendering | The middleware in `apps/studio/src/start.ts`, sign-in and server functions included. Not redirects, pages that do not exist and requests whose tab was closed. A sign-in that breaks once GitHub sent the person back ends in a redirect: only the log has its reason |
 | studio in the browser | The route boundaries (`defaultOnCatch`), the global handlers, and a query or mutation the server never answered (`ResponseError` marks the ones it did). Not a page animation the next page cut short |
 | whiskers over HTTP | The error hook in `packages/whiskers/api/src/app.ts`: 5xx and what nobody expected |
 | whiskers in the background | A review, a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, intake, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
@@ -54,6 +54,8 @@ refusal of a token or of the App is one. What a caller got wrong is a `warn` lin
 with the path, the status and the reason, never with what was sent: a value the schema does not take,
 a body that cannot be read or is over its limit, an address nothing answers. A project past
 [what it may send](architecture.md#what-a-project-may-send) is one line a minute, however much comes.
+The lines of studio's `[auth]` have the level better-auth gives them, and there a forged or outdated
+sign-in is an `error` as well.
 
 ## Nothing reports itself
 

@@ -58,7 +58,9 @@ export function nextTail(tail: TailState, input: TailInput, now = Date.now()): T
   const seen = tail.seenId === null ? { ...tail, seenId: newestId(input.lines) } : tail
   if (!('sinceMs' in input.window)) return seen
   const kept = seen.isAskedAtTop && input.isAway ? { ...seen, isAskedAtTop: false } : seen
-  const isReading = input.isAway || kept.isAskedAtTop || kept.openIds.size > 0
+  // Without lines there is no chart either, and the top of the list lies where a scrolled one would.
+  const hasLines = (kept.held ?? input.lines).length > 0
+  const isReading = hasLines && (input.isAway || kept.isAskedAtTop || kept.openIds.size > 0)
   if (isReading === (kept.held !== null)) return kept
   return { ...kept, held: isReading ? input.lines : null, before: undefined }
 }

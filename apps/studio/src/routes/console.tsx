@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, retainSearchParams } from '@tanstack/react-router'
 import { ConsoleAccess } from '@/components/auth/console-access'
 import { returnTo } from '@/components/auth/shared/return-path'
-import { ConsoleShell, PageNotFound, titleFor } from '@/components/console'
+import { ConsoleShell, foundPath, PageNotFound, titleFor } from '@/components/console'
 import { useViewer } from '@/components/console/shared/console-data'
 import { parseConsoleScope } from '@/components/console/shared/console-routing'
 import { AppFailed } from '@/components/core/root'
@@ -44,5 +44,5 @@ export const Route = createFileRoute('/console')({
   notFoundComponent: PageNotFound,
   // For every page in here, by where it is. Stays last: the router infers a route's types in
   // property order, and `matches` reads what comes before it.
-  head: ({ matches }) => ({ meta: [{ title: titleFor(matches.at(-1)?.pathname ?? '') }] }),
+  head: ({ matches }) => ({ meta: [{ title: titleFor(foundPath(matches)) }] }),
 })

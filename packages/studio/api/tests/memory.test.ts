@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { fakeService, signedInAs } from './support/service'
+import { busInto, fakeService, signedInAs } from './support/service'
 
 const NOTE_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
 const ACTIVITY_ID = '5f0a7c1e-3f0b-4f0f-8a55-6d1f0e9b2c33'
 let isAllowed = true
 let undoOutcome = 'done'
 const REOPENED = { status: 'open', count: 1 }
+const told: string[][] = []
 
 await fakeService({
   auth: signedInAs(() => ({ id: 'juan' })),
+  realtimeBus: busInto(told),
+  createMemoryNote: async () => (isAllowed ? { id: NOTE_ID } : null),
   deleteMemoryNote: async () =>
     isAllowed ? { activityId: ACTIVITY_ID, findings: REOPENED } : null,
   updateMemoryNote: async () => (isAllowed ? { activityId: ACTIVITY_ID, findings: null } : null),
@@ -20,9 +23,9 @@ await fakeService({
 
 const { memoryRoutes } = await import('../src/routes/memory')
 
-const send = (method: string, body?: unknown) =>
+const send = (method: string, body?: unknown, path = `/${NOTE_ID}`) =>
   memoryRoutes.handle(
-    new Request(`http://studio.test/memory/${NOTE_ID}`, {
+    new Request(`http://studio.test/memory${path}`, {
       method,
       headers: { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -70,4 +73,24 @@ describe('undoing a change', () => {
       expect(await undo(outcome)).toEqual(refusal)
     }
   })
+})
+
+const NEW_NOTE = { installationId: 1, kind: 'rule', body: 'Money is in minor units.' }
+
+test.each<[string, () => Promise<Response>]>([
+  ['a new note', () => send('POST', NEW_NOTE, '')],
+  ['an edited one', () => send('PATCH', { body: NEW_NOTE.body })],
+  ['a deleted one', () => send('DELETE')],
+  ['a change taken back', () => send('POST', undefined, `/activity/${ACTIVITY_ID}/undo`)],
+])('every other open console hears of %s, and of no refused one', async (_, change) => {
+  told.length = 0
+  isAllowed = true
+  undoOutcome = 'done'
+  expect((await change()).status).toBe(200)
+  expect(told).toEqual([['memory']])
+
+  isAllowed = false
+  undoOutcome = 'missing'
+  expect((await change()).ok).toBe(false)
+  expect(told).toHaveLength(1)
 })

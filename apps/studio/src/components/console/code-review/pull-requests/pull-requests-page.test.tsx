@@ -152,6 +152,11 @@ describe('open pull requests', () => {
     expect(one.words).not.toContain('web #418')
   })
 
+  test('of the organization picked in the sidebar, which the worker is asked for', async () => {
+    const own = answer([READY], {}, { state: 'open', owner: 'acme' })
+    expect((await read(own, {}, '?org=acme')).words).toContain('#418')
+  })
+
   test('a draft and a repository with reviews off are told in words', async () => {
     const { words } = await read((queryClient) => {
       answer([{ ...READY, isDraft: true }])(queryClient)

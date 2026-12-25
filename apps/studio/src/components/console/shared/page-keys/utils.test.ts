@@ -26,6 +26,12 @@ describe('createJumpReader', () => {
     expect(jumpPartOf(press('e', 500))).toBeNull()
   })
 
+  test('with Caps Lock on it is the same jump, and the page does not act on its second key', () => {
+    const jumpPartOf = createJumpReader(1_000)
+    expect(jumpPartOf(press('G', 100))).toBe('start')
+    expect(jumpPartOf(press('E', 400))).toBe('target')
+  })
+
   test('a key pressed as soon as the page has loaded is no jump', () => {
     expect(createJumpReader(1_000)(press('s', 40))).toBeNull()
   })

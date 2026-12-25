@@ -124,6 +124,8 @@ export type WorkspaceAvatarProps = {
 export type NavSheetProps = {
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
+  /** The edge the navigation is on: under the thumb, or the rail's. */
+  side?: 'bottom' | 'left'
 }
 
 export type UserMenuProps = {

@@ -39,7 +39,9 @@ export function EmptyState({
       <div className="flex max-w-[400px] flex-col gap-1.5">
         <Title className="m-0 font-semibold text-foreground text-lead">{title}</Title>
         {description && (
-          <p className="m-0 text-balance text-muted-foreground text-ui">{description}</p>
+          <p className="wrap-anywhere m-0 text-balance text-muted-foreground text-ui">
+            {description}
+          </p>
         )}
       </div>
       {(action || secondary) && (

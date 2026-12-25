@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { releaseTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getRelease } from '../src/queries/releases'
@@ -19,6 +19,7 @@ const commitOf = ({ ref }: { ref?: string }) => ({
 })
 
 beforeEach(startWithTwoProjects)
+afterEach(() => mock.restore())
 
 test('a release of more commits than are kept keeps the newest, its own among them', async () => {
   const shas = Array.from({ length: MAX_RELEASE_COMMITS + 70 }, (_, index) => `sha-${index}`)

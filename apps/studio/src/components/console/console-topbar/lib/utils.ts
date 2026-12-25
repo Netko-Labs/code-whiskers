@@ -1,3 +1,4 @@
+import type { AnyRouteMatch } from '@tanstack/react-router'
 import { NAV_GROUPS, NAV_PRIMARY, settingsLabelFor } from '../../shared/console-data'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import type { Crumb, RecordNameLookup } from './types'
@@ -19,6 +20,12 @@ function decodedSegment(segment: string): string {
   } catch {
     return segment
   }
+}
+
+/** Of the page the router found: `/console/settings/nope` matches as far as Settings goes. */
+export function foundPath(matches: Pick<AnyRouteMatch, 'pathname' | '_notFound'>[]): string {
+  if (matches.some(({ _notFound }) => _notFound)) return ''
+  return matches.at(-1)?.pathname ?? ''
 }
 
 /** The top bar's trail, read off the URL alone so it is right on the first paint. */

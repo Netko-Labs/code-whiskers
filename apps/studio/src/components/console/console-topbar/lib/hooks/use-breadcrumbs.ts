@@ -3,13 +3,13 @@ import { useLocation, useMatches } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import type { Crumb } from '../types'
-import { crumbsFor } from '../utils'
+import { crumbsFor, foundPath } from '../utils'
 import { usePullRequestNumber } from './use-pull-request-number'
 import { useRuleName } from './use-rule-name'
 
 /** Of the page the router found; where it found none, the address as it was asked for. */
 export function useBreadcrumbs(): Crumb[] {
-  const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? '' })
+  const pathname = useMatches({ select: foundPath })
   const address = useLocation({ select: (location) => location.pathname })
   const { data: projects } = useQuery({ ...whiskersProjectsQuery(), retry: false })
   const number = usePullRequestNumber(pathname)

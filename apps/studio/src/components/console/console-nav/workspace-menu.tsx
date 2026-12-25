@@ -35,7 +35,12 @@ export function WorkspaceMenu({ choices, current, installUrl, pick }: WorkspaceM
           <DropdownMenuLabel>Organizations</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current.login}>
             {choices.map((org) => (
-              <DropdownMenuRadioItem key={org.login} value={org.login} onClick={() => pick(org)}>
+              <DropdownMenuRadioItem
+                key={org.login}
+                value={org.login}
+                label={org.name}
+                onClick={() => pick(org)}
+              >
                 <WorkspaceAvatar org={org} />
                 <span className="truncate">{org.name}</span>
               </DropdownMenuRadioItem>

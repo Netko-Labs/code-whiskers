@@ -15,9 +15,11 @@ export function isHeldAction({ key, repeat }: Pick<KeyboardEvent, 'key' | 'repea
 export function createJumpReader(windowMs: number) {
   let goAt = NEVER
   return ({ key, timeStamp }: Pick<KeyboardEvent, 'key' | 'timeStamp'>): JumpPart | null => {
-    const isTarget = key !== 'g' && timeStamp - goAt < windowMs
-    goAt = key === 'g' ? timeStamp : NEVER
-    if (key === 'g') return 'start'
+    // Caps Lock makes capitals of both letters.
+    const isStart = key.toLowerCase() === 'g'
+    const isTarget = !isStart && timeStamp - goAt < windowMs
+    goAt = isStart ? timeStamp : NEVER
+    if (isStart) return 'start'
     return isTarget ? 'target' : null
   }
 }

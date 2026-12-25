@@ -31,6 +31,12 @@ function issue(itemRef: string, updatedAt: Date, fields = {}) {
   }
 }
 
+const pull = (itemRef: string, updatedAt: Date, fields = {}) => ({
+  ...issue(itemRef, updatedAt, fields),
+  scope: 'netko/api',
+  itemKind: 'review' as const,
+})
+
 const refsReadBy = async (userId: string) =>
   (await getTriageForUser(userId)).map(({ itemRef }) => itemRef)
 
@@ -83,33 +89,41 @@ describe('the decisions a console reads', () => {
     ])
   })
 
-  test('keep what is owned, snoozed or archived until a date when there are more than it reads', async () => {
-    await db
-      .insert(triageState)
-      .values([
-        issue('mine', LONG_AGO, { status: 'open', assigneeUserId: 'ana' }),
-        issue('snoozed', LONG_AGO, { status: 'snoozed', snoozedUntil: new Date('2999-01-01') }),
-        issue('until', LONG_AGO, { status: 'archived', archiveMode: 'until' }),
-        issue('old news', LONG_AGO),
-        ...Array.from({ length: TRIAGE_READ_LIMIT }, (_, i) => issue(`done ${i}`, new Date())),
+  describe.each([
+    ['on a project', issue],
+    ['on a repository', pull],
+  ])('%s, when there are more than it reads', (_, decision) => {
+    test('keep what is owned, snoozed or archived until a date', async () => {
+      await db.insert(triageState).values([
+        decision('mine', LONG_AGO, { status: 'open', assigneeUserId: 'ana' }),
+        decision('snoozed', LONG_AGO, {
+          status: 'snoozed',
+          snoozedUntil: new Date('2999-01-01'),
+        }),
+        decision('until', LONG_AGO, { status: 'archived', archiveMode: 'until' }),
+        decision('old news', LONG_AGO),
+        ...Array.from({ length: TRIAGE_READ_LIMIT }, (_, i) => decision(`done ${i}`, new Date())),
       ])
-    const refs = await refsReadBy('ana')
-    expect(refs).toHaveLength(TRIAGE_READ_LIMIT + 3)
-    expect(['mine', 'snoozed', 'until'].filter((ref) => !refs.includes(ref))).toEqual([])
-    expect(refs).not.toContain('old news')
-  })
+      const refs = await refsReadBy('ana')
+      expect(refs).toHaveLength(TRIAGE_READ_LIMIT + 3)
+      expect(['mine', 'snoozed', 'until'].filter((ref) => !refs.includes(ref))).toEqual([])
+      expect(refs).not.toContain('old news')
+    })
 
-  test('keep what was decided a moment ago, however many somebody still has', async () => {
-    const mine = { status: 'open', assigneeUserId: 'ana' } as const
-    await db
-      .insert(triageState)
-      .values([
-        issue('just now', new Date()),
-        ...Array.from({ length: TRIAGE_READ_LIMIT }, (_, i) => issue(`mine ${i}`, LONG_AGO, mine)),
-      ])
-    const refs = await refsReadBy('ana')
-    expect(refs).toHaveLength(TRIAGE_READ_LIMIT + 1)
-    expect(refs).toContain('just now')
+    test('keep what was decided a moment ago, however many somebody still has', async () => {
+      const mine = { status: 'open', assigneeUserId: 'ana' } as const
+      await db
+        .insert(triageState)
+        .values([
+          decision('just now', new Date()),
+          ...Array.from({ length: TRIAGE_READ_LIMIT }, (_, i) =>
+            decision(`mine ${i}`, LONG_AGO, mine),
+          ),
+        ])
+      const refs = await refsReadBy('ana')
+      expect(refs).toHaveLength(TRIAGE_READ_LIMIT + 1)
+      expect(refs).toContain('just now')
+    })
   })
 
   test('keep a snooze until its hour is over, whatever time zone the database speaks', async () => {

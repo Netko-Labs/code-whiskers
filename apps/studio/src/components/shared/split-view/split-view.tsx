@@ -18,7 +18,7 @@ export function SplitView({
   onBack,
   backLabel,
   backActions,
-  listDefaultSize = '42',
+  listDefaultSize = '42%',
   listMinSize = 280,
   detailMinSize = 360,
   className,
@@ -39,10 +39,17 @@ export function SplitView({
   }
 
   return (
-    <ResizablePanelGroup orientation="horizontal" className={cn('min-h-0 flex-1', className)}>
+    // The server knows no window: until the page is alive, a narrow one shows the list alone.
+    <ResizablePanelGroup
+      orientation="horizontal"
+      className={cn(
+        'min-h-0 flex-1 max-md:*:first:basis-full! max-md:*:not-first:hidden!',
+        className,
+      )}
+    >
       <ResizablePanel
         id="split-list"
-        defaultSize={detail ? listDefaultSize : '100'}
+        defaultSize={detail ? listDefaultSize : '100%'}
         minSize={listMinSize}
         className="flex min-w-0 flex-col"
       >

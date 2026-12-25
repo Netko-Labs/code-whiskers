@@ -3,6 +3,7 @@ import { createRouter } from '@tanstack/react-router'
 import { getContext } from '@/integrations/tanstack-query'
 import { routeTree } from '@/routeTree.gen'
 import type { PaletteCommand } from '../types'
+import { fitOf, wordsOf } from './match'
 import { groupCommands, pageCommands } from './pages'
 
 /** Reached by the actions "New project" and "New alert rule". */
@@ -26,6 +27,12 @@ describe('pageCommands', () => {
     const twice = (values: string[]) => values.filter((it, index) => values.indexOf(it) !== index)
     expect(twice(pages.map(({ id }) => id))).toEqual([])
     expect(twice(pages.map(({ label }) => label))).toEqual([])
+  })
+
+  test('the words people bring from other tools are no dead end', () => {
+    const pages = pageCommands().map(wordsOf)
+    const words = ['dashboard', 'bugs', 'merge', 'deploys', 'people', 'cost', 'opentelemetry']
+    expect(words.filter((word) => !pages.some((page) => fitOf(word, page) > 0))).toEqual([])
   })
 
   test('a page with a jump teaches it', () => {

@@ -66,6 +66,7 @@ export function AssignMenu({
               <DropdownMenuRadioItem
                 key={member.id}
                 value={member.id}
+                label={member.name}
                 onClick={() => onAssign(member)}
               >
                 <PersonAvatar name={member.name} image={member.image} size="sm" />

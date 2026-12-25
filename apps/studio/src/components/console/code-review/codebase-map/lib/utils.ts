@@ -1,3 +1,4 @@
+import { quoteOf } from '@/components/shared/empty-state'
 import { nounFor } from '@/components/shared/stats'
 import type {
   WhiskersHotspot,
@@ -53,9 +54,8 @@ export function codebaseMapView({
 
 /** A search by owner has no last word before GitHub named them all. */
 export function unsureNoMatch(query: string, areOwnersKnown: boolean): string | undefined {
-  const words = query.trim()
-  if (areOwnersKnown || !words) return undefined
-  return `No directory matches “${words}” yet: GitHub has not named every owner.`
+  if (areOwnersKnown || !query.trim()) return undefined
+  return `No directory matches ${quoteOf(query)} yet: GitHub has not named every owner.`
 }
 
 /** One tick per finding, side by side from the left, the worst first. */

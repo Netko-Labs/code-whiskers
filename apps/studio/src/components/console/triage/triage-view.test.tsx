@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { membersQuery, type TriageRecord } from '@/integrations/studio-api'
 import {
+  type WhiskersIssue,
   whiskersIssuesQuery,
   whiskersOpenPullRequestsQuery,
   whiskersPullRequestsByRefQuery,
@@ -193,6 +194,12 @@ describe('"Show done"', () => {
     expect(html).not.toContain('Move back')
   })
 
+  test('what is gone since is not listed, but nobody is left to wonder where it went', async () => {
+    const records = [done, { ...done, itemRef: '#8' }]
+    const words = wordsOf(await inbox({ ...FULL, records }, { done: 1 }))
+    expect(words).toContain('One more decision was about something closed, deleted')
+  })
+
   test('a busy week says that it is not all of it', async () => {
     const all = Array.from({ length: DONE_READ + 1 }, (_, i) => ({ ...done, itemRef: `#${i}` }))
     const busy = async (records: typeof all) => {
@@ -225,6 +232,24 @@ test('who has it is on the row, except where everything is mine', async () => {
     )
   expect(await rows('inbox')).toContain('assigned to Mina Sato')
   expect(await rows('assigned')).not.toContain('assigned to Mina Sato')
+})
+
+test('an issue that waits for nobody stays with whoever took it, and comes with its snooze', async () => {
+  const quiet = issueRow({ title: 'JobStalledError', badges: [] })
+  const ref = { scope: 'project:1', itemKind: 'issue', itemRef: quiet.id } as const
+  const rows = async (bucket: TriageBucket, issue: WhiskersIssue, record: Partial<TriageRecord>) =>
+    wordsOf(
+      await inbox({ held: [issue], records: [triageRecord({ ...ref, ...record })] }, {}, bucket),
+    )
+  const tomorrow = new Date(AT.getTime() + 24 * 60 * 60 * 1000)
+  const snoozed = issueRow({ ...quiet, status: 'archived', archivedUntil: tomorrow })
+  const until = { archiveMode: 'until', archiveValue: tomorrow.toISOString() } as const
+
+  expect(await rows('assigned', quiet, { assigneeUserId: VIEWER.id })).toContain('JobStalledError')
+  expect(await rows('inbox', quiet, { assigneeUserId: VIEWER.id })).not.toContain('JobStalledError')
+  expect(await rows('snoozed', snoozed, { status: 'archived', ...until })).toContain(
+    'JobStalledError',
+  )
 })
 
 test('a pull request too far down the list of open ones is found under Assigned and Snoozed', async () => {

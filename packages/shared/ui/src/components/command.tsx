@@ -105,7 +105,10 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className={cn('py-10 text-center text-muted-foreground text-ui', className)}
+      className={cn(
+        'wrap-anywhere px-4 py-10 text-center text-muted-foreground text-ui',
+        className,
+      )}
       {...props}
     />
   )
