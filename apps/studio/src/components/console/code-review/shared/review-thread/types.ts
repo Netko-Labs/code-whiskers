@@ -17,6 +17,8 @@ export type ReviewThread = {
   rounds: RoundLine[]
   /** Reviews there are, of which only the newest hundred come along. */
   total: number
+  /** What people call the bot by on GitHub. */
+  botHandle: string
 }
 
 export type ReviewThreadState = {

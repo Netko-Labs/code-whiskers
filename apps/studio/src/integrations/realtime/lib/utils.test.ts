@@ -19,14 +19,14 @@ describe('invalidateMissed', () => {
     const triage = [STUDIO_QUERY_KEY, 'triage']
     const thread = [STUDIO_QUERY_KEY, 'triage-activity', 'netko/api', 'review', '#7']
     const firings = [STUDIO_QUERY_KEY, 'alert-firings']
-    const members = [STUDIO_QUERY_KEY, 'members']
-    const client = clientHolding(issues, triage, thread, firings, members)
+    const keys = [STUDIO_QUERY_KEY, 'keys']
+    const client = clientHolding(issues, triage, thread, firings, keys)
     invalidateMissed(client)
     expect(isStale(client, issues)).toBe(true)
     expect(isStale(client, triage)).toBe(true)
     expect(isStale(client, thread)).toBe(true)
     expect(isStale(client, firings)).toBe(true)
-    expect(isStale(client, members)).toBe(false)
+    expect(isStale(client, keys)).toBe(false)
   })
 })
 
@@ -44,8 +44,10 @@ describe('topicKeys', () => {
     ])
   })
 
-  test('a pause somewhere else reads the repositories again, and nothing the worker holds', () => {
-    expect(topicKeys(['repositories'])).toEqual([[STUDIO_QUERY_KEY, 'repositories']])
+  test('a pause or a sync somewhere else reads again what a sync writes, and nothing the worker holds', () => {
+    expect(topicKeys(['repositories'])).toEqual(
+      ['repositories', 'orgs', 'installations', 'members'].map((key) => [STUDIO_QUERY_KEY, key]),
+    )
   })
 
   test('a busy hour of errors does not read every decision again each second', () => {

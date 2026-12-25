@@ -10,10 +10,10 @@ const SECOND = '203.0.113.11'
 const SIX = '2001:db8::10'
 
 const hooks = await certificateFor('hooks.test')
-const other = await certificateFor('other.test')
+const other = await certificateFor('other.test', FIRST, SIX)
 const received: (Received & { host: string | null })[] = []
 
-/** Knows one name; whoever asks for another is shown the certificate of `other.test`. */
+/** Knows one name; who asks for another, or for none, is shown the certificate of `other.test`. */
 const service = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
@@ -33,6 +33,7 @@ const lookup = spyOn(dns, 'lookup').mockImplementation((async () =>
   addresses.map((address) => ({ address }))) as unknown as typeof dns.lookup)
 
 const sentTo: string[] = []
+const certified: (string | undefined)[] = []
 const send = spyOn(globalThis, 'fetch').mockImplementation((async (
   input: string | URL | Request,
   init?: BunFetchRequestInit,
@@ -41,6 +42,7 @@ const send = spyOn(globalThis, 'fetch').mockImplementation((async (
   // Studio may still be asking the worker about an installation that another test file saved.
   if (url.port !== String(service.port)) throw new Error(`not from this file: ${url.host}`)
   sentTo.push(url.hostname)
+  certified.push(init?.tls?.serverName)
   if (!net.isIP(url.hostname.replace(/^\[|\]$/g, ''))) throw new Error(`by name: ${url.host}`)
   url.hostname = '127.0.0.1'
   return await Bun.fetch(url, { ...init, tls: { ...init?.tls, ca: [hooks.cert, other.cert] } })
@@ -52,6 +54,7 @@ const connect = spyOn(net, 'connect')
 beforeEach(() => {
   received.length = 0
   sentTo.length = 0
+  certified.length = 0
 })
 afterAll(async () => {
   for (const spy of [lookup, send, connect]) spy.mockRestore()
@@ -75,6 +78,7 @@ describe('a webhook with a name', () => {
         body: { source: 'codewhiskers', ...notice },
       },
     ])
+    expect(certified).toEqual(['hooks.test'])
   })
 
   test('is sent to an IPv6 address too', async () => {
@@ -101,6 +105,20 @@ describe('a webhook with a name', () => {
   test('is not sent to a service that holds a certificate for another name', async () => {
     await expect(sendTo('stranger.test', FIRST)).rejects.toThrow('could not be reached')
     expect(sentTo).toEqual([FIRST])
+    expect(received).toEqual([])
+  })
+})
+
+describe('a webhook whose URL holds an address', () => {
+  test.each([FIRST, `[${SIX}]`])('is sent to %s, whose certificate is for that', async (host) => {
+    await sendTo(host)
+    expect(sentTo).toEqual([host])
+    expect(received.map(({ host }) => host)).toEqual([`${host}:${service.port}`])
+  })
+
+  test('is not sent to a service that holds a certificate for another one', async () => {
+    await expect(sendTo(SECOND)).rejects.toThrow('could not be reached')
+    expect(sentTo).toEqual([SECOND])
     expect(received).toEqual([])
   })
 })

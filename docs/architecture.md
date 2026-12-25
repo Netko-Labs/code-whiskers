@@ -79,7 +79,7 @@ passes them on at once, then at most once a second, and the console asks the mat
 | `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened |
 | `logs`, `traces` | Lines or spans came in |
 | `triage` | Somebody decided, assigned or commented, whatever it was about |
-| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges |
+| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; or a GitHub sync found another repository, account or member. `triage`, `memory` and `alerts` go out with that one: all three are read by account and repository (`SYNC_TOPICS`) |
 | `alerts` | A rule, a destination or a firing |
 | `memory` | A note |
 
@@ -130,7 +130,7 @@ The worker's `/v1`, the way studio and scripts read it:
 | `issues`, `issues/environments`, `issues/:id` with `/events`, `/events/:eventId`, `/latest-event`, `/suspect-commits` | Errors |
 | `releases`, `releases/detail`, `releases/issues`, `releases/deploys` | Releases |
 | `logs`, `logs/volume`, `log-patterns`, `traces`, `traces/stats`, `traces/:id`, `traces/:id/context`, `services`, `services/stats`, `telemetry/latest` | Logs and traces |
-| `projects`, `projects/:id` with `/repository`, `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
+| `projects`, `projects/:id` with `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
 
 `projectId` takes up to 200 ids on every read, and more are refused with a 422 rather than answered
 in part. A text with a NUL in it, or a date outside what Postgres knows, gets a 422 with the reason
@@ -591,7 +591,10 @@ stateDiagram-v2
   the last word on one of the open pull requests with that head, and is green only while all of them
   may be merged (`review/check-run/finish.ts`): before a verdict that clears one goes out, the last
   word on another that has a blocker or was not read is said again as the newest run. When a pull
-  request closes or gets another push, those it leaves on the commit are weighed again.
+  request closes or gets another push, those it leaves on the commit are weighed again. *Re-run* on
+  a check is for its own pull request, *Re-run all checks* for each of them (`review/run/rerun.ts`).
+  One that GitHub is silent about is queued as we know it: another delivery of the event would have
+  the others read twice.
 - **A new base branch is another diff**, whichever webhook names it first; the one about it
   (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
   one transaction. A verdict stands only for the branch it was about (`base_ref`).
@@ -623,6 +626,11 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   longer than a chunk, a file GitHub reports changed lines for but sends no patch, files past the
   3,000 it lists, and a part no attempt got an answer for. After a partial review the next push
   reads the whole pull request again, unless all that was missed is still too long.
+- **File names.** `pathOf` alone reads a name from a diff, so a finding, its comment and the next
+  round all mean the same file, also when git quotes the name in its header. A model may leave a
+  space or a quote out of it: the finding stays with the file whose lines it quotes. Only a line
+  break has no place in a name of one line. Such a file is read like any other, as `a\nb.ts`, but
+  GitHub does not know it by that, so what is found in it stands in the review's own text.
 - **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
   branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
   shows. When nothing is left, nothing is read and it is no round. Open blockers are checked all the
@@ -686,6 +694,7 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   | `fixed_since_last_round`, `withdrawn_since_last_round` | Ids |
   | `incomplete` | `{ skipped, total, reason, files, more_files }` when a part was not read. `no_answer` is worth another review, `too_long` is for a person |
   | `is_replaced` | A later review took its place, or was meant to: do not merge on it |
+  | `bot_handle` | What people call the bot by on GitHub |
 
   GitHub takes 65,535 characters in a check, so a longer contract leaves out its suggestions there,
   then its lightest blockers, and says how many. A review that would be too long leaves out the
@@ -711,8 +720,9 @@ holds none of the worker's own secrets. The checkout is shallow, cloned with a t
 read contents, without `.git`. The parts around the SDK (`providers/agent`) know nothing of Claude,
 so another agent SDK fits beside it.
 
-`/internal/reviewer` says who reviews, who checks and who answers mentions, which keys the worker
-holds, and every problem among them by the name of the variable that mends it, GitHub's included.
+`/internal/reviewer` says who reviews, who checks, who answers mentions and under which handle, which
+keys the worker holds, and every problem among them by the name of the variable that mends it,
+GitHub's included.
 
 ## Errors
 

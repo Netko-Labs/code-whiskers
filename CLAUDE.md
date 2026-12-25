@@ -40,8 +40,9 @@ crosses. Tables, jobs, routes and flows are in `docs/architecture.md`.
 - **Realtime.** Whoever changes something names a topic, and the console asks again for the queries
   behind it instead of polling. Whiskers announces `reviews`, `issues`, `logs` and `traces`
   (`announce`, gathered for a second); studio publishes `alerts`, `memory`, `repositories` (their
-  switches), `triage` (any decision, assignment or comment), `issues` when an issue's lifecycle
-  changes, and `reviews` with `triage` for a decision about a finding (`FINDING_DECISION_TOPICS`).
+  switches, and what a GitHub sync finds), `triage` (any decision, assignment or comment), `issues`
+  when an issue's lifecycle changes, and `reviews` with `triage` for a decision about a finding
+  (`FINDING_DECISION_TOPICS`).
   Browsers hear it on the WebSocket `/realtime`, a Nitro handler in
   `apps/studio/src/server/realtime/`. A new topic goes into `LATE_TOPICS` too, which gives it a
   message of its own: a tab from before the deploy drops a message that names a topic it does not
@@ -50,10 +51,10 @@ crosses. Tables, jobs, routes and flows are in `docs/architecture.md`.
 ## Before you change…
 
 - **the API**: Elysia is a pre-release (`2.0.0-beta.14`), and most of its documentation and plugins
-  are about 1.x. The worker's CORS is written by hand because `@elysiajs/cors` has no build for 2.
-  Routes live in the api packages, composed into one `app` each, and validators take the zod schemas
-  of `domain` as they are. What studio serves beside its `app` (`/api/auth`, `/api/health`,
-  `/api/monitor`, `/v1`, `/otlp`, `/webhooks`) are route files in `apps/studio/src/routes`.
+  are about 1.x. Routes live in the api packages, composed into one `app` each, and validators take
+  the zod schemas of `domain` as they are. What studio serves beside its `app` (`/api/auth`,
+  `/api/health`, `/api/monitor`, `/v1`, `/otlp`, `/webhooks`) are route files in
+  `apps/studio/src/routes`.
 - **a table**: `bun run repo db:generate --app {app}` writes the migration; commit its SQL, snapshot
   and journal entry together, or CI fails. Drizzle skips an entry whose `when` is not later than the
   last one it ran, without a word. Migrations run in the new container while the old one still

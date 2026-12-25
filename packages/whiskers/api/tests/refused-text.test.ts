@@ -34,7 +34,6 @@ test.each([
   ['GET', '/v1/projects/%00'],
   ['PATCH', '/v1/projects/%00'],
   ['DELETE', '/v1/projects/%00'],
-  ['POST', '/v1/projects/%00/repository'],
   ['POST', '/v1/projects/%00/test-event'],
   ['POST', '/v1/projects/%00/keys'],
 ])(

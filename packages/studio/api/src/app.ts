@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { isServerFault, refusalOf } from '@code-whiskers/observability'
+import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { Elysia } from 'elysia'
 import { alertRoutes } from './routes/alerts'
@@ -25,11 +25,16 @@ const logger = createLogger('api')
  * Sentry-shaped ingest paths are handed to the whiskers worker untouched.
  */
 export const app = new Elysia({ prefix: '/api' })
-  .error(({ path, error, status }) => {
+  .error(({ request, path, error, status }) => {
     const refusal = refusalOf(error)
     if (refusal) {
       logger.warn({ path, refusal }, 'a value was sent that no column holds')
       return status(422, refusal)
+    }
+    const refused = refusedRequestOf(error)
+    if (refused) {
+      logger.warn({ method: request.method, path, ...refused }, 'request refused')
+      return
     }
     logger.error({ path, err: error }, 'API error')
     // Forwarded ingest paths are dropped in beforeSend, so a whiskers outage cannot feed itself.

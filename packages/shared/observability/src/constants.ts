@@ -10,6 +10,15 @@ export const REFUSED_VALUES: Readonly<Record<string, string>> = {
   '22009': OUT_OF_RANGE,
 }
 
+/** What Elysia's router refuses by itself, by the code of its error. */
+export const REFUSED_REQUESTS: Readonly<Record<string, string>> = {
+  'not-found': 'no such route',
+  parse: 'the body could not be read',
+}
+
+/** Room for the choices a schema lists, and an end for a name somebody made up. */
+export const REFUSAL_MAX = 200
+
 /** code-whiskers' own ingest surface, test event included: an event about it would loop back in. */
 export const INGEST_PATHS: readonly RegExp[] = [
   /^\/api\/[^/]+\/(envelope|store|deploys)\/?$/,

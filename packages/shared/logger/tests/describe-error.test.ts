@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { describeError } from '../src/describe-error'
+import { describeError, framesOf } from '../src/describe-error'
 
 const REASON = new Error('Failed to connect')
 /** The way drizzle words it. */
@@ -29,6 +29,32 @@ describe('a failed query in the log', () => {
     const said = describeError(text)
     expect(said).toContain('where "token" = $1')
     expect(said).not.toContain('s3cret')
+  })
+})
+
+describe('where an error was thrown', () => {
+  test('is said without its message, so without the values of a query', () => {
+    const elsewhere = 'TypeError: s3cret\n    at load (their-app.js:1:1)'
+    for (const error of [
+      new TypeError('x is not a function'),
+      new Error(''),
+      new Error(`Failed query: insert into "event" values ($1)\nparams: ${elsewhere}`),
+    ]) {
+      const frames = framesOf(error)
+      expect(frames).toMatch(/^\s+at .*describe-error\.test\.ts:\d+/)
+      expect(frames).not.toContain('s3cret')
+      expect(frames).not.toContain('their-app.js')
+      expect(frames).not.toContain('Error')
+    }
+  })
+
+  test('is not said where that message can no longer be told apart, or of anything else', () => {
+    const renamed = new Error('params: s3cret')
+    expect(renamed.stack).toContain('s3cret')
+    renamed.message = 'not stored'
+    expect(framesOf(renamed)).toBeUndefined()
+    expect(framesOf('text')).toBeUndefined()
+    expect(framesOf(undefined)).toBeUndefined()
   })
 })
 

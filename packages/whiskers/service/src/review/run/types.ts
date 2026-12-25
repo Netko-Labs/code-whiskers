@@ -3,7 +3,7 @@ import type { githubAppOctokit } from '../../github-access'
 import type { RecordedPullRequest } from '../../mutations'
 import type { TokenTally } from '../../shared/llm'
 import type { PrHead, PrRef } from '../github'
-import type { RepositorySettings } from '../types'
+import type { RepositorySettings, ReviewRequest } from '../types'
 
 /** A review this process is working on. */
 export type Flight = {
@@ -34,6 +34,15 @@ export type PreparedReview = {
  * what they are compared with changed.
  */
 export type WantedReview = 'none' | 'push' | 'whole_diff'
+
+/** A pull request whose check is to run again on a commit, and its last review there, if it had one. */
+export type PressedPull = { ref: PrRef; headSha: string; review?: Review }
+
+/** What GitHub says of it now, or why it said nothing. */
+export type AskedPull = PressedPull &
+  ({ news: PullRequestNews; error?: undefined } | { news?: undefined; error: unknown })
+
+export type CheckRerun = ReviewRequest & { prNumber: number }
 
 export type AppOctokit = NonNullable<ReturnType<typeof githubAppOctokit>>
 

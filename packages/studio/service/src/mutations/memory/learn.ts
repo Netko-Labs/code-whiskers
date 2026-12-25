@@ -58,11 +58,20 @@ export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string 
   return await db.transaction((tx) => keepNote(tx, repo, input))
 }
 
-/** The reviewer read these notes for a review; how often a note is used is how it earns trust. */
+/**
+ * The reviewer read these notes for a review; how often a note is used is how it earns trust. Two
+ * reviews may name the same notes at once: locked in one order, neither holds what the other needs.
+ */
 export const markMemoryUsed = async (ids: string[]): Promise<void> => {
   if (ids.length === 0) return
+  const inOrder = db
+    .select({ id: memoryNote.id })
+    .from(memoryNote)
+    .where(inArray(memoryNote.id, ids))
+    .orderBy(memoryNote.id)
+    .for('no key update')
   await db
     .update(memoryNote)
     .set({ uses: sql`${memoryNote.uses} + 1`, lastUsedAt: new Date() })
-    .where(inArray(memoryNote.id, ids))
+    .where(inArray(memoryNote.id, inOrder))
 }

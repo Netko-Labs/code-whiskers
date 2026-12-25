@@ -18,7 +18,8 @@ export const openedOn = ({ at, pushes = [SECOND] }: PullRequestSeed): string =>
 export const seedPullRequest =
   (seed: PullRequestSeed) =>
   (queryClient: QueryClient): void => {
-    const { pushes = [SECOND, FIRST], findings = FOUND, pullRequest = {}, brief, more } = seed
+    const { pushes = [SECOND, FIRST], findings = FOUND, pullRequest = {} } = seed
+    const { brief, botHandle, more } = seed
     queryClient.setQueryData(
       whiskersPullRequestReviewsQuery(openedOn(seed)).queryKey,
       whiskersPullRequestReviewsSchema.parse({
@@ -26,6 +27,7 @@ export const seedPullRequest =
         pushes,
         findings,
         total: pushes.length,
+        botHandle,
       }),
     )
     queryClient.setQueryData(triageQuery().queryKey, [])

@@ -115,7 +115,9 @@ describe('a command that opens the conversation on a line', () => {
   test('ignore: says where it belongs', async () => {
     const node = openedByAna('@code-whiskers ignore')
     await runTyped(REF, node)
-    expect(node.latest.nodes.at(-1)?.body).toStartWith('Reply `ignore` on one of my review')
+    expect(node.latest.nodes.at(-1)?.body).toStartWith(
+      'Reply `@code-whiskers ignore` on one of my review',
+    )
     expect(pull.toStudio).toEqual([])
   })
 })

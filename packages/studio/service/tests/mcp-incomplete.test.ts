@@ -37,8 +37,10 @@ describe('a review that read only part of the change', () => {
 
   test('says so in the findings and in why nothing merges', async () => {
     reviewed({ incomplete })
-    worker.answers('contract', () => review({ blockers: [], incomplete }))
-    expect((await call('get_findings')).text).toContain(`Incomplete: ${UNREAD}; push again or`)
+    worker.answers('contract', () => review({ blockers: [], incomplete, bot_handle: 'acme-cat' }))
+    expect((await call('get_findings')).text).toContain(
+      `Incomplete: ${UNREAD}; push again or call request_review (on GitHub: @acme-cat review).`,
+    )
 
     const readiness = { head: HEAD, isReady: false, isOpen: true, isCurrentHead: true, ci: 'green' }
     worker.answers('readiness', () => ({ ...readiness, verdict: 'needs_changes', incomplete }))

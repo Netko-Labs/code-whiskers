@@ -1,5 +1,9 @@
+import { createLogger } from '@code-whiskers/logger'
 import { readCapped } from '@code-whiskers/observability/server'
 import { MAX_BODY_BYTES } from './constants'
+
+const logger = createLogger('api')
+const TOO_LARGE = 'body over 1 MiB'
 
 /** MCP asks for a key before it reads, and the worker caps what an SDK sends. */
 const READS_ITS_OWN = /^\/api\/(mcp|\d+\/(envelope|store))\/?$/
@@ -23,5 +27,9 @@ export async function withBodyLimit(
   handle: (request: Request) => Response | Promise<Response>,
 ): Promise<Response> {
   const readable = await withinLimit(request)
-  return readable ? handle(readable) : Response.json({ error: 'body over 1 MiB' }, { status: 413 })
+  if (readable) return handle(readable)
+  const { method, url } = request
+  const path = new URL(url).pathname
+  logger.warn({ method, path, status: 413, refusal: TOO_LARGE }, 'request refused')
+  return Response.json({ error: TOO_LARGE }, { status: 413 })
 }

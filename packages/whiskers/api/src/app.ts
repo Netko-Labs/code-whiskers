@@ -1,7 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
-import { isServerFault, refusalOf } from '@code-whiskers/observability'
+import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { Elysia } from 'elysia'
 import { deployRoutes } from './routes/deploys'
 import { healthRoutes } from './routes/health'
@@ -17,34 +16,22 @@ import { telemetryRoutes } from './routes/telemetry'
 import { webhookRoutes } from './routes/webhooks'
 
 const logger = createLogger('whiskers-api')
-const allowedOrigins = whiskersEnvConfig.app.cors
 
 /**
  * The 360 tool's whole surface: GitHub webhooks -> AI review, Sentry-compatible ingest, and
  * read-only insights. The app entry (apps/whiskers) just `.listen()`s it.
- *
- * CORS is hand-rolled because `@elysiajs/cors` has no Elysia 2 build yet.
  */
 export const app = new Elysia()
-  .request(({ set, request }) => {
-    const origin = request.headers.get('origin')
-    if (origin && allowedOrigins.includes(origin)) {
-      set.headers['access-control-allow-origin'] = origin
-      set.headers['access-control-allow-credentials'] = 'true'
-      set.headers['access-control-allow-methods'] = 'GET, POST, PATCH, DELETE, OPTIONS'
-      set.headers['access-control-allow-headers'] = 'content-type, authorization, x-sentry-auth'
-    }
-  })
-  // (づ｡◕‿‿◕｡)づ CORS preflight — wave the browser through
-  .options('/*', ({ set }) => {
-    set.status = 204
-    return ''
-  })
-  .error(({ path, error, status }) => {
+  .error(({ request, path, error, status }) => {
     const refusal = refusalOf(error)
     if (refusal) {
       logger.warn({ path, refusal }, 'a value was sent that no column holds')
       return status(422, { error: refusal })
+    }
+    const refused = refusedRequestOf(error)
+    if (refused) {
+      logger.warn({ method: request.method, path, ...refused }, 'request refused')
+      return
     }
     logger.error({ path, err: error }, 'whiskers error')
     // Ingest paths are dropped in beforeSend: whiskers is the sink it would report to.

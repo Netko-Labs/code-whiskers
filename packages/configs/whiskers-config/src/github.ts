@@ -1,5 +1,6 @@
 import { createPrivateKey } from 'node:crypto'
 import type { GithubProblems, WhiskersConfig } from '@code-whiskers/whiskers-domain'
+import { setting } from './utils'
 
 /** An env file escapes the line breaks of a key it carried; octokit reads that form as well. */
 const pemIn = (base64: string): string =>
@@ -11,7 +12,7 @@ export function githubConfigFrom(env: NodeJS.ProcessEnv): WhiskersConfig['github
     webhookSecret: env.GITHUB_WEBHOOK_SECRET ?? '',
     appId: env.GITHUB_APP_ID ?? '',
     appPrivateKey: pemIn(env.GITHUB_APP_PRIVATE_KEY_B64 ?? ''),
-    botHandle: env.GITHUB_BOT_HANDLE ?? 'code-whiskers',
+    botHandle: setting(env, 'GITHUB_BOT_HANDLE') ?? 'code-whiskers',
   }
 }
 

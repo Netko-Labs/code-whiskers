@@ -5,5 +5,6 @@ export {
   isServerFault,
   isValidDsn,
   refusalOf,
+  refusedRequestOf,
   releaseOf,
 } from './utils'

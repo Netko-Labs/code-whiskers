@@ -1,4 +1,5 @@
 import type { IncompleteReview, Review } from '@code-whiskers/whiskers-domain'
+import { callBot } from '../shared/bot'
 import type { ReviewCoverage, UnreadReason } from './render'
 
 const PARTIAL_PREFIX = 'Partial review'
@@ -25,7 +26,7 @@ export function isOnlyTooLong({ unread }: ReviewCoverage): boolean {
 export function unreadNextStep({ reason }: IncompleteReview): string {
   return reason === 'too_long'
     ? 'a person has to read what is missing'
-    : 'push again or comment `@code-whiskers review` to get it read'
+    : `push again or comment \`${callBot('review')}\` to get it read`
 }
 
 /** The files a review did not read whole, once each, as they are stored. */

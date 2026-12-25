@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { fakeService } from './support/service'
 
 const REVIEWS = ['pending', 'running', 'completed', 'failed', 'superseded'].map((status) => ({
@@ -33,6 +34,16 @@ describe.each([
       'superseded',
     ])
   })
+})
+
+test('the page of a pull request hears what the bot is called by', async () => {
+  const { github } = whiskersEnvConfig
+  const { botHandle } = github
+  github.botHandle = 'acme-cat'
+  const path = `/v1/reviews/${crypto.randomUUID()}/pull-request`
+  const response = await reviewRoutes.handle(new Request(`http://whiskers.test${path}`))
+  github.botHandle = botHandle
+  expect(await response.json()).toMatchObject({ findings: [], botHandle: 'acme-cat' })
 })
 
 test('the last review of a repository is one the reader can take too', async () => {

@@ -1,6 +1,7 @@
 import dns from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 import { DeliveryError } from './delivery-error'
+import { hostOf } from './dial'
 import type { AddressProblem } from './types'
 
 const PRIVATE_SUBNETS: [string, number, 'ipv4' | 'ipv6'][] = [
@@ -47,7 +48,7 @@ export function isPrivateAddress(ip: string): boolean {
 }
 
 async function addressesOf(url: string): Promise<string[]> {
-  const host = new URL(url).hostname.replace(/^\[|\]$/g, '')
+  const host = hostOf(url)
   if (isIP(host)) return [host]
   const found = await dns.lookup(host, { all: true }).catch(() => [])
   return found.map(({ address }) => address)

@@ -8,7 +8,9 @@ const logger = createLogger('whiskers-webhooks')
 export async function handleCheckRerun(raw: string) {
   const event = CheckRerunEventSchema.safeParse(JSON.parse(raw))
   if (!event.success) return { ok: true }
-  const request = await rerunCheck(event.data)
-  if (request) logger.info({ repo: event.data.repository.full_name, ...request }, 'check re-run')
-  return { ok: true, ...(request && { review: request.state }) }
+  const reruns = await rerunCheck(event.data)
+  const repo = event.data.repository.full_name
+  for (const rerun of reruns) logger.info({ repo, ...rerun }, 'check re-run')
+  const reviews = reruns.map(({ prNumber, state }) => ({ prNumber, state }))
+  return { ok: true, ...(reviews.length > 0 && { reviews }) }
 }

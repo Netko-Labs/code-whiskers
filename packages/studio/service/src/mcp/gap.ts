@@ -1,5 +1,4 @@
-import type { LoopGap } from '@code-whiskers/studio-domain'
-import { PERSON_MAY_ASK } from './values'
+import { DEFAULT_BOT_HANDLE, type LoopGap, type LoopReview } from '@code-whiskers/studio-domain'
 
 const MAX_NAMED = 3
 
@@ -23,9 +22,16 @@ export function whatIsUnread(gap: LoopGap): string {
   return `${names || 'part of the change'} ${files.length > 1 ? 'were' : 'was'} too long to read in full`
 }
 
-export function howToFill(gap: LoopGap, verdict: string): string {
+const callForReview = ({ bot_handle: handle = DEFAULT_BOT_HANDLE }: LoopReview): string =>
+  `@${handle} review`
+
+/** Once the review handed a pull request to a person, `request_review` is refused. */
+export const personMayAsk = (review: LoopReview): string =>
+  `a person can ask for another review on GitHub (${callForReview(review)})`
+
+export function howToFill(gap: LoopGap, review: LoopReview): string {
   if (!isFillable(gap)) return 'another review would leave out the same, so a person has to read it'
-  return verdict === 'needs_human'
-    ? PERSON_MAY_ASK
-    : 'push again or call request_review (on GitHub: @code-whiskers review)'
+  return review.verdict === 'needs_human'
+    ? personMayAsk(review)
+    : `push again or call request_review (on GitHub: ${callForReview(review)})`
 }

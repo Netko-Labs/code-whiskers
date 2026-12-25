@@ -56,7 +56,7 @@ async function threadsOf(ref: PrRef, ask?: AskInsider): Promise<PriorThread[]> {
   if (misnamed.length > 0) {
     logger.warn(
       { ...ref, botHandle, findings: misnamed.length },
-      "GITHUB_BOT_HANDLE is not the App's name on GitHub, so answers there do not count",
+      "the bot's comments go under a name that is neither GITHUB_BOT_HANDLE nor the App's own, so answers there do not count",
     )
   }
   return [...own, ...misnamed.map((row) => ({ ...threadOfRow(row), isOutdated: true }))]

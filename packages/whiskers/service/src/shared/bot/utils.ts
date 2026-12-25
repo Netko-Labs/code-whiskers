@@ -35,20 +35,6 @@ export function isBotMention(body: string, handle: string): boolean {
 }
 
 /**
- * True when `login` is the bot's own account — tolerant of the handle being
- * configured with or without the `[bot]` suffix and of case differences, so
- * the self-review skip can't silently no-op on a config-form mismatch.
- */
-export function isBotLogin(login: string | null | undefined, handle: string): boolean {
-  if (!login) return false
-  const slug = handle.replace(/\[bot\]$/i, '').toLowerCase()
-  // a misconfigured empty handle must never match anything
-  if (!slug) return false
-  const normalized = login.toLowerCase()
-  return normalized === slug || normalized === `${slug}[bot]`
-}
-
-/**
  * `@code-whiskers fix`, `review` and `ignore` are commands; anything else is a question: what follows
  * the mention, or the whole comment when the mention ends a sentence. Only the first word counts, so
  * "why does this fix fail?" stays a question.

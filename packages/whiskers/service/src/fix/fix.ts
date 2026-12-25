@@ -16,17 +16,11 @@ import {
 import { parseMention } from '../shared/bot'
 import { createDrafts } from '../shared/drafts'
 import { numberedExcerpt } from '../shared/source'
-import {
-  ALREADY_FIXING,
-  AT_CAPACITY,
-  MAX_CONCURRENT_FIXES,
-  NOT_OPEN,
-  NOTHING_TO_FIX,
-} from './constants'
+import { ALREADY_FIXING, AT_CAPACITY, MAX_CONCURRENT_FIXES, NOT_OPEN } from './constants'
 import { ANCHORED_SYSTEM, generateFix, UNANCHORED_SYSTEM } from './llm'
 import { proposalPrompt, suggestionPrompt } from './prompt'
 import type { FixPrompt } from './types'
-import { buildFixReply, clampBody, isProtectedPath } from './utils'
+import { buildFixReply, clampBody, isProtectedPath, nothingToFix } from './utils'
 
 const logger = createLogger('whiskers-fix')
 
@@ -82,7 +76,7 @@ async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Pro
   const open = thread ? [] : await openFindings(ref)
   const { text: wish } = parseMention(request.body, whiskersEnvConfig.github.botHandle)
   if (!thread && open.length === 0 && !wish) {
-    await replyWhereAsked(ref, request, NOTHING_TO_FIX)
+    await replyWhereAsked(ref, request, nothingToFix())
     return
   }
   const changes = selectChanges(await fetchPrDiff(ref), {

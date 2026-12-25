@@ -6,6 +6,7 @@ import { authorized } from '../src/routes/internal/authorized'
 type WholeApp = { port: number; routes: { method: string; path: string }[] }
 
 const TOKEN = 'internal-test-token'
+const PAGE = 'https://studio.localhost'
 const WORKER_LIMIT_MS = 20_000
 
 const started = Promise.withResolvers<WholeApp>()
@@ -17,6 +18,8 @@ const worker = Bun.spawn([process.execPath, `${import.meta.dir}/setup/whole-app.
     DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
     INTERNAL_TOKEN: TOKEN,
     GITHUB_WEBHOOK_SECRET: 'webhook-secret',
+    // Deployments still set it, from when the worker answered browsers itself.
+    CORS: PAGE,
   },
   ipc: started.resolve,
   stdout: 'ignore',
@@ -28,7 +31,7 @@ const ask = (method: string, path: string, authorization?: string) =>
   fetch(`http://127.0.0.1:${app.port}${path.replaceAll(/:\w+/g, '7')}`, {
     method,
     headers: { 'content-type': 'application/json', ...(authorization && { authorization }) },
-    body: method === 'GET' || method === 'OPTIONS' ? undefined : '{}',
+    body: method === 'GET' ? undefined : '{}',
   })
 const statusOf = async (...asked: Parameters<typeof ask>) => (await ask(...asked)).status
 
@@ -81,13 +84,12 @@ describe('/v1 answers studio alone', () => {
     expect(await statusOf('GET', '/v1/reviews/pr/acme/shop/one', `Bearer ${TOKEN}`)).toBe(422)
   })
 
-  test('what others send asks for its own key, and health and preflights for none', async () => {
+  test('what others send asks for its own key, and health for none', async () => {
     const webhook = await ask('POST', '/webhooks/github')
     expect(await webhook.json()).toEqual({ error: 'invalid signature' })
     const logs = await ask('POST', '/otlp/v1/logs')
     expect(await logs.json()).toEqual({ error: 'unknown or missing project key' })
     expect(await (await ask('GET', '/health')).json()).toMatchObject({ status: 'degraded' })
-    expect(await statusOf('OPTIONS', '/v1/reviews')).toBe(204)
   })
 
   test('without a token of its own the worker answers nobody', () => {
@@ -97,6 +99,22 @@ describe('/v1 answers studio alone', () => {
     expect(authorized('Bearer ')).toBe(false)
     whiskersEnvConfig.app.internalToken = internalToken
   })
+})
+
+test('a browser is let in nowhere: no page asks the worker', async () => {
+  const asPage = (method: string, path: string) =>
+    fetch(`http://127.0.0.1:${app.port}${path}`, {
+      method,
+      headers: { origin: PAGE, 'access-control-request-method': 'POST' },
+    })
+  const answers = await Promise.all([
+    asPage('OPTIONS', '/v1/reviews'),
+    asPage('OPTIONS', '/api/42/envelope'),
+    asPage('GET', '/health'),
+  ])
+  expect(answers.map(({ status }) => status)).toEqual([401, 404, 503])
+  const names = answers.flatMap(({ headers }) => [...headers.keys()])
+  expect(names.filter((name) => name.startsWith('access-control-'))).toEqual([])
 })
 
 test('a fault in what takes data in is not reported, or it would come in again', () => {

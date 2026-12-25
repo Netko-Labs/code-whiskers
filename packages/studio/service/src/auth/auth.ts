@@ -58,6 +58,8 @@ export const auth = betterAuth({
       jwt: {
         expirationTime: '1d',
       },
+      // It would sign a token into the header of every session read, and nobody reads that.
+      disableSettingJwtHeader: true,
     }),
     lastLoginMethod(),
   ],

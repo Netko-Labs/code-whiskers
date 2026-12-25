@@ -5,3 +5,9 @@ import type { RealtimeTopic } from '@code-whiskers/studio-domain'
  * itself only when GitHub is told something new: not for a pull request that is closed.
  */
 export const FINDING_DECISION_TOPICS: RealtimeTopic[] = ['reviews', 'triage']
+
+/**
+ * What studio keeps is read by account and repository, so one more, one less or one under a new name
+ * changes what every list of it answers. A sync moves what was decided, learned and set up along.
+ */
+export const SYNC_TOPICS: RealtimeTopic[] = ['repositories', 'triage', 'memory', 'alerts']

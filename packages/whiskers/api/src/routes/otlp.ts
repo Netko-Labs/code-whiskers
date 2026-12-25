@@ -58,7 +58,11 @@ async function receive<Payload extends object, Row>(
   { request, set }: RouteContext,
   signal: OtlpSignal<Payload, Row>,
 ) {
-  const refuse = (status: number, error: string) => {
+  const refuse = (status: number, error: string, projectId?: string) => {
+    // Not for a stranger, who could fill the log.
+    if (projectId) {
+      logger.warn({ projectId, signal: signal.name, status, refusal: error }, 'request refused')
+    }
     set.status = status
     return { error }
   }
@@ -69,10 +73,12 @@ async function receive<Payload extends object, Row>(
   const body = await readIngestBody(request, OTLP_BODY_LIMITS)
   if (!body.ok) {
     const advice = body.status === 413 ? "; lower the exporter's batch size" : ''
-    return refuse(body.status, `${body.error}${advice}`)
+    return refuse(body.status, `${body.error}${advice}`, project.id)
   }
   const batch = batchOf(signal, payloadOf(body.bytes))
-  if (!batch) return refuse(400, `body is not an OTLP export of ${signal.name} in JSON`)
+  if (!batch) {
+    return refuse(400, `body is not an OTLP export of ${signal.name} in JSON`, project.id)
+  }
 
   const { rows, rejected, reason } = batch
   await signal.ingest(project.id, rows)

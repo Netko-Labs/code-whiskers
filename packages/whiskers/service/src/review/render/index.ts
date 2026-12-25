@@ -9,7 +9,6 @@ export {
   LOOP_HEADLINE,
   REACTION_HINT,
   RULING_MARKER,
-  RUN_AGAIN_HINT,
   UNRECORDED_MARKER,
 } from './constants'
 export { splitHidden } from './hidden'
@@ -22,7 +21,7 @@ export {
   findingTitleOf,
 } from './parse'
 export { renderLetGo, renderRulingMarker, renderStillOpen } from './rulings'
-export { quote } from './text'
+export { quote, runAgainHint } from './text'
 export type {
   FindingIdentity,
   FindingText,

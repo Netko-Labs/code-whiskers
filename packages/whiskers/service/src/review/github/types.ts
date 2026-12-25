@@ -76,6 +76,12 @@ export type Installation = {
   confirmedAt: number
 }
 
+/** What GitHub answers a write with: a check names the App behind it, all else its account. */
+export type Signed = {
+  app?: { slug?: string } | null
+  user?: { login?: string; type?: string } | null
+}
+
 /** What Octokit throws, as far as it is read. */
 export type FailedRequest = HttpFailure & {
   request?: { url?: string }

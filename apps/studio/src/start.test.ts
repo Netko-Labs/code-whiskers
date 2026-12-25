@@ -4,6 +4,9 @@ import { startInstance } from './start'
 
 const asked = 'https://studio.test/v1/issues?q=mine'
 
+// As in production: from Bun 1.5 on a test counts as development.
+Object.assign(import.meta.env, { DEV: '' })
+
 /** What the outermost middleware makes of a server route that throws. */
 async function answerTo(thrown: unknown, request = new Request(asked)) {
   const { requestMiddleware = [] } = await startInstance.getOptions()

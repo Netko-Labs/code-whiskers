@@ -104,6 +104,22 @@ describe('renderDigest', () => {
     ])
   })
 
+  test('an instance with an App of its own is called by that name', () => {
+    const [blocker] = REVIEW.blockers
+    const digestOf = (verdict: string) =>
+      renderDigest({
+        ...REVIEW,
+        verdict,
+        blockers: [{ ...blocker, not_checked: 'the model did not answer in time' }],
+        incomplete: { skipped: 2, total: 9, files: ['src/api.ts'], reason: 'no_answer' },
+        bot_handle: 'acme-cat',
+      })
+    expect(digestOf('needs_changes')).toContain(
+      'push again or call request_review (on GitHub: @acme-cat review).',
+    )
+    expect(digestOf('needs_human').match(/on GitHub \(@acme-cat review\)/g)).toHaveLength(2)
+  })
+
   test('a clean review is one line', () => {
     expect(renderDigest({ ...REVIEW, verdict: 'mergeable', blockers: [], suggestions: [] })).toBe(
       'mergeable · round 2 · abcdef1 · 0 blockers · 0 suggestions',

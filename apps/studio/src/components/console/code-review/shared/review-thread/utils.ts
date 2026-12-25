@@ -1,3 +1,4 @@
+import { DEFAULT_BOT_HANDLE } from '@code-whiskers/studio-domain'
 import type { TriageRecord } from '@/integrations/studio-api'
 import type { WhiskersFinding, WhiskersPullRequestReviews } from '@/integrations/whiskers'
 import { slugOf } from '@/shared/github-url'
@@ -48,5 +49,6 @@ export function readThread(
       : [],
     rounds: roundLines(pushes, findings),
     total: data.total ?? pushes.length,
+    botHandle: data.botHandle ?? DEFAULT_BOT_HANDLE,
   }
 }

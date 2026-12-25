@@ -69,6 +69,14 @@ test('saving a note as it was, or retiring it twice at once, records nothing mor
   expect(await db.$count(memoryActivity)).toBe(2)
 })
 
+// The test database has one session: that both count can be shown here, not that neither waits.
+test('two reviews that read the same notes at once, each in its own order, both count', async () => {
+  const ids = [await addNote(), await addNote(), await addNote()]
+  await Promise.all([markMemoryUsed(ids), markMemoryUsed(ids.toReversed())])
+  const notes = await getMemoryForUser('juan')
+  expect(notes.map(({ uses }) => uses)).toEqual([2, 2, 2])
+})
+
 describe('undoing a deletion', () => {
   test('the answer to the delete is what undoes it, and the note comes back whole', async () => {
     const id = await addNote()

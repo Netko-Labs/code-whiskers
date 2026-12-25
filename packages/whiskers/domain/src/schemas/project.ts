@@ -42,8 +42,6 @@ export const ProjectParamsSchema = z.object({ projectId: QueryTextSchema.min(1).
 export const ProjectKeyParamsSchema = ProjectParamsSchema.extend({ keyId: z.guid() })
 export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
 
-export const ProjectRepositorySchema = z.object({ repository: RepositorySlugSchema.nullable() })
-
 /**
  * Comma-separated project ids: a repository or an organization can span more than one project. Too
  * many are refused, never cut: an answer about some of them would read as one about all.

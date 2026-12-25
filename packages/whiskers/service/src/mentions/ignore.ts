@@ -12,16 +12,15 @@ import {
 } from '../review'
 import { postToStudio, type StudioWrite, writeToStudio } from '../shared/studio'
 import {
-  BROUGHT_BACK,
   BROUGHT_BACK_STATUS,
   DISMISSAL_NOTE_MAX,
   DISMISSED_HERE,
-  IGNORE_OUTSIDE_THREAD,
   MEMORY_BODY_MAX,
   NOT_CLOSED,
   REASON_CUT,
 } from './constants'
 import { whyNotKept } from './failure'
+import { broughtBack, ignoreOutsideThread } from './hints'
 import type { Dismissal, IgnoredFinding } from './types'
 import { memoryLink, shorten, whereSaid } from './utils'
 
@@ -75,7 +74,7 @@ export async function dismissFinding(
 ): Promise<Dismissal | undefined> {
   const { author, thread, saidAt } = request
   if (!thread?.finding) {
-    await replyWhereAsked(ref, request, IGNORE_OUTSIDE_THREAD)
+    await replyWhereAsked(ref, request, ignoreOutsideThread())
     return undefined
   }
   const { finding: title } = thread
@@ -89,7 +88,7 @@ export async function dismissFinding(
     saidAt,
   })
   if (status === BROUGHT_BACK_STATUS) {
-    await replyWhereAsked(ref, request, BROUGHT_BACK)
+    await replyWhereAsked(ref, request, broughtBack())
     return undefined
   }
   const isResolved = await resolveThreadForComment(ref, thread.id)

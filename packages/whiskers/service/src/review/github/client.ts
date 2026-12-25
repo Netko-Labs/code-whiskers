@@ -1,9 +1,10 @@
 import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App, Octokit } from 'octokit'
+import { noteAppSlug } from '../../shared/bot'
 import { httpStatusOf } from '../../shared/errors'
 import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
 import { noteQuota } from './quota'
-import type { FailedRequest, Installation, Repository } from './types'
+import type { FailedRequest, Installation, Repository, Signed } from './types'
 
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
 const githubApp = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
@@ -54,6 +55,17 @@ async function successorOf(
   return found
 }
 
+/**
+ * A renamed App writes under its new name at once; the installation is asked only once an hour.
+ * `user` is whoever wrote what comes back, which for a pull request is a person.
+ */
+function noteSignature(method: string, written: unknown): void {
+  if (method === 'GET') return
+  const { app, user } = (written ?? {}) as Signed
+  const name = app?.slug ?? (user?.type === 'Bot' ? user.login : undefined)
+  if (name) noteAppSlug(name)
+}
+
 /** Repeats what a stale client could not do with the one that took its place, once. */
 function healing(app: App, repository: Repository, installation: Installation): void {
   installation.octokit.hook.wrap('request', async (request, options) => {
@@ -61,6 +73,7 @@ function healing(app: App, repository: Repository, installation: Installation): 
     try {
       const response = await request(options)
       noteQuota(repository.owner, response.headers)
+      noteSignature(options.method, response.data)
       return response
     } catch (error) {
       const { status, response } = error as FailedRequest
@@ -114,6 +127,7 @@ async function installationOf(app: App, repository: Repository): Promise<Install
   const problem = githubAppProblem(whiskersEnvConfig.github)
   if (problem) throw refusal(problem)
   const { data } = await askInstallation(app, repository)
+  noteAppSlug(data.app_slug)
   const installation: Installation = {
     id: data.id,
     octokit: (await app.getInstallationOctokit(data.id)) as unknown as Octokit,

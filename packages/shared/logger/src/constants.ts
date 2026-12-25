@@ -41,7 +41,10 @@ export const METHOD_COLORS: Record<string, string> = {
   OPTIONS: GRAY,
 }
 
-/** What every line has; the rest is printed after the message. */
+/** pino's number for `error`; only `fatal` is above it. */
+export const ERROR_LEVEL = 50
+
+/** What every line has, and `stack`, which takes lines of its own. The rest follows the message. */
 export const STANDARD_KEYS: readonly string[] = [
   'level',
   'time',
@@ -50,4 +53,5 @@ export const STANDARD_KEYS: readonly string[] = [
   'msg',
   'name',
   'namespace',
+  'stack',
 ]

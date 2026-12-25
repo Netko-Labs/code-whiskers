@@ -192,6 +192,19 @@ test('a # or a ? in a path does not end the link early', () => {
   expect(body).toContain('/blob/deadbeef/src/C%23/what%3F.cs#L7 "src/C#/what?.cs")')
 })
 
+test('a quote or a pipe in a name breaks neither its link nor the row it stands in', () => {
+  const rowOf = (file: string) => {
+    const body = renderReviewBody(report({ findings: [finding({ file, line: 7 })] }), TARGET)
+    return body.split('\n').find((line) => line.startsWith('| Medium'))
+  }
+  expect(rowOf('src/say "hi".ts')).toBe(
+    '| Medium | [`src/say "hi".ts:7`](https://github.com/acme/api/blob/deadbeef/src/say%20%22hi%22.ts#L7 "src/say \\"hi\\".ts") | A finding |',
+  )
+  expect(rowOf('src/a|b.ts')).toBe(
+    '| Medium | [`src/a\\|b.ts:7`](https://github.com/acme/api/blob/deadbeef/src/a%7Cb.ts#L7 "src/a\\|b.ts") | A finding |',
+  )
+})
+
 describe('renderFinding', () => {
   test('severity and category lead, fix is its own line', () => {
     expect(renderFinding(finding({ suggestion: 'Use a parameter.' }))).toBe(

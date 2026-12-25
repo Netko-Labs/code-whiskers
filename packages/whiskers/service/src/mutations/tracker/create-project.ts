@@ -104,6 +104,3 @@ export const updateProject = async (id: string, patch: ProjectUpdate) => {
   }
   return project
 }
-
-export const setProjectRepository = (id: string, repository: string | null) =>
-  updateProject(id, { repository })

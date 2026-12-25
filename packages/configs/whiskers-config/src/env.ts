@@ -12,7 +12,6 @@ const whiskersConfig: WhiskersConfig = {
   app: {
     dev: process.env.NODE_ENV !== 'production',
     port: Number(process.env.PORT ?? 3002),
-    cors: process.env.CORS?.split(',') ?? ['https://studio.localhost', 'http://localhost:3000'],
     webBaseUrl: process.env.WEB_BASE_URL ?? 'https://studio.localhost',
     // Studio's value: asked for on /v1 and /internal, and sent to its /api/internal. Empty closes all.
     internalToken: process.env.INTERNAL_TOKEN ?? '',

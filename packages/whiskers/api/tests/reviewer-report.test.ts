@@ -57,6 +57,11 @@ describe('GET /internal/reviewer', () => {
     })
   })
 
+  test('says what people call the bot by', async () => {
+    whiskersEnvConfig.github.botHandle = 'acme-cat'
+    expect((await (await report()).json()).botHandle).toBe('acme-cat')
+  })
+
   test('says what was saved in the console a moment ago', async () => {
     model = 'claude-saved-before'
     expect((await (await report()).json()).origins.model.value).toBe('claude-saved-before')

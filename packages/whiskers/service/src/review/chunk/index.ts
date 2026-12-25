@@ -1,8 +1,10 @@
 export { commentableLines } from './lines'
 export { isReviewable, planChunks, splitChunk } from './plan'
 export {
+  isAddition,
   isDeletion,
   isNameQuoted,
+  linesOf,
   oldPathOf,
   pathOf,
   readHunk,

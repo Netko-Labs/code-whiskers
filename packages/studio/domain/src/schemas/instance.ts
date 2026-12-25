@@ -41,6 +41,8 @@ export const WhiskersReviewerSchema = z.object({
     .object({ name: z.string(), path: z.string().nullable(), source: z.string() })
     .nullable(),
   problems: z.array(z.string()),
+  /** What people call it by on GitHub. */
+  botHandle: z.string().optional(),
   /** Null when findings post unchecked. */
   checker: z.object({ model: z.string() }).nullish(),
   /** Who answers mentions and fix requests, on a provider of its own. */

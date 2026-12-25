@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { type Asked, failureKindOf, failureReasonOf, type PrRef, replyWhereAsked } from '../review'
+import { callBot } from '../shared/bot'
 import { FAILURE_NEXT_STEP, NOT_DONE } from './constants'
 import type { RequestKind } from './types'
 
@@ -9,7 +10,7 @@ const logger = createLogger('whiskers-mentions')
 function howToRepeat(command: RequestKind): string {
   if (command === 'question') return 'ask again'
   if (command === 'ruling') return 'disagree again'
-  return `ask again with \`@${whiskersEnvConfig.github.botHandle} ${command}\``
+  return `ask again with \`${callBot(command)}\``
 }
 
 function describeFailure(command: RequestKind, error: unknown): string {

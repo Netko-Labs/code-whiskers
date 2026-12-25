@@ -9,5 +9,6 @@ export type PullRequestSeed = {
   findings?: WhiskersFinding[]
   pullRequest?: Partial<WhiskersPullRequest> | null
   brief?: object
+  botHandle?: string
   more?: (queryClient: QueryClient) => void
 }

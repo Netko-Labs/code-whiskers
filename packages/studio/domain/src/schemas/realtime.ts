@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-// `triage` is what people decide: decisions, assignees and comments. `repositories` is whether each
-// one is reviewed, and how.
+// `triage` is what people decide: decisions, assignees and comments. `repositories` is which there
+// are and in which accounts, whether each one is reviewed, and how.
 const REALTIME_TOPICS = [
   'reviews',
   'issues',

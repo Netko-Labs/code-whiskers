@@ -1,5 +1,5 @@
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-import parseDiff from 'parse-diff'
+import { isAddition, isDeletion, linesOf, pathOf, readSection, sectionsOf } from './chunk'
 import { redact } from './providers/agent'
 import type { GroundedFindings, ShownLine } from './types'
 
@@ -25,16 +25,17 @@ export function sourceLines(source: string): ShownLine[] {
 /** Every line the new side of each file shows in this slice, with its new-side number. */
 export function newSideLines(diff: string): Map<string, ShownLine[]> {
   const files = new Map<string, ShownLine[]>()
-  for (const file of parseDiff(diff)) {
-    if (!file.to || file.to === '/dev/null') continue
-    const lines = files.get(file.to) ?? []
-    for (const change of file.chunks.flatMap((chunk) => chunk.changes)) {
-      if (change.type === 'del') continue
-      const number = change.type === 'add' ? change.ln : change.ln2
-      const text = squash(change.content.slice(1))
-      if (text) lines.push({ number, text })
+  for (const section of sectionsOf(diff)) {
+    if (isDeletion(readSection(section).header)) continue
+    const lines = files.get(pathOf(section)) ?? []
+    for (const { text, sign, newLine } of linesOf(section)) {
+      if (sign === '-') continue
+      // git's `\ No newline at end of file` is part of the line it is about, and can be quoted too.
+      for (const part of text.split('\n').map((line) => squash(line.slice(1)))) {
+        if (part) lines.push({ number: newLine, text: part })
+      }
     }
-    files.set(file.to, lines)
+    files.set(pathOf(section), lines)
   }
   return files
 }
@@ -85,6 +86,15 @@ export function quotedAt(
   return linesQuoted(finding, lines)[0]?.number ?? null
 }
 
+/** What is left of a name without the characters a model does not see in it, or writes otherwise. */
+const plainName = (file: string) => file.replace(/\\[nrt]|[\s"'\\]/g, '')
+
+/** The shown files a finding may be about, the one it names letter by letter first. */
+function filesMeant(file: string, shown: ReadonlyMap<string, ShownLine[]>): string[] {
+  const alike = [...shown.keys()].filter((name) => plainName(name) === plainName(file))
+  return alike.toSorted((one, other) => Number(other === file) - Number(one === file))
+}
+
 /**
  * A finding stands on the lines it was shown: its file must be in this slice, and its evidence —
  * the line it quotes — must be there, near the line it reports; the finding moves onto that line and
@@ -95,30 +105,31 @@ export function groundFindings(findings: LlmFinding[], diff: string): GroundedFi
   const shown = newSideLines(diff)
   const result: GroundedFindings = { kept: [], outsideSlice: 0, unquoted: 0 }
   for (const finding of findings) {
-    const lines = shown.get(finding.file)
-    const quoted = linesQuoted(finding, lines ?? [])
-    const evidence = quoted.map(({ text }) => asEvidence(text)).join('\n')
-    if (!lines) result.outsideSlice += 1
-    else if (!quoted[0]) result.unquoted += 1
-    else result.kept.push({ ...finding, line: quoted[0].number, evidence })
+    const meant = filesMeant(finding.file, shown)
+    const places = meant.flatMap((file) => {
+      const quoted = linesQuoted(finding, shown.get(file) ?? [])
+      const evidence = quoted.map(({ text }) => asEvidence(text)).join('\n')
+      return quoted[0] ? { file, line: quoted[0].number, evidence } : []
+    })
+    if (meant.length === 0) result.outsideSlice += 1
+    else if (!places[0]) result.unquoted += 1
+    else result.kept.push({ ...finding, ...places[0] })
   }
   return result
 }
 
+function stateOf(section: string): string {
+  const { header } = readSection(section)
+  if (isDeletion(header)) return 'deleted'
+  if (isAddition(header)) return 'added'
+  const signs = linesOf(section).map(({ sign }) => sign)
+  const count = (wanted: string) => signs.filter((sign) => sign === wanted).length
+  return `+${count('+')} −${count('-')}`
+}
+
 /** The whole PR's file list, so a slice knows what exists beyond what it can see. */
 export function buildFileManifest(diff: string): string {
-  const files = parseDiff(diff)
-    .map((file) => {
-      const isDeleted = file.to === '/dev/null'
-      const path = (isDeleted ? file.from : file.to) ?? ''
-      const state = isDeleted
-        ? 'deleted'
-        : file.from === '/dev/null'
-          ? 'added'
-          : `+${file.additions} −${file.deletions}`
-      return path ? `- ${path} (${state})` : ''
-    })
-    .filter(Boolean)
+  const files = sectionsOf(diff).map((section) => `- ${pathOf(section)} (${stateOf(section)})`)
   if (files.length === 0) return ''
   const shown = files.slice(0, MAX_MANIFEST_FILES)
   const more = files.length - shown.length

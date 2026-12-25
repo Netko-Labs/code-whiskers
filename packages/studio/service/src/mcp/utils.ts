@@ -6,10 +6,9 @@ import {
 } from '@code-whiskers/studio-domain'
 import { isInstallationMember } from '../queries/github'
 import { findRepositoryBySlug } from '../queries/memory'
-import { howToFill, whatIsUnread } from './gap'
+import { howToFill, personMayAsk, whatIsUnread } from './gap'
 import { redCi, whyShut } from './merge-reasons'
 import type { AccessiblePr, MergeVerdict, PrRef, ToolResult, WorkerFailure } from './types'
-import { PERSON_MAY_ASK } from './values'
 
 export function parsePrRef(value: string): PrRef | null {
   const match = PR_REF_PATTERN.exec(value)
@@ -139,13 +138,14 @@ function settledLine(review: LoopReview): string {
 }
 
 /** Blockers nobody could look at again read like ones that are still there. */
-function uncheckedLine({ blockers, verdict }: LoopReview): string {
+function uncheckedLine(review: LoopReview): string {
+  const { blockers, verdict } = review
   const count = blockers.filter((finding) => finding.not_checked).length
   if (count === 0) return ''
   const what = count === 1 ? '1 blocker' : `${count} blockers`
   const next =
     verdict === 'needs_human'
-      ? PERSON_MAY_ASK
+      ? personMayAsk(review)
       : 'call request_review if the fix is in this commit already'
   return `${what} could not be checked again: ${next}.`
 }
@@ -168,9 +168,9 @@ export function renderDigest(review: LoopReview, note: string | null = null): st
     ].join(' · '),
   ]
   if (note) lines.push(`Note: ${note}`)
-  const { incomplete, verdict } = review
+  const { incomplete } = review
   if (incomplete) {
-    lines.push(`Incomplete: ${whatIsUnread(incomplete)}; ${howToFill(incomplete, verdict)}.`)
+    lines.push(`Incomplete: ${whatIsUnread(incomplete)}; ${howToFill(incomplete, review)}.`)
   }
   lines.push(...[uncheckedLine(review), settledLine(review)].filter(Boolean))
   if (blockers.length > 0) {

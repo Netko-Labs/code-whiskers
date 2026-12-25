@@ -48,6 +48,18 @@ describe('the client of a repository', () => {
   })
 })
 
+test('GitHub says with the installation what the App is called, and within the hour a new name', () => {
+  expect(told.ownNames).toEqual([false, true, true])
+})
+
+test('and at once when it writes a check or a comment there', () => {
+  expect(told.ownNamesWritten).toEqual([false, true, false, true])
+})
+
+test('but takes no person for the App, when a write is answered with what they wrote', () => {
+  expect(told.authorOfAPull).toEqual([true, false])
+})
+
 test('the installation of a repository is remembered until GitHub is to be asked again', () => {
   expect(told.installationIds).toEqual([5, 5, 6, 6])
 })

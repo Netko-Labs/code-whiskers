@@ -1,2 +1,4 @@
+export { callBot } from './call'
+export { appName, isBotLogin, noteAppSlug } from './login'
 export type * from './types'
-export { isBotLogin, isBotMention, isDecision, parseMention, parseRemember } from './utils'
+export { isBotMention, isDecision, parseMention, parseRemember } from './utils'

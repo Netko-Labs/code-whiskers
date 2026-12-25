@@ -16,7 +16,8 @@ import {
 } from '../review'
 import { createDrafts } from '../shared/drafts'
 import { numberedExcerpt } from '../shared/source'
-import { AGENT_ANSWER_SYSTEM, ANSWER_SYSTEM, ANSWER_TIMEOUT_MS } from './constants'
+import { AGENT_ANSWER_SYSTEM, ANSWER_TIMEOUT_MS } from './constants'
+import { answerSystem } from './hints'
 import { answerFrom } from './utils'
 
 const EXCERPT_CONTEXT_LINES = 20
@@ -63,7 +64,7 @@ export async function answerQuestion(
   const asked = `Question from ${author}:\n${text}`
 
   if (thread) {
-    const system = isAgent ? AGENT_ANSWER_SYSTEM : ANSWER_SYSTEM
+    const system = isAgent ? AGENT_ANSWER_SYSTEM : answerSystem()
     const prompt = `${await threadContext(ref, thread)}\n\n${asked}`
     return await answer({ system, prompt }, (said) =>
       replyWhereAsked(ref, request, `${said}${marker}`),
@@ -72,7 +73,7 @@ export async function answerQuestion(
 
   const changes = selectChanges(await fetchPrDiff(ref), { files: [], text })
   const prompt = `${changes.text}\n\n${asked}`
-  await answer({ system: ANSWER_SYSTEM, prompt }, (said) =>
+  await answer({ system: answerSystem(), prompt }, (said) =>
     postPrComment(
       ref,
       [quote(clampBody(question)), said, changes.note].filter(Boolean).join('\n\n'),
