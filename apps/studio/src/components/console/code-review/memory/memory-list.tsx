@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { DataGroupHeader, DataList, DataListFooter } from '@/components/shared/data-list'
+import { DataGroupHeader, LongList } from '@/components/shared/data-list'
 import { formatInteger } from '@/components/shared/stats'
 import { groupByKind, KIND_META, LIST_FOOTER, type MemoryListProps, useNoteActions } from './lib'
 import { MemoryListHeader } from './memory-list-header'
@@ -12,8 +12,14 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
   return (
     <>
       <MemoryListHeader tab={tab} />
-      <DataList label={tab === 'active' ? 'Notes in use' : 'Retired notes'}>
-        {groupByKind(notes).map((group) => (
+      <LongList
+        label={tab === 'active' ? 'Notes in use' : 'Retired notes'}
+        noun="note"
+        groups={groupByKind(notes)}
+        rowsOf={(group) => group.notes}
+        footer={LIST_FOOTER[tab]}
+      >
+        {(group, rows) => (
           <Fragment key={group.kind}>
             <DataGroupHeader
               label={
@@ -30,7 +36,7 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
                 </>
               }
             />
-            {group.notes.map((note) => (
+            {rows.map((note) => (
               <MemoryNoteRow
                 key={note.id}
                 note={note}
@@ -39,9 +45,8 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
               />
             ))}
           </Fragment>
-        ))}
-      </DataList>
-      <DataListFooter>{LIST_FOOTER[tab]}</DataListFooter>
+        )}
+      </LongList>
     </>
   )
 }

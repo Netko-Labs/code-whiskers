@@ -1,4 +1,4 @@
-import { DataList, DataListFooter } from '@/components/shared/data-list'
+import { LongList } from '@/components/shared/data-list'
 import { useMinute } from '@/shared/format-date'
 import { FOOTER_NOTE, type ProjectListRowsProps } from './lib'
 import { ProjectListHeader } from './project-list-header'
@@ -9,12 +9,15 @@ export function ProjectListRows({ projects }: ProjectListRowsProps) {
   return (
     <>
       <ProjectListHeader />
-      <DataList label="Projects">
-        {projects.map((project) => (
-          <ProjectListRow key={project.id} project={project} />
-        ))}
-      </DataList>
-      <DataListFooter>{FOOTER_NOTE}</DataListFooter>
+      <LongList
+        label="Projects"
+        noun="project"
+        groups={[projects]}
+        rowsOf={(all) => all}
+        footer={FOOTER_NOTE}
+      >
+        {(_, rows) => rows.map((project) => <ProjectListRow key={project.id} project={project} />)}
+      </LongList>
     </>
   )
 }

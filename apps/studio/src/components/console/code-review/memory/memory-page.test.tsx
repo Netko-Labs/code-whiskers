@@ -40,6 +40,18 @@ const render = (scope: string, search: MemorySearch = {}, isKnown = true, notes 
     },
   })
 
+test('a search looks through all notes, also those far down that are not drawn yet', async () => {
+  const many = Array.from({ length: 300 }, (_, at) =>
+    noteWith({ id: `n${at}`, body: `Note number ${at}`, uses: 300 - at }),
+  )
+  const last = 'Note number 299'
+  const words = proseOf(await render('', {}, true, many))
+  expect(words).toContain('Context 300')
+  expect(words).toContain('250 of 300 notes')
+  expect(words).not.toContain(last)
+  expect(await render('', { q: 'number 299' }, true, many)).toContain(last)
+})
+
 test('a group is read as its kind, how many and what they do', async () => {
   const html = await render('acme/checkout')
   expect(html.replace(/<[^>]*>/g, '')).toContain('Context 1 How the code works')

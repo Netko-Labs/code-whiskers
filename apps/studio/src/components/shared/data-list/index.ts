@@ -22,3 +22,4 @@ export {
   useListEntry,
   useListKeys,
 } from './lib'
+export { LongList } from './long-list'

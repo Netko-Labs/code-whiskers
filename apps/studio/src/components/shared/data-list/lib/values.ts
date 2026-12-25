@@ -15,6 +15,9 @@ export const ROVING_KEYS: Record<string, RovingMove> = {
   End: 'last',
 }
 
+/** Of a list that comes whole: thousands in one go hold the page still for a second. */
+export const ROWS_AT_ONCE = 250
+
 /** How many pages of a tab Safari goes back; other browsers keep fewer. */
 export const LONGEST_HISTORY = 100
 
