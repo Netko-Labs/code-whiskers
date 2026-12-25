@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { Section } from '@/components/shared/page'
 import { countOf } from '@/components/shared/stats'
-import {
-  crumbView,
-  type EventProps,
-  errorInstantOf,
-  firstShown,
-  lastCrumbOf,
-  RECENT_CRUMBS,
-} from '../lib'
-import { ShowMore } from '../shared/show-more'
+import { firstShown, ShowMore } from '../../shared/show-more'
+import { crumbView, type EventProps, errorInstantOf, lastCrumbOf, RECENT_CRUMBS } from '../lib'
 import { CrumbRow } from './crumb-row'
 
 /** What led up to it, as one line in time that ends in the event. */

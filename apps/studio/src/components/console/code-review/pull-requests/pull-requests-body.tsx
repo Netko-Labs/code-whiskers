@@ -1,91 +1,63 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link } from '@tanstack/react-router'
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { useConsoleScope } from '../../shared/console-scope'
-import { EmptyInScope } from '../../shared/scope-gate'
-import { type PullRequestsBodyProps, TRUNCATED_NOTE } from './lib'
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { Fragment } from 'react'
+import { DataGroupHeader, DataList } from '@/components/shared/data-list'
+import { ErrorState, LoadNote } from '@/components/shared/empty-state'
+import type { WhiskersPullRequest } from '@/integrations/whiskers'
+import { useMinute } from '@/shared/format-date'
+import { repositoryLabels } from '../shared/repository-scope'
+import { slugOf } from '../shared/review-model'
+import type { PullRequestsPartProps } from './lib'
 import { PullRequestRow } from './pull-request-row'
+import { PullRequestsEmpty } from './pull-requests-empty'
+import { PullRequestsFooter } from './pull-requests-footer'
+import { PullRequestsSkeleton } from './pull-requests-skeleton'
 
-export function PullRequestsBody({ state, isFiltered }: PullRequestsBodyProps) {
-  const scope = useConsoleScope()
+export function PullRequestsBody({ search, update, list }: PullRequestsPartProps) {
+  useMinute()
+  if (list.view === 'loading') return <PullRequestsSkeleton />
+  if (list.view === 'failed') {
+    return <ErrorState title="Pull requests did not load" onRetry={list.retry} />
+  }
+  if (list.view !== 'rows') {
+    return <PullRequestsEmpty search={search} update={update} list={list} />
+  }
 
-  if (state.isLoading) return <DataListSkeleton rows={8} density="auto" />
-  if (state.isError) {
-    return (
-      <ErrorState
-        title="Whiskers did not answer"
-        description="The review worker is unreachable right now; pull requests come back with it."
-        onRetry={state.retry}
-      />
-    )
-  }
-  if (state.total === 0 && scope.value) {
-    return state.isTruncated ? (
-      <EmptyInScope
-        title={`No recent reviews in ${scope.label}`}
-        description={`${TRUNCATED_NOTE}.`}
-      />
-    ) : (
-      <EmptyInScope
-        title={`No reviews in ${scope.label} yet`}
-        description="Whiskers reviews each push to a pull request once the repository is watched."
-      />
-    )
-  }
-  if (state.total === 0) {
-    return (
-      <EmptyState
-        title="No reviews yet"
-        description="Watch a repository and open a pull request. Whiskers reviews each push a minute or two after it lands."
-        action={
-          <Link to="/console/repositories" className={buttonVariants({ size: 'sm' })}>
-            Choose repositories
-          </Link>
-        }
-        secondary={
-          <Link
-            to="/console/memory"
-            className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Tell Whiskers about your code
-          </Link>
-        }
-      />
-    )
-  }
-  if (state.rows.length === 0) {
-    return (
-      <EmptyState
-        size="inline"
-        expression="sleeping"
-        title="No matches"
-        description={
-          state.isTruncated
-            ? `${TRUNCATED_NOTE}.`
-            : isFiltered
-              ? 'No pull request fits these filters.'
-              : undefined
-        }
-      />
-    )
-  }
+  const nameOf = repositoryLabels(list.scope, list.rows.map(slugOf))
+  const row = (pull: WhiskersPullRequest) => (
+    <PullRequestRow
+      key={pull.id}
+      pull={pull}
+      repository={nameOf(slugOf(pull))}
+      isPaused={list.pausedSlugs.has(slugOf(pull).toLowerCase())}
+      arrival={list.arrivals.get(pull.id)}
+    />
+  )
 
   return (
     <>
-      <DataList label="Pull requests" isAnimated={state.arrivals.size === 0}>
-        {state.rows.map((pullRequest) => (
-          <PullRequestRow
-            key={`${pullRequest.key}:${pullRequest.latest.id}:${pullRequest.latest.status}`}
-            pullRequest={pullRequest}
-            isArriving={state.arrivals.has(pullRequest.key)}
-          />
-        ))}
+      {list.isRefreshFailed && (
+        <LoadNote isStrip onRetry={list.retry}>
+          These pull requests may be out of date: the last refresh did not go through.
+        </LoadNote>
+      )}
+      <DataList
+        label="Pull requests"
+        className={cn('transition-opacity duration-base', list.isStale && 'opacity-60')}
+      >
+        {list.groups
+          ? list.groups.map(({ key, label, count, rows }) => (
+              <Fragment key={key}>
+                <DataGroupHeader
+                  label={label}
+                  count={count}
+                  className="@max-2xl/list:static sticky top-[45px] z-[1]"
+                />
+                {rows.map(row)}
+              </Fragment>
+            ))
+          : list.rows.map(row)}
       </DataList>
-      <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        One row per pull request, read from its newest push
-        {state.isTruncated && ` · ${TRUNCATED_NOTE}`}
-      </p>
+      <PullRequestsFooter list={list} />
     </>
   )
 }

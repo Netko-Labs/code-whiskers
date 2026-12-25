@@ -7,6 +7,7 @@ import {
   ReviewStatusesSchema,
 } from '@code-whiskers/whiskers-domain'
 import {
+  getLastReviews,
   getPullRequestContract,
   getPullRequestReviews,
   getPullRequests,
@@ -35,6 +36,10 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
   // ( ˘▽˘)っ♨ one entry per pull request, the most recently active first
   .get('/pull-requests', { query: PullRequestListQuerySchema }, ({ query }) =>
     getPullRequests(query),
+  )
+  // (=^･ω･^=) every repository the cat has been to, with its last review
+  .get('/repositories', { query: ReviewStatusesSchema }, ({ query }) =>
+    getLastReviews(query.status),
   )
   // ʕ•ᴥ•ʔ every review the cat has done
   .get('/reviews', { query: ReviewStatusesSchema }, async ({ query }) =>

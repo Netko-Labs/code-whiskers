@@ -1,58 +1,18 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import {
-  findingTable,
-  type PullRequest,
-  type PullRequestListQuery,
-  PullRequestListQuerySchema,
-  pullRequestTable,
-  type Review,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, pullRequestTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { type PullRequestFacts, recordPullRequest } from '../src/mutations'
-import { getPullRequestReviews, getPullRequests, getReview, getReviews } from '../src/queries'
+import { getPullRequestReviews, getReview, getReviews } from '../src/queries'
+import { at, list, numbers, pull, review } from './support/pull-list'
 
 beforeEach(() => emptyTestDatabase(db))
-
-const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 12, minute))
-
-const pull = (number: number, patch: Partial<PullRequest> = {}) => ({
-  owner: 'acme',
-  repo: 'shop',
-  number,
-  state: 'open' as const,
-  headSha: `head-${number}`,
-  updatedAt: at(number),
-  ...patch,
-})
-
-async function review(prNumber: number, patch: Partial<Review> = {}): Promise<string> {
-  const [row] = await db
-    .insert(reviewTable)
-    .values({
-      owner: 'acme',
-      repo: 'shop',
-      prNumber,
-      headSha: `head-${prNumber}`,
-      status: 'completed',
-      ...patch,
-    })
-    .returning({ id: reviewTable.id })
-  return row?.id ?? ''
-}
-
-const list = (query: Record<string, string> = {}) =>
-  getPullRequests(PullRequestListQuerySchema.parse(query) as PullRequestListQuery)
-
-const numbers = ({ pullRequests }: Awaited<ReturnType<typeof list>>) =>
-  pullRequests.map(({ number }) => number)
 
 describe('getPullRequests', () => {
   test('is one entry per pull request, with its newest review and its newest verdict', async () => {
     await db.insert(pullRequestTable).values([pull(1), pull(2)])
     const settled = await review(1, { createdAt: at(1), verdict: 'approve' })
-    const latest = await review(1, { createdAt: at(2), status: 'running' })
+    const latest = await review(1, { createdAt: at(2), status: 'running', headSha: 'head-0' })
     await db.insert(findingTable).values(
       (['high', 'high', 'low'] as const).map((severity) => ({
         reviewId: settled,
@@ -64,7 +24,7 @@ describe('getPullRequests', () => {
       })),
     )
 
-    const [quiet, busy] = (await list()).pullRequests
+    const [busy, quiet] = (await list()).pullRequests
     expect(quiet).toMatchObject({ number: 2, latest: null, settled: null, pushes: 0 })
     expect(busy).toMatchObject({
       number: 1,

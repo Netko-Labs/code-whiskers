@@ -4,13 +4,22 @@ import { renderContractText, renderLoopLine } from '../render'
 import type { CheckCompletion } from '../types'
 import { DOCS_ONLY_TITLE } from './constants'
 
-/** A pattern without a slash matches the file's name in any folder (`*.md`), as in .gitignore. */
+/** A glob that begins with `!` is every other file, so here one is only a letter of the name. */
+function matches(file: string, pattern: string): boolean {
+  const path = pattern.replace(/^\//, '').replace(/\/$/, '/**').replace(/^!/, '\\!')
+  return new Bun.Glob(path).match(
+    pattern.includes('/') ? file : file.slice(file.lastIndexOf('/') + 1),
+  )
+}
+
+/**
+ * As in .gitignore: without a slash a pattern is a file's name in any folder (`*.md`), with one it
+ * counts from the root, `/docs/**` like `docs/**`, and `docs/` is everything in that folder. The
+ * last one that matches decides, and `!` in front takes the file out again.
+ */
 export function isDocsPath(file: string, patterns: readonly string[]): boolean {
-  const name = file.slice(file.lastIndexOf('/') + 1)
-  return patterns.some((pattern) => {
-    const glob = new Bun.Glob(pattern)
-    return pattern.includes('/') ? glob.match(file) : glob.match(name)
-  })
+  const decisive = patterns.findLast((pattern) => matches(file, pattern.replace(/^!/, '')))
+  return decisive !== undefined && !decisive.startsWith('!')
 }
 
 /** Every changed file is docs. No files, or no patterns, is never docs-only. */

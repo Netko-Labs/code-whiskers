@@ -26,11 +26,6 @@ export type RootCause = {
   index: number
 }
 
-export type PathParts = {
-  directory: string
-  name: string
-}
-
 export type EventStackProps = {
   errors: WhiskersEventException[]
   /** What the event says, for a stack that came without an error. */

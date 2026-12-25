@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { FindingSchema, PullRequestSchema, ReviewSchema } from '../entities'
-import { PULL_REQUEST_LIST_LIMIT, PULL_REQUEST_STATES } from '../values'
-import { RepositorySlugSchema } from './project'
+import { PULL_REQUEST_BANDS, PULL_REQUEST_LIST_LIMIT, PULL_REQUEST_STATES } from '../values'
+import { QueryTextSchema, RepositorySlugSchema } from './project'
+import { LoopVerdictSchema } from './review-contract'
 import { KnownStatusesSchema } from './review-list'
 
 const OwnerSchema = z.object({ login: z.string() })
@@ -59,23 +60,40 @@ export type CheckRerunEvent = z.infer<typeof CheckRerunEventSchema>
 const blankAsUnset = (value: unknown) => (value === '' ? undefined : value)
 const PullRequestStateSchema = z.enum(PULL_REQUEST_STATES)
 
-/** Where a page of pull requests ended: its last row, as `<updated at, in ms>_<id>`. */
+export const PullRequestBandSchema = z.enum(PULL_REQUEST_BANDS)
+export type PullRequestBand = z.infer<typeof PullRequestBandSchema>
+
+// Up to the year 5138: Postgres does not read the dates JavaScript writes past the year 9999.
+const CURSOR_PATTERN = new RegExp(
+  `^(?:(?<band>${PULL_REQUEST_BANDS.join('|')})\\.)?(?<time>\\d{1,14})_(?<id>[0-9a-f-]{36})$`,
+)
+
+/**
+ * Where a page of pull requests ended: its last row, as `<updated at, in ms>_<id>`, after
+ * `<band>.` in the list of the open ones.
+ */
 export const PullRequestCursorSchema = z.codec(
-  // Up to the year 5138: Postgres does not read the dates JavaScript writes past the year 9999.
-  z.string().regex(/^\d{1,14}_[0-9a-f-]{36}$/),
-  z.object({ updatedAt: z.date(), id: z.guid() }),
+  z.string().regex(CURSOR_PATTERN),
+  z.object({ band: PullRequestBandSchema.optional(), updatedAt: z.date(), id: z.guid() }),
   {
     decode: (value) => {
-      const [time = '', id = ''] = value.split('_')
-      return { updatedAt: new Date(Number(time)), id }
+      const { band, time, id = '' } = CURSOR_PATTERN.exec(value)?.groups ?? {}
+      return {
+        band: PullRequestBandSchema.optional().parse(band),
+        updatedAt: new Date(Number(time)),
+        id,
+      }
     },
-    encode: ({ updatedAt, id }) => `${updatedAt.getTime()}_${id}`,
+    encode: ({ band, updatedAt, id }) => `${band ? `${band}.` : ''}${updatedAt.getTime()}_${id}`,
   },
 )
 
 export const PullRequestListQuerySchema = z.object({
   state: z.preprocess(blankAsUnset, z.enum([...PULL_REQUEST_STATES, 'all']).default('open')),
   repository: z.preprocess(blankAsUnset, RepositorySlugSchema.optional()),
+  /** Part of the title, the author, the branch or `owner/repo#number`. */
+  q: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(200).optional()),
+  author: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(100).optional()),
   /** Without it `latest` may be in any status. */
   status: z.preprocess(blankAsUnset, KnownStatusesSchema.optional()),
   cursor: z.preprocess(blankAsUnset, PullRequestCursorSchema.optional()),
@@ -106,11 +124,28 @@ export const ReviewListItemSchema = ReviewSchema.extend({
 })
 export type ReviewListItem = z.infer<typeof ReviewListItemSchema>
 
+/** One round of the loop, as the last review with its number left it. */
+export const PullRequestRoundSchema = z.object({
+  reviewId: z.uuid(),
+  round: z.number().int().positive(),
+  verdict: LoopVerdictSchema,
+})
+export type PullRequestRound = z.infer<typeof PullRequestRoundSchema>
+
 export const PullRequestListItemSchema = PullRequestSchema.extend({
+  /** Null once it is merged or closed. */
+  band: PullRequestBandSchema.nullable(),
   /** The newest review the reader can take, whatever became of it: waiting, running, failed. */
   latest: ReviewListItemSchema.nullable(),
   /** The newest review that reached a verdict. */
   settled: ReviewListItemSchema.nullable(),
+  /** The last ones, oldest first. */
+  rounds: z.array(PullRequestRoundSchema),
+  /** What `settled` still holds against it: its findings without those a person dismissed. */
+  open: SeverityCountsSchema,
+  /** How many findings that hold a merge its rounds raised so far, each counted once. */
+  raised: z.number().int(),
+  /** How many of its commits came up for review; asking for one again is no push. */
   pushes: z.number().int(),
 })
 export type PullRequestListItem = z.infer<typeof PullRequestListItemSchema>
@@ -119,7 +154,9 @@ export const PullRequestListSchema = z.object({
   pullRequests: z.array(PullRequestListItemSchema),
   nextCursor: z.string().nullable(),
   total: z.number().int(),
-  /** Per state, in the chosen repository or in all of them. */
+  /** Per state, of everything the filters let through. */
   counts: z.record(PullRequestStateSchema, z.number().int()),
+  /** The open ones by what they wait for; null in a list of others. */
+  bands: z.record(PullRequestBandSchema, z.number().int()).nullable(),
 })
 export type PullRequestList = z.infer<typeof PullRequestListSchema>

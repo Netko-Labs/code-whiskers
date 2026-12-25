@@ -7,12 +7,15 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, count, eq, inArray } from 'drizzle-orm'
 import { isReviewOf, only } from '../../shared/review-state'
+import { type BandedPull, getPullRequest } from '../pull-requests'
 import { listReviews } from './list-reviews'
 
 /** A PR rarely sees more pushes than this; older ones fall off the timeline, not the database. */
 const PUSH_LIMIT = 100
 
 export type PullRequestReviews = {
+  /** Null when no row exists, which only a review older than the table can have. */
+  pull: BandedPull | null
   pushes: ReviewListItem[]
   findings: Finding[]
   total: number
@@ -29,7 +32,8 @@ export const getPullRequestReviews = async (
     .then(([row]) => row)
   if (!anchor) return undefined
 
-  const [pushes, { total }] = await Promise.all([
+  const [pull, pushes, { total }] = await Promise.all([
+    getPullRequest(anchor),
     listReviews(isReviewOf(anchor), PUSH_LIMIT),
     db.select({ total: count() }).from(reviewTable).where(isReviewOf(anchor)).then(only),
   ])
@@ -43,5 +47,5 @@ export const getPullRequestReviews = async (
       ),
     )
     .orderBy(asc(findingTable.file), asc(findingTable.line))
-  return { pushes, findings, total }
+  return { pull, pushes, findings, total }
 }

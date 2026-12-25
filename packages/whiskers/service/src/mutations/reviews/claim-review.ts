@@ -40,7 +40,7 @@ export const claimNextReview = async (
     if (!next) return undefined
     return tx
       .update(reviewTable)
-      .set({ status: 'running', heartbeatAt: new Date() })
+      .set({ status: 'running', startedAt: new Date(), heartbeatAt: new Date() })
       .where(eq(reviewTable.id, next.id))
       .returning()
       .then(only)

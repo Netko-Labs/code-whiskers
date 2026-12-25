@@ -192,12 +192,14 @@ and only then: at most until three attempts on it have failed.
 
 **Docs-only pushes** pass at once: when every file changed since the last reviewed commit matches
 the repository's docs paths (`*.md` in any folder and `docs/**` by default; a bare name matches in
-any folder), no model runs. The `code-whiskers review` check completes as "Docs only, not
-reviewed" on the last round's verdict, weighed again with what people decided since, and the
-findings still open carry over. It is green only when nothing blocks — a docs push never turns open
-blockers green. The first push of a PR is always reviewed, a forced re-review always reads, and a
-lost approval gets a real review to post it again. On by default; the file icon on each row of
-Repositories switches it, and `PATCH /api/repositories/:id` takes `docsPaths`.
+any folder; as in `.gitignore`, the last pattern that matches decides and `!docs/api/**` takes files
+out again), no model runs. The `code-whiskers review` check completes as "Docs only, not reviewed"
+on the last round's verdict, weighed again with what people decided since, and the findings still
+open carry over. It is green only when nothing blocks — a docs push never turns open blockers green.
+The first push of a PR is always reviewed, a forced re-review always reads, and a lost approval gets
+a real review to post it again. On by default; Repositories in the console switches it for each
+repository and edits the patterns (30 at most, `PATCH /api/repositories/:id` takes them as
+`docsPaths`).
 
 The loop ends at `mergeable`, or hands over as `needs_human` after 5 rounds, when two pushes in a
 row leave the same blockers standing, or when nothing blocks but a file is too long to read. Either
@@ -205,10 +207,10 @@ way a **merge brief** is posted on the PR: what each round fixed, what still blo
 suggestions, files the reviewer kept returning to, and the team notes it applied. It is one
 comment, which every later round, docs-only push and decision keeps current. An alert rule ("A pull
 request needs a human", "A pull request can merge") can tell Slack, Discord or a webhook about
-either. A blocker a push fixes becomes a lesson note on that file. A person merges unless the
-repository's robot toggle (Repositories) lets agents merge; `merge_readiness` says `may_merge` only
-when the verdict on the current head is mergeable, every other check run and commit status on it is
-green, and that toggle is on; otherwise `reason` names what is missing.
+either. A blocker a push fixes becomes a lesson note on that file. A person merges unless **Who
+merges** (Repositories) lets agents merge too; `merge_readiness` says `may_merge` only when the
+verdict on the current head is mergeable, every other check run and commit status on it is green,
+and agents may merge there; otherwise `reason` names what is missing.
 
 `merge_pr` merges only then (a review-loop key), through the App, with the head it checked:
 GitHub refuses it if a newer commit landed. The method comes from the repository's GitHub

@@ -1,5 +1,5 @@
+import { firstShown } from '../../../shared/show-more'
 import type { EventLogLine, LogStretch } from '../types'
-import { firstShown } from './folds'
 
 /** The stretch of lines nearest the error, and how many were written before and after it. */
 export function logsAround(logs: EventLogLine[], error: Date, limit: number): LogStretch {

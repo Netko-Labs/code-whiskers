@@ -10,7 +10,8 @@ export type Crumb = {
   isHeading?: boolean
 }
 
-export type ProjectNameLookup = (projectId: string) => string | undefined
+/** What the thing behind an id is called: a project by its name, a pull request by its number. */
+export type RecordNameLookup = (id: string) => string | undefined
 
 export type TopbarSlotProps = {
   children: ReactNode

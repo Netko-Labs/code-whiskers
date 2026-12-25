@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm'
 import { bigint, boolean, index, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { DEFAULT_DOCS_PATHS } from '../values'
 import { user } from './auth'
 
 /**
@@ -54,7 +55,10 @@ export const repository = pgTable(
     isAgentMergeAllowed: boolean('is_agent_merge_allowed').default(false).notNull(),
     // A push that touched only these paths since the last review passes on that review's verdict.
     isDocsOnlySkipped: boolean('is_docs_only_skipped').default(true).notNull(),
-    docsPaths: text('docs_paths').array().default(['*.md', 'docs/**']).notNull(),
+    docsPaths: text('docs_paths')
+      .array()
+      .default([...DEFAULT_DOCS_PATHS])
+      .notNull(),
     language: text('language'),
     defaultBranch: text('default_branch'),
     pushedAt: timestamp('pushed_at'),

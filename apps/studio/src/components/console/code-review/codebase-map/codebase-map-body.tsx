@@ -1,77 +1,59 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { Link } from '@tanstack/react-router'
-import { DataList, DataListHeader, DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { SeverityDot } from '@/components/shared/status'
-import { useConsoleScope } from '../../shared/console-scope'
+import { ErrorState, LoadNote, NoMatches } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { EmptyInScope } from '../../shared/scope-gate'
-import { HotspotRow } from './hotspot-row'
+import { NothingReviewed } from '../shared/nothing-reviewed'
+import { NoRepositoryInScope } from '../shared/repository-scope'
+import { CodebaseMapSkeleton } from './codebase-map-skeleton'
+import { DirectoryList } from './directory-list'
 import type { CodebaseMapBodyProps } from './lib'
 
-export function CodebaseMapBody({ state, isFiltered }: CodebaseMapBodyProps) {
-  const scope = useConsoleScope()
-
-  if (state.isLoading) return <DataListSkeleton rows={8} density="auto" />
-  if (state.isError) {
-    return <ErrorState title="The codebase map did not load" onRetry={state.retry} />
+/** Why there is no map, or the map with what is wrong with it. */
+export function CodebaseMapBody({ map, filter }: CodebaseMapBodyProps) {
+  useMinute()
+  if (map.view === 'loading') return <CodebaseMapSkeleton />
+  if (map.view === 'failed') {
+    return <ErrorState title="The codebase map did not load" onRetry={map.retry} />
   }
-  if (state.total === 0 && scope.value) {
+  if (map.view === 'no-repository') {
+    return <NoRepositoryInScope reason="Its findings are mapped here from then on." />
+  }
+  if (map.view === 'empty-scope') {
     return (
       <EmptyInScope
-        title={`Nothing mapped in ${scope.label} yet`}
-        description="The map fills in from the review findings of the last 90 days."
+        title={`No findings in ${map.scope.label}`}
+        description="No review raised one there in the last 90 days."
       />
     )
   }
-  if (state.total === 0) {
+  if (map.view === 'unused') {
     return (
-      <EmptyState
-        title="Nothing mapped yet"
-        description="The map fills in from review findings of the last 90 days. Once Whiskers has reviewed a few pull requests, the directories that keep coming up rank here."
-        action={
-          <Link to="/console/pull-requests" className={buttonVariants({ size: 'sm' })}>
-            See pull requests
-          </Link>
-        }
+      <NothingReviewed
+        title="No findings yet"
+        subject="Findings"
+        setup="Turn reviews on for a repository. Every finding is counted by the directory it is in, so the places that keep needing attention stand out."
+        waiting="Every finding of the last 90 days is counted by the directory it is in, so the places that keep needing attention stand out."
       />
     )
   }
-  if (state.rows.length === 0) {
+  if (map.view === 'no-matches') {
     return (
-      <EmptyState
-        size="inline"
-        expression="sleeping"
-        title="No matches"
-        description={isFiltered ? 'No directory fits these filters.' : 'Nothing here.'}
+      <NoMatches
+        noun="directory"
+        query={filter.query}
+        isFiltered={filter.isBlockingOnly}
+        onClear={filter.clear}
       />
     )
   }
 
   return (
     <>
-      <DataListHeader>
-        <span className="w-4" />
-        <span className="w-[38%] shrink-0">Directory</span>
-        <span className="flex flex-1 items-center gap-3">
-          Findings by severity
-          <span className="hidden items-center gap-1 font-normal sm:inline-flex">
-            <SeverityDot tone="error" size="sm" /> critical, high
-            <SeverityDot tone="warning" size="sm" className="ml-2" /> medium
-            <SeverityDot tone="neutral" size="sm" className="ml-2" /> low
-          </span>
-        </span>
-        <span className="w-10 text-right">Total</span>
-        <span className="hidden w-16 text-right md:block">Spread</span>
-        <span className="hidden w-10 text-right sm:block">Last</span>
-      </DataListHeader>
-      <DataList label="Directories by findings">
-        {state.rows.map((row) => (
-          <HotspotRow key={row.key} row={row} />
-        ))}
-      </DataList>
-      <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        Newest review of each pull request, last 90 days · owners from each repository’s CODEOWNERS
-      </p>
+      {map.isRefreshFailed && (
+        <LoadNote isStrip onRetry={map.retry}>
+          This map may be out of date: the last refresh did not go through.
+        </LoadNote>
+      )}
+      <DirectoryList rows={map.rows} scale={map.scale} scope={map.scope} />
     </>
   )
 }

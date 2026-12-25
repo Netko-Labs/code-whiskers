@@ -1,74 +1,158 @@
 import { describe, expect, test } from 'bun:test'
-import type { Repository } from '@/integrations/studio-api'
-import type { PullRequestState, WhiskersReview } from '@/integrations/whiskers'
-import { groupByOwner, isOnTab, repositoryRows } from './utils'
+import { repository, review } from '../../shared/review-fixtures'
+import type { RepositoryListInput } from './types'
+import {
+  changeWords,
+  docsPathsProblem,
+  groupByOwner,
+  isDefaultPaths,
+  isSamePaths,
+  parseDocsPaths,
+  parseRepositorySearch,
+  pathsLabel,
+  placeWords,
+  repositoryEntries,
+  repositoryListView,
+  settingsBefore,
+  settingWords,
+  shownRepositories,
+  tabCounts,
+} from './utils'
 
-function repo(id: number, owner: string, name: string, isWatched = true): Repository {
-  return {
-    id,
-    installationId: 1,
-    owner,
-    name,
-    isPrivate: false,
-    isWatched,
-    isAgentMergeAllowed: false,
-    isDocsOnlySkipped: true,
-    docsPaths: ['*.md', 'docs/**'],
-    language: 'TypeScript',
-    defaultBranch: 'main',
-    pushedAt: null,
-    syncedAt: new Date(0),
-  }
-}
+const web = repository()
+const api = repository({ id: 2, name: 'api', language: 'Rust', pushedAt: new Date(2_000) })
+const dots = repository({ id: 3, owner: 'mokafor', name: 'dotfiles', isWatched: false })
 
-function review(prNumber: number, high: number, state: PullRequestState): WhiskersReview {
-  const at = new Date(prNumber * 60_000)
-  return {
-    id: `r${prNumber}`,
-    owner: 'Acme',
-    repo: 'web',
-    prNumber,
-    headSha: `s${prNumber}`,
-    headRef: null,
-    title: null,
-    author: null,
-    additions: null,
-    deletions: null,
-    status: 'completed',
-    verdict: high ? 'request_changes' : 'approve',
-    summary: null,
-    model: null,
-    diffScope: 'full',
-    deltaFrom: null,
-    inputTokens: null,
-    outputTokens: null,
-    reasoningTokens: null,
-    createdAt: at,
-    completedAt: at,
-    findingCount: high,
-    findingsBySeverity: { critical: 0, high, medium: 0, low: 0 },
-    pullRequest: { state, isDraft: false, closedAt: null, mergedAt: null },
-  }
-}
+describe('the address of the list', () => {
+  test('knows two tabs and the search, and drops the rest', () => {
+    const set = (input: object) =>
+      Object.fromEntries(
+        Object.entries(parseRepositorySearch({ ...input })).filter(([, value]) => value),
+      )
+    expect(set({ reviews: 'paused', q: ' web ' })).toEqual({ reviews: 'paused', q: 'web' })
+    expect(set({ reviews: 'nope', q: '' })).toEqual({})
+  })
+})
 
-describe('repositoryRows', () => {
-  test('blockers count what holds an open pull request, however long ago it was reviewed', () => {
-    const reviews = [review(1, 2, 'open'), review(2, 5, 'merged'), review(3, 7, 'closed')]
-    const [web] = repositoryRows([repo(1, 'acme', 'web')], reviews)
-    expect(web?.reviews).toBe(3)
-    expect(web?.pullRequests).toBe(3)
-    expect(web?.openBlockers).toBe(2)
-    expect(web?.lastPullRequest?.prNumber).toBe(3)
+describe('when each was last reviewed', () => {
+  const lastReview = review('r1', 1)
+
+  test('is matched in any case GitHub writes the name', () => {
+    const [first] = repositoryEntries([web], [{ owner: 'acme', repo: 'Web', lastReview }])
+    expect(first?.lastReview).toBe(lastReview)
   })
 
-  test('watched repositories lead their owner group', () => {
-    const rows = repositoryRows(
-      [repo(1, 'b', 'one', false), repo(2, 'b', 'two'), repo(3, 'a', 'three')],
-      [],
+  test('is never only once the worker said so', () => {
+    expect(repositoryEntries([web], [])[0]?.lastReview).toBeNull()
+    expect(repositoryEntries([web], undefined)[0]?.lastReview).toBeUndefined()
+  })
+})
+
+describe('the list', () => {
+  const entries = repositoryEntries([web, api, dots], [])
+  const names = (tab: 'all' | 'on' | 'paused', query = '') =>
+    shownRepositories(entries, { tab, query }).map(({ slug }) => slug)
+
+  test('is narrowed by the tab and by name, owner or language', () => {
+    expect(names('on')).toEqual(['Acme/web', 'Acme/api'])
+    expect(names('paused')).toEqual(['mokafor/dotfiles'])
+    expect(names('all', 'rust')).toEqual(['Acme/api'])
+    expect(names('all', ' ACME/w ')).toEqual(['Acme/web'])
+    expect(tabCounts([web, api, dots])).toEqual({ all: 3, on: 2, paused: 1 })
+  })
+
+  test('stands under its owners, the last pushed first', () => {
+    const groups = groupByOwner(entries).map(({ owner, entries: own }) => [
+      owner,
+      ...own.map(({ repository: { name } }) => name),
+    ])
+    expect(groups).toEqual([
+      ['Acme', 'api', 'web'],
+      ['mokafor', 'dotfiles'],
+    ])
+  })
+})
+
+describe('what there is to show', () => {
+  const input: RepositoryListInput = {
+    shown: 0,
+    total: 0,
+    isFailed: false,
+    isSearched: false,
+    hasOrganization: true,
+  }
+  const view = (extra: Partial<RepositoryListInput>) => repositoryListView({ ...input, ...extra })
+
+  test('unknown is not none: neither the repositories nor the installation', () => {
+    expect(view({ total: undefined })).toBe('loading')
+    expect(view({ total: undefined, isFailed: true })).toBe('failed')
+    expect(view({ hasOrganization: undefined })).toBe('loading')
+  })
+
+  test('an App without repositories is not an App that is missing', () => {
+    expect(view({})).toBe('none-given')
+    expect(view({ hasOrganization: false })).toBe('no-organization')
+  })
+
+  test('an empty tab is not an empty search, and a list outlives a failed refresh', () => {
+    expect(view({ total: 3 })).toBe('empty-tab')
+    expect(view({ total: 3, isSearched: true })).toBe('no-matches')
+    expect(view({ total: 3, shown: 1, isFailed: true })).toBe('rows')
+  })
+})
+
+describe('the settings in words', () => {
+  test('one line says all three, and what matters while reviews are off', () => {
+    expect(settingWords(web)).toBe('Reviews on, docs skipped, only people merge')
+    expect(settingWords({ ...web, isDocsOnlySkipped: false, isAgentMergeAllowed: true })).toBe(
+      'Reviews on, docs too, agents may merge',
     )
-    const groups = groupByOwner(rows)
-    expect(groups.map((group) => group.owner)).toEqual(['a', 'b'])
-    expect(groups[1]?.rows.map((row) => row.repository.name)).toEqual(['two', 'one'])
-    expect(rows.filter((row) => isOnTab(row, 'paused'))).toHaveLength(1)
+    expect(settingWords(dots)).toBe('Reviews paused')
+    expect(settingWords({ ...dots, isAgentMergeAllowed: true })).toBe(
+      'Reviews paused, agents may merge',
+    )
+  })
+
+  test('a change says what comes of it, and can be taken back whole', () => {
+    expect(changeWords(web, { isWatched: false })).toBe('Reviews are paused for web')
+    expect(changeWords(web, { isDocsOnlySkipped: false })).toBe(
+      'Docs-only pushes to web are read too',
+    )
+    expect(changeWords(web, { isAgentMergeAllowed: true })).toBe('Agents may merge in web')
+    expect(changeWords(web, { docsPaths: ['*.txt'] })).toBe('What counts as docs in web is saved')
+    expect(settingsBefore(web, { docsPaths: ['*.txt'] })).toEqual({ docsPaths: web.docsPaths })
+    expect(settingsBefore(web, { isWatched: false })).toEqual({ isWatched: true })
+  })
+
+  test('a place is only told as far as GitHub knows it', () => {
+    expect(placeWords(web)).toBe('')
+    expect(placeWords(repository({ isPrivate: true, language: 'Go' }))).toBe('Private, Go')
+  })
+})
+
+describe('what counts as docs', () => {
+  test('is one pattern a line, without the blanks around it, each where it was typed last', () => {
+    expect(parseDocsPaths('  *.md \n\n docs/**\r\n')).toEqual(['*.md', 'docs/**'])
+    expect(parseDocsPaths('docs/**\n!docs/api/**\ndocs/**')).toEqual(['!docs/api/**', 'docs/**'])
+  })
+
+  test('is refused before it is sent, with the limit it went over', () => {
+    expect(docsPathsProblem(['*.md'])).toBeUndefined()
+    expect(docsPathsProblem([])).toBeUndefined()
+    expect(docsPathsProblem(['x'.repeat(201)])).toBe('A pattern holds 200 characters at most.')
+    const many = Array.from({ length: 31 }, (_, index) => `docs/${index}`)
+    expect(docsPathsProblem(many)).toBe('A repository holds 30 patterns at most.')
+  })
+
+  test('is the same only in the same order, which decides what is taken out again', () => {
+    expect(isDefaultPaths(['*.md', 'docs/**'])).toBe(true)
+    expect(isDefaultPaths(['*.md'])).toBe(false)
+    expect(isSamePaths(['docs/**', '!docs/api/**'], ['!docs/api/**', 'docs/**'])).toBe(false)
+  })
+
+  test('fits a row: the first two and how many more', () => {
+    expect(pathsLabel([])).toBe('no pattern')
+    expect(pathsLabel(['*.md', 'docs/**'])).toBe('*.md, docs/**')
+    expect(pathsLabel(['*.md', 'docs/**', '*.txt', 'adr/**'])).toBe('*.md, docs/** +2')
   })
 })

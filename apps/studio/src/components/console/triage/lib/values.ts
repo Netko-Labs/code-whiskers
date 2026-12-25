@@ -31,7 +31,6 @@ export const RECENCY_ORDER: RecencyGroup[] = ['today', 'week', 'earlier']
 export const SNOOZE_MS = 24 * 60 * 60 * 1000
 /** How long a triaged row takes to fold away; matches `duration-base`. */
 export const LEAVE_MS = 180
-export const DISMISS_NOTE = 'dismissed in the CodeWhiskers console'
 export const EMPTY_BUCKET: Record<TriageBucket, { title: string; description: string }> = {
   inbox: {
     title: 'Inbox zero',

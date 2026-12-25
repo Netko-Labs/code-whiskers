@@ -51,7 +51,9 @@ describe('a new project', () => {
     await createDefaultRules(SHOP)
     const edited = await addRule({ state: 'muted' })
     await updateAlertRule('juan', edited, { name: 'Only the loud ones', minLevel: 'fatal' })
-    const muted = await addRule({ state: 'muted' })
+    // Older than its mute: made, unmuted and muted within one millisecond, it would count as untouched.
+    const createdAt = new Date(Date.now() - 60_000)
+    const muted = await addRule({ state: 'muted', createdAt, updatedAt: createdAt })
     await updateAlertRule('juan', muted, { isMuted: false })
     await updateAlertRule('juan', muted, { isMuted: true })
     const waiting = async () =>

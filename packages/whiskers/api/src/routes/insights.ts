@@ -1,5 +1,10 @@
-import { OverviewQuerySchema, UsageQuerySchema } from '@code-whiskers/whiskers-domain'
 import {
+  HotspotPlaceSchema,
+  OverviewQuerySchema,
+  UsageQuerySchema,
+} from '@code-whiskers/whiskers-domain'
+import {
+  getHotspotFindings,
   getHotspots,
   getInstanceStats,
   getOverview,
@@ -25,3 +30,7 @@ export const insightRoutes = new Elysia({ name: 'insights', prefix: '/v1' })
   .get('/usage', { query: UsageQuerySchema }, ({ query }) => getUsage(query.days))
   // (・_・ヾ where findings keep landing
   .get('/hotspots', () => getHotspots())
+  // (・_・ヾ which ones, in one of those places
+  .get('/hotspots/findings', { query: HotspotPlaceSchema }, ({ query }) =>
+    getHotspotFindings(query),
+  )

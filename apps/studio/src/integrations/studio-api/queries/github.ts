@@ -1,6 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 import { fetchStudio, STUDIO_QUERY_KEY } from '../client'
-import { okSchema, organizationListSchema, repositoryListSchema, syncResultSchema } from '../lib'
+import {
+  okSchema,
+  organizationListSchema,
+  type RepositoryChange,
+  repositoryListSchema,
+  syncResultSchema,
+} from '../lib'
 
 export const organizationsQuery = () =>
   queryOptions({
@@ -18,11 +24,5 @@ export const repositoriesQuery = () =>
 export const syncGithub = ({ isFresh = false } = {}) =>
   fetchStudio(isFresh ? '/orgs/sync?fresh=1' : '/orgs/sync', syncResultSchema, 'POST')
 
-export const setRepositoryWatched = (id: number, isWatched: boolean) =>
-  fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', { isWatched })
-
-export const setAgentMergeAllowed = (id: number, isAgentMergeAllowed: boolean) =>
-  fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', { isAgentMergeAllowed })
-
-export const setDocsOnlySkipped = (id: number, isDocsOnlySkipped: boolean) =>
-  fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', { isDocsOnlySkipped })
+export const changeRepository = (id: number, change: RepositoryChange) =>
+  fetchStudio(`/repositories/${id}`, okSchema, 'PATCH', change)

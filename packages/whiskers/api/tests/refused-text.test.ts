@@ -4,8 +4,14 @@ import { insightRoutes } from '../src/routes/insights'
 import { issueRoutes } from '../src/routes/issues'
 import { projectRoutes } from '../src/routes/projects'
 import { releaseRoutes } from '../src/routes/releases'
+import { reviewRoutes } from '../src/routes/reviews'
 
-const app = new Elysia().use(insightRoutes).use(issueRoutes).use(projectRoutes).use(releaseRoutes)
+const app = new Elysia()
+  .use(insightRoutes)
+  .use(issueRoutes)
+  .use(projectRoutes)
+  .use(releaseRoutes)
+  .use(reviewRoutes)
 
 const RELEASE = 'projectId=7&version=1%00'
 
@@ -14,6 +20,9 @@ test.each([
   ['GET', '/v1/issues?environment=%00'],
   ['GET', '/v1/issues?release=%00'],
   ['GET', '/v1/overview?repository=%00'],
+  ['GET', '/v1/hotspots/findings?repository=acme/shop&directory=src%00'],
+  ['GET', '/v1/pull-requests?q=a%00b'],
+  ['GET', '/v1/pull-requests?author=%00'],
   ['GET', '/v1/releases?q=%00'],
   ['GET', '/v1/releases?environment=prod,%00'],
   ['GET', '/v1/releases/detail?projectId=%00&version=1'],

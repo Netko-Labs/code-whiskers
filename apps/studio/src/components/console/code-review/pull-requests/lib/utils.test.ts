@@ -1,103 +1,142 @@
 import { describe, expect, test } from 'bun:test'
-import type { WhiskersReview } from '@/integrations/whiskers'
-import { summarizePullRequests } from '../../shared/review-model'
-import type { PullRequestSearchInput } from './types'
+import type { WhiskersPullRequestList } from '@/integrations/whiskers'
+import { pull, review } from '../../shared/review-fixtures'
+import type { PullRequestListFacts } from './types'
 import {
-  filterPullRequests,
+  arrivalEntry,
+  arrivalsSince,
+  elsewhere,
+  groupsOf,
+  isFiltered,
+  nextPullRequestSearch,
   parsePullRequestSearch,
-  sortPullRequests,
-  statesOf,
-  toggledList,
-  verdictsOf,
+  pullRequestListView,
+  rowsOf,
 } from './utils'
 
-function review(prNumber: number, extra: Partial<WhiskersReview> = {}): WhiskersReview {
-  return {
-    id: `r${prNumber}`,
-    owner: 'acme',
-    repo: 'web',
-    prNumber,
-    headSha: `sha${prNumber}`,
-    headRef: `branch-${prNumber}`,
-    title: `Change ${prNumber}`,
-    author: 'ada',
-    additions: null,
-    deletions: null,
-    status: 'completed',
-    verdict: 'approve',
-    summary: null,
-    model: null,
-    diffScope: 'full',
-    deltaFrom: null,
-    inputTokens: null,
-    outputTokens: null,
-    reasoningTokens: null,
-    createdAt: new Date(prNumber * 1000),
-    completedAt: new Date(prNumber * 1000 + 1),
-    findingCount: 0,
-    findingsBySeverity: { critical: 0, high: 0, medium: 0, low: 0 },
-    ...extra,
-  }
-}
+const set = (search: object) =>
+  Object.fromEntries(Object.entries(search).filter(([, value]) => value !== undefined))
 
-const ROWS = summarizePullRequests([
-  review(1),
-  review(2, { repo: 'api', author: 'grace', verdict: 'request_changes' }),
-  review(3, {
-    findingsBySeverity: { critical: 0, high: 3, medium: 0, low: 0 },
-    findingCount: 3,
-    verdict: 'request_changes',
-  }),
-])
-
-const MERGED = summarizePullRequests([
-  review(4, {
-    findingsBySeverity: { critical: 9, high: 0, medium: 0, low: 0 },
-    pullRequest: { state: 'merged', isDraft: false, closedAt: null, mergedAt: new Date(5000) },
-  }),
-])
-
-describe('search params', () => {
-  test('unknown values fall away', () => {
-    const input = { sort: 'nope', mine: 'yes', repo: ' acme/web ' } as PullRequestSearchInput
-    expect(parsePullRequestSearch(input)).toEqual({
-      repo: 'acme/web',
-      verdict: undefined,
-      mine: undefined,
-      sort: undefined,
-    })
+describe('the address of the list', () => {
+  test('keeps what it knows and drops what it does not', () => {
+    const typed = { state: 'merged', q: ' tax ', mine: 1, verdict: 'nope', repo: 'acme/web' }
+    expect(set(parsePullRequestSearch(typed))).toEqual({ state: 'merged', q: 'tax', mine: '1' })
+    expect(set(parsePullRequestSearch({ state: 'open', q: '', mine: 'yes' }))).toEqual({})
   })
 
-  test('facets toggle in a comma list and drop out when empty', () => {
-    expect(toggledList(undefined, 'a/b')).toBe('a/b')
-    expect(toggledList('a/b', 'c/d')).toBe('a/b,c/d')
-    expect(toggledList('a/b', 'a/b')).toBeUndefined()
-    expect(verdictsOf('approved,bogus')).toEqual(['approved'])
-    expect(statesOf('merged,bogus,open')).toEqual(['open', 'merged'])
+  test('names every key an older link can have, or the router keeps it as it was typed', () => {
+    const parsed = parsePullRequestSearch({ verdict: 'approve', sort: 'age', repo: 'web' })
+    expect(Object.keys(parsed)).toEqual(expect.arrayContaining(['verdict', 'sort', 'repo']))
+  })
+
+  test('changes one filter and leaves the scope and the others alone', () => {
+    const next = nextPullRequestSearch({ scope: 'acme/web', state: 'closed', q: 'tax' }, { q: '' })
+    expect(set(next)).toEqual({ scope: 'acme/web', state: 'closed' })
+  })
+
+  test('a tab is no filter', () => {
+    expect(isFiltered({ state: 'merged' })).toBe(false)
+    expect(isFiltered({ q: 'tax' })).toBe(true)
+    expect(isFiltered({ mine: '1' })).toBe(true)
   })
 })
 
-describe('filter and sort', () => {
-  test('repository, state, verdict, author and text narrow the list', () => {
-    const base = { repos: [], states: [], verdicts: [], author: null, query: '' }
-    expect(
-      filterPullRequests(ROWS, { ...base, repos: ['ACME/api'] }).map((r) => r.prNumber),
-    ).toEqual([2])
-    expect(
-      filterPullRequests(ROWS, { ...base, verdicts: ['changes_requested'] }).map((r) => r.prNumber),
-    ).toEqual([3, 2])
-    expect(
-      filterPullRequests([...ROWS, ...MERGED], { ...base, states: ['merged'] }).map(
-        (r) => r.prNumber,
-      ),
-    ).toEqual([4])
-    expect(filterPullRequests(ROWS, { ...base, author: 'Grace' })).toHaveLength(1)
-    expect(filterPullRequests(ROWS, { ...base, query: 'branch-1' })).toHaveLength(1)
+describe('what there is to show', () => {
+  const facts: PullRequestListFacts = {
+    rowCount: 0,
+    counts: { open: 0, merged: 0, closed: 0 },
+    isPending: false,
+    isFailed: false,
+    hasRepository: true,
+    isScoped: false,
+    isFiltered: false,
+  }
+  const view = (extra: Partial<PullRequestListFacts>) => pullRequestListView({ ...facts, ...extra })
+
+  test('the setup is only offered when nothing was reviewed anywhere', () => {
+    expect(view({})).toBe('unused')
+    expect(view({ isScoped: true })).toBe('empty-scope')
+    expect(view({ isFiltered: true })).toBe('no-matches')
+    expect(view({ counts: { open: 0, merged: 3, closed: 0 } })).toBe('empty-tab')
   })
 
-  test('what holds a merge first, recency breaks ties', () => {
-    const rows = [...MERGED, ...ROWS]
-    expect(sortPullRequests(rows, 'blockers').map((r) => r.prNumber)).toEqual([3, 4, 2, 1])
-    expect(sortPullRequests(ROWS, 'activity').map((r) => r.prNumber)).toEqual([3, 2, 1])
+  test('a list on screen stays through a failed refresh, and unknown is not empty', () => {
+    expect(view({ rowCount: 2, isFailed: true })).toBe('rows')
+    expect(view({ isFailed: true, counts: undefined })).toBe('failed')
+    expect(view({ isPending: true, counts: undefined })).toBe('loading')
   })
+
+  test('a project without a repository has no list, whatever is loaded for everything', () => {
+    expect(view({ hasRepository: false, isScoped: true, isPending: true })).toBe('no-repository')
+    expect(view({ hasRepository: false, isScoped: true, rowCount: 9 })).toBe('no-repository')
+  })
+})
+
+const page = (ids: string[], extra: Partial<WhiskersPullRequestList> = {}) => ({
+  pullRequests: ids.map((id) => pull({ id })),
+  nextCursor: null,
+  total: ids.length,
+  counts: { open: ids.length, merged: 0, closed: 0 },
+  ...extra,
+})
+
+describe('the rows', () => {
+  test('one that moved between two pages is listed once', () => {
+    const rows = rowsOf([page(['a', 'b']), page(['b', 'c'])])
+    expect(rows.map(({ id }) => id)).toEqual(['a', 'b', 'c'])
+    expect(rowsOf(undefined)).toEqual([])
+  })
+
+  test('stand in bands with the worker’s counts; an empty band is left out', () => {
+    const rows = [
+      pull({ id: 'a', band: 'in_loop' }),
+      pull({ id: 'b', band: 'needs_you' }),
+      pull({ id: 'c', band: 'in_loop' }),
+    ]
+    const groups = groupsOf(rows, { needs_you: 1, in_loop: 14, ready: 0, unread: 0 })
+    expect(groups?.map(({ label, count, rows: own }) => [label, count, own.length])).toEqual([
+      ['Needs you', 1, 1],
+      ['In the loop', 14, 2],
+    ])
+  })
+
+  test('are one plain list for a worker that names no bands', () => {
+    expect(groupsOf([pull()], undefined)).toBeNull()
+  })
+})
+
+describe('a row that changed while the page was open', () => {
+  const entry = (id: string, minute: number, verdict: 'needs_changes' | 'mergeable') =>
+    arrivalEntry(
+      pull({
+        id,
+        updatedAt: new Date(minute * 60_000),
+        latest: review(`r-${id}`, minute, { loopVerdict: verdict }),
+      }),
+    )
+  const before = { question: 'open', entries: [entry('a', 5, 'needs_changes')] }
+  const moved = (question: string, ...entries: ReturnType<typeof entry>[]) => [
+    ...arrivalsSince(before, { question, entries }).keys(),
+  ]
+
+  test('is one with a new verdict, or one that was not there and is newer', () => {
+    expect(moved('open', entry('a', 5, 'mergeable'))).toEqual(['a'])
+    expect(moved('open', entry('b', 6, 'mergeable'), entry('a', 5, 'needs_changes'))).toEqual(['b'])
+  })
+
+  test('is not an older one that took a free place, nor the answer to another question', () => {
+    expect(moved('open', entry('a', 5, 'needs_changes'), entry('c', 1, 'mergeable'))).toEqual([])
+    expect(moved('merged', entry('b', 6, 'mergeable'))).toEqual([])
+    expect(arrivalsSince(null, before).size).toBe(0)
+  })
+})
+
+test('an empty tab knows where the others are', () => {
+  const counts = { open: 0, merged: 2, closed: 1 }
+  expect(elsewhere(counts, 'open')).toEqual([
+    { state: 'merged', count: 2 },
+    { state: 'closed', count: 1 },
+  ])
+  expect(elsewhere(counts, 'merged')).toEqual([{ state: 'closed', count: 1 }])
+  expect(elsewhere(undefined, 'open')).toEqual([])
 })

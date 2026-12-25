@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Section } from '@/components/shared/page'
 import { formatInteger } from '@/components/shared/stats'
 import { WayOn } from '@/components/shared/text-link'
+import { ShowMore } from '../../shared/show-more'
 import { type EventProps, errorInstantOf, LOG_WINDOW_MS, logsAround, NEAREST_LOGS } from '../lib'
-import { ShowMore } from '../shared/show-more'
 import { EventLogRow } from './event-log-row'
 
 /** What the services wrote during the same trace, timed against the error. */

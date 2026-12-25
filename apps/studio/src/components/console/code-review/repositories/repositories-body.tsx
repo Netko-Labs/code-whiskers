@@ -1,62 +1,91 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { DataGroupHeader, DataList, DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
-import { REVIEW_LIST_LIMIT } from '@/integrations/whiskers'
-import type { RepositoriesBodyProps } from './lib'
-import { RepositoryRow } from './repository-row'
+import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
+import { EmptyState, ErrorState, LoadNote, NoMatches } from '@/components/shared/empty-state'
+import { ConnectGithub } from '../../shared/connect-github'
+import { WORKER_SILENT } from '../../shared/console-data'
+import { EMPTY_TAB, type RepositoriesBodyProps, shownRepositories } from './lib'
+import { RepositoriesSkeleton } from './repositories-skeleton'
+import { RepositoryList } from './repository-list'
 
-export function RepositoriesBody({ state, isFiltered }: RepositoriesBodyProps) {
-  if (state.isLoading) return <DataListSkeleton rows={6} density="auto" />
-  if (state.isError) {
-    return <ErrorState title="Repositories did not load" onRetry={state.retry} />
+/** Why there is no list, or the list with what is missing from it. */
+export function RepositoriesBody({
+  list,
+  tab,
+  query,
+  installUrl,
+  onTab,
+  onClear,
+}: RepositoriesBodyProps) {
+  if (list.view === 'loading') return <RepositoriesSkeleton />
+  if (list.view === 'failed') {
+    return <ErrorState title="Repositories did not load" onRetry={list.retry} />
   }
-  if (state.total === 0) {
+  if (list.view === 'no-organization') return <ConnectGithub subject="Repositories" />
+  if (list.view === 'none-given') {
     return (
       <EmptyState
-        title="No repositories connected"
-        description="Install the CodeWhiskers GitHub App on an account or organization, then sync. Every repository it can see shows here, ready to watch."
+        title="The App sees no repository"
+        description="It is installed, but was given none. Choose on GitHub which repositories it may read."
         action={
-          state.installUrl && (
+          installUrl && (
             <a
-              href={state.installUrl}
+              href={installUrl}
               target="_blank"
               rel="noreferrer"
               className={buttonVariants({ size: 'sm' })}
             >
-              Install the GitHub App
+              Add repositories
             </a>
           )
         }
       />
     )
   }
-  if (state.groups.length === 0) {
+  if (list.view === 'no-matches') {
+    const isElsewhere =
+      tab !== 'all' && shownRepositories(list.entries, { tab: 'all', query }).length > 0
+    return (
+      <NoMatches
+        noun="repository"
+        query={query}
+        onClear={onClear}
+        action={
+          isElsewhere && (
+            <Button size="sm" onClick={() => onTab('all')}>
+              Look in all
+            </Button>
+          )
+        }
+      />
+    )
+  }
+  if (list.view === 'empty-tab') {
     return (
       <EmptyState
-        size="inline"
         expression="sleeping"
-        title="No matches"
-        description={isFiltered ? 'No repository fits this search.' : 'Nothing on this tab.'}
+        {...EMPTY_TAB[tab]}
+        action={
+          <Button size="sm" variant="outline" onClick={() => onTab('all')}>
+            Show all repositories
+          </Button>
+        }
       />
     )
   }
 
   return (
     <>
-      {state.groups.map((group) => (
-        <section key={group.owner} aria-label={group.owner}>
-          <DataGroupHeader label={group.owner} count={group.rows.length} />
-          <DataList label={`Repositories in ${group.owner}`}>
-            {group.rows.map((row) => (
-              <RepositoryRow key={row.repository.id} row={row} isTruncated={state.isTruncated} />
-            ))}
-          </DataList>
-        </section>
-      ))}
-      <p className="m-0 px-gutter py-4 text-2xs text-faint">
-        Pausing stops reviews and keeps everything else · blockers count open pull requests
-        {state.isTruncated && ` · counts cover the newest ${REVIEW_LIST_LIMIT} reviews`}
-      </p>
+      {list.isRefreshFailed ? (
+        <LoadNote isStrip onRetry={list.retry}>
+          These settings may be out of date: the last refresh did not go through.
+        </LoadNote>
+      ) : (
+        list.reviews === 'failed' && (
+          <LoadNote isStrip onRetry={list.retry}>
+            {WORKER_SILENT}, so nobody can say when each was last reviewed.
+          </LoadNote>
+        )
+      )}
+      <RepositoryList list={list} />
     </>
   )
 }

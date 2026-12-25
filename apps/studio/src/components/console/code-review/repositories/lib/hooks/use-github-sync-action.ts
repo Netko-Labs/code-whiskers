@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { countOf } from '@/components/shared/stats'
 import { syncGithub } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { refetchAfterSync } from '../../../../shared/console-data'
@@ -14,8 +15,8 @@ export function useGithubSyncAction(): GithubSyncState {
         .getState()
         .flash(
           result.skipped
-            ? 'This session has no GitHub token; sign in with GitHub to sync'
-            : `Synced ${result.organizations} installations, ${result.repositories} repositories`,
+            ? 'No GitHub account is linked to this sign-in'
+            : `GitHub lists ${countOf(result.repositories, 'repository', 'repositories')} for you`,
         )
       return refetchAfterSync(queryClient)
     },

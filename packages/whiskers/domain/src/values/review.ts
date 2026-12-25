@@ -10,3 +10,10 @@ export const INTERRUPTED_PREFIX = 'Interrupted'
 export const PULL_REQUEST_STATES = ['open', 'closed', 'merged'] as const
 /** The most pull requests one page of the list may hold. */
 export const PULL_REQUEST_LIST_LIMIT = 100
+/**
+ * What an open pull request waits for, the most urgent first: a person; the next push, or the review
+ * of it; the merge. `unread`: its newest push has no review and none is on its way.
+ */
+export const PULL_REQUEST_BANDS = ['needs_you', 'in_loop', 'ready', 'unread'] as const
+/** How many rounds a listed pull request shows, the last ones. */
+export const LISTED_ROUNDS = 5

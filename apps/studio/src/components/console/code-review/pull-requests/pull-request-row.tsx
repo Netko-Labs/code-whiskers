@@ -1,68 +1,70 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconGitPullRequest } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta, DataRowTrail } from '@/components/shared/data-list'
-import { formatAge } from '@/shared/format-date'
-import { blockerCount } from '../shared/review-model'
-import { SeverityCounts } from '../shared/severity-counts'
-import { VerdictBadge } from '../shared/verdict-badge'
-import { type PullRequestRowProps, STATE_LABEL } from './lib'
+import {
+  DataRow,
+  DataRowLead,
+  DataRowMeta,
+  DataRowNote,
+  DataRowTitle,
+} from '@/components/shared/data-list'
+import { StateRing } from '@/components/shared/status'
+import { formatAge, formatDateTime } from '@/shared/format-date'
+import { loopRing } from '../../shared/ring-state'
+import { listedFacts, loopWords, pullRequestUrl, slugOf } from '../shared/review-model'
+import { COLUMN, type PullRequestRowProps } from './lib'
+import { PullRequestPlace } from './pull-request-place'
+import { PullRequestRounds } from './pull-request-rounds'
 
-export function PullRequestRow({ pullRequest, isArriving }: PullRequestRowProps) {
-  const { latest } = pullRequest
-  const hasBlockers = blockerCount(pullRequest) > 0
+/** What it waits for, in the ring and in words, and how it got there. */
+export function PullRequestRow({ pull, repository, isPaused, arrival }: PullRequestRowProps) {
+  const facts = listedFacts(pull)
+  const words = loopWords(facts, pull.pushes)
+  const age = formatAge(pull.updatedAt)
 
   return (
     <DataRow
       density="auto"
-      tone={hasBlockers ? 'error' : 'neutral'}
-      className={cn(isArriving && 'animate-highlight')}
-      render={<Link to="/console/reviews/$reviewId" params={{ reviewId: latest.id }} />}
+      render={
+        pull.latest ? (
+          <Link to="/console/reviews/$reviewId" params={{ reviewId: pull.latest.id }} />
+        ) : (
+          // biome-ignore lint/a11y/useAnchorContent: the row puts its content in
+          <a href={pullRequestUrl(slugOf(pull), pull.number)} target="_blank" rel="noreferrer" />
+        )
+      }
     >
+      {arrival && (
+        <span
+          key={arrival}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 animate-highlight"
+        />
+      )}
       <DataRowLead>
-        <IconGitPullRequest stroke={1.75} />
+        <StateRing {...loopRing(facts)} />
       </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
-            #{pullRequest.prNumber}
-          </span>
-          <span className="min-w-0 truncate font-medium">
-            {pullRequest.title ?? 'Untitled pull request'}
-          </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-baseline gap-3">
+          <DataRowTitle className="flex-1">{pull.title ?? 'Untitled pull request'}</DataRowTitle>
+          <DataRowMeta className="@min-2xl/list:hidden">{age}</DataRowMeta>
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-2xs text-muted-foreground">
-          <span className="truncate font-mono">{pullRequest.slug}</span>
-          {pullRequest.state !== 'open' && (
-            <>
-              <span className="text-faint">·</span>
-              <span className="shrink-0">{STATE_LABEL[pullRequest.state]}</span>
-            </>
-          )}
-          {pullRequest.author && (
-            <>
-              <span className="text-faint">·</span>
-              <span className="shrink-0">{pullRequest.author}</span>
-            </>
-          )}
-          {latest.headRef && (
-            <>
-              <span className="hidden text-faint sm:inline">·</span>
-              <span className="hidden truncate font-mono sm:inline">{latest.headRef}</span>
-            </>
-          )}
+        <span className="flex items-baseline gap-3">
+          <PullRequestPlace pull={pull} repository={repository} isPaused={isPaused} />
+          <DataRowNote className="@min-2xl/list:hidden text-body leading-4">{words}</DataRowNote>
         </span>
       </span>
-      <DataRowTrail>
-        <SeverityCounts counts={pullRequest.counts} className="hidden w-28 justify-end md:flex" />
-        <DataRowMeta className="hidden w-16 text-right lg:block">
-          {pullRequest.pushes} {pullRequest.pushes === 1 ? 'push' : 'pushes'}
-        </DataRowMeta>
-        <span className="flex w-36 justify-end">
-          <VerdictBadge verdict={pullRequest.verdict} />
+      <span className="flex shrink-0 items-center gap-4 self-center @max-2xl/list:hidden">
+        <DataRowNote className={COLUMN.words}>
+          <span className="text-body">{words}</span>
+        </DataRowNote>
+        <span className={COLUMN.rounds}>
+          <PullRequestRounds pull={pull} />
         </span>
-        <DataRowMeta className="w-8 text-right">{formatAge(pullRequest.lastActivity)}</DataRowMeta>
-      </DataRowTrail>
+        <DataRowMeta className={COLUMN.age}>
+          <time dateTime={pull.updatedAt.toISOString()} title={formatDateTime(pull.updatedAt)}>
+            {age}
+          </time>
+        </DataRowMeta>
+      </span>
     </DataRow>
   )
 }

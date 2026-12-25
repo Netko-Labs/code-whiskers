@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { DEFAULT_DOCS_PATHS, repository, user } from '@code-whiskers/studio-domain'
+import { db } from '@code-whiskers/studio-repository'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { saveGithubSnapshot, setRepositoryWatched } from '../src/mutations'
+import { getRepositoriesForUser, getRepositoryWatch } from '../src/queries'
+
+const REPOSITORIES = 260
+
+beforeEach(async () => {
+  await emptyTestDatabase(db)
+  await db
+    .insert(user)
+    .values({ id: 'mina', name: 'Mina', email: 'mina@acme.test', githubLogin: 'mina' })
+  await saveGithubSnapshot('mina', {
+    organizations: [
+      { installationId: 1, accountId: 900, login: 'acme', accountType: 'Organization' as const },
+    ],
+    repositories: Array.from({ length: REPOSITORIES }, (_, index) => ({
+      id: index + 1,
+      installationId: 1,
+      owner: 'acme',
+      name: `service-${index + 1}`,
+    })),
+    installed: [
+      {
+        installationId: 1,
+        repositoryIds: Array.from({ length: REPOSITORIES }, (_, index) => index + 1),
+      },
+    ],
+    unreadInstallationIds: [],
+  })
+})
+
+describe('the repositories of a person', () => {
+  test('are all of them, however many the organization has', async () => {
+    expect(await getRepositoriesForUser('mina')).toHaveLength(REPOSITORIES)
+  })
+
+  test('skip docs by the same paths the reviewer falls back to, until somebody edits them', async () => {
+    expect((await getRepositoryWatch('acme/service-1'))?.docsPaths).toEqual([...DEFAULT_DOCS_PATHS])
+    const docsPaths = ['handbook/**', '*.mdx']
+    expect(await setRepositoryWatched('mina', 1, { docsPaths })).toBe(true)
+    expect((await getRepositoryWatch('acme/service-1'))?.docsPaths).toEqual(docsPaths)
+    expect(await db.$count(repository)).toBe(REPOSITORIES)
+  })
+})

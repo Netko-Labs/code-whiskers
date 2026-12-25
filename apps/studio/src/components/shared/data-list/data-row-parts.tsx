@@ -1,5 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { IconChevronRight } from '@tabler/icons-react'
 import {
+  type DataRowChevronProps,
   type DataRowMetaProps,
   type DataRowPartProps,
   type DataRowTextProps,
@@ -77,6 +79,33 @@ export function DataRowTrail({ children, className }: DataRowPartProps) {
     <span className={cn('ml-auto flex shrink-0 items-center gap-3 self-center', className)}>
       {children}
     </span>
+  )
+}
+
+/** The end of a row that opens in place, on the line of the numbers before it. */
+export function DataRowChevron({ isOpen }: DataRowChevronProps) {
+  return (
+    <span className="flex h-5 shrink-0 items-center text-muted-foreground transition-colors @min-2xl/list:self-center group-hover/row:text-foreground">
+      <IconChevronRight
+        aria-hidden
+        stroke={1.75}
+        className={cn('size-3.5 transition-transform duration-fast', isOpen && 'rotate-90')}
+      />
+    </span>
+  )
+}
+
+/** What an open row shows under itself, in line with its title. */
+export function DataRowDetail({ children, className }: DataRowPartProps) {
+  return (
+    <div
+      className={cn(
+        'flex animate-enter flex-col gap-3 pt-1.5 pr-gutter pb-4 pl-[calc(var(--gutter)+28px)] @max-2xl/list:pl-gutter',
+        className,
+      )}
+    >
+      {children}
+    </div>
   )
 }
 

@@ -1,8 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
-import { type FactRowsProps, FIRST_FACTS, firstShown } from '../lib'
+import { firstShown, ShowMore } from '../../shared/show-more'
+import { type FactRowsProps, FIRST_FACTS } from '../lib'
 import { LongText } from '../shared/long-text'
-import { ShowMore } from '../shared/show-more'
 import { WrappedName } from '../shared/wrapped-name'
 
 /** Names and values wrap and are never cut: the end of a long one is often the part that matters. */

@@ -25,24 +25,33 @@ describe('nextIndex', () => {
 })
 
 describe('rows on the page', () => {
-  const row = (name: string, { isLink = false, control = null as string | null } = {}) =>
+  const row = (name: string, { isLink = false, controls = [] as HTMLElement[] } = {}) =>
     ({
       matches: () => isLink,
-      querySelector: () => control,
+      querySelectorAll: () => controls,
       closest: () => `the item of ${name}`,
     }) as unknown as HTMLElement
+  const control = (isDrawn = true) => ({ checkVisibility: () => isDrawn }) as unknown as HTMLElement
   const listOf = (...rows: HTMLElement[]) =>
     ({ querySelectorAll: () => rows }) as unknown as HTMLElement
   const named = (value: unknown) => value as HTMLElement
 
   test('the keys land on a link, on the first of several controls, or on plain text', () => {
-    const link = row('a link', { isLink: true, control: 'a control in the link' })
-    const note = row('a note', { control: 'its text button' })
-    expect(stopsIn(listOf(link, note, row('text')))).toEqual([
-      link,
-      named('its text button'),
-      named('the item of text'),
-    ])
+    const link = row('a link', { isLink: true, controls: [control()] })
+    const button = control()
+    const note = row('a note', { controls: [button, control()] })
+    const stops = stopsIn(listOf(link, note, row('text')))
+    expect(stops[0]).toBe(link)
+    expect(stops[1]).toBe(button)
+    expect(stops[2]).toBe(named('the item of text'))
+  })
+
+  test('a control only another width draws is no place for the keys', () => {
+    const drawn = control()
+    const folded = row('a repository', { controls: [control(false), drawn] })
+    expect(stopsIn(listOf(folded))[0]).toBe(drawn)
+    const bare = row('nothing drawn', { controls: [control(false)] })
+    expect(stopsIn(listOf(bare))[0]).toBe(named('the item of nothing drawn'))
   })
 
   test('focus stays with a row that only lost its button', () => {

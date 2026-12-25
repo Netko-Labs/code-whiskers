@@ -1,10 +1,23 @@
-import type { LOG_PATTERN_SORTS } from '@code-whiskers/whiskers-domain'
+import type {
+  Finding,
+  HotspotPlace,
+  LOG_PATTERN_SORTS,
+  PullRequest,
+  Review,
+} from '@code-whiskers/whiskers-domain'
 import type { LogFilter } from '../telemetry/types'
 
-export interface Hotspot {
-  repository: string
-  directory: string
+/** `isOpen`: the newest review of its pull request still lists it. */
+export type RaisedFinding = Pick<
+  Finding,
+  'id' | 'reviewId' | 'file' | 'line' | 'severity' | 'title'
+> &
+  Pick<Review, 'owner' | 'repo' | 'prNumber'> & { reviewedAt: Date; isOpen: boolean }
+
+export interface Hotspot extends HotspotPlace {
   owners: string[]
+  /** False until GitHub has said who owns what here: `owners` is empty then, and may not stay so. */
+  isOwnerKnown: boolean
   findings: number
   critical: number
   high: number
@@ -12,6 +25,18 @@ export interface Hotspot {
   low: number
   pullRequests: number
   lastSeen: Date
+}
+
+export interface HotspotFindings extends HotspotPlace {
+  total: number
+  pullRequests: {
+    number: number
+    title: string | null
+    /** Null when no pull request row exists, which only a review older than the table can have. */
+    state: PullRequest['state'] | null
+    reviewId: string
+    findings: Pick<RaisedFinding, 'id' | 'file' | 'line' | 'severity' | 'title' | 'isOpen'>[]
+  }[]
 }
 
 export interface StoreStats {
@@ -70,4 +95,9 @@ export interface LogPattern {
 export interface OwnerRule {
   pattern: string
   owners: string[]
+}
+
+export interface KnownOwners {
+  rules: OwnerRule[] | null
+  askAgainAt: number
 }

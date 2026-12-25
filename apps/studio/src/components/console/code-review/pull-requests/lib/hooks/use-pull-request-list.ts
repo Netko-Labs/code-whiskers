@@ -1,71 +1,71 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { githubLoginQuery } from '@/integrations/studio-api'
-import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
-import { isInScope, useConsoleScope } from '../../../../shared/console-scope'
+import { whiskersPullRequestsQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../../shared/failed-reads'
-import { blockerCount, summarizePullRequests } from '../../../shared/review-model'
+import { usePausedRepositories } from '../../../shared/paused-repositories'
+import { useRepositoryScope } from '../../../shared/repository-scope'
 import type { PullRequestListState, PullRequestSearch } from '../types'
-import {
-  filterPullRequests,
-  listOf,
-  repoOptions,
-  sortPullRequests,
-  stateOptions,
-  statesOf,
-  verdictOptions,
-  verdictsOf,
-} from '../utils'
+import { arrivalEntry, groupsOf, isFiltered, pullRequestListView, rowsOf } from '../utils'
 import { useArrivals } from './use-arrivals'
+import { useGithubLogin } from './use-github-login'
 
-/** Reviews arrive per push; the list is per pull request, filtered in the browser. */
-export function usePullRequestList(search: PullRequestSearch, query: string): PullRequestListState {
-  const scope = useConsoleScope()
-  const retry = useRetryFailed()
-  const { data, isLoading, isError } = useQuery({
-    ...whiskersReviewsQuery(),
+/** Pages of one tab, in the worker's order and with its counts. */
+export function usePullRequestList(search: PullRequestSearch): PullRequestListState {
+  const { scope, repository, reach } = useRepositoryScope()
+  const viewer = useGithubLogin()
+  const { login } = viewer
+  const isNobody = !!search.mine && login === null
+  const state = search.state ?? 'open'
+  const author = search.mine ? (login ?? undefined) : undefined
+  // Without a repository or a login to name, the question would be the one for everything.
+  const isAskable = reach === 'ready' && !isNobody
+  const pages = useInfiniteQuery({
+    ...whiskersPullRequestsQuery({ state, repository, q: search.q, author }),
+    enabled: isAskable,
     retry: false,
   })
-  const viewerLogin = useQuery({ ...githubLoginQuery(), retry: false }).data?.login ?? null
 
-  const all = useMemo(
+  const loaded = isAskable ? pages.data?.pages : undefined
+  const first = loaded?.[0]
+  const rows = useMemo(() => rowsOf(loaded), [loaded])
+  const answer = useMemo(
     () =>
-      summarizePullRequests(data ?? []).filter((row) => isInScope(scope, { repository: row.slug })),
-    [data, scope],
+      loaded && !pages.isPlaceholderData
+        ? {
+            question: JSON.stringify([state, repository, search.q, author, loaded.length]),
+            entries: rows.map(arrivalEntry),
+          }
+        : null,
+    [loaded, pages.isPlaceholderData, rows, state, repository, search.q, author],
   )
-  const stamps = useMemo(
-    () => all.map((row) => ({ key: row.key, stamp: `${row.latest.id}:${row.latest.status}` })),
-    [all],
-  )
-  const arrivals = useArrivals(stamps)
-  const isTruncated = (data?.length ?? 0) >= REVIEW_LIST_LIMIT
 
-  return useMemo(() => {
-    const filtered = filterPullRequests(all, {
-      repos: listOf(search.repo),
-      states: statesOf(search.state),
-      verdicts: verdictsOf(search.verdict),
-      author: search.mine ? viewerLogin : null,
-      query,
-    })
-    return {
-      rows: sortPullRequests(
-        search.mine && !viewerLogin ? [] : filtered,
-        search.sort ?? 'activity',
-      ),
-      total: all.length,
-      reviewed: all.filter((row) => row.settled).length,
-      running: all.filter((row) => row.verdict === 'running').length,
-      blocked: all.filter((row) => blockerCount(row) > 0).length,
-      isTruncated,
-      repoOptions: repoOptions(all),
-      stateOptions: stateOptions(all),
-      verdictOptions: verdictOptions(all),
-      viewerLogin,
-      arrivals,
-      isLoading,
-      isError,
-      retry,
-    }
-  }, [all, isTruncated, search, query, viewerLogin, arrivals, isLoading, isError, retry])
+  return {
+    view: pullRequestListView({
+      rowCount: rows.length,
+      counts: first?.counts,
+      isPending:
+        reach === 'resolving' ||
+        (isNobody ? viewer.isPending : pages.isPending || pages.isPlaceholderData),
+      isFailed: reach === 'failed' || pages.isError || (isNobody && viewer.isError),
+      hasRepository: reach !== 'none',
+      isScoped: scope.value !== null,
+      isFiltered: isFiltered(search),
+    }),
+    state,
+    rows,
+    groups: useMemo(() => groupsOf(rows, first?.bands), [rows, first?.bands]),
+    counts: first?.counts,
+    total: Math.max(first?.total ?? 0, rows.length),
+    scope,
+    arrivals: useArrivals(answer),
+    viewerLogin: login,
+    pausedSlugs: usePausedRepositories(),
+    isStale: pages.isPlaceholderData,
+    isRefreshFailed: pages.isRefetchError,
+    hasMore: pages.hasNextPage,
+    isLoadingMore: pages.isFetchingNextPage,
+    isLoadMoreFailed: pages.isFetchNextPageError,
+    loadMore: () => void pages.fetchNextPage(),
+    retry: useRetryFailed(),
+  }
 }

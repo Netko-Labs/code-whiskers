@@ -1,85 +1,57 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  whiskersPullRequestReviewsQuery,
-  whiskersPullRequestReviewsSchema,
-  whiskersReviewListSchema,
-  whiskersReviewsQuery,
-} from '@/integrations/whiskers'
+import { whiskersPullRequestsQuery } from '@/integrations/whiskers'
 import { renderPage } from '@/shared/render-page'
 import { PullRequestsPage, ReviewPage } from '.'
+import { finding, pull, review, seedPullRequest, wordsOf } from './shared/review-fixtures'
 
-const push = (patch: Record<string, unknown> = {}) => ({
-  id: 'r1',
-  owner: 'acme',
-  repo: 'checkout',
-  prNumber: 12,
-  headSha: 'abcdef0123',
-  status: 'completed',
-  verdict: 'request_changes',
-  summary: 'Counts the cart in cents.',
-  model: null,
-  diffScope: 'full',
-  createdAt: '2026-12-23T12:00:00Z',
-  completedAt: '2026-12-23T12:03:00Z',
-  ...patch,
-})
-
-const BLOCKER = {
-  id: 'f1',
-  reviewId: 'r1',
-  file: 'src/cart.ts',
-  line: 8,
-  severity: 'high',
-  category: 'bug',
-  title: 'The first item of every cart is free',
-  body: 'The loop starts at one.',
-  suggestion: null,
-  createdAt: '2026-12-23T12:03:00Z',
-}
-
-const reviewPage = (patch: Record<string, unknown>, findings: object[] = []) =>
-  renderPage(<ReviewPage reviewId="r1" />, {
-    seed: (queryClient) =>
-      queryClient.setQueryData(
-        whiskersPullRequestReviewsQuery('r1').queryKey,
-        whiskersPullRequestReviewsSchema.parse({ pushes: [push(patch)], findings, total: 1 }),
-      ),
-  })
+const readPage = async (extra: Parameters<typeof review>[2], findings = [finding('r1', 'A bug')]) =>
+  wordsOf(
+    await renderPage(<ReviewPage reviewId="r1" />, {
+      seed: seedPullRequest({ pushes: [review('r1', 1, extra)], findings }),
+    }),
+  )
 
 const partial = (names: string) =>
   `Partial review — 1 of 4 sections could not be reviewed.\nNot read in full: ${names}.\nCounts cents.`
 
 describe('what the review pages say Whiskers does', () => {
   test('a fix is a suggestion somebody commits, never a push', async () => {
-    const html = await reviewPage({}, [BLOCKER])
-    expect(html).toContain('for a suggestion you can commit')
-    expect(html).not.toMatch(/push(es)? it/)
+    const words = await readPage({})
+    expect(words).toContain('for a suggestion you can commit')
+    expect(words).not.toMatch(/push(es)? (it|a fix)/)
   })
 
   test('a file too long to read is left to a person, one the model did not answer for is not', async () => {
-    const tooLong = await reviewPage({ summary: partial('src/big.ts (too long)') })
-    expect(tooLong).toContain('a person has to read what is missing')
-    const unanswered = partial('src/big.ts (too long), src/api.ts (no answer from the model)')
-    expect(await reviewPage({ summary: unanswered })).toContain('the next push reads it all again')
+    const tooLong = await readPage({ summary: partial('src/big.ts (too long)') }, [])
+    expect(tooLong).toContain('a person reads it before this merges')
+    expect(tooLong).not.toContain('next push')
+    const unanswered = partial('src/api.ts (no answer from the model)')
+    expect(await readPage({ summary: unanswered }, [])).toContain('the next review tries it again')
   })
 
   test('a refused key was never tried again, so the page does not say it was', async () => {
-    const failed = { status: 'failed', verdict: null, summary: 'the provider refused the key' }
-    const html = await reviewPage(failed)
-    expect(html).toContain('the provider refused the key')
-    expect(html).not.toContain('retries')
+    const words = await readPage({ status: 'failed', summary: 'the provider refused the key' }, [])
+    expect(words).toContain('The provider refused the key.')
+    expect(words).not.toMatch(/retr(y|ies)/)
   })
 
-  test('a pull request that still waits for its first review is not one of the reviewed', async () => {
-    const waiting = { id: 'r2', prNumber: 13, status: 'pending', verdict: null, completedAt: null }
+  test('the list says what each waits for, not what Whiskers would never do', async () => {
     const html = await renderPage(<PullRequestsPage search={{}} />, {
       seed: (queryClient) =>
-        queryClient.setQueryData(
-          whiskersReviewsQuery().queryKey,
-          whiskersReviewListSchema.parse([push(), push(waiting)]),
-        ),
+        queryClient.setQueryData(whiskersPullRequestsQuery({ state: 'open' }).queryKey, {
+          pages: [
+            {
+              pullRequests: [pull({ band: 'unread' })],
+              nextCursor: null,
+              total: 1,
+              counts: { open: 1, merged: 0, closed: 0 },
+              bands: { needs_you: 0, in_loop: 0, ready: 0, unread: 1 },
+            },
+          ],
+          pageParams: [null],
+        }),
     })
-    expect(html.replace(/<[^>]+>/g, '')).toContain('1 reviewed')
+    expect(wordsOf(html)).toContain('Not reviewed')
     expect(html).not.toContain('never merges')
   })
 })

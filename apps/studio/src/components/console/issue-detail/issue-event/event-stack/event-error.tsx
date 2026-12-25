@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
 import { countOf } from '@/components/shared/stats'
+import { ShowMore } from '../../../shared/show-more'
 import {
   type EventErrorProps,
   errorId,
@@ -10,7 +11,6 @@ import {
   stackDepth,
 } from '../../lib'
 import { LongText } from '../../shared/long-text'
-import { ShowMore } from '../../shared/show-more'
 import { EventFrame } from './event-frame'
 import { FoldedFrames } from './folded-frames'
 

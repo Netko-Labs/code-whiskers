@@ -1,24 +1,70 @@
-import type { MenuOption } from '@/components/shared/toolbar'
-import { type PullRequestState, REVIEW_LIST_LIMIT } from '@/integrations/whiskers'
-import type { PullRequestSort } from './types'
+import type { PullRequestBand, PullRequestState } from '@/integrations/whiskers'
+import type { PullRequestSearch } from './types'
 
-export const PULL_REQUEST_SORTS: MenuOption<PullRequestSort>[] = [
-  { value: 'activity', label: 'Last activity' },
-  { value: 'blockers', label: 'Most blockers' },
-  { value: 'findings', label: 'Most findings' },
-  { value: 'pushes', label: 'Most pushes' },
+/**
+ * Every key the address can have, those of older links too. The router lays a parsed search over the
+ * address as it was typed, so a key that is not named comes back unread.
+ */
+export const UNSET_SEARCH = {
+  state: undefined,
+  q: undefined,
+  mine: undefined,
+  repo: undefined,
+  verdict: undefined,
+  sort: undefined,
+} satisfies Record<keyof PullRequestSearch | 'repo' | 'verdict' | 'sort', undefined>
+
+export const NO_FILTERS = { q: undefined, mine: undefined } satisfies Partial<PullRequestSearch>
+
+export const PULL_REQUEST_TABS: { state: PullRequestState; label: string }[] = [
+  { state: 'open', label: 'Open' },
+  { state: 'merged', label: 'Merged' },
+  { state: 'closed', label: 'Closed' },
 ]
 
-export const SORT_VALUES: PullRequestSort[] = ['activity', 'blockers', 'findings', 'pushes']
+/** In the order the worker sends them: who has to act comes first. */
+export const BANDS: { key: PullRequestBand; label: string }[] = [
+  { key: 'needs_you', label: 'Needs you' },
+  { key: 'in_loop', label: 'In the loop' },
+  { key: 'ready', label: 'Ready to merge' },
+  { key: 'unread', label: 'Not reviewed' },
+]
 
-export const STATE_LABEL: Record<PullRequestState, string> = {
-  open: 'Open',
-  merged: 'Merged',
-  closed: 'Closed',
+export const EMPTY_TAB: Record<PullRequestState, { title: string; description: string }> = {
+  open: {
+    title: 'Nothing open',
+    description: 'A new pull request is listed as soon as it is opened.',
+  },
+  merged: {
+    title: 'Nothing merged yet',
+    description: 'A pull request moves here once it is merged.',
+  },
+  closed: {
+    title: 'Nothing closed',
+    description: 'A pull request that is closed without merging ends up here.',
+  },
 }
 
-export const STATE_ORDER: PullRequestState[] = ['open', 'merged', 'closed']
+/** What there is to know at the end of a list that is all there. */
+export const LIST_NOTE: Record<PullRequestState, string> = {
+  open: 'Each push to a watched repository is read on its own.',
+  merged: 'Findings that were left when a pull request merged stay on its page.',
+  closed: 'Closed without merging. One that is reopened goes back to Open.',
+}
 
-export const TRUNCATED_NOTE = `Read from the newest ${REVIEW_LIST_LIMIT} reviews; older pull requests are not listed`
+/** Title and quiet line; varied, so the skeleton reads as text. */
+export const SKELETON_ROWS = [
+  ['w-3/5', 'w-2/5'],
+  ['w-2/5', 'w-1/3'],
+  ['w-1/2', 'w-2/5'],
+  ['w-3/4', 'w-1/3'],
+  ['w-2/5', 'w-1/4'],
+  ['w-3/5', 'w-1/3'],
+] as const
 
-export const LIST_SEPARATOR = ','
+/** The columns after the title, shared by the rows and their skeleton. The rounds have room for five. */
+export const COLUMN = {
+  words: 'w-34 shrink-0',
+  rounds: 'flex w-[76px] shrink-0 items-center',
+  age: 'w-9 shrink-0 text-right',
+} as const

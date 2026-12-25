@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'bun:test'
+import type { QueryClient } from '@tanstack/react-query'
+import {
+  instanceQuery,
+  organizationsQuery,
+  type Repository,
+  repositoriesQuery,
+} from '@/integrations/studio-api'
+import { whiskersReviewedRepositoriesQuery } from '@/integrations/whiskers'
+import { failRead } from '@/shared/fail-read'
+import { renderPage } from '@/shared/render-page'
+import { repository, review, wordsOf } from '../shared/review-fixtures'
+import type { RepositorySearch } from './lib'
+import { RepositoriesPage } from './repositories-page'
+
+const WEB = repository({ isAgentMergeAllowed: true })
+const API = repository({ id: 2, name: 'api', docsPaths: ['*.md', 'adr/**', 'docs/**'] })
+const INFRA = repository({ id: 3, name: 'infra', isWatched: false })
+
+const listed =
+  (repositories: Repository[], more?: (queryClient: QueryClient) => void) =>
+  (queryClient: QueryClient) => {
+    queryClient.setQueryData(repositoriesQuery().queryKey, repositories)
+    queryClient.setQueryData(whiskersReviewedRepositoriesQuery().queryKey, [
+      { owner: 'acme', repo: 'web', lastReview: review('r1', 1, { prNumber: 418 }) },
+    ])
+    queryClient.setQueryData(organizationsQuery().queryKey, [{ login: 'acme' } as never])
+    more?.(queryClient)
+  }
+
+const read = async (
+  seed: (queryClient: QueryClient) => void,
+  search: RepositorySearch = {},
+  address = '',
+) => {
+  const html = await renderPage(<RepositoriesPage search={search} />, { search: address, seed })
+  return { html, words: wordsOf(html) }
+}
+
+describe('where Whiskers works', () => {
+  test('every repository is listed and counted, however many there are', async () => {
+    const many = Array.from({ length: 230 }, (_, at) => repository({ id: at, name: `repo-${at}` }))
+    const { html, words } = await read(listed(many))
+    expect(html.match(/data-slot="data-row"/g)).toHaveLength(230)
+    expect(words).toContain('All 230')
+    expect(words).toContain('Acme 230')
+  })
+
+  test('says in words what it may do in each', async () => {
+    const { html, words } = await read(listed([WEB, API, INFRA]))
+    expect(words).toContain('Reviews on, docs skipped, agents may merge')
+    expect(words).toContain('Reviews paused')
+    expect(words).toContain('Agents too')
+    expect(words).toContain('People only')
+    expect(words).toContain('*.md, adr/** +1')
+    expect(html).toContain('aria-label="Let agents merge in api"')
+    expect(html).toContain('href="/console/reviews/r1"')
+    expect(words).toContain('Whiskers never merges on its own')
+  })
+
+  test('does not offer to skip what nobody reads', async () => {
+    const { html } = await read(listed([INFRA]))
+    expect(html).not.toContain('Skip docs-only pushes to infra')
+    expect(html).toContain('Review the pull requests of infra')
+  })
+
+  test('its tabs count what is on and what is paused', async () => {
+    const { html, words } = await read(listed([WEB, API, INFRA]), { reviews: 'paused' })
+    expect(words).toContain('All 3 Reviewed 2 Paused 1')
+    expect(html.match(/data-slot="data-row"/g)).toHaveLength(1)
+  })
+})
+
+describe('when something is not known', () => {
+  test('a worker that is away is said once, and no repository is called unread', async () => {
+    const { words } = await read(
+      listed([WEB, API], (queryClient) => {
+        const { queryKey } = whiskersReviewedRepositoriesQuery()
+        queryClient.removeQueries({ queryKey })
+        failRead(queryClient, queryKey)
+      }),
+    )
+    expect(words).toContain(
+      'Whiskers is not answering, so nobody can say when each was last reviewed.',
+    )
+    expect(words).not.toContain('Never')
+  })
+
+  test('one the worker never saw is told as never reviewed', async () => {
+    expect((await read(listed([API]))).words).toContain('Never')
+  })
+})
+
+describe('a list without rows', () => {
+  test('an App without repositories is sent to GitHub, one without an App is connected', async () => {
+    const given = (queryClient: QueryClient) =>
+      queryClient.setQueryData(instanceQuery().queryKey, {
+        githubApp: { installUrl: 'https://github.com/apps/whiskers' },
+      } as never)
+    const empty = await read(listed([], given))
+    expect(empty.words).toContain('The App sees no repository')
+    expect(empty.html).toContain('https://github.com/apps/whiskers')
+    const missing = await read(
+      listed([], (queryClient) => queryClient.setQueryData(organizationsQuery().queryKey, [])),
+    )
+    expect(missing.words).not.toContain('The App sees no repository')
+  })
+
+  test('a search that finds nothing on a tab says where it does', async () => {
+    const paused = { reviews: 'paused', q: 'web' } as const
+    const { words } = await read(listed([WEB, INFRA]), paused, '?q=web&reviews=paused')
+    expect(words).toContain('Look in all')
+    expect((await read(listed([WEB]), { reviews: 'paused' })).words).toContain('Nothing is paused')
+  })
+})

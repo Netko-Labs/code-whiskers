@@ -37,6 +37,22 @@ describe('isDocsPath', () => {
     expect(isDocsPath('src/docs/index.ts', DOCS_PATHS)).toBe(false)
     expect(isDocsPath('src/readme.ts', DOCS_PATHS)).toBe(false)
   })
+
+  test('a slash in front or at the end is read as in .gitignore, not matched against the name', () => {
+    expect(isDocsPath('docs/api/index.html', ['/docs/**'])).toBe(true)
+    expect(isDocsPath('docs/api/index.html', ['docs/'])).toBe(true)
+    expect(isDocsPath('README.md', ['/README.md'])).toBe(true)
+    expect(isDocsPath('packages/ui/README.md', ['/README.md'])).toBe(false)
+    expect(isDocsPath('src/docs/index.ts', ['/docs/', 'docs/'])).toBe(false)
+  })
+
+  test('the last pattern that matches decides, and ! in front of it means not docs', () => {
+    const patterns = ['*.md', 'docs/**', '!docs/api/**', 'docs/api/changes.html']
+    expect(isDocsPath('docs/guide.html', patterns)).toBe(true)
+    expect(isDocsPath('docs/api/schema.ts', patterns)).toBe(false)
+    expect(isDocsPath('docs/api/changes.html', patterns)).toBe(true)
+    expect(isDocsPath('packages/ui/PROMPT.md', ['*.md', '!PROMPT.md'])).toBe(false)
+  })
 })
 
 describe('isDocsOnly', () => {
@@ -48,6 +64,14 @@ describe('isDocsOnly', () => {
   test('no files or no patterns is never docs-only', () => {
     expect(isDocsOnly([], DOCS_PATHS)).toBe(false)
     expect(isDocsOnly(['README.md'], [])).toBe(false)
+  })
+
+  test('a pattern that only takes files out never makes docs of the code', () => {
+    const typed = ['!docs/private/**', '!README.md', '!!README.md', '/!docs/**', '!']
+    for (const pattern of typed) {
+      expect(isDocsOnly(['src/index.ts'], [pattern])).toBe(false)
+      expect(isDocsOnly(['src/index.ts'], ['docs/**', pattern])).toBe(false)
+    }
   })
 
   test('the repository sets its own patterns', () => {

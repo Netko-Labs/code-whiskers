@@ -1,36 +1,39 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { instanceQuery, repositoriesQuery } from '@/integrations/studio-api'
-import { REVIEW_LIST_LIMIT, whiskersReviewsQuery } from '@/integrations/whiskers'
+import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
+import { whiskersReviewedRepositoriesQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../../shared/failed-reads'
-import type { RepositoryListState, RepositoryTab } from '../types'
-import { groupByOwner, isOnTab, matchesRepository, repositoryRows } from '../utils'
+import type { RepositoryFilter, RepositoryListState } from '../types'
+import {
+  groupByOwner,
+  repositoryEntries,
+  repositoryListView,
+  shownRepositories,
+  tabCounts,
+} from '../utils'
 
-export function useRepositoryList(tab: RepositoryTab, query: string): RepositoryListState {
-  const retry = useRetryFailed()
-  const repositories = useQuery({ ...repositoriesQuery(), retry: false })
-  const reviews = useQuery({ ...whiskersReviewsQuery(), retry: false })
-  const installUrl = useQuery({ ...instanceQuery(), retry: false }).data?.githubApp.installUrl
+/** Every repository GitHub lists for the viewer, with when each was last reviewed. */
+export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryListState {
+  const { data, isError, isRefetchError } = useQuery({ ...repositoriesQuery(), retry: false })
+  const reviewed = useQuery({ ...whiskersReviewedRepositoriesQuery(), retry: false })
+  const organizations = useQuery({ ...organizationsQuery(), retry: false })
+  const entries = useMemo(() => repositoryEntries(data ?? [], reviewed.data), [data, reviewed.data])
+  const shown = shownRepositories(entries, { tab, query })
 
-  const { data: repoData, isLoading, isError } = repositories
-  const reviewData = reviews.data
-  return useMemo(() => {
-    const rows = repositoryRows(repoData ?? [], reviewData ?? [])
-    return {
-      groups: groupByOwner(
-        rows.filter((row) => isOnTab(row, tab) && matchesRepository(row, query)),
-      ),
-      counts: {
-        all: rows.length,
-        watched: rows.filter((row) => isOnTab(row, 'watched')).length,
-        paused: rows.filter((row) => isOnTab(row, 'paused')).length,
-      },
-      total: rows.length,
-      isTruncated: (reviewData?.length ?? 0) >= REVIEW_LIST_LIMIT,
-      installUrl,
-      isLoading,
-      isError,
-      retry,
-    }
-  }, [repoData, reviewData, tab, query, installUrl, isLoading, isError, retry])
+  return {
+    view: repositoryListView({
+      shown: shown.length,
+      total: data?.length,
+      isFailed: isError,
+      isSearched: query.trim() !== '',
+      hasOrganization:
+        organizations.isError || (organizations.data && organizations.data.length > 0),
+    }),
+    groups: groupByOwner(shown),
+    entries,
+    counts: data && tabCounts(data),
+    isRefreshFailed: isRefetchError,
+    reviews: reviewed.data ? 'ready' : reviewed.isError ? 'failed' : 'pending',
+    retry: useRetryFailed(),
+  }
 }

@@ -1,6 +1,6 @@
 import { NAV_GROUPS, NAV_PRIMARY, settingsLabelFor } from '../../shared/console-data'
 import { shortRelease } from '../../shared/issue-lifecycle'
-import type { Crumb, ProjectNameLookup } from './types'
+import type { Crumb, RecordNameLookup } from './types'
 import { ALERT_CRUMBS, ALERTS_PATH, PROJECTS_PATH, SETTINGS_PATH, SHORT_ID } from './values'
 
 /** A page the sidebar lists sits under its group there. */
@@ -22,7 +22,7 @@ function decodedSegment(segment: string): string {
 }
 
 /** The top bar's trail, read off the URL alone so it is right on the first paint. */
-export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Crumb[] {
+export function crumbsFor(pathname: string, nameOf: RecordNameLookup): Crumb[] {
   const [, area, id, page] = pathname.split('/').filter(Boolean)
   if (!area) return []
 
@@ -42,10 +42,11 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     ]
   }
   if (area === 'reviews' && id) {
+    const number = nameOf(id)
     return [
       { label: 'Code review' },
       { label: 'Pull requests', to: '/console/pull-requests' },
-      { label: id.slice(0, SHORT_ID), isMono: true },
+      number ? { label: number, isMono: true } : { label: 'Pull request' },
     ]
   }
   if (area === 'releases' && id) {
@@ -74,7 +75,7 @@ export function crumbsFor(pathname: string, projectName: ProjectNameLookup): Cru
     if (!id) return [{ label: 'Projects', isHeading: true }]
     const projects = { label: 'Projects', to: PROJECTS_PATH }
     if (id === 'new') return [projects, { label: 'New project' }]
-    const project = { label: projectName(id) ?? `Project ${id.slice(0, SHORT_ID)}` }
+    const project = { label: nameOf(id) ?? `Project ${id.slice(0, SHORT_ID)}` }
     if (page !== 'setup') return [projects, project]
     return [projects, { ...project, to: `${PROJECTS_PATH}/${id}` }, { label: 'Setup' }]
   }

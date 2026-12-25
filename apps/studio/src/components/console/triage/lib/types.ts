@@ -1,7 +1,6 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { Member, TriageDecision } from '@/integrations/studio-api'
-import type { WhiskersFinding } from '@/integrations/whiskers'
 import type { CountSource, Unanswered } from '../../shared/console-data'
 import type {
   ConsoleItem,
@@ -20,7 +19,6 @@ export type TriageBanner = {
 export type DetailActions = {
   done: () => void
   snooze: () => void
-  toggleFinding: (finding: WhiskersFinding, isDismissed: boolean) => void
   assignTo: (member: Member | null) => void
   postComment: () => void
 }

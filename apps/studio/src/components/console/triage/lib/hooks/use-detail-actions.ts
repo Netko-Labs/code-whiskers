@@ -8,18 +8,13 @@ import {
   type TriageItemRef,
   triageCommentsQuery,
 } from '@/integrations/studio-api'
-import {
-  findingRef,
-  patchTriageCache,
-  readTriage,
-  restoreTriageCache,
-} from '../../../shared/console-data'
+import { patchTriageCache, readTriage, restoreTriageCache } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { formatUntil } from '../../../shared/issue-lifecycle'
 import { useConsoleStore } from '../../../use-console-store'
 import type { DecisionExtra, DetailActions } from '../types'
 import { snoozeDeadline } from '../utils'
-import { DISMISS_NOTE, NOTHING_TO_DECIDE } from '../values'
+import { NOTHING_TO_DECIDE } from '../values'
 
 function flash(message: string, onUndo?: () => void) {
   useConsoleStore.getState().flash(message, onUndo)
@@ -112,23 +107,6 @@ export function useDetailActions(item: ConsoleItem): DetailActions {
           `Snoozed ${item.handle} until ${formatUntil(snoozedUntil)}`,
           { snoozedUntil },
         )
-      },
-
-      toggleFinding: (finding, isDismissed) => {
-        const target = live()
-        if (!target) return
-        const ref = findingRef(target.scope, finding)
-        if (isDismissed) {
-          decide(queryClient, ref, 'open', `Whiskers may raise "${finding.title}" again`)
-        } else {
-          decide(
-            queryClient,
-            ref,
-            'dismissed',
-            `Dismissed — Whiskers stops raising "${finding.title}" on ${target.scope}`,
-            { note: DISMISS_NOTE },
-          )
-        }
       },
 
       assignTo: (member) => {

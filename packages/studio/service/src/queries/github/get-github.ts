@@ -41,7 +41,6 @@ export const getRepositoriesForUser = async (userId: string): Promise<Repository
       ),
     )
     .orderBy(desc(repository.pushedAt))
-    .limit(200)
 }
 
 /** GitHub names are case-insensitive; the row carries the canonical casing. */

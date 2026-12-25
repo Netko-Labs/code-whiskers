@@ -5,6 +5,9 @@ import type { AvatarSize } from './types'
 export const FIX_HINT =
   'Reply @code-whiskers fix on the inline comment for a suggestion you can commit'
 
+/** Nor does it merge. */
+export const MERGE_HINT = 'Whiskers never merges on its own: an agent may, where you allow it'
+
 /** Log panes carry `dark`, so these resolve to the dark-ground severity column in both themes. */
 export const LOG_LEVEL_TEXT: Record<LogLevel, string> = {
   ERROR: 'text-severity-error',

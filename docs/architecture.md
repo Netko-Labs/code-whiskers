@@ -53,8 +53,9 @@ their own GitHub installations. That is a design constraint, not a footnote:
 5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
    an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
    `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
-   without it, `pending`, `running`, `completed` and `failed`. `GET /v1/pull-requests` takes them for
-   the review it calls `latest`; without it, any.
+   without it, `pending`, `running`, `completed` and `failed`. So does `GET /v1/repositories`, which
+   names every repository ever reviewed with its newest review in one of them.
+   `GET /v1/pull-requests` takes them for the review it calls `latest`; without it, any.
 
 ```
                     studio (source of truth)                whiskers (worker)
@@ -428,11 +429,18 @@ nothing; it ticks in seconds, so GitHub is asked when two webhooks of one second
 `synced_at` (null while `state` is a guess: the row was made from old reviews, or GitHub does not
 show the pull request). Reviews join it on `owner`, `repo` and `number`; a repository heard of under
 a new name, by its `repository_id` or when GitHub answers for the old one, has the rows of both
-tables renamed. `GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&cursor=&limit=`
-lists them, the most recently active first: each row with `latest` (its newest review, with finding
-counts), `settled` (the newest one with a verdict) and `pushes` (how many reviews), beside `total`,
-the `counts` per state and the `nextCursor`. Rows of `/v1/reviews` carry the pull request's
-`{ state, isDraft, closedAt, mergedAt }`.
+tables renamed.
+`GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&q=&author=&cursor=&limit=`
+lists them, the most recently active first and the open ones by `band` before that: each row with
+`latest` (its newest review, with finding counts), `settled` (the newest one with a verdict),
+`rounds` (the last five and their verdicts), `open` (what `settled` still holds against it, per
+severity, without what the console dismissed), `raised` (how many critical and high findings there
+were over all rounds, each once) and `pushes` (how many of its commits came up for review), beside
+`total`, the `counts` per state, the open ones per band in `bands`, and the `nextCursor`. The `band`
+is what an open pull request waits for: `needs_you` (blocked, handed to a person, or its review
+failed), `in_loop` (findings left, a push waiting or being read, or a draft), `ready` (mergeable) or
+`unread` (nothing has read its newest push and nothing is about to). Rows of `/v1/reviews` carry the
+pull request's `{ state, isDraft, closedAt, mergedAt }`.
 
 **`review`** — one per review of a push. `id`, `owner`, `repo`, `pr_number`, `repository_id`,
 `installation_id` (both null until GitHub names them, for reviews from before 0013),
@@ -444,9 +452,11 @@ were skipped), `unread_files` (whiskers 0013: the changed files no model read, w
 \| `delta` \| `docs`, a push that only changed documentation and asked no model; null on reviews
 before whiskers 0008; until a review finishes, `full` says that the whole diff was asked for),
 `delta_from` (the last reviewed sha a delta read from), token counts, `turns` (agents only),
-`cost_usd` (null: the provider named no price, which is not the same as free), `created_at`,
-`completed_at`. `GET /v1/reviews/:id/pull-request` returns the newest 100 reviews of that PR with
-their findings, and the `total`.
+`cost_usd` (null: the provider named no price, which is not the same as free), `created_at` (when it
+was asked for), `started_at` (whiskers 0018: when it left the queue; null while it waits and on
+reviews from before), `completed_at`. `GET /v1/reviews/:id/pull-request` returns the newest 100
+reviews of that PR with their findings, the `total`, and the pull request itself with its `band` as
+`pull` (null for one from before its table).
 The fix loop (whiskers 0011): `round` (one more than the PR's last completed round; a push that
 left nothing to read repeats it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
 `fixed_since_last_round` (finding ids), `memory_applied` (jsonb, whiskers 0012: the team notes the
@@ -518,6 +528,12 @@ stateDiagram-v2
 `evidence`, `since_round`, `thread_url` (the inline comment on GitHub), `created_at`. A review's
 findings are every finding open at its head: fresh, repeated, and blockers of earlier rounds nobody
 answered, whether or not the delta shows them.
+`GET /v1/hotspots` counts what was raised in the last 90 days per directory (three levels deep), each
+finding once per pull request and whether or not it was fixed since, with the `owners` CODEOWNERS
+names. GitHub is asked for those in the background, never inside the request: `isOwnerKnown` is false
+until it has answered, and open consoles are told when it has.
+`GET /v1/hotspots/findings?repository=owner/name&directory=` lists what one of those rows counted, by
+pull request.
 
 **The fix loop.** A coding agent pushes, whiskers reviews, the agent reads the verdict and pushes
 again until the PR is `mergeable`; a person merges, or the agent where the repository lets it. The

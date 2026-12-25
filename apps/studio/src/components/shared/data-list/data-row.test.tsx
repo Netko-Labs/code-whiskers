@@ -21,6 +21,16 @@ describe('DataRow', () => {
     expect(link).not.toContain('checkbox')
   })
 
+  test('what a row opens is part of its item, under the button and not in it', () => {
+    const html = renderToStaticMarkup(
+      <DataRow render={<button type="button" aria-expanded />} detail={<p>Why</p>}>
+        A finding
+      </DataRow>,
+    )
+    expect(html.match(/role="listitem"/g)).toHaveLength(1)
+    expect(html).toMatch(/A finding<\/button><p>Why<\/p><\/div>$/)
+  })
+
   test('a row of columns finds the words it stacks', () => {
     const html = renderToStaticMarkup(
       <DataRow density="columns">

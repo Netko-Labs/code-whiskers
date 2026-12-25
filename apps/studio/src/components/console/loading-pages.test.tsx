@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { renderPage } from '@/shared/render-page'
 import { RuleEditorPage } from './alerts'
-import { MemoryPage } from './code-review'
+import { CodebaseMapPage, MemoryPage, RepositoriesPage, ReviewPage } from './code-review'
 import { IssuePage } from './issue-detail'
 import { IssueListPage } from './issues'
 import { OverviewView } from './overview'
@@ -16,6 +16,8 @@ const TABLES: [string, ReactNode, string][] = [
   ['releases', <ReleaseList key="releases" search={{}} />, 'Where it runs'],
   ['projects', <ProjectList key="projects" />, 'Last trace'],
   ['memory', <MemoryPage key="memory" search={{}} />, 'Read in'],
+  ['repositories', <RepositoriesPage key="repositories" search={{}} />, 'Who merges'],
+  ['the codebase map', <CodebaseMapPage key="map" search={{}} />, 'Directory'],
   ['traces', <TracesPage key="traces" search={{}} />, 'Started'],
   ['services', <ServicesPage key="services" search={{}} />, 'Last heard'],
 ]
@@ -28,6 +30,7 @@ const HEADED_BY_DATA: [string, ReactNode][] = [
   ['one release', <ReleasePage key="release" version="1.0" projectId="7" />],
   ['one project', <ProjectPage key="project" projectId="7" />],
   ['one trace', <TraceDetailPage key="trace" traceId="c0ffee" spanId={undefined} />],
+  ['one pull request', <ReviewPage key="review" reviewId="r1" />],
 ]
 
 const PLACEHOLDER = 'data-slot="skeleton"'

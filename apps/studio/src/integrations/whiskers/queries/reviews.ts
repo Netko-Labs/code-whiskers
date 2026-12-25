@@ -1,28 +1,33 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { fetchWhiskers, postWhiskers } from '../client'
+import { fetchWhiskers, postWhiskers, RefusalError } from '../client'
 import {
+  KNOWN_REVIEW_STATUSES,
+  type PullRequestRef,
+  params,
+  type RerunAnswer,
   WHISKERS_QUERY_KEY,
-  whiskersHotspotListSchema,
+  whiskersMergeBriefSchema,
   whiskersPullRequestReviewsSchema,
-  whiskersReviewDetailSchema,
+  whiskersRerunAnswerSchema,
+  whiskersReviewedRepositoryListSchema,
   whiskersReviewListSchema,
-  whiskersReviewRerunSchema,
-  whiskersReviewSchema,
 } from '../lib'
 
-/** The worker leaves out what this bundle cannot parse, such as a status added after the tab opened. */
-const KNOWN_STATUSES = `status=${whiskersReviewSchema.shape.status.options.join(',')}`
+const KNOWN = params({ status: KNOWN_REVIEW_STATUSES })
+/** A push that was never read is no review of a repository. */
+const READ = params({ status: 'pending,running,completed,failed' })
 
 export const whiskersReviewsQuery = () =>
   queryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'reviews'],
-    queryFn: () => fetchWhiskers(`/reviews?${KNOWN_STATUSES}`, whiskersReviewListSchema),
+    queryFn: () => fetchWhiskers(`/reviews${KNOWN}`, whiskersReviewListSchema),
   })
 
-export const whiskersReviewQuery = (reviewId: string) =>
+/** Every repository that was reviewed, with its last review. */
+export const whiskersReviewedRepositoriesQuery = () =>
   queryOptions({
-    queryKey: [WHISKERS_QUERY_KEY, 'reviews', reviewId],
-    queryFn: () => fetchWhiskers(`/reviews/${reviewId}`, whiskersReviewDetailSchema),
+    queryKey: [WHISKERS_QUERY_KEY, 'reviews', 'repositories'],
+    queryFn: () => fetchWhiskers(`/repositories${READ}`, whiskersReviewedRepositoryListSchema),
   })
 
 /**
@@ -34,17 +39,29 @@ export const whiskersPullRequestReviewsQuery = (reviewId: string) =>
     queryKey: [WHISKERS_QUERY_KEY, 'reviews', reviewId, 'pull-request'],
     queryFn: () =>
       fetchWhiskers(
-        `/reviews/${encodeURIComponent(reviewId)}/pull-request?${KNOWN_STATUSES}`,
+        `/reviews/${encodeURIComponent(reviewId)}/pull-request${KNOWN}`,
         whiskersPullRequestReviewsSchema,
       ),
     placeholderData: keepPreviousData,
   })
 
-export const whiskersHotspotsQuery = () =>
+/** What to look at before merging; a pull request without a completed review has none. */
+export const whiskersMergeBriefQuery = ({ owner, repo, prNumber }: PullRequestRef) =>
   queryOptions({
-    queryKey: [WHISKERS_QUERY_KEY, 'hotspots'],
-    queryFn: () => fetchWhiskers('/hotspots', whiskersHotspotListSchema),
+    queryKey: [WHISKERS_QUERY_KEY, 'reviews', 'brief', `${owner}/${repo}#${prNumber}`],
+    queryFn: () =>
+      fetchWhiskers(`/reviews/pr/${owner}/${repo}/${prNumber}/brief`, whiskersMergeBriefSchema),
   })
 
-export const rerunReview = (target: { owner: string; repo: string; prNumber: number }) =>
-  postWhiskers('/reviews/rerun', target, whiskersReviewRerunSchema)
+/** The worker's answer in its own words, a no included. Rejects only when there was no answer. */
+export async function rerunReview(target: PullRequestRef): Promise<RerunAnswer> {
+  try {
+    return await postWhiskers('/reviews/rerun', target, whiskersRerunAnswerSchema)
+  } catch (error) {
+    if (!(error instanceof RefusalError)) throw error
+    const { state, message } = error
+    const refusal = whiskersRerunAnswerSchema.safeParse({ state, message })
+    if (refusal.success) return refusal.data
+    throw error
+  }
+}
