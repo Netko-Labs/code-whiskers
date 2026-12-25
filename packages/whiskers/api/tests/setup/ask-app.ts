@@ -4,6 +4,7 @@ import type { Asked } from './types'
 
 const requests: Asked[] = await Bun.stdin.json()
 for (const { path, ...init } of requests) {
-  await app.handle(new Request(`http://whiskers.test${path}`, init))
+  const answer = await app.handle(new Request(`http://whiskers.test${path}`, init))
+  console.error(await answer.text())
 }
 process.exit()

@@ -42,16 +42,15 @@ export const ProjectParamsSchema = z.object({ projectId: QueryTextSchema.min(1).
 export const ProjectKeyParamsSchema = ProjectParamsSchema.extend({ keyId: z.guid() })
 export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
 
+const TOO_MANY_PROJECTS = `at most ${MAX_SCOPED_PROJECTS} projects at once`
+
 /**
  * Comma-separated project ids: a repository or an organization can span more than one project. Too
  * many are refused, never cut: an answer about some of them would read as one about all.
  */
 export const ProjectScopeSchema = z.object({
-  projectId: QueryTextSchema.max(MAX_SCOPE_LENGTH)
-    .refine(
-      (ids) => ids.split(',').length <= MAX_SCOPED_PROJECTS,
-      `at most ${MAX_SCOPED_PROJECTS} projects at once`,
-    )
+  projectId: QueryTextSchema.max(MAX_SCOPE_LENGTH, TOO_MANY_PROJECTS)
+    .refine((ids) => ids.split(',').length <= MAX_SCOPED_PROJECTS, TOO_MANY_PROJECTS)
     .optional(),
 })
 

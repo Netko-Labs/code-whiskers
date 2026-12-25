@@ -146,6 +146,9 @@ commas: which ones are assigned or snoozed only studio knows, and the console fi
 however many are open. A text with a NUL in it, or a date outside what Postgres knows, gets a 422
 with the reason from either app.
 
+Such an answer names the field in `property`, and `detail` says what is wrong with it, in the words
+the console shows.
+
 Between the apps:
 
 | Studio asks the worker | |
@@ -237,7 +240,7 @@ repository, never because one member cannot see it.
 
 | Column | |
 | --- | --- |
-| `installation_id`, `repository_id`, `paths` | Where it applies: no repository is the whole account, no path every file. A repository given to another account takes its notes along. A path is a glob, and also a name as it is spelled, so `app/[slug]/page.tsx` means that file |
+| `installation_id`, `repository_id`, `paths` | Where it applies: no repository is the whole account, no path every file. A repository given to another account takes its notes along. A path is a glob, and also the name of a file or folder as it is spelled: `app/[slug]` is that folder and all in it |
 | `kind` | `rule`, `preference`, `dont_flag`, `context` or `lesson` |
 | `source`, `source_url`, `author_user_id`, `author_label` | A person, a review, a fix or an agent; the pull request or commit; a user, or a GitHub login, `whiskers` or an agent's name |
 | `status` | `active` or `retired` |
@@ -423,7 +426,9 @@ Both databases are plain Postgres 17; whiskers' is the one that grows.
 
 - **Time is a BRIN index** on `log_line.timestamp` and `span.start_time`: a few pages for the whole
   table where a btree grows with every row. It does not order, so a list reads the newest slice of
-  its window first and widens it until the page is full.
+  its window first and widens it until the page is full. New pages enter it within a minute
+  (`autosummarize`). Otherwise they wait for a vacuum, which a table that only grows gets once a
+  fifth of it is new, and until then every read goes through all of them.
 - **Every query gets a plan of its own.** The worker connects with
   `plan_cache_mode=force_custom_plan`. Postgres otherwise settles on one plan after five runs of a
   statement, without looking at the time window: over three million spans a week of traces took 600
@@ -852,8 +857,11 @@ An export is stored in one transaction, and while the worker or its database is 
 | --- | --- |
 | `service.name` | The service; `unknown` without one |
 | `service.version`, `deployment.environment.name`, `service.owner` | Columns of their own (`version`, `environment`, `owner`) and in `attributes` |
-| Text | 8,000 characters of a message, 1,000 of a span's name, 64,000 of attributes and as many of a span's events, 32 events. What goes past that ends in `…` |
+| Anything else the resource says | Not kept: a host's or a pod's name has to be an attribute of the line or the span |
+| Text | A message without a terminal's colors. 8,000 characters of it, 1,000 of a span's name, 64,000 of attributes and as many of a span's events, 32 events. What goes past that ends in `…` |
 | Time | A row from more than an hour ahead gets the time it came in: it would lead every list and outlive retention |
+| Ids | Hex in small letters, however it was sent; one of zeros is none |
+| An event's name | `event.name` in `attributes`, and the message where the event has no body |
 | Spans | One that claims more than 30 days keeps no duration; one whose id is over 200 characters is refused |
 
 **Reading.** All of it groups raw rows inside the window that was asked for.
@@ -865,12 +873,12 @@ An export is stored in one transaction, and while the worker or its database is 
 - `/v1/traces` lists whole traces that began in the window, `before=<trace id>` pages on, and
   `errors=true` with a service or an environment means something failed there. `/v1/traces/stats`
   has their count, failures, p50 and p95.
-- `/v1/traces/:traceId` returns the first 10,000 spans, `/context` how many there are, its log lines
-  and its issues.
+- `/v1/traces/:traceId` returns the first 10,000 spans and, wherever they are, the first 100 that
+  failed. `/context` has how many there are, its log lines and its issues.
 - `/v1/services` lists who sent something, `/v1/services/stats` requests, errors, p50 and p95 for
   the 200 busiest. A request is a server span or the root of a trace.
-- `/v1/telemetry/latest` says when the newest line and span are from. Null means that nothing was
-  ever sent.
+- `/v1/telemetry/latest` says when the newest line and span are from, and when they arrived for a
+  project that was quiet while 10,000 others came in. Null means that nothing was ever sent.
 
 ## Background work
 

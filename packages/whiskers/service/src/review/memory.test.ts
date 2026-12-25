@@ -65,6 +65,26 @@ describe('memoryForFiles', () => {
     expect(memoryForFiles([saved], ['README.md', `${file}.bak`])).toEqual([])
   })
 
+  test.each([
+    'src/billing',
+    'src/billing/',
+    '/src/billing/**',
+    './src/billing',
+    'src/{billing,cart}',
+  ])('a folder written as %s is everything in it', (folder) => {
+    const saved = note({ kind: 'rule', paths: [folder] })
+    expect(memoryForFiles([saved], ['README.md', 'src/billing/eu/vat.ts'])).toEqual([saved])
+    expect(memoryForFiles([saved], ['src/billing.ts', 'src/billing-old/vat.ts'])).toEqual([])
+  })
+
+  test('a folder with brackets in its name is one too, and `src/*` stays what lies right in it', () => {
+    const route = note({ paths: ['app/[slug]'] })
+    const flat = note({ paths: ['src/*'] })
+    expect(memoryForFiles([route, flat], ['app/[slug]/edit/page.tsx'])).toEqual([route])
+    expect(memoryForFiles([route, flat], ['src/index.ts'])).toEqual([flat])
+    expect(memoryForFiles([route, flat], ['src/billing/vat.ts'])).toEqual([])
+  })
+
   test('a folder with brackets in its name takes a glob after it, sets and braces still work', () => {
     const route = note({ paths: ['app/[slug]/**'] })
     const both = note({ paths: ['app/{shop,blog}/[id]/*.tsx'] })

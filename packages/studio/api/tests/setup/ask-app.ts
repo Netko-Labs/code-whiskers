@@ -5,6 +5,7 @@ import type { Asked } from './types'
 const requests: Asked[] = await Bun.stdin.json()
 for (const { path, ...init } of requests) {
   const request = new Request(`https://studio.test/api${path}`, init)
-  await withBodyLimit(request, (readable) => app.handle(readable))
+  const answer = await withBodyLimit(request, (readable) => app.handle(readable))
+  console.error(await answer.text())
 }
 process.exit()

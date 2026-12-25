@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
+import { sql } from 'drizzle-orm'
 import { insertProject } from '../src/mutations'
 import { getLogPatterns, getLogs, getLogVolume } from '../src/queries'
 import { sliceStarts } from '../src/queries/telemetry/utils'
@@ -26,6 +27,17 @@ const messages = async (page: Parameters<typeof getLogs>[0]) =>
 beforeEach(async () => {
   await emptyTestDatabase(db)
   await insertProject({ id: PROJECT, name: 'web', publicKey: 'k'.repeat(32) })
+})
+
+// Without it a look at the last hour reads every row since the last vacuum, a day of them or more.
+test('new rows enter the index on time as they come, not with the next vacuum', async () => {
+  const indexes = await db.execute(
+    sql`select relname, reloptions from pg_class where relname like '%_brin' order by relname`,
+  )
+  expect([...indexes]).toEqual([
+    { relname: 'log_line_timestamp_brin', reloptions: ['autosummarize=true'] },
+    { relname: 'span_start_time_brin', reloptions: ['autosummarize=true'] },
+  ])
 })
 
 describe('log lines come back newest first by their own time', () => {
@@ -87,6 +99,19 @@ test('a span is asked for its own lines, not picked out of the last page of its 
   ])
   expect(await messages({ traceId: 't1', limit: 2 })).toEqual(['shipped', 'packed'])
   expect(await messages({ traceId: 't1', spanId: 's1', limit: 2 })).toEqual(['charged'])
+})
+
+test('a trace id pasted into the search finds the lines of that trace, and those that name it', async () => {
+  const traceId = '4fb7ef0a580d172fd7f8f7cf67c8f0b7'
+  await ingestLogs(PROJECT, [
+    { ...line('charged', MINUTE), traceId },
+    line(`gave up on ${traceId}`, 2 * MINUTE),
+    line('started', MINUTE),
+  ])
+  const found = ['charged', `gave up on ${traceId}`]
+  expect(await messages({ query: traceId })).toEqual(found)
+  expect(await messages({ query: traceId.toUpperCase() })).toEqual(found)
+  expect(await messages({ traceId: traceId.toUpperCase() })).toEqual(['charged'])
 })
 
 test('a level nobody knows is found where the histogram counts it', async () => {

@@ -38,7 +38,7 @@ export const whiskersTestEventSchema = z.object({ issueId: z.string(), eventId: 
 
 export const whiskersDeletedSchema = z.object({ deleted: z.boolean() })
 
-export const whiskersErrorBodySchema = z.object({
-  error: z.string(),
-  state: z.string().optional(),
-})
+/** A route's own no, or that of the check in front of it, which says what is wrong with a value. */
+export const whiskersErrorBodySchema = z
+  .object({ error: z.string(), state: z.string().optional() })
+  .or(z.object({ detail: z.string() }).transform(({ detail }) => ({ error: detail, state: null })))

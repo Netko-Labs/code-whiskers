@@ -4,8 +4,8 @@ import type { Asked } from './setup/types'
 const TOKEN = 'internal-test-token'
 const SECRET = 's3cret'
 
-/** What the worker prints in production while its database is away. */
-async function printedFor(asked: Asked[]): Promise<string> {
+/** What the worker prints and answers in production while its database is away. */
+async function inProduction(asked: Asked[]): Promise<[printed: string, answers: string[]]> {
   const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }
   const worker = Bun.spawn([process.execPath, `${import.meta.dir}/setup/ask-app.ts`], {
     env: {
@@ -15,13 +15,16 @@ async function printedFor(asked: Asked[]): Promise<string> {
     },
     stdin: new Blob([JSON.stringify(asked.map((request) => ({ headers, ...request })))]),
     stdout: 'pipe',
-    stderr: 'inherit',
+    stderr: 'pipe',
   })
-  return new Response(worker.stdout).text()
+  const [printed = '', answered = ''] = await Promise.all(
+    [worker.stdout, worker.stderr].map((written) => new Response(written).text()),
+  )
+  return [printed, answered.trim().split('\n')]
 }
 
 test("a caller's mistake is a short warning, and only a fault of ours an error with its stack", async () => {
-  const printed = await printedFor([
+  const [printed] = await inProduction([
     { path: '/v1/issues?limit=lots' },
     { path: '/v1/projects', method: 'POST', body: JSON.stringify({ name: 5, note: SECRET }) },
     { path: '/v1/projects', method: 'POST', body: `{"name": ${SECRET}}` },
@@ -57,6 +60,23 @@ test("a caller's mistake is a short warning, and only a fault of ours an error w
       path: '/v1/issues',
       err: expect.stringContaining('Failed to connect'),
       stack: expect.stringMatching(/^\s+at /),
+    },
+  ])
+})
+
+test('and whoever made it hears which field it is and what is wrong with it, not what they sent', async () => {
+  const [, answers] = await inProduction([
+    { path: '/v1/logs?attrs=http.method:GET' },
+    { path: '/v1/projects', method: 'POST', body: JSON.stringify({ name: 5, note: SECRET }) },
+  ])
+  const refused = { type: 'validation', title: 'Validation Error', status: 422 }
+  expect(answers.map((answer) => JSON.parse(answer))).toEqual([
+    { ...refused, on: 'query', property: '/attrs', detail: 'attrs must be a JSON object' },
+    {
+      ...refused,
+      on: 'body',
+      property: '/name',
+      detail: 'Invalid input: expected string, received number',
     },
   ])
 })

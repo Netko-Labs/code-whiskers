@@ -152,7 +152,7 @@ describe('the figures over the list', () => {
   test('cover every trace in the window, not the page, and follow the same filters', async () => {
     await ingestSpans(
       PROJECT,
-      Array.from({ length: 100 }, (_, index) =>
+      Array.from({ length: 150 }, (_, index) =>
         span(`t${index}`, index * 1_000, {
           durationMs: index + 1,
           status: index < 5 ? 'error' : 'ok',
@@ -160,17 +160,17 @@ describe('the figures over the list', () => {
         }),
       ),
     )
-    expect(await ids({ limit: 10 })).toHaveLength(10)
+    expect(await ids()).toHaveLength(100)
     const stats = await getTraceStats({}, 6)
-    expect(stats).toMatchObject({ count: 100, errors: 5, p50Ms: 50.5, slowestMs: 100 })
-    expect(stats.p95Ms).toBeCloseTo(95.05, 6)
+    expect(stats).toMatchObject({ count: 150, errors: 5, p50Ms: 75.5, slowestMs: 150 })
+    expect(stats.p95Ms).toBeCloseTo(142.55, 6)
     expect(stats.points).toHaveLength(6)
-    expect(stats.points.at(-1)).toMatchObject({ count: 100, errors: 5 })
+    expect(stats.points.at(-1)).toMatchObject({ count: 150, errors: 5 })
     expect(stats.points[0]).toMatchObject({ count: 0, p95Ms: null })
 
-    expect(await getTraceStats({ service: 'worker' }, 6)).toMatchObject({ count: 50, errors: 0 })
+    expect(await getTraceStats({ service: 'worker' }, 6)).toMatchObject({ count: 100, errors: 0 })
     expect(await getTraceStats({ hasErrors: true }, 6)).toMatchObject({ count: 5, slowestMs: 5 })
-    expect(await getTraceStats({ minMs: 91 }, 6)).toMatchObject({ count: 10 })
+    expect(await getTraceStats({ minMs: 91 }, 6)).toMatchObject({ count: 60 })
     expect(await getTraceStats({ query: 'nothing here' }, 6)).toMatchObject({
       count: 0,
       p95Ms: null,
@@ -241,6 +241,15 @@ describe('one trace', () => {
     ])
   })
 
+  test('is found by its id in capitals too, and so is one stored in them before', async () => {
+    await ingestSpans(PROJECT, [span('a1b2', MINUTE), span('C3D4', 2 * MINUTE)])
+    for (const [asked, stored] of [['a1b2'], ['A1B2', 'a1b2'], ['C3D4']] as const) {
+      expect(await ids({ query: asked })).toEqual([stored ?? asked])
+      expect(await getTrace(asked)).toHaveLength(1)
+      expect(await getTraceContext(asked)).toMatchObject({ spans: 1 })
+    }
+  })
+
   test('that never ends is read from its beginning, up to what a page can show', async () => {
     await ingestSpans(PROJECT, [span('endless', 20 * MINUTE)])
     await db.execute(sql`
@@ -252,5 +261,21 @@ describe('one trace', () => {
     expect(spans[0]).toMatchObject({ name: 'root', offsetMs: 0 })
     expect(spans.at(-1)?.offsetMs).toBe(99_990)
     expect(await getTraceContext('endless')).toMatchObject({ spans: 10_501 })
+  })
+
+  test('and that breaks after that brings along what failed, which is what one opens it for', async () => {
+    await ingestSpans(PROJECT, [span('import', 20 * MINUTE)])
+    await db.execute(sql`
+      insert into span (project_id, trace_id, span_id, parent_span_id, service, name, start_time, duration_ms, status)
+      select project_id, trace_id, 'row-' || n, span_id, service, 'row', start_time + n * interval '10 ms', 1,
+             case when n in (7, 10400) then 'error' else 'ok' end
+      from span, generate_series(1, 10500) n`)
+    const spans = await getTrace('import')
+    expect(spans).toHaveLength(10_001)
+    expect(spans.filter((row) => row.status === 'error').map((row) => row.spanId)).toEqual([
+      'row-7',
+      'row-10400',
+    ])
+    expect(spans.at(-1)).toMatchObject({ spanId: 'row-10400', offsetMs: 104_000 })
   })
 })

@@ -58,12 +58,25 @@ describe('sizeNote', () => {
     expect(note(10_000, 1_204_332)).toBe('The first 10,000 of 1,204,332 spans in 1 service')
   })
 
+  test('a failure after the last of them was brought along, and is not one of the first', () => {
+    const late = span('late', null, 60_000, 1, { status: 'error' })
+    const firsts = Array.from({ length: 10_000 }, (_, index) => span(`s${index}`, null, index, 1))
+    const trace = buildTrace([...firsts, late])
+    expect(trace && sizeNote(trace, 10_050)).toBe(
+      'The first 10,000 of 10,050 spans in 1 service, and 1 that failed later',
+    )
+  })
+
   test('what came after the last span read is not counted as time of the root', () => {
     const children = (count: number) =>
       Array.from({ length: count }, (_, index) => span(`s${index}`, 'root', index, 1))
     const own = (count: number) =>
       buildTrace([span('root', null, 0, 60_000), ...children(count)])?.root.ownMs
     expect([own(9_998), own(9_999)]).toEqual([50_002, 0])
+
+    const late = span('late', 'root', 50_000, 1, { status: 'error' })
+    const withFailure = [span('root', null, 0, 60_000), ...children(9_999), late]
+    expect(buildTrace(withFailure)?.root.ownMs).toBe(0)
   })
 })
 

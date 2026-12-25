@@ -35,10 +35,10 @@ export function draftOf(note: MemoryNote): NoteDraft {
   }
 }
 
-/** Folders as typed: commas or new lines between globs, blanks dropped. */
+/** Folders as typed: commas or new lines between globs, blanks dropped. `{a,b}` is one glob. */
 export function parsePaths(text: string): string[] {
   return text
-    .split(/[,\n]/)
+    .split(/\n|,(?![^{}\n]*\})/)
     .map((path) => path.trim())
     .filter(Boolean)
 }

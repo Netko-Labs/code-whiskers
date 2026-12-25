@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { logLineTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import { eq, sql } from 'drizzle-orm'
 import { insertProject, rollUpUsage } from '../src/mutations'
 import { getLatestTelemetry, getServiceStats, getServices } from '../src/queries'
 import { expireTelemetry, ingestLogs, ingestSpans, parseLogs } from '../src/telemetry'
@@ -24,6 +26,10 @@ const lineFrom = (service: string, resource: Record<string, string>, agoMs: numb
       },
     ],
   }).rows
+
+/** Past ingest, which would leave its mark on the project whenever it gets to it. */
+const storeLine = (projectId: string, agoMs: number) =>
+  db.insert(logLineTable).values(lineFrom('api', {}, agoMs).map((row) => ({ ...row, projectId })))
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
@@ -153,8 +159,19 @@ describe('when anything last arrived', () => {
     expect(await getLatestTelemetry([WORKER])).toEqual({ lastLogAt: null, lastSpanAt: null })
   })
 
+  test('is when it arrived for a project that was quiet while thousands of others came in', async () => {
+    const lastLogAt = new Date(NOW - 2 * HOUR)
+    await storeLine(WEB, 3 * HOUR)
+    await db.update(projectTable).set({ lastLogAt }).where(eq(projectTable.id, WEB))
+    expect((await getLatestTelemetry([WEB])).lastLogAt).toEqual(new Date(NOW - 3 * HOUR))
+    await db.execute(sql`
+      insert into log_line (project_id, service, level, message, timestamp)
+      select ${WORKER}, 'jobs', 'INFO', 'tick', now() from generate_series(1, 10001)`)
+    expect((await getLatestTelemetry([WEB])).lastLogAt).toEqual(lastLogAt)
+  })
+
   test('survives retention: a project that went silent is not one that never sent', async () => {
-    await ingestLogs(WEB, lineFrom('api', {}, HOUR))
+    await storeLine(WEB, HOUR)
     await rollUpUsage(new Date(NOW))
     await expireTelemetry(new Date(NOW + 400 * DAY))
     const lastDay = new Date(new Date(NOW - HOUR).toISOString().slice(0, 10))

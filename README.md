@@ -121,8 +121,9 @@ filled in, and says when the first event has landed.
     -d "{\"version\":\"$SOURCE_COMMIT\",\"environment\":\"production\"}"
   ```
 
+  The version is the `release` the app sends with its errors: two names would make two releases.
   `commitSha` names the commit when the version does not. `name`, `url`, `repository` and
-  `deployedAt` are optional.
+  `deployedAt` (ISO 8601, or Unix time) are optional.
 - **Logs and traces**: what an OpenTelemetry SDK reads when it starts:
 
   ```sh
@@ -134,10 +135,10 @@ filled in, and says when the first event has landed.
   OTEL_METRICS_EXPORTER=none
   ```
 
-  Bodies are JSON; protobuf is refused with a 415 that says so. JavaScript and PHP send JSON when
-  asked, Python needs `opentelemetry-exporter-otlp-json-http`, and the other languages go through an
-  OpenTelemetry Collector whose `otlp_http` exporter (`otlphttp` before 0.144) has `encoding: json`.
-  The project's setup page has its config.
+  Bodies are JSON; protobuf is refused with a 415 that says so. JavaScript, PHP and Go's traces send
+  JSON when asked, Python needs `opentelemetry-exporter-otlp-json-http`, and Go's logs and the other
+  languages go through an OpenTelemetry Collector whose `otlp_http` exporter (`otlphttp` before
+  0.144) has `encoding: json`. The project's setup page has its config.
 
 What it does not do: source maps (a browser's stack reads as the bundle sent it), metrics, and
 whatever a Sentry SDK sends besides errors.

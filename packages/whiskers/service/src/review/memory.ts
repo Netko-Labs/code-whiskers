@@ -39,13 +39,16 @@ export async function fetchMemory(
 }
 
 /**
- * A note's path is a glob, and also the name of a file or folder as it is spelled: `app/[slug]/**`
- * means the folder `[slug]`, where a glob alone reads one of four letters.
+ * A note's path is a glob, and also the name of a file or folder as it is spelled: `app/[slug]`
+ * means the folder `[slug]` and all in it, where a glob alone reads one of four letters. The same
+ * as `globMatches` in studio's MCP tools.
  */
 function isAmong(path: string, files: string[]): boolean {
-  const globs = [path, path.replace(/[[\]]/g, '\\$&'), path.replace(/[[\]{}]/g, '\\$&')].map(
-    (pattern) => new Bun.Glob(pattern),
-  )
+  const name = path.replace(/^(?:\.?\/)+|\/+$/g, '')
+  const isWildcard = /\*[^/]*$/.test(name)
+  const globs = [name, name.replace(/[[\]]/g, '\\$&'), name.replace(/[[\]{}]/g, '\\$&')]
+    .flatMap((pattern) => (isWildcard ? [pattern] : [pattern, `${pattern}/**`]))
+    .map((pattern) => new Bun.Glob(pattern))
   return files.some((file) => globs.some((glob) => glob.match(file)))
 }
 

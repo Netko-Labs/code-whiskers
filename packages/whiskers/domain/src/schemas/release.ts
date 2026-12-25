@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   COMMIT_SHA_PATTERN,
   DEFAULT_RELEASE_PAGE,
+  FIRST_UNIX_MS,
   MAX_ENVIRONMENT_LENGTH,
   MAX_ENVIRONMENT_LIST_LENGTH,
   MAX_RELEASE_PAGE,
@@ -20,6 +21,11 @@ const EnvironmentSchema = QueryTextSchema.trim().min(1).max(MAX_ENVIRONMENT_LENG
 const CursorTokenSchema = z.string().max(400).optional()
 const PageLimitSchema = z.coerce.number().int().min(1).max(MAX_RELEASE_PAGE)
 
+const DeployTimeSchema = z.preprocess(
+  (value) => (typeof value === 'number' && value < FIRST_UNIX_MS ? value * 1000 : value),
+  z.coerce.date('a time like 2026-12-25T14:00:00Z'),
+)
+
 /** CI or Coolify after a deploy: `POST /api/:projectId/deploys`, authenticated by a client key. */
 export const DeployBodySchema = z.object({
   version: VersionSchema,
@@ -32,7 +38,7 @@ export const DeployBodySchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   repository: RepositorySlugSchema.optional(),
   commitSha: z.string().trim().regex(COMMIT_SHA_PATTERN, 'a git sha').optional(),
-  deployedAt: z.coerce.date().nullish(),
+  deployedAt: DeployTimeSchema.nullish(),
 })
 export type DeployBody = z.infer<typeof DeployBodySchema>
 

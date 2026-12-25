@@ -2,7 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { GithubUnasked } from '@code-whiskers/studio-service'
-import { Elysia } from 'elysia'
+import { Elysia, problem, ValidationError } from 'elysia'
 import { alertRoutes } from './routes/alerts'
 import { githubRoutes } from './routes/github'
 import { ingestRoutes } from './routes/ingest'
@@ -36,7 +36,9 @@ export const app = new Elysia({ prefix: '/api' })
     const refused = refusedRequestOf(error)
     if (refused) {
       logger.warn({ method: request.method, path, ...refused }, 'request refused')
-      return
+      if (!(error instanceof ValidationError)) return
+      // In production Elysia names the field and keeps what is wrong with it to itself.
+      return problem({ ...error.payload, detail: error.message })
     }
     logger.error({ path, err: error }, 'API error')
     // Forwarded ingest paths are dropped in beforeSend, so a whiskers outage cannot feed itself.

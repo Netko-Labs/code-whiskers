@@ -42,6 +42,8 @@ export type Trace = {
   isCutOff: boolean
   /** Only its beginning: the worker reads a trace up to a number of spans. */
   isPartial: boolean
+  /** Spans past that beginning, sent along because they failed. */
+  lateFailures: number
 }
 
 export type TraceDetail = {

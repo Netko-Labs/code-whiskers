@@ -59,6 +59,12 @@ test('folders split on commas and lines', () => {
   ])
 })
 
+test('a comma inside braces is part of the glob', () => {
+  const paths = ['src/{cart,checkout}/**', 'docs/**']
+  expect(parsePaths('src/{cart,checkout}/**, docs/**')).toEqual(paths)
+  expect(inputOf(draftOf(noteWith({ paths }))).paths).toEqual(paths)
+})
+
 test('a note goes into the form and back unchanged', () => {
   const draft = draftOf(noteWith({ repositoryId: 42, paths: ['src/**'] }))
   expect(inputOf(draft)).toEqual({

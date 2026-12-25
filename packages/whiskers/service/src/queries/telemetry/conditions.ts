@@ -1,10 +1,10 @@
 import { logLineTable, TELEMETRY_LEVELS } from '@code-whiskers/whiskers-domain'
 import { eq, gte, ilike, inArray, lt, notInArray, type SQL, sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
-import { containsPattern, inProjects } from '../shared/sql'
+import { containsPattern, inList, inProjects } from '../shared/sql'
 import { TRACE_SLACK_MS } from './constants'
 import type { LogFilter, TelemetryLevel, TelemetryScope, TimeWindow, TraceFilter } from './types'
-import { isStructured, storedLevels } from './utils'
+import { isStructured, spellingsOf, storedLevels } from './utils'
 
 /** `->>` prints an object with its own spacing, so a structured value is compared as jsonb. */
 function hasAttribute(key: string, value: string): SQL {
@@ -21,6 +21,12 @@ function isOfLevels(levels: TelemetryLevel[]): SQL {
   return notInArray(logLineTable.level, storedLevels(others))
 }
 
+/** Its message says it, or it is a line of the trace with that id. */
+function isAbout(text: string): SQL {
+  const says = ilike(logLineTable.message, containsPattern(text))
+  return sql`(${says} or ${inArray(logLineTable.traceId, spellingsOf(text))})`
+}
+
 /** The explorer's filter as WHERE terms; the upper bound only applies when the caller set one. */
 export function logConditions(filter: LogFilter, window: TimeWindow): SQL[] {
   const where: SQL[] = [gte(logLineTable.timestamp, window.from)]
@@ -28,9 +34,9 @@ export function logConditions(filter: LogFilter, window: TimeWindow): SQL[] {
   if (filter.projectIds) where.push(inArray(logLineTable.projectId, filter.projectIds))
   if (filter.service) where.push(eq(logLineTable.service, filter.service))
   if (filter.levels?.length) where.push(isOfLevels(filter.levels))
-  if (filter.query) where.push(ilike(logLineTable.message, containsPattern(filter.query)))
-  if (filter.traceId) where.push(eq(logLineTable.traceId, filter.traceId))
-  if (filter.spanId) where.push(eq(logLineTable.spanId, filter.spanId))
+  if (filter.query) where.push(isAbout(filter.query))
+  if (filter.traceId) where.push(inArray(logLineTable.traceId, spellingsOf(filter.traceId)))
+  if (filter.spanId) where.push(inArray(logLineTable.spanId, spellingsOf(filter.spanId)))
   if (filter.environment) where.push(eq(logLineTable.environment, filter.environment))
   for (const [key, value] of Object.entries(filter.attrs ?? {})) {
     where.push(hasAttribute(key, value))
@@ -94,7 +100,7 @@ export function tracesSql(filter: TraceFilter, reach: TimeWindow): SQL {
 export function traceConditions(filter: TraceFilter, window: TimeWindow): SQL {
   return sql`started_at >= ${window.from.toISOString()}::timestamp
     ${filter.to ? sql`and started_at < ${window.to.toISOString()}::timestamp` : sql``}
-    ${filter.query ? sql`and (trace_id = ${filter.query} or root_name ilike ${containsPattern(filter.query)})` : sql``}
+    ${filter.query ? sql`and (trace_id in (${inList(spellingsOf(filter.query))}) or root_name ilike ${containsPattern(filter.query)})` : sql``}
     ${filter.hasErrors ? sql`and is_failed` : sql``}
     ${filter.minMs ? sql`and duration_ms >= ${filter.minMs}` : sql``}`
 }

@@ -154,6 +154,20 @@ describe('globMatches', () => {
     expect(globMatches(['src/[ab].ts'], ['src/c.ts'])).toBe(false)
   })
 
+  test('the name of a folder is everything in it, however it is written', () => {
+    for (const folder of ['src/billing', 'src/billing/', '/src/billing/**', './src/billing']) {
+      expect(globMatches([folder], ['src/billing/eu/vat.ts'])).toBe(true)
+      expect(globMatches([folder], ['src/billing-old/vat.ts'])).toBe(false)
+    }
+    expect(globMatches(['app/[slug]'], ['app/[slug]/edit/page.tsx'])).toBe(true)
+    expect(globMatches(['src/*'], ['src/billing/vat.ts'])).toBe(false)
+  })
+
+  test('a file is the same one with ./ in front', () => {
+    expect(globMatches(['src/billing'], ['./src/billing/vat.ts'])).toBe(true)
+    expect(globMatches(['src/billing'], ['/src/billing/vat.ts'])).toBe(true)
+  })
+
   test('a note for everywhere, or a question without files, matches', () => {
     expect(globMatches([], ['src/a.ts'])).toBe(true)
     expect(globMatches(['**'], ['src/a.ts'])).toBe(true)
