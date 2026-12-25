@@ -1,6 +1,8 @@
 import { mock } from 'bun:test'
 import type * as Service from '@code-whiskers/studio-service'
 
+let realService: typeof Service | undefined
+
 /**
  * Goes before the routes are imported; what it does not name stays the real service. That one is
  * loaded here and not above, because it opens the database that `setup/database` starts.
@@ -8,7 +10,8 @@ import type * as Service from '@code-whiskers/studio-service'
 export async function fakeService(
   fakes: Partial<Record<keyof typeof Service, unknown>>,
 ): Promise<void> {
-  const realService = await import('@code-whiskers/studio-service')
+  // A copy: Bun changes the module itself, for whatever asks for it next.
+  realService ??= { ...(await import('@code-whiskers/studio-service')) }
   mock.module('@code-whiskers/studio-service', () => ({ ...realService, ...fakes }))
 }
 
