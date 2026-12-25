@@ -6,7 +6,7 @@ import { applyDecision, loopStatus, rerunCheck } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
 import { CHECK_NAME } from '../src/review/constants'
 import { allDone, allReviews, endReviews } from './review-run/support'
-import { CART, CART_DIFF, cartChange, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, cartChange, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { blockers, contract } from './support/contract'
 import { deliverAndWait } from './support/deliver'
 import { inFile, newFile, tooLong } from './support/diff'
@@ -14,6 +14,7 @@ import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { skipsFixed } from './support/rulings'
 
 const SCHEMA = 'src/schema.ts'
+const CART_ADDED = `@@ -0,0 +1,3 @@\n+export function totalOf(items: Item[]) {\n+  ${CART_LINES[0]}\n+}\n`
 const NAMED = `Not reviewed, as set under Repositories in CodeWhiskers: \`${SCHEMA}\`.`
 
 let pull: PullRequest
@@ -170,6 +171,26 @@ describe('a file on the list', () => {
     await push('ccccccc1', cartChange(11, 'b()', 'c()'))
     expect(await blockers()).toEqual([])
     expect(check()).toMatchObject({ conclusion: 'success' })
+  })
+
+  test.each([
+    ['moved', `similarity index 100%\nrename from ${CART}\nrename to gen/cart.ts\n`],
+    ['written anew', `new file mode 100644\n--- /dev/null\n+++ b/gen/cart.ts\n${CART_ADDED}`],
+  ])('takes the blocker along that was open in the code %s to it', async (_how, change) => {
+    pull.diff = CART_DIFF
+    pull.raises = () => [SKIPS]
+    list('gen/**')
+    await deliverAndWait(pull)
+    expect(await blockers()).toEqual([SKIPS.title])
+    pull.raises = () => []
+    const moved = `diff --git a/${CART} b/gen/cart.ts\n${change}`
+    await push('bbbbbbb1', moved, CART_DIFF.replaceAll(CART, 'gen/cart.ts'))
+    expect(await newest()).toMatchObject({
+      headSha: 'bbbbbbb1',
+      remarks: [NAMED.replace(SCHEMA, 'gen/cart.ts')],
+    })
+    expect(await blockers()).toEqual([SKIPS.title])
+    expect(check()).toMatchObject({ head: 'bbbbbbb1', conclusion: 'failure' })
   })
 
   test('that somebody takes off it is read by the next push, with all it had changed', async () => {
