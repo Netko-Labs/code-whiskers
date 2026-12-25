@@ -8,6 +8,6 @@ export function useStretch(total: number): Stretch {
   return {
     limit,
     hasMore: total > limit,
-    showMore: () => setLimit(limit + ROWS_AT_ONCE),
+    showMore: () => setLimit((current) => current + ROWS_AT_ONCE),
   }
 }

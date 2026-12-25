@@ -3,7 +3,8 @@
 SELECT pg_advisory_xact_lock(7263001);--> statement-breakpoint
 LOCK TABLE "review", "pull_request" IN SHARE ROW EXCLUSIVE MODE;--> statement-breakpoint
 -- It reads the two in either order, and a read that has one of them would wait for this, and this for it.
--- Postgres ends one of the two after a second, so before that this lets go of both and asks again.
+-- Postgres ends one of the two after a second, so before that this lets the read pass and asks again. The
+-- lock above stays all the while: a read does not mind it, and nothing is written in between.
 DO $$
 BEGIN
   PERFORM set_config('lock_timeout', '200ms', true);
