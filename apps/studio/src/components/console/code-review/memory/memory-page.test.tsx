@@ -113,6 +113,13 @@ test('a search that finds its note under the other tab says so and leads there',
   expect(nowhere).not.toContain('Look in')
 })
 
+test('the notes in use say where a review names the ones it had no room for', async () => {
+  const foot = 'Its page names what did not fit.'
+  expect(proseOf(await render(''))).toContain(foot)
+  const retired = [noteWith({ status: 'retired' })]
+  expect(proseOf(await render('', { tab: 'retired' }, true, retired))).not.toContain(foot)
+})
+
 test('after the last note is deleted, Activity still leads to the way to take it back', async () => {
   expect(await render('', {}, true, [])).toMatch(/<nav aria-label="Which notes".*Activity.*<\/nav>/)
   const activity = await render('', { tab: 'activity' }, true, [])

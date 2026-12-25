@@ -39,10 +39,14 @@ function track(
   claim: FingerprintClaim,
 ): ReviewedFinding {
   const lineage = lineageOf(input.ref)
+  // A new one is known here if this file had it before, whatever the files beside it have.
+  const isKnownIn = (file: string) => !isFresh || file === finding.file
+  const threads = input.priorThreads.filter(({ path }) => isKnownIn(path))
+  const rows = input.previous.filter(({ file }) => isKnownIn(file))
   const blocker = input.checked.find(({ raised }) => raised.includes(finding))
-  const thread = blocker?.thread ?? matchingThread(finding, input.priorThreads)
+  const thread = blocker?.thread ?? matchingThread(finding, threads)
   const isShown = thread !== undefined && !thread.isOutdated && isOpenBlocker(thread)
-  const prior = thread ? undefined : closestTo(finding, input.previous, (row) => row)
+  const prior = thread ? undefined : closestTo(finding, rows, (row) => row)
   const identity = thread
     ? identityOfThread(thread, input.previous, lineage, input.round)
     : prior && identityOfFinding(prior, lineage, input.round)
@@ -75,6 +79,15 @@ function raisedElsewhere(letGo: CheckedBlocker[]): ReadonlySet<LlmFinding> {
   )
 }
 
+/** Worded like a blocker that still stands in another file: the same mistake, made here too. */
+function raisedBeside({ checked, repeated, priorThreads }: RoundInput): LlmFinding[] {
+  const spoken = new Set(checked.flatMap(({ raised }) => raised))
+  return repeated.filter((finding) => {
+    const thread = spoken.has(finding) ? undefined : matchingThread(finding, priorThreads)
+    return thread !== undefined && thread.path !== finding.file && isOpenBlocker(thread)
+  })
+}
+
 /**
  * Gives every open finding its id across rounds, keeps the blockers of earlier rounds that nothing
  * settled, names those the code settled, and says where the loop stands.
@@ -95,7 +108,7 @@ export function closeRound(all: RoundInput): ClosedRound {
     previous: all.previous.filter(({ fingerprint }) => !spent.has(fingerprint ?? '')),
   }
 
-  const elsewhere = raisedElsewhere(letGo)
+  const elsewhere = new Set([...raisedElsewhere(letGo), ...raisedBeside(all)])
   const settled = new Set(letGo.flatMap(({ raised }) => raised).filter((f) => !elsewhere.has(f)))
   const raised = {
     fresh: [...all.fresh, ...all.repeated.filter((finding) => elsewhere.has(finding))],

@@ -6,7 +6,7 @@ import { applyDecision, stopReviews } from '../src/review'
 import { POSTING_PATIENCE_MS } from '../src/review/run/constants'
 import { acceptReviews } from '../src/review/run/flights'
 import { isBusy } from '../src/shared/busy'
-import { CART_DIFF, SKIPS } from './support/cart'
+import { CART, CART_DIFF, cartFile, SKIPS } from './support/cart'
 import { contract } from './support/contract'
 import { eventually } from './support/eventually'
 import { holdCall } from './support/github'
@@ -25,6 +25,7 @@ beforeEach(async () => {
   await emptyTestDatabase(db)
   pull = openPullRequest()
   pull.diff = CART_DIFF
+  pull.files = { [CART]: cartFile() }
   pull.raises = () => [SKIPS]
   await reviewPush(pull)
   hurry = () => {}

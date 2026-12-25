@@ -12,6 +12,7 @@ export {
   UNRECORDED_MARKER,
 } from './constants'
 export { splitHidden } from './hidden'
+export { inert } from './inert'
 export { incompleteNote, stillMissingNote } from './left-out'
 export {
   findingIdentityOf,

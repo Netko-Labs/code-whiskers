@@ -56,7 +56,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
   const production = productionSignals(issues, changedFiles)
   const memory = buildMemoryContext(memoryForFiles(notes ?? [], changedFiles))
   const conventions = buildConventionsContext(conventionFiles ?? [], changedFiles)
-  const description = buildDescriptionContext(head.body, changedFiles)
+  const description = buildDescriptionContext(head.title, head.body, changedFiles)
   if (plan.chunks.length > 0) markMemoryUsed(memory.noteIds)
 
   const standing = standingOf({

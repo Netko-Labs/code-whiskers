@@ -6,14 +6,16 @@ import { getLoopHistory, getStandingReview, isReviewRunning } from '../../querie
 import { announce } from '../../realtime'
 import { busyWith } from '../../shared/busy'
 import { httpStatusOf } from '../../shared/errors'
+import { createTurns } from '../../shared/turns'
 import { publishMergeBrief } from '../brief-publish'
-import { fetchPrHead, type PrHead, type PrRef } from '../github'
+import { fetchPrHead, keyOfPull, type PrHead, type PrRef } from '../github'
 import { findingRows } from '../loop'
 import { followConsole, tellVerdict } from './tell'
-import type { Recomputed, RecomputeObstacle } from './types'
+import type { Recomputed, RecomputeObstacle, WeighedRound } from './types'
 import { weighNow } from './weigh'
 
 const logger = createLogger('whiskers-review')
+const inTurn = createTurns()
 
 async function headNow(ref: PrRef): Promise<PrHead | 'closed' | 'unreachable'> {
   try {
@@ -42,6 +44,41 @@ async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle
   return standing.id === review.id ? null : 'running'
 }
 
+/** Null when GitHub did not take it: the row stays as it is, so that all of it is told again. */
+async function tellAndKeep(
+  ref: PrRef,
+  review: Review,
+  weighed: WeighedRound,
+): Promise<boolean | null> {
+  const { contract, report, answered, reopened, dismissed, isChanged } = weighed
+  let isNews: boolean
+  try {
+    isNews = await tellVerdict(ref, review, weighed)
+  } catch (error) {
+    logger.warn({ ...ref, err: error }, 'decision not told to GitHub')
+    return null
+  }
+  if (isChanged) {
+    await reviseReview(review.id, {
+      verdict: report.review.verdict,
+      loopVerdict: contract.verdict,
+      fixedSinceLastRound: contract.fixed_since_last_round,
+      withdrawnSinceLastRound: contract.withdrawn_since_last_round,
+      removed: answered.map(({ id }) => id),
+      added: findingRows(review.id, [...reopened, ...dismissed]),
+    })
+  }
+  return isNews
+}
+
+/**
+ * Reads the row of a verdict while no decision is half told. The check turns green first and the row
+ * follows seconds later: Octokit spaces what the bot writes, and its own review comes in between.
+ */
+export async function betweenDecisions<T>(ref: PrRef, read: () => Promise<T>): Promise<T> {
+  return await inTurn(keyOfPull(ref), read)
+}
+
 /**
  * Brings a pull request's last review, and all GitHub shows of it, in line with what people decided
  * since, without a model. Safe to run again: what already says so stays.
@@ -61,23 +98,10 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
   // Asking around took a moment, and a review that started meanwhile has the later word.
   const latest = await obstacleTo(ref, review)
   if (latest) return { state: latest }
-  const { contract, report, answered, reopened, dismissed, isChanged } = weighed
-  let isNews: boolean
-  try {
-    isNews = await tellVerdict(ref, review, weighed)
-  } catch (error) {
-    logger.warn({ ...ref, err: error }, 'decision not told to GitHub')
-    return { state: 'unreachable' }
-  }
+  const isNews = await inTurn(keyOfPull(ref), () => tellAndKeep(ref, review, weighed))
+  if (isNews === null) return { state: 'unreachable' }
+  const { contract, answered, reopened, isChanged } = weighed
   if (isChanged) {
-    await reviseReview(review.id, {
-      verdict: report.review.verdict,
-      loopVerdict: contract.verdict,
-      fixedSinceLastRound: contract.fixed_since_last_round,
-      withdrawnSinceLastRound: contract.withdrawn_since_last_round,
-      removed: answered.map(({ id }) => id),
-      added: findingRows(review.id, [...reopened, ...dismissed]),
-    })
     if (contract.verdict !== review.loopVerdict) void busyWith(alertOnRevisedReview(review.id))
   } else if (isNews) {
     // One blocker of several was dismissed: the review stays as it is, the lists count one less.

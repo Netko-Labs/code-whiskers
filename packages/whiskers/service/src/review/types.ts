@@ -201,7 +201,7 @@ export type CheckCompletion = {
 /** A verdict, or why there is none: the review broke, or it was stopped before it was done. */
 export type CheckResult =
   | { report: ReviewReport; contract: ReviewContract }
-  | { error: string; detailsUrl?: string }
+  | { error: string }
   | { stopped: string }
 
 export type GroundedFindings = {

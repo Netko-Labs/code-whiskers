@@ -16,7 +16,8 @@ brought in. A force-push, a new base branch and `@code-whiskers review` have all
 
 **What the reviewer knows.** Beside the changes it gets
 
-- the description of the pull request (what that calls intended is no bug) and its conversation,
+- the title and the description of the pull request (what they call intended is no bug) and its
+  conversation,
 - the repository's conventions: `CLAUDE.md` and `AGENTS.md` at the root and above the changed files,
   with the Markdown they `@import` and what that imports in turn. Up to 32,000 characters fit, the
   sections about the changed files first,
@@ -77,6 +78,10 @@ verdict is the title of the check `code-whiskers review`, with the round and wha
 | Blocked | `blocked` | `failure` | A critical finding is open |
 | Needs a person | `needs_human` | `failure` | The loop ends here: five rounds went by, or two pushes in a row left the same blockers standing though they were checked again, or nothing blocks and a file is too long to read |
 
+Over a file that is too long to read no decision turns the check green, only a smaller change does. A
+person reads the rest and, where the branch requires the check, somebody merges who may bypass that
+rule.
+
 A round is a push that brought something to read. When a verdict ends the loop, *Ready to merge* or
 *Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
 blocks and what it still misses, which blockers a person settled and the bot did not check for a
@@ -113,8 +118,9 @@ an edit adds.
 | `@code-whiskers help` | lists these | the same |
 | `@code-whiskers <question>` | answers from the finding and the file | answers from the changes, starting with the files you name |
 
-A large pull request does not fit into one answer: it names the files it did not read. A mention
-inside a quote or in code is not answered.
+A large pull request does not fit into one answer: it names the files it did not read. A change to a
+workflow, a manifest or a lock file is shown and not offered as a commit. A mention inside a quote or
+in code is not answered.
 
 Or react to the comment that raised a finding: 👎 is `ignore`, 🚀 is `fix`, 😕 asks why. GitHub sends
 no event for a reaction, so they are read every minute, and every quarter of an hour once the last
@@ -129,10 +135,11 @@ closed one too early, open the conversation again. The finding then counts until
 that settles it, or until one of you resolves the conversation or reacts with 👎.
 
 Findings can be dismissed in the console as well, and one that was dismissed, by `ignore` or 👎 too,
-comes back only there. No decision needs a push: the check, the bot's own review and the merge brief
-follow within seconds, without a model. A plain reply counts with the next of them, or with the next
-push. Answering the last blocker does not approve a pull request that was not read whole: the bot
-says what gets the rest read.
+comes back only there. That covers it in other words too, but not the same mistake in another
+function, nor in another file on the next pull request. No decision needs a push: the check, the
+bot's own review and the merge brief follow within seconds, without a model. A plain reply counts
+with the next of them, or with the next push. Answering the last blocker does not approve a pull
+request that was not read whole: the bot says what gets the rest read.
 
 ## Team memory
 
@@ -212,10 +219,11 @@ commit was to be reviewed again: do not merge on it.
 ## Settings
 
 **Repositories** in the console has three switches for each repository: whether its pull requests
-are reviewed, whether docs-only pushes are skipped, and whether agents may merge. The docs paths
-start as `*.md` and `docs/**` and work as in a `.gitignore`: a name without a slash matches in any
-folder, the last pattern that matches decides, and `!docs/api/**` takes files out again. There may
-be 30.
+are reviewed, whether docs-only pushes are skipped, and whether agents may merge. While reviews are
+paused a push gets no check. A branch that requires it then merges nothing, so take it out of the
+rule for as long. The docs paths start as `*.md` and `docs/**` and work as in a `.gitignore`: a name
+without a slash matches in any folder, the last pattern that matches decides, and `!docs/api/**`
+takes files out again. There may be 30.
 
 **Settings → General → AI reviewer** picks who reviews:
 

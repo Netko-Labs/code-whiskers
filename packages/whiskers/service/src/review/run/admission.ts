@@ -27,9 +27,9 @@ const leftOpen = (ref: PrRef) => (error: unknown) => {
  * Shows on the commit that its review waits. Another container may drop the push before GitHub has
  * this check, and then finds none to finish: so this one looks again once it is there.
  */
-async function showWaiting(ref: PrRef, { id, headSha }: Review): Promise<void> {
-  if (!(await queueCheckRun(ref, headSha))) return
-  const known = await getReview(id)
+async function showWaiting(ref: PrRef, review: Review): Promise<void> {
+  if (!(await queueCheckRun(ref, review))) return
+  const known = await getReview(review.id)
   if (known?.review.status === 'superseded') await closeUnreviewed(known.review)
 }
 

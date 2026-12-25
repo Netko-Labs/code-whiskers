@@ -6,6 +6,7 @@ import { applyDecision, receivePullRequest } from '../../src/review'
 import { postCompletedCheckRun } from '../../src/review/check-run'
 import { CHECK_NAME } from '../../src/review/constants'
 import { sweepReviews } from '../../src/review/run/sweep'
+import { rewrite } from '../support/rewrite'
 import {
   A_LIST_READ_MS,
   allDone,
@@ -164,6 +165,25 @@ describe('the last word on a review', () => {
     if (!review) throw new Error(`no review of ${number}`)
     return { ref: { owner: 'acme', repo: 'shop', prNumber: number }, review }
   }
+
+  test.each([
+    ['', false],
+    [', also when GitHub refused the one that waits', true],
+  ])('leads to its review from the start, and after a decision%s', async (_, isLate) => {
+    if (isLate) refuse(/POST .*\/check-runs$/, 502, 1)
+    model.hold()
+    await opened(openPull())
+    await modelAsked(1)
+    const { ref, review } = await reviewOf(1)
+    const detailsUrl = `https://studio.test/console/reviews/${review.id}`
+    expect(checkOf(sha('a'))).toMatchObject({ status: 'in_progress', detailsUrl })
+    model.release()
+    await allDone()
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'success', detailsUrl })
+    rewrite(checkOf(sha('a')), { conclusion: 'failure', detailsUrl: null })
+    await applyDecision(ref)
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'success', detailsUrl })
+  })
 
   test('comes last, however long GitHub takes over the one before', async () => {
     await opened(openPull())

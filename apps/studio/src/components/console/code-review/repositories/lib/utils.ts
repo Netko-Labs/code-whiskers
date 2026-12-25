@@ -124,7 +124,7 @@ export function changeWords({ name }: Repository, change: RepositoryChange): str
   if (change.isWatched !== undefined) {
     return change.isWatched
       ? `Reviews are on for ${name}: its next push is read`
-      : `Reviews are paused for ${name}`
+      : `Reviews are paused for ${name}: its next push gets no check`
   }
   if (change.isDocsOnlySkipped !== undefined) {
     return `Docs-only pushes to ${name} are ${change.isDocsOnlySkipped ? 'skipped' : 'read too'}`

@@ -3,7 +3,7 @@ import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
 import type { TokenTally } from '../shared/llm'
 import { groundFindings } from './grounding'
 import type { ReviewSession } from './providers'
-import { BLOCKING_SEVERITIES } from './render'
+import { BLOCKING_SEVERITIES, inert } from './render'
 
 const logger = createLogger('whiskers-review')
 
@@ -17,6 +17,14 @@ export function resolveVerdict(findings: LlmFinding[]): LlmReview['verdict'] {
   return findings.some((f) => BLOCKING_SEVERITIES.has(f.severity)) ? 'request_changes' : 'approve'
 }
 
+/** In the words it is posted with: a dismissal finds its finding by the title on GitHub. */
+const asPosted = (finding: LlmFinding): LlmFinding => ({
+  ...finding,
+  title: inert(finding.title),
+  body: inert(finding.body),
+  doneWhen: finding.doneWhen && inert(finding.doneWhen),
+})
+
 /** Whichever provider answered, a finding stands only on the lines this slice shows. */
 export async function reviewChunk(
   session: ReviewSession,
@@ -29,7 +37,7 @@ export async function reviewChunk(
   if (kept.length < answer.findings.length) {
     logger.info({ kept: kept.length, ...dropped }, 'ungrounded findings dropped')
   }
-  return { ...answer, findings: kept }
+  return { ...answer, summary: inert(answer.summary), findings: kept.map(asPosted) }
 }
 
 /** Findings concatenate, summaries stack one per line; the verdict derives from the merged findings. */

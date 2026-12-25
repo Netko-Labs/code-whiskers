@@ -628,10 +628,11 @@ stateDiagram-v2
   answered at once, from the database (`review/merge-queue`): the name of the queue's branch says
   which pull request is last on it, and the check carries what stands there. A review whose verdict
   is on GitHub while its row is still open counts already, because that green check is what let the
-  pull request into the queue. `neutral` stands for nothing to go by: a paused repository, no
-  review, a branch that names no pull request. When GitHub does not take the check, or studio does
-  not say which blocker of a green pull request was dismissed, the answer is 503, and the event is
-  asked for again.
+  pull request into the queue. A decision turns the check green some seconds before the row follows,
+  and the answer waits for that (`betweenDecisions`). `neutral` stands for nothing to go by: a
+  paused repository, no review, a branch that names no pull request. When GitHub does not take the
+  check in time, or studio does not say which blocker of a green pull request was dismissed, the
+  answer is 503, and the event is asked for again.
 - **A renamed repository** keeps its id. The rows take the new name from the next `pull_request`
   webhook, but the merge queue, a mention or a resolved conversation may be the first to use it, or
   come late with the one from before. These go by the id: when its rows have another name than the
@@ -656,7 +657,13 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   The inline comment carries it in a hidden `<!-- whiskers-finding wf_… round=N -->`, so the next
   round reads it back from the conversation, or without one from the row of the last review. A
   finding matched to an earlier one keeps its id and its `since_round`. Two findings never share an
-  id in one round.
+  id in one round. A model words a finding anew each time, so in one file half of the words of a
+  title make a match (`review/settle/similar.ts`). One sentence about two pieces of code is two
+  findings all the same, `saveUser` and `saveOrder`: else the second takes over the conversation of
+  the first, or goes with its dismissal. On one pull request a title worded alike matches in the
+  file beside it too, since a model files one claim on file after file: what a person has answered
+  is not raised again there. A blocker that still stands in its own file is not that claim, and a
+  dismissal made on another pull request counts for its own file.
 - **Verdict.** Over every open finding: any `critical` is `blocked`, any `high` is `needs_changes`,
   a review that skipped a part is `needs_changes`, else `mergeable`. A finding the model rates lower
   the second time keeps the severity of its open conversation. `needs_human` replaces the first two
@@ -673,6 +680,11 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   space or a quote out of it: the finding stays with the file whose lines it quotes. Only a line
   break has no place in a name of one line. Such a file is read like any other, as `a\nb.ts`, but
   GitHub does not know it by that, so what is found in it stands in the review's own text.
+- **A model's words** are stored the way they are posted, with nothing left in them for GitHub to act
+  on (`inert`): `@param` and `<T>` are set as code, because the first would tell a stranger of that
+  name and the second vanish as HTML, and a fence offers no commit. A finding's title has to read
+  the same everywhere: `ignore` and 👎 take it from the comment, and the console finds the finding
+  by it.
 - **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
   branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
   shows. When nothing is left, nothing is read and it is no round. Open blockers are checked all the

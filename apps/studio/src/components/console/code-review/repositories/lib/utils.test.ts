@@ -116,7 +116,9 @@ describe('the settings in words', () => {
   })
 
   test('a change says what comes of it, and can be taken back whole', () => {
-    expect(changeWords(web, { isWatched: false })).toBe('Reviews are paused for web')
+    expect(changeWords(web, { isWatched: false })).toBe(
+      'Reviews are paused for web: its next push gets no check',
+    )
     expect(changeWords(web, { isDocsOnlySkipped: false })).toBe(
       'Docs-only pushes to web are read too',
     )

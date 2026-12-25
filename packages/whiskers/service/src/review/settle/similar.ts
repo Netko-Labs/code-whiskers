@@ -4,9 +4,15 @@ import {
   CROSS_FILE_TITLE,
   LINE_WINDOW,
   NEARBY_TITLE,
+  PLAIN_VALUES,
+  SAME_SENTENCE,
   SAME_TITLE,
   STOPWORDS,
 } from './constants'
+
+/** Between backticks, or spelled as only code is: `saveUser`, `MAX_ROWS`. */
+const CODE = /`[^`]+`|(?<!\w)\w*(?:[a-z][A-Z]|_)\w*/g
+const NAME = /[a-z_$][\w$]*/g
 
 /** `matches`, `matched` and `matching` are one word to a reader. */
 function stem(word: string): string {
@@ -62,9 +68,28 @@ function titleSimilarity(a: string, b: string): number {
   return shared / (left.size + right.size - shared)
 }
 
+/** Whether `title` names code that `other` does not mention in any way. */
+function namesOther(title: string, other: string): boolean {
+  const mentioned = new Set(other.toLowerCase().match(NAME))
+  const names = (title.match(CODE) ?? []).flatMap((code) => code.toLowerCase().match(NAME) ?? [])
+  return names.some((name) => !mentioned.has(name) && !PLAIN_VALUES.has(name))
+}
+
+/** The same mistake made twice: one sentence, about two pieces of code. */
+function isAboutOtherCode(a: string, b: string): boolean {
+  const isOther = namesOther(a, b) && namesOther(b, a)
+  return isOther && titleSimilarity(a.replace(CODE, ' '), b.replace(CODE, ' ')) >= SAME_SENTENCE
+}
+
+/** More than any file has where one of them is on no line. */
+function linesBetween(one: PriorClaim, other: PriorClaim): number {
+  if (one.line === null || other.line === null) return Number.MAX_SAFE_INTEGER
+  return Math.abs(one.line - other.line)
+}
+
 /** Both on lines, and those a few apart at most; whether it is the same file is not asked. */
 export function isNearby(one: PriorClaim, other: PriorClaim): boolean {
-  return one.line !== null && other.line !== null && Math.abs(one.line - other.line) <= LINE_WINDOW
+  return linesBetween(one, other) <= LINE_WINDOW
 }
 
 export function isSameFinding(finding: PriorClaim, prior: PriorClaim): boolean {
@@ -72,12 +97,16 @@ export function isSameFinding(finding: PriorClaim, prior: PriorClaim): boolean {
   // Files first: every dismissal of a repository is compared with every finding of a review.
   if (!isSameFile && !isSameFeature(finding.file, prior.file)) return false
   const score = titleSimilarity(finding.title, prior.title)
-  if (!isSameFile) return score >= CROSS_FILE_TITLE
-  if (score >= SAME_TITLE) return true
-  return isNearby(finding, prior) && score >= NEARBY_TITLE
+  const isAlike = isSameFile
+    ? score >= SAME_TITLE || (isNearby(finding, prior) && score >= NEARBY_TITLE)
+    : score >= CROSS_FILE_TITLE
+  if (!isAlike) return false
+  // On the line it was on, another name is what a push made of it.
+  const isSameLine = isSameFile && finding.line !== null && finding.line === prior.line
+  return isSameLine || !isAboutOtherCode(finding.title, prior.title)
 }
 
-/** The claim worded most like this finding, among those that are the same one. */
+/** The claim worded most like this finding, among those that are the same one: of two, the nearer. */
 export function closestTo<T>(
   finding: PriorClaim,
   candidates: readonly T[],
@@ -90,7 +119,11 @@ export function closestTo<T>(
       candidate,
       isSameFile: claim.file === finding.file,
       score: titleSimilarity(finding.title, claim.title),
+      distance: linesBetween(finding, claim),
     }))
-    .sort((a, b) => Number(b.isSameFile) - Number(a.isSameFile) || b.score - a.score)
+    .sort(
+      (a, b) =>
+        Number(b.isSameFile) - Number(a.isSameFile) || b.score - a.score || a.distance - b.distance,
+    )
   return scored[0]?.candidate
 }

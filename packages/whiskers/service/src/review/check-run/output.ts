@@ -79,7 +79,6 @@ export function completionOf(ref: PrRef, headSha: string, result: CheckResult): 
   }
   return {
     conclusion: 'action_required',
-    detailsUrl: result.detailsUrl,
     output: {
       title: 'Review failed, not a verdict',
       summary: `${result.error.slice(0, 1000)}\n\n${runAgainHint()}`,

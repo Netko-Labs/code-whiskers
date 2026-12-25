@@ -1,4 +1,5 @@
 import { callBot } from '../../shared/bot'
+import { inert } from './inert'
 
 export function collapsed(summary: string, content: string): string {
   return `<details>\n<summary>${summary}</summary>\n\n${content}\n\n</details>`
@@ -13,7 +14,7 @@ export function quote(text: string): string {
 
 /** Any text as one item of a list. */
 export function bullet(text: string): string {
-  return `- ${text.replace(/\s+/g, ' ').trim()}`
+  return `- ${inert(text.replace(/\s+/g, ' ').trim())}`
 }
 
 export const runAgainHint = (): string =>

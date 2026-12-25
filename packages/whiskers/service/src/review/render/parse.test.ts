@@ -32,6 +32,7 @@ describe('a posted finding, read back', () => {
     ['prose alone', {}],
     ['a one-line fix', { suggestion: 'Drop the slice.' }],
     ['a fix in code', { suggestion: 'const total = items\n  .reduce(add, 0)' }],
+    ['a fix the model fenced itself', { suggestion: '```ts\nlock()\n```' }],
     ['when it is done', { doneWhen: 'every item is in the total' }],
     ['all of it', { suggestion: 'a()\nb()', doneWhen: 'every item is in the total' }],
   ])('%s', (_, over) => {

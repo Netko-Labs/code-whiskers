@@ -94,7 +94,7 @@ describe('ignoring the last blocker on GitHub', () => {
     expect(await verdict()).toBe('needs_human')
     expect(pull.checks.at(-1)?.conclusion).toBe('failure')
     expect(lastWordOn(pull)).toStartWith(
-      'Dismissed — not raised again on `acme/shop`. No blocker is open, but part of the change was not read: a person has to read what is missing.',
+      'Dismissed — not raised again on `acme/shop`. No blocker is open, but part of the change was not read: a person has to read what is missing, and the check stays red until the change is smaller.',
     )
   })
 

@@ -114,7 +114,7 @@ describe('renderReviewBody', () => {
     )
     expect(body).toStartWith('**Reviewed in part**')
     expect(body).toContain(
-      '\n\n_Not read in full: `src/big.ts` (too long). Everything here covers the rest; a person has to read what is missing._',
+      '\n\n_Not read in full: `src/big.ts` (too long). Everything here covers the rest; a person has to read what is missing, and the check stays red until the change is smaller._',
     )
     expect(body).toContain('**What this changes**\n\n- Adds retries.')
     expect(body.match(/Not read in full/g)).toHaveLength(1)
@@ -130,10 +130,10 @@ describe('renderReviewBody', () => {
 
   test('team rules nobody checked are named, one line each', () => {
     const rules = (...bodies: string[]) => bodies.map((body) => ({ kind: 'rule', body }))
-    const skippedNotes = rules('Money is integer cents.', 'Never log a token.\n\nNot even hashed.')
+    const skippedNotes = rules('No @deprecated calls.', 'Never log a token.\n\nNot even hashed.')
     const body = renderReviewBody({ ...report({}), skippedNotes }, TARGET)
     expect(body).toContain('<summary>2 team rules did not fit and were not checked</summary>')
-    expect(body).toContain('- Money is integer cents.\n- Never log a token. Not even hashed.\n')
+    expect(body).toContain('- No `@deprecated` calls.\n- Never log a token. Not even hashed.\n')
     const many = rules(...Array.from({ length: 12 }, (_, at) => `Rule ${at}.`))
     const long = renderReviewBody({ ...report({}), skippedNotes: many }, TARGET)
     expect(long).toContain('- Plus 2 more.')
@@ -215,6 +215,25 @@ describe('renderFinding', () => {
   test('a multi-line suggestion becomes a code block', () => {
     const text = renderFinding(finding({ suggestion: 'a()\nb()' }))
     expect(text).toContain('**Fix**\n\n```\na()\nb()\n```')
+  })
+
+  test('a suggestion the model fenced itself ends where its fence does', () => {
+    const text = renderFinding(
+      finding({ severity: 'high', suggestion: '```ts\nlock()\n```', doneWhen: 'it is locked' }),
+    )
+    expect(Bun.markdown.html(text)).toEndWith(
+      '<p><strong>Fix</strong></p>\n<pre><code class="language-ts">lock()\n</code></pre>\n<p><em>Done when it is locked</em></p>\n',
+    )
+  })
+
+  test('its fix is no commit over the line it is on, and keeps its types', () => {
+    const fixOf = (suggestion: string) => renderFinding(finding({ suggestion })).split('**Fix**')[1]
+    const code = 'Lock first:\n```suggestion\nlock()\n```'
+    expect(fixOf(code)).toBe(' — Lock first:\n```\nlock()\n```')
+    expect(fixOf('Return Promise<void>.')).toBe(' — Return `Promise<void>`.')
+    expect(fixOf('const a: Promise<void> =\n  load()')).toBe(
+      '\n\n```\nconst a: Promise<void> =\n  load()\n```',
+    )
   })
 
   test('an empty body is dropped rather than leaving a blank paragraph', () => {

@@ -10,6 +10,7 @@ import { dismissedBy } from '../dismissed'
 import type { PrRef } from '../github'
 import { inTime } from '../in-time'
 import { contractOfReview, findingOfRow } from '../loop'
+import { betweenDecisions } from '../recompute'
 import { pullUnderCurrentName } from '../run'
 import { reviewVerdict, suppressedFindings } from '../settle'
 import { storedReport } from '../stored-report'
@@ -77,7 +78,10 @@ export async function answerMergeQueue({
     ? await pullUnderCurrentName({ owner, repo, prNumber }, repository.id)
     : undefined
   const done = pull
-    ? await standingOf(pull)
+    ? await inTime(
+        betweenDecisions(pull, () => standingOf(pull)),
+        GITHUB_ANSWER_MS,
+      )
     : nothingToGoBy('No pull request to go by', `\`${branch}\` names no pull request.`)
   const ref = pull ?? { owner, repo, prNumber }
   await inTime(sendCompletion(ref, headSha, null, done), GITHUB_ANSWER_MS)

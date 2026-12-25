@@ -5,7 +5,7 @@ import type { FindingIdentity, FindingText, Severity } from './types'
 const FINDING_TITLE = /^\*\*[^*]+\*\*\s+—\s+(.+)$/m
 const FINDING_SEVERITY = /^\*\*(critical|high|medium|low)\b/i
 const FINDING_CATEGORY = /^\*\*(?:critical|high|medium|low) · ([a-z]+)\*\*/im
-const FIX_LEAD = /(?:^|\n\n)\*\*Fix\*\*(?: — |\n\n```\n)/g
+const FIX_LEAD = /(?:^|\n\n)\*\*Fix\*\*(?: — |\n\n(```\n)?)/g
 const DONE_WHEN = /(?:^|\n\n)_Done when ([^\n]+)_$/
 
 export function findingTitleOf(body: string): string | null {
@@ -41,9 +41,10 @@ export function findingTextOf(comment: string): FindingText {
   const rest = doneWhen ? text.slice(0, doneWhen.index) : text
   const lead = [...rest.matchAll(FIX_LEAD)].at(-1)
   if (!lead) return { body: rest, suggestion: null, doneWhen: doneWhen?.[1] ?? null }
+  const fix = rest.slice(lead.index + lead[0].length)
   return {
     body: rest.slice(0, lead.index),
-    suggestion: rest.slice(lead.index + lead[0].length).replace(/\n```$/, ''),
+    suggestion: lead[1] ? fix.replace(/\n```$/, '') : fix,
     doneWhen: doneWhen?.[1] ?? null,
   }
 }

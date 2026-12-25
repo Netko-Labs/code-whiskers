@@ -196,7 +196,7 @@ export async function reviewPush(flight: Flight): Promise<void> {
   flight.isPosting = isWeighed(review)
   logger.info({ ...ref, headSha, reviewId, isWeighed: flight.isPosting }, 'review started')
   // The worker that weighed it left its check open.
-  if (!flight.isPosting) beginCheckRun(ref, headSha)
+  if (!flight.isPosting) beginCheckRun(ref, review)
   try {
     await reviewUntilDone(flight)
   } catch (error) {

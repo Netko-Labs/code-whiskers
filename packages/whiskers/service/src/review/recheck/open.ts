@@ -72,7 +72,10 @@ function placed(candidate: Candidate, input: BlockerInput, shown: ShownLines): O
 const closedFor = (row: Finding, threads: PriorThread[]) =>
   row.threadUrl ? threads.find((thread) => thread.isFixed && isRowOf(row, thread)) : undefined
 
-/** Each finding speaks for the one blocker it is worded most like, if for any. */
+/**
+ * Each finding speaks for the one blocker it is worded most like, if for any: in another file only for
+ * one that has left its own.
+ */
 function withRaised(
   blockers: OpenBlocker[],
   others: PriorThread[],
@@ -89,7 +92,10 @@ function withRaised(
       ),
   )
   return blockers.map((blocker) => {
-    const again = raised.filter((_, at) => about[at] === blocker.thread)
+    const again = raised.filter(
+      ({ file }, at) =>
+        about[at] === blocker.thread && (blocker.gone || file === blocker.thread.path),
+    )
     const [moved] = blocker.gone ? again : []
     const thread = moved
       ? { ...blocker.thread, path: moved.file, line: moved.line }

@@ -13,6 +13,12 @@ describe('agent replies', () => {
     })
   })
 
+  test('an agent that writes of a decorator tells nobody of that name', () => {
+    expect(renderAgentReply('laptop', 'fixed', '@Injectable() is back.')).toContain(
+      'says this is fixed:\n\n`@Injectable()` is back.\n',
+    )
+  })
+
   test('an ordinary bot comment is not an agent reply', () => {
     expect(parseAgentReply('Fixed in abc1234.')).toBeNull()
   })

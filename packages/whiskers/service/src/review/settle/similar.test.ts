@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { PriorClaim } from '../types'
-import { closestTo, isSameFinding } from './similar'
+import { closestTo, isNearby, isSameFinding } from './similar'
 
 const finding = (file: string, line: number | null, title: string): PriorClaim => ({
   file,
@@ -39,6 +39,56 @@ describe('isSameFinding', () => {
         title: 'The tenant barrel still exports the moved resolver',
       }),
     ).toBe(false)
+  })
+})
+
+test('what is on no line is near nothing', () => {
+  expect(isNearby(finding(BARREL, 6, 'x'), finding(BARREL, 12, 'x'))).toBe(true)
+  expect(isNearby(finding(BARREL, null, 'x'), finding(BARREL, 6, 'x'))).toBe(false)
+})
+
+describe('one sentence about two pieces of code', () => {
+  const at = (title: string, line: number | null = null, file = 'src/people.ts') =>
+    finding(file, line, title)
+
+  test.each([
+    ['Missing await on `saveUser`', 'Missing await on `saveOrder`'],
+    ['SQL injection in searchUsers', 'SQL injection in searchOrders'],
+    [
+      '`deleteUser(id)` runs without a permission check',
+      '`deleteTeam(id)` runs without a permission check',
+    ],
+    ['`People.remove` has no permission check', '`People.invite` has no permission check'],
+    ['The MAX_ROWS limit is never applied', 'The MAX_BYTES limit is never applied'],
+  ])('is two findings: %s / %s', (one, other) => {
+    expect(isSameFinding(at(one), at(other))).toBe(false)
+    expect(isSameFinding(at(one, 10), at(other, 12))).toBe(false)
+    expect(isSameFinding(at(one, 10, 'src/shop/lib/a.ts'), at(other, 9, 'src/shop/lib/b.ts'))).toBe(
+      false,
+    )
+  })
+
+  test.each([
+    [
+      'Workspace temp dir leaks when openWorkspace throws',
+      'Temp dir leaks when `openWorkspace` throws',
+    ],
+    ['The `cart` total skips an item', 'The cart `total` skips an item'],
+    ['Missing await on `db.saveUser`', 'Missing await on `saveUser`'],
+    ['`findUser` returns `null` for unknown ids', '`findUser` returns `undefined` for unknown ids'],
+    ['Missing await on the last save', 'Missing await on the last `save` call'],
+    [
+      'The temp checkout of `openWorkspace` leaks when it throws',
+      'The temp checkout leaks when `gitClone` throws halfway through',
+    ],
+  ])('is one finding in other words: %s / %s', (one, other) => {
+    expect(isSameFinding(at(one), at(other))).toBe(true)
+  })
+
+  test('is one finding on the line it was on: a push renamed what it is about', () => {
+    const [before, after] = ['`totalOf` drops the first item', '`sumOf` drops the first item']
+    expect(isSameFinding(at(after, 11), at(before, 11))).toBe(true)
+    expect(isSameFinding(at(after, 40), at(before, 11))).toBe(false)
   })
 })
 

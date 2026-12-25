@@ -74,6 +74,24 @@ describe('a console dismissal', () => {
     expect([signIn, signOut].map(standing.isOpen)).toEqual([false, true])
   })
 
+  test('made on another pull request says nothing about the file beside the one it names', () => {
+    const [here, beside] = ['apps/shop/src/auth/session.ts', 'apps/shop/src/auth/cookie.ts']
+    const rows = [
+      row('The session token is logged', { file: here, fingerprint: 'wf_here' }),
+      row('The session token is logged', { file: beside, fingerprint: 'wf_beside' }),
+    ]
+    const itemRef = `${here}:Session token gets logged`
+    const standing = standingOf({
+      threads: null,
+      rows,
+      history: seen(...rows),
+      suppressed: suppressedFindings([
+        { itemKind: 'finding', itemRef, status: 'dismissed', note: null },
+      ]),
+    })
+    expect(rows.map(standing.isOpen)).toEqual([false, true])
+  })
+
   test('follows the finding under the title a later round gave it', () => {
     const reworded = {
       ...signIn,

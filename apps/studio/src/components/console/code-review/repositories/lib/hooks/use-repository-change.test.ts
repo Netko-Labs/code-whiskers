@@ -44,7 +44,7 @@ describe('a setting of a repository', () => {
   test('is on screen before it is saved, and can be taken back from its toast', async () => {
     const page = setUp(saved(), saved())
     expect(await page.change(web, { isWatched: false })).toBe(true)
-    expect(page.toast()?.message).toBe('Reviews are paused for web')
+    expect(page.toast()?.message).toBe('Reviews are paused for web: its next push gets no check')
 
     page.toast()?.onUndo?.()
     await new Promise((resolve) => setTimeout(resolve, 5))

@@ -62,15 +62,16 @@ async function openFindings({ owner, repo, prNumber }: PrRef): Promise<ContractF
 /** The bot is read-only: a fix is a committable suggestion on the thread, or prose over the diff. */
 async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Promise<void> {
   const { thread } = request
-  const propose = (asked: FixPrompt, note = '') =>
-    draftFix(asked, (fix) =>
-      replyWhereAsked(ref, request, [buildFixReply(fix), note].filter(Boolean).join('\n\n')),
-    )
+  const propose = (asked: FixPrompt, isCommittable: boolean, note = '') =>
+    draftFix(asked, (fix) => {
+      const reply = [buildFixReply(fix, isCommittable), note].filter(Boolean).join('\n\n')
+      return replyWhereAsked(ref, request, reply)
+    })
 
   const excerpt = thread && (await excerptOf(ref, headSha, thread))
   if (thread && excerpt) {
     const prompt = suggestionPrompt({ thread, excerpt, request })
-    return await propose({ system: ANCHORED_SYSTEM, prompt })
+    return await propose({ system: ANCHORED_SYSTEM, prompt }, true)
   }
 
   const open = thread ? [] : await openFindings(ref)
@@ -86,7 +87,7 @@ async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Pro
   const prompt = proposalPrompt({ thread, open, changes: changes.text, request })
   // On a thread only its own file has to be read whole.
   const isCovered = thread !== null && !changes.leftOut.includes(thread.path)
-  await propose({ system: UNANCHORED_SYSTEM, prompt }, isCovered ? '' : changes.note)
+  await propose({ system: UNANCHORED_SYSTEM, prompt }, false, isCovered ? '' : changes.note)
 }
 
 /**
