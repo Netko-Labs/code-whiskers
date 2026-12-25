@@ -13,7 +13,7 @@ function PreviewResult({ preview, rule, isRecounting }: PreviewResultProps) {
   return (
     <>
       <p
-        aria-live="polite"
+        role="status"
         aria-busy={isRecounting}
         className={cn(
           'm-0 text-pretty text-ui transition-colors duration-base',

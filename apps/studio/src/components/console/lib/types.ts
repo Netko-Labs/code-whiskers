@@ -1,6 +1,8 @@
 import type { ConsolePath, TriageBucket } from '../shared/console-model'
 
 export type ConsoleToast = {
+  /** Two in a row can have the same words, and a screen reader says only what is new. */
+  id: number
   message: string
   /** Something did not happen: drawn beside the words, and it stays long enough to read why. */
   isFailure?: boolean
@@ -25,6 +27,7 @@ export type ConsoleStore = {
   markRead: (news: string[]) => void
   restoreRead: () => void
   setDraft: (itemId: string, draft: string) => void
+  restoreDrafts: () => void
   setPaletteOpen: (isOpen: boolean) => void
   setShortcutsOpen: (isOpen: boolean) => void
   setActionsSlot: (slot: HTMLElement | null) => void

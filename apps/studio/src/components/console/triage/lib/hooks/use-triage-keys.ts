@@ -12,12 +12,16 @@ const focusedId = (): string | undefined =>
   document.activeElement?.closest(`[${ITEM_ID_ATTRIBUTE}]`)?.getAttribute(ITEM_ID_ATTRIBUTE) ??
   undefined
 
+const rowOf = (id: string): HTMLElement | null =>
+  document.querySelector(`[${ITEM_ID_ATTRIBUTE}="${CSS.escape(id)}"]`)
+
 const isControl = (target: EventTarget | null) =>
   target instanceof Element && target.closest('a, button') !== null
 
 /**
  * j and k walk the list from anywhere, and enter opens the page of what is open. With the focus in
- * the list its own keys have moved that by now, and what is open follows it.
+ * the list its own keys have moved that by now, and what is open follows it. From outside they take
+ * it there: it may be on a link, which enter would follow instead.
  */
 export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: OpenPlace): void {
   const navigate = useNavigate()
@@ -36,9 +40,11 @@ export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: Ope
           return
         }
         const step = LIST_KEYS[event.key]
-        if (step === undefined) return
+        if (step === undefined || (!focused && step === 0)) return
         const next = focused ?? stepFrom(entries, { id: openId, place }, step)
-        if (!next || next === openId) return
+        if (!next) return
+        if (!focused) rowOf(next)?.focus({ preventScroll: true })
+        if (next === openId) return
         event.preventDefault()
         show(next)
       },

@@ -32,11 +32,11 @@ export function LogsStream({ explorer, toolbarFoot }: LogsStreamProps) {
           toolbarFoot={toolbarFoot}
           onShow={tail.showNewest}
         />
-        {tail.isBehind && (
-          <div role="status">
+        <div role="status">
+          {tail.isBehind && (
             <LoadNote isStrip>New lines did not load. Trying again every few seconds.</LoadNote>
-          </div>
-        )}
+          )}
+        </div>
         {tail.isPending ? (
           <LogsSkeleton />
         ) : tail.isError ? (

@@ -1,10 +1,10 @@
-import { type Limits, type LimitsPatch, LimitsSchema } from '@code-whiskers/studio-domain'
+import { type Limits, LimitsSchema, type LimitsUpdate } from '@code-whiskers/studio-domain'
 import { countOf, formatInteger } from '@/components/shared/stats'
 import { numberOrNull } from '../../../lib'
 import type { LimitOrigins, LimitsDraft, ParsedLimits } from './types'
 import { LIMIT_SPECS } from './values'
 
-export function limitsDraftFrom(limits?: LimitsPatch): LimitsDraft {
+export function limitsDraftFrom(limits?: LimitsUpdate): LimitsDraft {
   const textOf = (value: number | null | undefined) => value?.toString() ?? ''
   return {
     maxConcurrentReviews: textOf(limits?.maxConcurrentReviews),
@@ -39,7 +39,7 @@ export function parseLimits(draft: LimitsDraft): ParsedLimits {
  */
 export function lossOf(
   limits: Limits | null,
-  saved: LimitsPatch | undefined,
+  saved: LimitsUpdate | undefined,
   origins: LimitOrigins,
 ): string | null {
   if (!limits) return null

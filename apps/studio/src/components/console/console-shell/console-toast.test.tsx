@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { pathsWhere } from '@/shared/read-sources'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleToast } from './console-toast'
+import { useUndo } from './lib'
 import { ToastPane } from './toast-pane'
 
 afterEach(() => useConsoleStore.getState().clearToast())
@@ -12,6 +13,17 @@ function paneAfter(say: () => void) {
   say()
   const { toast } = useConsoleStore.getState()
   return toast ? renderToStaticMarkup(<ToastPane toast={toast} />) : ''
+}
+
+function wordsAfterUndo(onUndo: () => void) {
+  let undo = () => {}
+  function Undo() {
+    undo = useUndo(onUndo)
+    return null
+  }
+  renderToStaticMarkup(<Undo />)
+  undo()
+  return useConsoleStore.getState().toast?.message
 }
 
 describe('ConsoleToast', () => {
@@ -33,6 +45,21 @@ describe('what a toast says about its news', () => {
   test('a change that did not happen does not look like one that did', () => {
     expect(paneAfter(() => flash('Limits saved'))).not.toContain('<svg')
     expect(paneAfter(() => flashFailure('Not saved: the server did not answer.'))).toContain('<svg')
+  })
+
+  test('the same words about the next item are said again', () => {
+    const idAfter = (say: () => void) => {
+      say()
+      return useConsoleStore.getState().toast?.id
+    }
+    expect(idAfter(() => flash('Done'))).not.toBe(idAfter(() => flash('Done')))
+  })
+
+  test('what was taken back is said, because what it brings back may be on another page', () => {
+    expect(wordsAfterUndo(() => {})).toBe('Undone')
+    expect(wordsAfterUndo(() => flash('The finding is open again'))).toBe(
+      'The finding is open again',
+    )
   })
 
   test('only what can be taken back offers it', () => {

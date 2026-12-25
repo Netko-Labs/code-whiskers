@@ -1,5 +1,13 @@
-import { FOCUSABLE_BY_SCRIPT, OVERLAY, PAGE_GROUND, TAKES_HOLD } from './constants'
-import type { FocusState } from './types'
+import {
+  CONTROL,
+  DOUBLE_CLICK_MS,
+  DOUBLE_TAP_PX,
+  FOCUSABLE_BY_SCRIPT,
+  OVERLAY,
+  PAGE_GROUND,
+  TAKES_HOLD,
+} from './constants'
+import type { FocusState, HeldKey, PointerClick } from './types'
 
 /** The least that brings the item into the box, on one axis. */
 const shiftOf = (box: [number, number], item: [number, number]): number =>
@@ -58,6 +66,15 @@ export function isTyping(target: EventTarget | null): boolean {
   )
 }
 
+/**
+ * Enter repeats while it is held, and presses what has the focus each time: a switch there and back,
+ * or the button that a dialog it has just sent gives the focus back to. Only text takes every one.
+ */
+export function isHeldEnter({ key, repeat, target }: HeldKey): boolean {
+  const { tagName } = (target ?? {}) as Partial<HTMLElement>
+  return repeat && key === 'Enter' && tagName !== 'TEXTAREA'
+}
+
 /** The focus is on nothing a person put it on: what had it has gone, or the page itself holds it. */
 export function isFocusAdrift({ activeElement, body }: FocusState = document): boolean {
   return !activeElement || activeElement === body || activeElement.hasAttribute(PAGE_GROUND)
@@ -79,9 +96,30 @@ export function focusableAround(element: Element | null): HTMLElement[] {
   return places
 }
 
-/** For a button whose answer moves the rows: the second half of a double click would act on another one. */
-export const onFirstClick =
-  <Click extends Pick<UIEvent, 'detail'>>(act: (click: Click) => void) =>
-  (click: Click): void => {
-    if (click.detail < 2) act(click)
+const isDoubleClick = (first: PointerClick, second: PointerClick): boolean =>
+  second.detail > 1 ||
+  (second.timeStamp - first.timeStamp < DOUBLE_CLICK_MS &&
+    Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY) < DOUBLE_TAP_PX)
+
+/**
+ * Tells the second half of a double click that would act on what the first half put in its place:
+ * the next item, the row under a menu that has closed, Reopen where Resolve was.
+ */
+export function createStrayClickReader(elementAt: (x: number, y: number) => Element | null) {
+  const heldAt = ({ clientX, clientY }: PointerClick) => {
+    const control = elementAt(clientX, clientY)?.closest(CONTROL)
+    return { control, words: control?.textContent }
   }
+  let first: { click: PointerClick; held: ReturnType<typeof heldAt> } | null = null
+
+  return (click: PointerClick): boolean => {
+    // A key presses a button too, and counts nothing.
+    if (click.detail === 0) return false
+    if (first && isDoubleClick(first.click, click)) {
+      const { control, words } = heldAt(first.click)
+      if (control !== first.held.control || words !== first.held.words) return true
+    }
+    first = { click, held: heldAt(click) }
+    return false
+  }
+}

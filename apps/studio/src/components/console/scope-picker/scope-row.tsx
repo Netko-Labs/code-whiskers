@@ -16,8 +16,7 @@ export function ScopeRow({ choice, isCurrent, onPick }: ScopeRowProps) {
       className="h-control"
     >
       <span title={value ?? undefined} className="min-w-0 flex-1 truncate">
-        {label}
-        {owner && <span className="pl-2 text-2xs text-muted-foreground">{owner}</span>}
+        {label} {owner && <span className="pl-1 text-2xs text-muted-foreground">{owner}</span>}
       </span>
       {!!count && (
         <span className="shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">

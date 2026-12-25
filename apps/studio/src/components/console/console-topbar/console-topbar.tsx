@@ -37,7 +37,7 @@ export function ConsoleTopbar() {
         className="flex shrink-0 items-center gap-2 font-mono text-2xs text-muted-foreground tabular-nums"
       />
       <OutageNote />
-      <div ref={registerActionsSlot} className="ml-auto flex min-w-0 items-center gap-1.5" />
+      <div ref={registerActionsSlot} className="ml-auto flex shrink-0 items-center gap-1.5" />
       <ConsoleNotifications className="hover:bg-surface-hover" />
       <button
         type="button"

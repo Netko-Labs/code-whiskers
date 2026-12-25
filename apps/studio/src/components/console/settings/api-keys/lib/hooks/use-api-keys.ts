@@ -13,7 +13,7 @@ export function useApiKeys(): ApiKeyListState {
     () => ({
       ...groupApiKeys(query.data ?? []),
       isLoading: query.isPending,
-      isError: query.isError,
+      isError: query.isLoadingError,
       retry,
     }),
     [query, retry],

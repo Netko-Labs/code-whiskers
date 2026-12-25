@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { fetchStudio, STUDIO_QUERY_KEY } from '../client'
-import { type Limits, limitsRecordSchema } from '../lib'
+import { type LimitsUpdate, limitsRecordSchema } from '../lib'
 
 export const limitsQuery = () =>
   queryOptions({
@@ -8,5 +8,5 @@ export const limitsQuery = () =>
     queryFn: () => fetchStudio('/instance/limits', limitsRecordSchema),
   })
 
-export const updateLimits = (limits: Limits) =>
-  fetchStudio('/instance/limits', limitsRecordSchema, 'PATCH', limits)
+export const updateLimits = (update: LimitsUpdate) =>
+  fetchStudio('/instance/limits', limitsRecordSchema, 'PATCH', update)

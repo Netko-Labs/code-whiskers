@@ -67,6 +67,16 @@ export function entryOf(container: HTMLElement, place: RowPlace | null): HTMLEle
 export const rowAt = (container: HTMLElement, address: string): HTMLElement | undefined =>
   stopsIn(container).find((stop) => stop.getAttribute('href') === address)
 
+export const lastRowAbove = (container: HTMLElement, button: Node): HTMLElement | undefined =>
+  allRowsIn(container)
+    .filter((row) => row.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
+    .at(-1)
+
+export function stopBelow(container: HTMLElement, row: HTMLElement): HTMLElement | undefined {
+  const index = allRowsIn(container).indexOf(row)
+  return index === -1 ? undefined : stopsIn(container)[index + 1]
+}
+
 /** The router's name for an entry of the history: kept by Back, new on every visit. */
 export function historyKey(state: unknown): string {
   return state && typeof state === 'object' && '__TSR_key' in state ? String(state.__TSR_key) : ''

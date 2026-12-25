@@ -34,6 +34,11 @@ describe('ScopeMenu', () => {
     expect(html).toMatch(/aria-current="true"[^>]*><span title="acme\/checkout"/)
   })
 
+  test('a repository and its owner are read as two words', async () => {
+    const html = await menu({ repositories: [{ ...CHECKOUT, owner: 'acme' }] })
+    expect(html.replace(/<[^>]*>/g, '')).toContain('checkout acme')
+  })
+
   test('a list that did not load says so and can be asked for again', async () => {
     const failed = await menu({ repositories: [], state: 'failed' })
     expect(failed).toContain('Some repositories did not load.')

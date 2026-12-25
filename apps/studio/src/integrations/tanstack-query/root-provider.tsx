@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { recheckOnRefusal } from '@/integrations/auth'
 import { reportQueryError } from '@/integrations/observability'
-import { QUERY_STALE_TIME_MS, type QueryProviderProps } from './lib'
+import { keepFailures, QUERY_STALE_TIME_MS, type QueryProviderProps } from './lib'
 
 let clientQueryClient: QueryClient | undefined
 
@@ -19,12 +19,18 @@ function createAppQueryClient() {
         recheckOnRefusal(queryClient, error)
       },
     }),
+    // Without a network the library would hold every request back and say nothing: a page that never
+    // loads, a Save that never ends. Asked all the same, it fails like any server that is away.
     defaultOptions: {
       queries: {
         staleTime: QUERY_STALE_TIME_MS,
+        networkMode: 'always',
+        refetchOnReconnect: true,
       },
+      mutations: { networkMode: 'always' },
     },
   })
+  keepFailures(queryClient.getQueryCache())
   return queryClient
 }
 

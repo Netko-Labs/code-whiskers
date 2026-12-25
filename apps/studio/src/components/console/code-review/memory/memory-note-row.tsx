@@ -2,7 +2,6 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { DataRow, ROW_CONTROL, ROW_LINK } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
-import { onFirstClick } from '@/shared/dom-events'
 import { type MemoryNoteRowProps, NOTE_GRID, noteTextId } from './lib'
 import { MemoryNoteMenu } from './memory-note-menu'
 import { NoteEvidence } from './note-evidence'
@@ -47,7 +46,7 @@ export function MemoryNoteRow({ note, actions, onEdit }: MemoryNoteRowProps) {
             variant="outline"
             aria-describedby={noteTextId(note)}
             disabled={actions.isPending}
-            onClick={onFirstClick(() => actions.run({ kind: 'restore', note }))}
+            onClick={() => actions.run({ kind: 'restore', note })}
           >
             Use again
           </Button>

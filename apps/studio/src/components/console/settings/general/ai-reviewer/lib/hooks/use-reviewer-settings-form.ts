@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { hasFailed, useRetryFailed } from '@/components/console/shared/failed-reads'
 import {
   instanceReviewerQuery,
-  type ReviewerSettings,
+  type ReviewerSettingsUpdate,
   reviewerSettingsQuery,
   updateReviewerSettings,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { flash, flashFailure } from '../../../../../shared/flash'
 import type { ReviewerEdits, ReviewerField, ReviewerSettingsForm } from '../types'
-import { activeProviders, draftFrom, parseDraft, withEdit } from '../utils'
+import { activeProviders, draftFrom, parseDraft, updateFrom, withEdit } from '../utils'
 import { MODEL_PROVIDER } from '../values'
 
 /** Edits stay local until saved; then the worker is asked again what it runs with. */
@@ -29,7 +29,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
     (field === 'model' || field === 'mentionModel') && isEdited(MODEL_PROVIDER[field])
 
   const mutation = useMutation({
-    mutationFn: (settings: ReviewerSettings) => updateReviewerSettings(settings),
+    mutationFn: (update: ReviewerSettingsUpdate) => updateReviewerSettings(update),
     onSuccess: (record) => {
       queryClient.setQueryData(reviewerSettingsQuery().queryKey, record)
       void queryClient.invalidateQueries({
@@ -64,7 +64,8 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
     }),
     reset: () => setEdits({}),
     save: () => {
-      if (parsed.settings && isDirty && !mutation.isPending) mutation.mutate(parsed.settings)
+      if (!parsed.settings || !isDirty || mutation.isPending) return
+      mutation.mutate(updateFrom(parsed.settings, query.data?.settings))
     },
   }
 }

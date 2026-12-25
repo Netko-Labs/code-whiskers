@@ -6,13 +6,19 @@ import { SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
 import type { ArchiveChoice, ChangeFailure, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
-/** What was not done, to how many, and why. */
-export function failureMessage(change: string, { failed, asked, error }: ChangeFailure): string {
-  const reason = failureReason(error)
-  if (asked === 1) return `Not ${change}: ${reason}`
-  const count =
-    failed === asked ? countOf(asked, 'issue') : `${failed} of ${countOf(asked, 'issue')}`
-  return `${count} ${failed === 1 ? 'was' : 'were'} not ${change}: ${reason}`
+function clip(title: string): string {
+  return title.length > TOAST_TITLE_LENGTH ? `${title.slice(0, TOAST_TITLE_LENGTH - 1)}…` : title
+}
+
+function nameOf(issues: Pick<WhiskersIssue, 'title'>[]): string {
+  const [only] = issues
+  return issues.length === 1 && only ? clip(only.title) : countOf(issues.length, 'issue')
+}
+
+/** What was not done, to which or to how many, and why: by now the page may be on another one. */
+export function failureMessage(change: string, { issues, failed, error }: ChangeFailure): string {
+  const what = `${failed === issues.length ? '' : `${failed} of `}${nameOf(issues)}`
+  return `${what} ${failed === 1 ? 'was' : 'were'} not ${change}: ${failureReason(error)}`
 }
 
 export function changeOf(action: LifecycleAction): string {
@@ -89,10 +95,6 @@ function archivedMessage(choice: ArchiveChoice, what: string): string {
   return `Archived ${what} until ${countOf(choice.count, more)}`
 }
 
-function clip(title: string): string {
-  return title.length > TOAST_TITLE_LENGTH ? `${title.slice(0, TOAST_TITLE_LENGTH - 1)}…` : title
-}
-
 /** Whiskers resolves an issue without a release at once: there is no next one to wait for. */
 function nextReleaseMessage(issues: WhiskersIssue[], what: string): string {
   const later = `Resolved ${what} in the next release`
@@ -104,8 +106,7 @@ function nextReleaseMessage(issues: WhiskersIssue[], what: string): string {
 
 /** The toast after a change: what happened, to what. */
 export function lifecycleMessage(action: LifecycleAction, issues: WhiskersIssue[]): string {
-  const [only] = issues
-  const what = issues.length === 1 && only ? clip(only.title) : countOf(issues.length, 'issue')
+  const what = nameOf(issues)
   if (action.kind === 'unresolve') return `Reopened ${what}`
   if (action.kind === 'resolve') {
     return action.mode === 'next_release' ? nextReleaseMessage(issues, what) : `Resolved ${what}`

@@ -160,6 +160,13 @@ describe('a pull request that is ready', () => {
     })
     expect(failed.words).toContain('What to look at did not load.')
     expect(failed.words).not.toContain('Nothing stands out')
+    const stale = await open({
+      ...ready,
+      brief: {},
+      more: (queryClient) => failRead(queryClient, whiskersMergeBriefQuery(TARGET).queryKey),
+    })
+    expect(stale.words).toContain('Nothing stands out')
+    expect(stale.words).not.toContain('did not load')
   })
 
   test('is not offered for merging while it is a draft', async () => {

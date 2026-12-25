@@ -11,6 +11,7 @@ import {
   type TriageItemRef,
   type TriageItemRefs,
   triageActivityListSchema,
+  triageKey,
   triageRecordListSchema,
 } from '../lib'
 
@@ -39,17 +40,25 @@ export const triageActivityQuery = (item: TriageItemRef) =>
 
 /** Records the decision in studio so the reviewer sees it on the next push. */
 export const recordTriage = (decision: TriageDecision) =>
-  ownWrite(fetchStudio('/triage', okSchema, 'POST', decision))
+  ownWrite([triageKey(decision)], () => fetchStudio('/triage', okSchema, 'POST', decision))
 
 export const assignTriage = (item: TriageItemRef, assigneeUserId: string | null) =>
-  ownWrite(fetchStudio('/triage/assign', okSchema, 'POST', { ...item, assigneeUserId }))
+  ownWrite([triageKey(item)], () =>
+    fetchStudio('/triage/assign', okSchema, 'POST', { ...item, assigneeUserId }),
+  )
 
-export const assignTriageMany = (items: TriageItemRefs, assigneeUserId: string | null) =>
-  ownWrite(fetchStudio('/triage/assign', okSchema, 'POST', { ...items, assigneeUserId }))
+export const assignTriageMany = (items: TriageItemRefs, assigneeUserId: string | null) => {
+  const about = items.itemRefs.map((itemRef) => triageKey({ ...items, itemRef }))
+  return ownWrite(about, () =>
+    fetchStudio('/triage/assign', okSchema, 'POST', { ...items, assigneeUserId }),
+  )
+}
 
 /** Studio records the decision, then mirrors it to whiskers so ingest can reopen or unarchive. */
 export const setIssueLifecycle = (input: IssueLifecycleInput) =>
-  ownWrite(fetchStudio('/triage/issues/lifecycle', issueLifecycleResultSchema, 'POST', input))
+  ownWrite(input.issueIds, () =>
+    fetchStudio('/triage/issues/lifecycle', issueLifecycleResultSchema, 'POST', input),
+  )
 
 export const postTriageComment = (item: TriageItemRef, body: string) =>
   fetchStudio('/triage/comments', createdSchema, 'POST', { ...item, body })

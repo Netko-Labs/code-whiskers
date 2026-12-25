@@ -36,7 +36,8 @@ export const TOOLBAR_SEARCH_BUTTON =
 export const TOOLBAR_CHIPS =
   '@max-2xl/toolbar:order-1 @min-[0px]/toolbar:grow @min-[0px]/toolbar:basis-full @min-[60rem]/toolbar:-mx-gutter @min-[60rem]/toolbar:border-border @min-[60rem]/toolbar:border-t @min-[60rem]/toolbar:px-gutter @min-[60rem]/toolbar:pt-2'
 
-export const FILTER_MENU = 'max-h-80 w-auto min-w-48 max-w-80'
+export const FILTER_MENU =
+  'max-h-[min(--spacing(80),var(--available-height))] w-auto min-w-48 max-w-80'
 export const FILTER_NOTE = 'm-0 max-w-56 px-2 py-1.5 text-2xs text-muted-foreground'
 
 /** Drawn by `Segmented`; on their own for a row of links: this around them, `SEGMENT` on each. */

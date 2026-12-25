@@ -35,6 +35,7 @@ export function createKeyedMenus<Menu extends string>(): KeyedMenus<Menu> {
         if (button) buttons.set(menu, button)
         else buttons.delete(menu)
       },
+      sticky: true,
     }),
   }
 }

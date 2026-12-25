@@ -1,20 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import {
   postTriageComment,
   type TriageItemRef,
   triageActivityQuery,
+  triageKey,
 } from '@/integrations/studio-api'
+import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
-import { triageKey } from '../../../console-data'
+import { useViewer } from '../../../console-data'
 import type { CommentDraft } from '../types'
 import { withUnposted } from '../utils'
 
-/** The draft outlives a look at something else, and comes back when a post fails. */
+/**
+ * The draft outlives a look at something else and a reload, and comes back when a post fails. It
+ * goes by its writer too: once a session ended, somebody else can sign in in the same tab.
+ */
 export function useCommentDraft(subject: TriageItemRef): CommentDraft {
   const queryClient = useQueryClient()
-  const key = triageKey(subject)
+  const key = `${useViewer()?.id} ${triageKey(subject)}`
   const draft = useConsoleStore((s) => s.drafts[key] ?? '')
+  useEffect(() => useConsoleStore.getState().restoreDrafts(), [])
 
   const post = useCallback(() => {
     const { drafts, flashFailure, setDraft } = useConsoleStore.getState()
@@ -25,9 +31,9 @@ export function useCommentDraft(subject: TriageItemRef): CommentDraft {
       .then(() =>
         queryClient.invalidateQueries({ queryKey: triageActivityQuery(subject).queryKey }),
       )
-      .catch(() => {
+      .catch((error: unknown) => {
         setDraft(key, withUnposted(body, useConsoleStore.getState().drafts[key]))
-        flashFailure('Comment not posted. Your draft is back')
+        flashFailure(`Comment not posted: ${failureReason(error)} Your draft is back.`)
       })
   }, [subject, key, queryClient])
 

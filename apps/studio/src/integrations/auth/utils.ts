@@ -31,7 +31,7 @@ export async function recheckAccess(queryClient: QueryClient): Promise<boolean> 
 }
 
 /**
- * Leaves with a full load, so nothing this person read stays in memory for the next one. When it
+ * Leaves with a full load, so nothing this person read or typed stays for the next one. When it
  * fails it throws a sentence to show, because the session is still open.
  */
 export async function endSession(goTo = '/sign-in'): Promise<void> {
@@ -40,5 +40,6 @@ export async function endSession(goTo = '/sign-in'): Promise<void> {
     .then(({ error }) => error)
     .catch(() => ({ status: 0 }))
   if (failure) throw new ResponseError(STILL_SIGNED_IN, failure.status)
+  window.sessionStorage.clear()
   window.location.assign(goTo)
 }

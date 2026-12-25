@@ -1,10 +1,10 @@
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   InstanceSettingsSchema,
-  LimitsPatchSchema,
+  LimitsUpdateSchema,
   ModelCatalogQuerySchema,
   ReviewerCredentialSchema,
-  ReviewerSettingsSchema,
+  ReviewerSettingsUpdateSchema,
 } from '@code-whiskers/studio-domain'
 import {
   getInstanceSettings,
@@ -51,7 +51,7 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
   .get('/storage', { member: true }, () => getStudioStorage())
   // (￣～￣) how many reviews at once, how long things are kept, and what a project may send
   .get('/limits', { member: true }, () => getLimits())
-  .patch('/limits', { member: true, body: LimitsPatchSchema }, ({ body, user }) =>
+  .patch('/limits', { member: true, body: LimitsUpdateSchema }, ({ body, user }) =>
     updateLimits(user.id, body),
   )
   // (・ω・) which AI reviewer the worker runs; credentials as presence flags only
@@ -69,8 +69,10 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
   })
   // (・ω・) the reviewer's knobs and which keys are stored — a key's value never comes back
   .get('/reviewer/settings', { member: true }, () => getReviewerSettings())
-  .patch('/reviewer/settings', { member: true, body: ReviewerSettingsSchema }, ({ body, user }) =>
-    updateReviewerSettings(user.id, body),
+  .patch(
+    '/reviewer/settings',
+    { member: true, body: ReviewerSettingsUpdateSchema },
+    ({ body, user }) => updateReviewerSettings(user.id, body),
   )
   // (・∀・) models.dev's list for one provider, so a model id is picked rather than recalled
   .get('/reviewer/models', { member: true, query: ModelCatalogQuerySchema }, async ({ query }) => ({

@@ -1,4 +1,5 @@
-import type { MemoryNote, MemoryNoteInput } from '@/integrations/studio-api'
+import type { MemoryNote, MemoryNoteInput, MemoryNotePatch } from '@/integrations/studio-api'
+import { changesBetween } from '@/shared/changes-between'
 import { slugOf } from '@/shared/github-url'
 import { type ConsoleScope, startingOrganization } from '../../../../shared/console-scope'
 import { BODY_MAX, BODY_MIN, PATH_MAX, PATHS_MAX, WHOLE_INSTALLATION } from '../constants'
@@ -72,6 +73,11 @@ export function inputOf(draft: NoteDraft): MemoryNoteInput {
     body: draft.body.trim(),
     paths: parsePaths(draft.paths),
   }
+}
+
+/** What was changed since the note was opened. */
+export function patchOf(opened: NoteDraft, draft: NoteDraft): MemoryNotePatch {
+  return changesBetween(inputOf(opened), inputOf(draft))
 }
 
 /** The note's own repository stays on offer when GitHub no longer lists it, or saving would move it. */

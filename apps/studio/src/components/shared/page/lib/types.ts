@@ -1,3 +1,4 @@
+import type { LinkProps } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 export type PageWidth = 'full' | 'default' | 'narrow'
@@ -38,7 +39,13 @@ type PageTabItem = {
   /** `count` is the least there are: "151+". */
   isFloor?: boolean
   isActive: boolean
-  onSelect: () => void
+  /** A tab that is a page of its own links to it; any other changes the one it is on. */
+  to?: LinkProps['to']
+  onSelect?: () => void
+}
+
+export type PageTabProps = {
+  item: PageTabItem
 }
 
 export type PageTabsProps = {

@@ -1,3 +1,5 @@
+import { QUESTION_REFUSED } from './constants'
+
 /** A response the server sent, so the server's own error hook already saw what went wrong. */
 export class ResponseError extends Error {
   constructor(
@@ -19,6 +21,14 @@ export const isNotFound = (error: unknown): boolean =>
 /** Nothing came back, or only that something broke. A refusal is an answer. */
 export const isNoAnswer = (error: unknown): boolean =>
   error instanceof ResponseError ? error.status >= 500 : error instanceof TypeError
+
+/** The server answered, and the answer was no. */
+export const isRefusal = (error: unknown): error is ResponseError =>
+  error instanceof ResponseError && error.status < 500
+
+/** The same question gets the same no, however often it is asked: only another one can help. */
+export const isQuestionRefused = (error: unknown): boolean =>
+  error instanceof ResponseError && QUESTION_REFUSED.has(error.status)
 
 /** 401: nobody is signed in. 403: signed in, but not let in. Asking again gets the same answer. */
 export const isAccessRefusal = (error: unknown): boolean =>

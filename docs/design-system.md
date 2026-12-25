@@ -146,11 +146,12 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   (`crumbsFor`), the last one of a pull request from its number, of a rule from its name; on a list
   page it is the `h1` (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name,
   `<TopbarNote>` words ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's
-  buttons on the right (one primary, icon-only below `md` when there are two). On a phone the
-  earlier crumbs become a back chevron. The bell lists what is assigned to you, then what the inbox
-  gained in the last week. Yours take at most half of its ten lines while there is other news, so
-  what just broke always rings. Each line opens that issue, review or rule, what was read stays read
-  in this browser, and what did not fit is counted at the foot.
+  buttons on the right (one primary, icon-only below `md` when there are two). The buttons keep
+  their width; what gives way is the page's name. On a phone the earlier crumbs become a back
+  chevron. The bell lists what is assigned to you, then what the inbox gained in the last week.
+  Yours take at most half of its ten lines while there is other news, so what just broke always
+  rings. Each line opens that issue, review or rule, what was read stays read in this browser, and
+  what did not fit is counted at the foot.
 
   ```tsx
   <TopbarMeta>{formatInteger(total)}</TopbarMeta>
@@ -171,8 +172,9 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   page without the console around it goes by its heading.
 - **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only
   said, and `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with
-  Undo or a reason to read, and longer while someone points at it. They stand above an open dialog,
-  and are heard over it.
+  Undo or a reason to read, and longer while someone points at it. `z` presses Undo, which is the
+  whole page away for Tab, and "Undone" answers: what comes back may be on another page. They stand
+  above an open dialog, and are heard over it.
 - **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the
   page's name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps
   back while the page says so itself, as every `ErrorState` does; a page with words of its own for
@@ -208,9 +210,10 @@ old place, so one that must not move the reader passes `resetScroll: false`), `P
 (`width="default" | "narrow" | "full"`), `PageHeader` (the page of one thing: `lead`, a gauge or a
 ring in `size="lg"`, which the header centres on the first line of the title; the title, `meta`
 evidence, actions; `titleAs="h2"` in a pane beside a list, where the top bar has the page's `h1`),
-`PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Section` (a heading over its content, never
-in a box; its heading line is as high as a control with or without one, so two beside each other
-start together, its buttons are on that line and its description under both),
+`PageTabs` (`placement="toolbar"` inside a `Toolbar`; a tab that is a page of its own takes its
+address, `to`, and is a link), `Section` (a heading over its content, never in a box; its heading
+line is as high as a control with or without one, so two beside each other start together, its
+buttons are on that line and its description under both),
 `KeyValueList`/`KeyValue` (detail rail; a long value wraps, never cut), `SettingRow` (label and
 description left, control or value right, a hairline under it; `htmlFor` ties the label to the
 control), `Anchor` (what an address names after its `#`: it comes with its data, scrolls to itself
@@ -334,8 +337,9 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
 `DataListFooter` is the end of every list. While there is more than is on screen it says how much of
 it is there ("100 of 214 issues") and takes `more` (`noun`, `isLoading`, `isError`, `onMore`, and a
 `label` when "Load more" can be said better); a next page that did not load is named and asked for
-again in that same place. With everything on screen it holds the one thing to know about the list,
-or is left out.
+again in that same place. The last page takes the button along, and the keyboard goes on at the
+first row it brought. With everything on screen the footer holds the one thing to know about the
+list, or is left out.
 
 A list is a container (`@container/list`): under 672px of its own width a row folds, title over
 description, and optional evidence drops. The title takes a second line before it is cut; a
@@ -402,11 +406,15 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
 
 - **`NoMatches`**: a filter or a search left nothing. It makes the sentence from the `noun`, the
   `query` and whether something else narrows the list, and offers to clear them. A way to something
-  that does match (`action`) comes before that, a wider place to look (`secondary`) after it.
+  that does match (`action`) comes before that, a wider place to look (`secondary`) after it. It is
+  a status: whoever is still typing hears it.
 - **`NotFound`**: the page of one thing that is not there, with the way `back` to its list.
 - **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release
   did not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with
-  what it knows of an outage), so a page gives a `description` only when it knows what still works.
+  what it knows of an outage or of a refusal), so a page gives a `description` only when it knows
+  what still works. A refusal is said in the server's own words; where it refused the question
+  itself, such as a scope of more than 1,000 projects, they say what may help in place of "Try
+  again", also in a `LoadNote`.
 
 Where one stands in for a whole record its title is the page's `h1` (`isPageTitle`, which `NotFound`
 has on), because no other heading is there. `LoadNote` is for a part of a page: one line that names
@@ -482,9 +490,10 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
 ### Changes that fail, ask or can be taken back
 
 - **Failed**: say what was not done, then why:
-  `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). A refusal
-  answers with the server's own sentence, anything else with "the server did not answer". Never show
-  a route or a status.
+  `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). By the time
+  a decision fails the inbox shows the next item, so it says of what: "checkout#421 was not changed:
+  …". A refusal answers with the server's own sentence, anything else with "the server did not
+  answer". Never show a route or a status.
 - **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence
   with the names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the
   button beside it leads to where that is set: `remedyOf` (`console/shared/setup-checklist`) knows
@@ -497,17 +506,27 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   lists what goes along, and the answers are "Keep it" and the verb ("Delete key"). `typed` also
   asks for the name, for what takes other people's data along. `isDestructive={false}` is for what
   reaches others but takes nothing away; its way out is "Cancel".
+- **Two people at once**: a form sends only what was changed in it (`changesBetween`,
+  `@/shared/changes-between`), and the server keeps the rest: it may be somebody else's by now.
 - **Leaving a draft**: a form with a `SaveBar`, or long enough to be a page of its own, asks before
   a link, a key, the back button or a closed tab drops what was typed (`LeaveGuard`,
   `console/shared/leave-guard`): "Keep editing" or "Discard changes", under a line that says what
-  stays as it was. However many of them are unsaved, the page asks once.
+  stays as it was. However many of them are unsaved, the page asks once. A comment asks nothing: its
+  draft stays with its writer in that tab, over another page, a reload and signing in again.
 - **The focus never falls to the page.** What answers a question often takes the row that asked
-  along; the dialog hands the focus to the list around it, and so does a button that takes its own
-  row away (`useFocusAround`). Save and Discard that show only while something is unsaved give it
-  back to the field that changed (`useBackToField`, both in `@/shared/dom-events`). `ShowMore` leads
-  on to the first entry it showed.
-- **A double click acts once.** Where the answer moves the rows, the second click would land on the
-  next one: `onFirstClick` (`@/shared/dom-events`) takes only the first.
+  along; the dialog hands the focus to what is around it, and so does a button that takes its own
+  row away, clears what it stands for or is exchanged for another (`useFocusAround`): a list, a
+  group of actions, the row picked last under the bar for many, or else the page. In the inbox a
+  decision takes the pane along, and the focus goes to the row that opens next. Save and Discard
+  that show only while something is unsaved give it back to the field that changed
+  (`useBackToField`, both in `@/shared/dom-events`). `ShowMore` leads on to the first entry it
+  showed.
+- **A double click acts once.** What the first half put under the pointer does not get the second:
+  the next item, the row under a menu that closed, Reopen where Resolve was. The shell drops it, by
+  mouse and by finger, for every page (`useStrayClicks`, `@/shared/dom-events`).
+- **An answer leads on only while its page is open.** Whoever went on before it came is told, and
+  stays where they are: ask `useStillHere` (`@/shared/still-here`) before a `navigate` in
+  `onSuccess`.
 - **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a
   sentence (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime`
   (`14:02`) or `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so
@@ -553,12 +572,14 @@ to it and never loads, and only `http(s)` and `mailto:` targets are links; any o
 `Shortcut keys={['mod', 'k']}` (`mod` = ⌘ / Ctrl; not drawn where a finger does the pointing),
 `isCombo(event, 'mod+k')`, `keyLabel`. `ButtonKey name="e"` draws a key at the end of the button or
 link it presses, not under a finger; the control itself carries `aria-keyshortcuts`, so its name
-stays its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use
+stays its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `z`, `g` + key. Page keys use
 `usePageKeydown` from `components/console/shared/page-keys`: it stands down while typing, with a
 modifier held, inside a menu or dialog, and for the key after `g`. A key that opens a menu presses
-its button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it. Held down, only
-the keys that walk go on (`j`, `k`, the arrows, `o` and `n`): an action happens once a press, or it
-would take every item that moves up next.
+its button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it; where that button
+is scrolled away, the menu shows at the edge of the window. Every other menu stays beside its
+button, or a slow press would pick from it. Held down, only the keys that walk go on (`j`, `k`, the
+arrows, `o` and `n`): an action happens once a press, or it would take every item that moves up
+next. The same goes for `Enter` on whatever has the focus (`useHeldEnter`).
 
 ### One of each
 
@@ -1044,16 +1065,19 @@ Shared by all four, in `telemetry/shared`:
 5. Quiet is not empty. A window without data from a source that has reported says when it was last
    heard and offers a longer one; the set-up prompt is for a source that never sent anything.
 6. One outage is one message with one "Try again", which retries everything on the page that failed
-   (`useRetryFailed` in `console/shared/failed-reads`). Only the outage watch asks again by itself:
-   the GitHub sync of every load starts over what was refused, never what got no answer. What was
-   read before stays on screen, and a list that did not load keeps its toolbar: the scope and the
-   filters may be what to change. A chart leaves together with its list; when only its own numbers
-   failed, it says so in its place. Where every row reads its own source (Integrations), the rows
-   say which failed and one line above them retries. A silent worker "is not answering", in those
-   words. A message stands still: a timer only refreshes what is on screen (`refreshEvery`), and
-   because a failed read is pending again while it is retried, its message asks `hasFailed` and a
-   first load `isUnanswered`, never `isError` and `isPending` (`useSources` does). A message whose
-   own parts read what failed would else ask without end.
+   (`useRetryFailed` in `console/shared/failed-reads`). A browser without a network is one too:
+   requests fail at once instead of waiting for it in silence. Only the outage watch asks again by
+   itself: the GitHub sync of every load starts over what was refused, never what got no answer.
+   What was read before stays on screen, and a list that did not load keeps its toolbar: the scope
+   and the filters may be what to change. A chart leaves together with its list; when only its own
+   numbers failed, it says so in its place. Where every row reads its own source (Integrations), the
+   rows say which failed and one line above them retries. A silent worker "is not answering", in
+   those words. A message stands still: a timer only refreshes what is on screen (`refreshEvery`),
+   and a read that failed has failed until it answers. The library would call it pending as soon as
+   it is asked again; the app's query client keeps that from every page (`keepFailures`), so
+   `isPending` is a first load and "Try again" reads "Trying…" (`useRetryState`) meanwhile. A page
+   that is opened again starts over; one that says at once what failed before asks `isUnanswered`
+   and `hasFailed` (`useSources` does).
 7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.
@@ -1063,16 +1087,18 @@ Shared by all four, in `telemetry/shared`:
 Every interactive element is reachable by keyboard and shows `focus-ring` (or `focus-ring-inset`
 inside rows). Lists use `DataList`'s roving focus, which enters a row of several controls at its
 first, and stays at its place when the row, or the button that was pressed, goes; dialogs and menus
-come from the ui package (focus trapped, Escape closes). Icon-only buttons carry `aria-label`, and a
-button repeated down a list says which row it is for, in that label or through `aria-describedby`.
+come from the ui package (focus trapped, Escape closes). A popover has a `PopoverTitle` or an
+`aria-label`. Icon-only buttons carry `aria-label`, and a button repeated down a list says which row it
+is for, in that label or through `aria-describedby`.
 When what was pressed leaves with its page, the next page takes the focus (`usePageFocus`,
 `console/shared/page-focus`; on `Page`'s own scroller, so Tab, the arrows and Space go on from
 there, and it lets go for any other key); a list that is returned to takes it from the page, back to
-its row. A dialog that keys open passes `finalFocus={useFinalFocus(isOpen)}`. Code that asks whether
-the focus was lost asks `isFocusAdrift()` (`@/shared/dom-events`), never `document.body`. Color
-never carries meaning alone: a ring's shape repeats it and words or a `label` say it. Both themes
-and a 390px phone are checked for every screen: nothing scrolls sideways except code, wide tables
-and long tab rows, each in its own box.
+its row. A key that scrolls goes to `Page`'s scroller too while the focus is on nothing: the window
+itself has nothing to scroll. A dialog that keys open passes `finalFocus={useFinalFocus(isOpen)}`.
+Code that asks whether the focus was lost asks `isFocusAdrift()` (`@/shared/dom-events`), never
+`document.body`. Color never carries meaning alone: a ring's shape repeats it and words or a `label`
+say it. Both themes and a 390px phone are checked for every screen: nothing scrolls sideways except
+code, wide tables and long tab rows, each in its own box.
 
 A disabled `Button` stays focusable (`aria-disabled`; style it with `data-disabled:`), so one that
 waits for its own answer never throws the keyboard back to the top of the page. A link in a page
@@ -1082,6 +1108,11 @@ before the dialog has noted who opened it, and closing then loses the keyboard.
 
 A button with words is called by those words, at every width. What they leave out goes before them,
 `sr-only` ("Range: 24h"), never into an `aria-label` that says it another way.
+
+What changes by itself, or answers a press, stands in a `role="status"` that is there before its
+words: a screen reader skips a region that arrives with them. Where it has to arrive, as in
+`NoMatches`, the words follow a moment later (`useLateWords`). It stands below a `CommandList`,
+never in it: that holds options alone.
 
 ## Copy
 

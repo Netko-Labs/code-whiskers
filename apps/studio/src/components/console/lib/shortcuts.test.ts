@@ -29,6 +29,11 @@ describe('the shortcuts sheet', () => {
     )
   })
 
+  test('names the key of a message that can be taken back', async () => {
+    expect(await keysOnButtons('console-shell')).toEqual(['z'])
+    expect(keysOnSheet('General')).toContain('z')
+  })
+
   test('leaves the sidebar out where there is none to fold', () => {
     const keysIn = (isFoldable: boolean) =>
       shortcutsThatWork(SHORTCUT_GROUPS, isFoldable).flatMap(({ entries }) =>

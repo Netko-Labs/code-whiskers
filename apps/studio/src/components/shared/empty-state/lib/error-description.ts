@@ -1,5 +1,10 @@
 import { createContext } from 'react'
-import { ERROR_DESCRIPTION } from './values'
+import type { ErrorReason } from './types'
+import { NO_ANSWER } from './values'
 
 /** Why things do not load right now. The frame around the pages knows more than any one of them. */
-export const ErrorDescription = createContext(ERROR_DESCRIPTION)
+export const ErrorDescription = createContext<ErrorReason>({
+  text: NO_ANSWER,
+  canRetry: true,
+  isRetrying: false,
+})

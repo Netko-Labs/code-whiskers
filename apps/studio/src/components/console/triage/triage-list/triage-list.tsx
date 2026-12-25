@@ -1,7 +1,7 @@
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { missingNote } from '../../shared/console-data'
-import { type TriageListProps, useScrollSelected, useTriageKeys } from '../lib'
+import { type TriageListProps, useSelectedRow, useTriageKeys } from '../lib'
 import { TriageEmpty } from './triage-empty'
 import { TriageGroups } from './triage-groups'
 import { TriageListFooter } from './triage-list-footer'
@@ -9,7 +9,7 @@ import { TriageListFooter } from './triage-list-footer'
 /** The scroller of the page's left half: rows, or why there are none. */
 export function TriageList({ model, open, toolbar, onClear }: TriageListProps) {
   const { scope, entries, words, gaps, beyond, isSettled, retry } = model
-  const ref = useScrollSelected(open.id)
+  const ref = useSelectedRow(open.id)
   useTriageKeys(entries, open)
   // With everything read dealt with, the page asks for the next issues: that is not an empty list.
   const isReading = !scope.isGone && (!isSettled || (!words && beyond.hasMore && !beyond.isError))

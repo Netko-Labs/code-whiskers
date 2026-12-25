@@ -102,12 +102,35 @@ test('a list the inbox does not have leads to the inbox, not to a page under a f
   expect(['inbox', 'assigned', 'snoozed'].map(enter)).toEqual([undefined, undefined, undefined])
 })
 
-test('a page of one thing leaves its first title to the address, or every such tab has the same', () => {
-  const pages = Object.values(routerAt('/console').routesById)
-  const fixed = pages.filter((page) => page.fullPath.includes('$') && page.options.head)
-  expect(fixed.map((page) => page.fullPath)).toEqual([])
+describe('the name on the tab', () => {
+  const pages = Object.values(routerAt('/console').routesById).filter(
+    ({ options, children }) => options.component && !children,
+  )
+  const titleOf = (path: string) => {
+    const router = routerAt(path.replaceAll('$', 'a-'))
+    const matches = router.matchRoutes(router.latestLocation)
+    const routes = Object.values(router.routesById)
+    const heads = matches.flatMap((at) => routes.find(({ id }) => id === at.routeId)?.options.head)
+    const named = heads.flatMap((head) => (head as Head | undefined)?.({ matches }).meta ?? [])
+    return named.flatMap(({ title }) => title ?? []).at(-1)
+  }
+
+  test('comes from one place for the whole console, or two of them name a page differently', () => {
+    const named = pages.filter(
+      ({ fullPath, options }) => /^\/console/.test(fullPath) && options.head,
+    )
+    expect(named.map(({ fullPath }) => fullPath)).toEqual([])
+  })
+
+  test('is no other page’s', () => {
+    const titles = pages.map(({ fullPath }) => titleOf(fullPath))
+    expect(titles.length).toBeGreaterThan(25)
+    expect(titles.filter((title, index) => titles.indexOf(title) !== index)).toEqual([])
+    expect(titleOf('/console/settings/general')).toBe('General · Settings · CodeWhiskers')
+  })
 })
 
+type Head = (context: { matches: unknown }) => { meta: { title?: string }[] }
 type Search = Record<string, unknown>
 
 /** What the page is handed after following a link, or a menu that changes the address it is on. */

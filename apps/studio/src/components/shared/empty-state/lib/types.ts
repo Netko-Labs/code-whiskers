@@ -24,6 +24,24 @@ export type EmptyStateProps = {
   children?: ReactNode
 }
 
+export type ErrorReason = {
+  text: string
+  /** Asking the same again can help. It cannot where the question is what was refused. */
+  canRetry: boolean
+  /** Something that failed is asked again right now. */
+  isRetrying: boolean
+}
+
+export type RetryState = Pick<ErrorReason, 'isRetrying'> & {
+  /** What the way to ask again is called right now. */
+  label: string
+}
+
+export type RetryButtonProps = {
+  onRetry: () => void
+  className?: string
+}
+
 export type ErrorStateProps = {
   /** Names what is missing: "Releases did not load", "The release did not load". */
   title: string

@@ -6,11 +6,11 @@ import { QUIET_LINK } from '@/components/shared/text-link'
 import { opensLines, type ServiceIdentityProps } from './lib'
 import { ServiceRuns } from './service-runs'
 
-/** Its room for a finger is all below it, over that of the chart there: above it stands the name. */
+/** Its room for a finger is all below it, where the versions stand: above it stands the name. */
 const REPOSITORY = cn(
   QUIET_LINK,
   ROW_CONTROL,
-  'tap-room z-[2] inline-block max-w-full truncate align-bottom pointer-coarse:mt-0 pointer-coarse:pt-0',
+  'z-[2] inline-block max-w-full truncate align-top pointer-coarse:pb-6',
 )
 
 /** What it calls itself, which opens what it did, who answers for it, and what runs where. */
@@ -28,7 +28,12 @@ export function ServiceIdentity({ service, link }: ServiceIdentityProps) {
         {service.service}
       </Link>
       {(owner || repositories.length > 0) && (
-        <span className="min-w-0 text-2xs text-muted-foreground">
+        <span
+          className={cn(
+            'min-w-0 text-2xs text-muted-foreground',
+            repositories.length > 0 && 'pointer-coarse:not-last:-mb-5',
+          )}
+        >
           {owner}
           {repositories.map((repository, index) => (
             <Fragment key={repository}>

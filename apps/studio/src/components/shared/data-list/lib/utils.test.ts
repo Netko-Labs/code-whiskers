@@ -7,6 +7,7 @@ import {
   noteVisit,
   rowAt,
   rowInPlace,
+  stopBelow,
   stopsIn,
 } from './utils'
 import { LONGEST_HISTORY } from './values'
@@ -115,6 +116,14 @@ describe('rows on the page', () => {
     const place = { held: left, rows: [above, left, below, last], index: 1 }
     expect(entryOf(listOf(below, last), place)).toBe(below)
     expect(entryOf(listOf(link('new'), above), place)).toBe(above)
+  })
+
+  test('with the last page loaded the keys go on at its first row', () => {
+    const link = (name: string) => row(name, { isLink: true })
+    const [first, last, loaded] = [link('first'), link('last'), link('loaded')]
+    expect(stopBelow(listOf(first, last, loaded), last)).toBe(loaded)
+    expect(stopBelow(listOf(first, last), last)).toBeUndefined()
+    expect(stopBelow(listOf(first, loaded), last)).toBeUndefined()
   })
 
   test('Back finds the row by what it opens, wherever it stands now', () => {

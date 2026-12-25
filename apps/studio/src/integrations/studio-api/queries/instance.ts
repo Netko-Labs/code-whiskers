@@ -9,7 +9,7 @@ import {
   modelCatalogSchema,
   type ReviewerCredentialInput,
   type ReviewerProvider,
-  type ReviewerSettings,
+  type ReviewerSettingsUpdate,
   reviewerSettingsRecordSchema,
   studioStorageSchema,
 } from '../lib'
@@ -57,8 +57,8 @@ export const reviewerModelsQuery = (provider: ReviewerProvider) =>
     staleTime: 60 * 60 * 1000,
   })
 
-export const updateReviewerSettings = (input: ReviewerSettings) =>
-  fetchStudio('/instance/reviewer/settings', reviewerSettingsRecordSchema, 'PATCH', input)
+export const updateReviewerSettings = (update: ReviewerSettingsUpdate) =>
+  fetchStudio('/instance/reviewer/settings', reviewerSettingsRecordSchema, 'PATCH', update)
 
 export const setReviewerCredential = (input: ReviewerCredentialInput) =>
   fetchStudio('/instance/reviewer/credentials', reviewerSettingsRecordSchema, 'PUT', input)

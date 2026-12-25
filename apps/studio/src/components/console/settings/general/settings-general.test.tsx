@@ -7,7 +7,9 @@ import {
 import { renderPage } from '@/shared/render-page'
 import { SettingsGeneral } from './settings-general'
 
-const pageWith = (isReviewerKnown: boolean) =>
+const NO_KEY = 'add OPENROUTER_API_KEY in the AI reviewer settings'
+
+const pageWith = (isReviewerKnown: boolean, problems = [NO_KEY]) =>
   renderPage(<SettingsGeneral />, {
     seed: (queryClient) => {
       queryClient.setQueryData(installationsQuery().queryKey, [])
@@ -24,7 +26,7 @@ const pageWith = (isReviewerKnown: boolean) =>
         isAgentic: false,
         credentials: [],
         executable: null,
-        problems: ['add OPENROUTER_API_KEY in the AI reviewer settings'],
+        problems,
       })
     },
   })
@@ -37,4 +39,12 @@ test('no setting is shown before it is known what goes above it: it would move a
   const known = await pageWith(true)
   expect(known).toContain('Needs attention')
   expect(known.indexOf('Needs attention')).toBeLessThan(known.indexOf('AI reviewer'))
+})
+
+test('two keys to add are told apart without seeing their rows', async () => {
+  const html = await pageWith(true, [NO_KEY, NO_KEY.replace('OPENROUTER', 'ANTHROPIC')])
+  const about = [...html.matchAll(/aria-describedby="([^"]+)"[^>]*>Add the key/g)].map(
+    ([, id]) => html.split(`id="${id}"`)[1]?.match(/>([^<]+)</)?.[1],
+  )
+  expect(about).toEqual(['No key for OpenRouter', 'No key for Anthropic'])
 })

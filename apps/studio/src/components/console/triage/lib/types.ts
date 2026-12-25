@@ -229,6 +229,10 @@ export type TriageDetailProps = {
 /** What is decided, whatever it is about. */
 export type Decision = Omit<TriageDecision, keyof TriageItemRef>
 
+export type DecisionSubject = Pick<ConsoleItem, 'handle'> & {
+  target: TriageItemRef
+}
+
 /** What the inbox can do to a review or a log pattern; issues and alerts bring their own actions. */
 export type Decisions = {
   done: () => void

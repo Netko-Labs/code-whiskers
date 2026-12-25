@@ -1,22 +1,19 @@
-import { type ReviewerSettings, setting } from '@code-whiskers/studio-domain'
-import { db } from '@code-whiskers/studio-repository'
+import type { ReviewerSettingsUpdate } from '@code-whiskers/studio-domain'
 import {
   getReviewerSettings,
   REVIEWER_SETTINGS_KEY,
   type ReviewerSettingsRecord,
+  settingsFrom,
 } from '../../queries/reviewer'
+import { changeSetting } from '../../shared'
 
 export const updateReviewerSettings = async (
   userId: string,
-  input: ReviewerSettings,
+  update: ReviewerSettingsUpdate,
 ): Promise<ReviewerSettingsRecord> => {
-  const updatedAt = new Date()
-  await db
-    .insert(setting)
-    .values({ key: REVIEWER_SETTINGS_KEY, value: input, updatedBy: userId, updatedAt })
-    .onConflictDoUpdate({
-      target: setting.key,
-      set: { value: input, updatedBy: userId, updatedAt },
-    })
+  await changeSetting(userId, REVIEWER_SETTINGS_KEY, (stored) => ({
+    ...settingsFrom(stored),
+    ...update,
+  }))
   return getReviewerSettings()
 }

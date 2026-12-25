@@ -7,3 +7,6 @@ export const MONITOR_PATH = '/api/monitor'
  */
 export const UNREPORTED_PATHS: readonly RegExp[] = [/^\/api\/monitor$/, /^\/webhooks\//, /^\/v1\//]
 export const HYDRATION_WAIT_MS = 1_000
+
+/** The question itself was refused, as too long or not understood. */
+export const QUESTION_REFUSED: ReadonlySet<number> = new Set([400, 413, 414, 422, 431])

@@ -1,13 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
-import { triageQuery } from '@/integrations/studio-api'
+import { triageKey, triageQuery } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import {
-  issueTriageRef,
-  triageKey,
-  useMembers,
-  useTriageRecords,
-} from '../../../shared/console-data'
+import { issueTriageRef, useMembers, useTriageRecords } from '../../../shared/console-data'
 import { useRetryFailed } from '../../../shared/failed-reads'
 import type { AssigneesState } from '../types'
 

@@ -4,11 +4,12 @@ import { Link } from '@tanstack/react-router'
 import { credentialFieldId } from '../../general/ai-reviewer'
 import type { ProblemButtonProps } from './lib'
 
-export function ProblemButton({ action, isChecking, onRecheck }: ProblemButtonProps) {
+export function ProblemButton({ action, describedBy, isChecking, onRecheck }: ProblemButtonProps) {
   if (action.kind === 'installations') {
     return (
       <Link
         to="/console/settings/github"
+        aria-describedby={describedBy}
         className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}
       >
         Decide
@@ -20,6 +21,7 @@ export function ProblemButton({ action, isChecking, onRecheck }: ProblemButtonPr
       <Button
         size="sm"
         variant="outline"
+        aria-describedby={describedBy}
         onClick={() => document.getElementById(credentialFieldId(action.name))?.focus()}
       >
         Add the key
@@ -27,7 +29,13 @@ export function ProblemButton({ action, isChecking, onRecheck }: ProblemButtonPr
     )
   }
   return (
-    <Button size="sm" variant="outline" disabled={isChecking} onClick={onRecheck}>
+    <Button
+      size="sm"
+      variant="outline"
+      aria-describedby={describedBy}
+      disabled={isChecking}
+      onClick={onRecheck}
+    >
       {isChecking ? 'Checking…' : 'Check again'}
     </Button>
   )

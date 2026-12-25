@@ -1,3 +1,5 @@
 export { useIsGone } from './hooks/use-is-gone'
+export { useIsRetrying } from './hooks/use-is-retrying'
+export { useRefusal } from './hooks/use-refusal'
 export { useRetryFailed } from './hooks/use-retry-failed'
 export { hasFailed, isUnanswered, refreshEvery } from './utils'

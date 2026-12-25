@@ -9,9 +9,7 @@ export function EventRequest({ request }: EventRequestProps) {
     <Section title="Request">
       {address && (
         <p className="m-0 break-all font-mono text-body text-xs leading-5">
-          {request.method && (
-            <span className="mr-2 font-medium text-foreground">{request.method}</span>
-          )}
+          {request.method && <span className="font-medium text-foreground">{request.method}</span>}{' '}
           {address}
         </p>
       )}

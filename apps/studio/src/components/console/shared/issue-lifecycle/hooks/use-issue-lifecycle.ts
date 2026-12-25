@@ -29,7 +29,6 @@ import {
   lifecycleRequests,
   mergeLifecycleRows,
   patchIssueCaches,
-  restoreIssueCaches,
   restoreRequests,
   rollbackIssues,
 } from '../utils'
@@ -39,6 +38,7 @@ import { LIFECYCLE_UNMIRRORED_NOTE } from '../values'
 async function send(
   queryClient: QueryClient,
   change: string,
+  issues: WhiskersIssue[],
   requests: IssueLifecycleInput[],
   snapshot: IssueCacheSnapshot,
   onUndo?: () => void,
@@ -46,22 +46,17 @@ async function send(
   const results = await Promise.allSettled(requests.map(setIssueLifecycle))
   const landed = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   const failed = failedIssueIds(requests, results)
-  const asked = requests.reduce((count, request) => count + request.issueIds.length, 0)
-  const words = () =>
-    failureMessage(change, { failed: failed.length, asked, error: firstError(results) })
-  if (landed.length === 0) {
-    restoreIssueCaches(queryClient, snapshot)
-    flashFailure(words())
-    return
-  }
   mergeLifecycleRows(
     queryClient,
     landed.flatMap((result) => result.issues),
   )
   if (failed.length > 0) {
     rollbackIssues(queryClient, snapshot, failed)
-    flashFailure(words())
+    flashFailure(
+      failureMessage(change, { issues, failed: failed.length, error: firstError(results) }),
+    )
   } else if (landed.some((result) => !result.mirrored)) flash(LIFECYCLE_UNMIRRORED_NOTE, onUndo)
+  if (landed.length === 0) return
   // "Snoozed" and "Show done" go by what studio keeps, whether or not whiskers has heard of it.
   void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage'] })
   if (landed.every((result) => result.mirrored)) invalidateIssueQueries(queryClient)
@@ -81,10 +76,17 @@ function applyLifecycle(
   const next = new Map(issues.map((issue) => [issue.id, applyAction(issue, action, now)]))
   const previous = new Map(issues.map((issue) => [issue.id, issue]))
   const undo = () =>
-    void send(queryClient, 'put back', restoreRequests(issues), rewrite(queryClient, previous))
+    void send(
+      queryClient,
+      'put back',
+      issues,
+      restoreRequests(issues),
+      rewrite(queryClient, previous),
+    )
   void send(
     queryClient,
     changeOf(action),
+    issues,
     lifecycleRequests(issues, action, now),
     rewrite(queryClient, next),
     undo,
@@ -112,9 +114,9 @@ async function sendAssignments(queryClient: QueryClient, assignments: Assignment
     if (before) restoreTriageCache(queryClient, before.ref, before.record)
   }
   if (failed.length > 0) {
-    const asked = assignments.length
+    const issues = assignments.map(({ issue }) => issue)
     flashFailure(
-      failureMessage('assigned', { failed: failed.length, asked, error: firstError(results) }),
+      failureMessage('assigned', { issues, failed: failed.length, error: firstError(results) }),
     )
   }
   if (failed.length < assignments.length) {

@@ -12,5 +12,7 @@ export function ReviewPage({ reviewId }: ReviewPageProps) {
   if (!thread || status !== 'ready') {
     return <ReviewUnavailable status={status === 'ready' ? 'loading' : status} onRetry={retry} />
   }
-  return <ReviewView thread={thread} isOutOfDate={isOutOfDate} onRetry={retry} />
+  // Another of its reviews is the same page; another pull request starts one of its own.
+  const pull = `${thread.slug}#${thread.target.prNumber}`
+  return <ReviewView key={pull} thread={thread} isOutOfDate={isOutOfDate} onRetry={retry} />
 }

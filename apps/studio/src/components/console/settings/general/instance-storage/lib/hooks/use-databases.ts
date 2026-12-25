@@ -15,14 +15,14 @@ export function useDatabases(): Record<'whiskers' | 'studio', DatabaseState> {
       name: 'Whiskers',
       size: whiskers.data,
       isLoading: whiskers.isPending,
-      isError: whiskers.isError,
+      isError: whiskers.isLoadingError,
       retry,
     },
     studio: {
       name: 'Studio',
       size: studio.data,
       isLoading: studio.isPending,
-      isError: studio.isError,
+      isError: studio.isLoadingError,
       retry,
     },
   }

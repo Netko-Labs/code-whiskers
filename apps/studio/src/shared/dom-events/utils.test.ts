@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { PAGE_GROUND } from './constants'
-import { isFocusAdrift, keepRevealed, onFirstClick } from './utils'
+import { createStrayClickReader, isFocusAdrift, isHeldEnter, keepRevealed } from './utils'
 
 const body = {} as HTMLElement
 const holder = (...attributes: string[]) =>
@@ -75,12 +75,63 @@ describe('a list that still grows', () => {
   })
 })
 
-test('a double click acts once, and so does a key', () => {
-  const acted: number[] = []
-  const click = onFirstClick(({ detail }) => acted.push(detail))
-  click({ detail: 1 })
-  click({ detail: 2 })
-  expect(acted).toEqual([1])
-  click({ detail: 0 })
-  expect(acted).toEqual([1, 0])
+describe('the second half of a double click', () => {
+  const control = (textContent: string) => {
+    const element = { textContent, closest: () => element }
+    return element as unknown as Element
+  }
+
+  /** A page with one thing under the pointer, which the test changes between two clicks. */
+  function page(under: Element | null) {
+    let now = under
+    const isStray = createStrayClickReader(() => now)
+    return {
+      put: (next: Element | null) => {
+        now = next
+      },
+      click: (timeStamp: number, detail = 1, clientX = 0) =>
+        isStray({ timeStamp, detail, clientX, clientY: 0 }),
+    }
+  }
+
+  test('does not take the next item along, by mouse however slow, and by finger', () => {
+    const { click, put } = page(control('Done'))
+    expect(click(0)).toBe(false)
+    put(control('Done'))
+    expect([click(900, 2), click(1_800, 3)]).toEqual([true, true])
+
+    expect(click(5_000)).toBe(false)
+    put(control('Done'))
+    expect(click(5_250, 1, 12)).toBe(true)
+    expect(click(5_600)).toBe(false)
+  })
+
+  test('does not take a decision back whose button now offers just that', () => {
+    const button = control('Mute')
+    const { click } = page(button)
+    click(0)
+    button.textContent = 'Arm'
+    expect(click(200, 2)).toBe(true)
+  })
+
+  test('counts where nothing has moved: one page further, and another button close by', () => {
+    const { click } = page(control('Next'))
+    expect([click(0), click(150, 2), click(300, 3)]).toEqual([false, false, false])
+  })
+
+  test('is not a key, nor a press elsewhere or later', () => {
+    const { click, put } = page(control('Done'))
+    click(0)
+    put(control('Done'))
+    expect([click(50, 0), click(100, 1, 200), click(900)]).toEqual([false, false, false])
+  })
+})
+
+test('Enter held down presses once, and still writes as many lines as it is held for', () => {
+  const on = (tagName: string) => ({ tagName }) as unknown as EventTarget
+  expect(isHeldEnter({ key: 'Enter', repeat: false, target: on('BUTTON') })).toBe(false)
+  expect(isHeldEnter({ key: 'Enter', repeat: true, target: on('BUTTON') })).toBe(true)
+  expect(isHeldEnter({ key: 'Enter', repeat: true, target: on('INPUT') })).toBe(true)
+  expect(isHeldEnter({ key: 'Enter', repeat: true, target: on('TEXTAREA') })).toBe(false)
+  expect(isHeldEnter({ key: 'ArrowDown', repeat: true, target: on('BUTTON') })).toBe(false)
 })

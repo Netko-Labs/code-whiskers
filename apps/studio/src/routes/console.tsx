@@ -42,7 +42,7 @@ export const Route = createFileRoute('/console')({
   component: ConsoleLayout,
   errorComponent: AppFailed,
   notFoundComponent: PageNotFound,
-  // A page that names itself wins; the rest are named by where they are. Stays last: the router
-  // infers a route's types in property order, and `matches` reads what comes before it.
+  // For every page in here, by where it is. Stays last: the router infers a route's types in
+  // property order, and `matches` reads what comes before it.
   head: ({ matches }) => ({ meta: [{ title: titleFor(matches.at(-1)?.pathname ?? '') }] }),
 })

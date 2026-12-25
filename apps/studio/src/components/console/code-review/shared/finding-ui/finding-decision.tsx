@@ -1,5 +1,5 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { onFirstClick, useFocusAround } from '@/shared/dom-events'
+import { useFocusAround } from '@/shared/dom-events'
 import { decisionHint, type FindingCardProps } from './lib'
 
 /** Puts it away for good, or takes that back. What the code settled is not up for a decision. */
@@ -12,10 +12,10 @@ export function FindingDecision({ entry, onToggle }: Pick<FindingCardProps, 'ent
         size="xs"
         variant="ghost"
         title={decisionHint(entry)}
-        onClick={onFirstClick(({ currentTarget }) => {
+        onClick={({ currentTarget }) => {
           leaveFocusAround(currentTarget)
           onToggle(entry)
-        })}
+        }}
         className="text-muted-foreground"
       >
         {entry.isDismissed ? 'Bring back' : 'Dismiss'}

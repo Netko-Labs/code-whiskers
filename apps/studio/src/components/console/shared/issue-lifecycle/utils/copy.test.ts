@@ -130,22 +130,23 @@ describe('lifecycle copy', () => {
 
 describe('failure messages', () => {
   const error = new ResponseError('your organization is paused', 403)
+  const issues = (count: number) => Array.from({ length: count }, () => issue())
 
   test('a bulk change says what was not done to how many of how many, and why', () => {
-    expect(failureMessage('resolved', { failed: 100, asked: 150, error })).toBe(
+    expect(failureMessage('resolved', { failed: 100, issues: issues(150), error })).toBe(
       '100 of 150 issues were not resolved: your organization is paused.',
     )
-    expect(failureMessage('assigned', { failed: 1, asked: 3, error })).toBe(
+    expect(failureMessage('assigned', { failed: 1, issues: issues(3), error })).toBe(
       '1 of 3 issues was not assigned: your organization is paused.',
     )
   })
 
-  test('when nothing landed, all of them are counted and a single one is not', () => {
-    expect(failureMessage('archived', { failed: 150, asked: 150, error })).toBe(
+  test('when nothing landed, all of them are counted and a single one is named', () => {
+    expect(failureMessage('archived', { failed: 150, issues: issues(150), error })).toBe(
       '150 issues were not archived: your organization is paused.',
     )
-    expect(failureMessage('put back', { failed: 1, asked: 1, error })).toBe(
-      'Not put back: your organization is paused.',
+    expect(failureMessage('put back', { failed: 1, issues: issues(1), error })).toBe(
+      'TypeError: cannot read sessionId was not put back: your organization is paused.',
     )
   })
 

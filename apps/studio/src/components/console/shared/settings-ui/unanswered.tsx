@@ -1,4 +1,4 @@
-import { Button } from '@code-whiskers/ui/components/button'
+import { RetryButton } from '@/components/shared/empty-state'
 import { StateRing } from '@/components/shared/status'
 import type { UnansweredProps } from './lib'
 
@@ -16,9 +16,7 @@ export function Unanswered({ title, description, onRetry }: UnansweredProps) {
           <p className="m-0 text-pretty text-muted-foreground text-ui">{description}</p>
         </div>
       </div>
-      <Button size="sm" variant="outline" className="max-sm:ml-6.5" onClick={onRetry}>
-        Try again
-      </Button>
+      <RetryButton onRetry={onRetry} className="max-sm:ml-6.5" />
     </div>
   )
 }

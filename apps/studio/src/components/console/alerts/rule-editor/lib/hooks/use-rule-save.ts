@@ -8,6 +8,7 @@ import {
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { useStillHere } from '@/shared/still-here'
 import { flash, flashFailure } from '../../../../shared/flash'
 import type { RuleSave, RuleSaving } from '../types'
 import { patchOf } from '../utils'
@@ -16,6 +17,7 @@ import { patchOf } from '../utils'
 export function useRuleSave(rule: AlertRule | null): RuleSave {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const isStillHere = useStillHere()
 
   const { mutate, isPending } = useMutation({
     mutationFn: async ({ input }: RuleSaving) => {
@@ -33,6 +35,7 @@ export function useRuleSave(rule: AlertRule | null): RuleSave {
           ? 'Saved. It has nobody to tell yet, and arms itself with the first destination.'
           : `${name} armed`,
       )
+      if (!isStillHere()) return
       void navigate({
         to: '/console/alerts/$ruleId',
         params: { ruleId: created.id },

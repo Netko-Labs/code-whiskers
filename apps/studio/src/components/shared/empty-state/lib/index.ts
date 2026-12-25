@@ -1,4 +1,6 @@
 export { ErrorDescription } from './error-description'
+export { useLateWords } from './hooks/use-late-words'
+export { useRetryState } from './hooks/use-retry-state'
 export type * from './types'
 export * from './utils'
 export * from './values'

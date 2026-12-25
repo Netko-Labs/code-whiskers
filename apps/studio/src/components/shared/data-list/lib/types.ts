@@ -89,6 +89,11 @@ export type ListMore = {
   label?: string
 }
 
+export type LoadMoreProps = {
+  more: ListMore
+  isFailed?: boolean
+}
+
 export type DataListFooterProps = {
   /** How much is on screen: `100 of 214 issues`. With nothing more to load, what to know of the list. */
   children?: ReactNode

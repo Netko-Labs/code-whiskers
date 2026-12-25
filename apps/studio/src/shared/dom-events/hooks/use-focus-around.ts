@@ -10,7 +10,7 @@ export function useFocusAround(): (asker: Element | null) => void {
       // Afterwards, because a `DataList` the row stood in keeps the place by itself.
       queueMicrotask(() => {
         if (!isFocusAdrift()) return
-        around.current.find((place) => place.isConnected)?.focus()
+        around.current.find((place) => place.isConnected)?.focus({ preventScroll: true })
       })
     },
     [],

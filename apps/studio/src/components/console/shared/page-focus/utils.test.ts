@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { PAGE_GROUND } from '@/shared/dom-events'
-import { focusPage, letGoOfPage } from './utils'
+import { focusPage, focusPageToScroll, letGoOfPage } from './utils'
 
 class FakeElement {
   log: string[] = []
@@ -20,6 +20,7 @@ beforeAll(() => {
 })
 afterAll(() => {
   Reflect.deleteProperty(globalThis, 'HTMLElement')
+  Reflect.deleteProperty(globalThis, 'document')
 })
 
 describe('a page that takes the focus', () => {
@@ -54,5 +55,27 @@ describe('a page that has the focus', () => {
 
   test('does not touch the focus of a button on it', () => {
     expect(pressedOn('Enter', 'aria-label')).toEqual([])
+  })
+})
+
+describe('a key pressed while the focus is on nothing', () => {
+  const pressedWith = (activeElement: FakeElement | null, key: string) => {
+    const scroller = new FakeElement()
+    const page = new FakeElement([PAGE_GROUND], scroller)
+    Object.assign(globalThis, { document: { activeElement, getElementById: () => page } })
+    focusPageToScroll({ key })
+    return scroller.log
+  }
+
+  test.each([' ', 'ArrowDown', 'PageDown', 'End'])('scrolls the page when it is %p', (key) => {
+    expect(pressedWith(null, key)).toEqual(['focus, still: true'])
+  })
+
+  test.each(['Tab', 'Enter', 'j'])('leaves the focus alone when it is %p', (key) => {
+    expect(pressedWith(null, key)).toEqual([])
+  })
+
+  test('stays with the control that has the focus', () => {
+    expect(pressedWith(new FakeElement(), 'ArrowDown')).toEqual([])
   })
 })

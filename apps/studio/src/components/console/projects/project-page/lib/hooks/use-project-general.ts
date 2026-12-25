@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
+  type ProjectPatch,
   updateWhiskersProject,
   WHISKERS_QUERY_KEY,
   type WhiskersProject,
 } from '@/integrations/whiskers'
+import { changesBetween } from '@/shared/changes-between'
 import { failureReason } from '@/shared/failure-reason'
 import { flash, flashFailure } from '../../../../shared/flash'
 import { useRepositoryChoice } from '../../../../shared/project-setup'
@@ -19,10 +21,13 @@ export function useProjectGeneral(project: WhiskersProject): GeneralForm {
   const repositories = useRepositoryChoice(project.repository)
   const linked = project.repository ?? ''
   const { name = project.name, repository = linked } = draft
-  const isDirty = name.trim() !== project.name || repository !== linked
+  const changes = changesBetween(
+    { name: project.name, repository: project.repository },
+    { name: name.trim(), repository: repository || null },
+  )
+  const isDirty = Object.keys(changes).length > 0
   const mutation = useMutation({
-    mutationFn: () =>
-      updateWhiskersProject(project.id, { name: name.trim(), repository: repository || null }),
+    mutationFn: (patch: ProjectPatch) => updateWhiskersProject(project.id, patch),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY, 'project', project.id] })
       setDraft(UNCHANGED)
@@ -42,7 +47,7 @@ export function useProjectGeneral(project: WhiskersProject): GeneralForm {
     change: (patch) => setDraft((previous) => ({ ...previous, ...patch })),
     reset: () => setDraft(UNCHANGED),
     save: () => {
-      if (name.trim() && isDirty && !mutation.isPending) mutation.mutate()
+      if (name.trim() && isDirty && !mutation.isPending) mutation.mutate(changes)
     },
   }
 }

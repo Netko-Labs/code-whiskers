@@ -9,6 +9,14 @@ const PART_OF_A_CONTROL = [
   'console/telemetry/shared/attribute-list/attribute-list.tsx',
 ]
 
+/** What a finger has above and below a line that cuts itself, in px: a class can take a side away. */
+function roomOf(classes: string): number {
+  return ['t', 'b'].reduce((sum, side) => {
+    const own = classes.match(new RegExp(`pointer-coarse:p[${side}y]-(\\d+)`))?.[1]
+    return sum + (own ? Number(own) * 4 : classes.includes('tap-room') ? 12 : 0)
+  }, 0)
+}
+
 test('a link in the text looks the same on every page', async () => {
   const found = await pathsWhere('components', (text) => /\bunderline-offset-/.test(text))
   expect(found.filter((path) => !path.startsWith('shared/text-link/'))).toEqual(PART_OF_A_CONTROL)
@@ -17,7 +25,8 @@ test('a link in the text looks the same on every page', async () => {
 test('a link that cuts itself short still answers a finger above and below it', async () => {
   const cut = await pathsWhere('components', (text) =>
     [...text.matchAll(/cn\([^()]*QUIET_LINK[^()]*\)|`[^`]*QUIET_LINK[^`]*`/g)].some(
-      ([classes]) => /truncate|line-clamp/.test(classes) && !classes.includes('tap-room'),
+      // The smallest line is 16px, and a finger gets 40.
+      ([classes]) => /truncate|line-clamp/.test(classes) && roomOf(classes) < 24,
     ),
   )
   expect(cut).toEqual([])

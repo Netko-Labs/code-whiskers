@@ -18,12 +18,12 @@ export function MemoryList({ notes, tab, onEdit }: MemoryListProps) {
             <DataGroupHeader
               label={
                 <>
-                  {KIND_META[group.kind].plural}
-                  <span className="ml-2 font-mono font-normal text-muted-foreground tabular-nums">
+                  {KIND_META[group.kind].plural}{' '}
+                  <span className="ml-1 font-mono font-normal text-muted-foreground tabular-nums">
                     {formatInteger(group.notes.length)}
-                  </span>
+                  </span>{' '}
                   {tab === 'active' && (
-                    <span className="ml-3 @max-2xl/list:hidden font-normal text-muted-foreground">
+                    <span className="ml-2 @max-2xl/list:hidden font-normal text-muted-foreground">
                       {KIND_META[group.kind].hint}
                     </span>
                   )}

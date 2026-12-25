@@ -1,6 +1,6 @@
 export { useConnectionNote } from './hooks/use-connection-note'
+export { useErrorReason } from './hooks/use-error-reason'
 export { useOutage } from './hooks/use-outage'
 export { useOutageWatch } from './hooks/use-outage-watch'
 export type * from './types'
-export { outageReason } from './utils'
 export { OUTAGE_WORDS } from './values'
