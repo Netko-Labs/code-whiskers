@@ -592,8 +592,9 @@ bot never pushes; the PR's threads stay the record.
 - *Recompute.* A decision made later counts without a push or a model (`review/recompute`). It is
   asked for by `ignore`, a 👎, a finding's thread resolved or opened again (the
   `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it, and
-  compares with what was counted last as well as with its last look: a merge may have been asked for
-  in between) and by studio after a finding is dismissed or brought back in the console: `POST
+  compares who closed each conversation with what was counted last as well as with its last look: a
+  merge may have been asked for in between, and what an outsider closed counts once a maintainer
+  closes it again) and by studio after a finding is dismissed or brought back in the console: `POST
   /internal/reviews/recompute` `{ repo, file?, title? }`, in the background, never holding up the
   click. After every start of the worker the scan asks once for each open PR it watches (those
   reviewed in the last 30 days): for what it was told while it was away, and for a check GitHub did

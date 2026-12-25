@@ -1,6 +1,9 @@
 // Run by reinstalled-app.test.ts as a process of its own: the App's id and key are read at load.
 let installation: number | null = 1
 let token = 'first'
+let events = ['pull_request']
+let isRefusing = false
+let leftOfTheHour = 5_000
 const asked: string[] = []
 
 // Octokit gives GitHub seconds to get to know a token it has just made; here nobody waits for that.
@@ -13,6 +16,8 @@ class LaterDate extends RealDate {
   static now = () => RealDate.now() + later
 }
 globalThis.Date = LaterDate as DateConstructor
+const wait = globalThis.setTimeout
+globalThis.setTimeout = Object.assign((done: () => void) => wait(done, 0), wait)
 const seconds = (count: number) => {
   later += count * 1_000
 }
@@ -21,14 +26,15 @@ const missing = () => Response.json({ message: 'Not Found' }, { status: 404 })
 
 function github({ pathname }: URL, headers: Headers): Response {
   asked.push(pathname)
+  if (isRefusing) seconds(10)
   if (pathname.endsWith('/installation')) {
-    return installation ? Response.json({ id: installation, events: ['pull_request'] }) : missing()
+    return installation ? Response.json({ id: installation, events }) : missing()
   }
   if (pathname.endsWith('/access_tokens')) {
     if (pathname !== `/app/installations/${installation}/access_tokens`) return missing()
     return Response.json({ token, expires_at: '2099-01-01T00:00:00Z', permissions: {} })
   }
-  if (!headers.get('authorization')?.endsWith(token)) {
+  if (isRefusing || !headers.get('authorization')?.endsWith(token)) {
     return Response.json({ message: 'Bad credentials' }, { status: 401 })
   }
   if (pathname === '/graphql') return Response.json({ data: { viewer: { login: token } } })
@@ -41,24 +47,42 @@ globalThis.fetch = Object.assign(
   async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input)
     if (url.hostname !== 'api.github.com') throw new TypeError(`no network for ${url.hostname}`)
-    return github(url, new Headers(init?.headers))
+    const answer = github(url, new Headers(init?.headers))
+    answer.headers.set('x-ratelimit-limit', '5000')
+    answer.headers.set('x-ratelimit-remaining', String(leftOfTheHour))
+    answer.headers.set('x-ratelimit-reset', String(Math.ceil(Date.now() / 1_000) + 600))
+    return answer
   },
   { preconnect: () => {} },
 )
 
 const { fetchPrHead, octokitFor } = await import('../../src')
 const { installationIdOf } = await import('../../src/review')
+const { isSubscribed, pausedUntil } = await import('../../src/review/github')
 const read = (owner = 'acme', prNumber = 1) =>
   fetchPrHead({ owner, repo: 'shop', prNumber }).then(
     ({ sha }) => sha,
     ({ status }: { status: number }) => status,
   )
 const lookups = () => asked.filter((path) => path.endsWith('/installation')).length
+const tokens = () => asked.filter((path) => path.endsWith('/access_tokens')).length
 const told: Record<string, unknown> = {}
 
 told.before = await read()
 told.otherSpelling = [await read('ACME'), lookups()]
 told.nothingThere = [await read('acme', 404), await read('acme', 404), lookups()]
+
+const isPausedAfter = async (left: number, prNumber: number) => {
+  leftOfTheHour = left
+  await read('acme', prNumber)
+  return pausedUntil('acme') !== null
+}
+told.paused = [
+  await isPausedAfter(4_000, 1),
+  await isPausedAfter(900, 404),
+  await isPausedAfter(4_000, 1),
+  await isPausedAfter(900, 1),
+]
 
 seconds(10)
 installation = 2
@@ -76,6 +100,20 @@ told.afterwards = [await read(), lookups()]
 seconds(10)
 token = 'fourth'
 told.tokenRevoked = await read()
+
+const hearsOfThreads = async () => {
+  await read()
+  return isSubscribed({ owner: 'acme', repo: 'shop' }, 'pull_request_review_thread')
+}
+events = ['pull_request', 'pull_request_review_thread']
+told.events = [await hearsOfThreads()]
+seconds(60 * 60)
+told.events = [told.events, await hearsOfThreads()].flat()
+
+isRefusing = true
+const before = tokens()
+told.refusedForGood = [await read(), tokens() - before]
+isRefusing = false
 
 seconds(10)
 installation = null

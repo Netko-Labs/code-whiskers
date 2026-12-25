@@ -175,6 +175,19 @@ describe('closeRound — carried blockers and the verdict', () => {
     expect(loop.verdict).toBe('blocked')
   })
 
+  test('unless its line has changed since, or somebody answered it', () => {
+    for (const since of [{ isOutdated: true }, { isResolved: true, resolvedBy: 'ana' }]) {
+      const loop = closeRound(
+        input({
+          repeated: [finding(OTP, { severity: 'medium' })],
+          priorThreads: [thread(OTP, { severity: 'critical', ...since })],
+        }),
+      )
+      expect(loop.findings).toMatchObject([{ severity: 'medium' }])
+      expect(loop.verdict).toBe('mergeable')
+    }
+  })
+
   test('what the push fixed is named by the id it had', () => {
     const closed = thread(OTP, { isOutdated: true, fingerprint: 'wf_19ab00', round: 1 })
     const loop = closeRound(

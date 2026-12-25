@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { pullRequestTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { scanDue } from '../src/reactions/loop'
+import { scanDue, startReactionLoop } from '../src/reactions/loop'
 import { createThreadWatch } from '../src/reactions/threads'
 import * as client from '../src/review/github/client'
 import { noteQuota } from '../src/review/github/quota'
@@ -60,6 +60,25 @@ async function lookedAt(at: number): Promise<number[]> {
     .slice(before)
     .map(({ pull_number: number }) => Number(number))
 }
+
+test('the worker looks soon after it starts, and every minute from then on', async () => {
+  await reviewed(1, ago(HOUR))
+  const start = spyOn(globalThis, 'setTimeout').mockReturnValue(0 as never)
+  const repeat = spyOn(globalThis, 'setInterval').mockReturnValue(0 as never)
+  startReactionLoop()
+  const [[begin, delay] = []] = start.mock.calls
+  start.mockRestore()
+  expect(Number(delay)).toBeLessThanOrEqual(MINUTE)
+  const looked = (times: number) =>
+    eventually(() => expect(github.to(COMMENTS)).toHaveLength(times))
+
+  begin?.()
+  await looked(1)
+  const [[goOn, pause] = []] = repeat.mock.calls
+  expect(pause).toBe(MINUTE)
+  goOn?.()
+  await looked(2)
+})
 
 describe('how often a pull request is looked at', () => {
   test('every minute while people are at work on it, every quarter of an hour after days', async () => {

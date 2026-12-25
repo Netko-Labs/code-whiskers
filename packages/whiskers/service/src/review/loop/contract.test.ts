@@ -69,6 +69,29 @@ describe('buildReviewContract', () => {
   })
 })
 
+test('findings are listed by weight, then by place, whatever order they come in', () => {
+  const places = [
+    { file: 'src/b.ts', line: 3 },
+    { file: 'src/a.ts', line: 40 },
+    { file: 'src/z.ts', line: 1, severity: 'critical' as const },
+    { file: 'src/a.ts', line: 7 },
+  ]
+  const { blockers } = buildReviewContract({
+    ref: REF,
+    headSha: '9f3013a',
+    round: 1,
+    verdict: 'blocked',
+    fixed: [],
+    findings: places.map(source),
+  })
+  expect(blockers.map(({ file, line }) => `${file}:${line}`)).toEqual([
+    'src/z.ts:1',
+    'src/a.ts:7',
+    'src/a.ts:40',
+    'src/b.ts:3',
+  ])
+})
+
 describe('contractOfReview', () => {
   const review = {
     owner: 'acme',

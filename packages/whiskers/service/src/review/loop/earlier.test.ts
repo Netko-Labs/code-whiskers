@@ -151,6 +151,13 @@ describe.each([
     expect(judge({ ...blocker, diff })).toEqual({ open: [], fixed: [82] })
   })
 
+  test('is let go of when all is read again and nothing shows whether it was fixed', () => {
+    const diff = section('src/other.ts', '@@ -1,1 +1,2 @@\n one\n+two\n')
+    expect(judge({ ...blocker, diff })).toEqual(NEITHER)
+    const rows = blocker.rows.map((quoted) => ({ ...quoted, evidence: null }))
+    expect(judge({ ...blocker, rows })).toEqual(NEITHER)
+  })
+
   test('is fixed when its line only gained or lost a part before all of it was read again', () => {
     const now = (line: string) => judge({ ...blocker, diff: DIFF.replace(QUOTE, line) })
     const gone = { open: [], fixed: [82] }

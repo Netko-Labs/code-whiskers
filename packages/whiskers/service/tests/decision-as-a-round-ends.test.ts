@@ -3,7 +3,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequestContract } from '../src/queries'
 import { applyDecision, loopReadiness } from '../src/review'
-import { allDone, endReviews } from './review-run/support'
+import { allDone, allReviews, endReviews } from './review-run/support'
 import { CART_DIFF, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
 import { deliver } from './support/deliver'
@@ -47,8 +47,8 @@ describe('a decision made as a round ends', () => {
     expect(await loopReadiness(REF)).toMatchObject({ isReady: true })
   })
 
-  test('is not told as a word on the round before', async () => {
-    holdLongWaits()
+  test('is told as a word on that round, not on the one before', async () => {
+    const { tick } = holdLongWaits()
     await deliver(pull)
     await allDone()
     pull.insiders.push('mara')
@@ -68,5 +68,10 @@ describe('a decision made as a round ends', () => {
     expect(await decision).toEqual({ state: 'running' })
     expect(pull.reviews.map(({ state }) => state)).toEqual(['CHANGES_REQUESTED'])
     expect(lastCheck()).toMatchObject({ status: 'completed', conclusion: 'failure' })
+
+    await tick()
+    const verdicts = async () => (await allReviews()).map(({ verdict }) => verdict)
+    await eventually(async () => expect(await verdicts()).toEqual(['request_changes', 'approve']))
+    expect((await applyDecision(REF)).state).toBe('unchanged')
   })
 })

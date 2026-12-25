@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { recordPullRequest } from '../../src/mutations'
+import { getReview } from '../../src/queries'
 import { receivePullRequest } from '../../src/review'
 import { waitForRetry } from '../../src/review/run/checkpoint'
 import { land, takeOff } from '../../src/review/run/flights'
@@ -10,6 +11,7 @@ import { factsOf } from '../../src/review/run/utils'
 import {
   allDone,
   allReviews,
+  blocker,
   change,
   checkOf,
   during,
@@ -166,6 +168,35 @@ describe('a push', () => {
       { status: 'completed', round: 2, diffScope: 'delta', deltaFrom: sha('a') },
     ])
     expect(github.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'success'])
+  })
+
+  test('is read for all that changed since the last one that was read to the end', async () => {
+    const pull = openPull()
+    await opened(pull)
+    await allDone()
+    model.hold()
+    await pushed(pull, sha('b'))
+    await modelAsked(2)
+    await pushed(pull, sha('c'))
+    model.release()
+    await allDone()
+    expect(await allReviews()).toMatchObject([
+      { headSha: sha('a'), status: 'completed', round: 1 },
+      { headSha: sha('b'), status: 'superseded' },
+      { headSha: sha('c'), status: 'completed', round: 2, deltaFrom: sha('a') },
+    ])
+  })
+
+  test('that GitHub takes at the second attempt has its findings once', async () => {
+    model.findings = [blocker('Money as floats')]
+    refuse(/POST .*\/pulls\/1\/reviews$/, 502, 1)
+    await opened(openPull())
+    await allDone()
+    expect(model.prompts).toHaveLength(2)
+    const [review] = await allReviews()
+    expect((await getReview(review?.id ?? ''))?.findings).toMatchObject([
+      { title: 'Money as floats' },
+    ])
   })
 
   test('does not go on with a review from before everything was to be read again', async () => {

@@ -58,7 +58,8 @@ export type PullRequest = {
   /** The model's answer to each slice it is shown, and how many it was. */
   raises: (diff: string) => LlmFinding[] | Promise<LlmFinding[]>
   slices: string[]
-  /** Studio's side: the findings people dismissed, as `file:title`, team memory, and settings. */
+  /** Studio's side: whether a member let the App in, dismissed findings as `file:title`, and so on. */
+  isApproved: boolean
   dismissed: string[]
   memory: MemoryNote[]
   settings: Partial<RepositorySettings>
@@ -256,6 +257,7 @@ export function openPullRequest(): PullRequest {
     insiders: ['ana'],
     raises: () => [],
     slices: [],
+    isApproved: true,
     dismissed: [],
     memory: [],
     settings: {},
@@ -274,6 +276,7 @@ export function openPullRequest(): PullRequest {
     })),
     memory: pull.memory,
     repository: pull.settings,
+    installation: { isApproved: pull.isApproved, isKnown: true },
   })
   spyOn(studio, 'readFromStudio').mockImplementation(async (path, _params, fallback) => ({
     value: (studioSays()[path] ?? fallback) as typeof fallback,

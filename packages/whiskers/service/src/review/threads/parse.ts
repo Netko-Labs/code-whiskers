@@ -19,7 +19,7 @@ import type {
   RulingOutcome,
   ThreadReply,
 } from '../types'
-import type { ClosingWord, ThreadComment, ThreadNode, ThreadReader } from './types'
+import type { ClosingWord, SeenThread, ThreadComment, ThreadNode, ThreadReader } from './types'
 
 const isVouchedFor = (login: string | undefined, { botHandle, insiders }: ThreadReader) =>
   !!login && !isBotLogin(login, botHandle) && insiders.has(login.toLowerCase())
@@ -84,6 +84,10 @@ function agentRepliesAmong(own: ThreadComment[]): AgentReply[] {
     return [{ ...reply, isRefuted: reply.kind === 'disagree' && ruling?.outcome === 'stands' }]
   })
 }
+
+/** Who resolved a conversation, with a say or without; GitHub names nobody for a deleted account. */
+export const closerOf = ({ isResolved, resolvedBy }: SeenThread): string | undefined =>
+  isResolved ? (resolvedBy?.login ?? 'ghost') : undefined
 
 export function isOwnFinding(node: ThreadNode, botHandle: string): boolean {
   const [root] = node.root.nodes
@@ -150,6 +154,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     title,
     severity: findingSeverityOf(root.body),
     isResolved,
+    closedBy: closerOf(node),
     isOutdated: node.isOutdated,
     downvotedBy,
     replies: answers.map(replyOf),

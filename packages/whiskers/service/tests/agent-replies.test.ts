@@ -9,6 +9,7 @@ import { getPullRequestContract } from '../src/queries'
 import * as factory from '../src/review/providers/factory'
 import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
 import { eventually } from './support/eventually'
+import { refuseCalls } from './support/github'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
@@ -190,6 +191,31 @@ describe('a ruling', () => {
     expect(await disagree()).toStartWith('Not settled')
     expect(await disagree()).toStartWith('Not checked again: the check came to nothing twice')
     expect(asked).toHaveLength(2)
+  })
+
+  test.each([
+    ['no file', { file: null }],
+    ['a word every file has', { evidence: 'const' }],
+    ['a file that is not there', { file: 'src/gone.ts' }],
+    ['a file without a word', { file: 'src/empty.ts' }],
+  ])('that rests on %s settles nothing', async (_, over) => {
+    pull.files['src/empty.ts'] = ''
+    fakeMentionModel(() => withdrawn(over))
+    expect(await disagree()).toStartWith('Not settled')
+    expect(await contract()).toMatchObject({ verdict: 'needs_changes' })
+  })
+
+  test('is made with the code around the finding in view, also when nobody names it', async () => {
+    const asked = fakeMentionModel(() => ruling())
+    await disagree('It does not.')
+    expect(asked[0]).toContain(`11:   ${CART_LINES[0]}`)
+  })
+
+  test('is not made while GitHub does not show the code', async () => {
+    const asked = fakeMentionModel(() => withdrawn())
+    await refuseCalls((route) => route.includes('/contents/'), 502)
+    expect(await disagree()).toStartWith('The finding was not checked again and stays open')
+    expect(asked).toEqual([])
   })
 
   test('still counts when a push moved its line meanwhile', async () => {

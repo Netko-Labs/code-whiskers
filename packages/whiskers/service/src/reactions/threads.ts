@@ -1,14 +1,16 @@
 import { createLogger } from '@code-whiskers/logger'
 import {
   applyDecision,
+  closerOf,
   confirmEnding,
   isCountOutdated,
   isSubscribed,
   octokitFor,
   type PrRef,
+  type SeenThread,
 } from '../review'
 import { MAX_WATCHED_THREADS, PULLS_PER_QUESTION } from './constants'
-import type { ResolvedThreads, SeenThread, ThreadWatch } from './types'
+import type { ResolvedThreads, ThreadWatch } from './types'
 import { nameOf } from './utils'
 
 const logger = createLogger('whiskers-reactions')
@@ -20,7 +22,7 @@ function questionAbout(refs: PrRef[]) {
   const parts = refs.map(
     (_, at) => `pull${at}: repository(owner: $owner${at}, name: $repo${at}) {
       pullRequest(number: $pr${at}) {
-        reviewThreads(last: ${MAX_WATCHED_THREADS}) { nodes { id isResolved } }
+        reviewThreads(last: ${MAX_WATCHED_THREADS}) { nodes { id isResolved resolvedBy { login } } }
       }
     }`,
   )
@@ -63,8 +65,9 @@ async function threadsOn(refs: PrRef[]): Promise<Map<string, SeenThread[]>> {
   return seen
 }
 
+/** Opened and resolved again by somebody else is a change: whether it counts depends on who did it. */
 const resolvedAmong = (threads: SeenThread[]) =>
-  threads.flatMap(({ id, isResolved }) => (isResolved ? [id] : [])).join()
+  threads.flatMap((one) => (one.isResolved ? [`${one.id} ${closerOf(one)}`] : [])).join()
 
 /**
  * Notices resolved and reopened conversations where GitHub sends no thread events. The first look at
