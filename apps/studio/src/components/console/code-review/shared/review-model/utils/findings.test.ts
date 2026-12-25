@@ -31,9 +31,13 @@ describe('isSameFinding', () => {
 })
 
 describe('findingsAsOf', () => {
-  test('what a push names as fixed or withdrawn was settled by it, and nothing else was', () => {
+  test('a push settles what it names; a blocker it neither has nor names, a person answered', () => {
     const pushes = [
-      review('c', 3, { diffScope: 'delta', withdrawnSinceLastRound: ['wf_2'] }),
+      review('c', 3, {
+        diffScope: 'delta',
+        fixedSinceLastRound: [],
+        withdrawnSinceLastRound: ['wf_2'],
+      }),
       review('b', 2, { diffScope: 'delta', fixedSinceLastRound: ['wf_1'] }),
       review('a', 1),
     ]
@@ -41,11 +45,16 @@ describe('findingsAsOf', () => {
       finding('a', 'Race in retry loop', { fingerprint: 'wf_1' }),
       finding('a', 'Unchecked refund total', { fingerprint: 'wf_2' }),
       finding('a', 'Leaks the session token', { fingerprint: 'wf_3' }),
+      finding('b', 'Leaks the session token', { fingerprint: 'wf_3' }),
+      finding('a', 'Name the constant', { fingerprint: 'wf_4', severity: 'low' }),
     ])
-    expect(entries.map(({ status, settledBy }) => [status, settledBy?.id])).toEqual([
-      ['fixed', 'b'],
-      ['answered', 'c'],
-      ['outdated', 'b'],
+    expect(
+      entries.map(({ finding: { title }, status, settledBy }) => [title, status, settledBy?.id]),
+    ).toEqual([
+      ['Leaks the session token', 'answered', 'c'],
+      ['Race in retry loop', 'fixed', 'b'],
+      ['Unchecked refund total', 'answered', 'c'],
+      ['Name the constant', 'outdated', 'b'],
     ])
   })
 

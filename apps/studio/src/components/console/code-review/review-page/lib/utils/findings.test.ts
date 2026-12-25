@@ -34,6 +34,15 @@ describe('findings that are no longer open', () => {
     ])
   })
 
+  test('a blocker a person answered was neither fixed nor withdrawn by the push after it', () => {
+    const next = review('bbbbbbb', 2, { diffScope: 'delta', fixedSinceLastRound: [] })
+    const raised = finding('aaaaaaa', 'Retry loop races', { fingerprint: 'f-race' })
+    const [entry] = findingsAsOf([next, review('aaaaaaa', 1)], [raised], next, never)
+    if (!entry) throw new Error('No finding')
+    expect(settledGroups([entry]).map(({ label }) => label)).toEqual(['Answered'])
+    expect(settledNote(entry, rounds)).toBe('answered after round 1')
+  })
+
   test('one nobody looked at again says where it is from, not that it is fixed', () => {
     const middle = pushes[1]
     if (!middle) throw new Error('No review')

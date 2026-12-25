@@ -3,7 +3,7 @@ import { workerSentence } from '../../../../shared/worker-words'
 import type { LoopFacts, LoopSentenceInput, UnreadFile } from '../types'
 import { INTERRUPTED_PATTERN, NUMBER_WORDS, ROUND_LIMIT } from '../values'
 import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime, shortSha } from './format'
-import { handoverReason } from './standing'
+import { handoverReason, isOfOtherBase } from './standing'
 
 const PERSON_DECIDES = 'A person decides from here.'
 const PAUSED = 'reviews are paused, so nobody reads the next push'
@@ -113,12 +113,28 @@ function failed({ review }: LoopFacts, isPaused: boolean): string {
   return `The review of ${commitOf(review?.headSha)} ${how}.${why} ${next}`
 }
 
-function unread({ review, head }: LoopFacts, isPaused: boolean): string {
+/** The branch its newest commit was read against, when that is not the one it goes into now. */
+function baseBefore({ review, head, base }: LoopFacts): string | null {
+  if (review?.status !== 'completed' || (head && review.headSha !== head)) return null
+  return isOfOtherBase(review, base) ? (review.baseRef ?? null) : null
+}
+
+function whatIsUnread(facts: LoopFacts): string {
+  const { head, base } = facts
+  const before = baseBefore(facts)
+  if (before) {
+    return `The base branch is \`${base}\` now, and ${commitOf(head)} was read against \`${before}\``
+  }
+  return head ? `Nobody has read ${commitOf(head)}, the newest push` : 'Nobody has read it'
+}
+
+function unread(facts: LoopFacts, isPaused: boolean): string {
+  const { review, head } = facts
   const isDropped = review?.status === 'superseded' && (!head || review.headSha === head)
   if (isDropped && review.summary) {
     return `${capital(commitOf(review.headSha))} was not reviewed.${reasonIn(review.summary)}`
   }
-  const what = head ? `Nobody has read ${commitOf(head)}, the newest push` : 'Nobody has read it'
+  const what = whatIsUnread(facts)
   return isPaused
     ? `${what}: reviews are paused for this repository.`
     : `${what}. Run a review, or push again.`
@@ -195,8 +211,11 @@ export function loopWords(facts: LoopFacts, pushes: number): string {
       return `Reading push ${pushes}`
     case 'failed':
       return 'Review failed'
-    case 'unread':
+    case 'unread': {
+      const before = baseBefore(facts)
+      if (before) return `Read against ${before}`
       return round === null ? '' : `Read up to round ${round}`
+    }
     case 'needs_human':
       return handoverInRow(facts)
     case 'mergeable':

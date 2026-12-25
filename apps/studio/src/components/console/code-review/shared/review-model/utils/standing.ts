@@ -41,6 +41,10 @@ export function standingReview(
   )
 }
 
+/** A verdict against another base branch is about another change. Older reviews name no branch. */
+export const isOfOtherBase = ({ baseRef }: WhiskersReview, base: string | null): boolean =>
+  !!baseRef && !!base && baseRef !== base
+
 /** A review from before the loop has only the verdict GitHub was given. */
 function verdictOf(
   { loopVerdict, verdict }: WhiskersReview,
@@ -53,7 +57,7 @@ function verdictOf(
 }
 
 function standingOf(
-  { state, headSha, band }: PullStanding,
+  { state, headSha, baseRef, band }: PullStanding,
   review: WhiskersReview | null,
   open: WhiskersSeverityCounts,
 ): LoopStanding {
@@ -63,7 +67,8 @@ function standingOf(
   if (review.status === 'running') return 'reading'
   if (band === 'unread' || (headSha !== null && review.headSha !== headSha)) return 'unread'
   if (review.status === 'failed') return 'failed'
-  return review.status === 'superseded' ? 'unread' : verdictOf(review, open)
+  const isLeftUnread = review.status === 'superseded' || isOfOtherBase(review, baseRef)
+  return isLeftUnread ? 'unread' : verdictOf(review, open)
 }
 
 function loopFacts({ pull, reviews, open, raised }: LoopReading): LoopFacts {
@@ -78,6 +83,7 @@ function loopFacts({ pull, reviews, open, raised }: LoopReading): LoopFacts {
     critical: open.critical,
     suggestions: open.medium + open.low,
     head: pull.headSha ?? review?.headSha ?? null,
+    base: pull.baseRef,
     review,
     settled,
     round: settled?.round ?? null,
@@ -113,6 +119,7 @@ export function threadFacts(
       state: pullRequestState(latest),
       isDraft: latest.pullRequest?.isDraft ?? false,
       headSha: null,
+      baseRef: null,
     },
     reviews: pushes,
     open,

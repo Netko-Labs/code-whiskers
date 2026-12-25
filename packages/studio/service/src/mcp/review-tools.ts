@@ -33,7 +33,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Review status',
       description:
-        'Where the newest push of a pull request stands (state: none, queued, running, completed, failed, superseded, paused or closed), why its review failed, and what the last finished review said: verdict (mergeable, needs_changes, blocked, needs_human), round, open blockers and the commit it read (reviewed_head). `next` says what to do now. Cheap; call it first.',
+        'Where the newest push of a pull request stands (state: none, queued, running, completed, failed, superseded, paused or closed), why its review failed, and what the last finished review said: verdict (mergeable, needs_changes, blocked, needs_human), round, open blockers, the commit it read (reviewed_head) and what it could not read (incomplete). `next` says what to do now. Cheap; call it first.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
@@ -49,7 +49,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Get findings',
       description:
-        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
+        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, what the review could not read or check again, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. A blocker of an earlier round says what the code still misses. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
       inputSchema: McpFindingsInputSchema,
       annotations: { readOnlyHint: true },
     },
@@ -81,7 +81,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Request another review',
       description:
-        'Asks for the newest push to be reviewed again after its review failed (review_status says "failed"). Not for a fresh push, which is reviewed by itself, nor to argue with a verdict: it refuses in every other state, and once the same push failed three times. Call wait_for_review afterwards.',
+        'Asks for the newest push to be reviewed again after its review failed (review_status says "failed"), or when the model gave no answer about part of it (the digest says "Incomplete", or that a blocker could not be checked again). Not for a fresh push, which is reviewed by itself, nor to argue with a verdict: it refuses in every other state, and after three reviews of the same push. Call wait_for_review afterwards.',
       inputSchema: McpPrInputSchema,
     },
     ({ pr }) =>

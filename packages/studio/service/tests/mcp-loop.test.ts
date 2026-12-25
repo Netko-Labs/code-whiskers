@@ -110,7 +110,9 @@ describe('the loop over MCP', () => {
     const replaced = { state: 'failed', error: 'Out of credit.', reviewedHead: HEAD } as const
     worker.answers('status', () => status({ reviewedHead: HEAD }))
     worker.answers('contract', () => review({ verdict: 'mergeable', blockers: [] }))
-    expect((await call('get_findings')).text).toContain('is being reviewed once more')
+    expect((await call('get_findings')).text).toContain(
+      'is being reviewed once more; wait_for_review returns the new verdict.',
+    )
 
     worker.answers('status', () => status(replaced))
     const { text } = await call('get_findings')

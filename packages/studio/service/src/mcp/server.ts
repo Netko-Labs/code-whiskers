@@ -10,9 +10,10 @@ import type { McpCaller, ToolFaultListener } from './types'
 const INSTRUCTIONS = `CodeWhiskers reviews every push to a pull request and says when it is mergeable.
 Loop: get_pr_context before you start → push → wait_for_review(sha), again with the same sha
 until it returns the to-fix digest → fix each blocker until its done_when holds (or
-reply_to_finding "disagree" with evidence) → push again. A push starts its review by itself; only
-when one failed, request_review asks for another. A push that changes only docs passes on the last
-round without a review.
+reply_to_finding "disagree" with evidence) → push again. The fix may be in any file: every review
+checks each open blocker against the code. A push starts its review by itself; only when one failed,
+or the digest says that part of it got no answer, request_review asks for another. A push that
+changes only docs is not read: the last round stands, with its blockers checked again.
 At "mergeable" call merge_pr: it merges with the repository's own method only if merge_readiness
 says may_merge, and otherwise says why; hand over with get_merge_brief. Where the review check is
 required, merge_pr with auto: true right after opening the PR lets GitHub merge once every required

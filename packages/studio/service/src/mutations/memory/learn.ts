@@ -6,7 +6,8 @@ import { recordActivity, snapshotOf } from './snapshot'
 
 /**
  * A note whiskers learned on its own. It applies immediately; the activity log is where a human
- * audits and undoes it. The same lesson twice is one note, not two.
+ * audits and undoes it. The same lesson twice is one note, not two; about another file it is its
+ * own.
  */
 export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string } | null> => {
   const repo = await findRepositoryBySlug(input.repo)
@@ -19,6 +20,7 @@ export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string 
         eq(memoryNote.repositoryId, repo.id),
         eq(memoryNote.kind, input.kind),
         eq(memoryNote.status, 'active'),
+        eq(memoryNote.paths, input.paths),
         eq(sql`lower(${memoryNote.body})`, input.body.toLowerCase()),
       ),
     )

@@ -85,7 +85,20 @@ export const McpMemoryWriteInputSchema = z.object({
   paths: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
 })
 
-/** What whiskers answers for a pull request's latest review; studio passes it through. */
+/** What a review could not read, and whether it was `no_answer` from the model or `too_long`. */
+export const LoopGapSchema = z.object({
+  skipped: z.number(),
+  total: z.number(),
+  reason: z.string(),
+  files: z.array(z.string()).default([]),
+  more_files: z.number().optional(),
+})
+export type LoopGap = z.infer<typeof LoopGapSchema>
+
+/**
+ * What whiskers answers for a pull request's latest review; studio passes it through. An older worker
+ * leaves the optional fields out.
+ */
 export const LoopReviewSchema = z
   .object({
     pr: z.string(),
@@ -94,6 +107,9 @@ export const LoopReviewSchema = z
     verdict: z.string(),
     blockers: z.array(z.record(z.string(), z.unknown())),
     suggestions: z.array(z.record(z.string(), z.unknown())).default([]),
+    fixed_since_last_round: z.array(z.string()).optional(),
+    withdrawn_since_last_round: z.array(z.string()).optional(),
+    incomplete: LoopGapSchema.optional(),
   })
   .passthrough()
 export type LoopReview = z.infer<typeof LoopReviewSchema>
@@ -115,6 +131,7 @@ export const LoopStatusSchema = z.object({
   round: z.number().nullable(),
   blockers: z.number(),
   suggestions: z.number(),
+  incomplete: LoopGapSchema.nullish(),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>
 
@@ -131,6 +148,7 @@ export const LoopReadinessSchema = z
     failingChecks: z.array(z.string()).optional(),
     pendingChecks: z.array(z.string()).optional(),
     canReadStatuses: z.boolean().optional(),
+    incomplete: LoopGapSchema.nullish(),
   })
   .passthrough()
 export type LoopReadiness = z.infer<typeof LoopReadinessSchema>

@@ -38,7 +38,7 @@ export type UnreadFile = {
 }
 
 /** What GitHub and the worker say of the pull request itself. */
-export type PullStanding = Pick<WhiskersPull, 'state' | 'isDraft' | 'headSha' | 'band'>
+export type PullStanding = Pick<WhiskersPull, 'state' | 'isDraft' | 'headSha' | 'baseRef' | 'band'>
 
 export type LoopReading = {
   pull: PullStanding
@@ -57,6 +57,8 @@ export type LoopFacts = LoopProgress & {
   suggestions: number
   /** The newest commit anyone told us of. */
   head: string | null
+  /** The branch it goes into now. */
+  base: string | null
   /** The review the standing is read from. */
   review: WhiskersReview | null
   /** The newest review with a verdict. */

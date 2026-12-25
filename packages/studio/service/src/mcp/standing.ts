@@ -1,4 +1,5 @@
 import type { LoopStatus } from '@code-whiskers/studio-domain'
+import { isFillable, whatIsUnread } from './gap'
 import { isSameCommit, shortSha, withoutStop } from './utils'
 import { NEXT_IN_STATE, NEXT_ON_VERDICT, STANDING } from './values'
 
@@ -9,15 +10,22 @@ export function standingOf({ head, state, error, verdict }: LoopStatus): string 
   return `${push} ${STANDING[state]}${detail ? `: ${withoutStop(detail)}` : ''}.`
 }
 
+/** "0 blockers" is not "nothing left" while part of the change got no answer. */
+function nextOnVerdict({ verdict, blockers, incomplete }: LoopStatus): string {
+  const next = NEXT_ON_VERDICT[verdict ?? ''] ?? 'Read get_findings.'
+  if (verdict === 'needs_human' || !isFillable(incomplete)) return next
+  const unread = whatIsUnread(incomplete)
+  return blockers > 0
+    ? `${next} Of this one ${unread}, so the next review reads everything.`
+    : `Nothing blocks in what was read, but ${unread}: call request_review, then wait_for_review.`
+}
+
 export function nextStep(status: LoopStatus): string {
-  const { pr, state, head, verdict } = status
+  const { pr, state, head } = status
   if (state === 'none' && !head) {
     return `No push to ${pr} is known yet: check the number, or call wait_for_review if you just opened it.`
   }
-  const next =
-    state === 'completed'
-      ? (NEXT_ON_VERDICT[verdict ?? ''] ?? 'Read get_findings.')
-      : NEXT_IN_STATE[state]
+  const next = state === 'completed' ? nextOnVerdict(status) : NEXT_IN_STATE[state]
   return `${standingOf(status)} ${next}`
 }
 
@@ -34,7 +42,7 @@ export function noteOn(status: LoopStatus, reviewedHead: string): string | null 
     return `this is the review of ${shortSha(reviewedHead)}, not of the newest push. ${nextStep(status)}`
   }
   if (status.state === 'queued' || status.state === 'running') {
-    return 'this commit is being reviewed once more; wait_for_review returns the new round.'
+    return 'this commit is being reviewed once more; wait_for_review returns the new verdict.'
   }
   if (!hasVerdict(status)) {
     return `this commit was to be reviewed once more, so this verdict no longer counts. ${nextStep(status)}`
@@ -64,6 +72,7 @@ export function statusReport(status: LoopStatus) {
     round: status.round,
     blockers: status.blockers,
     suggestions: status.suggestions,
+    ...(status.incomplete && { incomplete: status.incomplete }),
     next: nextStep(status),
   }
 }
