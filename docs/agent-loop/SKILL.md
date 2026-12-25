@@ -46,12 +46,13 @@ A read-only key can look at everything here and is refused when it acts.
 5. For each blocker, change the code until its `done_when` holds, in whatever file the fix belongs:
    every review checks each open blocker against the code, and lets go of it only on a line that
    shows the fix. When that line is far from the one named, say where it is once you pushed, with
-   `reply_to_finding`, kind `fixed`; the review answers on the thread. If the finding is wrong, call
-   `reply_to_finding` with its id, kind `disagree` and concrete evidence (file:line, a test). A
-   separate checker reads the code and answers on the finding's thread, once per round. Call
-   `get_findings` again after about two minutes: a finding that is gone was withdrawn, and the
-   verdict followed without a push; one still there stands, and its thread says why. Do not argue
-   twice in a round. No answer after five minutes: say it once more.
+   `reply_to_finding`, kind `fixed`: it says what is left until the finding closes, and the review
+   answers on the thread. If the finding is wrong, call `reply_to_finding` with its id, kind
+   `disagree` and concrete evidence (file:line, a test). A separate checker reads the code and
+   answers on the finding's thread, once per round. Call `get_findings` again after about two
+   minutes: a finding that is gone was withdrawn, and the verdict followed without a push; one still
+   there stands, and its thread says why. Do not argue twice in a round. No answer after five
+   minutes: say it once more.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried; one that was `not checked again` has not survived a round. A push

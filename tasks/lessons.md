@@ -1,56 +1,85 @@
 # Lessons
 
-Failure modes observed in production and the rules they produced.
+What went wrong here, and the rule it left behind.
 
-## Silent async failures are undiagnosable
+## In production
 
-A hung provider socket left review runs pending forever with zero log output;
-the only symptom was "nothing happened". Rules: every LLM call carries an
-`AbortSignal.timeout`, every git subprocess a kill timer, and the pipeline
-logs `review started` / `review completed` / `review failed` — a background
-job may never depend on nothing going wrong to stay observable.
+### A background job that fails must say so
 
-## Provider timeouts are routine, not exceptional
+A provider's socket hung, and reviews stayed pending for ever without a line in the log. Rule: every
+model call and every git subprocess has a time limit, and a review logs `review started`, then
+`review completed` or `review failed`.
 
-`z-ai/glm-5.3-flash` via OpenRouter timed out on ~half of review calls in one
-afternoon. Rules: transient failures (timeout/429/5xx) get one retry with
-backoff, never blanket retries that mask 4xx; failures surface to the user as
-a PR comment (deduped per head) and an `action_required` check-run conclusion,
-never only in server logs. Model choice is an availability decision, not just a
-cost decision.
+### A provider's timeouts are routine
 
-## A check that fails open is worse than none
+One model timed out on half of the reviews of an afternoon. Rule: a timeout, a rate limit or a 5xx is
+tried twice more, after 30 seconds and after 2 minutes; any other 4xx fails at once, because it would
+fail the same way again. The pull request hears of the failure, in one comment per push and a check
+that asks for action, not only the server's log.
 
-The failed review concluded `neutral` on purpose, so an outage would not block
-a merge. Then auto-merge arrived, and GitHub counts `neutral` and `skipped` as
-passed: with a rejected key, code nobody had read could merge. Rule: a required
-check passes on a verdict and on nothing else, and whatever holds a merge says
-on the pull request how to try again.
+### A check that fails open is worse than none
 
-## A promise is not a queue
+A failed review used to conclude `neutral`, so that an outage would not hold a merge. GitHub counts
+`neutral` and `skipped` as passed, and then auto-merge arrived. Rule: a required check passes on a
+verdict and on nothing else, and whatever holds a merge says on the pull request how to try again.
 
-Reviews lived in the process that heard the webhook. When a deploy cut one off,
-its row said `running` for ever and its check held the merge; a push that came
-while the worker was down left no trace. Rules: write the work down before
-answering the webhook, prove it is alive with a heartbeat instead of its age,
+### A promise is not a queue
+
+Reviews lived in the process that heard the webhook. When a deploy cut one off, its row said `running`
+for ever and its check held the merge; a push that came while the worker was down left no trace. Rule:
+write the work down before answering the webhook, prove it alive with a heartbeat instead of its age,
 and let any process take it over.
 
-## A verdict is about a diff, not about a commit
+### A verdict is about a diff, not about a commit
 
 A new base branch leaves the commit as it is and changes the diff. Comparing commits alone let the
-verdict on the old diff clear a merge again as soon as the review meant to replace it broke. Rule:
-the newest review of a commit is the last word on it, also when it came to nothing, and a whole read
-that was asked for stays owed until one is done.
+verdict on the old diff clear a merge again as soon as the review meant to replace it broke. Rule: the
+newest review of a commit is the last word on it, also when it came to nothing, and a whole read that
+was asked for stays owed until one is done.
 
-## An agent's own actions echo back as events
+### The bot's own actions come back as events
 
-Bot fix pushes fire `synchronize`, bot replies fire comment webhooks. Every
-consumer needs self-filters (`user.type === 'Bot'`, `isBotLogin` on the
-sender) or the loop feeds itself.
+Its replies fire comment webhooks, and the threads it closes fire thread webhooks. Rule: whoever
+handles a webhook leaves out what the bot did itself (`isBotLogin`), or the loop feeds itself.
 
-## Review-bot findings converge — until they don't
+### Rounds of review converge, until they don't
 
-Severity and count shrank over rounds on real issues, then later rounds began
-reshaping earlier findings and self-withdrawing mid-argument. Rule: when each
-fix draws only reshaped or speculative findings, stop pushing, document the
-deferrals once, and ship.
+Findings got fewer and smaller from round to round, and then later rounds began to reshape earlier
+ones and to take them back halfway through an argument. Rule: when a fix draws nothing but reshaped or
+speculative findings, stop pushing, write down once what stays open, and ship.
+
+## In the repository
+
+### A test that passes alone can hang on CI
+
+GitHub's runner takes the test files of a package in another order than a Mac, all in one process. A
+spy one file never gave back, or a retry it left asleep in the background, hung a test in another file,
+and nothing here ever showed it. Rule: a test ends what it starts, `mock.restore()` runs after every
+test that spies, and whoever waits for the background waits with a limit and says what never came
+(`eventually` in `packages/whiskers/service/tests/support`). Run a package in a few shuffled orders
+before calling it done.
+
+### A merge can bring an older draft back without a conflict
+
+A branch still carried the first version of something that had been improved in review and was live by
+then. Where only the branch had touched the lines, git took its version and reported nothing. Rule:
+after a merge read every file that both sides changed, not only the ones with conflicts. What is live
+wins over an older copy of the same change, and the tests and lines that exist on neither side any more
+are looked at one by one.
+
+### A migration whose number moved is skipped without a word
+
+Two branches each generated a migration with the same number, and one was renumbered in the merge.
+Drizzle does not compare numbers: it runs an entry only when its `when` in `meta/_journal.json` is
+later than that of the last one the database ran. A database that had already run the other one passed
+over it silently, and the first query on the new column failed. Rule: never carry a migration over.
+Remove the incoming SQL, snapshot and journal entry, generate them again on top, compare the SQL, and
+put its hand-written statements back.
+
+### A document outlives the plan it was written from
+
+`docs/architecture.md` was written before the code. For three months it named tables nobody had made
+and a rollup nobody runs, beside others that are real, and an agent that builds from it cannot tell
+one from the other. Rule: a document says what is there. What was planned and dropped is one line with
+its reason, a step that is done is deleted, and a test looks up every name in the documents in the
+code (`packages/shared/cli/tests/documented-names.test.ts`).

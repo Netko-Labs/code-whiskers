@@ -1,19 +1,18 @@
-# Observability (dogfooding)
+# Observability
 
-code-whiskers reports its own errors to a code-whiskers project through the official Sentry SDKs:
-studio's server and browser, and the whiskers worker. Errors only — no traces, logs, metrics or
-sessions. Everything is off until its env is set; with nothing set there is no SDK init and no
-network call. The code lives in `packages/shared/observability` (`.` pure config helpers,
-`./server`, `./client`).
+CodeWhiskers reports its own errors to a CodeWhiskers project, through the Sentry SDKs: studio's
+server and browser, and the worker. Errors only. Everything is off until its variable is set:
+without one no SDK starts and nothing is sent. The code is in `packages/shared/observability` (`.`
+for the configuration, `./server`, `./client`).
 
 ## Turning it on
 
-1. In the console, **New project** (`/console/projects/new`) → name it (e.g. `code-whiskers`) →
-   platform **Bun** → copy the DSN chip (`https://<client key>@whiskers.netko.dev/<projectId>`).
-   One project for all three is fine: each event carries a `service` tag (`studio`, `whiskers`);
-   browser events have none. A separate client key per app (project settings → Client keys) lets
-   you cut one off without touching the others.
-2. In Coolify:
+1. In the console, **New project** (`/console/projects/new`): name it, pick the platform **Bun** and
+   copy the DSN, `https://<client key>@<studio host>/<project id>`. One project for all three is
+   fine: an event carries a `service` tag (`studio` or `whiskers`), and one from the browser has
+   none. A client key per app (the project's page → Client keys) lets you cut one off without the
+   others.
+2. Set the variables:
 
    | App | Variable | Value | Build variable |
    | --- | --- | --- | --- |
@@ -23,66 +22,57 @@ network call. The code lives in `packages/shared/observability` (`.` pure config
    | whiskers | `SENTRY_DSN` | the DSN | no |
    | whiskers | `SENTRY_ENVIRONMENT` | as above | no |
 
-3. Enable **Include Source Commit in Build** so `SOURCE_COMMIT` reaches the build and the browser
-   events carry the release. Release is `SENTRY_RELEASE` ?? `SOURCE_COMMIT` ?? `dev`; environment is
-   `SENTRY_ENVIRONMENT` ?? `production`/`development` from `NODE_ENV`.
-4. Report each deploy so releases show where they run and what went into them: add the
-   project's deploy line (project settings → **Deploys**) as a post-deployment step, e.g.
-
-   ```bash
-   curl -fsS -X POST https://whiskers.netko.dev/api/<projectId>/deploys -H "Authorization: DSN <client key>" -H "Content-Type: application/json" -d "{\"version\":\"$SOURCE_COMMIT\",\"environment\":\"production\",\"commitSha\":\"$SOURCE_COMMIT\"}"
-   ```
-
-   The version must match the events' release (`SOURCE_COMMIT` here). With the project linked to
-   its repository, the release lists its commits and the issues it introduced name suspects.
-5. Deploy and check `GET /api/health` (studio) or `/health` (whiskers): both report `release` and
-   `environment`. A production boot with no DSN logs one `error reporting is off` warn; a malformed
-   DSN logs a warn and is treated as unset — neither refuses to boot.
+3. The release is `SENTRY_RELEASE`, else `SOURCE_COMMIT`, else `dev`; the environment
+   `SENTRY_ENVIRONMENT`, else `production` or `development` by `NODE_ENV`. In Coolify turn on
+   **Include Source Commit in Build**, so that the browser's events carry the release too.
+4. Report each deploy with the line the project's page shows under **Deploys**, as a post-deployment
+   command. Its version has to be the events' release, which is `SOURCE_COMMIT` here. The release
+   then shows where it runs, and with a repository linked its commits.
+5. Deploy, and look at `/api/health` on studio and `/health` on whiskers: both name `release` and
+   `environment`. A production server without a DSN logs once that error reporting is off, and one
+   with a malformed DSN logs that and counts it as unset. Neither keeps it from starting.
 
 ## What is reported
 
-| Source | Seam |
+| Source | Where it is caught |
 | --- | --- |
-| studio `/api/*` (Elysia) | error hook in `packages/studio/api/src/app.ts`, 5xx and unexpected only |
-| studio MCP tools (`/api/mcp`) | the guard every tool is registered through, `packages/studio/service/src/mcp/guard.ts`; tagged with the tool. The agent reads that it failed, never the error |
-| studio server routes with sign-in, SSR throws, server functions | `apps/studio/src/start.ts` middleware (not redirect/notFound, nor a request whose tab was closed) |
-| studio browser | route boundaries (`defaultOnCatch`), global handlers, query/mutation errors the server never answered (`ResponseError` marks answered ones); not a page animation the next page cut short |
-| whiskers HTTP | error hook in `packages/whiskers/api/src/app.ts`, 5xx and unexpected only |
-| whiskers background | review/mention crashes, terminal review failures, alert/reaction/retention loops, the review loops (once per outage, not once per pass) |
-| both servers | uncaught exceptions and unhandled rejections (SDK defaults) |
+| studio `/api/*` | The error hook in `packages/studio/api/src/app.ts`: 5xx and what nobody expected |
+| studio's MCP tools (`/api/mcp`) | The guard every tool is registered through, `packages/studio/service/src/mcp/guard.ts`, tagged with the tool. The agent reads that it failed, never the error |
+| studio's server routes and rendering | The middleware in `apps/studio/src/start.ts`, sign-in and server functions included. Not redirects, pages that do not exist and requests whose tab was closed |
+| studio in the browser | The route boundaries (`defaultOnCatch`), the global handlers, and a query or mutation the server never answered (`ResponseError` marks the ones it did). Not a page animation the next page cut short |
+| whiskers over HTTP | The error hook in `packages/whiskers/api/src/app.ts`: 5xx and what nobody expected |
+| whiskers in the background | A review, a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
+| both servers | Uncaught exceptions and unhandled rejections, by the SDK's own handlers |
 
-`reportError` reports the innermost `cause` (drizzle wrappers carry SQL params) once per error object.
-Both apps' logs keep the same rule: a failed query is written with its SQL and its causes, never with
-its values (`packages/shared/logger/src/describe-error.ts`), and better-auth logs through ours.
+`reportError` reports the innermost `cause`, once per error: a wrapper's own message may carry what
+a statement was given. The logs of both apps keep the same rule. A failed query is written with its
+SQL and its causes, never with its values (`packages/shared/logger/src/describe-error.ts`), and
+better-auth logs through ours.
 
-## Feedback-loop guards
+## Nothing reports itself
 
-whiskers is the sink, so a fault in the ingest must never report itself into the ingest.
+CodeWhiskers receives its own errors, so a fault in the ingest must never be sent into the ingest.
 
-- `beforeSend` drops any event whose `path` tag is an ingest path (`/api/:id/envelope|store|deploys`,
-  `/otlp/*`, `/v1/projects/:id/test-event`); studio also drops its forwarded paths (`/webhooks/*`,
-  `/v1/*`) and `/api/monitor`.
-- **Send a test event** never goes through an SDK or the network: whiskers calls `ingestEvent`
-  in-process with a synthetic event (`environment` `test`, no release), so no guard sees it and a
-  fault in it is not reported back into the ingest. It lands in Issues, and does not count as the
-  project's last event: the console made it, not the app.
-- No tracing (zero sample rate, no performance integrations, no trace headers on outgoing
-  requests), logs and metrics dropped, no session tracking, no client reports.
-- SDK capture and transport faults never throw into a request or loop; shutdown flush is bounded
-  (2 s), last in studio's `close` hook and after `closeDb` on the worker's SIGTERM.
+- `beforeSend` drops an event from an ingest path (`/api/:id/envelope|store|deploys`, `/otlp/*`,
+  `/v1/projects/:id/test-event`). Studio also drops the paths it forwards (`/webhooks/*`, `/v1/*`)
+  and `/api/monitor`.
+- **Send a test event** uses no SDK and no network: the worker hands an event of its own
+  (`environment` `test`, no release) to `ingestEvent`. It lands in Issues and does not count as the
+  project's last event, because the console made it and not the app.
+- The SDKs send no traces, logs, metrics, sessions or client reports, and add no headers to requests
+  the servers make.
+- A fault in the SDK never reaches the request or loop that reported. On shutdown each server gives
+  it two seconds to send what is queued, last of all.
 
-## Browser tunnel
+## The browser's way in
 
-The browser SDK posts to `POST /api/monitor` on studio's own origin, which forwards an envelope only
-to an allowed DSN (`SENTRY_DSN`, `VITE_SENTRY_DSN`), caps bodies at 1 MiB and answers 404 when no DSN
-is set. It is not behind `originGuard` (Elysia's `/api/*` only); the allow-list is its guard. With
-`VITE_SENTRY_DSN` unset at build the bundle holds no SDK bytes; set, the SDK is a lazy chunk.
+The browser posts to `/api/monitor` on studio's own origin. Studio forwards an envelope of up to 1
+MiB to the DSNs in `SENTRY_DSN` and `VITE_SENTRY_DSN` and to no other, and answers 404 when neither
+is set. A bundle built without `VITE_SENTRY_DSN` holds nothing of the SDK. With it, the SDK is a
+file of its own, which the page waits for at most a second before it comes alive, so that an error
+at the start is reported too.
 
 ## Tests
 
-`bun test` in `packages/shared/observability` runs the real SDK against an in-process sink:
-off-by-default, one `event` item per error, the loop guard, the tunnel allow-list and cap.
-
-## Not yet
-
-OpenTelemetry traces and logs over OTLP are out of scope here; whiskers already ingests them.
+`bun run test` in `packages/shared/observability` runs the real SDKs against a sink in the same
+process: off without a DSN, one event per error, the guards above, the tunnel's list and its limit.
