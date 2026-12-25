@@ -1,9 +1,11 @@
+import type { Review } from '@code-whiskers/whiskers-domain'
 import {
   REACTION_HINT,
   type ReviewReport,
   renderFinding,
   renderFindingMarker,
   renderReviewBody,
+  renderReviewMarker,
 } from '../render'
 import { octokitFor } from './client'
 import { VERDICT_EVENT } from './constants'
@@ -44,7 +46,7 @@ export async function postPrVerdict(
  */
 export async function postPrReview(
   ref: PrRef,
-  headSha: string,
+  { id, headSha }: Pick<Review, 'id' | 'headSha'>,
   report: ReviewReport,
   commentable: Map<string, Set<number>>,
 ): Promise<number> {
@@ -61,7 +63,7 @@ export async function postPrReview(
     repo: ref.repo,
     pull_number: ref.prNumber,
     commit_id: headSha,
-    body: renderReviewBody(report, target, unanchored),
+    body: `${renderReviewBody(report, target, unanchored)}${renderReviewMarker(id)}`,
     comments: inline.map((f) => ({
       path: f.file,
       // SAFETY: filter above guarantees line is non-null for inline findings
@@ -69,6 +71,8 @@ export async function postPrReview(
       side: 'RIGHT' as const,
       body: `${renderFinding(f)}\n\n${REACTION_HINT}${renderFindingMarker(f)}`,
     })),
+    // GitHub may have the review although it answered with an error: Octokit would post another.
+    request: { retries: 0 },
   }
   try {
     const { data } = await octokit.request(

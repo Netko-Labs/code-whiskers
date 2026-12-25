@@ -1,22 +1,39 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { Review } from '@code-whiskers/whiskers-domain'
 import { isBotLogin } from '../shared/bot'
 import { fetchPrHead, octokitFor, type PrRef, postPrVerdict } from './github'
+import { renderReviewMarker, splitHidden } from './render'
+import type { PostedVerdict } from './types'
 
-const STATE_OF = { approve: 'APPROVED', request_changes: 'CHANGES_REQUESTED' } as const
+const VERDICT_OF: Partial<Record<string, PostedVerdict>> = {
+  APPROVED: 'approve',
+  CHANGES_REQUESTED: 'request_changes',
+}
 
-/** The bot's own reviews on this pull request, oldest first. */
-async function ownReviews(ref: PrRef): Promise<{ id: number; state: string }[]> {
-  const octokit = await octokitFor(ref.owner, ref.repo)
-  const reviews = await octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', {
-    owner: ref.owner,
-    repo: ref.repo,
-    pull_number: ref.prNumber,
+/** Everybody's reviews on this pull request, oldest first. */
+async function reviewsOf({ owner, repo, prNumber }: PrRef) {
+  const octokit = await octokitFor(owner, repo)
+  return await octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', {
+    owner,
+    repo,
+    pull_number: prNumber,
     per_page: 100,
   })
-  return reviews.filter((review) =>
-    isBotLogin(review.user?.login, whiskersEnvConfig.github.botHandle),
+}
+
+async function ownReviews(ref: PrRef): Promise<{ id: number; state: string }[]> {
+  return (await reviewsOf(ref)).filter(({ user }) =>
+    isBotLogin(user?.login, whiskersEnvConfig.github.botHandle),
   )
+}
+
+/** GitHub's id of the review it has of the one stored under `reviewId`; null when it has none. */
+export async function findPostedReview(ref: PrRef, reviewId: string): Promise<number | null> {
+  const marker = renderReviewMarker(reviewId).trim()
+  // Whoever posted it: with a personal token that is no bot.
+  const posted = (await reviewsOf(ref)).find(({ body }) =>
+    splitHidden(body).hidden.includes(marker),
+  )
+  return posted?.id ?? null
 }
 
 async function dismissOwn(ref: PrRef, state: string, message: string): Promise<number> {
@@ -53,21 +70,17 @@ export async function withdrawApprovals(ref: PrRef, headSha: string): Promise<nu
   return await dismissOwn(ref, 'APPROVED', message)
 }
 
-/** The bot's last verdict GitHub keeps. Replies post as COMMENTED reviews and say nothing. */
-function standingState(states: string[]): string | undefined {
-  return states.findLast((state) => state !== 'COMMENTED')
+/** The bot's verdict among the states of its reviews. Replies post as COMMENTED ones and say nothing. */
+export function standingAmong(states: string[]): PostedVerdict | undefined {
+  return VERDICT_OF[states.findLast((state) => state !== 'COMMENTED') ?? '']
 }
 
 /**
- * Whether the bot's verdict still stands as an approval; a ruleset that dismisses stale approvals
- * on push leaves the last verdict DISMISSED.
+ * The verdict GitHub counts as the bot's, if any: a ruleset that dismisses stale approvals on push
+ * leaves the last one DISMISSED.
  */
-export function isApprovalStanding(states: string[]): boolean {
-  return standingState(states) === 'APPROVED'
-}
-
-export async function hasStandingApproval(ref: PrRef): Promise<boolean> {
-  return isApprovalStanding((await ownReviews(ref)).map((review) => review.state))
+export async function standingVerdict(ref: PrRef): Promise<PostedVerdict | undefined> {
+  return standingAmong((await ownReviews(ref)).map(({ state }) => state))
 }
 
 /**
@@ -77,12 +90,11 @@ export async function hasStandingApproval(ref: PrRef): Promise<boolean> {
 export async function restateVerdict(
   ref: PrRef,
   headSha: string,
-  verdict: NonNullable<Review['verdict']>,
+  verdict: PostedVerdict,
   body: string,
 ): Promise<void> {
   if (verdict === 'comment') return
-  const standing = standingState((await ownReviews(ref)).map(({ state }) => state))
-  if (standing !== STATE_OF[verdict]) await postPrVerdict(ref, headSha, verdict, body)
+  if ((await standingVerdict(ref)) !== verdict) await postPrVerdict(ref, headSha, verdict, body)
   if (verdict === 'approve') {
     await dismissOwn(
       ref,

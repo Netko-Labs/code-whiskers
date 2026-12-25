@@ -106,6 +106,7 @@ describe('the state of the newest push', () => {
       round: 2,
       blockers: 1,
       suggestions: 1,
+      incomplete: null,
     })
   })
 

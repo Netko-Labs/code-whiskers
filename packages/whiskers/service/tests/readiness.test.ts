@@ -5,6 +5,8 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { loopReadiness } from '../src/review'
 import { CHECK_NAME } from '../src/review/constants'
+import { partialSummary } from '../src/review/coverage'
+import type { ReviewCoverage } from '../src/review/render'
 import { respond, signInAnswer } from './support/signed-in-github'
 
 const HEAD = 'a'.repeat(40)
@@ -143,6 +145,24 @@ describe('loopReadiness', () => {
     ).toMatchObject({ isReady: true, ci: 'green' })
     expect(await ready({ runs: [{ name: CHECK_NAME, conclusion: 'failure' }] })).toMatchObject({
       ci: 'none',
+    })
+  })
+
+  test('what the review could not read comes along, for whoever says why nothing is merged', async () => {
+    expect(await ready({})).toMatchObject({ incomplete: null })
+    const coverage: ReviewCoverage = {
+      reviewed: 1,
+      total: 2,
+      unread: [{ file: 'src/tax.ts', reason: 'failed' }],
+    }
+    await db.update(reviewTable).set({
+      loopVerdict: 'needs_changes',
+      summary: partialSummary('Rounds taxes.', coverage),
+      unreadFiles: ['src/tax.ts'],
+    })
+    expect(await ready({})).toMatchObject({
+      isReady: false,
+      incomplete: { skipped: 1, total: 2, reason: 'no_answer', files: ['src/tax.ts'] },
     })
   })
 

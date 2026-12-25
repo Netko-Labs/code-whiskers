@@ -13,8 +13,8 @@ import {
   rowsNewestFirst,
   rowsOf,
 } from '../loop'
-import { rulesAmong } from '../memory'
 import { reviewVerdict, standingOf, suppressedFindings } from '../settle'
+import { storedReport } from '../stored-report'
 import type { WeighedRound, WeighInput } from './types'
 
 /**
@@ -28,7 +28,7 @@ function weighAgain(input: WeighInput): WeighedRound {
   const { threads, isOpen, isDismissed } = standingOf({
     threads: input.threads,
     rows,
-    history: history.findings,
+    history,
     suppressed,
   })
   const answered = rows.filter((row) => !isOpen(row) && !isDismissed(row))
@@ -52,19 +52,16 @@ function weighAgain(input: WeighInput): WeighedRound {
   )
   const open = new Set(reopened.map(({ fingerprint }) => fingerprint))
   return {
-    report: {
-      review: { verdict, summary: review.summary ?? '', findings },
-      model: review.model ?? 'no model',
-      coverage,
-      skippedRules: rulesAmong(review.memorySkipped),
-    },
+    report: storedReport(review, verdict, findings),
     contract: buildReviewContract({
       ref,
       headSha: review.headSha,
       round,
       verdict: loop.verdict,
       fixed: review.fixedSinceLastRound.filter((id) => !open.has(id)),
+      withdrawn: review.withdrawnSinceLastRound.filter((id) => !open.has(id)),
       findings,
+      coverage,
     }),
     answered,
     reopened,

@@ -13,7 +13,7 @@ export const BLOCKING_SEVERITIES: ReadonlySet<Severity> = new Set(['high', 'crit
 export const BOT_NAME = 'CodeWhiskers'
 export const MAX_TABLE_ROWS = 25
 export const MAX_HIGHLIGHTS = 8
-export const MAX_NAMED_RULES = 10
+export const MAX_NAMED_NOTES = 10
 export const MAX_FAILURE_CHARS = 500
 export const RUN_AGAIN_HINT =
   'Comment `@code-whiskers review`, or press Re-run on the check, to review this push again.'
@@ -22,6 +22,8 @@ export const FINDING_MARKER = /<!-- whiskers-finding (wf_[0-9a-f]+) round=(\d+) 
 export const FIXED_REPLY = /^Fixed in [0-9a-f]{7,40}\./
 /** Hidden in that reply since it is written only once GitHub has closed the thread. */
 export const FIXED_MARKER = '<!-- whiskers-fixed -->'
+/** The same where GitHub kept it open: without it, one closed before reads as opened again. */
+export const LEFT_OPEN_MARKER = '<!-- whiskers-left-open -->'
 /**
  * Hidden in what the bot says on a thread it closed, or opened again, on the console's word, or
  * closed although the console could not record why.

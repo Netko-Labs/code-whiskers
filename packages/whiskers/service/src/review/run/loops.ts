@@ -78,11 +78,17 @@ export function startReviewLoops(): void {
   ]
 }
 
-/** Dates their heartbeats back, so the next worker does not wait minutes to take them over. */
+/**
+ * Dates their heartbeats back, so the next worker does not wait minutes to take them over. A round
+ * this one was given to tell goes on with its verdict: stopping is not breaking on it.
+ */
 async function handOver(flights: Flight[]): Promise<void> {
   const quietSince = new Date(Date.now() - LOST_AFTER_MS)
   await Promise.all(
-    flights.map(({ review, tokens }) => releaseReview(review.id, usageOf(tokens), quietSince)),
+    flights.map(({ review, tokens }) => {
+      const loopVerdict = review.loopVerdict ?? undefined
+      return releaseReview(review.id, { ...usageOf(tokens), loopVerdict }, quietSince)
+    }),
   )
 }
 
@@ -98,9 +104,8 @@ async function untilTold(): Promise<void> {
 /**
  * Before the process ends: no new reviews, and those under way are handed over at once. Waiting
  * for a model could take minutes the container does not get. Only what is already on its way to
- * GitHub gets to finish: a verdict, which the next worker would pay for and post a second time, and
- * what no other worker would send, like an answer, or not for minutes, like the end of a dropped
- * push's check.
+ * GitHub gets to finish: a verdict people wait for, and what no other worker would send, like an
+ * answer, or not for minutes, like the end of a dropped push's check.
  */
 export async function stopReviews(): Promise<void> {
   for (const stop of stopLoops) stop()

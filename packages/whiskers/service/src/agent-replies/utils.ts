@@ -1,6 +1,6 @@
 import {
   locationLink,
-  type PastRuling,
+  type PriorThread,
   type PrRef,
   type Ruled,
   renderRulingMarker,
@@ -18,10 +18,13 @@ import type { AgentRequest } from './types'
 
 /**
  * Why an open finding gets no further check now, or null when it may have one: a round has one,
- * and whoever opened a withdrawn finding again has the last word.
+ * and whoever opened its conversation again has the last word.
  */
-export function whyNotChecked(rulings: PastRuling[], round: number): string | null {
-  if (rulings.some(({ outcome }) => outcome === 'withdrawn')) return OPENED_AGAIN
+export function whyNotChecked(
+  { rulings = [], isReopened }: PriorThread,
+  round: number,
+): string | null {
+  if (isReopened) return OPENED_AGAIN
   const now = rulings.filter((ruling) => ruling.round === round)
   if (now.some(({ outcome }) => outcome === 'stands')) {
     return ALREADY_RULED.replace('{round}', String(round))

@@ -16,6 +16,7 @@ export const HEADLINE = {
 
 export const HUMAN_REASON = {
   round_limit: 'the coding agent used all 5 rounds without clearing every blocker',
-  stalled: 'two pushes in a row left the same blockers standing',
+  stalled:
+    'two pushes in a row left the same blockers standing: they were checked again and still hold',
   unread: 'the reviewer could not read all of it',
 } as const

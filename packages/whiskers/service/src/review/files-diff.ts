@@ -14,6 +14,11 @@ export function diffFromFiles(files: PrFile[]): string {
   return all.map(fileSection).join('')
 }
 
+/** A file that is not in this diff may still be one the pull request changes. */
+export function isListCut(diff: string): boolean {
+  return diff.endsWith(fileSection(UNLISTED))
+}
+
 /** GitHub counts changed lines in this file but would not send them. */
 export function hasUnsentLines(section: string): boolean {
   return UNSENT_LINES.test(section)
@@ -37,13 +42,10 @@ function fileSection(file: PrFile): string {
   const newSide = written(`b/${to}`)
   const header = [`diff --git ${oldSide} ${newSide}`]
   if (from !== to) header.push(`rename from ${written(from)}`, `rename to ${written(to)}`)
-  if (!file.patch) {
-    header.push(patchNote(file))
-    return `${header.join('\n')}\n`
-  }
   header.push(
     file.status === 'added' ? '--- /dev/null' : `--- ${oldSide}`,
     file.status === 'removed' ? '+++ /dev/null' : `+++ ${newSide}`,
+    file.patch?.replace(/\n$/, '') || patchNote(file),
   )
-  return `${header.join('\n')}\n${file.patch.endsWith('\n') ? file.patch : `${file.patch}\n`}`
+  return `${header.join('\n')}\n`
 }

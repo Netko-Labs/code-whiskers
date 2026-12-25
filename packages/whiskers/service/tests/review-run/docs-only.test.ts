@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { getReview } from '../../src/queries'
 import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allReviews,
-  blocker,
   change,
   during,
   eventOf,
@@ -13,7 +11,6 @@ import {
   model,
   modelAsked,
   openPull,
-  refuse,
   sha,
   statuses,
   useFakeWorld,
@@ -88,19 +85,5 @@ describe('a docs-only push', () => {
     await docsPushed(pull)
     expect(whileItEnds).toEqual(['a:completed', 'b:running'])
     expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'docs' })
-  })
-
-  test('that passes at its second attempt keeps nothing of the first', async () => {
-    model.findings = [blocker('Money as floats')]
-    const pull = await opened()
-    model.findings = [blocker('Rounds twice')]
-    refuse(/GET .*\/compare\//, 502, 1)
-    refuse(/POST .*\/pulls\/1\/reviews$/, 503, 1)
-    await docsPushed(pull)
-    expect(model.prompts).toHaveLength(2)
-    const passed = (await allReviews()).at(-1)
-    expect(passed).toMatchObject({ status: 'completed', diffScope: 'docs' })
-    const stored = await getReview(passed?.id ?? '')
-    expect(stored?.findings.map(({ title }) => title)).toEqual(['Money as floats'])
   })
 })

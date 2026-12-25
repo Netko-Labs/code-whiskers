@@ -1,13 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
 import { INTERRUPTED_PREFIX, type Review } from '@code-whiskers/whiskers-domain'
-import { claimLostReviews, restartReview, touchReviews } from '../../mutations'
+import { claimLostReviews, restartReview, takeStoredRound, touchReviews } from '../../mutations'
 import { getReview } from '../../queries'
 import { retryCheckRuns } from '../check-run'
 import { LOST_AFTER_MS, MAX_RESTARTS } from './constants'
 import { closeUnreviewed, failReview } from './failure'
 import { isShuttingDown, ownReviewIds } from './flights'
-import { serveQueue } from './queue'
-import { messageOf, refOf } from './utils'
+import { fly, serveQueue } from './queue'
+import { isWeighed, messageOf, refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -17,6 +17,11 @@ export async function beat(): Promise<void> {
 }
 
 async function recover(lost: Review): Promise<void> {
+  if (isWeighed(lost)) {
+    await takeStoredRound(lost.id)
+    void fly(lost)
+    return
+  }
   const outcome = await restartReview(lost, MAX_RESTARTS)
   logger.warn(
     { ...refOf(lost), headSha: lost.headSha, reviewId: lost.id, outcome },

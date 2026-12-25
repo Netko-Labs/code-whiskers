@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { narrowDelta } from './narrow'
-import { isChangedIn, placeAfter } from './place'
+import { isWrittenIn, placeAfter } from './place'
 
 const file = (path: string, ...hunks: string[]) =>
   `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n${hunks.join('')}`
@@ -72,12 +72,13 @@ describe('narrowDelta after a merge from the base branch', () => {
 describe('where a line went', () => {
   const delta = file('src/cart.ts', THEIRS, OWN)
 
-  test('it moves with what was added above it, and is gone when the push rewrote it', () => {
+  test('it moves with what was added above it, and leaves its place when the push rewrote it', () => {
     expect(placeAfter(delta, 'src/cart.ts', 1)).toEqual({ file: 'src/cart.ts', line: 1 })
     expect(placeAfter(delta, 'src/cart.ts', 3)).toEqual({ file: 'src/cart.ts', line: 4 })
     expect(placeAfter(file('a.ts', '@@ -4,3 +4,3 @@\n x\n-y\n+z\n w\n'), 'a.ts', 5)).toEqual({
       file: 'a.ts',
       line: null,
+      near: 5,
     })
     expect(placeAfter(delta, 'src/other.ts', 12)).toEqual({ file: 'src/other.ts', line: 12 })
   })
@@ -89,8 +90,12 @@ describe('where a line went', () => {
       'diff --git a/a.ts b/a.ts\ndeleted file mode 100644\n--- a/a.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n'
     expect(placeAfter(renamed, 'a.ts', 7)).toEqual({ file: 'b.ts', line: 7 })
     expect(placeAfter(deleted, 'a.ts', 1)).toEqual({ file: 'a.ts', line: null })
-    expect(isChangedIn(renamed, 'a.ts')).toBe(false)
-    const edited = `${renamed}--- a/a.ts\n+++ b/b.ts\n@@ -1 +1 @@\n-x\n+y\n`
-    expect(['a.ts', 'b.ts'].map((name) => isChangedIn(edited, name))).toEqual([true, true])
+  })
+
+  test('a line is the push’s own when it wrote it, and not when it only shows it', () => {
+    const written = file('src/cart.ts', '@@ -4,3 +4,4 @@\n x\n-y\n+z\n+z too\n w\n')
+    const own = [4, 5, 6, 7].filter((line) => isWrittenIn(written, 'src/cart.ts', line))
+    expect(own).toEqual([5, 6])
+    expect(isWrittenIn(written, 'src/other.ts', 5)).toBe(false)
   })
 })

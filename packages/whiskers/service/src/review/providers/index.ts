@@ -1,6 +1,7 @@
-export { isRefusedKey, ReviewProviderError } from './errors'
+export { AgentRunError, isRefusedKey, ReviewProviderError } from './errors'
 export { createReviewProvider, mentionModel, reviewProvider } from './factory'
 export { reviewerReport, testReviewer } from './inspect'
+export { sessionOnDemand } from './on-demand'
 export { reviewerOrigins } from './origins'
 export { applyStudioReviewer, envCredentials, studioReviewer } from './settings'
 export type * from './types'

@@ -5,6 +5,7 @@ import { createTokenTally } from '../../shared/llm'
 import { reviewChunks } from '../outcome'
 import { retryDelayFor } from '../retry'
 import { createReviewProvider } from './factory'
+import { sessionOnDemand } from './on-demand'
 import type { ReviewerCredentials } from './types'
 
 const PUSH = { owner: 'acme', repo: 'web', headSha: 'a'.repeat(40) }
@@ -56,7 +57,8 @@ function review(id: ReviewProviderId) {
     openrouter: { ...whiskersEnvConfig.openrouter, apiKey: KEYS.OPENROUTER_API_KEY ?? '' },
     aiGateway: { apiKey: KEYS.AI_GATEWAY_API_KEY ?? '' },
   }
-  return reviewChunks(createReviewProvider(config, KEYS), PUSH, SECTIONS, '', createTokenTally())
+  const session = sessionOnDemand(createReviewProvider(config, KEYS), PUSH)
+  return reviewChunks(session, SECTIONS, '', createTokenTally())
 }
 
 const failureOf = (id: ReviewProviderId) =>

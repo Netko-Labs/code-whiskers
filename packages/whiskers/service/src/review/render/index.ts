@@ -5,6 +5,7 @@ export {
   DISMISSED_MARKER,
   FIXED_MARKER,
   FIXED_REPLY,
+  LEFT_OPEN_MARKER,
   LOOP_HEADLINE,
   REACTION_HINT,
   RULING_MARKER,
@@ -12,6 +13,7 @@ export {
   UNRECORDED_MARKER,
 } from './constants'
 export { splitHidden } from './hidden'
+export { incompleteNote, stillMissingNote } from './left-out'
 export {
   findingIdentityOf,
   findingProse,
@@ -19,6 +21,7 @@ export {
   findingTextOf,
   findingTitleOf,
 } from './parse'
+export { renderLetGo, renderRulingMarker, renderStillOpen } from './rulings'
 export type {
   FindingIdentity,
   FindingText,
@@ -38,10 +41,9 @@ export {
   renderFailureComment,
   renderFinding,
   renderFindingMarker,
-  renderFixedReply,
   renderLoopLine,
   renderRestoredReply,
   renderReviewBody,
-  renderRulingMarker,
+  renderReviewMarker,
   summaryLines,
 } from './utils'

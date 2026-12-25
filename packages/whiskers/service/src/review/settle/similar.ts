@@ -62,6 +62,11 @@ export function titleSimilarity(a: string, b: string): number {
   return shared / (left.size + right.size - shared)
 }
 
+/** Both on lines, and those a few apart at most; whether it is the same file is not asked. */
+export function isNearby(one: PriorClaim, other: PriorClaim): boolean {
+  return one.line !== null && other.line !== null && Math.abs(one.line - other.line) <= LINE_WINDOW
+}
+
 export function isSameFinding(finding: PriorClaim, prior: PriorClaim): boolean {
   const isSameFile = finding.file === prior.file
   // Files first: every dismissal of a repository is compared with every finding of a review.
@@ -69,11 +74,7 @@ export function isSameFinding(finding: PriorClaim, prior: PriorClaim): boolean {
   const score = titleSimilarity(finding.title, prior.title)
   if (!isSameFile) return score >= CROSS_FILE_TITLE
   if (score >= SAME_TITLE) return true
-  const isNearby =
-    finding.line !== null &&
-    prior.line !== null &&
-    Math.abs(finding.line - prior.line) <= LINE_WINDOW
-  return isNearby && score >= NEARBY_TITLE
+  return isNearby(finding, prior) && score >= NEARBY_TITLE
 }
 
 /** The claim worded most like this finding, among those that are the same one. */

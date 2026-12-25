@@ -222,7 +222,7 @@ to matching files. Notes apply as soon as they are written — by a person, or b
 | `kind` | enum | `rule` (blocks) \| `preference` (suggestion) \| `dont_flag` \| `context` \| `lesson` |
 | `body` | text | 3–600 chars, plain English |
 | `paths` | text[] | globs; empty = every file |
-| `source` | enum | `human` \| `review` \| `fix` \| `agent`, plus `source_url` (the PR) |
+| `source` | enum | `human` \| `review` \| `fix` \| `agent`, plus `source_url` (the PR, or the commit of a lesson) |
 | `author_user_id` / `author_label` | text | a user, or a GitHub login / `whiskers` |
 | `status` | enum | `active` \| `retired` |
 | `uses`, `last_used_at` | | bumped when a review reads it (`POST /api/internal/memory/used`) |
@@ -230,9 +230,13 @@ to matching files. Notes apply as soon as they are written — by a person, or b
 
 Retrieval is Postgres full text, not a vector store: whiskers asks `GET /api/internal/memory?repo=&q=`
 with the PR title and changed paths, filters by `paths` itself, and tells the reviewer what fits,
-best match first, then narrowest scope: rules in 9k characters of their own, so no other note can
-push one out, the rest in 2k. What applied but did not fit is kept in `review.memory_skipped`; the
-rules among it are named on the review, its check and the merge brief, because nobody checked them.
+best match first, then narrowest scope. A path is a glob and also a name as it is spelled, so a note
+on `app/[slug]/page.tsx` applies to that file. Every kind has room of its own, so none pushes out
+another: 9k characters of rules, 6k of `dont_flag`, 2k of `context` and `preference`, 1.5k of
+lessons, three a file at most. What applied but did not fit is kept in `review.memory_skipped`; the
+rules and `dont_flag` notes among it are named on the review, its check and the merge brief, because
+nobody checked the first and what the second silence may come back. A lesson about a file is one
+note however often the bug returns: its text carries no sha, the commit is in `source_url`.
 
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
@@ -474,15 +478,19 @@ were over all rounds, each once) and `pushes` (how many of its commits came up f
 `total`, the `counts` per state, the open ones per band in `bands`, and the `nextCursor`. The `band`
 is what an open pull request waits for: `needs_you` (blocked, handed to a person, or its review
 failed), `in_loop` (findings left, a push waiting or being read, or a draft), `ready` (mergeable) or
-`unread` (nothing has read its newest push and nothing is about to). Rows of `/v1/reviews` carry the
-pull request's `{ state, isDraft, closedAt, mergedAt }`.
+`unread` (nothing has read its newest push, or only against another base branch, and nothing is about
+to). Rows of `/v1/reviews` carry the pull request's `{ state, isDraft, closedAt, mergedAt }`.
 
 **`review`** — one per review of a push. `id`, `owner`, `repo`, `pr_number`, `repository_id`,
 `installation_id` (both null until GitHub names them, for reviews from before 0013),
-`head_sha`, `head_ref` (the PR branch), `title`, `author`, `additions`, `deletions`, `status`
+`head_sha`, `head_ref` (the PR branch), `base_ref` (whiskers 0020: the branch it was compared with;
+null before, which counts as any), `title`, `author`, `additions`, `deletions`, `status`
 (`pending` \| `running` \| `completed` \| `failed` \| `superseded`), `heartbeat_at`, `verdict`
 (`approve` \| `request_changes` \| `comment`), `summary` (starts `Partial review` when sections
 were skipped), `unread_files` (whiskers 0013: the changed files no model read, whole or in part),
+`remarks` (whiskers 0020: what else the reviewer did not know or look at, one sentence each: team
+memory the console did not give, sections of the conventions, the description or the conversation
+that did not fit; the review, its check and the console print them),
 `model`, `verify_model` (the checker, when it is another model), `diff_scope` (what was read: `full`
 \| `delta` \| `docs`, a push that only changed documentation and asked no model; null on reviews
 before whiskers 0008; until a review finishes, `full` says that the whole diff was asked for),
@@ -493,8 +501,11 @@ reviews from before), `completed_at`. `GET /v1/reviews/:id/pull-request` returns
 reviews of that PR with their findings, the `total`, and the pull request itself with its `band` as
 `pull` (null for one from before its table).
 The fix loop (whiskers 0011): `round` (one more than the PR's last completed round; a push that
-left nothing to read repeats it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`),
-`fixed_since_last_round` (finding ids), `memory_applied` (jsonb, whiskers 0012: the team notes the
+left nothing to read repeats it, and so does every further review of the same commit, whoever asked
+for it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`; on a
+`running` row it says that the round is stored and only has to be told),
+`fixed_since_last_round` and `withdrawn_since_last_round` (finding ids, the second whiskers 0020),
+`memory_applied` (jsonb, whiskers 0012: the team notes the
 review was given, for the merge brief) and `memory_skipped` (jsonb, whiskers 0013: those that
 applied but did not fit). Older reviews have none of these; the contract derives round and verdict.
 
@@ -511,7 +522,7 @@ stateDiagram-v2
   running --> completed: a verdict
   running --> failed: a permanent error, or the third transient one
   running --> superseded: newer push, new base, closed, paused
-  running --> interrupted: worker gone
+  running --> interrupted: worker gone before the round was stored
   interrupted --> pending: queued again, twice per push
 ```
 
@@ -525,14 +536,23 @@ stateDiagram-v2
   way posts nothing, and whatever ends `superseded` is no round and no base for a delta.
 - *Heartbeat.* A process touches the rows it runs every 30 seconds, and all that wait. A running row
   quiet for three minutes has lost its worker; age alone says nothing, since a review may wait out a
-  usage limit. One container claims it (`update … returning`), closes it and queues its push again. The
-  third loss on one push is a failure: the push may be what stops the worker. `SIGTERM` starts nothing
-  new, notes what each review has spent and dates the heartbeats back, so the next container takes
-  over within half a minute. Only what is on its way to GitHub gets up to 20 seconds to finish: a
-  verdict, which would be paid for and posted a second time, the end of a dropped push's check, a
-  decision being counted and an answer somebody waits for. A mention or a resolved thread that comes
+  usage limit. One container claims it (`update … returning`). A round that was stored it tells; else
+  it closes the row and queues the push again. The third loss on one push is a failure: the push may
+  be what stops the worker. `SIGTERM` starts nothing new, notes what each review has spent and dates
+  the heartbeats back, so the next container takes over within half a minute. Only what is on its way
+  to GitHub gets up to 20 seconds to finish: a verdict, the end of a dropped push's check, a decision
+  being counted and an answer somebody waits for. A mention or a resolved thread that comes
   meanwhile is refused, so GitHub is asked for it again, and so is a decision from the console or a
   coding agent's reply, which are sent again; a push is taken and waits in the table.
+- *Paid for once, told once.* A round is stored, findings and all, before anybody hears of it: neither
+  GitHub refusing the review nor a worker that stops has it paid for again. Every posted review ends
+  with its row's id in a hidden mark (`<!-- whiskers-review … -->`), and where nobody knows whether
+  GitHub has it (a worker took over, an answer got lost) that mark is looked for first, with one
+  request. So the review is posted once, and only what is missing after it is caught up on: the check,
+  the conversations it settles, the lessons, the brief. A stored round is handed on once: a push that
+  stops the next worker too is read again. What GitHub was told by then counts: a conversation the bot
+  closed stays settled unless the blocker is found again, and a verdict is posted only where GitHub
+  shows another one.
 - *The check.* `queued` with the row, `in_progress` with the start, then `success` or `failure` with a
   verdict, `action_required` after a failure, `cancelled` for a push that was not reviewed. It is
   finished before the row is closed, so whoever takes over a half-closed review finds it. GitHub goes by
@@ -551,10 +571,10 @@ stateDiagram-v2
 - *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base
   branch is a new diff and has it read whole, whichever webhook or answer names it first: the one
   that is about it (`edited`) may come after a push, or never. The branch and the review it asks for
-  are stored in one transaction, so a push heard of in the same moment finds both. Until one does, no
-  merge goes through on the old verdict: `isCurrentHead` also compares the base branch GitHub names
-  with the one we know. In a paused repository the reading it asks for ends unread, and the old
-  verdict with it.
+  are stored in one transaction, so a push heard of in the same moment finds both. A review keeps the
+  branch it was about (`base_ref`), and its verdict stands for no other: not for the status, the
+  contract or the brief once we know of the new one, and not for a merge from the moment GitHub names
+  it. In a paused repository the reading it asks for ends unread, and the old verdict with it.
 - *The last word on a commit is its newest review.* While a second reading waits or runs, and also
   when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead` is false) and
   a reopened pull request is reviewed again. A whole read that was asked for stays owed until a
@@ -566,9 +586,11 @@ stateDiagram-v2
 
 **`finding`** — `id`, `review_id` (FK, same DB), `file`, `line`, `severity`, `category`,
 `title`, `body`, `suggestion`, `fingerprint` (`wf_` + 6 hex, stable across rounds), `done_when`,
-`evidence`, `since_round`, `thread_url` (the inline comment on GitHub), `created_at`. A review's
-findings are every finding open at its head: fresh, repeated, and blockers of earlier rounds nobody
-answered, whether or not the delta shows them.
+`evidence` (the lines it quotes, whole, with any token in them masked), `since_round`, `thread_url`
+(the inline comment on GitHub), `recheck` (whiskers 0020, for a blocker of an earlier round: `open`
+or `unchecked`, else null) with `recheck_reason` (what is still missing, or why nobody could tell),
+`created_at`. A review's findings are every finding open at its head: fresh, repeated, and blockers
+of earlier rounds that nothing settled, whether or not the delta shows them.
 `GET /v1/hotspots` counts what was raised in the last 90 days per directory (three levels deep), each
 finding once per pull request and whether or not it was fixed since, with the `owners` CODEOWNERS
 names. GitHub is asked for those in the background, never inside the request: `isOwnerKnown` is false
@@ -590,16 +612,17 @@ bot never pushes; the PR's threads stay the record.
   violation `high` (the rule a finding came from is not tracked yet), so it asks for changes rather
   than blocking. A repeat the model now rates lower keeps the severity of its open blocking thread.
   `needs_human` replaces any non-mergeable verdict at round 5, or when two pushes in a row leave
-  the same blockers (every open blocker raised by round N-2). Ending at `mergeable` or
+  the same blockers (every open one raised by round N-2, and looked at again in both rounds since: a
+  check that could not be made is no stall). Ending at `mergeable` or
   `needs_human` posts the merge brief comment (`GET /v1/reviews/pr/:owner/:repo/:number/brief`);
   once there, every round, docs-only pass and recompute edits it, whatever the verdict. When its
   commit was to be reviewed again and that failed, it says so instead of the verdict (`isReplaced`).
   A fixed high/critical blocker becomes a `lesson` note. `GET /internal/loop/readiness?pr=` adds CI on the
   current head, its check runs and its commit statuses (`ci`: `green`, `pending`, `failing`, `none`,
   or `unknown` when GitHub calls the commit `unstable` over a status the App may not read;
-  `canReadStatuses` says whether it may), and whether the pull request is open, a draft, closed or
-  merged (`pullState`); studio's `merge_readiness` combines it with
-  `repository.is_agent_merge_allowed`.
+  `canReadStatuses` says whether it may), what the review could not read (`incomplete`), and whether
+  the pull request is open, a draft, closed or merged (`pullState`); studio's `merge_readiness`
+  combines it with `repository.is_agent_merge_allowed`.
   `mergeable` is exactly when the GitHub review approves; a review that did not read everything
   posts a comment and withdraws the bot's approval of an earlier push.
 - *Coverage.* `planChunks` cuts a file longer than the provider's chunk on its hunks, and inside a
@@ -611,20 +634,34 @@ bot never pushes; the PR's threads stay the record.
   unread.
 - *Delta.* GitHub's compare of the last reviewed sha to the head also holds what a merge from the
   base branch brought in, so `narrowDelta` keeps the hunks that change a line the PR's own diff
-  shows. Nothing left means no model call and no round: the review is stored as an empty delta with
-  the number of the round it leaves standing.
-- *Carried.* A blocker GitHub still shows on a current line is open. For one it calls outdated, or
-  that never got a thread, whiskers looks at the code (`earlierBlockers`): open while the push left
-  its line as it was, wherever that line is now; fixed once the push changed it and nobody raised it
-  again. After a full read the same is told by the line it quotes, which findings store whole, with
-  any token in it masked: open while the code still has it word for word. A file this review could
-  not read decides nothing. One a person opened again after its line had changed has nothing left to
-  look at: it stays open until a person settles it, or a later round raises it on a line.
-- *Fixed.* Whiskers resolves a fixed blocker's thread (GraphQL `resolveReviewThread`, which takes the
-  App's contents write permission) and then replies `Fixed in <sha7>.`; a failure is logged and the
-  thread stays open, without a word, and blocks nothing. A thread closed that way settles nothing,
-  nor does one the bot closed with no word from anybody on why: raised again, the finding is fresh
-  and keeps its id.
+  shows. Nothing left means nothing is read and no round: the review is stored as an empty delta with
+  the number of the round it leaves standing, and that round's open suggestions whose line is still
+  there. Open blockers are checked all the same, since a merge can bring the fix in; the same goes for
+  a push that changes only docs.
+- *Checked again.* Once the change is read, every blocker of an earlier round that nobody answered
+  gets a ruling (`review/recheck`), in a delta and in a whole read, raised again or not: does what its
+  `done_when` asks for hold in the code now? One question covers all of them: each claim with what was
+  said on it since, the code at the head around its place and around the places those words name, and
+  what changed since the first of them was raised, in whichever file (after a force-push, since a
+  later round that raised one, else the whole pull request). The Claude checker answers in the
+  review's own checkout; else the review model does, in one structured call. Without an open blocker
+  nobody is asked. 12 a round at most: those a coding agent waits for, then those left `unchecked`
+  before, then the most severe, then the oldest. `fixed`, and `withdrawn` for a problem that was never
+  there, count only with a quoted line of code that is in the file at the head; a comment is no such
+  line. All else leaves the blocker open: `open` with what is still missing, `unchecked` with why
+  nobody could tell (the call failed, the proof is not in the code, past the 12). A pull request that
+  no longer changes the file lets go of its blockers without a model, unless GitHub cut the list of
+  files. One a person opened again stands on their word while the code is the same, and later needs a
+  line written since a review could last tell about it: a check that was wrong once repeats itself on
+  the same code. After a force-push nobody can tell which lines are new, and a person settles it. A
+  second look at one commit asks only about what was `unchecked`, and what a coding agent has answered
+  since. All that comes from the pull request is fenced as data in the prompt.
+- *Let go.* The bot resolves the thread (GraphQL `resolveReviewThread`, which takes the App's contents
+  write permission) and then says why: `Fixed in <sha7>.` or `Withdrawn.`, the reason, and a link to
+  the line that shows it. Where GitHub refuses to resolve, it says that instead, with a hidden mark, so
+  that the open thread does not pass for one somebody opened again, and the finding stays let go of by
+  the ids its round stored. A thread closed that way settles nothing, nor does one the bot closed with
+  no word from anybody on why: raised again, the finding is fresh and keeps its id.
 - *Answers.* `isInsider` is the one rule for who settles a finding or commands the bot, shared by
   threads, reactions and mentions: GitHub's `OWNER`, `MEMBER` or `COLLABORATOR` association, else
   write permission (GitHub names no association for whoever reacted or resolved, and hides private
@@ -644,8 +681,11 @@ bot never pushes; the PR's threads stay the record.
   the head; then the thread is resolved and a recompute corrects the verdict. Anything else leaves
   the finding open. The answer on the thread carries a hidden `<!-- whiskers-ruling … round=N -->`
   mark, which is how one ruling per finding and round is kept; a check that failed may be asked for
-  once more. A withdrawn finding leaves no don't-flag note, and one somebody opens again is not
-  ruled on again: a person settles it. The spend is logged, not stored.
+  once more. An objection to a blocker while a review waits or runs gets no check of its own: that
+  review's ruling is the answer. `fixed` always gets the review's: on the thread when the blocker is
+  still open, else as the closing word. A withdrawn finding leaves no don't-flag note. An objection
+  to one whose conversation somebody opened again gets no check: a person settles it, or a line that a
+  later push writes. The spend is logged, not stored.
 - *Recompute.* A decision made later counts without a push or a model (`review/recompute`). It is
   asked for by `ignore`, a 👎, a finding's thread resolved or opened again (the
   `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it, and
@@ -676,21 +716,32 @@ bot never pushes; the PR's threads stay the record.
   nobody has named it yet. A review dropped because the repository was paused reads as `paused` and,
   once it is resumed, as `failed`; one that lost its worker stays `running` until it is `queued`
   again. Beside it stands what the last finished review said (`reviewedHead`, `verdict`, `round`,
-  open counts): the word on `head` only while the state is `completed`. GitHub's webhooks name the
-  newest push (`pull_request.synced_at`); GitHub is asked when they have not, or when the optional
-  `sha` or a review that began since is of a commit they did not mention: four seconds at most, and
-  its answer serves for 15 s or until a newer review begins. If it does not answer about that `sha`,
-  `head` is null. Names match in any case. `POST /internal/loop/review` starts another review, only
-  after a failed one and until three attempts on the same push have failed.
-- *Contract.* The check run's title leads with the verdict and round, `failure` unless `mergeable`;
-  `output.text` holds the contract as fenced JSON. `GET /v1/reviews/pr/:owner/:repo/:number` returns
-  the same for the latest completed review (404 when there is none), with `?sha=` for the one of that
-  commit where it has one: `{ pr, head, round, verdict, blockers[], suggestions[],
-  fixed_since_last_round[], is_replaced }`, each finding `{ id, since_round, file, line, severity,
-  title, done_when, evidence, thread }`. `is_replaced`: a later review took its place or was meant to,
-  so nothing is merged on it. A blocker brought back in the console is listed at once, and
-  neither this nor the brief says `mergeable` beside one, even before the recompute is done. Schema:
-  `ReviewContractSchema` in `whiskers-domain`; builder: `getPullRequestContract`.
+  open counts, `incomplete`): the word on `head` only while the state is `completed`. GitHub's
+  webhooks name the newest push (`pull_request.synced_at`); GitHub is asked when they have not, or
+  when the optional `sha` or a review that began since is of a commit they did not mention: four
+  seconds at most, and its answer serves for 15 s or until a newer review begins. If it does not
+  answer about that `sha`, `head` is null. Names match in any case. `POST /internal/loop/review`
+  starts another review: after a failed one, or after a finished one that got no answer for a
+  section (all of the pull request is read again) or for an open blocker (only that is asked about,
+  with nothing read). Never after `needs_human`, and three times a push at most. It also starts the
+  review of a new base branch that never began.
+- *Contract.* The check run's title leads with the verdict and round, then what was not read, and is
+  `failure` unless `mergeable`; its summary says what each blocker that was checked again still
+  lacks, and `output.text` holds the contract as fenced JSON. GitHub refuses a check over 65,535
+  characters, so a longer contract leaves out its suggestions there, then its lightest blockers, and
+  says how many.
+  `GET /v1/reviews/pr/:owner/:repo/:number` returns the same for the latest completed review (404
+  when there is none), with `?sha=` for the one of that commit where it has one: `{ pr, head, round,
+  verdict, blockers[], suggestions[], fixed_since_last_round[], withdrawn_since_last_round[],
+  is_replaced }`, each finding `{ id, since_round, file, line, severity, title, done_when, evidence,
+  thread }`, and on a blocker that was checked again `still_missing` or `not_checked`. A review that
+  did not read everything adds `incomplete: { skipped, total, reason, files }`, its counts in
+  sections; `files` names fifty at most, and `more_files` counts the others. `reason` is `no_answer`,
+  which another review can cure, or `too_long`, which is for a person. `is_replaced`: a later review
+  took its place or was meant to, so nothing is merged on it.
+  A blocker brought back in the console is listed at once, and neither this nor the brief says
+  `mergeable` beside one, even before the recompute is done. Schema: `ReviewContractSchema` in
+  `whiskers-domain`; builder: `getPullRequestContract`.
 
 **Review providers.** The reviewer settings (studio `setting` rows `reviewer.settings` and
 `reviewer.credential.*`, keys AES-GCM encrypted with `ENCRYPTION_KEY`) select one implementation of

@@ -5,6 +5,7 @@ export {
   isPullRequestOfReview,
   isQuietSince,
   isReviewOf,
+  isSameBase,
   isSamePull,
   isWordOnEveryCommit,
   lockReviewState,

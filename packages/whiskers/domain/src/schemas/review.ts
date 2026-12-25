@@ -100,3 +100,24 @@ export const LlmRulingSchema = z.object({
   evidence: z.string().nullable().default(null),
 })
 export type LlmRuling = z.infer<typeof LlmRulingSchema>
+
+/**
+ * Whether the blockers of earlier rounds still hold; `blocker` is its number in the question. Only a
+ * clear "fixed" or "withdrawn" lets go of one, on the line `file`, `line` and `evidence` name. An odd
+ * value costs its own ruling, never the answer about the others.
+ */
+export const LlmRecheckSchema = z.object({
+  rulings: z
+    .array(
+      z.object({
+        blocker: z.coerce.number().int().catch(0),
+        ruling: looseEnum(['open', 'fixed', 'withdrawn'], 'open'),
+        reason: z.string().catch('').default(''),
+        file: z.string().nullable().catch(null).default(null),
+        line: z.number().int().positive().nullable().catch(null).default(null),
+        evidence: z.string().nullable().catch(null).default(null),
+      }),
+    )
+    .default([]),
+})
+export type LlmRecheck = z.infer<typeof LlmRecheckSchema>

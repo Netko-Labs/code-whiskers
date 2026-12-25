@@ -19,6 +19,8 @@ export function findingRows(reviewId: string, findings: ReviewedFinding[]): Find
     evidence: textOrNull(f.evidence),
     sinceRound: f.sinceRound,
     threadUrl: f.threadUrl,
+    recheck: f.recheck ?? null,
+    recheckReason: textOrNull(f.recheckReason),
   }))
 }
 
@@ -36,6 +38,8 @@ export function findingOfRow(row: Finding, ref: PrRef, round: number): ReviewedF
     doneWhen: row.doneWhen,
     ...identityOfFinding(row, lineageOf(ref), round),
     threadUrl: row.threadUrl,
+    recheck: row.recheck,
+    recheckReason: row.recheckReason,
   }
 }
 

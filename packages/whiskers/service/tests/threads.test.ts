@@ -3,15 +3,14 @@ import { readMention } from '../src/mentions'
 import { renderAgentReply } from '../src/review/agent-reply'
 import { buildPrContext } from '../src/review/context'
 import { isInsider } from '../src/review/github'
-import { resolveFixedThreads } from '../src/review/loop'
 import {
   renderDismissedReply,
-  renderFixedReply,
+  renderLetGo,
   renderRestoredReply,
   renderRulingMarker,
 } from '../src/review/render'
 import { isOpenBlocker } from '../src/review/settle'
-import { fetchBotThreads, priorThreadOf } from '../src/review/threads'
+import { fetchBotThreads } from '../src/review/threads'
 import { fakeGithub, httpError } from './support/github'
 import { BOT, threadNode, threadsPage } from './support/threads'
 
@@ -155,7 +154,11 @@ describe('a pull request with more conversations than one answer holds', () => {
 })
 
 test('"Fixed in …" holds only while the thread stays resolved', async () => {
-  const said = [{ by: BOT, kind: 'Bot', body: renderFixedReply('abc1234def') }]
+  const ruling = { outcome: 'fixed', reason: 'Codes have six digits now.', proof: null } as const
+  const target = { owner: REF.owner, repo: REF.repo, headSha: 'abc1234def' }
+  const body = renderLetGo(ruling, target, { round: 2, isClosed: true })
+  expect(body).toStartWith('Fixed in abc1234. Codes have six digits now.')
+  const said = [{ by: BOT, kind: 'Bot', body }]
   const closed = await github('fixed-closed', { isResolved: true, resolvedBy: BOT, said }).read()
   expect(closed).toMatchObject({ isFixed: true, isReopened: false })
   const reopened = await github('fixed-reopened', { isResolved: false, said }).read()
@@ -168,18 +171,6 @@ test('"Fixed in …" from an older version, which said it first, proves no closi
   expect(closed).toMatchObject({ isFixed: true, isReopened: false })
   const refused = await github('older-refused', { isResolved: false, said }).read()
   expect(refused).toMatchObject({ isFixed: false, isReopened: false })
-})
-
-test('the bot says "Fixed" only on a conversation GitHub lets it close', async () => {
-  const fake = fakeGithub({
-    resolveReviewThread: () => {
-      throw httpError(403, 'Resource not accessible by integration')
-    },
-    addPullRequestReviewThreadReply: {},
-  })
-  const thread = priorThreadOf(threadNode(), { botHandle: BOT, insiders: new Set() })
-  expect(await resolveFixedThreads(REF, 'abc1234', thread ? [thread] : [])).toBe(0)
-  expect(fake.to('addPullRequestReviewThreadReply')).toEqual([])
 })
 
 describe('the console’s word on a thread', () => {
@@ -275,7 +266,7 @@ describe('the next review hears that a coding agent disagreed', () => {
       conversation: { verdicts: [], discussion: [], inline: [] },
       botHandle: BOT,
       threads: thread ? [thread] : [],
-    })
+    }).text
   }
 
   test('and what a check of the code made of that', async () => {

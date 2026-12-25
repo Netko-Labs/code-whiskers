@@ -18,8 +18,8 @@ import {
   supersedeOutdatedReview,
 } from '../src/mutations'
 import {
-  countFailedReviews,
   countReviews,
+  countReviewsOf,
   getLoopHistory,
   getNewestAttempt,
   getOpenPullRequestsOn,
@@ -30,8 +30,8 @@ import {
   getStandingReview,
   hasFailedBefore,
   hasReviewToReplace,
-  isKnownBase,
   isOvertaken,
+  isReviewedBase,
   isReviewRunning,
   isWholeReadOwed,
 } from '../src/queries'
@@ -82,7 +82,7 @@ const addPull = (patch: Partial<PullRequestFacts> = {}) =>
 /** Everything they went through is later than what we did, and says something else. */
 async function addNeighbours(): Promise<void> {
   for (const { prNumber, ...repository } of NEIGHBOURS) {
-    const its = { ...repository, prNumber }
+    const its = { ...repository, prNumber, baseRef: 'release' }
     const closed = { state: 'closed', baseRef: 'release', updatedAt: at(30) } as const
     await addPull({ ...repository, number: prNumber, ...closed })
     const said = { verdict: 'approve', loopVerdict: 'mergeable', round: 7 } as const
@@ -105,14 +105,14 @@ describe('what is known of a pull request', () => {
     return {
       history: await getLoopHistory(owner, repo, prNumber),
       newest: await getNewestAttempt(owner, repo, prNumber),
-      failed: await countFailedReviews(owner, repo, prNumber, HEAD),
+      ended: await countReviewsOf(OURS, HEAD, ['failed', 'completed']),
       previous: await getPreviousReview(owner, repo, prNumber, later),
       reviewed: await countReviews(owner, repo, prNumber, later),
       round: await getReviewRound(owner, repo, prNumber, later),
       contract: await getPullRequestContract(owner, repo, prNumber, HEAD),
       timeline: await getPullRequestReviews(own.id),
       standing: await getStandingReview(OURS, HEAD),
-      isOnMain: await isKnownBase(OURS, 'main'),
+      isOnMain: await isReviewedBase(OURS, HEAD, 'main'),
       isRunning: await isReviewRunning(OURS),
       isReplaceable: await hasReviewToReplace(OURS),
       isWholeOwed: await isWholeReadOwed(own),

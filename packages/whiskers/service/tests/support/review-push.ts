@@ -1,17 +1,18 @@
 import type { Finding, Review } from '@code-whiskers/whiskers-domain'
-import { completeReview } from '../../src/mutations'
+import { completeReview, storeRound } from '../../src/mutations'
 import { getReview, getReviewRound } from '../../src/queries'
-import { unreadPaths } from '../../src/review/coverage'
-import { runPipeline } from '../../src/review/pipeline'
-import type { PipelineResult } from '../../src/review/types'
+import { findingRows } from '../../src/review/loop'
+import { type PipelineResult, postRound, runPipeline } from '../../src/review/pipeline'
+import { tellRulings } from '../../src/review/recheck'
+import { roundOf } from '../../src/review/run/utils'
 import { createTokenTally } from '../../src/shared/llm'
 import { type PullRequest, REF } from './pull-request'
 import { insertReview } from './reviews'
 
 export type Pushed = { result: PipelineResult; review: Review; findings: Finding[] }
 
-/** Reads the pull request's head and stores the round: a review without its queue and its check. */
-export async function reviewPush(pull: PullRequest, isForced = false): Promise<Pushed> {
+/** Reads the pull request's head and keeps what came of it, as a worker does before it tells anybody. */
+export async function weighPush(pull: PullRequest, isForced = false) {
   const { owner, repo, prNumber } = REF
   const review = await insertReview({
     owner,
@@ -29,30 +30,40 @@ export async function reviewPush(pull: PullRequest, isForced = false): Promise<P
     sameRepo: true,
     state: pull.state,
     title: 'Cart totals',
-    body: '',
+    body: pull.body,
     author: 'ana',
     additions: 10,
     deletions: 2,
   }
-  const attempt = { isPosted: false, checkpoint: async () => {} }
-  const result = await runPipeline(REF, head, review, createTokenTally(), attempt, {
+  const attempt = {
+    isStored: true,
+    postedAs: null,
+    isAnswered: false,
+    checkpoint: async () => {},
+  }
+  const weighed = await runPipeline(REF, head, review, createTokenTally(), attempt, {
     force: isForced,
   })
+  await storeRound(review.id, roundOf(weighed), findingRows(review.id, weighed.loop.findings))
+  return { review, attempt, weighed }
+}
+
+/**
+ * Reads the pull request's head, answers on the threads of earlier blockers and stores the round: a
+ * review without its queue, its check and its brief.
+ */
+export async function reviewPush(pull: PullRequest, isForced = false): Promise<Pushed> {
+  const { review, attempt, weighed } = await weighPush(pull, isForced)
+  const loop = await postRound(REF, review, weighed, attempt)
+  await tellRulings(REF, { headSha: pull.head, round: loop.round }, loop.ruled)
   await completeReview(review.id, {
+    ...roundOf(weighed),
     status: 'completed',
-    verdict: result.merged.verdict,
-    loopVerdict: result.loop.verdict,
-    round: result.loop.round,
-    fixedSinceLastRound: result.loop.fixedFingerprints,
-    unreadFiles: unreadPaths(result.report.coverage),
-    memoryApplied: result.memoryApplied,
-    memorySkipped: result.memorySkipped,
-    summary: result.merged.summary,
-    diffScope: result.deltaFrom ? 'delta' : 'full',
-    deltaFrom: result.deltaFrom,
+    verdict: weighed.merged.verdict,
+    diffScope: weighed.deltaFrom ? 'delta' : 'full',
     model: 'test/model',
   })
   const stored = await getReview(review.id)
   if (!stored) throw new Error('review not stored')
-  return { result, ...stored }
+  return { result: { ...weighed, loop }, ...stored }
 }

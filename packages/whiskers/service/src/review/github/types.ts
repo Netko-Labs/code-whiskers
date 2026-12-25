@@ -22,13 +22,18 @@ export interface PrHead {
   deletions: number
 }
 
+/** Something somebody wrote on a pull request, and when. */
+export type Said = { author: string; body: string; at?: string }
+
 export interface PrConversation {
-  /** Latest state per human reviewer, e.g. `CHANGES_REQUESTED`. */
-  verdicts: { author: string; state: string; body: string }[]
+  /** GitHub did not answer for part of it. */
+  isUnread?: boolean
+  /** Reviews and their state, e.g. `CHANGES_REQUESTED`. */
+  verdicts: (Said & { state: string })[]
   /** Top-level PR comments. */
-  discussion: { author: string; body: string }[]
-  /** Inline thread comments, newest last. Replies are read from the thread ledger instead. */
-  inline: { author: string; path: string; line: number | null; body: string; isReply?: boolean }[]
+  discussion: Said[]
+  /** Inline thread comments. Replies are read from the thread ledger instead. */
+  inline: (Said & { path: string; line: number | null; isReply?: boolean })[]
 }
 
 export interface CheckOutput {

@@ -12,7 +12,8 @@ import { messageOf } from './utils'
 const logger = createLogger('whiskers-review')
 let turn: Promise<void> = Promise.resolve()
 
-async function fly(review: Review): Promise<void> {
+/** Works on a running review that is this process's own from now on. Never throws. */
+export async function fly(review: Review): Promise<void> {
   const flight = takeOff(review)
   try {
     await reviewPush(flight)

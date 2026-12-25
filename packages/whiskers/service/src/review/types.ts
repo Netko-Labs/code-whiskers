@@ -1,28 +1,37 @@
 import type {
+  Finding,
+  IncompleteReview,
   LlmFinding,
   LlmReview,
   LoopVerdict,
+  Review,
   ReviewContract,
 } from '@code-whiskers/whiskers-domain'
 import type { CheckOutput } from './github'
+import type { RuledThread } from './recheck'
 import type { ReviewCoverage, ReviewReport } from './render'
+import type { PastRuling } from './ruling'
 import type { Suppression } from './suppressions'
 
 /**
  * `reviewed`/`attempted` count leaf sections, so a split chunk reports each half; `failed` names
- * the files of the ones nobody answered for.
+ * the files of the ones nobody answered for, and `reasons` why, fit to be shown.
  */
 export type ChunkOutcome = {
   review: LlmReview | null
   reviewed: number
   attempted: number
   failed: string[]
+  reasons: string[]
 }
 
 export type ReviewOutcome = {
   review: LlmReview
   coverage: ReviewCoverage
 }
+
+/** What the bot's own review on GitHub says; the loop's verdict is another one. */
+export type PostedVerdict = NonNullable<Review['verdict']>
 
 export type ThreadReply = {
   author: string
@@ -32,22 +41,17 @@ export type ThreadReply = {
 export type AgentReplyKind = 'fixed' | 'disagree' | 'question'
 
 /**
- * A coding agent's answer, posted through the App over MCP: never a human decision. `isRefuted`
- * when the finding was checked against the code after it, and stands.
+ * A coding agent's answer, posted through the App over MCP: never a human decision. `isRefuted`: the
+ * finding was checked since, and stands. `isWaiting`: nobody has checked what it claims, and with
+ * `hasHeard` it was told so.
  */
 export type AgentReply = {
   agent: string
   kind: AgentReplyKind
   body: string
   isRefuted?: boolean
-}
-
-/** What a second look at a disputed finding came to; `failed` when it settled nothing. */
-export type RulingOutcome = 'stands' | 'withdrawn' | 'failed'
-
-export type PastRuling = {
-  outcome: RulingOutcome
-  round: number
+  isWaiting?: boolean
+  hasHeard?: boolean
 }
 
 /**
@@ -81,6 +85,7 @@ export type PriorThread = {
   fingerprint?: string
   round?: number
   isFixed?: boolean
+  isExplained?: boolean
   isReopened?: boolean
   isDismissed?: boolean
   consoleClosing?: ConsoleClosing
@@ -105,30 +110,13 @@ export type SettledFindings = {
   settled: LlmFinding[]
 }
 
-export type RunReviewOptions = {
-  force?: boolean
-}
-
-export type ConventionFile = {
-  path: string
-  content: string
-}
-
-/** `deltaFrom` is the last reviewed commit when only what changed since it was read. */
-export type PipelineResult = {
-  report: ReviewReport
-  merged: LlmReview
-  deltaFrom: string | null
-  loop: ClosedRound
-  memoryApplied: MemoryContext['applied']
-  memorySkipped: MemoryContext['skipped']
-}
-
-/** A finding with the identity it keeps across rounds. */
+/** A finding with the identity it keeps across rounds, and how the check of an earlier one ended. */
 export type ReviewedFinding = LlmFinding & {
   fingerprint: string
   sinceRound: number
   threadUrl: string | null
+  recheck?: Finding['recheck']
+  recheckReason?: string | null
 }
 
 /** `unread`: nothing blocks, but part of the change was too long for the reviewer to read. */
@@ -159,6 +147,7 @@ export type LoopReadiness = {
   isCurrentHead: boolean
   verdict: LoopVerdict
   round: number
+  incomplete: IncompleteReview | null
   ci: CiState
   failingChecks: string[]
   pendingChecks: string[]
@@ -169,15 +158,19 @@ export type LoopReadiness = {
   isReady: boolean
 }
 
-/** Where this round leaves the fix loop. `findings` are every open one, carried blockers included. */
+/**
+ * Where this round leaves the fix loop. `findings` are every open one, carried blockers included;
+ * `ruled` are the earlier blockers, those let go of too.
+ */
 export type ClosedRound = {
   round: number
   verdict: LoopVerdict
   humanReason: HumanReason | null
   fresh: ReviewedFinding[]
   findings: ReviewedFinding[]
-  fixed: PriorThread[]
+  ruled: RuledThread[]
   fixedFingerprints: string[]
+  withdrawnFingerprints: string[]
 }
 
 export type CheckCompletion = {
@@ -192,13 +185,6 @@ export type CheckResult =
   | { report: ReviewReport; contract: ReviewContract }
   | { error: string; detailsUrl?: string }
   | { stopped: string }
-
-/** Carried across attempts of one review, so a retry never repeats what already reached GitHub. */
-export type PipelineAttempt = {
-  isPosted: boolean
-  /** Ends the review here if it lost its point: asked before money is spent and before posting. */
-  checkpoint: (next: 'model' | 'post') => Promise<void>
-}
 
 export type HttpFailure = {
   status?: number
@@ -290,6 +276,9 @@ export type StudioAnswer<T> = {
   headers: Headers
   isKnown: boolean
 }
+
+/** `whole`: all of the pull request. `leftover`: what the last review of the same commit missed. */
+export type RequestScope = 'whole' | 'leftover'
 
 /** What became of a request to review a pull request's current head; `message` is for a person. */
 export type ReviewRequest = {

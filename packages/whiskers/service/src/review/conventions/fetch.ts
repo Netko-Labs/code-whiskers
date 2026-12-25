@@ -1,15 +1,8 @@
 import { posix } from 'node:path'
-import { fetchFileAtRef, octokitFor, type PrRef } from './github'
+import { fetchFileAtRef, octokitFor, type PrRef } from '../github'
+import type { HttpFailure } from '../types'
+import { CONVENTION_NAMES, IMPORT, MAX_FILES, MAX_PROBED_DIRS } from './constants'
 import type { ConventionFile } from './types'
-
-const CONVENTION_NAMES = new Set(['CLAUDE.md', 'AGENTS.md'])
-// Rides in front of every chunk, like the rest of the preamble — enough for a real CLAUDE.md.
-const BUDGET_CHARS = 9_000
-const MAX_FILES = 6
-const MAX_IMPORTS = 4
-// A truncated tree falls back to asking for each candidate path; bounded, shallowest first.
-const MAX_PROBED_DIRS = 8
-const IMPORT = /(?:^|\s)@((?:\.{1,2}\/)?[\w-][\w./-]*\.md)\b/g
 
 /** The root and every ancestor directory of a changed file: where a convention file applies. */
 export function applicableDirectories(files: string[]): Set<string> {
@@ -31,7 +24,7 @@ export function importsOf(content: string, fromPath: string): string[] {
     const resolved = posix.normalize(posix.join(base, target))
     if (!resolved.startsWith('..')) found.add(resolved)
   }
-  return [...found].slice(0, MAX_IMPORTS)
+  return [...found]
 }
 
 function depthOf(path: string): number {
@@ -44,6 +37,39 @@ export function candidatePaths(dirs: Set<string>): string[] {
     .sort((a, b) => (a === '' ? 0 : depthOf(a)) - (b === '' ? 0 : depthOf(b)))
     .slice(0, MAX_PROBED_DIRS)
     .flatMap((dir) => [...CONVENTION_NAMES].map((name) => (dir ? `${dir}/${name}` : name)))
+}
+
+/** Null when no such file is there: a path in prose may look like an import. */
+async function readConvention(
+  ref: PrRef,
+  sha: string,
+  path: string,
+): Promise<ConventionFile | null> {
+  try {
+    return { path, content: await fetchFileAtRef(ref, path, sha) }
+  } catch (error) {
+    const { status } = (error ?? {}) as HttpFailure
+    return status === undefined || status === 404 ? null : { path, content: null }
+  }
+}
+
+/** The first files are read, the rest only named. */
+async function readAll(ref: PrRef, sha: string, paths: string[]): Promise<ConventionFile[]> {
+  const read = await Promise.all(
+    paths.slice(0, MAX_FILES).map((path) => readConvention(ref, sha, path)),
+  )
+  return [
+    ...read.filter((file) => file !== null),
+    ...paths.slice(MAX_FILES).map((path) => ({ path, content: null })),
+  ]
+}
+
+/** An AGENTS.md that is a link to CLAUDE.md, or a copy of it, is not told twice. */
+function withoutCopies(files: ConventionFile[]): ConventionFile[] {
+  return files.filter(
+    ({ content }, at) =>
+      content === null || files.findIndex((file) => file.content === content) === at,
+  )
 }
 
 /**
@@ -73,36 +99,11 @@ export async function fetchConventions(
         .filter((path) => dirs.has(posix.dirname(path) === '.' ? '' : posix.dirname(path)))
         .sort((a, b) => depthOf(a) - depthOf(b))
 
-  const read = (path: string) =>
-    fetchFileAtRef(ref, path, sha)
-      .then((content) => ({ path, content }))
-      .catch(() => null)
-  const files = (await Promise.all(listed.map(read)))
-    .filter((file) => file !== null)
-    .slice(0, MAX_FILES)
-  const seen = new Set(files.map((file) => file.path))
-  const imported = files
-    .flatMap((file) => importsOf(file.content, file.path))
-    .filter((path) => !seen.has(path))
-  const extra = (await Promise.all([...new Set(imported)].map(read))).filter(
-    (file) => file !== null,
+  // Of a candidate that could not be read nobody knows whether it is there.
+  const files = (await readAll(ref, sha, listed)).filter(
+    ({ content }) => content !== null || !data.truncated,
   )
-  return [...files, ...extra]
-}
-
-/** Each file gets an even share of the budget; a long one is cut, never the list. */
-export function buildConventionsContext(files: ConventionFile[]): string {
-  if (files.length === 0) return ''
-  const share = Math.floor(BUDGET_CHARS / files.length)
-  const blocks = files.map((file) => {
-    const body = file.content.trim()
-    const clipped = body.length > share ? `${body.slice(0, share - 1)}…` : body
-    return `### ${file.path}\n${clipped}`
-  })
-  return `## Project conventions — this repository's CLAUDE.md / AGENTS.md
-
-Review the diff against these. A clear violation in a changed line is a finding with category
-"convention"; cite the rule in one clause. Code that follows them is correct — never flag it.
-
-${blocks.join('\n\n')}`
+  const imported = files.flatMap(({ path, content }) => (content ? importsOf(content, path) : []))
+  const extra = [...new Set(imported)].filter((path) => !listed.includes(path))
+  return withoutCopies([...files, ...(await readAll(ref, sha, extra))])
 }

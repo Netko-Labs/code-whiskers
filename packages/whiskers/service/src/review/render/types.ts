@@ -1,4 +1,4 @@
-import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
+import type { LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
 
 export type ReviewTarget = {
   owner: string
@@ -52,11 +52,20 @@ export type FindingText = {
   doneWhen: string | null
 }
 
-/** `skippedRules`: team rules for this change that did not fit what the reviewer is told. */
+/** A note of the team's memory the way a review stores it. */
+export type StoredNote = Review['memorySkipped'][number]
+
+/**
+ * `skippedNotes`: team memory for this change that did not fit what the reviewer is told.
+ * `remarks`: what else it went without, one sentence each. `unchecked`: why nobody could look, for
+ * each blocker of an earlier round that was not checked again.
+ */
 export type ReviewReport = {
   review: Omit<LlmReview, 'findings'> & { findings: ReportFinding[] }
   model: string
   coverage: ReviewCoverage
   carried?: CarriedFindings
-  skippedRules?: string[]
+  skippedNotes?: StoredNote[]
+  remarks?: string[]
+  unchecked?: string[]
 }

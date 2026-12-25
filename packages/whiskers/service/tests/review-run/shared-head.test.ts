@@ -237,7 +237,7 @@ describe('a commit that is the head of two pull requests', () => {
     expect(await rerunCheck(pressed)).toMatchObject({ state: 'started' })
     await allDone()
     expect((await allReviews()).map(({ prNumber }) => prNumber)).toEqual([2, 1, 2])
-    expect(shown()?.output?.title).toBe('Needs changes — round 2 · 1 high')
+    expect(shown()?.output?.title).toBe('Needs changes — round 1 · 1 high')
   })
 })
 

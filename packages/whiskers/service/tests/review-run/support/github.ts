@@ -1,7 +1,7 @@
 import { PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
 import type { FakeCheck, FakeGithub, FakePull } from './types'
 
-export const github: FakeGithub = {
+const nothingYet = (): FakeGithub => ({
   pulls: [],
   checks: [],
   comments: [],
@@ -13,22 +13,12 @@ export const github: FakeGithub = {
   calls: [],
   changedFiles: ['src/a.ts'],
   isRewritten: false,
-}
+})
+
+export const github = nothingYet()
 
 export function resetGithub(): void {
-  Object.assign(github, {
-    pulls: [],
-    checks: [],
-    comments: [],
-    reviews: [],
-    deliveries: [],
-    redelivered: [],
-    refusals: [],
-    coincidences: [],
-    calls: [],
-    changedFiles: ['src/a.ts'],
-    isRewritten: false,
-  })
+  Object.assign(github, nothingYet())
 }
 
 export function refuse(
@@ -37,6 +27,11 @@ export function refuse(
   times = Number.POSITIVE_INFINITY,
 ): void {
   github.refusals.push({ calls, status, times })
+}
+
+/** GitHub does what the next call that matches asks for, and its answer gets lost on the way. */
+export function loseAnswer(calls: RegExp): void {
+  github.refusals.push({ calls, status: 502, times: 1, isDone: true })
 }
 
 /** Has something happen, once, before GitHub answers the next call that matches. */
@@ -272,10 +267,15 @@ async function answer(request: Request, url: URL): Promise<Response> {
   const refusal = github.refusals.find(({ calls, times }) => times > 0 && calls.test(call))
   if (refusal) {
     refusal.times -= 1
-    const { status } = refusal
+    const { status, isDone } = refusal
+    if (isDone) await carryOut(request, url)
     if (status === null) return await new Promise<never>(() => {})
     return json({ message: `refused: ${call}` }, status)
   }
+  return await carryOut(request, url)
+}
+
+async function carryOut(request: Request, url: URL): Promise<Response> {
   if (url.pathname.endsWith('/access_tokens')) {
     return json({ token: 't', expires_at: new Date(Date.now() + 3_600_000).toISOString() }, 201)
   }

@@ -29,7 +29,7 @@ export async function settleDispute(ref: PrRef, request: AgentRequest): Promise<
     await applyDecision(ref)
     return
   }
-  const refusal = whyNotChecked(thread.rulings ?? [], round)
+  const refusal = whyNotChecked(thread, round)
   if (refusal) {
     await say(refusal)
     return

@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { AgentMergeBody } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
-import { getPullRequestContract, hasStandingVerdict, isKnownBase } from '../../queries'
+import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../../queries'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { inTime } from '../in-time'
@@ -125,7 +125,7 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
   ])
   const base = pull.base.ref
   // On the commit there is still the green check of the old diff, and GitHub would go by it.
-  if (!(await isKnownBase(ref, base))) {
+  if (!(await isReviewedBase(ref, pull.head.sha, base))) {
     return {
       error: `the base branch is ${base} now, and its review has not begun; call again in a minute`,
     }

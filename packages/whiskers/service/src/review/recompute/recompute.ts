@@ -71,6 +71,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
       verdict: report.review.verdict,
       loopVerdict: contract.verdict,
       fixedSinceLastRound: contract.fixed_since_last_round,
+      withdrawnSinceLastRound: contract.withdrawn_since_last_round,
       removed: answered.map(({ id }) => id),
       added: findingRows(review.id, reopened),
     })

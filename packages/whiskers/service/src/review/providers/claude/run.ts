@@ -1,5 +1,7 @@
 import type { SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk'
 import {
+  type LlmRecheck,
+  LlmRecheckSchema,
   type LlmReview,
   LlmReviewSchema,
   type LlmRuling,
@@ -8,7 +10,7 @@ import {
   LlmVerdictsSchema,
 } from '@code-whiskers/whiskers-domain'
 import type { TokenSpend } from '../../../shared/llm'
-import { ReviewProviderError } from '../errors'
+import { AgentRunError, ReviewProviderError } from '../errors'
 import {
   AUTH_FAILURE_TEXT,
   GUARD_SILENT_TAG,
@@ -103,16 +105,18 @@ function structuredFromRun(state: ClaudeRunState): unknown {
     : ''
   const failure = providerFailure(state, text)
   if (failure) throw failure
-  if (state.isUnguarded) throw new Error('the path guard did not answer for a tool call')
-  if (!result) throw new Error('the Claude agent ended without a result')
+  if (state.isUnguarded) throw new AgentRunError('the path guard did not answer for a tool call')
+  if (!result) throw new AgentRunError('the Claude agent ended without a result')
   if (result.subtype === 'error_max_turns') {
-    throw new Error(`the Claude agent ran out of turns (${result.num_turns}) before answering`)
+    throw new AgentRunError(
+      `the Claude agent ran out of turns (${result.num_turns}) before answering`,
+    )
   }
   if (result.subtype === 'error_max_budget_usd') {
-    throw new Error('the Claude agent hit REVIEW_AGENT_MAX_BUDGET_USD before answering')
+    throw new AgentRunError('the Claude agent hit REVIEW_AGENT_MAX_BUDGET_USD before answering')
   }
   if (result.subtype === 'error_max_structured_output_retries') {
-    throw new Error('the Claude agent never produced output matching the review schema')
+    throw new AgentRunError('the Claude agent never produced output matching the review schema')
   }
   if (result.subtype !== 'success') {
     throw new Error(`the Claude agent failed: ${text.slice(0, 300) || 'no detail'}`)
@@ -121,26 +125,37 @@ function structuredFromRun(state: ClaudeRunState): unknown {
   if (result.structured_output === undefined) {
     const denied = [...new Set((result.permission_denials ?? []).map((d) => d.tool_name))]
     const detail = denied.length > 0 ? ` (denied: ${denied.join(', ')})` : ''
-    throw new Error(`the Claude agent finished without structured output${detail}`)
+    throw new AgentRunError(`the Claude agent finished without structured output${detail}`)
   }
   return result.structured_output
 }
 
 export function reviewFromRun(state: ClaudeRunState): LlmReview {
   const parsed = LlmReviewSchema.safeParse(structuredFromRun(state))
-  if (!parsed.success) throw new Error('the Claude agent output did not match the review schema')
+  if (!parsed.success)
+    throw new AgentRunError('the Claude agent output did not match the review schema')
   return parsed.data
 }
 
 export function verdictsFromRun(state: ClaudeRunState): LlmVerdicts {
   const parsed = LlmVerdictsSchema.safeParse(structuredFromRun(state))
-  if (!parsed.success) throw new Error('the Claude checker output did not match the verdict schema')
+  if (!parsed.success)
+    throw new AgentRunError('the Claude checker output did not match the verdict schema')
   return parsed.data
 }
 
 export function rulingFromRun(state: ClaudeRunState): LlmRuling {
   const parsed = LlmRulingSchema.safeParse(structuredFromRun(state))
-  if (!parsed.success) throw new Error('the Claude checker output did not match the ruling schema')
+  if (!parsed.success)
+    throw new AgentRunError('the Claude checker output did not match the ruling schema')
+  return parsed.data
+}
+
+export function recheckFromRun(state: ClaudeRunState): LlmRecheck {
+  const parsed = LlmRecheckSchema.safeParse(structuredFromRun(state))
+  if (!parsed.success) {
+    throw new AgentRunError('the Claude checker output did not match the recheck schema')
+  }
   return parsed.data
 }
 

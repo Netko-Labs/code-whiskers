@@ -9,7 +9,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { announce } from '../../realtime'
 
 export type ReviewRevision = Partial<
-  Pick<Review, 'verdict' | 'loopVerdict' | 'fixedSinceLastRound'>
+  Pick<Review, 'verdict' | 'loopVerdict' | 'fixedSinceLastRound' | 'withdrawnSinceLastRound'>
 > & {
   removed: string[]
   added: FindingInsert[]

@@ -1,10 +1,11 @@
-import type { Review } from '@code-whiskers/whiskers-domain'
+import type { IncompleteReview, Review } from '@code-whiskers/whiskers-domain'
 import type { ReviewCoverage, UnreadReason } from './render'
 
 const PARTIAL_PREFIX = 'Partial review'
 const PARTIAL_COUNTS = /^Partial review — (\d+) of (\d+) sections/
 const UNREAD_PREFIX = 'Not read in full: '
 const MAX_NAMED = 10
+const MAX_LISTED = 50
 
 const REASON: Record<UnreadReason, string> = {
   failed: 'no answer from the model',
@@ -21,15 +22,30 @@ export function isOnlyTooLong({ unread }: ReviewCoverage): boolean {
 }
 
 /** What gets the missing sections read. */
-export function unreadNextStep(coverage: ReviewCoverage): string {
-  return isOnlyTooLong(coverage)
+export function unreadNextStep({ reason }: IncompleteReview): string {
+  return reason === 'too_long'
     ? 'a person has to read what is missing'
-    : 'another review reads it again'
+    : 'push again or comment `@code-whiskers review` to get it read'
 }
 
 /** The files a review did not read whole, once each, as they are stored. */
 export function unreadPaths({ unread }: ReviewCoverage): string[] {
   return [...new Set(unread.map(({ file }) => file))]
+}
+
+/** The same for whoever acts on the review; null when it read everything. */
+export function incompleteOf(coverage: ReviewCoverage): IncompleteReview | null {
+  if (isWhole(coverage)) return null
+  const paths = unreadPaths(coverage)
+  const files = paths.slice(0, MAX_LISTED)
+  const more = paths.length - files.length
+  return {
+    skipped: coverage.total - coverage.reviewed,
+    total: coverage.total,
+    reason: isOnlyTooLong(coverage) ? 'too_long' : 'no_answer',
+    files,
+    ...(more > 0 && { more_files: more }),
+  }
 }
 
 /** `src/big.ts (too long), src/api.ts (no answer from the model)`, or '' when none is named. */

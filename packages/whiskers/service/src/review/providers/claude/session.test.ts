@@ -139,9 +139,10 @@ describe('a Claude review against a stand-in API', () => {
       line: 1,
       evidence: 'export const a = 2',
     }
+    const path = join(checkout.root, 'src', 'a.ts')
     replies = [
-      { name: 'Read', input: { file_path: join(checkout.root, 'src', 'a.ts') } },
-      { name: 'StructuredOutput', input: ruling },
+      { name: 'Read', input: { file_path: path } },
+      { name: 'StructuredOutput', input: { ...ruling, file: path } },
     ]
     const config = { ...SPEC.config, model: 'claude-opus-5-5', verifyModel: 'claude-sonnet-5-6' }
     const session = await openClaudeSession({ ...SPEC, config }, checkout)
@@ -155,6 +156,42 @@ describe('a Claude review against a stand-in API', () => {
     expect(new Set(requests.map((r) => r.model))).toEqual(new Set(['claude-sonnet-5-6']))
     expect(JSON.stringify(requests[0])).toContain('<objection>a is two</objection>')
     expect(JSON.stringify(requests[0])).toContain('You settle a dispute about one finding')
+    expect(JSON.stringify(requests[1])).toContain('export const a = 2')
+  }, 60_000)
+
+  test('blockers of earlier rounds are checked by the checker, in the checkout the review has open', async () => {
+    const checkout = await checkoutWith('export const a = 2\n')
+    const [secret, held] = ['sk-ant-oat01-0000000000000000', 'a is still one.']
+    const fixed = { ruling: 'fixed', file: 'src/a.ts', line: 1, evidence: 'export const a = 2' }
+    const open = { ruling: 'open', file: null, line: null, evidence: null }
+    const answer = (rulings: unknown[]) => ({ name: 'StructuredOutput', input: { rulings } })
+    const path = join(checkout.root, 'src', 'a.ts')
+    replies = [
+      { name: 'Read', input: { file_path: path } },
+      // It opened the file by this name, and may answer with it.
+      answer([
+        { blocker: 1, reason: `a is two, not ${secret}.`, ...fixed, file: path },
+        { blocker: 2, reason: held, ...open },
+      ]),
+      answer([{ blocker: 1, reason: held, ...open }]),
+    ]
+    const config = { ...SPEC.config, model: 'claude-opus-5-5', verifyModel: 'claude-sonnet-5-6' }
+    const session = await openClaudeSession({ ...SPEC, config }, checkout)
+    const tokens = createTokenTally()
+    const first = await session.recheck('Blockers of earlier rounds: 2.', tokens)
+    const second = await session
+      .recheck('Blockers of earlier rounds: 1.', tokens)
+      .finally(() => session.close())
+
+    expect(first.rulings).toMatchObject([
+      { blocker: 1, ...fixed, reason: expect.not.stringContaining(secret) },
+      { blocker: 2, ...open, reason: held },
+    ])
+    expect(second.rulings).toHaveLength(1)
+    expect(tokens).toMatchObject({ verifyModel: 'claude-sonnet-5-6' })
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set(['claude-sonnet-5-6']))
+    expect(JSON.stringify(requests[0])).toContain('Blockers of earlier rounds: 2.')
+    expect(JSON.stringify(requests[0])).toContain('whether the blockers of earlier review rounds')
     expect(JSON.stringify(requests[1])).toContain('export const a = 2')
   }, 60_000)
 

@@ -9,7 +9,7 @@ export const describeReview = async (
   id: string,
   data: Pick<
     Review,
-    'headRef' | 'title' | 'author' | 'additions' | 'deletions' | 'round' | 'model'
+    'headRef' | 'baseRef' | 'title' | 'author' | 'additions' | 'deletions' | 'round' | 'model'
   >,
 ): Promise<Review> => {
   const review = await db

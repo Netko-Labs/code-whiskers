@@ -5,7 +5,9 @@ import { hasReviewToReplace } from '../../queries/reviews/has-review-to-replace'
 import { announce } from '../../realtime'
 import {
   isPullRequest,
+  isPullRequestOfReview,
   isReviewOf,
+  isSameBase,
   isWordOnEveryCommit,
   lockReviewState,
   only,
@@ -26,18 +28,19 @@ export async function isHeadOfOpenPull(tx: Transaction, push: ReviewPush): Promi
 async function place(
   tx: Transaction,
   push: ReviewPush,
-  { isForced = false, isReplacing = false }: AdmissionOptions,
+  { isForced = false, isRepeated = false, isReplacing = false }: AdmissionOptions,
 ): Promise<ReviewAdmission> {
   // The rule of `getStandingReview`: only the last word on a commit counts. A verdict that was to be
   // replaced does not return when its replacement broke, and a review from before a later round, or
   // before an order to read everything, counts for nothing once its commit is pushed again.
   const [last] = await tx
-    .select()
+    .select({ review: reviewTable, baseRef: pullRequestTable.baseRef })
     .from(reviewTable)
+    .leftJoin(pullRequestTable, isPullRequestOfReview)
     .where(and(isReviewOf(push), or(eq(reviewTable.headSha, push.headSha), isWordOnEveryCommit)))
     .orderBy(desc(reviewTable.createdAt))
     .limit(1)
-  const own = last?.headSha === push.headSha ? last : undefined
+  const own = last?.review.headSha === push.headSha ? last.review : undefined
   if (own?.status === 'pending') {
     if (isForced) {
       await tx.update(reviewTable).set({ diffScope: 'full' }).where(eq(reviewTable.id, own.id))
@@ -45,7 +48,8 @@ async function place(
     return { outcome: 'waiting', review: own }
   }
   if (own?.status === 'running' && !isReplacing) return { outcome: 'running', review: own }
-  if (own?.status === 'completed' && !isForced) return { outcome: 'reviewed', review: own }
+  const isReviewed = own?.status === 'completed' && isSameBase(own.baseRef, last?.baseRef)
+  if (isReviewed && !isForced && !isRepeated) return { outcome: 'reviewed', review: own }
 
   const review = await tx
     .insert(reviewTable)
@@ -63,8 +67,8 @@ async function place(
 
 /**
  * Gives a push its place in the queue. The queue is the `review` table itself: a `pending` row that
- * any worker may start, so a push survives the process that heard of it. One review per push,
- * unless a person asks for another.
+ * any worker may start, so a push survives the process that heard of it. One review per push and
+ * base branch, unless somebody asks for another.
  */
 export const admitReview = async (
   push: ReviewPush,

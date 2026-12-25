@@ -3,9 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { createLogger } from '@code-whiskers/logger'
-import type { LlmReview, LlmRuling } from '@code-whiskers/whiskers-domain'
+import type { LlmRecheck, LlmReview, LlmRuling } from '@code-whiskers/whiskers-domain'
 import { addSpend, type TokenTally } from '../../../shared/llm'
-import { AGENT_REVIEW_SYSTEM, AGENT_RULING_SYSTEM, reviewPrompt } from '../../prompt'
+import {
+  AGENT_RECHECK_SYSTEM,
+  AGENT_REVIEW_SYSTEM,
+  AGENT_RULING_SYSTEM,
+  reviewPrompt,
+} from '../../prompt'
 import {
   AGENT_RETRY,
   type CheckoutDir,
@@ -22,6 +27,7 @@ import {
   classifySdkError,
   emptyRunState,
   observe,
+  recheckFromRun,
   reviewFromRun,
   rulingFromRun,
   spendOf,
@@ -36,6 +42,7 @@ import type {
 } from './types'
 import {
   applyVerdicts,
+  recheckJsonSchema,
   rulingJsonSchema,
   VERIFY_SYSTEM,
   verdictsJsonSchema,
@@ -149,6 +156,14 @@ async function reviewSlice(
   return redactSecrets(await verify(scope, slice, review, tokens))
 }
 
+/** An agent opens files by their absolute path, and may name the line that proves something so. */
+function told<T extends Pick<LlmRuling, 'reason' | 'file'>>({ root }: CheckoutDir, answer: T): T {
+  const file = answer.file?.startsWith(`${root}/`)
+    ? answer.file.slice(root.length + 1)
+    : answer.file
+  return { ...answer, file, reason: redact(answer.reason) }
+}
+
 async function rule(scope: SessionScope, question: string, tokens: TokenTally): Promise<LlmRuling> {
   const { verifyModel, model } = scope.spec.config
   const state = await runAgent(
@@ -161,8 +176,29 @@ async function rule(scope: SessionScope, question: string, tokens: TokenTally): 
     },
     tokens,
   )
-  const ruling = rulingFromRun(state)
-  return { ...ruling, reason: redact(ruling.reason) }
+  return told(scope.checkout, rulingFromRun(state))
+}
+
+/** One more run of the checker in the checkout it has read the new findings in. */
+async function recheck(
+  scope: SessionScope,
+  question: string,
+  tokens: TokenTally,
+): Promise<LlmRecheck> {
+  const { model, verifyModel = model } = scope.spec.config
+  const state = await runAgent(
+    scope,
+    {
+      prompt: question,
+      systemPrompt: AGENT_RECHECK_SYSTEM,
+      model: verifyModel,
+      outputSchema: recheckJsonSchema(),
+    },
+    tokens,
+  )
+  if (verifyModel !== model) tokens.verifyModel = verifyModel
+  const { rulings } = recheckFromRun(state)
+  return { rulings: rulings.map((one) => told(scope.checkout, one)) }
 }
 
 /** One checkout per review; `close` aborts what still runs, then removes it. */
@@ -182,6 +218,7 @@ export async function openClaudeSession(
     retry: AGENT_RETRY,
     review: (diff, context, tokens) => reviewSlice(scope, { diff, context }, tokens),
     rule: (question, tokens) => rule(scope, question, tokens),
+    recheck: (question, tokens) => recheck(scope, question, tokens),
     close: async () => {
       for (const controller of scope.controllers) controller.abort()
       await Promise.allSettled([

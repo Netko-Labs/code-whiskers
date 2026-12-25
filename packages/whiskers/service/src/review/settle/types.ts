@@ -1,4 +1,5 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { LoopHistory } from '../loop'
 import type { PriorThread, Suppressed } from '../types'
 
 /** What a dismissal is matched with. */
@@ -10,11 +11,17 @@ export type NamedFinding = {
   title: string
 }
 
+/** What a round made of a finding, and the conversation it is open on if it was raised again since. */
+export type Fate = {
+  outcome: 'fixed' | 'withdrawn'
+  openOn?: string
+}
+
 /** `threads` is null when GitHub did not list them; `rows` are the last review's findings. */
 export type StandingInput = {
   threads: PriorThread[] | null
   rows: Finding[]
-  history: FindingName[]
+  history: LoopHistory
   suppressed: Suppressed[]
 }
 

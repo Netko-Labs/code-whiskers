@@ -15,6 +15,10 @@ export const providerFor = (pull: PullRequest): ReviewProvider => ({
       pull.slices.push(diff)
       return { findings: await pull.raises(diff), summary: 'Adds totals.', verdict: 'approve' }
     },
+    recheck: async (question) => {
+      pull.questions.push(question)
+      return await pull.rules(question)
+    },
     close: async () => {},
   }),
   probe: async () => ({ findings: [], summary: '', verdict: 'approve' }),

@@ -1,5 +1,6 @@
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
 import { buildCheckOutput } from '../check-run'
+import { unreadNextStep } from '../coverage'
 import type { PrRef } from '../github'
 import { BOT_NAME } from '../render'
 import type { CheckCompletion } from '../types'
@@ -47,7 +48,10 @@ export function whatIsLeft(recomputed: Recomputed): string {
   if (state === 'running') return 'The review under way counts it.'
   if (state === 'moved' || state === 'replaced') return 'The next review counts it.'
   if (!('contract' in recomputed)) return ''
-  const { verdict, blockers } = recomputed.contract
+  const { verdict, blockers, incomplete } = recomputed.contract
   if (verdict === 'mergeable') return 'Nothing blocks this pull request.'
-  return blockers.length > 0 ? `${counted(blockers.length)} still open.` : ''
+  if (blockers.length > 0) return `${counted(blockers.length)} still open.`
+  return incomplete
+    ? `No blocker is open, but part of the change was not read: ${unreadNextStep(incomplete)}.`
+    : ''
 }

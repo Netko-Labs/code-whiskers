@@ -5,7 +5,7 @@ import { completeCheckRun } from '../check-run'
 import { CHECK_NAME } from '../constants'
 import type { PrRef } from '../github'
 import { isTransient } from '../retry'
-import type { ReviewRequest } from '../types'
+import type { RequestScope, ReviewRequest } from '../types'
 import { repositorySettings } from '../watching'
 import { admitPush } from './admission'
 import { askGithubInTime } from './pull-request'
@@ -28,11 +28,17 @@ const unreachable = (error: unknown): ReviewRequest => ({
     : 'GitHub does not show this pull request. Check that CodeWhiskers still has access to it.',
 })
 
-async function admitHead(news: PullRequestNews): Promise<ReviewRequest> {
+async function admitHead(
+  news: PullRequestNews,
+  scope: RequestScope = 'whole',
+): Promise<ReviewRequest> {
   if (news.pull.state !== 'open') {
     return { state: 'closed', message: 'This pull request is closed.' }
   }
-  const admission = await admitPush(news, { isForced: true })
+  const admission = await admitPush(
+    news,
+    scope === 'whole' ? { isForced: true } : { isRepeated: true },
+  )
   await serveQueue()
   const sha = news.github.head.sha.slice(0, 7)
   if (admission.outcome === 'admitted') {
@@ -52,7 +58,7 @@ async function admitHead(news: PullRequestNews): Promise<ReviewRequest> {
 }
 
 /** Reviews the current head again and says what became of the request; the review runs on its own. */
-export async function requestReview(ref: PrRef): Promise<ReviewRequest> {
+export async function requestReview(ref: PrRef, scope?: RequestScope): Promise<ReviewRequest> {
   const { isWatched } = await repositorySettings(`${ref.owner}/${ref.repo}`)
   if (!isWatched) return PAUSED
   let news: PullRequestNews
@@ -62,7 +68,7 @@ export async function requestReview(ref: PrRef): Promise<ReviewRequest> {
     logger.warn({ ...ref, err: messageOf(error) }, 'review requested, but GitHub gave no head')
     return unreachable(error)
   }
-  return await admitHead(news)
+  return await admitHead(news, scope)
 }
 
 async function rerun(review: Review, repo: string): Promise<ReviewRequest | undefined> {

@@ -1,27 +1,22 @@
 import type { LlmFinding, ReviewContract } from '@code-whiskers/whiskers-domain'
-import { isOnlyTooLong, unreadList, unreadNextStep, withoutCoverage } from '../coverage'
-import type { PastRuling } from '../types'
+import { incompleteOf, unreadList, unreadNextStep, withoutCoverage } from '../coverage'
 import {
   BLOCKING_SEVERITIES,
   BOT_NAME,
   DISMISSED_MARKER,
-  FIXED_MARKER,
   LOOP_HEADLINE,
   MAX_CHECK_TEXT_CHARS,
   MAX_FAILURE_CHARS,
   MAX_HIGHLIGHTS,
-  MAX_NAMED_RULES,
   MAX_TABLE_ROWS,
   RESTORED_MARKER,
   RUN_AGAIN_HINT,
   SEVERITY_LABEL,
   SEVERITY_ORDER,
 } from './constants'
+import { cutNote, incompleteNote, skippedNotes, uncheckedNote } from './left-out'
+import { collapsed, plural } from './text'
 import type { ReportFinding, ReviewCoverage, ReviewReport, ReviewTarget } from './types'
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
-}
 
 function bySeverity(a: LlmFinding, b: LlmFinding): number {
   return SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity)
@@ -64,10 +59,6 @@ export function locationLink(
   return `[\`${label}\`](${url} "${finding.file}")`
 }
 
-function collapsed(summary: string, content: string): string {
-  return `<details>\n<summary>${summary}</summary>\n\n${content}\n\n</details>`
-}
-
 /** One sentence per reviewed section; exact repeats collapse, list markers are ours to add. */
 export function summaryLines(summary: string): string[] {
   const lines = summary
@@ -98,33 +89,19 @@ function verdictLine({ review, carried }: ReviewReport): string {
 }
 
 function coverageNote(coverage: ReviewCoverage): string {
-  const skipped = coverage.total - coverage.reviewed
-  if (skipped <= 0) return ''
+  const incomplete = incompleteOf(coverage)
+  if (!incomplete) return ''
+  const { skipped, total, reason } = incomplete
   const names = unreadList(coverage, (file) => `\`${file}\``)
   // Into how many sections a long file would have gone tells the reader nothing.
-  const count = isOnlyTooLong(coverage)
-    ? ''
-    : `${skipped} of ${plural(coverage.total, 'section')} could not be reviewed.`
+  const count =
+    reason === 'too_long' ? '' : `${skipped} of ${plural(total, 'section')} could not be reviewed.`
   const note = [
     count,
     names && `Not read in full: ${names}.`,
-    `Everything here covers the rest; ${unreadNextStep(coverage)}.`,
+    `Everything here covers the rest; ${unreadNextStep(incomplete)}.`,
   ]
   return `_${note.filter(Boolean).join(' ')}_`
-}
-
-/** Breaking a team rule blocks a merge, so people have to know of one nobody checked. */
-function skippedRulesNote(rules: string[] = []): string {
-  if (rules.length === 0) return ''
-  const shown = rules
-    .slice(0, MAX_NAMED_RULES)
-    .map((rule) => `- ${rule.replace(/\s+/g, ' ').trim()}`)
-  const hidden = rules.length - shown.length
-  if (hidden > 0) shown.push(`- Plus ${hidden} more.`)
-  return collapsed(
-    `${plural(rules.length, 'team rule')} did not fit and ${rules.length === 1 ? 'was' : 'were'} not checked`,
-    `${shown.join('\n')}\n\nShorten rules, merge them or limit them to folders under Memory in the ${BOT_NAME} console.`,
-  )
 }
 
 function findingsTable(findings: LlmFinding[], target: ReviewTarget): string {
@@ -176,13 +153,9 @@ export function renderFindingMarker(finding: ReportFinding): string {
   return `\n<!-- whiskers-finding ${finding.fingerprint} round=${finding.sinceRound} -->`
 }
 
-export function renderRulingMarker({ outcome, round }: PastRuling): string {
-  return `\n\n<!-- whiskers-ruling ${outcome} round=${round} -->`
-}
-
-export function renderFixedReply(headSha: string): string {
-  return `Fixed in ${headSha.slice(0, 7)}.\n\n${FIXED_MARKER}`
-}
+/** Invisible on GitHub; whoever takes the review with this id over sees that its verdict is out. */
+export const renderReviewMarker = (reviewId: string): string =>
+  `\n\n<!-- whiskers-review ${reviewId} -->`
 
 export function renderDismissedReply(): string {
   return `Dismissed in CodeWhiskers. Bring it back there to open it again.\n\n${DISMISSED_MARKER}`
@@ -194,22 +167,38 @@ export function renderRestoredReply(): string {
 
 export function renderLoopLine(contract: ReviewContract): string {
   const fixed = contract.fixed_since_last_round.length
+  const withdrawn = contract.withdrawn_since_last_round?.length ?? 0
   return [
     `**${LOOP_HEADLINE[contract.verdict]}** (\`${contract.verdict}\`)`,
     `round ${contract.round}`,
     `${plural(contract.blockers.length, 'open blocker')}`,
+    incompleteNote(contract.incomplete),
     fixed > 0 ? `${fixed} fixed since last round` : '',
+    withdrawn > 0 ? `${withdrawn} withdrawn since last round` : '',
   ]
     .filter(Boolean)
     .join(' · ')
 }
 
-/** The contract a coding agent parses; suggestions go first when it would not fit. */
+/**
+ * The contract a coding agent parses. GitHub refuses a longer text and the whole check with it, so
+ * then suggestions go first, and after them the blockers that weigh least.
+ */
 export function renderContractText(contract: ReviewContract): string {
-  const fence = (value: ReviewContract) =>
-    `Loop verdict for coding agents:\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``
-  const full = fence(contract)
-  return full.length <= MAX_CHECK_TEXT_CHARS ? full : fence({ ...contract, suggestions: [] })
+  const { blockers, suggestions } = contract
+  const withOnly = (kept: number, rest: ReviewContract['suggestions']) => {
+    const shown = { ...contract, blockers: blockers.slice(0, kept), suggestions: rest }
+    const note = cutNote(blockers.length - kept, suggestions.length - rest.length)
+    return `Loop verdict for coding agents:\n\n\`\`\`json\n${JSON.stringify(shown, null, 2)}\n\`\`\`${note}`
+  }
+  let kept = blockers.length
+  let text = withOnly(kept, suggestions)
+  if (text.length > MAX_CHECK_TEXT_CHARS) text = withOnly(kept, [])
+  while (text.length > MAX_CHECK_TEXT_CHARS && kept > 0) {
+    kept = Math.min(kept - 1, Math.floor((kept * MAX_CHECK_TEXT_CHARS) / text.length))
+    text = withOnly(kept, [])
+  }
+  return text
 }
 
 function outsideDiff(findings: LlmFinding[], target: ReviewTarget): string {
@@ -248,7 +237,9 @@ export function renderReviewBody(
   return [
     verdictLine(report),
     coverageNote(report.coverage),
-    skippedRulesNote(report.skippedRules),
+    uncheckedNote(report.unchecked),
+    ...(report.remarks ?? []).map((remark) => `_${remark}_`),
+    ...skippedNotes(report.skippedNotes),
     carriedNote(report),
     notable.length > 0 ? findingsTable(notable, target) : '',
     notes.length > 0

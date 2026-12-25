@@ -1,5 +1,5 @@
 export { commentIdOf, isRowOf, threadClaim, threadOfRow } from './rows'
 export { isAnswered, isOpenBlocker, reviewVerdict, settleFindings } from './settle'
-export { closestTo, isSameFinding, titleSimilarity } from './similar'
-export { standingOf, suppressedFindings } from './standing'
+export { closestTo, isNearby, isSameFinding, titleSimilarity } from './similar'
+export { matchDismissals, standingOf, suppressedFindings } from './standing'
 export type { FindingName, Standing } from './types'

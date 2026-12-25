@@ -1,14 +1,11 @@
 import type { LlmRuling } from '@code-whiskers/whiskers-domain'
 import { fetchPrHeadSha, type PrRef } from '../github'
-import { quotedAt, sourceLines } from '../grounding'
+import { sourceLines } from '../grounding'
 import { askForRuling } from './ask'
-import { MIN_PROOF_CHARS } from './constants'
 import { rulingPrompt } from './prompt'
+import { provenAt, repositoryPath } from './proof'
 import { readAtHead, readDispute } from './read'
 import type { Dispute, ProvenLine, Ruled } from './types'
-
-/** Models copy the number in front of a line along with it. */
-const LINE_NUMBER = /^\s*\d+: ?/gm
 
 /**
  * Where the line a withdrawal rests on stands in the code now. A push while it was being checked
@@ -19,14 +16,13 @@ async function proofOf(
   checkedSha: string,
   { file, line, evidence }: LlmRuling,
 ): Promise<ProvenLine | null> {
-  const quote = evidence?.replace(LINE_NUMBER, '').trim() ?? ''
-  if (!file || quote.length < MIN_PROOF_CHARS) return null
-  const path = file.replace(/^(?:\.?\/)+/, '')
+  if (!file || !evidence) return null
+  const path = repositoryPath(file)
   const headSha = await fetchPrHeadSha(ref)
   const source = await readAtHead(ref, path, headSha)
   if (source === null) return null
   const near = headSha === checkedSha ? line : null
-  const at = quotedAt({ evidence: quote, line: near }, sourceLines(source))
+  const at = provenAt(sourceLines(source), { file: path, line: near, evidence })
   return at === null ? null : { file: path, line: at, headSha }
 }
 

@@ -1,94 +1,33 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { type AgentReplyBody, findingTable } from '@code-whiskers/whiskers-domain'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { findingTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
-import { postAgentReply } from '../src/agent-replies'
-import * as answering from '../src/agent-replies/answer'
-import { getPullRequestContract } from '../src/queries'
+import { applyDecision } from '../src/review'
 import * as factory from '../src/review/providers/factory'
-import { CART, CART_DIFF, CART_LINES, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, SKIPS, SUMS_ALL } from './support/cart'
 import { eventually } from './support/eventually'
 import { refuseCalls } from './support/github'
 import { fakeMentionModel } from './support/model'
-import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import {
+  cartFile,
+  EYES,
+  OBJECTION,
+  ruling,
+  useOpenBlocker,
+  withdrawn,
+} from './support/open-blocker'
+import { type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { skipsFixed } from './support/rulings'
 import { commentIdOf, sayOn } from './support/threads'
 
-const EYES = 'POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions'
-const AGENT_MARK = '<!-- whiskers-agent-reply'
-const OBJECTION = `The caller drops the header row itself; see ${CART}:12.`
-const ruling = (over = {}) =>
-  JSON.stringify({ ruling: 'stands', reason: 'Line 11 slices the first item away.', ...over })
-const withdrawn = (over = {}) =>
-  ruling({
-    ruling: 'withdrawn',
-    reason: 'The first item is a header.',
-    file: CART,
-    line: 12,
-    evidence: CART_LINES[1],
-    ...over,
-  })
-
 let pull: PullRequest
-let answers: Promise<void>[]
+const { opened, contract, thread, lastWord, post, reply, answerTo, disagree, push } =
+  useOpenBlocker()
 
-const cartFile = (...above: string[]) =>
-  [
-    ...above,
-    ...Array.from({ length: 9 }, (_, at) => `// line ${at + 1}`),
-    'export function totalOf(items: Item[]) {',
-    `  ${CART_LINES[0]}`,
-    `  ${CART_LINES[1]}`,
-    '}',
-  ].join('\n')
-
-beforeEach(async () => {
-  await emptyTestDatabase(db)
-  pull = openPullRequest()
-  pull.diff = CART_DIFF
-  pull.files[CART] = cartFile()
-  pull.raises = () => [SKIPS]
-  await reviewPush(pull)
-  answers = []
-  const { answerAgent } = answering
-  spyOn(answering, 'answerAgent').mockImplementation((...asked) => {
-    const answer = answerAgent(...asked)
-    answers.push(answer)
-    return answer
-  })
+beforeEach(() => {
+  pull = opened()
 })
-afterEach(async () => {
-  await Promise.all(answers)
-  mock.restore()
-})
-
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
-const thread = () => {
-  const node = pull.threads.find(({ line }) => line === 11)
-  if (!node) throw new Error('no thread')
-  return node
-}
-const lastWord = () => thread().latest.nodes.at(-1)?.body ?? ''
-
-async function post(kind: AgentReplyBody['kind'], message: string) {
-  const { blockers = [], suggestions = [] } = (await contract()) ?? {}
-  const id = [...blockers, ...suggestions].find(({ title }) => title === SKIPS.title)?.id ?? ''
-  return await postAgentReply({ pr: 'acme/shop#41', id, kind, message, agent: 'laptop' })
-}
-async function reply(kind: AgentReplyBody['kind'], message = OBJECTION) {
-  const posted = await post(kind, message)
-  if ('error' in posted) throw new Error(posted.error)
-  return posted.url
-}
-/** The bot's own words after the agent's reply at `url`, once the work it started is done. */
-async function answerTo(url: string): Promise<string> {
-  await Promise.all(answers)
-  const said = thread().latest.nodes
-  const since = said.slice(said.findIndex((comment) => comment.url === url) + 1)
-  return since.flatMap(({ body }) => (body.includes(AGENT_MARK) ? [] : [body])).join('\n')
-}
-const disagree = async (message?: string) => answerTo(await reply('disagree', message))
 
 describe('a coding agent that disagrees', () => {
   test('and is right gets the finding withdrawn, and the pull request mergeable without a push', async () => {
@@ -123,16 +62,26 @@ describe('a coding agent that disagrees', () => {
     expect(await contract()).toMatchObject({ verdict: 'needs_changes' })
   })
 
-  test('gets one ruling a round, and another once a push started the next', async () => {
+  test('gets one ruling a round, and the next review checks what it said since', async () => {
     const asked = fakeMentionModel(() => ruling())
     await disagree()
     expect(await disagree('It really does.')).toStartWith('Checked already in round 1')
     expect(asked).toHaveLength(1)
 
-    pull.head = 'bbbbbbb2'
-    pull.delta = CART_DIFF
-    await reviewPush(pull)
-    expect(await disagree()).toStartWith('**Stands.**')
+    await push(`${CART_LINES[0]} // the header`)
+    expect(pull.questions).toHaveLength(1)
+    expect(pull.questions[0]).toContain('It really does.')
+    expect(lastWord()).toStartWith('**Stands.** Line 11 still slices the first item away.')
+    expect(await disagree('Look again.')).toStartWith('Checked already in round 2')
+    expect(asked).toHaveLength(1)
+  })
+
+  test('may object once more after a push, when it had its answer before that', async () => {
+    const asked = fakeMentionModel(() => ruling())
+    await disagree()
+    await push(`${CART_LINES[0]} // the header`)
+    expect(lastWord()).toContain('<!-- whiskers-ruling stands round=1 -->')
+    expect(await disagree('The header is on line 11.')).toStartWith('**Stands.**')
     expect(asked).toHaveLength(2)
   })
 
@@ -172,6 +121,20 @@ describe('a coding agent that disagrees', () => {
     expect(await contract()).toMatchObject({ round: 2, blockers: [{ title: SKIPS.title }] })
     expect(await disagree()).toContain('somebody opened it again')
     expect(asked).toHaveLength(1)
+  })
+
+  test('nor one that somebody does not take for fixed', async () => {
+    const asked = fakeMentionModel(() => withdrawn({ line: 11, evidence: SUMS_ALL }))
+    pull.raises = () => []
+    pull.rules = skipsFixed
+    await push(SUMS_ALL)
+    expect(thread().isResolved).toBe(true)
+    Object.assign(thread(), { isResolved: false, resolvedBy: null })
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({ blockers: [{ title: SKIPS.title }] })
+    expect(await disagree()).toContain('somebody opened it again')
+    expect(asked).toEqual([])
+    expect(thread().isResolved).toBe(false)
   })
 
   test('on a closed pull request is told so, at no cost', async () => {
@@ -265,14 +228,6 @@ describe('what a coding agent writes', () => {
     expect(posted?.body).toEndWith(
       'Never happens.\n\n<!-- whiskers-agent-reply agent="laptop" kind=disagree -->',
     )
-  })
-
-  test('as "fixed" is only recorded, for the next push to show', async () => {
-    const asked = fakeMentionModel(() => ruling())
-    await reply('fixed', 'Fixed in bbbbbbb2.')
-    expect(lastWord()).toStartWith('**laptop** (coding agent, via MCP) says this is fixed')
-    expect(pull.github.to(EYES)).toEqual([])
-    expect(asked).toEqual([])
   })
 
   test('as a question is answered on the thread, for a coding agent', async () => {

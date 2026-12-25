@@ -16,6 +16,12 @@ export const CART_DIFF = `diff --git a/${CART} b/${CART}
  }
 `
 
+/** The first line, once nothing drops the first item any more. */
+export const SUMS_ALL = CART_LINES[0].replace('.slice(1)', '')
+/** What a push says that changes one of the cart's lines. */
+export const cartChange = (line: number, from: string, to: string) =>
+  `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -${line},1 +${line},1 @@\n-  ${from}\n+  ${to}\n`
+
 /** A blocker on the first or the second added line, unless told otherwise. */
 export const cartFinding = (at: 0 | 1, over: Partial<LlmFinding> = {}): LlmFinding => ({
   file: CART,

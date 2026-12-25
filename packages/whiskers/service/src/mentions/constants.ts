@@ -1,5 +1,6 @@
+import type { FailureKind } from '../review'
 import type { MentionCommand } from '../shared/bot'
-import type { FailureKind, RequestKind } from './types'
+import type { RequestKind } from './types'
 
 export const REMEMBER_USAGE =
   'Say what to remember: `@code-whiskers remember rule: money is integer cents`. Kinds: rule, preference, dont-flag, context (the default), lesson.'
@@ -34,19 +35,6 @@ export const NOT_RECORDED =
 /** These answer after a model or a review has run. */
 export const SLOW_COMMANDS: ReadonlySet<MentionCommand> = new Set(['fix', 'review', 'question'])
 
-export const SLOW_ERROR_NAMES: ReadonlySet<string> = new Set(['TimeoutError', 'AbortError'])
-/** Connections that never opened; the AI SDK wraps the other kinds and passes these on bare. */
-export const OFFLINE_CODES: ReadonlySet<string> = new Set([
-  'ENOTFOUND',
-  'EAI_AGAIN',
-  'ENETUNREACH',
-  'EHOSTUNREACH',
-])
-export const GITHUB_ERROR_NAMES: ReadonlySet<string> = new Set([
-  'HttpError',
-  'GraphqlResponseError',
-])
-
 export const NOT_DONE: Record<RequestKind, string> = {
   fix: 'No fix was written',
   review: 'No review was started',
@@ -56,23 +44,13 @@ export const NOT_DONE: Record<RequestKind, string> = {
   ruling: 'The finding was not checked again and stays open',
 }
 
-export const FAILURE_REASON: Record<FailureKind, string> = {
-  slow: 'the model did not answer in time',
-  busy: "the model's provider is busy or unreachable",
-  key: "the model's key is missing or was refused",
-  credit: "the account behind the model's key is out of credit",
-  refused: "the model's provider refused the request",
-  unreadable: "the model's answer could not be read",
-  github_down: 'GitHub did not answer',
-  github_refused: 'GitHub refused a request for it',
-  unknown: 'something broke on the server',
-}
-
 export const FAILURE_NEXT_STEP: Record<FailureKind, string> = {
   slow: 'In a few minutes, {again}.',
   busy: 'In a few minutes, {again}.',
+  limited: 'In a few minutes, {again}; if that does not help, check the quota with the provider.',
   key: 'Set it in {settings}, then {again}.',
   credit: 'Top it up or choose another provider in {settings}, then {again}.',
+  forbidden: 'Check the key and the model in {settings}, then {again}.',
   refused: 'Check the model in {settings}, then {again}.',
   unreadable: 'It may work a second time: {again}.',
   github_down: 'In a few minutes, {again}.',

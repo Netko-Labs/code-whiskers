@@ -22,6 +22,14 @@ export class ReviewProviderError extends Error {
   }
 }
 
+/** An agent's run on one slice that came to nothing, in our words: safe to show to anybody. */
+export class AgentRunError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AgentRunError'
+  }
+}
+
 /** The AI Gateway's own error for it carries no status, and is the same when there is no key. */
 export const isRefusedKey = (error: unknown): boolean =>
   error instanceof Error && REFUSED_KEY_ERROR_NAMES.has(error.name)

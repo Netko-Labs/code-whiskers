@@ -192,7 +192,7 @@ describe('a push', () => {
     refuse(/POST .*\/pulls\/1\/reviews$/, 502, 1)
     await opened(openPull())
     await allDone()
-    expect(model.prompts).toHaveLength(2)
+    expect(model.prompts).toHaveLength(1)
     const [review] = await allReviews()
     expect((await getReview(review?.id ?? ''))?.findings).toMatchObject([
       { title: 'Money as floats' },

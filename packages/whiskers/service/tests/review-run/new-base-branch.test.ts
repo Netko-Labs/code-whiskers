@@ -40,7 +40,7 @@ describe('a new base branch', () => {
     await allDone()
     expect(await allReviews()).toMatchObject([
       { status: 'completed', round: 1 },
-      { status: 'completed', round: 2, diffScope: 'full', deltaFrom: null },
+      { status: 'completed', round: 1, diffScope: 'full', deltaFrom: null },
     ])
     expect(await allPulls()).toMatchObject([{ baseRef: 'release' }])
   })
@@ -58,7 +58,7 @@ describe('a new base branch', () => {
 
     model.release()
     await allDone()
-    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 2 })
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 1 })
   })
 
   test('ends it for good when the new diff could not be read', async () => {
@@ -177,7 +177,7 @@ describe('a new base branch', () => {
     model.release()
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'a:completed', 'b:superseded'])
-    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 2 })
+    expect(await readinessOf(pull)).toMatchObject({ isReady: true, round: 1 })
   })
 
   test('is read as a whole by a push that only changed docs', async () => {

@@ -16,18 +16,6 @@ function contract(patch: Partial<ReviewContract>): ReviewContract {
   }
 }
 
-const BLOCKER = {
-  id: 'wf_000001',
-  since_round: 1,
-  file: 'src/a.ts',
-  line: 10,
-  severity: 'high' as const,
-  title: 'A finding',
-  done_when: 'a test covers it',
-  evidence: null,
-  thread: null,
-}
-
 describe('isDocsPath', () => {
   test('a bare pattern matches the file name in any folder; a path pattern matches from the root', () => {
     expect(isDocsPath('README.md', DOCS_PATHS)).toBe(true)
@@ -89,12 +77,9 @@ describe('docsOnlyCompletion', () => {
     expect(done.output.text).toContain('"verdict": "mergeable"')
   })
 
-  test('open blockers stay red: a docs push never turns them green', () => {
-    const done = docsOnlyCompletion(
-      contract({ verdict: 'needs_changes', blockers: [BLOCKER] }),
-      'a'.repeat(40),
-    )
+  test('any other verdict stays red: a docs push turns nothing green', () => {
+    const done = docsOnlyCompletion(contract({ verdict: 'needs_changes' }), 'a'.repeat(40))
     expect(done.conclusion).toBe('failure')
-    expect(done.output.title).toBe(`${DOCS_ONLY_TITLE} · 1 blocker from round 2 still open`)
+    expect(done.output.summary).toContain('**Needs changes**')
   })
 })

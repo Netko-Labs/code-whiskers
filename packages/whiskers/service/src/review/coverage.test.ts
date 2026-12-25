@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   coverageOf,
+  incompleteOf,
   isBase,
   isOnlyTooLong,
   isPartialSummary,
@@ -43,6 +44,28 @@ describe('partial reviews', () => {
     expect(isOnlyTooLong(coverage([LONG]))).toBe(true)
     expect(isOnlyTooLong(coverage([LONG, FAILED]))).toBe(false)
     expect(isOnlyTooLong(coverage([], 5))).toBe(false)
+  })
+})
+
+describe('incompleteOf', () => {
+  test('names a gap by what would fill it: another review, or a person', () => {
+    const files = ['src/api.ts', 'src/big.ts']
+    expect(incompleteOf(coverage([FAILED, LONG]))).toEqual({
+      skipped: 2,
+      total: 5,
+      reason: 'no_answer',
+      files,
+    })
+    expect(incompleteOf(coverage([LONG]))).toMatchObject({ reason: 'too_long', files: [files[1]] })
+    expect(incompleteOf(coverage([], 5))).toBeNull()
+  })
+
+  test('lists fifty files at most and counts the others', () => {
+    const many = Array.from({ length: 3_000 }, (_, i) => ({ ...FAILED, file: `src/${i}.ts` }))
+    const gap = incompleteOf(coverage(many))
+    expect(gap?.files).toEqual(many.slice(0, 50).map(({ file }) => file))
+    expect(gap).toMatchObject({ reason: 'no_answer', more_files: 2_950 })
+    expect(incompleteOf(coverage(many.slice(0, 50)))).not.toHaveProperty('more_files')
   })
 })
 

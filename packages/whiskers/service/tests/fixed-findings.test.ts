@@ -2,11 +2,10 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { allDone, allReviews, endReviews } from './review-run/support'
-import { CART, CART_DIFF, CART_LINES, ROUNDS, SKIPS } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
 import { deliver } from './support/deliver'
 import { openPullRequest, type PullRequest } from './support/pull-request'
-
-const MENDED = 'const total = items.reduce(add, 0)'
+import { skipsFixed } from './support/rulings'
 
 let pull: PullRequest
 
@@ -30,9 +29,10 @@ afterEach(async () => {
 /** A push that changes the first of the two lines and leaves the other alone. */
 async function mendFirstLine(): Promise<void> {
   pull.head = 'aaaaaaa2'
-  pull.diff = CART_DIFF.replace(CART_LINES[0], MENDED)
-  pull.delta = `diff --git a/${CART} b/${CART}\n--- a/${CART}\n+++ b/${CART}\n@@ -11,1 +11,1 @@\n-  ${CART_LINES[0]}\n+  ${MENDED}\n`
+  pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
+  pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
   pull.raises = () => []
+  pull.rules = skipsFixed
   for (const node of pull.threads) node.isOutdated = node.line === SKIPS.line
   await pushed()
 }
@@ -57,9 +57,10 @@ test('team memory learns from a serious bug that was mended, once', async () => 
       body: {
         repo: 'acme/shop',
         kind: 'lesson',
-        body: 'Totals skip the last item (a real high bug here, fixed in aaaaaaa)',
+        body: 'Totals skip the last item (a real high bug here)',
         paths: [CART],
         source: 'fix',
+        sourceUrl: expect.stringContaining('/commits/aaaaaaa2'),
       },
     },
   ])

@@ -1,4 +1,17 @@
 import { INTERRUPTED_PREFIX } from '@code-whiskers/whiskers-domain'
+import type { StoredRound } from './types'
+
+/** A review that ends without a verdict keeps nothing of a round it had stored and never told. */
+export const NO_ROUND: Omit<StoredRound, 'round' | 'summary'> = {
+  loopVerdict: null,
+  fixedSinceLastRound: [],
+  withdrawnSinceLastRound: [],
+  unreadFiles: [],
+  remarks: [],
+  memoryApplied: [],
+  memorySkipped: [],
+  deltaFrom: null,
+}
 
 /** What a review that ends without a verdict says of itself, in the console and in its check. */
 export const CLOSED_SUMMARY = 'The pull request was closed before this push was reviewed.'
