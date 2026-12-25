@@ -40,7 +40,7 @@ export const TRIGGER_COPY: Record<AlertTrigger, TriggerCopy> = {
   },
   mergeable: {
     label: 'A pull request is ready to merge',
-    description: 'Reviewed, with nothing left open',
+    description: 'Everything was read and nothing blocks the merge',
     name: 'Pull requests ready to merge',
     subject: 'review',
     unit: 'pull request',

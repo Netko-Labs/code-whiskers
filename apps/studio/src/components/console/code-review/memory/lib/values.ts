@@ -36,6 +36,8 @@ export const KIND_META: Record<MemoryKind, KindMeta> = {
 
 export const KIND_ORDER: MemoryKind[] = ['rule', 'dont_flag', 'lesson', 'context', 'preference']
 
+export const TAB_LABEL = { active: 'In use', retired: 'Retired' } as const
+
 export const EXAMPLE_NOTE = {
   kind: 'rule',
   body: 'Money is integer cents. Flag any float arithmetic on amounts, prices or totals.',

@@ -11,7 +11,7 @@ const SIX = '2001:db8::10'
 
 const hooks = await certificateFor('hooks.test')
 const other = await certificateFor('other.test', FIRST, SIX)
-const received: (Received & { host: string | null })[] = []
+const received: (Received & { host: string | null; authorization?: string })[] = []
 
 /** Knows one name; who asks for another, or for none, is shown the certificate of `other.test`. */
 const service = Bun.serve({
@@ -21,6 +21,7 @@ const service = Bun.serve({
   async fetch(request) {
     received.push({
       host: request.headers.get('host'),
+      authorization: request.headers.get('authorization') ?? undefined,
       path: new URL(request.url).pathname,
       body: (await request.json()) as Record<string, unknown>,
     })
@@ -79,6 +80,19 @@ describe('a webhook with a name', () => {
       },
     ])
     expect(certified).toEqual(['hooks.test'])
+  })
+
+  test.each([
+    ['50%25%3Aoff', '50%:off'],
+    ['50%', '50%'],
+  ])('brings the name and the password it holds: %s', async (written, password) => {
+    await sendTo(`ops:${written}@hooks.test`, FIRST)
+    expect(received).toMatchObject([
+      {
+        host: `hooks.test:${service.port}`,
+        authorization: `Basic ${btoa(`ops:${password}`)}`,
+      },
+    ])
   })
 
   test('is sent to an IPv6 address too', async () => {

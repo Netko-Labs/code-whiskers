@@ -44,12 +44,8 @@ export const isNothingOut = ({ unfixed, hotspots, remarks, skippedNotes }: Stand
 /** Nothing to look at twice, and why that can be said. */
 export function nothingOutWords({ entries }: Pick<ReviewThread, 'entries'>): string {
   const held = entries.some(({ finding }) => isBlocking(finding.severity))
-  const why = held
-    ? 'what held the merge is fixed'
-    : entries.length > 0
-      ? 'nothing that was raised held the merge'
-      : 'nothing was raised'
-  return `Nothing stands out: every file was read, and ${why}.`
+  const why = held ? 'what held the merge is settled' : 'no finding holds the merge'
+  return `Nothing stands out: every reviewable file was read, and ${why}.`
 }
 
 /** Opens Memory on one note: every word of a search has to be in it. */

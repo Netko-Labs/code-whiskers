@@ -1,4 +1,5 @@
 import type { TriageRecord } from '@/integrations/studio-api'
+import type { WhiskersPull } from '@/integrations/whiskers'
 import { inBucket, statusFor } from '../../../shared/console-data'
 import type { ConsoleItem, TriageBucket, TriageFilter } from '../../../shared/console-model'
 import { type ConsoleScope, isInScope } from '../../../shared/console-scope'
@@ -51,6 +52,13 @@ export function followEntry(
   const isTheirs = !!viewerId && !!decidedBy?.userId && decidedBy.userId !== viewerId
   const isDecided = decisionOf(latest) !== decisionOf(before)
   return { entry: latest, isDealtWith: isHandedOver || (isDecided && !isTheirs) }
+}
+
+/** The item of a list that has not heard yet, or never will, that the pull request is closed. */
+export function itemNow(item: ConsoleItem, state: WhiskersPull['state'] | undefined): ConsoleItem {
+  const { pull, loop } = item
+  if (!pull || !loop || !state || state === 'open') return item
+  return { ...item, pull: { ...pull, state }, loop: { ...loop, standing: state } }
 }
 
 export const matchesFilter = ({ item }: TriageEntry, filter: TriageFilter | undefined): boolean =>

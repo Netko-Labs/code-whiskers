@@ -100,7 +100,7 @@ describe('a decision that clears a pull request without a push', () => {
         path: 'alert-rules/ready/fire',
         body: {
           title: 'Ready to merge: acme/shop#7',
-          text: 'Retry webhooks\nRound 2 · nothing open',
+          text: 'Retry webhooks\nRound 2 · nothing blocks',
           trigger: 'mergeable',
           subject: { kind: 'review', ref: id },
           projectId: null,

@@ -87,11 +87,12 @@ export async function recordFiring(
     .update(alertRule)
     .set({ lastFiredAt: now, ...(isLasting(alert) && { state: 'firing' as const }) })
     .where(eq(alertRule.id, rule.id))
+  // The whole account's: a rule that has gone quiet would keep its own for good.
   await tx
     .delete(alertFiring)
     .where(
       and(
-        eq(alertFiring.ruleId, rule.id),
+        eq(alertFiring.installationId, rule.installationId),
         lt(alertFiring.createdAt, new Date(now.getTime() - FIRING_RETENTION_DAYS * DAY_MS)),
       ),
     )

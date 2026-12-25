@@ -9,6 +9,7 @@ import {
   logLines,
   standingOf,
   useDetailActions,
+  useItemNow,
 } from '../lib'
 import { DecisionButtons } from './decision-buttons'
 import { ItemFacts } from './item-facts'
@@ -16,8 +17,9 @@ import { LogDetail } from './log-detail'
 import { PaneHeader } from './pane-header'
 
 /** A pull request or a log pattern: the decision, the evidence, and what the team said about it. */
-export function DecisionDetail({ entry, target }: DecisionDetailProps) {
-  const { item } = entry
+export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
+  const item = useItemNow(listed.item)
+  const entry = { ...listed, item }
   const viewerId = useViewer()?.id
   const actions = useDetailActions(item, target)
   const said = [standingOf(entry, viewerId), item.log && logLines(item.log)].filter(Boolean)

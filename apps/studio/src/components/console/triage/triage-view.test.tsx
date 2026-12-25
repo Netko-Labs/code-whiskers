@@ -5,7 +5,8 @@ import {
   whiskersOpenPullRequestsQuery,
   whiskersPullRequestsByRefQuery,
 } from '@/integrations/whiskers'
-import { renderPage, wordsOf } from '@/shared/render-page'
+import { proseOf, renderPage, wordsOf } from '@/shared/render-page'
+import { finding, review, seedPullRequest } from '../code-review/shared/review-fixtures'
 import { DONE_READ, REGRESSED_ISSUE_QUERY } from '../shared/console-data'
 import {
   AT,
@@ -103,6 +104,42 @@ describe('what is open beside the list', () => {
     }
     expect(html).toContain('aria-keyshortcuts="Enter"')
     expect(html).toContain('href="/console/reviews/review-1"')
+  })
+
+  test('a pull request has its review there: where it stands and what is left', async () => {
+    const words = proseOf(
+      await renderPage(<TriageView bucket="inbox" search={{ sel: 'acme/web#7' }} />, {
+        seed: (queryClient) => {
+          seedConsole(queryClient, FULL)
+          seedPullRequest({
+            pushes: [review('review-1', 1, { round: 2 })],
+            findings: [finding('review-1', 'Charged twice', { severity: 'critical' })],
+          })(queryClient)
+        },
+      }),
+    )
+    expect(words).toContain('Round 2 of 5. One critical finding left')
+    expect(words).toContain('Charged twice')
+  })
+
+  test('a pull request merged while it is open there has nothing left to decide', async () => {
+    const standing = async (state: 'open' | 'merged') => {
+      const html = await renderPage(<TriageView bucket="inbox" search={{ sel: 'acme/web#7' }} />, {
+        seed: (queryClient) => {
+          seedConsole(queryClient, FULL)
+          const pushes = [review('review-1', 1)]
+          seedPullRequest({ pushes, findings: [], pullRequest: { state } })(queryClient)
+        },
+      })
+      const head = html.slice(html.lastIndexOf('<svg', html.indexOf('<h2')))
+      return { ring: head.match(/aria-label="([^"]+)"/)?.[1], html }
+    }
+    const open = await standing('open')
+    expect(open.ring).toBe('Needs changes')
+    expect(open.html).toContain('aria-keyshortcuts="e"')
+    const merged = await standing('merged')
+    expect(merged.ring).toBe('Merged')
+    expect(merged.html).not.toMatch(/aria-keyshortcuts="[eis]"/)
   })
 
   test('a log pattern goes to the lines of that service with that text', async () => {

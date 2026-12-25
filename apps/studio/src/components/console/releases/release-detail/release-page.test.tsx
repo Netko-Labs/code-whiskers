@@ -7,7 +7,7 @@ import {
   whiskersReleaseQuery,
 } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import { ReleasePage } from './release-page'
 
 const failWith = (status: number) =>
@@ -112,6 +112,17 @@ test('a list of commits that was cut says so wherever it counts them, and leads 
   const whole = await show(many)
   expect(whole).not.toContain('50+')
   expect(whole).toContain('Compare on GitHub')
+})
+
+test('a list of issues that was cut says of how many, and loads the rest', async () => {
+  const issue = { title: 'TypeError: boom', level: 'error', badges: [], lastSeen: new Date() }
+  const broke = {
+    stats: { ...DETAIL.stats, newIssues: 1_240 },
+    newIssues: ['a', 'b'].map((id) => ({ ...issue, id })),
+  } as unknown as Partial<WhiskersReleaseDetail>
+  const cut = proseOf(await show({ ...broke, cursors: { ...DETAIL.cursors, new: 'next' } }))
+  expect(cut).toMatch(/2 of 1,240 issues Load more/)
+  expect(proseOf(await show(broke))).not.toContain('Load more')
 })
 
 describe('a release that cannot be shown', () => {

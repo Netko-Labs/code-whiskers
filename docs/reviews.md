@@ -146,7 +146,7 @@ An ignored finding and its don't-flag note stand and fall together. Bringing the
 console retires the note; retiring, deleting or undoing the note brings the finding back. Opening
 the conversation again on GitHub does not, nor does taking the 👎 away: that is about one pull
 request, the decision about all of them. Ignoring again with another reason changes the note, unless
-somebody reworded it. **Memory → Activity** shows every change and undoes it.
+somebody reworded it. **Memory → Activity** shows the newest 200 changes and undoes each.
 
 ## Coding agents
 

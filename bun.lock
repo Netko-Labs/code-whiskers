@@ -42,6 +42,7 @@
       },
       "devDependencies": {
         "@code-whiskers/whiskers-api": "workspace:*",
+        "@code-whiskers/whiskers-service": "workspace:*",
         "@types/bun": "^1.4.2",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",

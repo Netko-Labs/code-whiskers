@@ -92,8 +92,14 @@ describe('a pull request becomes mergeable', () => {
     const ready = await addReview({ loopVerdict: 'mergeable', round: 3 })
     const { firings } = await evaluateRule(rule(MERGEABLE), NOW)
     expect(firings.map(({ title, text, subject }) => [title, text, subject.ref])).toEqual([
-      ['Ready to merge: acme/shop#7', 'Retry webhooks\nRound 3 · nothing open', ready],
+      ['Ready to merge: acme/shop#7', 'Retry webhooks\nRound 3 · nothing blocks', ready],
     ])
+  })
+
+  test('with a suggestion still open, which the alert does not deny', async () => {
+    await addFinding(await addReview({ loopVerdict: 'mergeable', round: 3 }), 'medium')
+    const { firings } = await evaluateRule(rule(MERGEABLE), NOW)
+    expect(firings.map(({ text }) => text)).toEqual(['Retry webhooks\nRound 3 · nothing blocks'])
   })
 
   test('belongs to the installation that owns the repository', async () => {

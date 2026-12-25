@@ -259,6 +259,23 @@ describe('alert destinations', () => {
   })
 })
 
+test('what is not connected yet leads to where that is done', () => {
+  const steps = [
+    githubConnection([], [], undefined),
+    errorsConnection([]),
+    telemetryConnection([], undefined),
+    destinationsConnection([], true),
+    agentsConnection([]),
+  ]
+  expect(steps.map(({ link }) => link)).toMatchObject([
+    { to: '/console/settings/github', isStep: true },
+    { to: '/console/projects/new', isStep: true },
+    { to: '/console/services', isStep: true },
+    { to: '/console/alerts/destinations', isStep: true },
+    { to: '/console/settings/api-keys', isStep: true },
+  ])
+})
+
 test('only a review loop key that still works connects an agent', () => {
   const others = [key('ci', { scope: 'read' }), key('old', { revokedAt: AT })]
   expect(agentsConnection(others)).toMatchObject({

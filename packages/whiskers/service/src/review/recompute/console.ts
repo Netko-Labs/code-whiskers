@@ -1,6 +1,8 @@
 import type { RecomputeBody } from '@code-whiskers/whiskers-domain'
 import { getPullRequestsOfFinding, getReviewedPullRequests } from '../../queries'
+import { announce } from '../../realtime'
 import { mapWithConcurrency } from '../../shared/llm'
+import { dropStudioCache } from '../../shared/studio'
 import type { PrRef } from '../github'
 import { DECISION_CONCURRENCY } from './constants'
 import { applyDecision } from './queue'
@@ -14,6 +16,9 @@ export async function applyConsoleDecision({
   file,
   title,
 }: RecomputeBody): Promise<PrRef[]> {
+  // A pull request that ended is not corrected, but the lists count what was left open on it.
+  dropStudioCache('suppressions')
+  announce('reviews')
   const [owner = '', repo = ''] = slug.split('/')
   const numbers =
     file && title

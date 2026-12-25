@@ -63,13 +63,13 @@ describe('a push that was not read', () => {
       open({ pushes, findings: [], ...extra })
 
     const none = await after([failed, clean])
-    expect(none.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+    expect(none.words).toContain(`Findings ${note} No finding is open.`)
     const again = await after([{ ...failed, headSha: clean.headSha }, clean])
     expect(again.words).toContain('The review of aaaaaaa failed.')
-    expect(again.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+    expect(again.words).toContain(`Findings ${note} No finding is open.`)
     const alone = await after([clean], { pullRequest: { headSha: 'ddddddd000000' } })
     expect(alone.words).toContain('Nobody has read ddddddd, the newest push.')
-    expect(alone.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+    expect(alone.words).toContain(`Findings ${note} No finding is open.`)
 
     const slow = finding('aaaaaaa', 'Slow', { severity: 'low' })
     const { words } = await after([failed, clean], { findings: [slow] })
@@ -109,7 +109,7 @@ describe('files nobody read', () => {
     expect(words.split(/the next review tries/i)).toHaveLength(2)
     expect(words).not.toContain('a person reads')
     expect(words.indexOf('1 file not read yet')).toBeLessThan(words.indexOf('Findings'))
-    expect(words).toContain('Whiskers found nothing to raise in what it read.')
+    expect(words).toContain('No finding is open in what Whiskers read.')
   })
 
   test('stand beside the findings while there is something to fix', async () => {

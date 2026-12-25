@@ -1,4 +1,5 @@
 import net from 'node:net'
+import querystring from 'node:querystring'
 import { CONNECT_TIMEOUT_MS, CONNECTS_MAX } from './constants'
 
 /** What a certificate is made out to: a name or an address, an IPv6 one without its brackets. */
@@ -9,6 +10,15 @@ export function urlAt(url: string, address: string): URL {
   const target = new URL(url)
   target.hostname = net.isIPv6(address) ? `[${address}]` : address
   return target
+}
+
+/** The name and the password a URL may hold, which `fetch` drops without a word. */
+export function authorizationOf(url: string): { authorization?: string } {
+  const { username, password } = new URL(url)
+  if (!username && !password) return {}
+  // Unlike `decodeURIComponent` it takes a bare `%`, as in a password pasted as it is.
+  const credentials = [username, password].map((part) => querystring.unescape(part)).join(':')
+  return { authorization: `Basic ${Buffer.from(credentials).toString('base64')}` }
 }
 
 /**
