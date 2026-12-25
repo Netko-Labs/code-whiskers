@@ -66,7 +66,7 @@ describe('an answer that takes longer than the idle limit', () => {
     'arrives on the routes that wait for something else, and is cut on the others',
     async () => {
       const [mcp, reviewerTest, sync, forwarded, plain] = await Promise.all([
-        outcomeOf('GET', '/api/mcp'),
+        outcomeOf('POST', '/api/mcp'),
         outcomeOf('POST', '/api/instance/reviewer/test'),
         outcomeOf('POST', '/api/orgs/sync'),
         outcomeOf('GET', '/v1/reviews'),

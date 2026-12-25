@@ -200,6 +200,14 @@ describe('undoing an edit', () => {
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body })
   })
 
+  test('leaves a note retired that somebody retired since', async () => {
+    const id = await addNote()
+    const edit = await updateMemoryNote('juan', id, { body: 'Reworded.' })
+    await updateMemoryNote('juan', id, { status: 'retired' })
+    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('done')
+    expect(await noteOf(id)).toMatchObject({ body: NOTE.body, status: 'retired' })
+  })
+
   test('of two edits at once, each remembers the text it replaced', async () => {
     const id = await addNote()
     await Promise.all(['First.', 'Second.'].map((body) => updateMemoryNote('juan', id, { body })))

@@ -1,4 +1,4 @@
-import type { memoryActivity, memoryNote } from '@code-whiskers/studio-domain'
+import type { MemoryLearn, memoryActivity, memoryNote } from '@code-whiskers/studio-domain'
 import type { Transaction } from '../github'
 
 export type Executor = Pick<Transaction, 'insert' | 'select'>
@@ -44,3 +44,6 @@ export interface Actor {
   userId?: string
   label?: string
 }
+
+/** What an `ignore` on GitHub teaches: `body` is the finding's title and, when one was given, why. */
+export type Lesson = Pick<MemoryLearn, 'body' | 'sourceUrl'> & { title: string }

@@ -28,7 +28,10 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
   // (•̀ᴗ•́) a human's call on something whiskers said — survives the reload
   .post('', { auth: true, body: TriageDecisionSchema }, async ({ body, user, status }) => {
     const isRecorded = await recordTriageDecision(user.id, body)
-    return isRecorded ? { ok: true } : status(403, 'Forbidden')
+    if (!isRecorded) return status(403, 'Forbidden')
+    // The note of whoever ignored a finding on GitHub comes and goes with it.
+    if (body.itemKind === 'finding') realtimeBus.publish(['memory'])
+    return { ok: true }
   })
   // (ﾉ◕ヮ◕)ﾉ resolve, archive or reopen a selection of issues; whiskers mirrors it
   .post(

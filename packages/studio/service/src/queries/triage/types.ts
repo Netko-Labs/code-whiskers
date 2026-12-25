@@ -5,9 +5,10 @@ export interface Suppression {
   note: string | null
 }
 
+/** `next` asks for the decisions after these; null when there are no more. */
 export interface SuppressionPage {
   suppressions: Suppression[]
-  isTruncated: boolean
+  next: string | null
 }
 
 export interface AuthorizedScope {

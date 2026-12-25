@@ -49,9 +49,9 @@ their own GitHub installations. That is a design constraint, not a footnote:
    `checks.token` to whoever presents one, so two apps that hold different tokens are named in
    Settings → General and not taken for healthy. A shared secret rather than signed tokens: one
    operator sets both apps up, and a keypair per app is ceremony without a threat behind it.
-4. **Whiskers caches studio config** (approved installations, reviewer settings, memory notes)
-   with a short TTL. A webhook must not block on a studio round trip per event; what a pause or a
-   dismissal must change at once is asked afresh by the review itself.
+4. **Whiskers caches studio config** (approved installations, the reviewer's settings) with a short
+   TTL. A webhook must not block on a studio round trip per event. What a pause has to change at once,
+   and what people decided and taught, the review itself asks afresh, so the next one has it.
 5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
    an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
    `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
@@ -241,11 +241,11 @@ note however often the bug returns: its text carries no sha, the commit is in `s
 **`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
 foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
 the note back the way it was before that one change; a deleted one returns with its use count and
-age, and only through the change that took it away. An undo is recorded as a change of its own, so it
-can be undone too. The route answers 409, with the reason, when the change was already taken back, the
-note was deleted since or its repository is not connected any more. `PATCH` and
-`DELETE /api/memory/:id` answer with the `activityId` of the change they made, null when a save
-changed nothing.
+age, and only through the change that took it away. In the same way a retired one stays retired when
+an older edit is taken back. An undo is recorded as a change of its own, so it can be undone too. The
+route answers 409, with the reason, when the change was already taken back, the note was deleted since
+or its repository is not connected any more. `PATCH` and `DELETE /api/memory/:id` answer with the
+`activityId` of the change they made, null when a save changed nothing.
 
 **`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
 
@@ -348,7 +348,8 @@ console says so.
 `scope` (`read`: GET /v1 through the forwarder and the MCP tools that only look; `loop`: also those
 that act: replies, another review, context notes, and merges where `is_agent_merge_allowed` is on),
 `last_used_at`, `revoked_at`. `/api/mcp` is a stateless MCP server on studio (keys only, never a
-session; a body over 256 KB is refused unread): memory tools read studio directly, review tools read
+session; a body over 256 KB is refused unread, and anything but a `POST` gets the 405 that tells a
+client there is no stream to open): memory tools read studio directly, review tools read
 whiskers' `GET /v1/reviews/pr/:owner/:repo/:number` on the internal network, and `reply_to_finding`
 goes through whiskers' `POST /internal/loop/reply`, which posts on the finding's thread as the App
 with a hidden `whiskers-agent-reply` marker. An agent's word never settles a finding: a question is
@@ -366,7 +367,7 @@ lists either as pushback to re-check.
 | `installation_id` | bigint null | null for a `project:` scope |
 | `scope` | text | `owner/repo`, or `project:<id>` |
 | `item_kind` | enum | `issue` \| `review` \| `log` \| `finding` |
-| `item_ref` | text | the whiskers row id, for a finding `file:title` — no FK |
+| `item_ref` | text | the whiskers row id, for a finding `file:title`, which survives a re-review — no FK |
 | `status` | enum | `open` \| `resolved` \| `archived` \| `snoozed` \| `tracked` \| `approved` \| `dismissed` — issues use `open` / `resolved` / `archived` |
 | `assignee_user_id` | text | nullable |
 | `snoozed_until` | timestamp | nullable; reviews and logs |
@@ -374,6 +375,7 @@ lists either as pushback to re-check.
 | `archive_mode` `archive_value` | text | issues: `forever` \| `until` (ISO time) \| `events` \| `users` (count) |
 | `mirrored_at` | timestamp | issues: when whiskers took the decision; null = not yet |
 | `note` | text | why it was dismissed |
+| `memory_note_id` | uuid | findings ignored on GitHub: the `dont_flag` note that came with it, no FK |
 | `updated_by` `updated_at` | | |
 
 Unique on `(scope, item_kind, item_ref)`. `GET /api/triage` answers with up to 2,000 decisions on
@@ -381,6 +383,15 @@ the repositories a person can see and as many on projects, each with whoever mad
 (`decidedByName`; handing an item over changes neither that nor its date). What is still open and
 assigned, snoozed or archived until a date comes on top, up to another 2,000: only old closed ones
 are left out.
+
+A finding ignored on GitHub arrives as one `POST /api/internal/findings/dismiss`, and studio keeps
+the decision and its note in one transaction. From then on one stands while the other does: opening
+the finding retires the note and dismissing it again restores it, while a note that is retired,
+deleted or undone opens the finding, and whiskers corrects its checks. Both ways lock the decision
+first and the note second. A reason given later takes the place of the first in the same note; one
+that a person reworded in Memory stays as it is. GitHub may deliver an `ignore` days after it was
+typed, so the message says when that was (`saidAt`): one that is older than the decision to bring the
+finding back is refused with a 409, and the thread says so.
 
 **`triage_activity`** — `id`, `scope`, `item_kind`, `item_ref`, `kind` (`resolved` \|
 `unresolved` \| `archived` \| `regressed` \| `unarchived` \| `assigned` \| `commented`, and for a
@@ -541,9 +552,10 @@ stateDiagram-v2
   be what stops the worker. `SIGTERM` starts nothing new, notes what each review has spent and dates
   the heartbeats back, so the next container takes over within half a minute. Only what is on its way
   to GitHub gets up to 20 seconds to finish: a verdict, the end of a dropped push's check, a decision
-  being counted and an answer somebody waits for. A mention or a resolved thread that comes
-  meanwhile is refused, so GitHub is asked for it again, and so is a decision from the console or a
-  coding agent's reply, which are sent again; a push is taken and waits in the table.
+  being counted and an answer somebody waits for. Who waits for one that is not done by then is told so
+  where they asked. A mention or a resolved thread that comes meanwhile is refused, so GitHub is asked
+  for it again, and so is a decision from the console or a coding agent's reply, which are sent again; a
+  push is taken and waits in the table.
 - *Paid for once, told once.* A round is stored, findings and all, before anybody hears of it: neither
   GitHub refusing the review nor a worker that stops has it paid for again. Every posted review ends
   with its row's id in a hidden mark (`<!-- whiskers-review … -->`), and where nobody knows whether
@@ -706,10 +718,11 @@ bot never pushes; the PR's threads stay the record.
   docs-only pass does so without a model: it weighs the last round the same way before it says
   anything, and has the push read when GitHub or studio does not tell what was decided. A finding
   answered on GitHub leaves the review; one dismissed in the console keeps its row, to be brought
-  back there, and is left out of the contract, the check and the brief. `ignore` and a 👎 are
-  recorded in the console first, and a scan records every 👎 of a PR before it asks for one
-  recompute: a 👎 the console has not heard of is an answer like any other, and its finding would
-  leave the review.
+  back there, and is left out of the contract, the check and the brief. `ignore` and a 👎 are recorded
+  in the console first, and a scan records every 👎 of a PR before it asks for one recompute: one the
+  console has not heard of is an answer like any other, and its finding leaves the review. Where
+  something else is decided, or a docs-only push passes, before the scan or the webhook comes, the
+  finding is put back once the console has it.
 - *Status.* `GET /internal/loop/status?pr=owner/repo#n&sha=` says where the newest push stands:
   `queued`, `running`, `completed`, `failed` (with `error`), `none` (nothing started yet), `paused`
   (the repository is, so nothing will), `closed`, or `superseded` when a newer push took over and
@@ -967,8 +980,9 @@ Timescale is the natural first move because nothing above the driver changes.
 5. ~~`/api/internal/*` appears on studio.~~ Done: `GET /api/internal/suppressions?scope=`
    returns the findings a human dismissed, resolved or snoozed; whiskers reads it afresh for every
    review and feeds it into the preamble. An unreachable studio degrades to "nothing
-   suppressed" rather than failing the review. Newest 1,000 only; past that studio sets
-   `x-suppressions-truncated: true` and whiskers logs it. `POST /api/triage` only
+   suppressed" rather than failing the review. A thousand at a time, newest first:
+   `x-suppressions-next` names the `after` of the next page, and whiskers reads on until there is
+   none. `POST /api/triage` only
    writes under an `owner/repo` scope the caller is a member of. Since then:
    `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched? asked afresh for
    every push, so a pause and its end count from the next one on),

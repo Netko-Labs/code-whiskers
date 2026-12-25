@@ -15,14 +15,17 @@ import { dropRequests, saveApprovals } from '../installation'
 import type { GithubSnapshot, OrganizationInput, Transaction } from './types'
 import { upsertOrganizations } from './upsert-github'
 
-/** Tables whose rows simply follow the installation; none can collide with the new one's. */
+/**
+ * Tables whose rows simply follow the installation; none can collide with the new one's. Decisions
+ * go before notes, as whoever decides about a finding takes them, so neither waits for the other.
+ */
 const FOLLOWERS = [
   repository,
+  triageState,
   memoryNote,
   memoryActivity,
   integration,
   savedQuery,
-  triageState,
 ] as const
 
 async function moveInstallation(tx: Transaction, from: number, to: number): Promise<void> {

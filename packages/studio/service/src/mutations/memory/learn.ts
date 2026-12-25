@@ -1,7 +1,8 @@
 import { type MemoryLearn, memoryNote } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { findRepositoryBySlug } from '../../queries/memory'
+import { findRepositoryBySlug, type RepositoryRef } from '../../queries/memory'
+import type { Transaction } from '../github'
 import { recordActivity, snapshotOf } from './snapshot'
 
 function isSameSet(some: string[], others: string[]): boolean {
@@ -9,15 +10,13 @@ function isSameSet(some: string[], others: string[]): boolean {
   return a.size === b.size && some.every((one) => b.has(one))
 }
 
-/**
- * A note whiskers learned on its own. It applies immediately; the activity log is where a human
- * audits and undoes it. The same lesson twice is one note, not two; about another file it is its
- * own.
- */
-export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string } | null> => {
-  const repo = await findRepositoryBySlug(input.repo)
-  if (!repo) return null
-  const alike = await db
+/** The active note that says just this about the same files, or a new one. */
+export async function keepNote(
+  tx: Transaction,
+  repo: RepositoryRef,
+  input: Omit<MemoryLearn, 'repo'>,
+): Promise<{ id: string } | null> {
+  const alike = await tx
     .select({ id: memoryNote.id, paths: memoryNote.paths })
     .from(memoryNote)
     .where(
@@ -30,24 +29,33 @@ export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string 
     )
   const existing = alike.find(({ paths }) => isSameSet(paths, input.paths))
   if (existing) return { id: existing.id }
-  return await db.transaction(async (tx) => {
-    const [note] = await tx
-      .insert(memoryNote)
-      .values({
-        installationId: repo.installationId,
-        repositoryId: repo.id,
-        kind: input.kind,
-        body: input.body,
-        paths: input.paths,
-        source: input.source,
-        sourceUrl: input.sourceUrl ?? null,
-        authorLabel: input.actor,
-      })
-      .returning()
-    if (!note) return null
-    await recordActivity(tx, 'created', { label: input.actor }, null, snapshotOf(note))
-    return { id: note.id }
-  })
+  const [note] = await tx
+    .insert(memoryNote)
+    .values({
+      installationId: repo.installationId,
+      repositoryId: repo.id,
+      kind: input.kind,
+      body: input.body,
+      paths: input.paths,
+      source: input.source,
+      sourceUrl: input.sourceUrl ?? null,
+      authorLabel: input.actor,
+    })
+    .returning()
+  if (!note) return null
+  await recordActivity(tx, 'created', { label: input.actor }, null, snapshotOf(note))
+  return { id: note.id }
+}
+
+/**
+ * A note whiskers learned on its own. It applies immediately; the activity log is where a human
+ * audits and undoes it. The same lesson twice is one note, not two; about another file it is its
+ * own.
+ */
+export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string } | null> => {
+  const repo = await findRepositoryBySlug(input.repo)
+  if (!repo) return null
+  return await db.transaction((tx) => keepNote(tx, repo, input))
 }
 
 /** The reviewer read these notes for a review; how often a note is used is how it earns trust. */

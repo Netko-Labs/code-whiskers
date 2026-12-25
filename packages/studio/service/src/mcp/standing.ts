@@ -29,6 +29,15 @@ export function nextStep(status: LoopStatus): string {
   return `${standingOf(status)} ${next}`
 }
 
+/** What is left to do about a finding an agent calls fixed; in general while its push is unknown. */
+export function nextAfterFixed(status: LoopStatus | null): string {
+  if (status?.state === 'completed' && status.head) {
+    return `${shortSha(status.head)} is reviewed and leaves this finding open, and no newer push has arrived: push the fix if you have not, then call wait_for_review with its commit.`
+  }
+  const rule = 'Your reply closes nothing by itself; the review of the push that has the fix does.'
+  return `${rule} ${status?.head ? nextStep(status) : 'Call wait_for_review with that commit.'}`
+}
+
 /**
  * Whether the last finished review speaks for the newest push. One that was asked for since took its
  * place, also while it waits and after it broke: with a new base branch it is about another diff.
