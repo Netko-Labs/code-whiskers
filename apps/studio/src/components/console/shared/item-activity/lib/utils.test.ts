@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { TriageActivity } from '@/integrations/studio-api'
 import { issueRow } from '../../console-fixtures'
 import { issueRing } from '../../ring-state'
-import { activityView, newestFirst } from './utils'
+import { activityView, newestFirst, withUnposted } from './utils'
 
 const NOW = new Date('2026-12-24T10:00:00Z')
 const TWO_DAYS_AGO = new Date('2026-12-22T10:00:00Z')
@@ -95,4 +95,12 @@ describe('activityView', () => {
     const entries = [entry({ id: 'old', createdAt: TWO_DAYS_AGO }), entry({ id: 'new' })]
     expect(newestFirst(entries).map(({ id }) => id)).toEqual(['new', 'old'])
   })
+})
+
+test('a comment that was not posted comes back without costing what was typed since', () => {
+  expect(withUnposted('Seen on two more hosts.', undefined)).toBe('Seen on two more hosts.')
+  expect(withUnposted('Seen on two more hosts.', ' ')).toBe('Seen on two more hosts.')
+  expect(withUnposted('Seen on two more hosts.', 'Rolling back')).toBe(
+    'Seen on two more hosts.\n\nRolling back',
+  )
 })

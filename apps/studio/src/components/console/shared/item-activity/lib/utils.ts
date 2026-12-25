@@ -82,6 +82,11 @@ export function activityView(entry: TriageActivity, level?: string): ActivityVie
   }
 }
 
+/** The draft after a comment failed: its text, ahead of what was typed while it was on its way. */
+export function withUnposted(comment: string, typed = ''): string {
+  return typed.trim() ? `${comment}\n\n${typed}` : comment
+}
+
 /** The newest decision is the one that counts, so it comes first. */
 export function newestFirst(entries: TriageActivity[]): TriageActivity[] {
   return [...entries].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())

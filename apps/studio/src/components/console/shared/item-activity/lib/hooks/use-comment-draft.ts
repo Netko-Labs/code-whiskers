@@ -8,6 +8,7 @@ import {
 import { useConsoleStore } from '../../../../use-console-store'
 import { triageKey } from '../../../console-data'
 import type { CommentDraft } from '../types'
+import { withUnposted } from '../utils'
 
 /** The draft outlives a look at something else, and comes back when a post fails. */
 export function useCommentDraft(subject: TriageItemRef): CommentDraft {
@@ -25,7 +26,7 @@ export function useCommentDraft(subject: TriageItemRef): CommentDraft {
         queryClient.invalidateQueries({ queryKey: triageActivityQuery(subject).queryKey }),
       )
       .catch(() => {
-        setDraft(key, body)
+        setDraft(key, withUnposted(body, useConsoleStore.getState().drafts[key]))
         flashFailure('Comment not posted. Your draft is back')
       })
   }, [subject, key, queryClient])

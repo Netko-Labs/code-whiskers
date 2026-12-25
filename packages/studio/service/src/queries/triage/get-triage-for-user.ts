@@ -24,7 +24,7 @@ const COLUMNS = {
 }
 
 /** Still somebody's, or put off until a date to come: Assigned and Snoozed find it at any age. */
-const isHeld = (now: Date): SQL | undefined =>
+export const isHeld = (now: Date): SQL | undefined =>
   or(
     and(isNotNull(triageState.assigneeUserId), inArray(triageState.status, ['open', 'snoozed'])),
     gt(triageState.snoozedUntil, now),
