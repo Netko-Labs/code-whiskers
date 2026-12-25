@@ -109,11 +109,13 @@ async function nameToday(app: App, repository: Repository): Promise<Repository |
 
 /**
  * GitHub answers for a repository under every name it ever had, except here: asked for the
- * installation by an old name, it finds none.
+ * installation by an old name, it finds none. `named` is the one it was found under.
  */
 async function askInstallation(app: App, repository: Repository) {
-  const ask = (name: Repository) =>
-    app.octokit.request('GET /repos/{owner}/{repo}/installation', name)
+  const ask = async (named: Repository) => {
+    const { data } = await app.octokit.request('GET /repos/{owner}/{repo}/installation', named)
+    return { data, named }
+  }
   try {
     return await ask(repository)
   } catch (error) {
@@ -181,13 +183,14 @@ export async function readToken(owner: string, repo: string): Promise<string> {
     if (!token) throw new Error('no GitHub credentials able to read the repository')
     return token
   }
-  const { data: installation } = await githubApp.octokit.request(
-    'GET /repos/{owner}/{repo}/installation',
-    { owner, repo },
-  )
+  const { data: installation, named } = await askInstallation(githubApp, { owner, repo })
   const { data } = await githubApp.octokit.request(
     'POST /app/installations/{installation_id}/access_tokens',
-    { installation_id: installation.id, repositories: [repo], permissions: { contents: 'read' } },
+    {
+      installation_id: installation.id,
+      repositories: [named.repo],
+      permissions: { contents: 'read' },
+    },
   )
   return data.token
 }

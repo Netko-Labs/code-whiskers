@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import {
   type IssueTransitionBody,
   IssueTransitionBodySchema,
+  organization,
   triageActivity,
   triageState,
 } from '@code-whiskers/studio-domain'
@@ -78,6 +79,16 @@ describe('a resolved issue that comes back', () => {
     expect(await acceptIssueTransition(regression())).toBe(true)
     expect(await firingsOf(first)).toHaveLength(1)
     expect(await firingsOf(second)).toHaveLength(1)
+  })
+
+  test('alerts the account under its new login while the project is linked by the old one', async () => {
+    const rule = await watching()
+    await db.update(organization).set({ login: 'netko-inc', accountId: 901 })
+    await acceptIssueTransition(regression({ repositoryOwnerId: 902 }))
+    expect(await firingsOf(rule)).toEqual([])
+    const eventId = crypto.randomUUID()
+    await acceptIssueTransition(regression({ eventId, repositoryOwnerId: 901 }))
+    expect(await firingsOf(rule)).toHaveLength(1)
   })
 
   test('alerts only the rules whose filters it passes', async () => {

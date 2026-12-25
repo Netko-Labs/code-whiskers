@@ -1,5 +1,6 @@
 export * from './change-setting'
 export * from './crypto'
+export * from './renames'
 export * from './repeat'
 export * from './repository-scope'
 export type * from './types'

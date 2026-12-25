@@ -28,7 +28,7 @@ import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } fr
 import { REBASE_PATIENCE_MS } from './constants'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
-import { headOf, isWeighed, reasonOf, roundOf, usageOf } from './utils'
+import { headOf, isWeighed, reasonOf, refOf, roundOf, usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -135,7 +135,7 @@ async function conclude(
       fixed.map(({ thread }) => thread),
     )
   }
-  await completeReview(review.id, {
+  const told = await completeReview(review.id, {
     ...roundOf(result),
     status: 'completed',
     verdict: merged.verdict,
@@ -144,8 +144,9 @@ async function conclude(
   })
   // With a new base branch the same commit is read again, and this verdict is not the last word.
   if (await isOvertaken(review)) return
-  // Never throws. Waited for, so that a worker that is told to stop lets it out too.
-  await publishMergeBrief(ref)
+  // Never throws. Waited for, so that a worker that is told to stop lets it out too. The rounds are
+  // found by the name the repository has now, which may be another one than when this began.
+  await publishMergeBrief(refOf(told ?? review))
 }
 
 /**

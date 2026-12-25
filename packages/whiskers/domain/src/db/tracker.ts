@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -20,8 +21,16 @@ export const projectTable = pgTable('project', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   repository: text('repository'),
-  /** When that link last changed; null while it is the one the project was created with. */
+  /**
+   * When that link last led to another repository or another account; null while it is the one the
+   * project was created with. A new name for the same one does not count.
+   */
   repositoryLinkedAt: timestamp('repository_linked_at'),
+  /** GitHub's ids of the linked repository and its account. Null until GitHub was asked. */
+  repositoryId: bigint('repository_id', { mode: 'number' }),
+  repositoryOwnerId: bigint('repository_owner_id', { mode: 'number' }),
+  /** The link those two are about: a worker from before them changes the link and leaves them. */
+  repositoryKnownAs: text('repository_known_as'),
   /** Pre-0007 single key, copied into `project_key`; read by nothing, kept for a rollback. */
   legacyPublicKey: text('public_key'),
   createdAt: timestamp('created_at')

@@ -7,10 +7,13 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq, sql, TransactionRollbackError } from 'drizzle-orm'
 import type { ProjectSummary } from '../../queries'
-import { postToStudio } from '../../shared/studio'
+import { lookSoonAt } from '../../renames'
 import { newPublicKey } from '../../tracker'
+import { tellOfProject } from './tell-studio'
 import type { ProjectSeed } from './types'
 
+/** Also when the same name is linked again, which may be another repository's by now. */
+const UNKNOWN_LINK = { repositoryId: null, repositoryOwnerId: null, repositoryKnownAs: null }
 // Dev self-provisioning takes whatever id an SDK presents, so the sequence can land on a taken one.
 const ID_ATTEMPTS = 5
 
@@ -46,17 +49,11 @@ function insertProjectOnce(seed: ProjectSeed) {
   })
 }
 
-/** `previousRepository` only when the link changed: absent, studio reads it as a new project. */
-const tellStudio = (
-  project: Pick<typeof projectTable.$inferSelect, 'id' | 'name' | 'repository'>,
-  previousRepository?: string | null,
-) =>
-  postToStudio('projects/created', {
-    projectId: project.id,
-    name: project.name,
-    repository: project.repository,
-    previousRepository,
-  })
+/** GitHub's ids of a new link, by which it follows the repository from then on. */
+const askAboutLink = (repository: string | null): void => {
+  const [owner] = repository?.split('/') ?? []
+  if (owner) lookSoonAt(owner)
+}
 
 export const createProject = async (
   name: string,
@@ -66,7 +63,8 @@ export const createProject = async (
     const created = await insertProject({ name, repository, publicKey: newPublicKey() })
     if (!created) continue
     const { project, key } = created
-    void tellStudio(project)
+    void tellOfProject(project)
+    askAboutLink(repository)
     return {
       id: project.id,
       name: project.name,
@@ -95,13 +93,14 @@ export const updateProject = async (id: string, patch: ProjectUpdate) => {
     const isRelinked = patch.repository !== undefined && patch.repository !== before?.repository
     const [project] = await tx
       .update(projectTable)
-      .set({ ...patch, ...(isRelinked && { repositoryLinkedAt: new Date() }) })
+      .set({ ...patch, ...(isRelinked && { ...UNKNOWN_LINK, repositoryLinkedAt: new Date() }) })
       .where(eq(projectTable.id, id))
       .returning()
     return { before, project }
   })
   if (before && project && project.repository !== before.repository) {
-    void tellStudio(project, before.repository)
+    void tellOfProject(project, before.repository)
+    askAboutLink(project.repository)
   }
   return project
 }

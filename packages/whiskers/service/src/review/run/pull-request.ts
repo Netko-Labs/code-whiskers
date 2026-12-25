@@ -1,7 +1,8 @@
 import { createLogger } from '@code-whiskers/logger'
-import { GithubPullRequestSchema } from '@code-whiskers/whiskers-domain'
+import { type GithubPullRequest, GithubPullRequestSchema } from '@code-whiskers/whiskers-domain'
 import { type PullRequestFacts, type RecordedPullRequest, recordPullRequest } from '../../mutations'
 import { getOpenPullRequestsOn } from '../../queries'
+import { isLetIn, lookSoonAt } from '../../renames'
 import { busyWith } from '../../shared/busy'
 import { GITHUB_ANSWER_MS } from '../constants'
 import { octokitFor, type PrRef } from '../github'
@@ -32,9 +33,18 @@ export async function remember(
   const recorded = await recordPullRequest(facts, askedAs)
   const { pull, leftHead } = recorded
   const { owner, repo } = pull
+  // Our rows went along with this one, and studio has to hear of it.
+  if (askedAs && (askedAs.owner !== owner || askedAs.repo !== repo)) lookSoonAt(owner)
   const others = leftHead ? await getOpenPullRequestsOn(pull, leftHead) : []
   for (const prNumber of others) void busyWith(letGo({ owner, repo, prNumber }))
   return recorded
+}
+
+/** What went to an account nobody let in keeps its name here, like all else of that repository. */
+async function factsHere(github: GithubPullRequest, { owner, repo }: PrRef) {
+  const facts = factsOf(github)
+  const isWithUs = facts.owner === owner || (await isLetIn(facts.owner))
+  return isWithUs ? facts : { ...facts, owner, repo }
 }
 
 /** Asks GitHub about a pull request and keeps the answer. */
@@ -46,7 +56,7 @@ export async function askGithub(ref: PrRef): Promise<PullRequestNews> {
     pull_number: ref.prNumber,
   })
   const github = GithubPullRequestSchema.parse(data)
-  return { github, ...(await remember(factsOf(github), ref)) }
+  return { github, ...(await remember(await factsHere(github, ref), ref)) }
 }
 
 /** The same for someone who waits: a person, or GitHub with a webhook, which gives us ten seconds. */

@@ -8,6 +8,7 @@ import {
   saveRefusals,
   startAlertLoop,
   startIntakeLoop,
+  startNameLoop,
   startReactionLoop,
   startRetentionLoop,
   startReviewLoops,
@@ -34,6 +35,7 @@ reviewProvider()
     for (const problem of problems) logger.warn({ provider }, `reviewer: ${problem}`)
   })
   .catch((error: unknown) => logger.warn({ err: error }, 'reviewer status unavailable'))
+startNameLoop()
 startAlertLoop()
 startIntakeLoop()
 startRetentionLoop()

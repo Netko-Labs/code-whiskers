@@ -34,6 +34,10 @@ export async function accessibleRepository(userId: string, slug: string) {
   return (await isInstallationMember(userId, repository.installationId)) ? repository : null
 }
 
+/** An agent's clone goes on working under a name from before, so it does not know of another. */
+export const noAccessTo = (slug: string): string =>
+  `No access to ${slug}: the key's owner is not in the installation that has it, or it has another name on GitHub now.`
+
 /** Agents write names in any case; from here on they are spelled the way GitHub and whiskers do. */
 export async function accessiblePr(
   userId: string,
@@ -42,11 +46,7 @@ export async function accessiblePr(
   const asked = parsePrRef(value)
   if (!asked) return { error: 'Write the pull request as owner/repo#number.' }
   const repository = await accessibleRepository(userId, asked.slug)
-  if (!repository) {
-    return {
-      error: `No access to ${asked.slug}: the key's owner is not in the installation that has it.`,
-    }
-  }
+  if (!repository) return { error: noAccessTo(asked.slug) }
   const { id, owner, name } = repository
   return {
     ref: { owner, repo: name, number: asked.number, slug: `${owner}/${name}` },

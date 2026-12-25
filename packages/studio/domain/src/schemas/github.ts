@@ -12,6 +12,30 @@ export const RepositorySettingsQuerySchema = z.object({
   repositoryId: RepositoryIdSchema,
 })
 
+const GithubIdSchema = z.number().int().positive()
+
+/**
+ * Whiskers → studio: what GitHub calls these accounts now, and in each every repository that the App
+ * may read. The ids are GitHub's and outlive the names. `was` is the name the worker had for one
+ * until now. Without any account it only asks whether names are taken here.
+ */
+export const AccountNamesBodySchema = z.object({
+  accounts: z.array(
+    z.object({
+      id: GithubIdSchema,
+      login: z.string().min(1),
+      repositories: z.array(
+        z.object({
+          id: GithubIdSchema,
+          name: z.string().min(1),
+          was: z.string().min(1).optional(),
+        }),
+      ),
+    }),
+  ),
+})
+export type AccountNames = z.infer<typeof AccountNamesBodySchema>['accounts'][number]
+
 /** What the worker answers for one GitHub account at `/internal/github/access`. */
 export const GithubAccessSchema = z.object({
   organizations: z.array(

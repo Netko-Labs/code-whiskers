@@ -53,7 +53,10 @@ describe('topicKeys', () => {
 
   test('a pause or a sync somewhere else reads again what a sync writes, and nothing the worker holds', () => {
     expect(topicKeys(['repositories'])).toEqual(
-      ['repositories', 'orgs', 'installations', 'members'].map((key) => [STUDIO_QUERY_KEY, key]),
+      ['repositories', 'orgs', 'installations', 'members', 'saved-queries'].map((key) => [
+        STUDIO_QUERY_KEY,
+        key,
+      ]),
     )
   })
 

@@ -1,11 +1,17 @@
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import type { Transaction } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, exists, gt, isNotNull, isNull, ne, or } from 'drizzle-orm'
+import { and, desc, eq, exists, gt, isNotNull, isNull, ne, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { RepositoryName } from '../../shared/review-state'
-import type { PullRequestFacts } from './types'
+import type { PullRequestFacts, RepositoryMove } from './types'
 
 const TABLES = [pullRequestTable, reviewTable] as const
+
+const hasOtherName = (
+  table: (typeof TABLES)[number],
+  repositoryId: number,
+  { owner, repo }: RepositoryName,
+) => and(eq(table.repositoryId, repositoryId), or(ne(table.owner, owner), ne(table.repo, repo)))
 
 /**
  * A webhook from before a rename may come after one that knew the new name. What GitHub dated later
@@ -38,7 +44,7 @@ export async function underCurrentName(
  */
 export async function followRepository(
   tx: Transaction,
-  facts: PullRequestFacts,
+  facts: Pick<PullRequestFacts, 'owner' | 'repo' | 'repositoryId' | 'installationId'>,
   askedAs: RepositoryName,
 ): Promise<void> {
   const { owner, repo, repositoryId, installationId } = facts
@@ -55,13 +61,28 @@ export async function followRepository(
     }
   }
 
-  const hasOldName = (table: (typeof TABLES)[number]) =>
-    and(eq(table.repositoryId, repositoryId), or(ne(table.owner, owner), ne(table.repo, repo)))
   const current = alias(pullRequestTable, 'current')
+  const former = alias(pullRequestTable, 'former')
+  // Another repository had the name before, and GitHub's next word on its pull request brings its own.
+  await tx.delete(pullRequestTable).where(
+    and(
+      eq(pullRequestTable.owner, owner),
+      eq(pullRequestTable.repo, repo),
+      ne(pullRequestTable.repositoryId, repositoryId),
+      exists(
+        tx
+          .select({ id: former.id })
+          .from(former)
+          .where(
+            and(eq(former.repositoryId, repositoryId), eq(former.number, pullRequestTable.number)),
+          ),
+      ),
+    ),
+  )
   // Known under both names: the row under the current one has the later word.
   await tx.delete(pullRequestTable).where(
     and(
-      hasOldName(pullRequestTable),
+      hasOtherName(pullRequestTable, repositoryId, facts),
       exists(
         tx
           .select({ id: current.id })
@@ -76,5 +97,39 @@ export async function followRepository(
       ),
     ),
   )
-  for (const table of TABLES) await tx.update(table).set({ owner, repo }).where(hasOldName(table))
+  const today = { owner, repo, ...(installationId !== null && { installationId }) }
+  for (const table of TABLES) {
+    await tx
+      .update(table)
+      .set(today)
+      .where(hasOtherName(table, repositoryId, facts))
+  }
+}
+
+/**
+ * The same for all that have new names. They step aside first: one may have the name another just
+ * gave up, and two may have swapped theirs.
+ */
+export async function followRepositories(tx: Transaction, moves: RepositoryMove[]): Promise<void> {
+  for (const { id, from } of moves) {
+    for (const table of TABLES) {
+      await tx
+        .update(table)
+        .set({ repositoryId: id })
+        .where(
+          and(eq(table.owner, from.owner), eq(table.repo, from.repo), isNull(table.repositoryId)),
+        )
+    }
+  }
+  for (const { id, to } of moves) {
+    for (const table of TABLES) {
+      await tx
+        .update(table)
+        .set({ repo: sql`${`${id}:`} || ${table.repo}` })
+        .where(hasOtherName(table, id, to))
+    }
+  }
+  for (const { id, to, installationId } of moves) {
+    await followRepository(tx, { ...to, repositoryId: id, installationId }, to)
+  }
 }

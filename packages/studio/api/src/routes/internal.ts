@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
+  AccountNamesBodySchema,
   AlertFireSchema,
   AlertsEvaluatedSchema,
   FindingDismissSchema,
@@ -38,6 +39,7 @@ import {
   quietAlertRule,
   realtimeBus,
   seeInstallation,
+  takeNames,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 
@@ -81,6 +83,16 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
       await forgetInstallation(body.installationId)
+      return { ok: true }
+    },
+  )
+  // (・o・) GitHub calls repositories, or their account, otherwise than studio does
+  .post(
+    '/repositories/renamed',
+    { body: AccountNamesBodySchema },
+    async ({ headers, body, status }) => {
+      if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+      await takeNames(body.accounts)
       return { ok: true }
     },
   )

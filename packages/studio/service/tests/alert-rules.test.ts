@@ -91,6 +91,13 @@ describe('scoping', () => {
     expect(matchesIssueFilters(filters, { ...signal, repository: 'other/app' })).toBe(false)
   })
 
+  test('it follows an account to its new login before the project does', () => {
+    const rule = { ...filters, login: 'netko-inc', accountId: 901 }
+    expect(matchesIssueFilters(rule, { ...signal, repositoryOwnerId: 901 })).toBe(true)
+    expect(matchesIssueFilters(rule, { ...signal, repositoryOwnerId: 902 })).toBe(false)
+    expect(matchesIssueFilters({ ...rule, accountId: null }, signal)).toBe(false)
+  })
+
   test('a project filter wins over ownership', () => {
     const rule = { ...filters, projectIds: ['7'] }
     expect(matchesIssueFilters(rule, { ...signal, repository: 'other/app' })).toBe(true)

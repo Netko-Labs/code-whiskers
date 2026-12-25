@@ -39,7 +39,7 @@ async function readCommits(
   return commits.filter((commit): commit is FetchedCommit => commit !== null).reverse()
 }
 
-async function sync(releaseId: string): Promise<void> {
+async function sync(releaseId: string, reportedAs?: string): Promise<void> {
   const [row] = await db
     .select({ release: releaseTable, projectRepository: projectTable.repository })
     .from(releaseTable)
@@ -52,7 +52,8 @@ async function sync(releaseId: string): Promise<void> {
   if (!repository || !sha) return
 
   const previous = await previousShaOf(release, repository, projectRepository)
-  const commits = await readCommits(repository, sha, previous)
+  // Another repository can have the link's name before anybody notices.
+  const commits = await readCommits(reportedAs ?? repository, sha, previous)
   await db.transaction(async (tx) => {
     await tx.delete(releaseCommitTable).where(eq(releaseCommitTable.releaseId, release.id))
     if (commits.length > 0) {
@@ -76,12 +77,15 @@ async function sync(releaseId: string): Promise<void> {
   announce('issues')
 }
 
-/** Fire-and-forget: reads the release's commit range from GitHub once at a time per release. */
-export async function syncReleaseCommits(releaseId: string): Promise<void> {
+/**
+ * Fire-and-forget: reads the release's commit range from GitHub once at a time per release, under
+ * the name that a deploy just reported if there is one.
+ */
+export async function syncReleaseCommits(releaseId: string, reportedAs?: string): Promise<void> {
   if (inFlight.has(releaseId)) return
   inFlight.add(releaseId)
   try {
-    await sync(releaseId)
+    await sync(releaseId, reportedAs)
     failedAt.delete(releaseId)
   } catch (error) {
     failedAt.set(releaseId, Date.now())

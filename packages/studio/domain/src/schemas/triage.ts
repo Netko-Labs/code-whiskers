@@ -157,6 +157,7 @@ export const IssueTransitionBodySchema = z.object({
   level: z.string().max(20).nullish(),
   environment: z.string().max(200).nullish(),
   repository: z.string().max(200).nullish(),
+  repositoryOwnerId: z.number().int().nullish(),
 })
 export type IssueTransitionBody = z.infer<typeof IssueTransitionBodySchema>
 

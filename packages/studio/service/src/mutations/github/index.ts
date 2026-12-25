@@ -1,4 +1,5 @@
 export * from './save-github-snapshot'
 export * from './set-github-profile'
 export * from './set-repository-watched'
+export * from './take-names'
 export type * from './types'

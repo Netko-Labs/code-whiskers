@@ -1,7 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { MergeGroupEvent, PullRequestEvent } from '@code-whiskers/whiskers-domain'
+import type {
+  InstallationWebhook,
+  MergeGroupEvent,
+  PullRequestEvent,
+} from '@code-whiskers/whiskers-domain'
 import { fakeService } from './support/service'
 
 const SECRET = 'webhook-test-secret'
@@ -40,8 +44,12 @@ const server = Bun.serve({
 const reviewed: string[] = []
 const mentioned: string[] = []
 const queued: string[] = []
+const renamed: string[] = []
 
 await fakeService({
+  hearNames: async ({ account }: InstallationWebhook) => {
+    if (account) renamed.push(account.login)
+  },
   receivePullRequest: async ({ repository }: PullRequestEvent) => {
     reviewed.push(`${repository.owner.login}/${repository.name}`)
     return null
@@ -79,6 +87,7 @@ beforeEach(() => {
   reviewed.length = 0
   mentioned.length = 0
   queued.length = 0
+  renamed.length = 0
 })
 
 async function deliver(
@@ -157,6 +166,15 @@ describe('a pull request from an installation nobody approved', () => {
     studio.approved.add(installationId)
     await deliver('issue_comment', mention)
     expect(mentioned).toEqual(['mallory/api'])
+  })
+
+  test('nor does it have us look up what its account is called now', async () => {
+    const news = { action: 'renamed', account: ACCOUNT, installation: { id: installationId } }
+    expect((await deliver('installation_target', news)).skipped).toContain('approve')
+    expect(renamed).toEqual([])
+    studio.approved.add(installationId)
+    await deliver('installation_target', news)
+    expect(renamed).toEqual(['mallory'])
   })
 
   test('nor do its merge queues hear anything', async () => {
