@@ -78,10 +78,13 @@ export const FindingDismissSchema = z.object({
 })
 export type FindingDismissBody = z.infer<typeof FindingDismissSchema>
 
+/** When a decision was made, to the microsecond, and its id. */
+const DECISION_PLACE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}_[\da-f-]{36}$/
+
 /** Whiskers asking what not to raise again; `after` is what the last answer named as `next`. */
 export const SuppressionsQuerySchema = z.object({
   scope: z.string().min(1),
-  after: z.uuid().optional(),
+  after: z.string().regex(DECISION_PLACE).optional(),
 })
 
 export const IssueResolveSchema = z.object({ mode: z.enum(['now', 'next_release']) })
