@@ -38,7 +38,7 @@ export function ReviewView({ thread, isOutOfDate, onRetry }: ReviewViewProps) {
           ) : (
             <NoFindings thread={thread} />
           )}
-          <ToFix thread={thread} onToggle={onToggle} />
+          <ToFix key={thread.basis?.id} thread={thread} onToggle={onToggle} />
           <Suggestions thread={thread} onToggle={onToggle} />
           <SettledFindings thread={thread} onToggle={onToggle} />
         </div>

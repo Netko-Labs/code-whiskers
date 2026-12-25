@@ -1,3 +1,4 @@
+import { IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import {
   DataRow,
@@ -14,10 +15,20 @@ import { COLUMN, type PullRequestRowProps } from './lib'
 import { PullRequestPlace } from './pull-request-place'
 import { PullRequestRounds } from './pull-request-rounds'
 
-/** What it waits for, in the ring and in words, and how it got there. */
+/**
+ * What it waits for, in the ring and in words, and how it got there. One nobody ever reviewed has no
+ * page here: its row says that it leads to GitHub.
+ */
 export function PullRequestRow({ pull, repository, isPaused, arrival }: PullRequestRowProps) {
   const facts = listedFacts(pull)
-  const words = loopWords(facts, pull.pushes)
+  const words = pull.latest ? (
+    loopWords(facts, pull.pushes)
+  ) : (
+    <span className="inline-flex items-center gap-0.5 text-muted-foreground">
+      On GitHub
+      <IconArrowUpRight aria-hidden className="size-[1.1em] shrink-0" stroke={1.75} />
+    </span>
+  )
   const age = formatAge(pull.updatedAt)
 
   return (

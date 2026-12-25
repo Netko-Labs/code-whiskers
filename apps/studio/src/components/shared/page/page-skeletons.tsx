@@ -59,20 +59,3 @@ export function KeyValueSkeleton({ rows = 5, className }: SkeletonRowsProps) {
     </div>
   )
 }
-
-export function PanelSkeleton({ rows = 3, className }: SkeletonRowsProps) {
-  return (
-    <div
-      aria-hidden
-      className={cn('flex flex-col gap-3 rounded-xl border border-border p-4', className)}
-    >
-      <Skeleton className="h-4 w-32" />
-      {Array.from({ length: rows }, (_, index) => (
-        <Skeleton
-          key={index}
-          className={cn('h-3.5', SKELETON_WIDTHS[index % SKELETON_WIDTHS.length])}
-        />
-      ))}
-    </div>
-  )
-}

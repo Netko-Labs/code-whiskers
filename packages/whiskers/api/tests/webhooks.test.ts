@@ -95,7 +95,6 @@ describe('a pull_request webhook', () => {
     ['labeled', 'none', {}],
     ['edited', 'none', { changes: { title: { from: 'Old' } } }],
     ['edited', 'whole_diff', { changes: { base: { ref: { from: 'main' } } } }],
-    ['synchronize', 'none', { sender: { login: `${botHandle}[bot]` } }],
   ])('%s is always kept, and asks for a review of: %s', async (action, wanted, patch) => {
     const response = await deliver('pull_request', pullRequest(action, patch))
     expect(response.status).toBe(200)

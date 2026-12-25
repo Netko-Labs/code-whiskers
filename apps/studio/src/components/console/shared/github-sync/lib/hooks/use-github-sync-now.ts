@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { syncGithub } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { refetchAfterSync } from '../../../../shared/console-data'
 import { useConsoleStore } from '../../../../use-console-store'
+import { refetchAfterSync } from '../../../console-data'
 import type { GithubSyncNow } from '../types'
 import { syncMessage } from '../utils'
 
@@ -12,8 +12,8 @@ export function useGithubSyncNow(): GithubSyncNow {
   const mutation = useMutation({
     mutationFn: () => syncGithub({ isFresh: true }),
     onSuccess: (result) => {
-      void refetchAfterSync(queryClient)
       useConsoleStore.getState().flash(syncMessage(result))
+      return refetchAfterSync(queryClient)
     },
     onError: (error) => useConsoleStore.getState().flash(`Not synced: ${failureReason(error)}`),
   })

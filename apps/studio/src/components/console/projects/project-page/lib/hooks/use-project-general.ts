@@ -42,7 +42,7 @@ export function useProjectGeneral(project: WhiskersProject): GeneralForm {
     change: (patch) => setDraft((previous) => ({ ...previous, ...patch })),
     reset: () => setDraft(UNCHANGED),
     save: () => {
-      if (name.trim() && isDirty) mutation.mutate()
+      if (name.trim() && isDirty && !mutation.isPending) mutation.mutate()
     },
   }
 }

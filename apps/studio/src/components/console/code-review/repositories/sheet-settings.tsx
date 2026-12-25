@@ -9,9 +9,10 @@ import { SHEET_ROW, type SheetSettingsProps, useDocsPathsEditor } from './lib'
 
 /** The same three settings, each with what comes of it. */
 export function SheetSettings({ entry, onChange }: SheetSettingsProps) {
-  const editor = useDocsPathsEditor()
   const { repository, slug, lastReview } = entry
   const { isWatched, isDocsOnlySkipped, isAgentMergeAllowed } = repository
+  const isDocsSkipped = isWatched && isDocsOnlySkipped
+  const editor = useDocsPathsEditor(isDocsSkipped)
 
   return (
     <>
@@ -41,7 +42,7 @@ export function SheetSettings({ entry, onChange }: SheetSettingsProps) {
           />
         </SettingRow>
       )}
-      {isWatched && isDocsOnlySkipped && (
+      {isDocsSkipped && (
         <div className="flex flex-col gap-3 border-rule-soft border-b py-3">
           <span className="flex items-center justify-between gap-4 text-ui">
             <span className="shrink-0">What counts as docs</span>

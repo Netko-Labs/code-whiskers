@@ -51,16 +51,6 @@ export type EnsoGaugeProps = {
   className?: string
 }
 
-export type StatusBadgeProps = {
-  tone: Tone
-  /** Work states draw their ring; a plain setting ("Set", "Missing") keeps the dot. */
-  ring?: RingState
-  /** A state still in progress, e.g. a connection opening; the dot pulses. */
-  isPulsing?: boolean
-  children: ReactNode
-  className?: string
-}
-
 export type LiveDotProps = {
   isLive?: boolean
   label?: string

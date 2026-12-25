@@ -61,6 +61,14 @@ describe('the codebase map', () => {
     expect(html).toContain('aria-expanded="false"')
   })
 
+  test('finds nobody’s directory for an owner only once GitHub named them all', async () => {
+    const search = async (isOwnerKnown: boolean) =>
+      (await read(mapped(busy, spot('src', { isOwnerKnown })), { q: 'payments' }, '?q=payments'))
+        .words
+    expect(await search(false)).toContain('yet: GitHub has not named every owner')
+    expect(await search(true)).toContain('No directory matches “payments”.')
+  })
+
   test('tells a fork from the original, and says a chosen repository once', async () => {
     const both = await read(mapped(busy, spot('src', { repository: 'mokafor/checkout' })))
     expect(both.words).toContain('acme/checkout')

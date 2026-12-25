@@ -11,6 +11,7 @@ export function useKeyDialogs(): KeyDialogs {
   return {
     addButton,
     isNaming,
+    returnTo: secret.isOpen ? false : addButton,
     name: () => setNaming(true),
     cancel: () => setNaming(false),
     show: (created) => {

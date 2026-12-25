@@ -14,7 +14,10 @@ import { PersonAvatar } from '../console-ui'
 import { type CommitRowProps, commitSubject, commitUrl, pullUrl, shortSha } from './lib'
 import { ReviewVerdict } from './review-verdict'
 
-/** What changed and who by, the pull request it came from with the reviewer's verdict, and when. */
+/** Room above, so the link's own box is 24px and keeps clear of the pull request's below. */
+const SUBJECT_LINK = cn(ROW_LINK, 'pt-2')
+
+/** What changed, in which commit and who by, its pull request with the reviewer's verdict, and when. */
 export function CommitRow({ commit, repository, children }: CommitRowProps) {
   const { sha, message, prNumber, review, committedAt } = commit
   const author = commit.authorLogin ?? commit.authorName
@@ -34,7 +37,7 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
               target="_blank"
               rel="noreferrer"
               title={message}
-              className={ROW_LINK}
+              className={SUBJECT_LINK}
             >
               {subject}
             </a>
@@ -44,6 +47,10 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
         }
         description={
           <>
+            <span className="@min-2xl/list:hidden">
+              <span className="font-mono">{shortSha(sha)}</span>
+              {FACT_DOT}
+            </span>
             {author}
             {prNumber !== null && repository && (
               <>

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import type { ApiKey } from '@/integrations/studio-api'
-import type { DialogSubject } from '../../../shared/form-dialog'
+import type { DialogSubject, FormDialogProps } from '../../../shared/form-dialog'
 
 export type ApiKeyScope = ApiKey['scope']
 
@@ -30,6 +30,8 @@ export type KeyDialogs = {
   /** Has the focus afterwards: the first key takes the empty page's own button along. */
   addButton: RefObject<HTMLButtonElement | null>
   isNaming: boolean
+  /** Where the focus goes from the naming dialog. */
+  returnTo: FormDialogProps['returnTo']
   name: () => void
   cancel: () => void
   show: (created: CreatedSecret) => void

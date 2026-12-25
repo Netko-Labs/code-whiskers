@@ -7,7 +7,7 @@ import type {
 import { FACT_DOT } from '@/shared/facts'
 import { searchText } from '../../../shared/console-routing'
 import { repositoryName } from '../../../shared/console-scope'
-import { SEVERITY_ORDER, SEVERITY_RANK } from '../../shared/review-model'
+import { pathInUrl, SEVERITY_ORDER, SEVERITY_RANK } from '../../shared/review-model'
 import type {
   CodebaseMapFacts,
   CodebaseMapSearch,
@@ -48,6 +48,13 @@ export function codebaseMapView({
   if (total === undefined) return isFailed ? 'failed' : 'loading'
   if (total > 0) return 'no-matches'
   return isScoped ? 'empty-scope' : 'unused'
+}
+
+/** A search by owner has no last word before GitHub named them all. */
+export function unsureNoMatch(query: string, areOwnersKnown: boolean): string | undefined {
+  const words = query.trim()
+  if (areOwnersKnown || !words) return undefined
+  return `No directory matches “${words}” yet: GitHub has not named every owner.`
 }
 
 /** One tick per finding, side by side from the left, the worst first. */
@@ -91,7 +98,7 @@ export function treeUrl({
   repository,
   directory,
 }: Pick<WhiskersHotspot, 'repository' | 'directory'>): string {
-  const path = directory === '.' ? '' : encodeURI(directory)
+  const path = directory === '.' ? '' : pathInUrl(directory)
   return `https://github.com/${repository}/tree/HEAD/${path}`
 }
 

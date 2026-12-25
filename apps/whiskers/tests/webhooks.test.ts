@@ -72,10 +72,15 @@ describe('a pull request', () => {
     await isReviewed(number)
   })
 
+  // The App merges for agents, and what it merges into may be the branch of another pull request.
+  test('that grew by a merge of the App is reviewed like after any push', async () => {
+    await pullRequest('synchronize', 12, { sender: { login: 'code-whiskers[bot]' } })
+    await isReviewed(12)
+  })
+
   test('anything else is acknowledged and starts nothing', async () => {
     await pullRequest('labeled', 10)
     await pullRequest('closed', 11)
-    await pullRequest('synchronize', 12, { sender: { login: 'code-whiskers[bot]' } })
     await deliver('push', { ref: 'refs/heads/main', number: 13 })
     await deliver('star', { action: 'created', number: 14 })
 

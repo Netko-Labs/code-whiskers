@@ -158,8 +158,3 @@ export type DocsPathsDraft = {
   reset: () => void
   save: () => Promise<void>
 }
-
-export type GithubSyncState = {
-  sync: () => void
-  isSyncing: boolean
-}

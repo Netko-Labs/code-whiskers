@@ -1,9 +1,10 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import { isChangedIn, placeAfter } from '../delta'
-import { newSideLines, unchangedAt } from '../grounding'
+import { newSideLines, quotedAt, unchangedAt } from '../grounding'
 import { BLOCKING_SEVERITIES } from '../render'
 import { closestTo, isOpenBlocker, isRowOf, threadClaim, threadOfRow } from '../settle'
 import type { PriorThread, ShownLine } from '../types'
+import { WHOLE_LINES_SINCE } from './constants'
 import type { EarlierBlockers, EarlierInput, JudgedBlocker } from './types'
 
 /** The blockers this review's findings are about: each speaks for the one worded most like it. */
@@ -22,6 +23,10 @@ function raisedAgain(
   )
 }
 
+/** Each round copies the quote of a blocker that stays open, so its age is that of its first row. */
+const isMaybeInPart = (evidence: string, history: Finding[]): boolean =>
+  history.some((row) => row.evidence === evidence && row.createdAt < WHOLE_LINES_SINCE)
+
 /**
  * A blocker GitHub no longer shows on a current line, judged by the code: open until a push changes
  * its line. After a full read there is no push to look at: open while the line it quotes is there.
@@ -29,15 +34,18 @@ function raisedAgain(
 function judge(
   blocker: PriorThread,
   row: Finding,
-  { delta, unseen }: EarlierInput,
+  { delta, unseen, history }: EarlierInput,
   shown: Map<string, ShownLine[]>,
 ): JudgedBlocker {
   const now = delta ? placeAfter(delta.raw, row.file, row.line) : row
   if (unseen.has(now.file)) return { open: { ...blocker, path: now.file } }
   if (!delta) {
+    const { evidence } = row
     const lines = shown.get(row.file)
-    if (!lines || !row.evidence) return {}
-    const line = unchangedAt(row.evidence, lines)
+    if (!lines || !evidence) return {}
+    const line = isMaybeInPart(evidence, history)
+      ? quotedAt({ evidence, line: null }, lines)
+      : unchangedAt(evidence, lines)
     return line === null ? { fixed: blocker } : { open: { ...blocker, line } }
   }
   // The pull request no longer changes this file, so nothing in it is its own to fix.

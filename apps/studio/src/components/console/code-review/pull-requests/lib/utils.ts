@@ -74,7 +74,6 @@ export function groupsOf(
   }).filter((group) => group.rows.length > 0)
 }
 
-/** The repository's own name; with its owner where two could be called the same. */
 export function arrivalEntry({ id, state, latest, updatedAt }: WhiskersPullRequest): ArrivalEntry {
   return {
     key: id,

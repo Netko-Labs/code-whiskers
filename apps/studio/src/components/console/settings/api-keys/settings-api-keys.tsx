@@ -38,7 +38,7 @@ export function SettingsApiKeys() {
         onClose={dialogs.cancel}
         title="New key"
         description="Name it after where it will live, so you know later which one to revoke."
-        returnTo={dialogs.addButton}
+        returnTo={dialogs.returnTo}
       >
         <ApiKeyForm onCreated={dialogs.show} />
       </FormDialog>

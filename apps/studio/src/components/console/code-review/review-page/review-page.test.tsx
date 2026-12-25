@@ -59,6 +59,50 @@ describe('a pull request with something left to fix', () => {
     expect(words).toContain('2 raised')
   })
 
+  test('lists what holds the merge first, so the arrow keys start there; then the worst suggestion', async () => {
+    const { html, words } = await open({
+      findings: [
+        ...FOUND,
+        finding('bbbbbbb', 'A low one', { file: 'src/a.ts', severity: 'low' }),
+        finding('bbbbbbb', 'A medium one', { file: 'src/a.ts', severity: 'medium' }),
+        finding('bbbbbbb', 'Another medium one', { file: 'src/b.ts', severity: 'medium' }),
+      ],
+    })
+    const [, first = '', second = ''] = html.split('data-slot="data-list"')
+    expect(first).toContain('aria-label="To fix"')
+    expect(first.match(/data-slot="data-row"/g)).toHaveLength(1)
+    expect(second).toContain('aria-label="Suggestions"')
+    expect(words).toMatch(/A medium one .* Another medium one .* A low one/)
+  })
+
+  test('holds all the worker keeps of a review: what it went by, left unread and took', async () => {
+    const full = review('bbbbbbb', 2, {
+      round: 2,
+      model: 'luna-5',
+      verifyModel: 'terra-5',
+      startedAt: new Date(60_000),
+      completedAt: new Date(312_000),
+      turns: 14,
+      costUsd: 0.27,
+      memoryApplied: [{ kind: 'lesson', body: 'Money is counted in cents.' }],
+      unreadFiles: ['src/legacy.ts'],
+    })
+    const { words } = await open({
+      pushes: [full, FIRST],
+      findings: [
+        finding('aaaaaaa', 'The retry charges twice', RACE),
+        finding('bbbbbbb', 'A second attempt takes the money again', { ...RACE, line: 77 }),
+      ],
+    })
+    expect(words).toContain('luna-5 read the whole change in 4m and 14 turns, for $0.27.')
+    expect(words).toContain('terra-5 checked what it found.')
+    expect(words).toContain('Team notes it went by 1 note Money is counted in cents.')
+    expect(words).toMatch(/Nobody read this file .* legacy\.ts/)
+    expect(words).toContain(RACE.evidence)
+    expect(words).toContain('since round 1')
+    expect(words).not.toContain('No longer open')
+  })
+
   test('says that a fix is a suggestion to commit', async () => {
     expect((await open()).words).toContain('for a suggestion you can commit')
   })
@@ -166,6 +210,25 @@ describe('a finding somebody dismissed', () => {
     expect(words).toContain('Answered 1 finding')
     expect(words).not.toContain('To fix')
   })
+
+  test('is never shown as open for as long as it takes to hear that', async () => {
+    const { words } = await open({
+      more: (queryClient) => queryClient.removeQueries(triageQuery()),
+    })
+    expect(words).not.toContain('One finding left')
+    expect(words).not.toContain('The retry charges twice')
+  })
+
+  test('may stand among the open ones when that did not load, and the page says so', async () => {
+    const { words } = await open({
+      more: (queryClient) => {
+        queryClient.removeQueries(triageQuery())
+        failRead(queryClient, triageQuery().queryKey)
+      },
+    })
+    expect(words).toContain('the last refresh did not go through')
+    expect(words).toContain('The retry charges twice')
+  })
 })
 
 describe('what can go wrong around it', () => {
@@ -176,6 +239,14 @@ describe('what can go wrong around it', () => {
     })
     expect(words).toContain('the last refresh did not go through')
     expect(words).toContain('The retry charges twice')
+  })
+
+  test('a review that failed over a key names it, and leads to where it is set', async () => {
+    const summary = 'add OPENAI_API_KEY in the AI reviewer settings — reviews fail without it'
+    const failed = review('ccccccc', 3, { status: 'failed', summary })
+    const { html } = await open({ pushes: [failed, SECOND, FIRST] })
+    expect(html).toContain('OPENAI_API_KEY</code>')
+    expect(html).toContain('href="/console/settings/general#ai-reviewer"')
   })
 
   test('a worker that is one version older still gets a page', async () => {

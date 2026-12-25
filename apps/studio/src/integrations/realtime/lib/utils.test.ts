@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
-import { invalidateMissed, topicKeys } from './utils'
+import { invalidateMissed, parseRealtimeMessage, topicKeys } from './utils'
 
 function clientHolding(...keys: string[][]): QueryClient {
   const client = new QueryClient()
@@ -42,5 +42,16 @@ describe('topicKeys', () => {
   test('a key two topics share is asked for once', () => {
     const services = topicKeys(['logs', 'traces']).filter((key) => key[1] === 'services')
     expect(services).toHaveLength(1)
+  })
+})
+
+describe('parseRealtimeMessage', () => {
+  test('a topic newer than this tab does not hide the ones it knows', () => {
+    const message = JSON.stringify({ type: 'invalidate', topics: ['reviews', 'later'] })
+    expect(parseRealtimeMessage(message)).toEqual({ type: 'invalidate', topics: ['reviews'] })
+  })
+
+  test('anything that is not a list of topics is no message', () => {
+    expect(parseRealtimeMessage(JSON.stringify({ type: 'invalidate', topics: 7 }))).toBeNull()
   })
 })

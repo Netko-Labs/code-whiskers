@@ -107,8 +107,8 @@ describe('the sentence under the title', () => {
   test('a failure and an interruption say why, and what to do', () => {
     const failed = (summary: string | null) =>
       say({ standing: 'failed', review: push({ status: 'failed', summary }) })
-    expect(failed('the provider refused the key')).toBe(
-      'The review of `a1b2c3d` failed. The provider refused the key. Run it again, or push.',
+    expect(failed('the provider refused the key — check OPENAI_API_KEY')).toBe(
+      'The review of `a1b2c3d` failed. The provider refused the key — check `OPENAI_API_KEY`. Run it again, or push.',
     )
     expect(failed('Interrupted: the worker stopped 3 times on this push.')).toBe(
       'The review of `a1b2c3d` was interrupted. The worker stopped 3 times on this push. Run it again, or push.',
@@ -152,9 +152,15 @@ describe('the same in a row', () => {
     expect(row({ standing: 'blocked', toFix: 1, critical: 1 })).toBe('1 critical to fix')
     expect(row({ standing: 'blocked', toFix: 3, critical: 1 })).toBe('3 to fix, 1 critical')
     expect(row({ toFix: 0, unread: [unanswered] })).toBe('1 file not read')
+    expect(row({ toFix: 0, settled: push({ summary: partial }) })).toBe('Not read in full')
     expect(row({ standing: 'reading' })).toBe('Reading push 3')
     expect(row({ standing: 'queued' })).toBe('Push 3 waits its turn')
     expect(row({ standing: 'failed' })).toBe('Review failed')
+  })
+
+  test('the last finding was put away: nothing to fix, and nothing was left unread', () => {
+    expect(row({ toFix: 0 })).toBe('Nothing to fix')
+    expect(row({ toFix: 0, standing: 'needs_human', round: 5 })).toBe('Nothing to fix')
   })
 
   test('what its band has said is left out: only what is new under it', () => {

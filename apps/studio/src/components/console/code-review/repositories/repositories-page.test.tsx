@@ -5,8 +5,12 @@ import {
   organizationsQuery,
   type Repository,
   repositoriesQuery,
+  repositoryListSchema,
 } from '@/integrations/studio-api'
-import { whiskersReviewedRepositoriesQuery } from '@/integrations/whiskers'
+import {
+  whiskersReviewedRepositoriesQuery,
+  whiskersReviewedRepositoryListSchema,
+} from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
 import { repository, review, wordsOf } from '../shared/review-fixtures'
@@ -20,10 +24,13 @@ const INFRA = repository({ id: 3, name: 'infra', isWatched: false })
 const listed =
   (repositories: Repository[], more?: (queryClient: QueryClient) => void) =>
   (queryClient: QueryClient) => {
-    queryClient.setQueryData(repositoriesQuery().queryKey, repositories)
-    queryClient.setQueryData(whiskersReviewedRepositoriesQuery().queryKey, [
-      { owner: 'acme', repo: 'web', lastReview: review('r1', 1, { prNumber: 418 }) },
-    ])
+    queryClient.setQueryData(repositoriesQuery().queryKey, repositoryListSchema.parse(repositories))
+    queryClient.setQueryData(
+      whiskersReviewedRepositoriesQuery().queryKey,
+      whiskersReviewedRepositoryListSchema.parse([
+        { owner: 'acme', repo: 'web', lastReview: review('r1', 1, { prNumber: 418 }) },
+      ]),
+    )
     queryClient.setQueryData(organizationsQuery().queryKey, [{ login: 'acme' } as never])
     more?.(queryClient)
   }
@@ -56,6 +63,16 @@ describe('where Whiskers works', () => {
     expect(html).toContain('aria-label="Let agents merge in api"')
     expect(html).toContain('href="/console/reviews/r1"')
     expect(words).toContain('Whiskers never merges on its own')
+  })
+
+  test('cuts the names of long patterns, never how many more there are', async () => {
+    const { html } = await read(listed([API]))
+    const cut = [...html.matchAll(/class="[^"]*truncate[^"]*"[^>]*>([^<]*)/g)].map(
+      (found) => found[1],
+    )
+    expect(cut).toContain('*.md, adr/**')
+    expect(cut.join()).not.toContain('+1')
+    expect(html).toContain('counts as docs in api: *.md, adr/** +1"')
   })
 
   test('does not offer to skip what nobody reads', async () => {

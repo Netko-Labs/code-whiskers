@@ -1,16 +1,9 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
-import type { Installation, SyncResult } from '@/integrations/studio-api'
+import type { Installation } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { formatAge, formatAgo } from '@/shared/format-date'
 import { STALE_AFTER_MS } from './constants'
 import type { DecisionInput, InstallationState } from './types'
-
-export function syncMessage(result: SyncResult): string {
-  if (result.skipped) return 'No GitHub account is linked to this sign-in'
-  const installations = countOf(result.organizations, 'account')
-  const repositories = countOf(result.repositories, 'repository', 'repositories')
-  return `GitHub lists ${installations} and ${repositories} for you`
-}
 
 /** The list as it will read once studio has the decision. */
 export function withDecision(
@@ -78,7 +71,7 @@ export function connectedState(installation: Installation, now = new Date()): In
   return {
     state: 'closed',
     tone: 'neutral',
-    text: `Connected · ${formatInteger(watched)} of ${countOf(repositories, 'repository', 'repositories')} watched · ${countOf(members, 'member')}`,
+    text: `Connected · reviews on in ${formatInteger(watched)} of ${countOf(repositories, 'repository', 'repositories')} · ${countOf(members, 'member')}`,
   }
 }
 

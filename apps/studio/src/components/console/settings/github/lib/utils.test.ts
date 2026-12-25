@@ -7,7 +7,6 @@ import {
   decisionFailure,
   decisionMessage,
   lastCheckOf,
-  syncMessage,
   waitingState,
   withDecision,
 } from './utils'
@@ -38,7 +37,7 @@ describe('connectedState', () => {
     expect(connectedState(installation(), NOW)).toEqual({
       state: 'closed',
       tone: 'neutral',
-      text: 'Connected · 4 of 6 repositories watched · 3 members',
+      text: 'Connected · reviews on in 4 of 6 repositories · 3 members',
     })
     const large = installation({ repositories: 3120, watched: 2999 })
     expect(connectedState(large, NOW).text).toContain('2,999 of 3,120 repositories')
@@ -119,20 +118,6 @@ describe('what a decision says', () => {
         new TypeError('Failed to fetch'),
       ),
     ).toBe('acme-labs was not approved: the server did not answer. Try again in a moment.')
-  })
-})
-
-describe('syncMessage', () => {
-  test('counts with the right plural, or says why nothing synced', () => {
-    expect(syncMessage({ organizations: 1, repositories: 1, waiting: [] })).toBe(
-      'GitHub lists 1 account and 1 repository for you',
-    )
-    expect(syncMessage({ organizations: 2, repositories: 30, waiting: [] })).toBe(
-      'GitHub lists 2 accounts and 30 repositories for you',
-    )
-    expect(
-      syncMessage({ organizations: 0, repositories: 0, waiting: [], skipped: 'no-github-account' }),
-    ).toMatch(/No GitHub account/)
   })
 })
 

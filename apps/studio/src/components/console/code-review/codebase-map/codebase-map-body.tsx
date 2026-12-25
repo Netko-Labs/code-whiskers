@@ -5,7 +5,7 @@ import { NothingReviewed } from '../shared/nothing-reviewed'
 import { NoRepositoryInScope } from '../shared/repository-scope'
 import { CodebaseMapSkeleton } from './codebase-map-skeleton'
 import { DirectoryList } from './directory-list'
-import type { CodebaseMapBodyProps } from './lib'
+import { type CodebaseMapBodyProps, unsureNoMatch } from './lib'
 
 /** Why there is no map, or the map with what is wrong with it. */
 export function CodebaseMapBody({ map, filter }: CodebaseMapBodyProps) {
@@ -41,6 +41,7 @@ export function CodebaseMapBody({ map, filter }: CodebaseMapBodyProps) {
         noun="directory"
         query={filter.query}
         isFiltered={filter.isBlockingOnly}
+        description={unsureNoMatch(filter.query, map.areOwnersKnown)}
         onClear={filter.clear}
       />
     )

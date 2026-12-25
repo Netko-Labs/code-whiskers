@@ -52,6 +52,7 @@ export async function settleRound(
     earlier: earlierBlockers({
       threads,
       rows: previous?.findings.filter(isOpen) ?? [],
+      history: history.findings,
       raised: [...fresh, ...repeated],
       delta,
       diff,

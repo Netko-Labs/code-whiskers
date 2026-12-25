@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { type Repository, repositoriesQuery } from '@/integrations/studio-api'
+import { type Repository, repositoriesQuery, triageQuery } from '@/integrations/studio-api'
 import {
   whiskersMergeBriefQuery,
   whiskersMergeBriefSchema,
   whiskersPullRequestReviewsQuery,
+  whiskersPullRequestReviewsSchema,
 } from '@/integrations/whiskers'
 import type { PullRequestSeed } from './types'
 import { pull, repository } from './utils'
@@ -13,17 +14,21 @@ import { FIRST, FOUND, SECOND } from './values'
 export const openedOn = ({ at, pushes = [SECOND] }: PullRequestSeed): string =>
   at ?? pushes[0]?.id ?? ''
 
-/** A pull request in its second round, unless told otherwise. */
+/** A pull request in its second round, unless told otherwise. Read as the browser reads an answer. */
 export const seedPullRequest =
   (seed: PullRequestSeed) =>
   (queryClient: QueryClient): void => {
     const { pushes = [SECOND, FIRST], findings = FOUND, pullRequest = {}, brief, more } = seed
-    queryClient.setQueryData(whiskersPullRequestReviewsQuery(openedOn(seed)).queryKey, {
-      pull: pullRequest && pull({ headSha: pushes[0]?.headSha, ...pullRequest }),
-      pushes,
-      findings,
-      total: pushes.length,
-    })
+    queryClient.setQueryData(
+      whiskersPullRequestReviewsQuery(openedOn(seed)).queryKey,
+      whiskersPullRequestReviewsSchema.parse({
+        pull: pullRequest && pull({ headSha: pushes[0]?.headSha, ...pullRequest }),
+        pushes,
+        findings,
+        total: pushes.length,
+      }),
+    )
+    queryClient.setQueryData(triageQuery().queryKey, [])
     if (brief) {
       queryClient.setQueryData(
         whiskersMergeBriefQuery({ owner: 'Acme', repo: 'web', prNumber: 7 }).queryKey,

@@ -1,6 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowDetail, ROW_CONTROL, ROW_LINK } from '@/components/shared/data-list'
+import {
+  DataRow,
+  DataRowChevron,
+  DataRowDetail,
+  ROW_CONTROL,
+  ROW_LINK,
+} from '@/components/shared/data-list'
 import { DocsPaths } from './docs-paths'
 import { DocsPathsForm } from './docs-paths-form'
 import { LastReview } from './last-review'
@@ -17,10 +23,10 @@ import { SettingSwitch } from './setting-switch'
 
 /** Wide, its settings stand beside it, each in words; narrow, the row opens them. */
 export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: RepositoryRowProps) {
-  const editor = useDocsPathsEditor()
   const { repository, slug, lastReview } = entry
   const { name, isWatched, isDocsOnlySkipped, isAgentMergeAllowed } = repository
   const { reviews, docs, merging } = SETTING_WORDS
+  const editor = useDocsPathsEditor(isWatched && isDocsOnlySkipped)
 
   return (
     <DataRow
@@ -93,6 +99,9 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           isOn={isAgentMergeAllowed}
           onSwitch={(isOn) => void onChange(repository, { isAgentMergeAllowed: isOn })}
         />
+      </span>
+      <span className="@min-4xl/list:hidden">
+        <DataRowChevron isOpen={false} />
       </span>
     </DataRow>
   )

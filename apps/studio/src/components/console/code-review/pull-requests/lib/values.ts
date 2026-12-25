@@ -47,7 +47,7 @@ export const EMPTY_TAB: Record<PullRequestState, { title: string; description: s
 
 /** What there is to know at the end of a list that is all there. */
 export const LIST_NOTE: Record<PullRequestState, string> = {
-  open: 'Each push to a watched repository is read on its own.',
+  open: 'Whiskers reads every push on its own, wherever reviews are on.',
   merged: 'Findings that were left when a pull request merged stay on its page.',
   closed: 'Closed without merging. One that is reopened goes back to Open.',
 }

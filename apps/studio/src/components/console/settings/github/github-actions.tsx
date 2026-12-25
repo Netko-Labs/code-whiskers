@@ -1,11 +1,11 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconPlus, IconRefresh } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { TopbarActions } from '../../console-topbar'
-import { type GithubActionsProps, useGithubSyncNow } from './lib'
+import { SyncNow } from '../../shared/github-sync'
+import type { GithubActionsProps } from './lib'
 
 export function GithubActions({ installUrl, isLoading }: GithubActionsProps) {
-  const { sync, isPending } = useGithubSyncNow()
   const add = (
     <>
       <IconPlus stroke={1.75} />
@@ -15,17 +15,7 @@ export function GithubActions({ installUrl, isLoading }: GithubActionsProps) {
 
   return (
     <TopbarActions>
-      <Button
-        size="sm"
-        variant="outline"
-        aria-label="Sync now"
-        title="Ask GitHub what the App can see now"
-        disabled={isPending}
-        onClick={sync}
-      >
-        <IconRefresh className={isPending ? 'animate-spin' : undefined} stroke={1.75} />
-        <span className="max-md:hidden">{isPending ? 'Syncing…' : 'Sync now'}</span>
-      </Button>
+      <SyncNow title="Ask GitHub what the App can see now" />
       {installUrl && (
         <a
           href={installUrl}

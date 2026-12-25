@@ -7,7 +7,6 @@ import {
   changeWords,
   describeActivity,
   isEntryShown,
-  onFirstClick,
   placeOfEntry,
   repositoryNamer,
   wherePhraseOf,
@@ -91,18 +90,6 @@ describe('undo', () => {
     expect(canUndo(revived, false)).toBe(false)
     expect(canUndo(entryWith({ action: 'undone', before: RULE, after: null }), false)).toBe(true)
   })
-})
-
-test('a double click acts once, and so does a key', () => {
-  let acted = 0
-  const click = onFirstClick(() => {
-    acted += 1
-  })
-  click({ detail: 1 })
-  click({ detail: 2 })
-  expect(acted).toBe(1)
-  click({ detail: 0 })
-  expect(acted).toBe(2)
 })
 
 test('a change says what it did, and a failed one that it did not', () => {

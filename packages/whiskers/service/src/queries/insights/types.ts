@@ -7,12 +7,12 @@ import type {
 } from '@code-whiskers/whiskers-domain'
 import type { LogFilter } from '../telemetry/types'
 
-/** `isOpen`: the newest review of its pull request still lists it. */
-export type RaisedFinding = Pick<
+/** `isStanding`: it is of the newest review of its pull request. */
+export type ListedFinding = Pick<
   Finding,
-  'id' | 'reviewId' | 'file' | 'line' | 'severity' | 'title'
+  'id' | 'reviewId' | 'file' | 'line' | 'severity' | 'title' | 'fingerprint'
 > &
-  Pick<Review, 'owner' | 'repo' | 'prNumber'> & { reviewedAt: Date; isOpen: boolean }
+  Pick<Review, 'owner' | 'repo' | 'prNumber'> & { reviewedAt: Date; isStanding: boolean }
 
 export interface Hotspot extends HotspotPlace {
   owners: string[]
@@ -35,7 +35,10 @@ export interface HotspotFindings extends HotspotPlace {
     /** Null when no pull request row exists, which only a review older than the table can have. */
     state: PullRequest['state'] | null
     reviewId: string
-    findings: Pick<RaisedFinding, 'id' | 'file' | 'line' | 'severity' | 'title' | 'isOpen'>[]
+    findings: (Pick<Finding, 'id' | 'file' | 'line' | 'severity' | 'title'> & {
+      /** Not fixed, nor dismissed in the console, nor closed with its pull request. */
+      isOpen: boolean
+    })[]
   }[]
 }
 

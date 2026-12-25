@@ -114,6 +114,7 @@ describe('a place', () => {
     expect([directoryLabel('src/pay'), directoryLabel('.')]).toEqual(['src/pay/', 'Root folder'])
     expect(treeUrl(spot())).toBe('https://github.com/acme/web/tree/HEAD/src/pay')
     expect(treeUrl(spot({ directory: '.' }))).toBe('https://github.com/acme/web/tree/HEAD/')
+    expect(treeUrl(spot({ directory: 'C#' }))).toBe('https://github.com/acme/web/tree/HEAD/C%23')
     expect(fileIn('src/pay', 'src/pay/retry.ts')).toBe('retry.ts')
     expect(fileIn('.', 'readme.ts')).toBe('readme.ts')
   })

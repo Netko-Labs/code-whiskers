@@ -13,12 +13,13 @@ export type LoopHistory = {
 }
 
 /**
- * `rows` are the last review's findings nobody answered, `diff` the whole pull request's, and
- * `unseen` the files this read did not get to see whole.
+ * `rows` are the last review's findings nobody answered, `history` those of every review, `diff` the
+ * whole pull request's, and `unseen` the files this read did not get to see whole.
  */
 export type EarlierInput = {
   threads: PriorThread[]
   rows: Finding[]
+  history: Finding[]
   raised: LlmFinding[]
   delta: Delta | null
   diff: string

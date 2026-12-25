@@ -2,7 +2,7 @@ import { findingTable, type HotspotPlace, reviewTable } from '@code-whiskers/whi
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, desc, eq, gt, type SQL, sql } from 'drizzle-orm'
 import { HOTSPOT_WINDOW_MS } from './constants'
-import type { RaisedFinding } from './types'
+import type { ListedFinding } from './types'
 import { directoryOf } from './utils'
 
 const isAt = ({ repository, directory }: HotspotPlace): SQL | undefined =>
@@ -11,12 +11,8 @@ const isAt = ({ repository, directory }: HotspotPlace): SQL | undefined =>
     directory === '.' ? undefined : sql`starts_with(${findingTable.file}, ${`${directory}/`})`,
   )
 
-/**
- * What Whiskers raised lately, each finding once per pull request, fixed since or not: a round lists
- * what it still finds again, under the same id. Findings from before they had ids were worded anew
- * by every review, so of those only the ones in the newest review of their pull request are here.
- */
-export async function raisedFindings(place?: HotspotPlace): Promise<RaisedFinding[]> {
+/** Every finding of every round lately, the oldest round first. */
+export async function listedFindings(place?: HotspotPlace): Promise<ListedFinding[]> {
   const isRecent = and(
     eq(reviewTable.status, 'completed'),
     gt(reviewTable.createdAt, new Date(Date.now() - HOTSPOT_WINDOW_MS)),
@@ -54,13 +50,21 @@ export async function raisedFindings(place?: HotspotPlace): Promise<RaisedFindin
       .orderBy(asc(reviewTable.createdAt)),
   ])
   const newestIds = new Set(newest.map(({ id }) => id))
-  const raised = new Map<string, RaisedFinding>()
-  for (const { fingerprint, ...row } of rows) {
-    const isOpen = newestIds.has(row.reviewId)
-    if (!fingerprint && !isOpen) continue
-    const key = [row.owner, row.repo, row.prNumber, fingerprint ?? row.id].join('\u0000')
-    raised.set(key, { ...row, isOpen })
+  const listed = rows.map((row) => ({ ...row, isStanding: newestIds.has(row.reviewId) }))
+  return place ? listed.filter(({ file }) => directoryOf(file) === place.directory) : listed
+}
+
+/**
+ * What Whiskers raised, each finding once per pull request, fixed since or not: a round lists what
+ * it still finds again, under the same id. Findings from before they had ids were worded anew by
+ * every review, so of those only the ones in the newest review of their pull request are here.
+ */
+export function raisedOnce(listed: ListedFinding[]): ListedFinding[] {
+  const raised = new Map<string, ListedFinding>()
+  for (const finding of listed) {
+    const { id, owner, repo, prNumber, fingerprint, isStanding } = finding
+    if (!fingerprint && !isStanding) continue
+    raised.set([owner, repo, prNumber, fingerprint ?? id].join('\u0000'), finding)
   }
-  const found = [...raised.values()]
-  return place ? found.filter(({ file }) => directoryOf(file) === place.directory) : found
+  return [...raised.values()]
 }

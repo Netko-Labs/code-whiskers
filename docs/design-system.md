@@ -168,7 +168,7 @@ never in a box; its heading line is as high as a control with or without one, so
 other start together, its buttons are on that line and its description under both),
 `KeyValueList`/`KeyValue` (detail rail; a long value wraps, never cut), `SettingRow` (label and
 description left, control or value right, a hairline under it; `htmlFor` ties the label to the
-control), skeletons `PageHeaderSkeleton`, `SectionSkeleton`, `PanelSkeleton`, `KeyValueSkeleton`.
+control), skeletons `PageHeaderSkeleton`, `SectionSkeleton`, `KeyValueSkeleton`.
 
 Evidence with a rail beside it has one set of columns, `PAGE_COLUMNS` (`RAIL_COLUMNS` without the
 padding), inside a `Page` that is a `@container`: the rail is 280px from 64rem of the page, 320px from
@@ -381,7 +381,7 @@ column stays until the next press outside `frame`; a finger that went on to scro
 
 `tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's color
 only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
-the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
+the centre (nobody has dealt with it), `size` is `sm` (beside small text), `md` (rows), `lg` (page
 headers). Never pick a state in a component: the mapping from a real thing lives in
 `console/shared/ring-state` (`issueRing`, `loopRing`, `roundRing`, `findingRing`, `reviewRing`,
 `alertRing`, `firingRing`, `destinationRing`, `releaseRing`, `deployRing`, `projectRing`,
@@ -391,13 +391,11 @@ gives the `label` too. The words beside a ring always say the state; without the
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
 
-`StatusBadge` (hairline pill, ink text) takes `ring` for work states and keeps a dot for plain
-settings ("Set", "Missing"). `LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes
-itself shows `LiveStatus` (`console/shared/live-status`), the same dot reading the real connection
-("Connecting", "Reconnecting"), never a fixed "Live". `SeverityDot` is left for what has a severity
-and no state: a log line's level, a chart key. `Tone` is
-`'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
-it to classes.
+`LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes itself shows `LiveStatus`
+(`console/shared/live-status`), the same dot reading the real connection ("Connecting",
+"Reconnecting"), never a fixed "Live". `SeverityDot` is left for what has a severity and no state: a
+log line's level, a chart key. `Tone` is `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`;
+`TONE_DOT`, `TONE_INK`, `TONE_STROKE` map it to classes.
 
 A person is a `PersonAvatar` (`console/shared/console-ui`), their picture or their initials: `xs` in
 the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person is the subject.
@@ -407,6 +405,10 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
 - **Failed**: say what was not done, then why: `` `Not saved: ${failureReason(error)}` ``
   (`@/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
   with "the server did not answer". Never show a route or a status.
+- **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence with the
+  names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the button
+  beside it leads to where that is set: `remedyOf` (`console/shared/setup-checklist`) knows it from the
+  words, for a setup step and for a review that failed.
 - **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question first.
 - **Cannot**: one dialog asks (`console/shared/confirm-dialog`): `ConfirmAction` around the button that
   does it, `ConfirmDialog` when a menu opens it or the answer takes a while. The question names the
@@ -418,8 +420,12 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   button or a closed tab drops what was typed (`LeaveGuard`, `console/shared/leave-guard`): "Keep
   editing" or "Discard changes", under a line that says what stays as it was.
 - **The focus never falls to the page.** What answers a question often takes the row that asked along;
-  the dialog hands the focus to the list around it. Save and Discard that show only while something is
-  unsaved give it back to the field that changed (`useBackToField`, `@/shared/dom-events`).
+  the dialog hands the focus to the list around it, and so does a button that takes its own row away
+  (`useFocusAround`). Save and Discard that show only while something is unsaved give it back to the
+  field that changed (`useBackToField`, both in `@/shared/dom-events`). `ShowMore` leads on to the first
+  entry it showed.
+- **A double click acts once.** Where the answer moves the rows, the second click would land on the next
+  one: `onFirstClick` (`@/shared/dom-events`) takes only the first.
 - **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence
   (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime` (`14:02`) or
   `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so whatever renders
@@ -474,7 +480,8 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because its
   one action says the same as a sentence would: "Set up a project", "Create a rule", "Add a
   destination". What cannot exist before an organization does shows `ConnectGithub`
-  (`console/shared/connect-github`).
+  (`console/shared/connect-github`). Where what the App can see is listed, `SyncNow`
+  (`console/shared/github-sync`) beside it asks GitHub again.
 - **A page the scope narrows** has the `ScopePicker` first in its toolbar and its content inside a
   `ScopeGate` (`console/shared/scope-gate`), which answers for a scope that covers no project with
   `NoProjectInScope` and the `reason` you give it. Issues asks `scopeReachOf` itself, because rows
@@ -616,8 +623,8 @@ Search, "With open issues" and environments live in the address; a longer list s
 how many and loads the rest in place. The page of one release: what it did to the issues (broke,
 brought back, fixed; what it did not do is one line), then its commits, then its deploys, with its
 events and where it came from in the rail. A commit is the same row here and beside an issue
-(`CommitRow`): who, what, from which pull request, what Whiskers said about it, which leads to the
-review, and why it is a suspect.
+(`CommitRow`): who, what, its sha at every width, from which pull request, what Whiskers said about
+it, which leads to the review, and why it is a suspect.
 
 ### Projects (`/console/projects`, `/$projectId`, `/$projectId/setup`)
 
@@ -777,7 +784,8 @@ or a person has to decide. Every page of the group answers for that loop, in the
   They come from the worker; one too old to send them leaves a list without headers.
 - **Row**: the ring, the title, where and whose; then what is left in words, a small grey ring for each
   of the last five rounds, the age. The repository goes once the scope has said it. An open row says
-  "Reviews paused" where nobody will read its next push.
+  "Reviews paused" where nobody will read its next push. One nobody ever reviewed has no page here: it
+  says "On GitHub ↗", where the row leads.
 - One that moved while the page was open plays `animate-highlight` once (`useArrivals`).
 - "Mine" goes by the GitHub login kept at sign-in, so it holds while GitHub is away.
 
@@ -789,12 +797,14 @@ and a line between them says so and leads to the newest (`OlderReviewNote`).
 - **Header**: the gauge, the title, the sentence, which pull request it is. The gauge says how much is
   settled of what held the merge and closes with the verdict; while nothing ever held it, the plain ring
   stands in its place. At most one button is filled, the step somebody should take: Merge on GitHub once
-  it is ready, Run again after a review that failed.
+  it is ready, Run again after a review that failed. One that failed over a key, a model or the App also
+  has the way to where that is set.
 - **To fix**: by file under its whole path, the worst first. A finding says why it is one, shows the
   lines, what it is done when, and the suggestion, all without a press; Dismiss and its thread on GitHub
-  are beside its title. On an older push the heading is "Open after this push", after a merge "Left
-  open", and neither says how to fix it. **Suggestions** and what is **No longer open** follow as rows
-  that open in place.
+  are beside its title. A decision takes its finding away and moves nothing else. On an older push the
+  heading is "Open after this push", after a merge "Left open", and neither says how to fix it.
+  **Suggestions** and what is **No longer open** follow as rows that open in place. The arrow keys walk
+  each of the three. Nothing is said to be open before the console knows what was dismissed.
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
   landing, what went away without a fix, what the review went without, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once they
@@ -814,7 +824,8 @@ review. All of them are listed, by owner, the last pushed first; a switch that i
 is written at once, and its toast takes it back. What counts as docs is edited under its own column, a
 pattern on each line, and checked with the schema studio saves it with (`RepositoryWatchSchema`).
 Under 896px a row says its settings in one line and opens them in a sheet. The scope narrows nothing
-here, so there is no `ScopePicker`.
+here, so there is no `ScopePicker`. Other pages name the switch as this one does: reviews are on, or
+paused. "Watched" is a word of the code alone.
 
 ### Codebase map (`/console/codebase-map`)
 
@@ -823,7 +834,7 @@ Critical and high share a color, so the height of a tick says the severity too. 
 scale, that of the busiest directory in the scope, whatever the filter hides: a longer row is more
 findings. One that came back on every push counts once. A row opens in place to the pull requests behind
 its number, those with something open first. Owners come from CODEOWNERS when the worker has read it,
-and the list never waits for them.
+and the list never waits for them: a search that finds nothing before that says they are missing.
 
 ## Telemetry
 

@@ -1,10 +1,10 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconPlus, IconRefresh } from '@tabler/icons-react'
-import { type RepositoriesActionsProps, useGithubSyncAction } from './lib'
+import { IconPlus } from '@tabler/icons-react'
+import { SyncNow } from '../../shared/github-sync'
+import type { RepositoriesActionsProps } from './lib'
 
 export function RepositoriesActions({ installUrl, isLoading }: RepositoriesActionsProps) {
-  const { sync, isSyncing } = useGithubSyncAction()
   const add = (
     <>
       <IconPlus stroke={1.75} />
@@ -14,17 +14,7 @@ export function RepositoriesActions({ installUrl, isLoading }: RepositoriesActio
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="outline"
-        aria-label="Sync now"
-        title="Ask GitHub which repositories the App can see now"
-        disabled={isSyncing}
-        onClick={sync}
-      >
-        <IconRefresh className={isSyncing ? 'animate-spin' : undefined} stroke={1.75} />
-        <span className="max-md:hidden">{isSyncing ? 'Syncing…' : 'Sync now'}</span>
-      </Button>
+      <SyncNow title="Ask GitHub which repositories the App can see now" />
       {installUrl && (
         <a
           href={installUrl}

@@ -9,3 +9,8 @@ test('reads as a sentence whose variables stand out', () => {
     'The key of the AI reviewer is gone.',
   )
 })
+
+test('keeps an ending and backticks the worker wrote itself', () => {
+  expect(workerSentence('is `GITHUB_APP_ID` set?')).toBe('Is `GITHUB_APP_ID` set?')
+  expect(workerSentence('it answered with 4,000 words of …')).toEndWith('words of …')
+})
