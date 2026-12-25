@@ -15,3 +15,5 @@ export const MAX_CI_LOOK_BACK = 3
 export const MAX_SUPPRESSION_PAGES = 50
 /** GitHub's compare lists no more files than this: a list that long may be cut, so none trusts it. */
 export const COMPARE_FILE_LIMIT = 300
+/** The last comments of people under a finding that a model is told. They share the room of one. */
+export const MAX_REMARKS = 5

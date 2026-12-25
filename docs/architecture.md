@@ -709,9 +709,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 - **Whose word counts.** `isInsider` is the one rule, for conversations, reactions and mentions:
   GitHub's `OWNER`, `MEMBER` or `COLLABORATOR`, else write permission, never a bot. An insider's
   `ignore`, 👎 or resolved conversation is an answer, and to a suggestion so is any reply; a mention
-  that asks for something is not.
-  Everybody else's words reach the next review as remarks. A dismissal in the console counts by
-  `file:title`, under any title the finding has had. Decisions are read when a review starts, and
+  that asks for something is not. Whatever else is written under a finding reaches the next review as
+  remarks: of each conversation the last five, in the room of one. A dismissal in the console counts
+  by `file:title`, under any title the finding has had. Decisions are read when a review starts, and
   again when the model is done.
 - **Disputed** (`agent-replies`, `review/ruling`). A coding agent's `disagree` has the finding
   checked right away, by the Claude checker in a checkout of its own, else by the mention model over
