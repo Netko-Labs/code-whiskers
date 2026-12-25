@@ -45,7 +45,7 @@ network call. The code lives in `packages/shared/observability` (`.` pure config
 | --- | --- |
 | studio `/api/*` (Elysia) | error hook in `packages/studio/api/src/app.ts`, 5xx and unexpected only |
 | studio MCP tools (`/api/mcp`) | the guard every tool is registered through, `packages/studio/service/src/mcp/guard.ts`; tagged with the tool. The agent reads that it failed, never the error |
-| studio server routes with sign-in, SSR throws, server functions | `apps/studio/src/start.ts` middleware (not redirect/notFound) |
+| studio server routes with sign-in, SSR throws, server functions | `apps/studio/src/start.ts` middleware (not redirect/notFound, nor a request whose tab was closed) |
 | studio browser | route boundaries (`defaultOnCatch`), global handlers, query/mutation errors the server never answered (`ResponseError` marks answered ones); not a page animation the next page cut short |
 | whiskers HTTP | error hook in `packages/whiskers/api/src/app.ts`, 5xx and unexpected only |
 | whiskers background | review/mention crashes, terminal review failures, alert/reaction/retention loops, the review loops (once per outage, not once per pass) |
