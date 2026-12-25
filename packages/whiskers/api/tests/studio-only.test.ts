@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { isIgnoredPath } from '@code-whiskers/observability'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { authorized } from '../src/routes/internal/authorized'
 
@@ -96,4 +97,12 @@ describe('/v1 answers studio alone', () => {
     expect(authorized('Bearer ')).toBe(false)
     whiskersEnvConfig.app.internalToken = internalToken
   })
+})
+
+test('a fault in what takes data in is not reported, or it would come in again', () => {
+  const takesIn = app.routes
+    .filter(({ method, path }) => method === 'POST' && !/^\/(v1|internal|webhooks)\//.test(path))
+    .map(({ path }) => path.replaceAll(/:\w+/g, '7'))
+  expect(takesIn).toContain('/otlp/v1/logs')
+  expect(takesIn.filter((path) => !isIgnoredPath(path))).toEqual([])
 })
