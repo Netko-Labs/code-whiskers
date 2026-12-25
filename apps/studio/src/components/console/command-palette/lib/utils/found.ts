@@ -3,7 +3,7 @@ import type { WhiskersIssue, WhiskersPullRequest } from '@/integrations/whiskers
 import { formatAgo } from '@/shared/format-date'
 import { pullRequestUrl, slugOf } from '@/shared/github-url'
 import { lowerFirst } from '@/shared/letter-case'
-import { listedFacts } from '../../../code-review/shared/review-model'
+import { listedFacts, pullTitle } from '../../../code-review/shared/review-model'
 import { listSentence } from '../../../shared/console-data'
 import { OUTAGE_WORDS, type Outage } from '../../../shared/outage'
 import { issueRing, loopRing } from '../../../shared/ring-state'
@@ -45,7 +45,7 @@ export function pullRequestCommand(pull: WhiskersPullRequest, asked: string): Pa
   return {
     id: `pull:${pull.id}`,
     group: 'Pull requests',
-    label: pull.title ?? 'Untitled pull request',
+    label: pullTitle(pull.title, pull.number),
     ring: loopRing(facts),
     hint: `${slug}#${pull.number}`,
     keywords: [asked],

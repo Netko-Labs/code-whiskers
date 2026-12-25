@@ -11,16 +11,16 @@ export function SavedQueriesEmpty() {
       description="Filter issues, logs or traces down to what you keep coming back to, then press Save query. It opens from here as you left it, for you or for your team."
       action={
         <Link to="/console/issues" className={buttonVariants({ size: 'sm' })}>
-          Open issues
+          See issues
         </Link>
       }
       secondary={
         <>
           <Link to="/console/live-logs" className={SECOND}>
-            Open logs
+            See logs
           </Link>
           <Link to="/console/traces" className={SECOND}>
-            Open traces
+            See traces
           </Link>
         </>
       }

@@ -36,7 +36,10 @@ const LEVEL_TONE = new Map<string, Tone>([
 ])
 
 const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
+/** What somebody waited for. */
 const FINISHED = { state: 'closed', tone: 'resolved' } as const
+/** What does its job, unasked: a list of it stays calm, and the one that does not stands out. */
+const WORKING = { state: 'closed', tone: 'neutral' } as const
 
 const FINDING_TONE: Record<FindingOutcome['severity'], Tone> = {
   critical: 'error',
@@ -56,14 +59,14 @@ const LOOP_RING = {
 
 /** Some are still open: grey while the loop looks after itself, amber once it takes a person. */
 const LEFT_RING = {
-  needs_changes: { tone: 'neutral', label: 'Findings left' },
+  needs_changes: { tone: 'neutral', label: 'Needs changes' },
   needs_human: { tone: 'warning', label: 'Needs a person' },
   blocked: { tone: 'error', label: 'Blocked' },
 } as const satisfies Partial<Record<LoopStanding, Pick<RingSpec, 'tone' | 'label'>>>
 
 const ROUND_RING = {
   mergeable: { ...FINISHED, label: 'Ready to merge' },
-  needs_changes: { ...LEFT_RING.needs_changes, state: 'open', label: 'Changes needed' },
+  needs_changes: { ...LEFT_RING.needs_changes, state: 'open' },
   blocked: { ...LEFT_RING.blocked, state: 'open' },
   needs_human: { ...LEFT_RING.needs_human, state: 'open' },
 } as const satisfies Record<NonNullable<RoundOutcome['loopVerdict']>, RingSpec>
@@ -112,7 +115,7 @@ export function traceRing(trace: { isRootFailed: boolean; errors: number }): Rin
   if (trace.errors > 0) {
     return { state: 'broken', tone: 'warning', label: 'Finished with failures' }
   }
-  return { ...FINISHED, label: 'Finished' }
+  return { ...WORKING, label: 'Finished' }
 }
 
 export function reviewRing(review: Pick<WhiskersReview, 'status' | 'verdict'>): RingSpec {
@@ -168,13 +171,13 @@ export function alertRing(rule: Pick<AlertRule, 'state' | 'destinationCount'>): 
   if (rule.destinationCount === 0) {
     return { state: 'broken', tone: 'warning', label: 'No destination' }
   }
-  return { state: 'closed', tone: 'neutral', label: 'Armed' }
+  return { ...WORKING, label: 'Armed' }
 }
 
 /** Whether one alert got through; a part of its destinations is an arc that long. */
 export function firingRing({ status, isSending, deliveries = [] }: FiringOutcome): RingSpec {
   if (isSending) return { state: 'running', tone: 'info', label: 'Sending' }
-  if (status === 'delivered') return { state: 'closed', tone: 'neutral', label: 'Delivered' }
+  if (status === 'delivered') return { ...WORKING, label: 'Delivered' }
   if (status === 'failed') return { state: 'broken', tone: 'error', label: 'Not delivered' }
   if (status === 'undelivered') return { state: 'open', tone: 'warning', label: 'No destination' }
   const reached = deliveries.filter((delivery) => delivery.isDelivered).length
@@ -186,7 +189,7 @@ export function destinationRing(
   destination: Pick<Integration, 'lastError' | 'lastDeliveredAt'>,
 ): RingSpec {
   if (destination.lastError) return { state: 'broken', tone: 'error', label: 'Failing' }
-  if (destination.lastDeliveredAt) return { state: 'closed', tone: 'neutral', label: 'Working' }
+  if (destination.lastDeliveredAt) return { ...WORKING, label: 'Working' }
   return { state: 'open', tone: 'neutral', label: 'Not used yet' }
 }
 
@@ -207,13 +210,13 @@ export function releaseRing(counts: ReleaseCounts): RingSpec {
     return { state: 'open', tone: isReplaced ? 'neutral' : level, label: 'New issues open' }
   }
   const label = counts.newIssues > 0 ? 'Nothing left open' : 'Broke nothing'
-  return { state: 'closed', tone: 'neutral', label }
+  return { ...WORKING, label }
 }
 
 /** One place at a time runs one version: the next deploy there puts this one away. */
 export function deployRing({ isActive }: Pick<WhiskersDeployEntry, 'isActive'>): RingSpec {
   return isActive
-    ? { ...FINISHED, label: 'Runs there now' }
+    ? { ...WORKING, label: 'Runs there now' }
     : { ...PUT_AWAY, label: 'Replaced since' }
 }
 
@@ -235,7 +238,7 @@ export const isReceiving = (last: Date, now = new Date()): boolean =>
 /** Quiet is not a fault: a project that only reports errors is quiet while nothing breaks. */
 export function signalRing(last: Date | null, now = new Date()): RingSpec {
   if (!last) return { ...PUT_AWAY, label: 'Nothing received' }
-  if (isReceiving(last, now)) return { ...FINISHED, label: 'Receiving' }
+  if (isReceiving(last, now)) return { ...WORKING, label: 'Receiving' }
   return { state: 'open', tone: 'neutral', label: 'Quiet' }
 }
 
@@ -257,7 +260,7 @@ export const projectRing = (project: ProjectState, now = new Date()): RingSpec =
 /** What a key lets in; one that was shut off is put away, whatever it was used for. */
 export function keyRing({ isShut, lastUsedAt }: KeyUse): RingSpec {
   if (isShut) return { ...PUT_AWAY, label: 'Refused' }
-  if (lastUsedAt) return { state: 'closed', tone: 'neutral', label: 'In use' }
+  if (lastUsedAt) return { ...WORKING, label: 'In use' }
   return { state: 'open', tone: 'neutral', label: 'Not used yet' }
 }
 

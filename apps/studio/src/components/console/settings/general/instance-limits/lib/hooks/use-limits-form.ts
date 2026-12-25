@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useRetryFailed } from '@/components/console/shared/failed-reads'
+import { isUnanswered, useRetryFailed } from '@/components/console/shared/failed-reads'
 import {
   instanceReviewerQuery,
   type LimitName,
@@ -47,7 +47,7 @@ export function useLimitsForm(): LimitsForm {
     draft,
     errors,
     origins,
-    isWorkerPending: worker.isPending,
+    isWorkerPending: isUnanswered(worker),
     loss: lossOf(limits, query.data?.limits, origins),
     isEdited,
     isDirty,

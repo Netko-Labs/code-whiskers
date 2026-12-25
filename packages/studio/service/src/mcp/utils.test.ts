@@ -180,7 +180,7 @@ describe('mergeRefusal', () => {
 
   test('a human merges where agents may not, auto or not', () => {
     expect(mergeRefusal(verdict({ isAgentMergeAllowed: false }), true)).toBe(
-      'a human merges in this repository',
+      'a person merges in this repository',
     )
   })
 
@@ -200,7 +200,7 @@ describe('mergeRefusal', () => {
       mayMerge: false,
       readiness: { ...READY, isReady: false, verdict: 'needs_human' },
     })
-    expect(mergeRefusal(handed, true)).toBe('the review handed this pull request to a human')
+    expect(mergeRefusal(handed, true)).toBe('the review handed this pull request to a person')
   })
 
   test('auto-merge does not start over red CI: GitHub waits for the required checks only', () => {

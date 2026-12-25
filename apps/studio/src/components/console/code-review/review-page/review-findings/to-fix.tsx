@@ -3,15 +3,14 @@ import { Section } from '@/components/shared/page'
 import { CodeText } from '@/components/shared/prose'
 import { countOf } from '@/components/shared/stats'
 import { fixHint } from '../../../shared/console-ui'
-import { groupByFile, isBlocking, isOver } from '../../shared/review-model'
-import { basisNote, blockersTitle, type FindingsPartProps, isCurrent, useKeptOrder } from '../lib'
+import { groupByFile, isOver, openFindings } from '../../shared/review-model'
+import { basisNote, blockersTitle, isCurrent } from '../../shared/review-thread'
+import { type FindingsPartProps, useKeptOrder } from '../lib'
 import { FileFindings } from './file-findings'
 
 /** What holds the merge, by file, the worst first; or what was left when it was over, or then. */
 export function ToFix({ thread, onToggle }: FindingsPartProps) {
-  const blockers = thread.entries.filter(
-    ({ status, finding }) => status === 'open' && isBlocking(finding.severity),
-  )
+  const { blockers } = openFindings(thread.entries)
   const files = useKeptOrder(groupByFile(blockers))
   if (blockers.length === 0) return null
   const title = blockersTitle(thread)

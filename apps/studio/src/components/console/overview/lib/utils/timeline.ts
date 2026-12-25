@@ -118,7 +118,7 @@ export function lanesOf(
       label: nounFor(totals?.reviews, 'review'),
       total: count(totals?.reviews),
       facts: facts(
-        blockingReviews > 0 && `${count(blockingReviews)} blocked`,
+        blockingReviews > 0 && `${count(blockingReviews)} needed changes`,
         failedReviews > 0 && `${count(failedReviews)} failed`,
       ),
       isLoud: failedReviews > 0,

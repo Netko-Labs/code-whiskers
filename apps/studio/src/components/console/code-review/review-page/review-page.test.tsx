@@ -58,6 +58,13 @@ describe('a pull request with something left to fix', () => {
     expect(words).toContain('2 raised')
   })
 
+  test('counts no rounds beside their own numbers, only the reviews that did not come along', async () => {
+    const { words } = await open()
+    expect(words).not.toMatch(/\d reviews/)
+    const { words: cut } = await open({ total: 104 })
+    expect(cut).toContain('102 older reviews not listed')
+  })
+
   test('lists what holds the merge first, so the arrow keys start there; then the worst suggestion', async () => {
     const { html, words } = await open({
       findings: [

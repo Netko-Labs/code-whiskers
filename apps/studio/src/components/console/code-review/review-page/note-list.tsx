@@ -1,3 +1,4 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { CodeText } from '@/components/shared/prose'
@@ -12,14 +13,14 @@ export function NoteList({ notes }: NoteListProps) {
 
   return (
     <>
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0 pointer-coarse:gap-5">
         {shown.map(({ kind, body }) => (
           <li key={`${kind}:${body}`} className="text-ui">
             <Link
               to="/console/memory"
               search={{ q: noteQuery(body) }}
               title={body}
-              className={`${QUIET_LINK} line-clamp-2 max-w-[72ch] text-body`}
+              className={cn(QUIET_LINK, 'tap-room line-clamp-2 max-w-[72ch] text-body')}
             >
               <CodeText>{body}</CodeText>
             </Link>

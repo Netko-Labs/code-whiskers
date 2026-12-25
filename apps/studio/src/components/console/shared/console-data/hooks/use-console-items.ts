@@ -9,6 +9,7 @@ import {
 } from '@/integrations/whiskers'
 import { useMinute } from '@/shared/format-date'
 import type { ConsoleScope } from '../../console-scope'
+import { refreshEvery } from '../../failed-reads'
 import type { ConsoleItemsResult } from '../types'
 import { answerOf, consoleItemsOf, isPatternsCut } from '../utils'
 import { CLOCK_REFRESH_MS } from '../values'
@@ -25,7 +26,7 @@ export function useConsoleItems(scope: ConsoleScope): ConsoleItemsResult {
   const reviews = useQuery({ ...whiskersOpenPullRequestsQuery(), retry: false })
   const logs = useQuery({
     ...whiskersLogPatternsQuery(scope.projectIds),
-    refetchInterval: CLOCK_REFRESH_MS,
+    refetchInterval: refreshEvery(CLOCK_REFRESH_MS),
     retry: false,
   })
   const alerts = useQuery({ ...alertRulesQuery(), retry: false })

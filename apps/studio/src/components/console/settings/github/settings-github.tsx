@@ -35,39 +35,40 @@ export function SettingsGithub() {
         />
       </TopbarActions>
       {checkedAt && <TopbarNote>Synced {formatAgo(checkedAt)}</TopbarNote>}
-      <InstanceProblems about="github" />
-      {isError ? (
-        <ErrorState
-          title="The connected accounts did not load"
-          description="The server did not answer. Nothing changed on GitHub or here."
-          onRetry={retry}
-        />
-      ) : isLoading ? (
-        <InstallationsSkeleton />
-      ) : isEmpty ? (
-        <NoInstallations installUrl={app?.installUrl} />
-      ) : (
-        <>
-          {waiting.length > 0 && (
-            <WaitingInstallations installations={waiting} decision={decision} />
-          )}
-          {approved.length > 0 && (
-            <ConnectedInstallations installations={approved} decision={decision} />
-          )}
-          {ignored.length > 0 && (
-            <IgnoredInstallations installations={ignored} decision={decision} />
-          )}
-          {app && (
-            <p className="m-0 text-2xs text-muted-foreground">
-              <span className="font-mono">GITHUB_APP_SLUG</span> names the GitHub App this instance
-              runs as:{' '}
-              <ExternalLink href={app.url} className="font-mono">
-                {app.slug}
-              </ExternalLink>
-            </p>
-          )}
-        </>
-      )}
+      <InstanceProblems about="github" skeleton={<InstallationsSkeleton />}>
+        {isError ? (
+          <ErrorState
+            title="The connected accounts did not load"
+            description="The server did not answer. Nothing changed on GitHub or here."
+            onRetry={retry}
+          />
+        ) : isLoading ? (
+          <InstallationsSkeleton />
+        ) : isEmpty ? (
+          <NoInstallations installUrl={app?.installUrl} />
+        ) : (
+          <>
+            {waiting.length > 0 && (
+              <WaitingInstallations installations={waiting} decision={decision} />
+            )}
+            {approved.length > 0 && (
+              <ConnectedInstallations installations={approved} decision={decision} />
+            )}
+            {ignored.length > 0 && (
+              <IgnoredInstallations installations={ignored} decision={decision} />
+            )}
+            {app && (
+              <p className="m-0 text-2xs text-muted-foreground">
+                <span className="font-mono">GITHUB_APP_SLUG</span> names the GitHub App this
+                instance runs as:{' '}
+                <ExternalLink href={app.url} className="font-mono">
+                  {app.slug}
+                </ExternalLink>
+              </p>
+            )}
+          </>
+        )}
+      </InstanceProblems>
     </SettingsPage>
   )
 }

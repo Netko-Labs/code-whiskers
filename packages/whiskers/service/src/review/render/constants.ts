@@ -30,11 +30,12 @@ export const RESTORED_MARKER = '<!-- whiskers-console restored -->'
 export const UNRECORDED_MARKER = '<!-- whiskers-console unrecorded -->'
 /** Hidden in the bot's answer to a coding agent that disputed the finding: once a round will do. */
 export const RULING_MARKER = /<!-- whiskers-ruling (stands|withdrawn|failed) round=(\d+) -->/
+/** The four verdicts in words, on GitHub, in alerts and in the console (`roundRing`) alike. */
 export const LOOP_HEADLINE = {
-  mergeable: 'Mergeable',
+  mergeable: 'Ready to merge',
   needs_changes: 'Needs changes',
   blocked: 'Blocked',
-  needs_human: 'Needs a human',
+  needs_human: 'Needs a person',
 } as const
 // GitHub caps a review and a check run's `output.text` at 65535 characters.
 export const MAX_TEXT_CHARS = 60_000

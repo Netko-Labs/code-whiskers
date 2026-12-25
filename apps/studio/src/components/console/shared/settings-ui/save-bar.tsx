@@ -1,9 +1,10 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useBackToField } from '@/shared/dom-events'
+import { LeaveGuard } from '../leave-guard'
 import type { SaveBarProps } from './lib'
 
-/** Shows up with the first change and stays in view until it is saved or dropped. */
+/** Shows up with the first change, stays in view until it is saved or dropped, and guards it. */
 export function SaveBar({
   isPending,
   error,
@@ -39,6 +40,7 @@ export function SaveBar({
       <Button size="sm" disabled={!!error || isPending} onClick={onSave}>
         {isPending ? 'Saving…' : saveLabel}
       </Button>
+      <LeaveGuard isDirty={!isPending}>What was saved before still applies.</LeaveGuard>
     </div>
   )
 }

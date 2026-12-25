@@ -28,7 +28,7 @@ export function RowName({ row, onToggle, name, service, isFailed, count }: RowNa
             event.stopPropagation()
             onToggle(row)
           }}
-          className="relative flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground after:absolute after:-inset-2 pointer-coarse:after:-inset-3 hover:text-foreground"
+          className="relative z-[1] flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground after:absolute after:-inset-2 pointer-coarse:after:-inset-3 pointer-coarse:@max-xl/list:after:-bottom-5 hover:text-foreground"
         >
           <IconChevronRight
             stroke={2}

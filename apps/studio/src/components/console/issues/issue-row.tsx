@@ -1,19 +1,13 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import {
-  DataRow,
-  DataRowLead,
-  DataRowMeta,
-  DataRowTitle,
-  GIVES_WAY,
-} from '@/components/shared/data-list'
+import { DataRow, DataRowLead, DataRowMeta, DataRowTitle } from '@/components/shared/data-list'
 import { countOf, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { stateNote } from '../shared/issue-lifecycle'
-import { IssueCulprit } from '../shared/issue-ui'
 import { issueRing } from '../shared/ring-state'
 import { IssueAssignee } from './issue-assignee'
+import { IssuePlace } from './issue-place'
 import { IssueRowSelect } from './issue-row-select'
 import { COLUMN, countText, ISSUE_ID_ATTRIBUTE, type IssueRowProps, isLoud, usersText } from './lib'
 
@@ -27,7 +21,6 @@ export function IssueRow({
   onToggle,
 }: IssueRowProps) {
   const note = stateNote(issue, new Date())
-  const where = [project, note].filter(Boolean).join(' · ')
   const ring = issueRing(issue)
 
   return (
@@ -66,11 +59,7 @@ export function IssueRow({
           <DataRowMeta className="@min-2xl/list:hidden">{formatAge(issue.lastSeen)}</DataRowMeta>
         </span>
         <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-          {issue.culprit && (
-            <IssueCulprit culprit={issue.culprit} className={cn(GIVES_WAY, 'basis-16')} />
-          )}
-          {issue.culprit && where && <span aria-hidden>·</span>}
-          <span className="min-w-0 max-w-[70%] truncate">{where}</span>
+          <IssuePlace culprit={issue.culprit} project={project} note={note} />
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5 @min-2xl/list:hidden">
             {countOf(issue.eventCount, 'event')}
             <IssueAssignee assignee={assignee} size="xs" />

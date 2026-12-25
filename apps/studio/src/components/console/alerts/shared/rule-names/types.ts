@@ -10,12 +10,6 @@ export type RuleReferences = Pick<
 > &
   Partial<Pick<AlertRule, 'destinationCount'>>
 
-/** The part of a query result that tells a first read from a repeated one. */
-export type NamesRead = {
-  isPending: boolean
-  errorUpdateCount: number
-}
-
 export type RuleNames = {
   isLoading: boolean
   /** Undefined until they load, and when they did not. */

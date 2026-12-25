@@ -23,7 +23,7 @@ export function ProjectSetupPage({ projectId, search }: ProjectSetupPageProps) {
                 activeOptions={{ exact: true }}
                 className={buttonVariants({ size: 'sm', variant: 'outline' })}
               >
-                Open project
+                Open the project
               </Link>
             }
           />

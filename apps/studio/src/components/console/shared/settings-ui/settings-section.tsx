@@ -1,4 +1,4 @@
-import { Section } from '@/components/shared/page'
+import { Anchor, Section } from '@/components/shared/page'
 import type { SettingsGroupProps, SettingsSectionProps } from './lib'
 
 /** A heading over hairline rows; rows are `SettingField`s, or anything with its own padding. */
@@ -9,13 +9,12 @@ export function SettingsSection({
   actions,
   children,
 }: SettingsSectionProps) {
-  return (
-    <div id={id} className="scroll-mt-8">
-      <Section title={title} description={description} actions={actions}>
-        <div className="flex flex-col border-rule-soft border-t">{children}</div>
-      </Section>
-    </div>
+  const section = (
+    <Section title={title} description={description} actions={actions}>
+      <div className="flex flex-col border-rule-soft border-t">{children}</div>
+    </Section>
   )
+  return id ? <Anchor id={id}>{section}</Anchor> : section
 }
 
 /** A named run of rows inside a section that holds more than one. */

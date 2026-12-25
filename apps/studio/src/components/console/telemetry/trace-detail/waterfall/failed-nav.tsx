@@ -9,7 +9,7 @@ export function FailedNav({ trace, selection }: FailedNavProps) {
     selection.select(nextFailed(trace, selection.current, step).span.spanId)
 
   return (
-    <span className="flex items-center gap-0.5">
+    <span className="flex items-center gap-0.5 pointer-coarse:gap-4">
       <span className="pr-1 text-severity-error-ink tabular-nums">
         {formatInteger(trace.failed.length)} failed
       </span>

@@ -1,14 +1,18 @@
+import { useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '@/components/shared/page'
 import { LoopGauge, LoopSentence } from '../../shared/loop-ui'
-import { type ReviewHeaderProps, reviewSteps, useRerun } from '../lib'
-import { RerunAnswer } from './rerun-answer'
+import { RerunAnswer, reviewSteps, useRerun } from '../../shared/next-steps'
+import type { ReviewHeaderProps } from '../lib'
 import { ReviewActions } from './review-actions'
 import { ReviewMeta } from './review-meta'
 
 /** Where the pull request stands now and who moves next, whichever push the page was opened on. */
 export function ReviewHeader({ thread, isPaused }: ReviewHeaderProps) {
   const { facts, title } = thread
-  const rerun = useRerun(thread)
+  const navigate = useNavigate()
+  const rerun = useRerun(thread, (reviewId) => {
+    void navigate({ to: '/console/reviews/$reviewId', params: { reviewId }, replace: true })
+  })
 
   return (
     <PageHeader

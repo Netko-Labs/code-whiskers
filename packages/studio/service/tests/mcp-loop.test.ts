@@ -118,7 +118,7 @@ describe('the loop over MCP', () => {
   })
 
   test('a merge brief says what a person has to know besides it', async () => {
-    const brief = { head: HEAD, verdict: 'mergeable', markdown: '## Merge brief — Mergeable' }
+    const brief = { head: HEAD, verdict: 'mergeable', markdown: '## Merge brief — Ready to merge' }
     worker.answers('brief', () => brief)
     worker.answers('status', () => status({ state: 'completed', reviewedHead: HEAD }))
     expect((await call('get_merge_brief')).json()).toEqual(brief)

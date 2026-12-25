@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { facts, review } from '../../../shared/review-fixtures'
-import { rerunNote, reviewSince, reviewSteps } from './steps'
+import { facts, review } from '../../review-fixtures'
+import { isStepOffered, rerunNote, reviewSince, reviewSteps, stepsBeside } from './utils'
 
 describe('the step to take next', () => {
   const steps = (extra: Parameters<typeof facts>[0], isPaused = false) =>
@@ -62,6 +62,15 @@ describe('the step to take next', () => {
     expect(after('GitHub did not answer in time')).toBeNull()
     expect(steps({}).remedy).toBeNull()
   })
+})
+
+test('beside a list only what the sentence asks for is offered, and never as the filled button', () => {
+  const beside = (extra: Parameters<typeof facts>[0], isPaused = false) =>
+    stepsBeside(reviewSteps(facts(extra), isPaused))
+  expect(beside({ standing: 'failed' }).rerun).toEqual({ label: 'Run again', isPrimary: false })
+  expect(beside({ standing: 'needs_human' }).rerun).toBeNull()
+  expect(isStepOffered(beside({ standing: 'needs_human' }))).toBe(false)
+  expect(isStepOffered(beside({ standing: 'needs_human' }, true))).toBe(true)
 })
 
 test('asking for another review tells the page what the worker said came of it', () => {

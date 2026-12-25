@@ -141,7 +141,7 @@ describe('lanesOf', () => {
     const [errors, deploys, reviews, alerts] = lanesOf(data, timeline({ overview: data }), CALM)
     expect(errors).toMatchObject({ total: '1', label: 'error', facts: ['1 new'], isLoud: true })
     expect(deploys).toMatchObject({ total: '140', label: 'deploys', facts: [] })
-    expect(reviews).toMatchObject({ facts: ['1 blocked'], isLoud: false })
+    expect(reviews).toMatchObject({ facts: ['1 needed changes'], isLoud: false })
     expect(alerts).toMatchObject({ total: '0', facts: ['none firing now'], isLoud: false })
   })
 

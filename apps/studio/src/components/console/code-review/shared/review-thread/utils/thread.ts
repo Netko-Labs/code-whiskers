@@ -2,10 +2,10 @@ import { DEFAULT_BOT_HANDLE } from '@code-whiskers/studio-domain'
 import type { TriageRecord } from '@/integrations/studio-api'
 import type { WhiskersFinding, WhiskersPullRequestReviews } from '@/integrations/whiskers'
 import { slugOf } from '@/shared/github-url'
-import { findingRef, triageKey } from '../../../shared/console-data'
-import { basisPush, findingsAsOf, roundLines, threadFacts } from '../review-model'
-import { DISMISS_NOTE } from './constants'
-import type { ReviewThread } from './types'
+import { findingRef, triageKey } from '../../../../shared/console-data'
+import { basisPush, findingsAsOf, pullTitle, roundLines, threadFacts } from '../../review-model'
+import { DISMISS_NOTE } from '../constants'
+import type { ReviewThread } from '../types'
 
 /** The note this console leaves by itself says nothing that the fold does not. */
 const saidWith = (record: TriageRecord | undefined): string | null =>
@@ -36,7 +36,7 @@ export function readThread(
   return {
     slug,
     target: { owner, repo, prNumber },
-    title: data.pull?.title ?? latest.title ?? `Pull request #${prNumber}`,
+    title: pullTitle(data.pull?.title ?? latest.title, prNumber),
     pull: data.pull ?? null,
     latest,
     selected,
@@ -48,7 +48,7 @@ export function readThread(
         )
       : [],
     rounds: roundLines(pushes, findings),
-    total: data.total ?? pushes.length,
+    olderCount: Math.max(0, (data.total ?? 0) - pushes.length),
     botHandle: data.botHandle ?? DEFAULT_BOT_HANDLE,
   }
 }

@@ -34,5 +34,5 @@ export function whyReady({ ci, canReadStatuses }: LoopReadiness, isAgentAllowed:
     canReadStatuses === false ? `${seen} by check runs alone (${UNREAD_STATUSES})` : seen
   return isAgentAllowed
     ? `mergeable, ${known}, and this repository lets agents merge`
-    : `mergeable and ${known}, but a human merges in this repository`
+    : `mergeable and ${known}, but a person merges in this repository`
 }

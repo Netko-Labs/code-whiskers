@@ -4,6 +4,7 @@ import type { LoopFacts } from '../../review-model'
 export type LoopGaugeProps = {
   facts: LoopFacts
   size?: number
+  isMeasureOnly?: boolean
 }
 
 export type LoopSentenceProps = {

@@ -37,7 +37,7 @@ export const MAX_NOTIFICATIONS = 10
 /** While there is other news, yours take no more lines than this. */
 export const OWN_NOTIFICATIONS = 5
 export const QUIET_BELL =
-  'Nothing needs you. New errors, blocked reviews, firing alerts and what is assigned to you show up here.'
+  'Nothing needs you. New errors, blocked pull requests, firing alerts and what is assigned to you show up here.'
 export const MAX_NAV_PROJECTS = 6
 export const PROJECTS_GROUP = 'Projects'
 

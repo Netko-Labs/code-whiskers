@@ -15,10 +15,14 @@ export type ReviewThread = {
   facts: LoopFacts
   entries: ReviewedFinding[]
   rounds: RoundLine[]
-  /** Reviews there are, of which only the newest hundred come along. */
-  total: number
+  /** Only the newest hundred reviews come along: how many are older than those. */
+  olderCount: number
   /** What people call the bot by on GitHub. */
   botHandle: string
+}
+
+export type ReviewThreadProps = {
+  thread: ReviewThread
 }
 
 export type ReviewThreadState = {

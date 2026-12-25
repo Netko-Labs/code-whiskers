@@ -44,7 +44,7 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
         description="None of these projects has sent one. Open one for its DSN and a test event."
         action={
           <Link to="/console/projects" className={buttonVariants({ size: 'sm' })}>
-            Open projects
+            See projects
           </Link>
         }
       />

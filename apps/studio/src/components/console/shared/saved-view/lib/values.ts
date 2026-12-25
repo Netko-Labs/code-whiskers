@@ -3,7 +3,7 @@ import type { IssueStatusFilter } from '@/integrations/whiskers'
 
 export const VIEW_SECTION_LABEL: Record<SavedQuerySection, string> = {
   issues: 'Issues',
-  'live-logs': 'Logs',
+  'live-logs': 'Live logs',
   traces: 'Traces',
 }
 

@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRuleQuery } from '@/integrations/alerts-api'
-import { isNotFound } from '@/integrations/observability'
 import { organizationsQuery } from '@/integrations/studio-api'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { useIsGone, useRetryFailed } from '../../../../shared/failed-reads'
 import { useRuleNames } from '../../../shared/rule-names'
 import type { RuleEditorSearch, RuleSource } from '../types'
 import { draftToEdit, newRuleDraft } from '../utils'
@@ -12,12 +11,13 @@ export function useRuleSource(
   ruleId: string | undefined,
   { template, project }: RuleEditorSearch,
 ): RuleSource {
-  const rule = useQuery({ ...alertRuleQuery(ruleId ?? ''), enabled: Boolean(ruleId), retry: false })
+  const rule = useQuery({ ...alertRuleQuery(ruleId ?? ''), enabled: Boolean(ruleId) })
+  const isGone = useIsGone(rule)
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
   const retry = useRetryFailed()
 
-  if (isNotFound(rule.error)) return { status: 'missing' }
+  if (isGone) return { status: 'missing' }
   // Only a first read that failed: a later one must not take the draft off the screen.
   if (ruleId && rule.isLoadingError) return { status: 'error', missing: 'The rule', retry }
   if (orgs.isLoadingError) return { status: 'error', missing: 'Your organizations', retry }

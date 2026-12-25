@@ -4,7 +4,7 @@ import { ResponseError } from '@/integrations/observability'
 import type { Installation, InstanceHealth, InstanceReviewer } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
 import { formatNames } from '@/shared/format-names'
-import { workerSentence } from '../../../../shared/worker-words'
+import { needOf, workerSentence } from '../../../../shared/worker-words'
 import { CREDENTIAL_LABEL } from '../../../general/ai-reviewer'
 import type { Problem, ProblemSources } from './types'
 
@@ -89,7 +89,7 @@ function githubProblems({ app, webhooks }: NonNullable<InstanceReviewer['github'
 
 /** The worker's own words, "what is missing — what fails", as a title and a sentence. */
 function reviewerProblem(text: string): Problem {
-  const [missing = text, consequence = 'reviews fail without it'] = text.split(' — ')
+  const { missing, consequence, isForReviews } = needOf(text)
   const key = ReviewerCredentialNameSchema.options.find((name) => missing.includes(name))
   if (!key) {
     return {
@@ -102,12 +102,11 @@ function reviewerProblem(text: string): Problem {
       action: null,
     }
   }
-  const isReviewer = consequence.startsWith('reviews')
   return {
     id: text,
     area: 'reviewer',
-    state: isReviewer ? 'broken' : 'open',
-    tone: isReviewer ? 'error' : 'warning',
+    state: isForReviews ? 'broken' : 'open',
+    tone: isForReviews ? 'error' : 'warning',
     title: `No key for ${CREDENTIAL_LABEL[key]}`,
     detail: `${workerSentence(consequence)} Add it below, or set \`${key}\` in the worker’s env.`,
     action: { kind: 'key', name: key },

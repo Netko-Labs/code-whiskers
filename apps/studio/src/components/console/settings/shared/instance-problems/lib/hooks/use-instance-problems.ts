@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useRetryFailed } from '@/components/console/shared/failed-reads'
+import { useLastKnown } from '@/components/console/shared/reveal'
 import { instanceHealthQuery, instanceReviewerQuery } from '@/integrations/studio-api'
+import { useMinute } from '@/shared/format-date'
 import { useInstallations } from '../../../installations'
 import { SILENCE_RECHECK_MS } from '../constants'
 import type { InstanceProblems, ProblemArea } from '../types'
@@ -18,24 +20,25 @@ export function useInstanceProblems(about?: ProblemArea): InstanceProblems {
         ? SILENCE_RECHECK_MS
         : false,
   })
-  const { waiting } = useInstallations()
+  const { waiting, isLoading: isWaitingUnknown } = useInstallations()
   const retryFailed = useRetryFailed()
+  const now = useMinute()
   // While studio itself is out of reach, a 502 is its proxy's and not about the worker.
   const isReviewerSilent = !health.isError && isWorkerSilence(reviewer.error)
+  const isKnown = !health.isPending && !reviewer.isPending && !isWaitingUnknown
 
   const problems = useMemo(
     () =>
-      problemsOf({
-        health: health.data,
-        reviewer: reviewer.data,
-        isReviewerSilent,
-        waiting,
-      }).filter(({ area }) => !about || area === about || area === 'worker'),
-    [health.data, reviewer.data, isReviewerSilent, waiting, about],
+      problemsOf(
+        { health: health.data, reviewer: reviewer.data, isReviewerSilent, waiting },
+        now,
+      ).filter(({ area }) => !about || area === about || area === 'worker'),
+    [health.data, reviewer.data, isReviewerSilent, waiting, now, about],
   )
 
   return {
-    problems,
+    problems: useLastKnown(problems, isKnown),
+    isKnown,
     isChecking: health.isFetching || reviewer.isFetching,
     recheck: () => {
       void health.refetch()

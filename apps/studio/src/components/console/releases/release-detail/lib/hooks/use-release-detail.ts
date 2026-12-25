@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { isNotFound } from '@/integrations/observability'
 import { whiskersProjectQuery, whiskersReleaseQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { useIsGone, useRetryFailed } from '../../../../shared/failed-reads'
 import type { ReleaseDetailState } from '../types'
 
 export function useReleaseDetail(projectId: string, version: string): ReleaseDetailState {
@@ -16,7 +15,7 @@ export function useReleaseDetail(projectId: string, version: string): ReleaseDet
     enabled: projectId !== '',
     retry: false,
   })
-  const isGone = isNotFound(release.error)
+  const isGone = useIsGone(release)
   return {
     detail: release.data,
     project: project.data,

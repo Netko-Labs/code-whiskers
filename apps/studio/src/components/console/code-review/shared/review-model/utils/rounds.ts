@@ -2,12 +2,18 @@ import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
 import type { RoundLine } from '../types'
 import { newFindingCount } from './findings'
 
+/** Dropped for a later review of the same commit, which speaks for both: that commit is read. */
+const isReplaced = ({ status, headSha }: WhiskersReview, later: WhiskersReview[]): boolean =>
+  status === 'superseded' && later.some((review) => review.headSha === headSha)
+
 /**
- * Every review of a pull request, newest first. A docs-only pass repeats the round before it and is
+ * The reviews of a pull request, newest first. A docs-only pass repeats the round before it and is
  * none of its own; reviews from before rounds had numbers are counted.
  */
 export function roundLines(pushes: WhiskersReview[], findings: WhiskersFinding[]): RoundLine[] {
-  const oldestFirst = [...pushes].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+  const oldestFirst = [...pushes]
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .filter((review, index, all) => !isReplaced(review, all.slice(index + 1)))
   let counted = 0
   let previous: WhiskersReview | undefined
   const lines = oldestFirst.map((review): RoundLine => {

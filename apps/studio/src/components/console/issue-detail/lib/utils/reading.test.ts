@@ -4,16 +4,17 @@ import { askedEventOf, eventNameOf, isOnlyEvent, readStatusOf, storedNote } from
 import { eventWith } from './test-fixtures'
 
 describe('readStatusOf', () => {
+  const down = new ResponseError('whiskers is down', 502)
+
   test('gone, unanswered and on its way are three things', () => {
-    const read = (error: Error | null, data?: unknown) => readStatusOf({ data, error })
-    expect(read(null)).toBe('pending')
-    expect(read(new ResponseError('no such issue', 404))).toBe('missing')
-    expect(read(new ResponseError('whiskers is down', 502))).toBe('failed')
-    expect(read(new TypeError('Failed to fetch'))).toBe('failed')
+    expect(readStatusOf({ data: undefined, error: null })).toBe('pending')
+    expect(readStatusOf({ data: undefined, error: null }, true)).toBe('missing')
+    expect(readStatusOf({ data: undefined, error: down })).toBe('failed')
   })
 
   test('a refresh that failed leaves what was read on screen', () => {
-    expect(readStatusOf({ data: {}, error: new ResponseError('down', 502) })).toBe('ready')
+    expect(readStatusOf({ data: {}, error: down })).toBe('ready')
+    expect(readStatusOf({ data: {}, error: null }, true)).toBe('ready')
   })
 })
 

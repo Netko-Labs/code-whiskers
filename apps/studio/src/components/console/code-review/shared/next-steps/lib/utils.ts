@@ -4,8 +4,8 @@ import type {
   WhiskersReview,
 } from '@/integrations/whiskers'
 import { remedyOf } from '../../../../shared/setup-checklist'
-import { isOver, type LoopFacts } from '../../../shared/review-model'
-import type { RerunNote, ReviewSteps } from '../types'
+import { isOver, type LoopFacts } from '../../review-model'
+import type { RerunNote, ReviewSteps } from './types'
 
 /** The one step somebody should take is the filled button; there is at most one. */
 export function reviewSteps(facts: LoopFacts, isPaused: boolean): ReviewSteps {
@@ -30,6 +30,17 @@ export function reviewSteps(facts: LoopFacts, isPaused: boolean): ReviewSteps {
     remedy: standing === 'failed' ? remedyOf(review?.summary) : null,
   }
 }
+
+/**
+ * The steps the sentence asks for, in a pane that sums the page up. Its filled button is the
+ * decision about the item, so none of these is one.
+ */
+export function stepsBeside({ rerun, ...steps }: ReviewSteps): ReviewSteps {
+  return { ...steps, rerun: rerun?.isPrimary ? { ...rerun, isPrimary: false } : null }
+}
+
+export const isStepOffered = ({ rerun, isResumeOffered, remedy }: ReviewSteps): boolean =>
+  rerun !== null || isResumeOffered || remedy !== null
 
 /** What came of "Run again", in the worker's words; one a version older sends none. */
 export function rerunNote({ state, message }: RerunAnswer): Omit<RerunNote, 'about'> {

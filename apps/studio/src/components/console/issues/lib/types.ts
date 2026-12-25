@@ -202,6 +202,13 @@ export type IssueRowProps = {
   onToggle: (id: string, isRange: boolean) => void
 }
 
+export type IssuePlaceProps = {
+  culprit: string | null
+  project: string | undefined
+  /** When it came back, or what it waits for. */
+  note: string | null
+}
+
 export type IssueRowSelectProps = Omit<IssueRowProps, 'project' | 'assignee'>
 
 export type IssueBulkBarProps = {

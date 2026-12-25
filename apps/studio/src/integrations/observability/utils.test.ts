@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isNotFound, isReportableQueryError, ResponseError } from './utils'
+import { isNoAnswer, isNotFound, isReportableQueryError, ResponseError } from './utils'
 
 describe('isReportableQueryError', () => {
   test('errors the server answered are left to the server', () => {
@@ -19,4 +19,11 @@ test('only an answer says that a thing is gone: a worker that is down says nothi
   expect(isNotFound(new ResponseError('whiskers responded 502', 502))).toBe(false)
   expect(isNotFound(new TypeError('Failed to fetch'))).toBe(false)
   expect(isNotFound(null)).toBe(false)
+})
+
+test('a refusal is an answer, a server that broke and a cut line are none', () => {
+  expect(isNoAnswer(new ResponseError('whiskers responded 502', 502))).toBe(true)
+  expect(isNoAnswer(new TypeError('Failed to fetch'))).toBe(true)
+  expect(isNoAnswer(new ResponseError('no such project', 404))).toBe(false)
+  expect(isNoAnswer(null)).toBe(false)
 })

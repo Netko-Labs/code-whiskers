@@ -18,6 +18,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import { nameOfPull } from '../review/github'
+import { LOOP_HEADLINE } from '../review/render'
 import { isPullRequestOfReview } from '../shared/review-state'
 import { plural } from '../shared/words'
 import { ALERT_MAX_FIRINGS } from './constants'
@@ -165,7 +166,7 @@ export async function finishedReviews(
   const firings = shown.map((review) =>
     trigger === 'review_failed'
       ? firingOf(review, trigger, 'Review failed', review.summary)
-      : firingOf(review, trigger, 'Review blocked', blockersOf(review)),
+      : firingOf(review, trigger, LOOP_HEADLINE.needs_changes, blockersOf(review)),
   )
   return { firings, cursor }
 }
@@ -179,10 +180,11 @@ const unreadOf = ({ unreadFiles }: ReviewRow) =>
 function loopFiring(review: ReviewRow, trigger: LoopTrigger): AlertFiring {
   const round = review.round ? `Round ${review.round}` : null
   if (trigger === 'mergeable') {
-    return firingOf(review, trigger, 'Ready to merge', `${round ?? 'Reviewed'} · nothing open`)
+    const how = `${round ?? 'Reviewed'} · nothing open`
+    return firingOf(review, trigger, LOOP_HEADLINE.mergeable, how)
   }
   const state = [round, blockersOf(review), unreadOf(review)].filter(Boolean).join(' · ')
-  return firingOf(review, trigger, 'Needs a human', state || null)
+  return firingOf(review, trigger, LOOP_HEADLINE.needs_human, state || null)
 }
 
 /** Pull requests the loop just handed to a person, or just cleared for a merge. */

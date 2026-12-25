@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { Integration } from '@/integrations/studio-api'
-import { isProjectOf, isUnanswered, namesOf } from './utils'
+import { isProjectOf, namesOf } from './utils'
 
 const destination = (id: string, installationId = 1) =>
   ({ id, installationId, name: `#${id}` }) as Integration
@@ -11,12 +11,6 @@ const rule = {
   notifyAll: false,
   destinationIds: ['web', 'ops'],
 }
-
-test('a failed read that is tried again is not a first load', () => {
-  expect(isUnanswered({ isPending: true, errorUpdateCount: 0 })).toBe(true)
-  expect(isUnanswered({ isPending: true, errorUpdateCount: 1 })).toBe(false)
-  expect(isUnanswered({ isPending: false, errorUpdateCount: 0 })).toBe(false)
-})
 
 test('a project belongs to the owner of its repository, and to everyone without one', () => {
   expect(isProjectOf('acme', { repository: 'Acme/web' })).toBe(true)

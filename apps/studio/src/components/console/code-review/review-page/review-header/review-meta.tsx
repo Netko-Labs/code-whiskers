@@ -15,7 +15,7 @@ export function ReviewMeta({ thread }: ReviewThreadProps) {
       <span>
         <Link to="/console/pull-requests" search={{ scope: slug }} className={QUIET_LINK}>
           {slug}
-        </Link>{' '}
+        </Link>
         <span className="font-mono text-foreground">#{target.prNumber}</span>
       </span>
       {author && <span>{author}</span>}

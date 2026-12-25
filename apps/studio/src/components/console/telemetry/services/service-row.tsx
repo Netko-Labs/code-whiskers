@@ -43,13 +43,7 @@ export function ServiceRow({ service, scales, columns, cursor, search }: Service
       <td className={cn(METRIC_CELL, '@max-4xl/list:order-2')}>
         <RequestsCell {...shared} peak={scales.requests} />
       </td>
-      <td
-        className={cn(
-          METRIC_CELL,
-          '@max-4xl/list:order-3',
-          service.requests === 0 && '@max-2xl/list:hidden',
-        )}
-      >
+      <td className={cn(METRIC_CELL, '@max-4xl/list:order-3')}>
         <DurationCell {...shared} peak={scales.p95Ms.top} />
       </td>
       <td className={cn(METRIC_CELL, '@max-4xl/list:order-4')}>

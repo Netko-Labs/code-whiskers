@@ -16,29 +16,38 @@ export function revealIn(scroller: HTMLElement, item: HTMLElement): void {
 }
 
 /**
- * The same for a list that still grows: what arrives late would push the item out again. Ends when
- * somebody takes hold of the scroller, or with the function it returns.
+ * Shows something now and each time `parts` grow: what arrives late would push it out again. Ends
+ * when somebody takes hold of the scroller, or with the function it returns.
  */
-export function keepRevealed(
+export function showWhileGrowing(
   scroller: HTMLElement,
-  list: HTMLElement,
-  find: () => HTMLElement | null,
+  parts: Iterable<Element>,
+  show: () => void,
 ): () => void {
-  // An observer also reports the size it starts with, so the first reveal is one of these.
-  const growth = new ResizeObserver(() => {
-    const item = find()
-    if (item) revealIn(scroller, item)
-  })
+  // An observer also reports the size it starts with, so the first show is one of these.
+  const growth = new ResizeObserver(show)
   const hold = new AbortController()
   const letGo = () => {
     growth.disconnect()
     hold.abort()
   }
-  growth.observe(list)
+  for (const part of parts) growth.observe(part)
   for (const event of TAKES_HOLD) {
     scroller.addEventListener(event, letGo, { passive: true, signal: hold.signal })
   }
   return letGo
+}
+
+/** `revealIn` for a list that still grows. */
+export function keepRevealed(
+  scroller: HTMLElement,
+  list: HTMLElement,
+  find: () => HTMLElement | null,
+): () => void {
+  return showWhileGrowing(scroller, [list], () => {
+    const item = find()
+    if (item) revealIn(scroller, item)
+  })
 }
 
 /** Single-letter shortcuts never fire while the user is typing somewhere. */

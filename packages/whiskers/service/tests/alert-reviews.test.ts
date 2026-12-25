@@ -24,7 +24,7 @@ describe('the loop hands a pull request to a human', () => {
     const { firings } = await evaluateRule(rule(NEEDS_HUMAN), NOW)
     expect(firings).toEqual([
       {
-        title: 'Needs a human: acme/shop#7',
+        title: 'Needs a person: acme/shop#7',
         text: 'Retry webhooks\nRound 5 · 1 blocking finding open',
         path: 'https://github.com/acme/shop/pull/7',
         trigger: 'needs_human',

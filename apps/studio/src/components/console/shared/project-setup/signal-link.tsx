@@ -10,7 +10,7 @@ export function SignalLink({ projectId, signal }: SignalLinkProps) {
   if (signal.issue) {
     return (
       <Link to="/console/issues/$issueId" params={{ issueId: signal.issue.id }} className={BUTTON}>
-        Open issue
+        Open the issue
       </Link>
     )
   }
@@ -21,7 +21,7 @@ export function SignalLink({ projectId, signal }: SignalLinkProps) {
       search={{ scope: projectScopeValue(projectId) }}
       className={BUTTON}
     >
-      {isTrace ? 'Open traces' : 'Open logs'}
+      {isTrace ? 'See traces' : 'See logs'}
     </Link>
   )
 }

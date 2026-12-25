@@ -28,7 +28,7 @@ export function OverviewTimeline({ range, data, timeline, signals }: OverviewTim
           {...cursor.frame}
           aria-busy={data.isLoading || data.isBehind}
           className={cn(
-            'relative flex flex-col transition-opacity [--lane-label:0px] md:[--lane-label:168px]',
+            'relative flex flex-col transition-opacity [--lane-label:0px] md:[--lane-label:184px]',
             data.isBehind && 'opacity-50',
           )}
         >

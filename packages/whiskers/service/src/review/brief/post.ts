@@ -60,7 +60,7 @@ export async function upsertBriefComment(
     { owner, repo, issue_number: prNumber, body: markdown },
   )
   // While one worker replaces another, both can begin one at the same moment. Only the first is
-  // edited from then on: the other would go on saying Mergeable whatever comes.
+  // edited from then on: the other would go on saying Ready to merge whatever comes.
   const [first] = await briefsOf(ref)
   if (!first || first.id === ours.id) return 'created'
   await octokit.request('DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}', {

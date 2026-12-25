@@ -77,7 +77,7 @@ out on paper. Tokens resolve by theme; nothing in code picks a hex.
 | --- | --- | --- | --- | --- |
 | Error | `#E7000B` | `#FF4D4D` | `severity-error` | what holds a merge, unhandled exceptions, a firing alert |
 | Warning | `#BD7100` | `#FFB020` | `severity-warning` | what takes a person, what did not work, a warning's own level |
-| Resolved | `#15963F` | `#2EE59D` | `severity-resolved` | approved, fixed, healthy: a closed ring, never a fill |
+| Resolved | `#15963F` | `#2EE59D` | `severity-resolved` | resolved, approved, done: a closed ring, never a fill |
 | Info | `#2B7FFF` | `#5B9BFF` | `severity-info` | in flight (a review under way), and the levels below a warning |
 
 The fill values above are for rings, dots and bars and clear 3:1 on every ground of their theme

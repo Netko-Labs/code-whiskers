@@ -1,6 +1,6 @@
 import { CodeText } from '@/components/shared/prose'
 import { StateRing } from '@/components/shared/status'
-import type { RerunState } from '../lib'
+import type { RerunState } from './lib'
 
 /** What Whiskers answered to "Run again", in its own words. */
 export function RerunAnswer({ note }: Pick<RerunState, 'note'>) {

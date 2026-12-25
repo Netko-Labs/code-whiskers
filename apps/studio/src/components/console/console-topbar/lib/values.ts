@@ -11,6 +11,7 @@ export const SETTINGS_PATH = '/console/settings/general'
 export const ALERTS_PATH = '/console/alerts'
 
 export const REVIEW_PATH = /^\/console\/reviews\/([^/]+)/
+export const RULE_PATH = /^\/console\/alerts\/([^/]+)/
 
 /** The pages under /console/alerts; any other segment is a rule id. */
 export const ALERT_CRUMBS = new Map<string, Crumb>([

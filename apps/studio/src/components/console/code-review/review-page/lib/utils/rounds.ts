@@ -3,7 +3,6 @@ import type { WhiskersReview } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
 import { shortSha } from '@/shared/github-url'
 import { type RoundLine, readingTime, unreadFilesOf } from '../../../shared/review-model'
-import type { ReviewThread } from '../../../shared/review-thread'
 import type { OlderReviewNotice } from '../types'
 
 /** A commit can have several reviews: one that was run again, or one that lost its worker. */
@@ -22,24 +21,6 @@ export function olderReviewNotice(
     newest: 'Newest push',
     newestSha: shortSha(latest.headSha),
   }
-}
-
-/** "round 2", or the commit of a review that was none. */
-export function roundName(rounds: RoundLine[], review: WhiskersReview): string {
-  const round = rounds.find((line) => line.review.id === review.id)?.round
-  return round ? `round ${round}` : `\`${shortSha(review.headSha)}\``
-}
-
-/** Whose findings these are, when the push on screen was not read to its end. */
-export function basisNote({
-  selected,
-  basis,
-  rounds,
-}: Pick<ReviewThread, 'selected' | 'basis' | 'rounds'>): string | null {
-  if (!basis || basis.id === selected.id) return null
-  const sha = `\`${shortSha(basis.headSha)}\``
-  const name = roundName(rounds, basis)
-  return `As of ${name === sha ? sha : `${name}, ${sha}`}, the last push that was read.`
 }
 
 /** What one review did, and what it left unread: "2 fixed, 1 raised, 3 files not read". */

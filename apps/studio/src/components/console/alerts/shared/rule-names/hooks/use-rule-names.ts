@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { integrationsQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
+import { isUnanswered } from '../../../../shared/failed-reads'
 import type { RuleNames } from '../types'
-import { isUnanswered, namesOf } from '../utils'
+import { namesOf } from '../utils'
 
 /** Turns the ids a rule holds into the names people gave them. */
 export function useRuleNames(): RuleNames {

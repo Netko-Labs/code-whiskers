@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { GITHUB_APP_GUIDE_URL } from '../../worker-words'
 import { setupStepsOf } from './steps'
 import type { SetupProject, SetupSources } from './types'
 import { setupProgressOf } from './utils'
@@ -70,7 +71,7 @@ describe('the way from an empty instance to an alert', () => {
     expect(github).toMatchObject({
       step: 'Connect GitHub',
       how: 'Set `GITHUB_APP_ID` on the worker.',
-      link: { kind: 'external', href: expect.stringContaining('docs/github-app.md') },
+      link: { kind: 'external', href: GITHUB_APP_GUIDE_URL },
     })
     expect(reviewer?.how).toStartWith('Add `OPENAI_API_KEY` in the AI reviewer settings')
     expect(reviewer?.link).toMatchObject({ hash: 'ai-reviewer' })

@@ -1,14 +1,14 @@
 import { LoadNote } from '@/components/shared/empty-state'
 import { PAGE_COLUMNS, Page } from '@/components/shared/page'
 import { usePausedRepositories } from '../shared/paused-repositories'
-import { useFindingToggle } from '../shared/review-thread'
-import { isCurrent, isLeftToRead, type ReviewViewProps } from './lib'
+import { isCurrent, useFindingToggle } from '../shared/review-thread'
+import { isLeftToRead, UnreadFiles } from '../shared/unread-files'
+import type { ReviewViewProps } from './lib'
 import { MergeBrief } from './merge-brief'
 import { OlderReviewNote } from './older-review-note'
 import { NoFindings, SettledFindings, Suggestions, ToFix } from './review-findings'
 import { ReviewHeader } from './review-header'
 import { ReviewRail } from './review-rail'
-import { UnreadFiles } from './unread-files'
 
 /**
  * The page answers for the pull request, not for one push of it: what it waits for comes first on

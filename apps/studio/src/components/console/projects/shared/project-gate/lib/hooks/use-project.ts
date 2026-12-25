@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRetryFailed } from '@/components/console/shared/failed-reads'
-import { isNotFound } from '@/integrations/observability'
+import { refreshEvery, useIsGone, useRetryFailed } from '@/components/console/shared/failed-reads'
 import { whiskersProjectQuery } from '@/integrations/whiskers'
 import { PROJECT_REFRESH_MS } from '../constants'
 import type { ProjectRead } from '../types'
@@ -11,9 +10,9 @@ export function useProject(projectId: string): ProjectRead {
   const query = useQuery({
     ...whiskersProjectQuery(projectId),
     retry: false,
-    refetchInterval: PROJECT_REFRESH_MS,
+    refetchInterval: refreshEvery(PROJECT_REFRESH_MS),
   })
-  const isMissing = isNotFound(query.error)
+  const isMissing = useIsGone(query)
   return {
     project: isMissing ? undefined : query.data,
     isMissing,

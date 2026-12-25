@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { evaluateRule } from '../src/alerts'
+import { UNTITLED_EVENT } from '../src/tracker'
 import { addEvent, addIssue, addProject, ago, DAY, HOUR, MIN, NOW, rule } from './support/alerts'
 
 // test-event.test.ts replaces `ingestEvent` for the whole process; the query asks for its own copy.
@@ -134,7 +135,7 @@ describe('text from an error', () => {
     const id = await addIssue({ title: '  ' })
     await addEvent(id, { environment: null })
     const { firings } = await evaluateRule(rule({}), NOW)
-    expect(firings[0]?.text).toBe('No message')
+    expect(firings[0]?.text).toBe(UNTITLED_EVENT)
   })
 
   test('never leaves half a character behind', async () => {

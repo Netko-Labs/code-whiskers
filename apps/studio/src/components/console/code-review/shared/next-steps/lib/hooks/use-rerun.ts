@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import {
   rerunReview,
@@ -7,17 +6,19 @@ import {
   whiskersPullRequestReviewsQuery,
 } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
-import type { ReviewThread } from '../../../shared/review-thread'
+import type { ReviewThread } from '../../../review-thread'
 import type { RerunNote, RerunState } from '../types'
 import { rerunNote, reviewSince } from '../utils'
 
 /**
- * Asks for another review. The worker's answer stays on the page until that review is there, and
- * then the page is that review's.
+ * Asks for another review. The worker's answer stands until that review is there, which `onReview`
+ * then hears of.
  */
-export function useRerun({ target, facts, latest, selected }: ReviewThread): RerunState {
+export function useRerun(
+  { target, facts, latest, selected }: ReviewThread,
+  onReview?: (reviewId: string) => void,
+): RerunState {
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const about = (facts.review ?? latest).id
   const [note, setNote] = useState<RerunNote | null>(null)
   const { mutate, isPending } = useMutation({
@@ -29,9 +30,7 @@ export function useRerun({ target, facts, latest, selected }: ReviewThread): Rer
       if (answer.state !== 'started') return
       const { queryKey } = whiskersPullRequestReviewsQuery(selected.id)
       const reviewId = reviewSince(latest, queryClient.getQueryData(queryKey))
-      if (reviewId) {
-        void navigate({ to: '/console/reviews/$reviewId', params: { reviewId }, replace: true })
-      }
+      if (reviewId) onReview?.(reviewId)
     },
     onError: (error) =>
       setNote({ about, text: `Not started: ${failureReason(error)}`, isRefused: true }),

@@ -39,13 +39,13 @@ export type SetupRemedy = {
   link: SetupTarget
 }
 
+export type SetupHurdle = SetupRemedy & {
+  /** What to do now, which is more than the step's name once something stands in the way. */
+  how: string
+}
+
 /** `isKnown`: its source answered; an unknown step is neither done nor to do. */
-export type SetupStep = StepProgress &
-  SetupRemedy & {
-    step: string
-    /** What to do now, which is more than the step's name once something stands in the way. */
-    how: string
-  }
+export type SetupStep = StepProgress & SetupHurdle & { step: string }
 
 export type SetupChipProps = {
   className?: string

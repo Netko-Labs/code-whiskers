@@ -5,6 +5,7 @@ import { StateRing } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { FilePath } from '../../../shared/file-path'
 import { findingRing } from '../../../shared/ring-state'
+import { pullTitle } from '../../shared/review-model'
 import { fileIn, PULL_STATE_WORDS, type PullRequestFindingsProps } from '../lib'
 
 export function PullRequestFindings({ pull, directory }: PullRequestFindingsProps) {
@@ -16,7 +17,7 @@ export function PullRequestFindings({ pull, directory }: PullRequestFindingsProp
           params={{ reviewId: pull.reviewId }}
           className={cn(QUIET_LINK, 'min-w-0 text-pretty font-medium text-ui')}
         >
-          {pull.title ?? 'Untitled pull request'}{' '}
+          {pullTitle(pull.title, pull.number)}{' '}
           <span className="font-mono font-normal text-2xs text-muted-foreground">
             #{pull.number}
           </span>

@@ -9,6 +9,7 @@ import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime } from '
 import { handoverReason, isOfOtherBase } from './standing'
 
 const PERSON_DECIDES = 'A person decides from here.'
+const VERDICT_COMES = 'Nothing left to fix; Whiskers updates its verdict on its own.'
 const PAUSED = 'reviews are paused, so nobody reads the next push'
 
 /** A sentence starts with a word: "two findings", "14 findings". */
@@ -43,7 +44,7 @@ function whoReadsRest(unread: UnreadFile[], isPaused: boolean): string {
   const them = unread.length > 1 ? 'them' : 'it'
   if (isLeftToPerson(unread)) return `a person reads ${them} before this merges`
   if (isPaused) return PAUSED
-  const again = unread.filter(({ reason }) => reason !== 'too_long').length
+  const again = unread.filter(isReadNextTime).length
   const which = again < unread.length ? `${NUMBER_WORDS[again] ?? again} of them` : them
   return `the next review tries ${which} again`
 }
@@ -61,9 +62,7 @@ function workLeft(facts: LoopFacts, isPaused: boolean): string {
     const next = isPaused ? PAUSED : 'Whiskers reads the next push on its own'
     return `${roundIn(facts)}${upperFirst(leftInWords(facts))}${alsoUnread(facts)}; ${next}.`
   }
-  if (isReadInFull(facts)) {
-    return `${roundIn(facts)}Nothing left to fix; Whiskers updates its verdict on its own.`
-  }
+  if (isReadInFull(facts)) return `${roundIn(facts)}${VERDICT_COMES}`
   const what = `${unreadInWords(unread)} ${unread.length > 1 ? 'were' : 'was'} not read`
   return `${roundIn(facts)}Nothing left to fix, but ${what}; ${whoReadsRest(unread, isPaused)}.`
 }
@@ -79,7 +78,7 @@ function handover(facts: LoopFacts): string {
     const same = toFix === 1 ? 'the same finding' : `the same ${inWords(toFix, 'finding')}`
     return `Whiskers stopped: two pushes in a row left ${same} open${alsoUnread(facts)}. ${PERSON_DECIDES}`
   }
-  if (unread.length === 0) return `Nothing left to fix. ${PERSON_DECIDES}`
+  if (isReadInFull(facts)) return VERDICT_COMES
   const them = unread.length > 1 ? 'them' : 'it'
   return `Nothing left to fix, but Whiskers could not read ${unreadInWords(unread)}. A person reads ${them} and decides from here.`
 }
@@ -172,10 +171,14 @@ export function loopSentence({
   }
 }
 
-/** With every finding settled: what still holds it, if anything does. */
+/** Once nothing is left to fix, `loopSentence` says who reads the files; before, it only counts them. */
+export const isReaderNamed = ({ standing, toFix }: LoopFacts): boolean =>
+  toFix === 0 && ['needs_human', 'needs_changes', 'blocked'].includes(standing)
+
+/** With every finding settled: what still holds it. */
 function restInRow(facts: LoopFacts): string {
   const { unread } = facts
-  if (isReadInFull(facts)) return 'Nothing to fix'
+  if (isReadInFull(facts)) return 'Verdict on its way'
   if (unread.length === 0) return 'Not read in full'
   return unread.some(isReadNextTime)
     ? `${countOf(unread.length, 'file')} not read`
@@ -219,7 +222,7 @@ export function loopWords(facts: LoopFacts, pushes: number): string {
     case 'needs_human':
       return handoverInRow(facts)
     case 'mergeable':
-      if (isDraft) return 'Nothing to fix'
+      if (isDraft) return 'Nothing left to fix'
       return suggestions > 0 ? countOf(suggestions, 'suggestion') : ''
     default:
       return toFix > 0 ? toFixInRow(facts) : restInRow(facts)

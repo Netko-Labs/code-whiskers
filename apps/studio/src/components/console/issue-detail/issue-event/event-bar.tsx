@@ -65,7 +65,7 @@ export function EventBar({ issue, state }: IssueEventProps) {
             className={buttonVariants({ variant: 'outline', size: 'xs' })}
           >
             <IconGitCommit stroke={1.75} />
-            Open trace
+            Open the trace
           </Link>
         )}
         {!isOnlyEvent(event, issue.eventCount) && (

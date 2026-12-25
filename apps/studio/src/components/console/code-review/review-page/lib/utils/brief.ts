@@ -1,13 +1,7 @@
-import { countOf } from '@/components/shared/stats'
 import type { WhiskersMergeBrief, WhiskersReview } from '@/integrations/whiskers'
-import {
-  isBlocking,
-  isReadNextTime,
-  summaryLines,
-  type UnreadFile,
-} from '../../../shared/review-model'
+import { isBlocking, summaryLines } from '../../../shared/review-model'
 import type { ReviewThread } from '../../../shared/review-thread'
-import type { StandingOut, UnreadGroup } from '../types'
+import type { StandingOut } from '../types'
 import { DOCS_NOT_READ, NOTE_QUERY_WORDS } from '../values'
 
 const isRead = ({ status }: WhiskersReview): boolean => status === 'completed'
@@ -56,31 +50,6 @@ export function nothingOutWords({ entries }: Pick<ReviewThread, 'entries'>): str
       ? 'nothing that was raised held the merge'
       : 'nothing was raised'
   return `Nothing stands out: every file was read, and ${why}.`
-}
-
-/** One too long is left out of every review; one the model failed on is in the next again. */
-export function unreadGroups(files: UnreadFile[], isOpen: boolean): UnreadGroup[] {
-  const later = files.filter(isReadNextTime)
-  const never = files.filter((file) => !isReadNextTime(file))
-  const why = never.every(({ reason }) => reason === 'too_long')
-    ? 'Too long for any review'
-    : 'No review reads all of it'
-  const them = never.length === 1 ? 'it' : 'them'
-  return [
-    {
-      title:
-        never.length === 1 ? 'Nobody read this file' : `Nobody read these ${never.length} files`,
-      description: isOpen ? `${why}: a person reads ${them} before this merges.` : `${why}.`,
-      files: never,
-    },
-    {
-      title: `${countOf(later.length, 'file')} not read yet`,
-      description: isOpen
-        ? 'The model did not answer. The next review tries again.'
-        : 'The model did not answer.',
-      files: later,
-    },
-  ].filter((group) => group.files.length > 0)
 }
 
 /** Opens Memory on one note: every word of a search has to be in it. */

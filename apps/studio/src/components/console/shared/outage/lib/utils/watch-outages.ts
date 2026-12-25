@@ -1,7 +1,7 @@
 import type { Query } from '@tanstack/react-query'
+import { isNoAnswer } from '@/integrations/observability'
 import { ASK_AGAIN_MAX_MS, ASK_AGAIN_MS, CHANCES_MS } from '../constants'
 import type { Outage, OutageWatch, OutageWatchOptions } from '../types'
-import { isNoAnswer } from './ask-studio'
 
 const waitLonger = (asked: number): number =>
   Math.min(ASK_AGAIN_MAX_MS, ASK_AGAIN_MS * 1.5 ** asked)

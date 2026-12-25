@@ -105,7 +105,7 @@ describe('destinationOf', () => {
 
   test('an old view is described by the filters it opens with', () => {
     expect(wordsFor(saved({ tab: 1, service: 'api' }), String)).toBe(
-      'Logs: fatal and error, service api, last hour',
+      'Live logs: fatal and error, service api, last hour',
     )
   })
 })
@@ -126,7 +126,9 @@ describe('the list', () => {
 
   test('is searched by name, owner and what a view filters', () => {
     const found = (query: string) =>
-      views.filter((view) => matchesQuery(view, 'Logs: service api', query)).map((view) => view.id)
+      views
+        .filter((view) => matchesQuery(view, 'Live logs: service api', query))
+        .map((view) => view.id)
     expect(found('checkout')).toEqual(['a'])
     expect(found('teo api')).toEqual(['b'])
     expect(found('')).toEqual(['a', 'b'])

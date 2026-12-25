@@ -2,7 +2,8 @@ import { eventTable, issueTable, projectTable } from '@code-whiskers/whiskers-do
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, count, desc, eq, gt, gte, lt, lte, type SQL, sql } from 'drizzle-orm'
 import { clip, plural } from '../shared/words'
-import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES, NO_MESSAGE } from './constants'
+import { UNTITLED_EVENT } from '../tracker'
+import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES } from './constants'
 import { eventDetails, projectScope } from './scope'
 import type { AlertCondition, AlertFiring, AlertNews, TimeRange } from './types'
 import { alertText, capPass, hasEventFilter, placeOf } from './utils'
@@ -158,7 +159,7 @@ async function loudestIssues(condition: AlertCondition, projectId: string, now: 
     .groupBy(issueTable.id)
     .orderBy(desc(events))
     .limit(LOUDEST_ISSUES)
-  return rows.map((row) => `${row.events} × ${clip(row.title.trim() || NO_MESSAGE, 200)}`)
+  return rows.map((row) => `${row.events} × ${clip(row.title.trim() || UNTITLED_EVENT, 200)}`)
 }
 
 /** Projects with at least `threshold` matching events inside the window, the noisiest first. */

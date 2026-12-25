@@ -71,6 +71,17 @@ describe('why a pull request is here', () => {
     expect(pull({ state: 'merged' })).toBe('merged')
   })
 
+  test('its pane says whose it is and how big, or nothing where nobody said', () => {
+    const known = reviewRow({ author: 'ada', additions: 10, deletions: 2 })
+    expect(pullToConsoleItem(pullRow({ latest: known }))).toMatchObject({
+      author: 'ada',
+      diff: '+10 −2',
+    })
+    const unknown = reviewRow({ author: null, additions: null, deletions: null, title: null })
+    const item = pullToConsoleItem(pullRow({ latest: unknown, title: null, number: 7 }))
+    expect(item).toMatchObject({ title: 'Pull request #7', author: undefined, diff: undefined })
+  })
+
   test('nobody has reviewed it: there is nothing to say yet, and no item', () => {
     expect(pullToConsoleItem(pullRow({ latest: null }))).toBeNull()
   })

@@ -34,7 +34,7 @@ export function registerMemoryTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Add context to memory',
       description:
-        'Records how part of the codebase works (e.g. "jobs/ runs on a cron, never inside a request") so later reviews read it. Context only: rules and don\'t-flag notes stay with people. It applies at once and a human can undo it.',
+        'Records how part of the codebase works (e.g. "jobs/ runs on a cron, never inside a request") so later reviews read it. Context only: rules and don\'t-flag notes stay with people. It applies at once and a person can undo it.',
       inputSchema: McpMemoryWriteInputSchema,
     },
     async ({ repo, body, paths }) => {

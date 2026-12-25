@@ -99,7 +99,7 @@ function handedOver(latest: Review, reason: HumanReason): string {
 }
 
 /**
- * The one card a human reads before merging: where the loop ended and why, what it fixed on the
+ * The one card a person reads before merging: where the loop ended and why, what it fixed on the
  * way, what is still open, and which team notes shaped it. Built from stored rounds, no model.
  */
 export function buildMergeBrief(input: BriefInput): MergeBrief | null {

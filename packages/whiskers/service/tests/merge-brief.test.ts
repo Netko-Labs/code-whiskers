@@ -51,39 +51,39 @@ describe('the merge brief on the pull request', () => {
     pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
     pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
     pull.rules = skipsFixed
-    await push('bbbbbbb1', [], '## Merge brief — Mergeable', `round 2: ${SKIPS.title}`)
+    await push('bbbbbbb1', [], '## Merge brief — Ready to merge', `round 2: ${SKIPS.title}`)
     expect(briefs()).toHaveLength(1)
     expect(edits()).toEqual([])
   })
 
-  test('stops saying Mergeable once a later push is blocked', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+  test('stops saying Ready to merge once a later push is blocked', async () => {
+    await push('aaaaaaa1', [], 'Ready to merge')
     await push('bbbbbbb1', [SKIPS], 'Needs changes', '`bbbbbbb` · round 2', SKIPS.title)
     expect(briefs()).toHaveLength(1)
   })
 
   test('stops saying it when that commit was to be read again and could not be', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     await readAgain(outOfCredits)
     expect(briefs()).toHaveLength(1)
     expect(briefs()[0]?.body).toStartWith('## Merge brief — Out of date')
-    expect(briefs()[0]?.body).toContain('this one (mergeable) no longer counts')
+    expect(briefs()[0]?.body).toContain('this one (ready to merge) no longer counts')
     expect(await mergeBriefOf(REF)).toMatchObject({ isReplaced: true, verdict: 'mergeable' })
 
     await readAgain(() => [])
     expect(briefs()).toHaveLength(1)
-    expect(briefs()[0]?.body).toStartWith('## Merge brief — Mergeable')
+    expect(briefs()[0]?.body).toStartWith('## Merge brief — Ready to merge')
   })
 
   test('is not begun with a verdict that no longer counts', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     pull.comments.length = 0
     await readAgain(outOfCredits)
     expect(briefs()).toEqual([])
   })
 
   test('gives way to one that another worker began at the same moment', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     const { comments } = pull
     const [theirs] = briefs()
     if (theirs) theirs.body = `## Merge brief\n\n${BRIEF_MARKER}`
@@ -93,12 +93,12 @@ describe('the merge brief on the pull request', () => {
     Object.defineProperty(pull, 'comments', { get: list, configurable: true })
     await publishMergeBrief(REF)
     expect(briefs()).toEqual([
-      expect.objectContaining({ id: theirs?.id, body: expect.stringContaining('Mergeable') }),
+      expect.objectContaining({ id: theirs?.id, body: expect.stringContaining('Ready to merge') }),
     ])
   })
 
   test('written before a decision never lands on top of the one after it', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     await push('bbbbbbb1', [SKIPS], SKIPS.title)
     const first = await holdCall((route) => /^PATCH .*\/issues\/comments\//.test(route))
     pull.dismissed = [nameOf(SKIPS)]
@@ -113,7 +113,7 @@ describe('the merge brief on the pull request', () => {
   })
 
   test('is left alone by a later push that could not be read: it names the commit it is about', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     const before = briefs()[0]?.body
     pull.raises = outOfCredits
     pull.head = 'bbbbbbb1'
@@ -122,7 +122,7 @@ describe('the merge brief on the pull request', () => {
   })
 
   test('names the new head after a docs-only push', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     pull.settings = { isDocsOnlySkipped: true }
     pull.changedSince = ['README.md']
     await push('bbbbbbb1', [], '`bbbbbbb` · round 1')
@@ -134,7 +134,7 @@ describe('the merge brief on the pull request', () => {
     await push('aaaaaaa1', [SKIPS])
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
-    expect(briefs()[0]?.body).toContain('Mergeable')
+    expect(briefs()[0]?.body).toContain('Ready to merge')
     pull.dismissed = []
     await applyDecision(REF)
     expect(briefs()).toHaveLength(1)
@@ -142,7 +142,7 @@ describe('the merge brief on the pull request', () => {
   })
 
   test('that GitHub did not take is brought up to date by the next look', async () => {
-    await push('aaaaaaa1', [], 'Mergeable')
+    await push('aaaaaaa1', [], 'Ready to merge')
     await push('bbbbbbb1', [SKIPS], 'Needs changes')
     const { comments } = pull
     const refusing = () => {
@@ -154,13 +154,13 @@ describe('the merge brief on the pull request', () => {
     Object.defineProperty(pull, 'comments', { value: comments })
     expect(briefs()[0]?.body).toContain('Needs changes')
     await applyDecision(REF)
-    expect(briefs()[0]?.body).toContain('Mergeable')
+    expect(briefs()[0]?.body).toContain('Ready to merge')
   })
 
   test('names the team rules nobody checked, also after a docs-only push and a decision', async () => {
     pull.memory = tooManyRules()
     const missed = '### Team rules not checked'
-    await push('aaaaaaa1', [], 'Mergeable', missed, 'Rule 19: ')
+    await push('aaaaaaa1', [], 'Ready to merge', missed, 'Rule 19: ')
     pull.settings = { isDocsOnlySkipped: true }
     pull.changedSince = ['README.md']
     await push('bbbbbbb1', [], '`bbbbbbb` · round 1', missed)
@@ -169,7 +169,7 @@ describe('the merge brief on the pull request', () => {
     await push('ccccccc1', [SKIPS], 'Needs changes', missed)
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
-    expect(briefs()[0]?.body).toContain('Mergeable')
+    expect(briefs()[0]?.body).toContain('Ready to merge')
     expect(pull.checks.at(-1)?.output.summary).toContain('team rules did not fit')
   })
 

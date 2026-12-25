@@ -88,11 +88,11 @@ describe('describeView', () => {
         { levels: ['error', 'fatal'], attrs: { region: 'eu' }, service: 'api', range: '6h' },
         projectName,
       ),
-    ).toBe('Logs: error and fatal, service api, region = eu, last 6 hours')
-    expect(describeView('live-logs', { scope: null }, projectName)).toBe('Logs: last hour')
+    ).toBe('Live logs: error and fatal, service api, region = eu, last 6 hours')
+    expect(describeView('live-logs', { scope: null }, projectName)).toBe('Live logs: last hour')
     const organization = { scope: null, org: 'acme-labs' }
     expect(describeView('live-logs', organization, projectName)).toBe(
-      'Logs: last hour, in acme-labs',
+      'Live logs: last hour, in acme-labs',
     )
   })
 

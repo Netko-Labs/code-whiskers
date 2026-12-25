@@ -1,15 +1,7 @@
 import type { Integration } from '@/integrations/studio-api'
 import type { WhiskersProject } from '@/integrations/whiskers'
 import type { SentenceNames } from '../rule-copy'
-import type { NamesRead, RuleReferences } from './types'
-
-/**
- * Waiting for a first answer, good or bad. Mounting a page that reads the same list tries a failed
- * read again and turns it pending: a page that waited for that would take itself down, for ever.
- */
-export function isUnanswered({ isPending, errorUpdateCount }: NamesRead): boolean {
-  return isPending && errorUpdateCount === 0
-}
+import type { RuleReferences } from './types'
 
 /** A project without a repository belongs to nobody, and every organization may watch it. */
 export function isProjectOf(

@@ -9,6 +9,11 @@ import {
   UNREAD_PREFIX,
 } from '../values'
 
+/** GitHub always has a title; a pull request nobody told Whiskers much about may come without one. */
+export function pullTitle(title: string | null | undefined, prNumber: number): string {
+  return title ?? `Pull request #${prNumber}`
+}
+
 export function diffLabel({
   additions,
   deletions,
@@ -47,7 +52,7 @@ export function unreadFilesOf({
 
 /** Nothing failed, so the next review would leave out the same. */
 export function isLeftToPerson(files: UnreadFile[]): boolean {
-  return files.some(({ reason }) => reason === 'too_long') && !files.some(isReadNextTime)
+  return files.length > 0 && !files.some(isReadNextTime)
 }
 
 export function isReadNextTime({ reason }: UnreadFile): boolean {

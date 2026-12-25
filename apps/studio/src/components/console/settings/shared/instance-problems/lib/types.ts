@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RingState, Tone } from '@/components/shared/status'
 import type {
   Installation,
@@ -34,12 +35,17 @@ export type ProblemSources = {
 
 export type InstanceProblems = {
   problems: Problem[]
+  /** Everything a problem is told from has answered, or failed to. */
+  isKnown: boolean
   isChecking: boolean
   recheck: () => void
 }
 
 export type InstanceProblemsProps = {
   about?: ProblemArea
+  /** Stands in for `children` until it is known what is wrong. */
+  skeleton: ReactNode
+  children: ReactNode
 }
 
 export type ProblemRowProps = {

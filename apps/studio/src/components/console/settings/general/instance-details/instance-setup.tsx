@@ -1,3 +1,4 @@
+import { Anchor } from '@/components/shared/page'
 import { SettingsGroup } from '../../../shared/settings-ui'
 import { SetupStepLink, useSetupSteps } from '../../../shared/setup-checklist'
 
@@ -7,7 +8,7 @@ export function InstanceSetup() {
   if (steps.length === 0) return null
 
   return (
-    <div id="setup" className="scroll-mt-8">
+    <Anchor id="setup">
       <SettingsGroup title="Left to set up" description="Each step opens where it is done.">
         <div className="-mx-2 flex flex-col pt-1.5">
           {steps.map((step) => (
@@ -15,6 +16,6 @@ export function InstanceSetup() {
           ))}
         </div>
       </SettingsGroup>
-    </div>
+    </Anchor>
   )
 }

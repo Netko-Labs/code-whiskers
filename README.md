@@ -40,8 +40,8 @@ After the push that settles it, in whichever file:
 > <sub>Open this conversation again to bring the finding back.</sub>
 
 The check `code-whiskers review` goes from `Needs changes — round 1 · 1 high` to
-`Mergeable — round 3 · no findings`. [`docs/reviews.md`](docs/reviews.md) has the rest: what a push
-sets off, how to answer a finding, what the verdicts mean, how agents take part.
+`Ready to merge — round 3 · no findings`. [`docs/reviews.md`](docs/reviews.md) has the rest: what a
+push sets off, how to answer a finding, what the verdicts mean, how agents take part.
 
 ## Run it
 

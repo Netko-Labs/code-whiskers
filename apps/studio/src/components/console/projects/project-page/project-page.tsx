@@ -1,9 +1,8 @@
-import { PageBody } from '@/components/shared/page'
+import { Anchor, PageBody } from '@/components/shared/page'
 import { KEYS_ANCHOR } from '../../shared/project-setup'
 import { ProjectColumn } from '../shared/project-column'
 import { ProjectGate } from '../shared/project-gate'
 import { DEPLOYS_ANCHOR, type ProjectPageProps } from './lib'
-import { ProjectAnchor } from './project-anchor'
 import { ProjectConnect } from './project-connect'
 import { ProjectDangerZone } from './project-danger-zone'
 import { ProjectDeploys } from './project-deploys'
@@ -24,12 +23,12 @@ export function ProjectPage({ projectId }: ProjectPageProps) {
             <ProjectSignals project={project} />
             <ProjectConnect project={project} />
             <ProjectGeneral project={project} />
-            <ProjectAnchor id={KEYS_ANCHOR}>
+            <Anchor id={KEYS_ANCHOR}>
               <ProjectKeys project={project} />
-            </ProjectAnchor>
-            <ProjectAnchor id={DEPLOYS_ANCHOR}>
+            </Anchor>
+            <Anchor id={DEPLOYS_ANCHOR}>
               <ProjectDeploys project={project} />
-            </ProjectAnchor>
+            </Anchor>
             <ProjectDangerZone project={project} />
           </PageBody>
         </ProjectColumn>

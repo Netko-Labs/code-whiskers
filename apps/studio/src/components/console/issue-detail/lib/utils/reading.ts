@@ -1,14 +1,14 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
-import { isNotFound } from '@/integrations/observability'
 import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
 import { LATEST_EVENT } from '../constants'
 import type { AskedEvent, IssueEventSearch, ReadResult, ReadStatus } from '../types'
 
-export function readStatusOf({ data, error }: ReadResult): ReadStatus {
+/** `isGone` is what `useIsGone` says of this read. What was read before stays on screen either way. */
+export function readStatusOf({ data, error }: ReadResult, isGone = false): ReadStatus {
   if (data !== undefined) return 'ready'
-  if (!error) return 'pending'
-  return isNotFound(error) ? 'missing' : 'failed'
+  if (isGone) return 'missing'
+  return error ? 'failed' : 'pending'
 }
 
 /**

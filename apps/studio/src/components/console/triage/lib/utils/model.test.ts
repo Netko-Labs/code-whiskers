@@ -119,8 +119,12 @@ describe('how many', () => {
     expect(counts.kinds).toMatchObject({ errors: atLeast(2), reviews: exactly(1) })
   })
 
-  test('a kind there is none of has no number', () => {
-    expect(modelOf({}, { entries: [] }).counts.kinds).toEqual({})
+  test('a kind there is none of says so, unless some of it was not read', () => {
+    const none = exactly(0)
+    const { kinds } = modelOf({}, { entries: [] }).counts
+    expect(kinds).toEqual({ errors: none, reviews: none, logs: none, alerts: none })
+    const cut = { ...ANSWERED, logs: { ...READY, isCut: true } }
+    expect(modelOf({}, { entries: [], sources: cut }).counts.kinds.logs).toBeUndefined()
   })
 })
 

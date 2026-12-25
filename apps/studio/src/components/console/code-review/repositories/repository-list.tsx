@@ -33,7 +33,7 @@ export function RepositoryList({ list }: RepositoryListProps) {
         ))}
       </DataList>
       <DataListFooter>
-        The first push of a pull request is always read, docs or not. {MERGE_HINT}.
+        {`The first push of a pull request is always read, docs or not. ${MERGE_HINT}.`}
       </DataListFooter>
       <RepositorySheet
         entry={list.entries.find(({ repository }) => repository.id === sheet.subject)}

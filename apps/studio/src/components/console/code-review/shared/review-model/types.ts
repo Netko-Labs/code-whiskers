@@ -23,6 +23,8 @@ export type ReviewedFinding = {
 
 export type FindingClaim = Pick<WhiskersFinding, 'file' | 'line' | 'title' | 'fingerprint'>
 
+export type OpenFindings = Record<'blockers' | 'suggestions', ReviewedFinding[]>
+
 export type FileGroup = {
   file: string
   findings: ReviewedFinding[]

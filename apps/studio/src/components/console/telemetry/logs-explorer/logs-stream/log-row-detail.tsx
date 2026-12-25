@@ -24,7 +24,7 @@ export function LogRowDetail({ line, explorer }: LogRowDetailProps) {
             search={{ span: line.spanId ?? undefined }}
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
-            Open trace
+            Open the trace
           </Link>
         )}
         <Button

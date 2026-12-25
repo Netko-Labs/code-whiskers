@@ -1,12 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { type InfiniteData, QueryClient } from '@tanstack/react-query'
+import { type InfiniteData, InfiniteQueryObserver, QueryClient } from '@tanstack/react-query'
 import {
   WHISKERS_QUERY_KEY,
   type WhiskersIssue,
   type WhiskersIssueDetail,
   type WhiskersIssuePage,
+  whiskersIssuesQuery,
 } from '@/integrations/whiskers'
-import { patchIssueCaches, readIssue, rollbackIssues, snapshotRows } from './cache'
+import {
+  invalidateIssueQueries,
+  patchIssueCaches,
+  readIssue,
+  rollbackIssues,
+  snapshotRows,
+  visibleIssues,
+} from './cache'
 import { failedIssueIds } from './requests'
 
 const LIST_KEY = [WHISKERS_QUERY_KEY, 'issues', 'list', { status: 'all' }]
@@ -63,6 +71,76 @@ test('an issue a list or a page already read is known before its own answer', ()
   queryClient.removeQueries({ queryKey: LIST_KEY })
   expect(readIssue(queryClient, 'b')?.title).toBe('Issue b')
   expect(readIssue(queryClient, 'a')).toBeUndefined()
+})
+
+test('an optimistic resolve leaves the unresolved tab; regressions keep the badge only', () => {
+  const back: WhiskersIssue = { ...issue('back'), badges: ['regressed'] }
+  const rows = [issue('open'), back, issue('done', 'resolved')]
+  expect(visibleIssues(rows, { status: 'unresolved' })).toEqual([rows[0], back])
+  expect(visibleIssues(rows, { status: 'all' })).toHaveLength(3)
+  expect(visibleIssues(rows, { status: 'unresolved', isRegressed: true })).toEqual([back])
+})
+
+describe('reading a list again after a change', () => {
+  const Pages = 4
+
+  /** Every page is full and says there is another, as a long list does. */
+  function longList(status: 'all' | 'unresolved') {
+    const queryClient = new QueryClient()
+    const query = whiskersIssuesQuery({ status, sort: 'last_seen', limit: 2 })
+    const pageAt = (index: number): WhiskersIssuePage => ({
+      issues: [issue(`${index}-a`), issue(`${index}-b`)],
+      nextCursor: String(index + 1),
+      total: 100,
+    })
+    queryClient.setQueryData<InfiniteData<WhiskersIssuePage, string | null>>(query.queryKey, {
+      pages: Array.from({ length: Pages }, (_, index) => pageAt(index)),
+      pageParams: [null, '1', '2', '3'],
+    })
+    const reads: (string | null)[] = []
+    const stop = new InfiniteQueryObserver(queryClient, {
+      ...query,
+      staleTime: Number.POSITIVE_INFINITY,
+      queryFn: ({ pageParam }) => {
+        reads.push(pageParam)
+        return pageAt(Number(pageParam ?? 0))
+      },
+    }).subscribe(() => {})
+    const held = () => queryClient.getQueryData(query.queryKey)
+    const resolve = (isResolved: (id: string) => boolean) =>
+      patchIssueCaches(queryClient, (row) =>
+        isResolved(row.id) ? { ...row, status: 'resolved' } : undefined,
+      )
+    return { queryClient, reads, held, resolve, stop }
+  }
+
+  test('only as many pages as the rows that stay need, and the count stays right', async () => {
+    const list = longList('unresolved')
+    list.resolve((id) => !['1-b', '3-a', '3-b'].includes(id))
+    invalidateIssueQueries(list.queryClient)
+    expect(list.held()?.pages.map(({ issues }) => issues.map(({ id }) => id))).toEqual([
+      ['1-b', '3-a'],
+      ['3-b'],
+    ])
+    expect(list.held()?.pages[0]?.total).toBe(95)
+    await Bun.sleep(5)
+    expect(list.reads).toEqual([null, '1'])
+    list.stop()
+  })
+
+  test('one page when none stays, all of them when none has left', async () => {
+    const emptied = longList('unresolved')
+    emptied.resolve(() => true)
+    invalidateIssueQueries(emptied.queryClient)
+    const kept = longList('all')
+    kept.resolve(() => true)
+    invalidateIssueQueries(kept.queryClient)
+    await Bun.sleep(5)
+    expect(emptied.reads).toEqual([null])
+    expect(kept.reads).toHaveLength(Pages)
+    emptied.stop()
+    kept.stop()
+  })
 })
 
 describe('partial lifecycle failure', () => {

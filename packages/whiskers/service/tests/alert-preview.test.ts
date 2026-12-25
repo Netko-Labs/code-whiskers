@@ -3,6 +3,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { previewCondition } from '../src/alerts'
+import { UNTITLED_EVENT } from '../src/tracker'
 import {
   addEvent,
   addIssue,
@@ -45,7 +46,7 @@ describe('previewing a new-issue rule', () => {
   test('names all it lists, even an issue that came without a message', async () => {
     const id = await addIssue({ title: '', firstSeen: ago(DAY) })
     await addEvent(id, { receivedAt: ago(DAY) })
-    expect((await preview({})).recent).toMatchObject([{ ref: id, title: 'No message' }])
+    expect((await preview({})).recent).toMatchObject([{ ref: id, title: UNTITLED_EVENT }])
   })
 
   test('puts each firing on the bar it would have fired on', async () => {

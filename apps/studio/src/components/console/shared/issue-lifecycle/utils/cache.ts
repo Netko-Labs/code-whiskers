@@ -1,11 +1,13 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query'
 import { type IssueLifecycle, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import {
+  type IssueListParams,
   WHISKERS_QUERY_KEY,
   type WhiskersIssue,
   type WhiskersIssueDetail,
   type WhiskersIssuePage,
 } from '@/integrations/whiskers'
+import { inBatches } from '@/shared/batches'
 import type { IssueCacheSnapshot } from '../types'
 
 const LIST_KEY = [WHISKERS_QUERY_KEY, 'issues', 'list']
@@ -122,7 +124,42 @@ export function mergeLifecycleRows(queryClient: QueryClient, rows: IssueLifecycl
   })
 }
 
+/** Rows that still belong in a list: an optimistic resolve leaves the Unresolved tab at once. */
+export function visibleIssues(
+  issues: WhiskersIssue[],
+  { status, isRegressed }: Pick<IssueListParams, 'status' | 'isRegressed'>,
+): WhiskersIssue[] {
+  return issues.filter(
+    (issue) =>
+      (status === 'all' || issue.status === status) &&
+      (!isRegressed || issue.badges.includes('regressed')),
+  )
+}
+
+/**
+ * A list is read again as many pages as it holds. The ones its rows have left go first, or a
+ * thousand resolved issues would cost ten reads now, and ten more with every change after.
+ */
+function dropEmptiedPages(queryClient: QueryClient): void {
+  const lists = queryClient.getQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY })
+  for (const [key, data] of lists) {
+    const first = data?.pages[0]
+    if (!data || !first) continue
+    const params = key.at(-1) as Required<IssueListParams>
+    const loaded = data.pages.flatMap((page) => page.issues)
+    const shown = visibleIssues(loaded, params)
+    const batches = shown.length > 0 ? inBatches(shown, params.limit) : [[]]
+    if (batches.length >= data.pages.length) continue
+    const total = first.total - (loaded.length - shown.length)
+    queryClient.setQueryData<InfiniteData<WhiskersIssuePage>>(key, {
+      pages: batches.map((issues) => ({ ...first, issues, total })),
+      pageParams: data.pageParams.slice(0, batches.length),
+    })
+  }
+}
+
 export function invalidateIssueQueries(queryClient: QueryClient): void {
+  dropEmptiedPages(queryClient)
   void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY, 'issues'] })
   void queryClient.invalidateQueries({ queryKey: DETAIL_KEY })
   void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })

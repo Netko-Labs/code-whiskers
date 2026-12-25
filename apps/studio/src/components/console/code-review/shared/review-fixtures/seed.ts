@@ -19,14 +19,14 @@ export const seedPullRequest =
   (seed: PullRequestSeed) =>
   (queryClient: QueryClient): void => {
     const { pushes = [SECOND, FIRST], findings = FOUND, pullRequest = {} } = seed
-    const { brief, botHandle, more } = seed
+    const { total = pushes.length, brief, botHandle, more } = seed
     queryClient.setQueryData(
       whiskersPullRequestReviewsQuery(openedOn(seed)).queryKey,
       whiskersPullRequestReviewsSchema.parse({
         pull: pullRequest && pull({ headSha: pushes[0]?.headSha, ...pullRequest }),
         pushes,
         findings,
-        total: pushes.length,
+        total,
         botHandle,
       }),
     )

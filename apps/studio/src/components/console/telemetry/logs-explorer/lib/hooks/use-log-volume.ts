@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRealtimeFallback } from '@/integrations/realtime'
 import { whiskersLogVolumeQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { refreshEvery, useRetryFailed } from '../../../../shared/failed-reads'
 import { bandsOf } from '../../../shared/telemetry-levels'
 import type { LogsExplorerState } from '../types'
 import { COUNT_FALLBACK_MS, VOLUME_BUCKETS } from '../values'
@@ -21,7 +21,7 @@ export function useLogVolume({ filter, window, isLive }: LogsExplorerState) {
       VOLUME_BUCKETS,
     ),
     retry: false,
-    refetchInterval: ({ state }) => isLive && state.data !== undefined && fallbackMs,
+    refetchInterval: refreshEvery(isLive && fallbackMs),
   })
 
   return { data, isError, isPlaceholderData, retry }

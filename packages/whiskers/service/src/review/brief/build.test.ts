@@ -51,14 +51,14 @@ describe('buildMergeBrief', () => {
     expect(brief?.verdict).toBe('mergeable')
     expect(brief?.rounds.map((r) => r.fixed)).toEqual([[], ['Title wf_a']])
     expect(brief?.open).toEqual([])
-    expect(brief?.markdown).toContain('## Merge brief — Mergeable')
+    expect(brief?.markdown).toContain('## Merge brief — Ready to merge')
     expect(brief?.markdown).toContain('- round 2: Title wf_a')
     expect(brief?.markdown).toContain('Name the constant')
     expect(brief?.markdown).toContain('(rule) Money is integer cents.')
     expect(brief?.markdown.endsWith(BRIEF_MARKER)).toBe(true)
   })
 
-  test('a blocker brought back in the console takes the word Mergeable off it at once', () => {
+  test('a blocker brought back in the console takes the word Ready to merge off it at once', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
       reviews: [review('r1', 1, { loopVerdict: 'mergeable' })],

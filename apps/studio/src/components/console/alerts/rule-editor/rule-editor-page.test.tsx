@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import { alertRuleQuery } from '@/integrations/alerts-api'
 import { integrationsQuery, type Organization, organizationsQuery } from '@/integrations/studio-api'
 import { type WhiskersProject, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
+import { AT, ruleRow } from '../../shared/console-fixtures'
 import type { RuleEditorSearch } from './lib'
 import { RuleEditorPage } from './rule-editor-page'
 
@@ -51,4 +53,28 @@ describe('a new rule for one project', () => {
   test('a rule for any project needs no list of them', async () => {
     expect(await open({ template: 'new-issues' }, 'failed')).toContain(UNSAVED)
   })
+})
+
+test('a saved rule is named where it is edited, not a second time under the trail that says it', async () => {
+  const lastFiring = {
+    id: 'f',
+    title: 'New issue',
+    status: 'delivered' as const,
+    isSending: false,
+    createdAt: AT,
+  }
+  const html = await renderPage(<RuleEditorPage ruleId="r1" />, {
+    seed: (queryClient) => {
+      queryClient.setQueryData(organizationsQuery().queryKey, ORGS)
+      queryClient.setQueryData(integrationsQuery().queryKey, [])
+      queryClient.setQueryData(whiskersProjectsQuery().queryKey, [])
+      queryClient.setQueryData(
+        alertRuleQuery('r1').queryKey,
+        ruleRow({ id: 'r1', name: 'Loud ones', state: 'armed', lastFiring }),
+      )
+    },
+  })
+  expect(html.match(/Loud ones/g)).toHaveLength(1)
+  expect(html).toContain('value="Loud ones"')
+  expect(html).toContain('>delivered ')
 })

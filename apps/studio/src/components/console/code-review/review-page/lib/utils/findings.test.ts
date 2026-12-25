@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { finding, review } from '../../../shared/review-fixtures'
 import { findingsAsOf, roundLines } from '../../../shared/review-model'
 import { isNothingOut, standingOut } from './brief'
-import { settledGroups, settledNote, suggestionWords } from './findings'
+import { settledGroups, settledNote } from './findings'
 
 const never = () => false
 
@@ -57,10 +57,4 @@ describe('findings that are no longer open', () => {
     expect(isNothingOut(out)).toBe(false)
     expect(isNothingOut(standingOut({ entries: [], basis }, undefined))).toBe(true)
   })
-})
-
-test('suggestions say that they do not hold a merge, while there is one to hold', () => {
-  expect(suggestionWords(1, false)).toBe('1 finding, and it does not hold the merge')
-  expect(suggestionWords(3, false)).toBe('3 findings, none of them holds the merge')
-  expect(suggestionWords(3, true)).toBe('3 findings')
 })
