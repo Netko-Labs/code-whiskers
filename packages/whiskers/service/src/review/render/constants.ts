@@ -40,5 +40,5 @@ export const LOOP_HEADLINE = {
   blocked: 'Blocked',
   needs_human: 'Needs a human',
 } as const
-// GitHub caps a check run's `output.text` at 65535 characters.
-export const MAX_CHECK_TEXT_CHARS = 60_000
+// GitHub caps a review and a check run's `output.text` at 65535 characters.
+export const MAX_TEXT_CHARS = 60_000

@@ -15,7 +15,7 @@ import {
   rowsNewestFirst,
   rowsOf,
 } from '../loop'
-import { reviewVerdict, standingOf, suppressedFindings } from '../settle'
+import { reviewVerdict, standingOf, suppressedFindings, withdrawnSince } from '../settle'
 import { storedReport } from '../stored-report'
 import type { WeighedRound, WeighInput } from './types'
 
@@ -57,7 +57,10 @@ function weighAgain(input: WeighInput): WeighedRound {
       round,
       verdict: loop.verdict,
       fixed: review.fixedSinceLastRound.filter((id) => !open.has(id)),
-      withdrawn: review.withdrawnSinceLastRound.filter((id) => !open.has(id)),
+      withdrawn: [
+        ...review.withdrawnSinceLastRound.filter((id) => !open.has(id)),
+        ...withdrawnSince(answered, threads),
+      ],
       findings,
       coverage,
     }),

@@ -91,6 +91,20 @@ describe('renderReviewBody', () => {
     expect(body).toContain('**Medium · bug** — Outside the diff')
   })
 
+  test('more findings off the diff than GitHub takes: the lightest are left out, and it says so', () => {
+    const lost = Array.from({ length: 120 }, (_, at) =>
+      finding({ line: null, body: 'x'.repeat(900), severity: at === 119 ? 'critical' : 'medium' }),
+    )
+    const body = renderReviewBody(report({ findings: lost }), TARGET, lost)
+    const shown = body.match(/x{900}/g)?.length ?? 0
+    expect(body.length).toBeLessThan(65_000)
+    expect(shown).toBeGreaterThan(40)
+    expect(body).toContain('<summary>120 findings not on a changed line</summary>')
+    expect(body).toContain('**Critical · bug** — A finding')
+    expect(body).toContain(`Plus ${120 - shown} more in the CodeWhiskers console.\n\n</details>`)
+    expect(body).toEndWith('<sub>CodeWhiskers · openai/gpt-6-luna</sub>')
+  })
+
   test('a partial review names what it did not read, once, and who has to', () => {
     const unread = [{ file: 'src/big.ts', reason: 'too_long' as const }]
     const coverage = { reviewed: 7, total: 9, unread }
@@ -144,7 +158,7 @@ describe('renderReviewBody', () => {
     const many = Array.from({ length: 30 }, (_, i) => finding({ title: `F${i}` }))
     const summary = Array.from({ length: 12 }, (_, i) => `Change ${i}.`).join('\n')
     const body = renderReviewBody(report({ findings: many, summary }), TARGET)
-    expect(body).toContain('Plus 5 more, inline on the diff.')
+    expect(body).toContain('Plus 5 more, on the diff or in the CodeWhiskers console.')
     expect(body).toContain('- Plus 4 more sections.')
   })
 

@@ -1,4 +1,4 @@
-export { commentIdOf, isRowOf, threadClaim, threadOfRow } from './rows'
+export { commentIdOf, isRowOf, threadClaim, threadOfRow, withdrawnSince } from './rows'
 export { isAnswered, isOpenBlocker, reviewVerdict, settleFindings } from './settle'
 export { closestTo, isNearby, isSameFinding, titleSimilarity } from './similar'
 export { matchDismissals, standingOf, suppressedFindings } from './standing'

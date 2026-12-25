@@ -5,10 +5,10 @@ import {
   BOT_NAME,
   DISMISSED_MARKER,
   LOOP_HEADLINE,
-  MAX_CHECK_TEXT_CHARS,
   MAX_FAILURE_CHARS,
   MAX_HIGHLIGHTS,
   MAX_TABLE_ROWS,
+  MAX_TEXT_CHARS,
   RESTORED_MARKER,
   RUN_AGAIN_HINT,
   SEVERITY_LABEL,
@@ -111,7 +111,9 @@ function findingsTable(findings: LlmFinding[], target: ReviewTarget): string {
   )
   const hidden = findings.length - shown.length
   const table = ['| Severity | Where | Finding |', '| --- | --- | --- |', ...rows].join('\n')
-  return hidden > 0 ? `${table}\n\nPlus ${hidden} more, inline on the diff.` : table
+  return hidden > 0
+    ? `${table}\n\nPlus ${hidden} more, on the diff or in the ${BOT_NAME} console.`
+    : table
 }
 
 function highlights(summary: string): string {
@@ -181,8 +183,22 @@ export function renderLoopLine(contract: ReviewContract): string {
 }
 
 /**
- * The contract a coding agent parses. GitHub refuses a longer text and the whole check with it, so
- * then suggestions go first, and after them the blockers that weigh least.
+ * GitHub refuses a text that is too long, and the review or the check with it: this one shows only
+ * as many of its items as fit.
+ */
+function fitted(count: number, withFirst: (shown: number) => string): string {
+  let shown = count
+  let text = withFirst(shown)
+  while (text.length > MAX_TEXT_CHARS && shown > 0) {
+    shown = Math.min(shown - 1, Math.floor((shown * MAX_TEXT_CHARS) / text.length))
+    text = withFirst(shown)
+  }
+  return text
+}
+
+/**
+ * The contract a coding agent parses. When it is too long the suggestions go first, and after them
+ * the blockers that weigh least.
  */
 export function renderContractText(contract: ReviewContract): string {
   const { blockers, suggestions } = contract
@@ -191,20 +207,19 @@ export function renderContractText(contract: ReviewContract): string {
     const note = cutNote(blockers.length - kept, suggestions.length - rest.length)
     return `Loop verdict for coding agents:\n\n\`\`\`json\n${JSON.stringify(shown, null, 2)}\n\`\`\`${note}`
   }
-  let kept = blockers.length
-  let text = withOnly(kept, suggestions)
-  if (text.length > MAX_CHECK_TEXT_CHARS) text = withOnly(kept, [])
-  while (text.length > MAX_CHECK_TEXT_CHARS && kept > 0) {
-    kept = Math.min(kept - 1, Math.floor((kept * MAX_CHECK_TEXT_CHARS) / text.length))
-    text = withOnly(kept, [])
-  }
-  return text
+  const whole = withOnly(blockers.length, suggestions)
+  if (whole.length <= MAX_TEXT_CHARS) return whole
+  return fitted(blockers.length, (kept) => withOnly(kept, []))
 }
 
-function outsideDiff(findings: LlmFinding[], target: ReviewTarget): string {
+function outsideDiff(findings: LlmFinding[], shown: number, target: ReviewTarget): string {
+  if (findings.length === 0) return ''
   const blocks = [...findings]
     .sort(bySeverity)
+    .slice(0, shown)
     .map((f) => `${locationLink(f, target)}\n\n${renderFinding(f)}`)
+  const hidden = findings.length - blocks.length
+  if (hidden > 0) blocks.push(`Plus ${hidden} more in the ${BOT_NAME} console.`)
   return collapsed(
     `${plural(findings.length, 'finding')} not on a changed line`,
     blocks.join('\n\n---\n\n'),
@@ -234,7 +249,7 @@ export function renderReviewBody(
   const notable = findings.filter((f) => f.severity !== 'low')
   const notes = findings.filter((f) => f.severity === 'low')
 
-  return [
+  const parts = [
     verdictLine(report),
     coverageNote(report.coverage),
     uncheckedNote(report.unchecked),
@@ -246,11 +261,11 @@ export function renderReviewBody(
       ? collapsed(plural(notes.length, 'low-severity note'), findingsTable(notes, target))
       : '',
     highlights(report.review.summary),
-    unanchored.length > 0 ? outsideDiff(unanchored, target) : '',
-    `<sub>${BOT_NAME} · ${report.model}</sub>`,
   ]
-    .filter(Boolean)
-    .join('\n\n')
+  const footer = `<sub>${BOT_NAME} · ${report.model}</sub>`
+  return fitted(unanchored.length, (shown) =>
+    [...parts, outsideDiff(unanchored, shown, target), footer].filter(Boolean).join('\n\n'),
+  )
 }
 
 /** Check-run annotations are plain text. */

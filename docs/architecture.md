@@ -692,10 +692,11 @@ bot never pushes; the PR's threads stay the record.
   (`agent-replies`, `review/ruling`): by the Claude checker in a checkout of its own where a checker
   model is set, else by the mention model over the finding's file, the places the objection names
   and what the PR changes there. A withdrawal counts only with a quoted line that is in the code at
-  the head; then the thread is resolved and a recompute corrects the verdict. Anything else leaves
-  the finding open. The answer on the thread carries a hidden `<!-- whiskers-ruling … round=N -->`
-  mark, which is how one ruling per finding and round is kept; a check that failed may be asked for
-  once more. An objection to a blocker while a review waits or runs gets no check of its own: that
+  the head; then the thread is resolved, and a recompute corrects the verdict and names the finding
+  in `withdrawn_since_last_round`, unless a review under way by then does. Anything else leaves the
+  finding open. The answer on the thread carries a hidden `<!-- whiskers-ruling … round=N -->` mark,
+  which is how one ruling per finding and round is kept; a check that failed may be asked for once
+  more. An objection to a blocker while a review waits or runs gets no check of its own: that
   review's ruling is the answer. `fixed` always gets the review's: on the thread when the blocker is
   still open, else as the closing word. A withdrawn finding leaves no don't-flag note. An objection
   to one whose conversation somebody opened again gets no check: a person settles it, or a line that a
@@ -744,7 +745,8 @@ bot never pushes; the PR's threads stay the record.
   `failure` unless `mergeable`; its summary says what each blocker that was checked again still
   lacks, and `output.text` holds the contract as fenced JSON. GitHub refuses a check over 65,535
   characters, so a longer contract leaves out its suggestions there, then its lightest blockers, and
-  says how many.
+  says how many. A review that would be too long leaves out the lightest of the findings that are not
+  on a changed line, the only ones it has in its own text.
   `GET /v1/reviews/pr/:owner/:repo/:number` returns the same for the latest completed review (404
   when there is none), with `?sha=` for the one of that commit where it has one: `{ pr, head, round,
   verdict, blockers[], suggestions[], fixed_since_last_round[], withdrawn_since_last_round[],

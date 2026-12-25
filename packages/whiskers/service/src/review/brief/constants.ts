@@ -6,6 +6,8 @@ export const ENDED_VERDICTS: ReadonlySet<LoopVerdict> = new Set(['mergeable', 'n
 export const HOTSPOT_LIMIT = 5
 export const LIST_LIMIT = 8
 export const MEMORY_LIMIT = 5
+/** A finding withdrawn in the round that raised it leaves the review, and its title goes with it. */
+export const LEFT_NO_TITLE = 'one raised in that same round; its conversation says why'
 
 export const HEADLINE = {
   mergeable: 'Mergeable',

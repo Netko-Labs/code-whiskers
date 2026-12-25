@@ -175,6 +175,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     url: root.url,
     ...findingIdentityOf(root.body),
     isFixed: isClosedByBot && (isUnexplained || isCalledFixed(own, word)),
+    isWithdrawn: isClosedByBot && word?.said === 'withdrawn',
     isExplained: (isClosedByBot && !isWordless(word)) || undone?.said === 'left_open',
     isReopened: undone !== undefined && undone.said !== 'left_open',
     consoleClosing: consoleClosingOf(word, isClosedByBot, downvotedBy !== undefined),
