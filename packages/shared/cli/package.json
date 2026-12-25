@@ -2,16 +2,9 @@
   "name": "@code-whiskers/cli",
   "version": "0.1.0",
   "type": "module",
-  "bin": {
-    "repo": "./src/index.ts"
-  },
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun test --timeout 60000",
-    "cli": "bun run src/index.ts"
+    "test": "bun test --timeout 60000"
   },
   "dependencies": {
     "@code-whiskers/typescript-config": "workspace:*"

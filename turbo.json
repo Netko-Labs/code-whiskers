@@ -1,7 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
-  "globalPassThroughEnv": ["PORT", "PORTLESS", "PORTLESS_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -11,23 +10,6 @@
     },
     "check-types": {
       "dependsOn": ["^check-types"]
-    },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "//#fmt-lint": {},
-    "//#fmt-lint:fix": {
-      "cache": false
-    },
-    "db:generate": {
-      "cache": false
-    },
-    "db:migrate": {
-      "cache": false
-    },
-    "db:push": {
-      "cache": false
     },
     "test": {
       "cache": false

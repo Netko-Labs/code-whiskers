@@ -109,7 +109,6 @@
       "**",
       "!**/node_modules",
       "!**/.turbo",
-      "!**/.next",
       "!**/routeTree.gen.ts",
       "!**/public",
       "!ds-bundle",
@@ -117,13 +116,10 @@
       "!**/.eval",
       "!**/generated",
       "!**/dist",
-      "!**/src/components/ui",
-      "!**/src/components/ai-elements",
       "!**/packages/shared/ui/src/components",
       "!**/.tanstack",
       "!**/.nitro",
       "!**/.output",
-      "!**/src/styles.css",
       "!**/drizzle"
     ]
   },

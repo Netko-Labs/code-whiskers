@@ -287,7 +287,7 @@ gets none of its own: ingest reads an issue before it writes it, and would stop 
 Production refuses to boot without its required env. Studio serves the public host; whiskers has
 none and is reached at `WHISKERS_URL=http://<whiskers app uuid>:3002` on the Coolify network.
 
-Studio env: `BASE_URL`, `CORS`, `TRUSTED_ORIGINS`, `AUTH_SECRET`, `ENCRYPTION_KEY` (any length;
+Studio env: `BASE_URL`, `TRUSTED_ORIGINS`, `AUTH_SECRET`, `ENCRYPTION_KEY` (any length;
 encrypts webhook URLs and reviewer keys — changing it means re-entering them), `DATABASE_URL`, `WHISKERS_URL`, `GITHUB_CLIENT_ID`/`SECRET`, `GITHUB_APP_SLUG`
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,

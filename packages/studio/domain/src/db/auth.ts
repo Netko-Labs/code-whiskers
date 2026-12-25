@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { boolean, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 
 /**
@@ -132,35 +131,3 @@ export const passkey = pgTable(
     index('passkey_credentialID_idx').on(table.credentialID),
   ],
 )
-
-/**
- * ฅ^•ﻌ•^ฅ Relations Zone ฅ^•ﻌ•^ฅ
- * Where tables become friends (or enemies with cascade delete)
- */
-export const userRelations = relations(user, ({ many }) => ({
-  sessions: many(session),
-  accounts: many(account),
-  passkeys: many(passkey),
-  // todos relation is defined in db/todos.ts for modularity
-}))
-
-export const sessionRelations = relations(session, ({ one }) => ({
-  user: one(user, {
-    fields: [session.userId],
-    references: [user.id],
-  }),
-}))
-
-export const accountRelations = relations(account, ({ one }) => ({
-  user: one(user, {
-    fields: [account.userId],
-    references: [user.id],
-  }),
-}))
-
-export const passkeyRelations = relations(passkey, ({ one }) => ({
-  user: one(user, {
-    fields: [passkey.userId],
-    references: [user.id],
-  }),
-}))

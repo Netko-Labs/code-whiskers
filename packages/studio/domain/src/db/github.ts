@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { bigint, boolean, index, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import { DEFAULT_DOCS_PATHS } from '../values'
 import { user } from './auth'
@@ -82,15 +81,3 @@ export const installationRequest = pgTable('installation_request', {
   isIgnored: boolean('is_ignored').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
-
-export const organizationRelations = relations(organization, ({ many }) => ({
-  members: many(organizationMember),
-  repositories: many(repository),
-}))
-
-export const repositoryRelations = relations(repository, ({ one }) => ({
-  organization: one(organization, {
-    fields: [repository.installationId],
-    references: [organization.installationId],
-  }),
-}))

@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@code-whiskers/typescript-config": "workspace:*",
-    "@code-whiskers/whiskers-domain": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.9"
   }

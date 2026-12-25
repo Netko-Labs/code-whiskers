@@ -1,53 +1,51 @@
 import { z } from 'zod'
-import { DEFAULT_LIMITS } from '../values/limits'
-import { DEFAULT_REVIEW_MODELS } from '../values/reviewer'
 import { ReviewEffortSchema, ReviewProviderSchema } from './reviewer'
 
 export const WhiskersConfigSchema = z.object({
   app: z.object({
     dev: z.boolean(),
-    port: z.number().default(3002),
-    cors: z.array(z.string()).default(['https://studio.localhost', 'http://localhost:3000']),
-    webBaseUrl: z.string().default('https://studio.localhost'),
-    internalToken: z.string().default(''),
+    port: z.number(),
+    cors: z.array(z.string()),
+    webBaseUrl: z.string(),
+    internalToken: z.string(),
   }),
   db: z.object({
     url: z.string(),
   }),
   github: z.object({
-    token: z.string().default(''),
-    webhookSecret: z.string().default(''),
-    appId: z.string().default(''),
-    appPrivateKey: z.string().default(''),
-    botHandle: z.string().default('code-whiskers'),
+    token: z.string(),
+    webhookSecret: z.string(),
+    appId: z.string(),
+    appPrivateKey: z.string(),
+    botHandle: z.string(),
   }),
   openrouter: z.object({
-    apiKey: z.string().default(''),
+    apiKey: z.string(),
   }),
   openai: z.object({
-    apiKey: z.string().default(''),
+    apiKey: z.string(),
   }),
   aiGateway: z.object({
-    apiKey: z.string().default(''),
+    apiKey: z.string(),
   }),
   review: z.object({
-    provider: ReviewProviderSchema.default('openrouter'),
+    provider: ReviewProviderSchema,
     model: z.string().min(1),
-    effort: ReviewEffortSchema.default('medium'),
-    maxTurns: z.number().int().positive().default(40),
-    timeoutMs: z.number().int().positive().default(600_000),
+    effort: ReviewEffortSchema,
+    maxTurns: z.number().int().positive(),
+    timeoutMs: z.number().int().positive(),
     maxBudgetUsd: z.number().positive().optional(),
     claudeExecutable: z.string().optional(),
     verifyModel: z.string().optional(),
-    maxConcurrentReviews: z.number().int().positive().default(DEFAULT_LIMITS.maxConcurrentReviews),
+    maxConcurrentReviews: z.number().int().positive(),
   }),
   mention: z.object({
-    provider: ReviewProviderSchema.default('openrouter'),
-    model: z.string().default(DEFAULT_REVIEW_MODELS.openrouter),
+    provider: ReviewProviderSchema,
+    model: z.string(),
   }),
   telemetry: z.object({
-    retentionDays: z.number().int().positive().default(DEFAULT_LIMITS.telemetryRetentionDays),
-    errorEventRetentionDays: z.number().int().positive().default(DEFAULT_LIMITS.errorRetentionDays),
+    retentionDays: z.number().int().positive(),
+    errorEventRetentionDays: z.number().int().positive(),
   }),
   observability: z.object({
     serviceName: z.string(),

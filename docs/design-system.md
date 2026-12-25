@@ -390,8 +390,7 @@ what did not load, beside everything that did, with its own retry (`isPending` w
 every row of a list on one scale, so a release with 3 errors looks quieter than one with 300),
 `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and `nounFor` for the noun
 alone. A number labels the thing it counts: there is no page of loose stat cards, usage included
-(`settings/general/instance-usage`). Use recharts (`@code-whiskers/ui/components/chart`) only for
-real charts with axes.
+(`settings/general/instance-usage`).
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
 language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'` and
