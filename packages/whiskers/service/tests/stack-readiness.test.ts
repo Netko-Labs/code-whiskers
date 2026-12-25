@@ -119,11 +119,19 @@ describe('a layer of a stack', () => {
   test('counts neither what was merged nor what was taken out of the stack', async () => {
     layer(105).state = 'merged'
     expect(await below107()).toMatchObject({ isReady: true, below: [{ position: 2 }] })
+    expect(asked(/GET \/pulls\/105$/)).toEqual([])
     layer(106).state = 'closed'
     layer(107).base = 'main'
     await db.update(pullRequestTable).set({ baseRef: 'main' })
     await db.update(reviewTable).set({ baseRef: 'main' })
     expect(await below107()).toEqual({ isReady: true, below: [] })
+  })
+
+  test('does not wait for one that is merged while GitHub is asked', async () => {
+    during(/GET \/pulls\/105$/, () => {
+      layer(105).state = 'merged'
+    })
+    expect(await below107()).toMatchObject({ isReady: true, below: [{ position: 2 }] })
   })
 
   test('counts one that was closed while its commits still go in with the next', async () => {

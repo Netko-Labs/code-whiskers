@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { loopStatus, receivePullRequest, requestReview } from '../../src/review'
 import {
+  ago,
   allDone,
   allPulls,
   allReviews,
@@ -135,6 +136,15 @@ describe('what GitHub says of a pull request', () => {
     await receivePullRequest(overtaken, 'none')
     expect(await allPulls()).toMatchObject([{ baseRef: 'release' }])
     expect(await allReviews()).toEqual([])
+  })
+
+  test('is asked for when only one of two webhooks of one second names a stack', async () => {
+    const pull = openPull()
+    const overtaken = eventOf(pull, 'labeled')
+    pull.stack = { number: 119, position: 3, base: 'main', joinedAt: ago(1) }
+    await heard(pull, 'stacked')
+    await receivePullRequest(overtaken, 'none')
+    expect(await allPulls()).toMatchObject([{ stackNumber: 119, stackPosition: 3 }])
   })
 
   test('is asked for when a webhook cannot be read, and until then the event is not taken', async () => {

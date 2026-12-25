@@ -1,6 +1,7 @@
 import { eventTable, issueTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, count, desc, eq, gt, gte, lt, lte, type SQL, sql } from 'drizzle-orm'
+import { columnWithoutCredentials } from '../shared/credentials'
 import { clip, plural } from '../shared/words'
 import { UNTITLED_EVENT } from '../tracker'
 import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES } from './constants'
@@ -9,6 +10,7 @@ import type { AlertCondition, AlertFiring, AlertNews, TimeRange } from './types'
 import { alertText, capPass, hasEventFilter, placeOf } from './utils'
 
 const issuePath = (id: string) => `/console/issues/${id}`
+const TITLE = columnWithoutCredentials(issueTable.title)
 
 const windowStart = (condition: AlertCondition, now: Date) =>
   new Date(now.getTime() - condition.windowMinutes * 60_000)
@@ -53,7 +55,7 @@ export function firstMatches(
   return db
     .select({
       id: issueTable.id,
-      title: issueTable.title,
+      title: TITLE,
       culprit: issueTable.culprit,
       projectId: issueTable.projectId,
       project: projectTable.name,
@@ -104,7 +106,7 @@ export async function frequentIssues(condition: AlertCondition, now: Date): Prom
   const rows = await db
     .select({
       id: issueTable.id,
-      title: issueTable.title,
+      title: TITLE,
       culprit: issueTable.culprit,
       projectId: issueTable.projectId,
       project: projectTable.name,
@@ -145,7 +147,7 @@ async function loudestIssues(condition: AlertCondition, projectId: string, now: 
   const since = windowStart(condition, now)
   const events = count()
   const rows = await db
-    .select({ title: issueTable.title, events })
+    .select({ title: TITLE, events })
     .from(eventTable)
     .innerJoin(issueTable, eq(issueTable.id, eventTable.issueId))
     .where(

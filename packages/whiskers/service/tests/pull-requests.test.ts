@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { findingTable, pullRequestTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { type PullRequestFacts, recordPullRequest } from '../src/mutations'
 import { getPullRequestReviews, getReview, getReviews } from '../src/queries'
+import * as realtime from '../src/realtime/announce'
 import { at, list, numbers, pull, review } from './support/pull-list'
 
 beforeEach(() => emptyTestDatabase(db))
@@ -202,6 +203,19 @@ describe('recordPullRequest', () => {
     await recordPullRequest(facts({ owner: 'acme', repo: 'shop' }))
     const [row] = (await getReviews()).filter((item) => item.id === id)
     expect(row).toMatchObject({ repositoryId: 900, installationId: 7 })
+  })
+
+  test('has open consoles ask again after another stack, or another place in it', async () => {
+    const announce = spyOn(realtime, 'announce').mockImplementation(() => {})
+    const heard = async (minute: number, stackNumber: number, stackPosition: number) => {
+      await recordPullRequest(facts({ updatedAt: at(minute), stackNumber, stackPosition }))
+      return announce.mock.calls.length
+    }
+    expect(await heard(1, 119, 3)).toBe(1)
+    expect(await heard(2, 119, 3)).toBe(1)
+    expect(await heard(3, 119, 2)).toBe(2)
+    expect(await heard(4, 120, 2)).toBe(3)
+    announce.mockRestore()
   })
 
   test('keeps the installation when the source does not name one', async () => {

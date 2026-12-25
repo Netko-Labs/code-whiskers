@@ -3,6 +3,7 @@ import type { WhiskersIssue, WhiskersPullRequest } from '@/integrations/whiskers
 import { formatAgo } from '@/shared/format-date'
 import { pullRequestUrl, slugOf } from '@/shared/github-url'
 import { lowerFirst } from '@/shared/letter-case'
+import { matchOf } from '@/shared/text-match'
 import { listedFacts, pullTitle } from '../../../code-review/shared/review-model'
 import { listSentence } from '../../../shared/console-data'
 import { OUTAGE_WORDS, type Outage } from '../../../shared/outage'
@@ -11,18 +12,26 @@ import type { PaletteCommand } from '../types'
 
 const issueTarget = (issueId: string) => ({ to: '/console/issues/$issueId', params: { issueId } })
 
+/**
+ * `cmdk` keeps the words a row came with until its id changes. One that only `asked` explains is a
+ * row of its own for each search, or it would be hidden by the next.
+ */
+const rowIdOf = (id: string, shown: string[], asked: string) =>
+  matchOf(asked, shown) > 0 ? id : `${id} ${asked}`
+
 /** `asked` is what the server found it by, which its title need not hold. */
 export function issueCommand(
   issue: WhiskersIssue,
   project: string | undefined,
   asked: string,
 ): PaletteCommand {
+  const hint = [project, formatAgo(issue.lastSeen)].filter(Boolean).join(' · ')
   return {
-    id: `issue:${issue.id}`,
+    id: rowIdOf(`issue:${issue.id}`, [issue.title, hint], asked),
     group: 'Issues',
     label: issue.title,
     ring: issueRing(issue),
-    hint: [project, formatAgo(issue.lastSeen)].filter(Boolean).join(' · '),
+    hint,
     keywords: [asked],
     target: issueTarget(issue.id),
   }
@@ -42,12 +51,14 @@ export function issueIdCommand(issueId: string): PaletteCommand {
 export function pullRequestCommand(pull: WhiskersPullRequest, asked: string): PaletteCommand {
   const slug = slugOf(pull)
   const facts = listedFacts(pull)
+  const label = pullTitle(pull.title, pull.number)
+  const hint = `${slug}#${pull.number}`
   return {
-    id: `pull:${pull.id}`,
+    id: rowIdOf(`pull:${pull.id}`, [label, hint], asked),
     group: 'Pull requests',
-    label: pullTitle(pull.title, pull.number),
+    label,
     ring: loopRing(facts),
-    hint: `${slug}#${pull.number}`,
+    hint,
     keywords: [asked],
     target: facts.review
       ? { to: '/console/reviews/$reviewId', params: { reviewId: facts.review.id } }

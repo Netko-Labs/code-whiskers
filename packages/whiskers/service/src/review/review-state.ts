@@ -86,9 +86,14 @@ export function standingAmong(states: string[]): PostedVerdict | undefined {
   return VERDICT_OF[states.findLast(isVerdict) ?? '']
 }
 
-/** Times have whole seconds: what was said in the one it joined in may have come before. */
+/**
+ * GitHub counts nothing from before a pull request joined its stack, but on the lowest layer, which
+ * goes into the same branch as before. Times have whole seconds: what was said in the one it joined
+ * in may have come before.
+ */
 async function isSaidInStack(ref: PrRef, at: string | undefined): Promise<boolean> {
-  if (!at || !(await getStackPlace(ref))) return true
+  const place = await getStackPlace(ref)
+  if (!at || !place || place.layer === 1) return true
   const joinedAt = await joinedStackAt(ref)
   return !joinedAt || Date.parse(at) > joinedAt.getTime()
 }

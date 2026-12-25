@@ -130,18 +130,38 @@ describe('a verdict from before the pull request joined its stack', () => {
   test('is said again each time it joins, also the stack it was in before', async () => {
     const pull = await reviewedThenJoined()
     await stacked(pull)
-    await allQuiet()
+    await laterPasses()
+    expect(await dueLooks()).toEqual([])
     saidAgo(4)
     // GitHub tells nobody that it left.
     joins(pull, 2)
     await stacked(pull)
-    await laterPasses()
+    await allQuiet()
     expect(states()).toEqual(['APPROVED', 'APPROVED', 'APPROVED'])
     saidAgo(1)
     joins(pull, 0, 120)
     await stacked(pull)
     await allQuiet()
     expect(states()).toHaveLength(4)
+  })
+
+  test('is said again when it joins another one at the moment it is said', async () => {
+    const pull = await reviewedThenJoined()
+    during(VERDICT_GOES_OUT, () => stacked(joins(pull, -1, 120)))
+    await stacked(pull)
+    await allQuiet()
+    expect(states()).toHaveLength(3)
+  })
+
+  test('is said again if GitHub dates it like the joining, for that may have come after', async () => {
+    const pull = await reviewedThenJoined()
+    await stacked(pull)
+    await allQuiet()
+    const repeated = github.reviews.at(-1)
+    if (repeated) repeated.at = pull.stack?.joinedAt
+    await laterPasses()
+    expect(states()).toHaveLength(3)
+    expect(await dueLooks()).toEqual([])
   })
 
   test('is what people have left of it by then', async () => {

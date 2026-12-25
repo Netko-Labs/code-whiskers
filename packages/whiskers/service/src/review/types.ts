@@ -261,9 +261,14 @@ export type MemoryContext = {
   skippedIds: string[]
 }
 
-export type ProductionSignal = RepositoryIssue & {
+export type ProductionSignal = Omit<RepositoryIssue, 'raisedIn'> & {
   file: string
   function: string | null
+}
+
+export type ProductionContext = {
+  text: string
+  left: number
 }
 
 /** What the console decided for one repository, as whiskers reads it from studio. */

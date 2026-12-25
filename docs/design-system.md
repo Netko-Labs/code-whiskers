@@ -258,7 +258,7 @@ the filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the r
 - **`FilterChips`** name only what a link narrowed the page to and no button shows (one project's
   releases, an attribute of a log line), on a line under the rest. Nothing is said twice.
 - **`ToolbarSearch`** is controlled; `/` focuses it. Its placeholder names what it looks in:
-  "Message or file…". Words narrow the list while they are typed, and the address keeps them
+  "Message, file or id…". Words narrow the list while they are typed, and the address keeps them
   (`?q=`), so a reload and Back show the same rows: `useListSearch` of `console/shared/list-search`
   where the whole list is loaded, `useDebouncedText` of `@/shared/debounced-text` where the worker
   looks. What must not be applied half typed (`status:500`) waits for Enter: pass `onEnter` while
@@ -292,7 +292,7 @@ they stand: an open popover puts a focus guard in front of its trigger.
   <FilterToggle label="Mine" icon={IconUser} isOn={isMine} onToggle={toggleMine} />
   <ClearFilters isShown={isFiltered} onClear={() => update(NO_FILTERS)} />
   <ToolbarSpacer />
-  <ToolbarSearch value={q} onValueChange={setQ} placeholder="Message or file…" />
+  <ToolbarSearch value={q} onValueChange={setQ} placeholder="Message, file or id…" />
   <SortMenu value={sort} options={SORTS} onValueChange={setSort} />
 </Toolbar>
 ```
@@ -742,7 +742,8 @@ it.
   level's color marks where it began or came back.
 - **Event**: the newest one, held by its id so that another arriving does not replace what someone
   is reading. `o` and `n` step, the picker reaches every stored event, `?event=` is the address of
-  one.
+  one. An event that came in long after it happened, as from a phone without a connection, says when
+  that was.
 - **Stack trace**: every error of the chain in one dark pane, each with its own frames. The first of
   our frames is open with its source; library frames, and those a cause shares with the error above
   it, are folded. Then breadcrumbs ending in the error, logs of the same trace, the request, and
@@ -858,8 +859,8 @@ the app: it proves the way in. The way out has its own end of the page, **When i
 (`ProjectAlerts`, from `console/alerts`): the rules an error of this project can set off, each as
 its sentence with what became of its last alert under it, and everyone they tell with Send test
 beside them. A rule with nobody to tell gets its first destination right there, and that one is sent
-a test message at once. The steps were run against the SDKs of December 2026, except PHP, Java and
-.NET, which were only read against their docs. When an SDK changes, change `guide-*.ts` and run it.
+a test message at once. The steps were run against the SDKs of December 2026. When an SDK changes,
+change `guide-*.ts` and run it.
 
 ### Saved queries (`/console/saved-queries`)
 

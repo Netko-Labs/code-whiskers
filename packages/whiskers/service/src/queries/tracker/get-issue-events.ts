@@ -1,6 +1,7 @@
 import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, desc, eq, sql } from 'drizzle-orm'
+import { columnWithoutCredentials } from '../../shared/credentials'
 import { MAX_ISSUE_TITLE } from '../../tracker'
 import { decodeCursor, encodeCursor } from '../shared/cursor'
 import { isUuid } from '../shared/ids'
@@ -25,7 +26,7 @@ export const getIssueEvents = async (
       eventId: eventTable.eventId,
       receivedAt: eventTable.receivedAt,
       level: eventTable.level,
-      message: sql<string>`left(${eventTable.message}, ${MAX_ISSUE_TITLE})`,
+      message: columnWithoutCredentials(sql`left(${eventTable.message}, ${MAX_ISSUE_TITLE})`),
       environment: eventTable.environment,
       release: eventTable.release,
     })

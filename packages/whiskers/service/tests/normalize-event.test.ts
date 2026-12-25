@@ -127,6 +127,11 @@ describe('a message without an exception', () => {
     expect(normalizeEvent(payload).message).toBe(message)
   })
 
+  test('the logger that wrote it is told, and the build it came from', () => {
+    const logged = { logger: 'shop.payments', dist: 114, logentry: { message: 'Payment failed' } }
+    expect(normalizeEvent(logged)).toMatchObject({ logger: 'shop.payments', dist: '114' })
+  })
+
   test('the stack an SDK attached to the running thread is shown', () => {
     const detail = normalizeEvent({
       logentry: { message: 'Queue is slow' },

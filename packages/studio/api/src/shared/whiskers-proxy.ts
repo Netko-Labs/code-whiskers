@@ -7,7 +7,10 @@ import {
 } from '@code-whiskers/studio-service'
 import { apiKeyOf } from './api-key'
 import { KEY_ONLY_READS, KEY_UNKNOWN, KEY_WANTED } from './constants'
+import { forwardedBody } from './forwarded-body'
+import { withRoomFor } from './long-bodies'
 import { noAccessResponse } from './no-access'
+import { NotForwarded } from './not-forwarded'
 import { FORBIDDEN_ORIGIN, isForeignWrite } from './origin-guard'
 import { signedInCaller } from './session'
 import { allowSlowAnswer } from './slow-answer'
@@ -37,13 +40,25 @@ export async function forwardToWhiskers(
   headers.set('x-forwarded-host', incoming.host)
   headers.set('x-forwarded-proto', incoming.protocol.replace(':', ''))
 
-  const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
-  return fetch(target, {
-    method: request.method,
-    headers,
-    body: hasBody ? await request.arrayBuffer() : undefined,
-    redirect: 'manual',
-  }).catch((error) => whiskersAway(error, incoming.pathname))
+  return send(request, target, headers).catch((error) =>
+    error instanceof NotForwarded
+      ? refused(error, request.method, incoming.pathname)
+      : whiskersAway(error, incoming.pathname),
+  )
+}
+
+async function send(request: Request, target: URL, headers: Headers): Promise<Response> {
+  const arrived = await forwardedBody(request)
+  const { body } = arrived
+  const passOn = () => fetch(target, { method: request.method, headers, body, redirect: 'manual' })
+  return arrived.isLong ? await withRoomFor(arrived.bytes, passOn) : await passOn()
+}
+
+/** 499 is what nginx writes down for a sender who went away: nobody is refused, or hears it. */
+function refused({ status, message }: NotForwarded, method: string, path: string): Response {
+  if (status === 499) logger.info({ path }, message)
+  else logger.warn({ method, path, status, refusal: message }, 'request refused')
+  return Response.json({ error: message }, { status })
 }
 
 /**

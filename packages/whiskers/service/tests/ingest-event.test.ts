@@ -115,6 +115,12 @@ describe('releases', () => {
     expect((await getSuspectCommits(first.issueId))?.version).toBe('web@1')
   })
 
+  test('an issue seen only once keeps its release too', async () => {
+    const { id, issueId } = await send(thrown('boom', { release: 'web@1' }))
+    await db.delete(eventTable).where(eq(eventTable.id, id))
+    expect(await issueOf(issueId)).toMatchObject({ firstRelease: 'web@1' })
+  })
+
   test('it is the first one named, not the first event', async () => {
     const { issueId } = await send(thrown('boom'))
     expect(await issueOf(issueId)).toMatchObject({ firstRelease: null })

@@ -98,4 +98,5 @@ export const SentryUserSchema = z.looseObject({
   id: z.union([z.string(), z.number()]).nullish(),
   email: z.string().nullish(),
   ip_address: z.string().nullish(),
+  username: z.union([z.string(), z.number()]).nullish().catch(undefined),
 })

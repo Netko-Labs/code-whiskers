@@ -142,8 +142,8 @@ filled in, and says when the first event has landed.
   languages go through an OpenTelemetry Collector whose `otlp_http` exporter (`otlphttp` before
   0.144) has `encoding: json`. The project's setup page has its config.
 
-What it does not do: source maps (a browser's stack reads as the bundle sent it), metrics, and
-whatever a Sentry SDK sends besides errors.
+What it does not do: source maps and debug files (a browser's stack reads as the bundle sent it, an
+iPhone's as libraries and addresses), metrics, and whatever a Sentry SDK sends besides errors.
 
 ## Connect a coding agent, or a script
 

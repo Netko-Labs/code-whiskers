@@ -1,6 +1,8 @@
 import type { Span, TELEMETRY_LEVELS, TRACE_SORTS } from '@code-whiskers/whiskers-domain'
 import type { LEVEL_BANDS } from './constants'
 
+export type Attributes = Record<string, unknown>
+
 export type TelemetryLevel = (typeof TELEMETRY_LEVELS)[number]
 type TraceSort = (typeof TRACE_SORTS)[number]
 export type LevelBand = (typeof LEVEL_BANDS)[number]

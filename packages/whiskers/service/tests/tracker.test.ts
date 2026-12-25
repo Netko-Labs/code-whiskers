@@ -2,12 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib'
 import { MAX_EVENT_NAME } from '@code-whiskers/whiskers-domain'
 import {
-  MAX_COMPRESSED_BODY_BYTES,
-  MAX_DECOMPRESSED_BODY_BYTES,
+  beginBody,
+  envelopeKeyOf,
+  eventItemOf,
+  MAX_ENVELOPE_BYTES,
   MAX_ENVELOPE_ITEMS,
   MAX_EVENT_BYTES,
   MAX_EVENT_VALUES,
-  parseEnvelope,
   parseStoreEvent,
   readIngestBody,
 } from '../src/tracker'
@@ -21,6 +22,12 @@ const envelope = (items: Array<[Record<string, unknown>, Record<string, unknown>
 const bytesOf = (...parts: Array<string | Uint8Array>) =>
   Buffer.concat(parts.map((part) => (typeof part === 'string' ? Buffer.from(part) : part)))
 
+/** As the door does it: it finds the event, and then reads it. */
+function parseEnvelope(raw: string | Uint8Array) {
+  const item = eventItemOf(bytesOf(raw))
+  return item && parseStoreEvent(item)
+}
+
 const post = (body: Uint8Array, encoding?: string) =>
   new Request('http://whiskers.test/api/1/envelope', {
     method: 'POST',
@@ -28,7 +35,33 @@ const post = (body: Uint8Array, encoding?: string) =>
     body,
   })
 
-describe('parseEnvelope', () => {
+describe('envelopeKeyOf', () => {
+  const keyIn = (header: string) => envelopeKeyOf(bytesOf(`${header}\n{"type":"event"}\n{}`))
+  const keyOf = (dsn: unknown) => keyIn(JSON.stringify({ event_id: 'e1', dsn }))
+
+  test('reads the key off the DSN, with the secret of an old one or under a path', () => {
+    expect(keyOf('https://abc@errors.example/1')).toBe('abc')
+    expect(keyOf('https://abc:secret@errors.example/1')).toBe('abc')
+    expect(keyOf('http://abc@errors.example:4450/prefix/1')).toBe('abc')
+    expect(envelopeKeyOf(bytesOf('{"dsn":"https://abc@errors.example/1"}'))).toBe('abc')
+  })
+
+  test('finds none where nobody named one, and none in a line longer than any SDK writes', () => {
+    for (const dsn of [undefined, null, 7, '', 'abc', 'https://errors.example/1']) {
+      expect(keyOf(dsn)).toBeUndefined()
+    }
+    for (const header of [
+      '',
+      'no json',
+      '[]',
+      `{"pad":"${'x'.repeat(20_000)}","dsn":"https://abc@e/1"}`,
+    ]) {
+      expect(keyIn(header)).toBeUndefined()
+    }
+  })
+})
+
+describe('an envelope', () => {
   test('extracts the event item and skips the rest', () => {
     const raw = envelope([
       [{ type: 'session' }, { sid: 'x' }],
@@ -43,6 +76,7 @@ describe('parseEnvelope', () => {
       [{ type: 'event' }, { event_id: 'e2' }],
     ])
     expect(parseEnvelope(raw)?.event_id).toBe('e1')
+    expect(parseEnvelope('{}\n{"type":"event"}\nbroken\n{"type":"event"}\n{}')).toBeUndefined()
   })
 
   test('takes an event as large as Sentry does, and none larger', () => {
@@ -67,6 +101,10 @@ describe('parseEnvelope', () => {
       `{}\n${'x\n'.repeat(lines)}{"type":"event"}\n{"event_id":"e5"}`
     expect(parseEnvelope(behind(MAX_ENVELOPE_ITEMS - 1))?.event_id).toBe('e5')
     expect(parseEnvelope(behind(MAX_ENVELOPE_ITEMS))).toBeUndefined()
+    const beside = (named: number) =>
+      `{}\n{"type":"attachment","filename":"${'x'.repeat(named)}"}\n\n{"type":"event"}\n{}`
+    expect(parseEnvelope(beside(1_000))).toBeDefined()
+    expect(parseEnvelope(beside(100_000))).toBeUndefined()
   })
 
   test('resyncs past malformed lines', () => {
@@ -207,13 +245,22 @@ describe('readIngestBody', () => {
   })
 
   test('bodies over the wire limit are a 413', async () => {
-    const huge = new Uint8Array(MAX_COMPRESSED_BODY_BYTES + 1)
+    const huge = new Uint8Array(MAX_ENVELOPE_BYTES + 1)
     expect(await readIngestBody(post(huge))).toMatchObject({ ok: false, status: 413 })
   })
 
+  test('what was read of a body beforehand counts towards its limits', async () => {
+    const readOn = async (sent: number) => {
+      const request = post(bytesOf('{}\n', 'x'.repeat(97)))
+      return readIngestBody(request, { sent, decoded: sent }, await beginBody(request, 10))
+    }
+    expect(await readOn(100)).toMatchObject({ ok: true })
+    expect(await readOn(99)).toMatchObject({ ok: false, status: 413 })
+  })
+
   test('decompression bombs stop at the decoded limit', async () => {
-    const bomb = gzipSync(new Uint8Array(MAX_DECOMPRESSED_BODY_BYTES + 1))
-    expect(bomb.byteLength).toBeLessThan(MAX_COMPRESSED_BODY_BYTES)
+    const bomb = gzipSync(new Uint8Array(MAX_ENVELOPE_BYTES + 1))
+    expect(bomb.byteLength).toBeLessThan(MAX_ENVELOPE_BYTES)
     expect(await readIngestBody(post(bomb, 'gzip'))).toMatchObject({ ok: false, status: 413 })
   })
 

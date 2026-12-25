@@ -36,6 +36,7 @@ export function remarksOf(gaps: ReadingGaps): string[] {
     isDescriptionCut && 'part of the pull request’s description',
     conversation.threads > 0 && plural(conversation.threads, 'open conversation'),
     conversation.comments > 0 && plural(conversation.comments, 'older comment'),
+    gaps.liveErrors > 0 && `${plural(gaps.liveErrors, 'live error')} in the changed files`,
   ].filter(Boolean)
   return [
     gaps.isMemoryUnread && UNREAD.memory,

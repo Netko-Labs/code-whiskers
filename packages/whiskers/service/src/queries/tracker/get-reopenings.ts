@@ -1,6 +1,7 @@
 import { eventTable, ISSUE_TRANSITIONS, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gt, lte, or } from 'drizzle-orm'
+import { columnWithoutCredentials } from '../../shared/credentials'
 import type { Reopening, ReopeningCause } from './types'
 
 /** Every time an issue came back since then, the oldest first. */
@@ -35,7 +36,7 @@ export async function getReopeningCause({
       projectId: eventTable.projectId,
       receivedAt: eventTable.receivedAt,
       release: eventTable.release,
-      message: eventTable.message,
+      message: columnWithoutCredentials(eventTable.message),
       level: eventTable.level,
       environment: eventTable.environment,
     })

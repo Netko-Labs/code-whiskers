@@ -1,11 +1,9 @@
+import { withoutCredentials } from '../../../shared/credentials'
 import type { EventCrumb } from '../types'
-import { MAX_CRUMB_CHARS, MAX_CRUMBS } from './constants'
+import { MAX_CRUMB_CHARS, MAX_CRUMBS, WHOLE } from './constants'
 import { cut, instant, list, obj, str } from './loose'
-import { readable, withoutCredentials } from './readable'
+import { readable } from './readable'
 import type { Loose } from './types'
-
-/** Cut once, at the end, so what it says is missing is all that is missing. */
-const WHOLE = Number.POSITIVE_INFINITY
 
 /** What the SDK's console text says for anything that is not plain text. */
 const LOST_OBJECT = '[object Object]'

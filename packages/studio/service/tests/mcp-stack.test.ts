@@ -28,17 +28,24 @@ const layer = (number: number, patch: Partial<LoopLayer> = {}): LoopLayer => ({
 })
 
 /** #418 is the third layer of a stack, on #416 and #417. */
-function stacked(lowest: Partial<LoopLayer> = {}, own: object = {}) {
-  const isReady = Object.keys(lowest).length + Object.keys(own).length === 0
+function stacked(
+  lowest: Partial<LoopLayer> = {},
+  own: object = {},
+  middle: Partial<LoopLayer> = {},
+) {
+  const lacksNothing = (patch: object) => Object.keys(patch).length === 0
   worker.answers('readiness', () => ({
     ...READY,
-    isReady,
+    isReady: [lowest, middle, own].every(lacksNothing),
     ...own,
     stack: {
       number: 119,
       position: 3,
       base: 'main',
-      below: [layer(416, { isReady: Object.keys(lowest).length === 0, ...lowest }), layer(417)],
+      below: [
+        layer(416, { isReady: lacksNothing(lowest), ...lowest }),
+        layer(417, { isReady: lacksNothing(middle), ...middle }),
+      ],
     },
   }))
 }
@@ -64,13 +71,13 @@ describe('merge_readiness of a layer', () => {
         incomplete: { skipped: 2, total: 9, reason: 'no_answer', files: ['src/api.ts'] },
       },
     ],
-    ['was handed to a person by its review', { verdict: 'needs_human' }],
+    ['was handed to a person by its review: stop, and hand it over', { verdict: 'needs_human' }],
     ['has no verdict on its newest commit: wait_for_review', { isCurrentHead: false }],
     [
       'has no verdict on its newest commit: wait_for_review',
       { isCurrentHead: false, verdict: null },
     ],
-    ['has failing CI: build', { ci: 'failing', failingChecks: ['build'] }],
+    ['has failing CI: build; fix it there', { ci: 'failing', failingChecks: ['build'] }],
     ['has CI still running: e2e', { ci: 'pending', pendingChecks: ['e2e'] }],
     // Its newest push is less than a minute old: nothing has begun that could be named.
     ['has CI that has not begun or is still running', { ci: 'pending', pendingChecks: [] }],
@@ -88,6 +95,13 @@ describe('merge_readiness of a layer', () => {
       '#417 is ready',
     ])
     expect((await call('merge_pr')).text).toStartWith(`Not merged: #416 below it ${problem}`)
+  })
+
+  test('names the lowest first when more than one holds it, for a fix goes up from there', async () => {
+    stacked({ ci: 'failing', failingChecks: ['build'] }, {}, { verdict: 'blocked' })
+    const { reason, stack } = await readiness()
+    expect(reason).toStartWith('#416 below it has failing CI: build')
+    expect(stack.below[1]).toStartWith('#417 has an open blocker')
   })
 
   test('says what it lacks itself too', async () => {
@@ -125,7 +139,8 @@ describe('merge_pr of a layer', () => {
   test('is waited for while whiskers asks GitHub about every layer, twice', async () => {
     stacked()
     worker.answers('merge', () => ({ merged: true, sha: NEWER, pullRequests: [] }))
-    const waiting = spyOn(AbortSignal, 'timeout')
+    // The spy of another file may still be there, with all that it saw.
+    const waiting = spyOn(AbortSignal, 'timeout').mockClear()
     await merged()
     expect(waiting.mock.calls).toEqual([[40_000], [40_000]])
     waiting.mockRestore()
@@ -150,14 +165,14 @@ describe('merge_pr of a layer', () => {
     }
     const asked = worker.calls.filter(({ route }) => route === 'merge').length
     const barred: [Partial<LoopLayer>, string][] = [
-      [{ verdict: 'needs_human' }, 'was handed to a person by its review'],
+      [{ verdict: 'needs_human' }, 'was handed to a person by its review: stop'],
       [{ isOpen: false, pullState: 'draft' }, 'is a draft: mark it ready for review'],
-      [{ ci: 'failing', failingChecks: ['build'] }, 'has failing CI: build'],
+      [{ ci: 'failing', failingChecks: ['build'] }, 'has failing CI: build; fix it there'],
     ]
     for (const [lowest, problem] of barred) {
       stacked(lowest)
       const { text } = await call('merge_pr', { auto: true })
-      expect(text).toBe(`Not merged: #416 below it ${problem}.`)
+      expect(text).toStartWith(`Not merged: #416 below it ${problem}`)
     }
     expect(worker.calls.filter(({ route }) => route === 'merge')).toHaveLength(asked)
   })

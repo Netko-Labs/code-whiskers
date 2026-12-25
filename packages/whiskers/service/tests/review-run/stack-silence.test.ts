@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { applyDecision, requestReview } from '../../src/review'
 import { forgetDecisions } from '../../src/review/recompute/queue'
+import { tooLong } from '../support/diff'
 import {
   allDone,
   allQuiet,
   blocker,
   change,
+  diffOf,
   dueLooks,
   type FakePull,
   github,
@@ -20,6 +22,7 @@ import {
   openPull,
   pushed,
   REF,
+  readPull,
   reviewedThenJoined,
   saidAgo,
   sha,
@@ -68,6 +71,17 @@ describe('nothing is said again', () => {
     expect(states()).toEqual(['DISMISSED'])
   })
 
+  test('of a review that left a part unread, though it asks for changes', async () => {
+    const pull = openPull()
+    change(pull, { head: sha('c'), diff: `${diffOf(pull)}${tooLong()}` })
+    await readPull(pull, 'Money in floats')
+    saidAgo(27)
+    await stacked(joins(pull, 5))
+    await laterPasses()
+    expect(states()).toEqual(['CHANGES_REQUESTED'])
+    expect(await dueLooks()).toEqual([])
+  })
+
   test('of an approval that does not suffice for another reason', async () => {
     const pull = joins(openPull(), 60)
     await opened(pull)
@@ -76,6 +90,20 @@ describe('nothing is said again', () => {
       await heard(change(pull, {}), action)
       await laterPasses()
     }
+    expect(states()).toEqual(['APPROVED'])
+  })
+
+  test('on the lowest layer, where GitHub goes on counting what was said before', async () => {
+    const pull = await reviewedThenJoined()
+    if (pull.stack) pull.stack.position = 1
+    await stacked(pull)
+    await laterPasses()
+    expect(states()).toEqual(['APPROVED'])
+    expect(await dueLooks()).toEqual([])
+    github.changedFiles = ['README.md']
+    await pushed(pull, sha('b'))
+    await allDone()
+    expect(model.prompts).toHaveLength(1)
     expect(states()).toEqual(['APPROVED'])
   })
 

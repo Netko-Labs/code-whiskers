@@ -1,23 +1,11 @@
 import { type IssueListQuery, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import {
-  type AnyColumn,
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  ilike,
-  inArray,
-  or,
-  type SQL,
-  sql,
-} from 'drizzle-orm'
+import { type AnyColumn, and, count, desc, eq, gt, inArray, type SQL, sql } from 'drizzle-orm'
 import { type Cursor, decodeCursor, encodeCursor } from '../shared/cursor'
-import { containsPattern, says } from '../shared/sql'
 import { needsAttention } from './attention'
 import { REGRESSED_WINDOW_MS, RETURNED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
+import { searchWhere } from './issue-search'
 import type { IssueFilter, IssuePage } from './types'
 
 const SORTS = {
@@ -35,11 +23,6 @@ function hasEventWhere(column: 'environment' | 'release', value: string): SQL {
   )`
 }
 
-/** Both lines of a row in the list: what broke, and where. */
-function textWhere(text: string): SQL | undefined {
-  return or(says(issueTable.title, text), ilike(issueTable.culprit, containsPattern(text)))
-}
-
 function openSince(column: AnyColumn, windowMs: number, now: Date): SQL | undefined {
   const start = new Date(now.getTime() - windowMs)
   return and(eq(issueTable.status, 'unresolved'), gt(column, start))
@@ -53,7 +36,7 @@ function filtersOf(filter: IssueFilter, now: Date): SQL[] {
     query.status !== 'all' && eq(issueTable.status, query.status),
     query.environment && hasEventWhere('environment', query.environment),
     query.release && hasEventWhere('release', query.release),
-    query.q?.trim() && textWhere(query.q.trim()),
+    query.q?.trim() && searchWhere(query.q.trim()),
     query.regressed === 'true' && openSince(issueTable.regressedAt, REGRESSED_WINDOW_MS, now),
     query.returned === 'true' && openSince(issueTable.unarchivedAt, RETURNED_WINDOW_MS, now),
     query.attention === 'true' && needsAttention(now),

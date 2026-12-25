@@ -70,7 +70,9 @@ A read-only key can look at everything here and is refused when it acts.
      call it on the highest that may go in. What holds a lower layer is fixed there; then rebase the
      ones above it and push them too.
    - `merged: false` is no refusal. GitHub is still merging, or the PR waits in the merge queue: ask
-     `merge_readiness` a minute later.
+     `merge_readiness` a minute later, and call `merge_pr` again if it is still open: when GitHub
+     refused it meanwhile, the answer says why. When the queue dropped it, the PR's timeline does:
+     settle that first.
 
 If you learned how part of the code works, `memory_write` it as one or two plain sentences scoped
 to its folder.

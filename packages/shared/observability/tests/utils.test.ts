@@ -3,6 +3,7 @@ import {
   dsnOf,
   environmentOf,
   isIgnoredPath,
+  isSenderGone,
   isServerFault,
   isValidDsn,
   refusedRequestOf,
@@ -96,4 +97,14 @@ describe('what a request got wrong', () => {
     expect(refusedRequestOf(new Error('boom'))).toBeNull()
     expect(refusedRequestOf({ ...invalid('response'), status: 500 })).toBeNull()
   })
+})
+
+test('a sender who went away is told by the read that broke off, not by whatever fails afterwards', () => {
+  const gone = new AbortController()
+  const request = new Request('https://whiskers.netko.dev/', { signal: gone.signal })
+  const broken = new DOMException('The connection was closed.', 'AbortError')
+  expect(isSenderGone(broken, request)).toBe(false)
+  gone.abort(broken)
+  expect(isSenderGone(broken, request)).toBe(true)
+  expect(isSenderGone(new Error('the database is away'), request)).toBe(false)
 })

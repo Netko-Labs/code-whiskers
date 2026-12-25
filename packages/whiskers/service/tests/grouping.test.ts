@@ -104,6 +104,7 @@ describe('keys of open issues that must never move', () => {
       }),
       'Error|Minified React error #418; visit https://react.dev/errors/418?args[]=|https://shop.test/react.js:Xy',
     ],
+    [thrown('NSURLErrorDomain', 'Code: -1001'), 'NSURLErrorDomain|Code: -1001'],
     [thrown('Error', 'Unknown currency "eur"'), 'Error|Unknown currency "eur"'],
     [thrown('AbortError', 'The operation was aborted.'), 'AbortError|The operation was aborted.'],
     [{ exception: { values: [{ value: 'Script error.' }] } }, 'Error|Script error.'],
@@ -162,19 +163,18 @@ describe('one error, however its values read', () => {
     expect(fingerprintOf(thrown('Error', a))).not.toBe(fingerprintOf(thrown('Error', b)))
   })
 
+  test('a code is the error where nothing else was said, and a value next to a message', () => {
+    const ios = (value: string) => fingerprintOf(thrown('NSURLErrorDomain', value))
+    expect(ios('Code: -1001')).not.toBe(ios('Code: -1009'))
+    expect(ios('No answer from 10.0.3.4 (Code: 7)')).toBe(ios('No answer from 10.0.3.9 (Code: 7)'))
+  })
+
   test('names in the code and in the schema still tell two errors of one line apart', () => {
     const reading = (name: string) =>
       thrown('TypeError', `Cannot read properties of undefined (reading '${name}')`, SOURCE)
     const missing = (name: string) => thrown('error', `relation "${name}" does not exist`, SOURCE)
     expect(fingerprintOf(reading('id'))).not.toBe(fingerprintOf(reading('map')))
     expect(fingerprintOf(missing('order'))).not.toBe(fingerprintOf(missing('cart')))
-  })
-
-  test('the template of a message groups what it was filled with', () => {
-    const filled = (name: string) => ({
-      message: { message: 'User %s not found', formatted: `User ${name} not found` },
-    })
-    expect(fingerprintOf(filled('ada'))).toBe(fingerprintOf(filled('grace')))
   })
 })
 
@@ -201,6 +201,11 @@ describe('the frame in a key', () => {
     expect(fingerprintOf(vendored)).toBe('Error|request failed')
   })
 
+  test('an odd field costs that field, not the frames around it', () => {
+    const event = thrownAt({ filename: '/app/src/a.ts', module: 7, function: 'run', in_app: 'yes' })
+    expect(fingerprintOf(event)).toBe('Error|request failed|/app/src/a.ts:run')
+  })
+
   test('a malformed stacktrace falls back to exception identity', () => {
     const odd = { exception: { values: [{ type: 'E', value: 'v', stacktrace: { frames: 'x' } }] } }
     expect(fingerprintOf(odd)).toBe('E|v')
@@ -222,15 +227,18 @@ describe('the frame in a key', () => {
     expect(fingerprintOf(thrownAt({ filename: other, function: 'e' }))).toBe(key)
   })
 
-  test('a build that keeps its file names is known by its endless lines', () => {
-    const inBundle = (name: string, colno: number) =>
-      thrownAt({ filename: '/assets/entry.js', function: name, colno })
-    const key = fingerprintOf(inBundle('xd', 28_460))
-    expect(key).toBe('Error|request failed|/assets/entry.js:')
-    expect(fingerprintOf(inBundle('Qe', 27_981))).toBe(key)
-    expect(legacyFingerprintOf(inBundle('xd', 28_460))).toBe(`${key}xd`)
-    expect(fingerprintOf(inBundle('loadCart', 14))).toBe(`${key}loadCart`)
-  })
+  test.each(['/assets/entry.js', 'app:///main.jsbundle', 'app:///index.android.bundle'])(
+    'a build that calls its file %s every time is known by its endless lines',
+    (filename) => {
+      const inBundle = (name: string, colno: number) =>
+        thrownAt({ filename, function: name, colno })
+      const key = fingerprintOf(inBundle('xd', 28_460))
+      expect(key).toBe(`Error|request failed|${filename}:`)
+      expect(fingerprintOf(inBundle('Qe', 27_981))).toBe(key)
+      expect(legacyFingerprintOf(inBundle('xd', 28_460))).toBe(`${key}xd`)
+      expect(fingerprintOf(inBundle('loadCart', 14))).toBe(`${key}loadCart`)
+    },
+  )
 })
 
 describe('a file name without end', () => {

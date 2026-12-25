@@ -27,7 +27,7 @@ async function newsIn(event: PullRequestEvent): Promise<PullRequestNews> {
   return await askGithubInTime(ref)
 }
 
-/** GitHub counts no verdict from before a pull request joined a stack, so ours may have to be said again. */
+/** GitHub may not count a verdict from before a pull request joined its stack: ours is said again then. */
 async function followStack(ref: PrRef, action: string, { isNewStack }: PullRequestNews) {
   if (action !== 'stacked' && !isNewStack) return
   // It says nothing when one leaves, so this may be the stack we know it in, joined once more.

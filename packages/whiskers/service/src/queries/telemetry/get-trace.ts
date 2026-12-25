@@ -1,6 +1,7 @@
 import { logLineTable, spanTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import { withoutCredentials } from '../../shared/credentials'
 import { unwrappedJsonb } from '../../shared/jsonb'
 import { asDate, inProjects, type Row } from '../shared/sql'
 import {
@@ -9,6 +10,7 @@ import {
   TRACE_CONTEXT_ERRORS,
   TRACE_SLACK_MS,
 } from './constants'
+import { readableSpan } from './readable'
 import type { TraceContext, TraceSpan } from './types'
 import { spellingsOf } from './utils'
 
@@ -31,11 +33,12 @@ export const getTrace = async (traceId: string): Promise<TraceSpan[]> => {
     .where(sql`${isOfIt} and ${eq(spanTable.status, 'error')}`)
     .orderBy(...ORDER)
     .limit(MAX_TRACE_FAILURES)
-  return await db
+  const spans = await db
     .select({ ...getTableColumns(spanTable), offsetMs: OFFSET_MS.mapWith(Number) })
     .from(spanTable)
     .where(inArray(spanTable.id, first.union(failed)))
     .orderBy(...ORDER)
+  return spans.map(readableSpan)
 }
 
 /**
@@ -85,7 +88,7 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
     errors: errors.map((row) => ({
       eventId: String(row.event_id),
       issueId: String(row.issue_id),
-      title: String(row.title),
+      title: withoutCredentials(String(row.title)),
       level: String(row.level),
       receivedAt: asDate(row.received_at),
       count: Number(row.count),

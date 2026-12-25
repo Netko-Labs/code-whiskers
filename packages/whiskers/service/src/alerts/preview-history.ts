@@ -2,6 +2,7 @@ import { eventTable, issueTable, projectTable, reviewTable } from '@code-whisker
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, gt, inArray, lte, ne, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import { columnWithoutCredentials } from '../shared/credentials'
 import { clip } from '../shared/words'
 import { UNTITLED_EVENT } from '../tracker'
 import { PREVIEW_RECENT, PREVIEW_STEP_MS, PREVIEW_TITLE_MAX, REVIEW_TRIGGERS } from './constants'
@@ -71,7 +72,7 @@ async function titlesOf(kind: AlertSubjectKind, refs: string[]): Promise<Map<str
     return new Map(rows.map((row) => [row.id, row.title]))
   }
   const table = kind === 'issue' ? issueTable : projectTable
-  const title = kind === 'issue' ? issueTable.title : projectTable.name
+  const title = kind === 'issue' ? columnWithoutCredentials(issueTable.title) : projectTable.name
   const rows = await db.select({ id: table.id, title }).from(table).where(inArray(table.id, refs))
   return new Map(rows.map((row) => [row.id, row.title]))
 }

@@ -1,35 +1,14 @@
+import {
+  CREDENTIAL_NAME,
+  HIDDEN,
+  PAYMENT_NAME,
+  withoutCards,
+  withoutCredentials,
+} from '../../../shared/credentials'
 import { MAX_VALUE_DEPTH } from '../../../shared/jsonb'
-import { withoutCards } from './cards'
-import { HIDDEN, MAX_KEYS, MAX_VALUE_CHARS } from './constants'
-import { cut, record } from './loose'
+import { MAX_KEYS, MAX_VALUE_CHARS, WHOLE } from './constants'
+import { cut, record, str } from './loose'
 import type { Loose } from './types'
-
-/**
- * Names whose value opens something. Sentry's own servers mask these; here the payload is stored as
- * sent, so the mask is on the way out: a reader needs to know one was there, never what it was.
- */
-const CREDENTIAL =
-  /authorization|cookie|passw(?:or)?d|passphrase|secret|token|api[-_]?key|private[-_]?key|credential/i
-/** Hidden as a number too, unlike a credential's name: `input_tokens` counts something. */
-const PAYMENT = /card[-_]?num|cvv|cvc|security[-_]?code/i
-
-/** The same names inside a text. Both ends are bounded: a long word must not be read once a letter. */
-const NAME = String.raw`(?<![\w-])[\w-]{0,64}(?:passw|secret|token|api[-_]?key|signature|card(?:[-_[]|%5B)?num|cvv|cvc)[\w-]{0,64}`
-const CREDENTIAL_TEXTS = [
-  // An address or a form, `user[password]=…` included.
-  String.raw`(${NAME}(?:\]|%5D)?=)[^&#\s]+`,
-  // A part of a multipart form.
-  String.raw`(\bname="(?:[\w-]{1,64}\[)?${NAME}\]?"\s+)[^\r\n]+`,
-  // JSON the SDK cut short, so it cannot be read.
-  String.raw`("${NAME}"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|\d+)`,
-  // `postgres://user:password@host`
-  String.raw`(:\/\/[^\s/:@]{0,64}:)[^\s/@]+(?=@)`,
-].map((pattern) => new RegExp(pattern, 'gi'))
-
-export const withoutCredentials = (text: string) =>
-  withoutCards(
-    CREDENTIAL_TEXTS.reduce((shown, pattern) => shown.replace(pattern, `$1${HIDDEN}`), text),
-  )
 
 /** An SDK sends a body as the text it was. When that is JSON, its names say what to hide. */
 function fieldsOf(text: string): unknown {
@@ -59,9 +38,9 @@ function masked(value: unknown, isCredential: boolean, level = 0, group = ''): u
     Object.entries(value).map(([name, entry]) => [
       name,
       // `card: { number }` names in two steps what `card_number` names in one.
-      PAYMENT.test(`${group}_${name}`) && entry
+      PAYMENT_NAME.test(`${group}_${name}`) && entry
         ? HIDDEN
-        : inside(entry, CREDENTIAL.test(name), name),
+        : inside(entry, CREDENTIAL_NAME.test(name), name),
     ]),
   )
 }
@@ -79,3 +58,19 @@ export function readable(value: unknown): Loose | null {
   const left = entries.length - kept.length
   return Object.fromEntries(left > 0 ? [...kept, ['…', `${left} more values`]] : kept)
 }
+
+/** A text on its own, minus the same. Cut last: half a credential no longer looks like one. */
+export function readableText(value: unknown): string | null {
+  const text = str(value, WHOLE)
+  return text && cut(withoutCredentials(text))
+}
+
+function tagText(name: string, value: unknown): string {
+  const isCredential = typeof value === 'string' && CREDENTIAL_NAME.test(name)
+  if (value && (isCredential || PAYMENT_NAME.test(name))) return HIDDEN
+  return withoutCredentials(String(value))
+}
+
+/** Always texts, also where one reads like JSON. */
+export const readableTags = (tags: unknown): Record<string, string> =>
+  Object.fromEntries(Object.entries(record(tags)).map(([name, tag]) => [name, tagText(name, tag)]))

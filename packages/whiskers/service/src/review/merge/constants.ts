@@ -31,12 +31,14 @@ export const MERGE_ANSWER_MS = 35_000
 export const MERGE_POLL_MS = 1_500
 
 export const JUST_MERGED = 'it was merged a moment ago; call again in a minute'
+export const REFUSED = 'GitHub refused the merge'
+export const REFUSED_EARLIER = `${REFUSED} an earlier call began; call again once this is settled`
 export const UNDER_WAY =
-  'GitHub is merging it, which takes a while; ask merge_readiness in a minute whether it is merged'
+  'GitHub is merging it, which takes a while; ask merge_readiness in a minute whether it is merged, and merge_pr again if it is not'
 export const MAYBE_UNDER_WAY =
   'GitHub did not say whether it took the merge; ask merge_readiness in a minute before you try again'
 export const IN_QUEUE =
-  'it is in the merge queue, not merged: GitHub merges it once the checks of the queue pass, and merge_readiness says so then'
+  'it is in the merge queue, not merged: GitHub merges it once the checks of the queue pass, and merge_readiness says so then; if the queue drops it, its timeline on GitHub says why: settle that before you call merge_pr again'
 export const WITH_LAYERS_BELOW =
   'GitHub merges it with every open layer below it, once the required checks of all of them pass'
 export const TOO_SLOW =

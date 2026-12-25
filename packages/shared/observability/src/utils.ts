@@ -41,6 +41,10 @@ export function isServerFault(error: unknown): boolean {
   return typeof status !== 'number' || status >= 500
 }
 
+/** Whoever sent the request went away before its body was complete, as a phone does in a tunnel. */
+export const isSenderGone = (error: unknown, { signal }: Request): boolean =>
+  signal.aborted && partOf(error, 'name') === 'AbortError'
+
 /** `query.limit: expected number`, for each thing a schema found wrong; null for any other error. */
 function wrongPartsOf(error: unknown): string | null {
   const issues = partOf(error, 'all')

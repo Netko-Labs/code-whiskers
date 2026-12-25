@@ -73,6 +73,10 @@ export interface EventDetail {
   release: string | null
   traceId: string | null
   transaction: string | null
+  /** What a message without a stack has to say where it came from. */
+  logger: string | null
+  /** The build of a release, as a phone's app has several. */
+  dist: string | null
   serverName: string | null
   platform: string | null
   sdk: string | null
@@ -271,10 +275,16 @@ export type Reopening = { issueId: string; kind: IssueTransition; at: Date }
 
 export type ReopeningCause = Omit<Event, 'eventId' | 'payload' | 'userKey'>
 
+export type RaisedIn = {
+  path: string
+  function: string | null
+}
+
 export type RepositoryIssue = {
   id: string
   title: string
   culprit: string
+  raisedIn: RaisedIn | null
   eventCount: number
   userCount: number
   lastSeen: Date

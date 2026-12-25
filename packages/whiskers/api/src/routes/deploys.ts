@@ -1,8 +1,14 @@
 import { createLogger } from '@code-whiskers/logger'
 import { DeployBodySchema } from '@code-whiskers/whiskers-domain'
-import { admit, recordDeploy, resolveProject } from '@code-whiskers/whiskers-service'
+import {
+  admit,
+  readIngestBody,
+  recordDeploy,
+  resolveProject,
+  STORE_BODY_LIMITS,
+} from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
-import { bodyOf, clientKeyFrom, turnAway } from '../shared'
+import { clientKeyFrom, contentOf, turnAway } from '../shared'
 
 const logger = createLogger('whiskers-deploys')
 
@@ -13,19 +19,23 @@ export const deployRoutes = new Elysia({ name: 'deploys', prefix: '/api' })
   .post('/:projectId/deploys', async ({ request, path, params, query, set, status }) => {
     const project = await resolveProject(params.projectId, clientKeyFrom(request, query))
     if (!project) return status(401, { error: 'unknown project or bad client key' })
-    const refuse = (error: string) => {
-      logger.warn({ path, status: 422, refusal: error }, 'request refused')
-      return status(422, { error })
+    const refuse = (error: string, code: 400 | 413 | 415 | 422 = 422) => {
+      logger.warn({ path, status: code, refusal: error }, 'request refused')
+      return status(code, { error })
     }
     const refusal = admit(project.id, 'errors')
     if (refusal) return turnAway(set, refusal)
-    const deploy = DeployBodySchema.safeParse(await bodyOf(request))
+    const body = await readIngestBody(request, STORE_BODY_LIMITS)
+    // Others were let in while this one was read.
+    const late = admit(project.id, 'errors', 1)
+    if (late) return turnAway(set, late)
+    if (!body.ok) return refuse(body.error, body.status)
+    const content = await contentOf(body.bytes, request.headers.get('content-type'))
+    const deploy = DeployBodySchema.safeParse(content)
     if (!deploy.success) {
       const fault = deploy.error.issues[0]
       return refuse(`${fault?.path.join('.') || 'body'}: ${fault?.message}`)
     }
-    const late = admit(project.id, 'errors', 1)
-    if (late) return turnAway(set, late)
     const outcome = await recordDeploy(project, deploy.data)
     if (!outcome.ok) return refuse(outcome.error)
     logger.info(

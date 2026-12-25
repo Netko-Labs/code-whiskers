@@ -30,13 +30,15 @@ const ExceptionListSchema = z
   .array(SentryExceptionSchema.nullable().catch(null))
   .transform((values) => values.filter((value) => value !== null))
 
+const FrameNameSchema = z.string().nullish().catch(undefined)
+
 const SentryFrameSchema = z.looseObject({
-  filename: z.string().nullish(),
-  abs_path: z.string().nullish(),
-  module: z.string().nullish(),
-  function: z.string().nullish(),
+  filename: FrameNameSchema,
+  abs_path: FrameNameSchema,
+  module: FrameNameSchema,
+  function: FrameNameSchema,
   colno: z.number().nullish().catch(undefined),
-  in_app: z.boolean().nullish(),
+  in_app: z.boolean().nullish().catch(undefined),
 })
 export type SentryFrame = z.infer<typeof SentryFrameSchema>
 
@@ -44,6 +46,20 @@ export type SentryFrame = z.infer<typeof SentryFrameSchema>
 export const SentryStacktraceSchema = z.looseObject({
   frames: z.array(SentryFrameSchema).optional(),
 })
+
+const SentryThreadSchema = z.looseObject({
+  crashed: z.unknown().optional(),
+  current: z.unknown().optional(),
+  stacktrace: z.unknown().optional(),
+})
+const ThreadListSchema = z.array(SentryThreadSchema.catch({}))
+
+export const SentryThreadsSchema = z
+  .union([
+    ThreadListSchema,
+    z.looseObject({ values: ThreadListSchema }).transform(({ values }) => values),
+  ])
+  .catch([])
 
 /** `message` is the template with its placeholders, `formatted` what it read like that one time. */
 const SentryMessageSchema = z.looseObject({ message: LooseTextSchema, formatted: LooseTextSchema })
@@ -68,6 +84,9 @@ export const SentryEventSchema = z.looseObject({
     .catch(undefined),
 })
 export type SentryEvent = z.infer<typeof SentryEventSchema>
+
+/** The first line of an envelope. Its DSN is all a forwarded one has to say whose it is. */
+export const EnvelopeHeaderSchema = z.looseObject({ dsn: z.string() })
 
 export const EnvelopeItemHeaderSchema = z.looseObject({
   type: z.string(),

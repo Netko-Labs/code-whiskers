@@ -116,7 +116,7 @@ Say what happened, where, and what to do. Then stop.
 - The mouse doesn't talk: no puns, no first-person "I noticed". The mascot expresses, the copy
   reports. One dry line is allowed in empty states and 404s.
 - Mechanics: sentence case, no exclamation marks, no emoji, ellipsis only for pending ("Reviewing…")
-  and in a search field ("Message or file…").
+  and in a search field ("Message, file or id…").
 
 ## Expressions
 

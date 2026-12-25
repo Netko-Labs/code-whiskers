@@ -1,4 +1,4 @@
-import { expect, spyOn } from 'bun:test'
+import { afterAll, afterEach, beforeEach, expect, setSystemTime, spyOn } from 'bun:test'
 import { eventually } from './eventually'
 
 /** The waits of tests themselves are far shorter, those of the background retries far longer. */
@@ -22,4 +22,18 @@ export function holdLongWaits() {
       waits.shift()?.()
     },
   }
+}
+
+/** Each wait is over at once, and the clock has moved on by as much. */
+export function skipWaits(): void {
+  const sleeping = spyOn(Bun, 'sleep')
+  beforeEach(() => {
+    sleeping.mockImplementation(async (ms) => {
+      setSystemTime(new Date(Date.now() + Number(ms)))
+    })
+  })
+  afterEach(() => {
+    setSystemTime()
+  })
+  afterAll(() => sleeping.mockRestore())
 }

@@ -4,6 +4,7 @@ import type { ReadingGaps } from './types'
 
 const NONE: ReadingGaps = {
   isMemoryUnread: false,
+  liveErrors: 0,
   conventions: [],
   isDescriptionCut: false,
   conversation: { threads: 0, comments: 0, isUnread: false },
@@ -52,10 +53,11 @@ describe('remarksOf', () => {
           { path: 'apps/web/CLAUDE.md', sections: [] },
         ],
         isDescriptionCut: true,
+        liveErrors: 3,
         conversation: { threads: 1, comments: 12, isUnread: false },
       }),
     ).toEqual([
-      'Left out of what the reviewer was told: “Deploy”, “acme/team brules/b”, “Commands” and 2 more in CLAUDE.md; all of apps/web/CLAUDE.md; part of the pull request’s description; 1 open conversation; 12 older comments.',
+      'Left out of what the reviewer was told: “Deploy”, “acme/team brules/b”, “Commands” and 2 more in CLAUDE.md; all of apps/web/CLAUDE.md; part of the pull request’s description; 1 open conversation; 12 older comments; 3 live errors in the changed files.',
     ])
   })
 })

@@ -2,7 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { IconGitCommit } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
-import { eventNameOf, type IssueEventProps, isOnlyEvent } from '../lib'
+import { eventNameOf, type IssueEventProps, isOnlyEvent, lateInstantOf } from '../lib'
 import { ReleaseLink } from '../shared/release-link'
 import { EventPicker } from './event-picker'
 import { EventSteps } from './event-steps'
@@ -12,6 +12,7 @@ const DOT = <span className="text-faint"> · </span>
 /** Which event is on screen and the ways to another one; it stays in reach while they scroll. */
 export function EventBar({ issue, state }: IssueEventProps) {
   const { event } = state
+  const happenedAt = event && lateInstantOf(event)
 
   return (
     <div className="-mx-gutter sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-border border-b bg-background px-gutter py-2 @5xl:mx-0 @5xl:px-0">
@@ -28,6 +29,14 @@ export function EventBar({ issue, state }: IssueEventProps) {
               >
                 {formatAgo(event.receivedAt)}
               </time>
+              {happenedAt && (
+                <>
+                  {DOT}
+                  <time dateTime={happenedAt.toISOString()} title={formatDateTime(happenedAt)}>
+                    happened {formatAgo(happenedAt)}
+                  </time>
+                </>
+              )}
               {event.environment && (
                 <>
                   {DOT}

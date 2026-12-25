@@ -4,7 +4,7 @@ import { renderPage } from '@/shared/render-page'
 import { issueRow } from '../shared/console-fixtures'
 import { IssueListPage } from './issue-list-page'
 
-const SEARCH_BOX = 'Message or file'
+const SEARCH_BOX = 'Message, file or id'
 const PAGE = <IssueListPage kind="issues" search={{}} />
 
 /** Two projects without an issue: one was heard from, the other never sent anything. */

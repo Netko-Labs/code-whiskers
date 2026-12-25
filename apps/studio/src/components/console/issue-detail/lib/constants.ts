@@ -4,6 +4,8 @@ import { DAY_MS, MINUTE_MS } from '@/shared/format-date'
 export const LATEST_EVENT = 'latest'
 /** Seen within this long, an issue is still happening. */
 export const ACTIVE_WINDOW_MS = DAY_MS
+/** An SDK sends within seconds. Past this the event waited, for a connection or for the next start. */
+export const LATE_MS = 5 * MINUTE_MS
 /** Breadcrumbs shown at first: the ones right before the error. */
 export const RECENT_CRUMBS = 12
 /** Log lines shown at first: the ones nearest the error, on either side of it. */
