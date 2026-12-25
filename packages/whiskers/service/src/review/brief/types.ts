@@ -3,12 +3,19 @@ import type { HumanReason } from '../types'
 
 export type BriefNote = { kind: string; body: string }
 
-/** `isReplaced`: another review of the last round's commit was asked for since, and has no verdict. */
+/**
+ * `isReplaced`: another review of the last round's commit was asked for since, and has no verdict.
+ * `dismissed`: findings of the last round the console dismissed, which `findings` leaves out.
+ * `waived`: blockers that people settled on GitHub, those among them too that no round has a row of;
+ * null when GitHub did not say.
+ */
 export type BriefInput = {
   pr: string
   isReplaced?: boolean
   reviews: Review[]
   findings: Finding[]
+  dismissed?: Finding[]
+  waived?: WaivedItem[] | null
 }
 
 export type BriefRound = {
@@ -22,8 +29,18 @@ export type BriefRound = {
 
 export type BriefItem = Pick<
   Finding,
-  'severity' | 'title' | 'file' | 'line' | 'doneWhen' | 'threadUrl' | 'recheck' | 'recheckReason'
+  | 'fingerprint'
+  | 'severity'
+  | 'title'
+  | 'file'
+  | 'line'
+  | 'doneWhen'
+  | 'threadUrl'
+  | 'recheck'
+  | 'recheckReason'
 >
+
+export type WaivedItem = BriefItem & { fingerprint: string }
 
 export type MergeBrief = {
   pr: string
@@ -34,6 +51,8 @@ export type MergeBrief = {
   humanReason: HumanReason | null
   rounds: BriefRound[]
   open: BriefItem[]
+  /** Blockers a person answered, resolved or dismissed: nobody checked whether they are fixed. */
+  waived: BriefItem[]
   suggestions: BriefItem[]
   /** Changed files no model read, whole or in part. */
   unread: string[]

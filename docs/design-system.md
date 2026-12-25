@@ -961,7 +961,7 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   While the newest push was not read to its end, what is open says once which review it is of
   (`basisNote`), and so does "No finding is open".
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
-  landing, what went away without a fix, what the review went without, and who merges here.
+  landing, what was settled without a check, what the review went without, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
   they are all that is left. Who reads them now is said once: by the sentence when nothing else is
   left to fix, else where they are named.

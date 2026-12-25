@@ -51,7 +51,7 @@ describe('findings that are no longer open', () => {
     expect(low.map((entry) => settledNote(entry, rounds))).toEqual(['last seen in round 1'])
   })
 
-  test('a blocker that went away without a fix stands out before a merge', () => {
+  test('a blocker that went away without a check stands out before a merge', () => {
     const out = standingOut({ entries, basis }, undefined)
     expect(out.unfixed.map(({ finding: { title } }) => title)).toEqual(['Total may be null'])
     expect(isNothingOut(out)).toBe(false)

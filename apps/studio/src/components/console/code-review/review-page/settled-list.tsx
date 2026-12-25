@@ -4,7 +4,14 @@ import { FindingRow } from '../shared/finding-ui'
 import { type SettledListProps, settledNote } from './lib'
 
 /** Findings that are not open any more, each with how it went. */
-export function SettledList({ label, entries, thread, onToggle, className }: SettledListProps) {
+export function SettledList({
+  label,
+  entries,
+  thread,
+  onToggle,
+  className,
+  children,
+}: SettledListProps) {
   return (
     <DataList label={label} isInset isAnimated={false} className={className}>
       {entries.map((entry) => (
@@ -16,6 +23,7 @@ export function SettledList({ label, entries, thread, onToggle, className }: Set
           onToggle={onToggle}
         />
       ))}
+      {children}
     </DataList>
   )
 }

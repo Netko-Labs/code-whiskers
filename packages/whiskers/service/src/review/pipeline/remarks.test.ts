@@ -7,6 +7,7 @@ const NONE: ReadingGaps = {
   conventions: [],
   isDescriptionCut: false,
   conversation: { threads: 0, comments: 0, isUnread: false },
+  takenForOutput: [],
 }
 
 describe('remarksOf', () => {
@@ -25,6 +26,19 @@ describe('remarksOf', () => {
       expect.stringContaining('Team memory was not read: the CodeWhiskers console did not answer'),
       expect.stringContaining('conventions were not read: GitHub did not answer'),
       expect.stringContaining('was not read in full: GitHub did not answer'),
+    ])
+  })
+
+  test('files taken for build output are named, the first few of many, and none pings anybody', () => {
+    const files = [
+      'build/release.ts',
+      'build/`@acme/team`.ts',
+      'out/run.ts',
+      'out/a.ts',
+      'out/b.ts',
+    ]
+    expect(remarksOf({ ...NONE, takenForOutput: files })).toEqual([
+      'Taken for build output and not read: `build/release.ts`, `build/@acme/team.ts`, `out/run.ts` and 2 more.',
     ])
   })
 

@@ -40,6 +40,19 @@ describe('POST /internal/events', () => {
     expect(published).toHaveLength(before)
   })
 
+  test('nor does any token while studio has none of its own', async () => {
+    const before = published.length
+    studioEnvConfig.whiskers.internalToken = ''
+    try {
+      for (const token of ['', 'undefined', 'internal-test-token']) {
+        expect((await postEvents({ topics: ['reviews'] }, token)).status).toBe(401)
+      }
+    } finally {
+      studioEnvConfig.whiskers.internalToken = 'internal-test-token'
+    }
+    expect(published).toHaveLength(before)
+  })
+
   test('an unknown topic is refused', async () => {
     expect((await postEvents({ topics: ['payroll'] })).status).toBe(422)
   })

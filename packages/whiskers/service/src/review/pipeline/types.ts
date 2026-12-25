@@ -86,6 +86,8 @@ export type ReadingGaps = {
   conventions: LeftOut[] | null
   isDescriptionCut: boolean
   conversation: PrContext['left'] & { isUnread: boolean }
+  /** Changed files nobody opened, because their folder passes for one of build output. */
+  takenForOutput: string[]
 }
 
 /** What models are asked about, and what bounds the asking. */

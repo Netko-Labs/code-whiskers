@@ -1,5 +1,16 @@
 import { callBot } from '../shared/bot'
 
+/** Starts with a sentence: in the conversation the name of whoever asked comes before it. */
+export const commandList = (): string => `Write one of these, on a finding or in the conversation:
+
+- \`${callBot('review')}\` reads the current commit again
+- \`${callBot('fix')} [what]\` suggests a change for the finding; in the conversation proposes one for each open blocker, or for what you name
+- \`${callBot('ignore')} [why]\`, on a finding, dismisses it for the whole repository
+- \`${callBot('remember')} [kind]: <note>\` keeps a note for later reviews, about the file or, in the conversation, the repository
+- anything else is a question, and is answered
+
+Or react to the comment that raised a finding: 👎 is \`ignore\`, 🚀 is \`fix\`, 😕 asks why.`
+
 export const rememberUsage = (): string =>
   `Say what to remember: \`${callBot('remember')} rule: money is integer cents\`. Kinds: rule, preference, dont-flag, context (the default), lesson.`
 

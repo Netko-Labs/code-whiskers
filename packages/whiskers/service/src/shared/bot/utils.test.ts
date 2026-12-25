@@ -89,11 +89,28 @@ describe('parseMention', () => {
   })
 
   test.each([
-    '@code-whiskers',
     'What does this do, @code-whiskers?',
     'Thanks, @code-whiskers. Fix is in the next commit.',
+    '> The first item is skipped.\n\n@code-whiskers',
   ])('%j is a question as a whole', (text) => {
     expect(parseMention(text, HANDLE)).toEqual({ command: 'question', text })
+  })
+
+  test.each([
+    '@code-whiskers help',
+    '@code-whiskers: Help!',
+    '@code-whiskers',
+    ' @code-whiskers? ',
+    '`@code-whiskers`',
+  ])('%j asks what the bot can do', (text) => {
+    expect(parseMention(text, HANDLE)).toEqual({ command: 'help', text: '' })
+  })
+
+  test('a call for help with something is a question about that', () => {
+    expect(parseMention('@code-whiskers help me see why this loops', HANDLE)).toEqual({
+      command: 'question',
+      text: 'help me see why this loops',
+    })
   })
 
   test('a comma or a colon after the name is no part of what is asked', () => {
@@ -118,7 +135,7 @@ describe('parseMention commands', () => {
     'what a hint of %s says to type is what it takes',
     (handle) => {
       github.botHandle = handle
-      for (const command of ['fix', 'review', 'ignore', 'remember'] as const) {
+      for (const command of ['fix', 'review', 'ignore', 'remember', 'help'] as const) {
         expect(callBot(command)).toBe(`@${handle} ${command}`)
         expect(parseMention(callBot(command), handle)).toEqual({ command, text: '' })
       }

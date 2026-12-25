@@ -72,6 +72,8 @@ test('the worker looks every minute, the first time after the one it replaces is
   expect(others).toEqual([])
   expect(first?.[1]).toBe(MINUTE)
   expect(first?.[1]).toBeGreaterThan(POSTING_PATIENCE_MS + CUT_OFF_PATIENCE_MS)
+  await Bun.sleep(50)
+  expect(github.to(COMMENTS)).toEqual([])
 
   first?.[0]()
   await eventually(() => expect(github.to(COMMENTS)).toHaveLength(1))

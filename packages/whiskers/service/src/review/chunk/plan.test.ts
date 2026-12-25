@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { diffFromFiles } from '../files-diff'
 import { commentableLines } from './lines'
-import { planChunks, splitChunk } from './plan'
+import { isTakenForOutput, planChunks, splitChunk } from './plan'
 
 const section = (file: string, body = '+x\n') =>
   `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -0,0 +1 @@\n${body}`
@@ -55,6 +55,35 @@ describe('planChunks', () => {
     for (const noise of ['vendor/lib', 'third_party', 'es.po', 'rows.csv', 'CHANGELOG', 'pb.go']) {
       expect(chunks[0]).not.toContain(noise)
     }
+  })
+
+  test('reads a folder called build inside src, where no tool writes its output', () => {
+    const code = [
+      'src/build/run.ts',
+      'packages/cli/src/target/arm.ts',
+      'src/main/java/com/acme/out/Writer.java',
+    ]
+    const output = [
+      'build/index.js',
+      'build/src/index.js',
+      'apps/web/out/index.html',
+      'coverage/lcov.info',
+      'src/dist/index.js',
+    ]
+    const { chunks } = planChunks([...code, ...output].map((file) => section(file)).join(''))
+    for (const file of code) expect(chunks[0]).toContain(`+++ b/${file}`)
+    for (const file of output) expect(chunks[0]).not.toContain(`+++ b/${file}`)
+  })
+
+  test.each([
+    ['build/release.ts', true],
+    ['internal/build/build.go', true],
+    ['src/build/run.ts', false],
+    ['dist/index.js', false],
+    ['build/app.min.js', false],
+    ['build/logo.png', false],
+  ])('%s is skipped for the name of its folder alone: %p', (file, isTaken) => {
+    expect(isTakenForOutput(file)).toBe(isTaken)
   })
 
   test('keeps migrations and workflows reviewable', () => {

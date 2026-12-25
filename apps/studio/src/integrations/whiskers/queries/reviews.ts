@@ -4,6 +4,7 @@ import {
   KNOWN_REVIEW_STATUSES,
   type PullRequestRef,
   params,
+  REFRESH_MAX_MS,
   type RerunAnswer,
   WHISKERS_QUERY_KEY,
   whiskersMergeBriefSchema,
@@ -47,12 +48,16 @@ export const whiskersPullRequestReviewsQuery = (reviewId: string) =>
     placeholderData: keepPreviousData,
   })
 
-/** What to look at before merging; a pull request without a completed review has none. */
+/**
+ * What to look at before merging; a pull request without a completed review has none. For each
+ * answer the worker asks GitHub, on the same hourly quota as its reviews.
+ */
 export const whiskersMergeBriefQuery = ({ owner, repo, prNumber }: PullRequestRef) =>
   queryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'reviews', 'brief', `${owner}/${repo}#${prNumber}`],
     queryFn: () =>
       fetchWhiskers(`/reviews/pr/${owner}/${repo}/${prNumber}/brief`, whiskersMergeBriefSchema),
+    meta: { refreshEveryMs: REFRESH_MAX_MS },
   })
 
 /** The worker's answer in its own words, a no included. Rejects only when there was no answer. */

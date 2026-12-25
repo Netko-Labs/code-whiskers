@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import {
   AlertPreviewSchema,
   AlertRuleCreateSchema,
+  AlertRuleUpdateSchema,
   alertFiring,
   alertRule,
   integration,
@@ -18,7 +19,7 @@ import {
   updateAlertRule,
 } from '../src/alerts'
 import { createIntegration } from '../src/integrations'
-import { addOrganizations, addRule, hookUrl, NETKO, ruleOf } from './support'
+import { addDestination, addOrganizations, addRule, hookUrl, MEOW, NETKO, ruleOf } from './support'
 
 const DRAFT = { installationId: NETKO, name: 'New issues', triggers: ['new_issue'] }
 
@@ -56,4 +57,16 @@ test('nobody sets anything up for an organization they are not in, or tries it o
   expect(await createIntegration('ana', { ...destination, kind: 'webhook' })).toBeNull()
   expect(await db.$count(alertRule)).toBe(0)
   expect(await db.$count(integration)).toBe(0)
+})
+
+test('a rule takes no destination of another organization, neither when it is made nor later', async () => {
+  const [ops, theirs] = [await addDestination('ops'), await addDestination('theirs', MEOW)]
+  const both = { notifyAll: false, destinationIds: [theirs, ops] }
+
+  const made = await createAlertRule('juan', AlertRuleCreateSchema.parse({ ...DRAFT, ...both }))
+  if (typeof made === 'string') throw new Error(made)
+  expect((await ruleOf(made.id)).destinationIds).toEqual([ops])
+
+  await updateAlertRule('juan', made.id, AlertRuleUpdateSchema.parse(both))
+  expect((await ruleOf(made.id)).destinationIds).toEqual([ops])
 })

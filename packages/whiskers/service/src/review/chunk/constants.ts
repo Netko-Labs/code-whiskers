@@ -1,3 +1,6 @@
+/** Ordinary words too: inside `src`, where no tool writes its output, such a folder holds code. */
+export const OUTPUT_FOLDER = /^(?:(?!src\/)[^/]+\/)*(?:build|out|target|coverage)\//
+
 /**
  * Files a reviewer has nothing useful to say about: machine-written, vendored,
  * binary, or mechanically translated. Reviewing them burns tokens and buries
@@ -17,7 +20,8 @@ export const SKIP_PATTERNS: readonly RegExp[] = [
   // Build products and bundles
   /\.min\.(js|css)$/,
   /\.map$/,
-  /(^|\/)(dist|\.output|\.next|\.nuxt|\.turbo|build|out|target|coverage)\//,
+  /(^|\/)(dist|\.output|\.next|\.nuxt|\.turbo)\//,
+  OUTPUT_FOLDER,
   // Generated source
   /\.gen\.(ts|tsx|js|jsx)$/,
   /\.generated\./,

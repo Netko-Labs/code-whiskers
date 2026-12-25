@@ -144,6 +144,28 @@ describe('build', () => {
   })
 })
 
+describe('status', () => {
+  test('names the containers and where the apps listen', () => {
+    repo.fake('docker', 'echo demo-db')
+
+    const { exitCode, stdout } = repo.run('status')
+
+    expect(exitCode).toBe(0)
+    expect(stdout).toContain('Docker: ✓ Running\nContainers: demo-db')
+    expect(stdout).toContain('demo: Port ')
+  })
+
+  test('says so and goes on when Docker does not answer', async () => {
+    repo.fake('docker', 'exec sleep 60')
+
+    const { exitCode, output } = await repo.runBeside('status')
+
+    expect(exitCode).toBe(0)
+    expect(output).toContain('Docker: ✗ Does not answer')
+    expect(output).toContain('demo: Port ')
+  }, 15_000)
+})
+
 describe('without portless', () => {
   const inherited = process.env.PORT
   beforeEach(() => {

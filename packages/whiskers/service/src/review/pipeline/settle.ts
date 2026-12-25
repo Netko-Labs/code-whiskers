@@ -1,4 +1,4 @@
-import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
 import { isOnlyTooLong, isWhole } from '../coverage'
 import { readDecisions } from '../decisions'
 import { placeAfter } from '../delta'
@@ -7,7 +7,14 @@ import { newSideLines } from '../grounding'
 import { closeRound, findingOfRow, rowsBeforeRound, rowsNewestFirst } from '../loop'
 import { openBlockers, recheckBlockers } from '../recheck'
 import { BLOCKING_SEVERITIES } from '../render'
-import { settleFindings, standingOf, suppressedFindings, withdrawnSince } from '../settle'
+import {
+  isSameFinding,
+  type Standing,
+  settleFindings,
+  standingOf,
+  suppressedFindings,
+  withdrawnSince,
+} from '../settle'
 import type { Decisions, ReviewedFinding } from '../types'
 import type { PullRequestReading, SettledRound, SettleInput } from './types'
 
@@ -60,6 +67,21 @@ function suggestionsLeft(
       const isThere = shown.has(file) && (line !== null || row.line === null)
       return isThere ? [{ ...findingOfRow(row, ref, round), file, line }] : []
     })
+}
+
+/** Those of the last round's findings that people answered since and the model left alone. */
+function answeredSince(
+  rows: Finding[],
+  { threads, isOpen }: Pick<Standing, 'threads' | 'isOpen'>,
+  raisedAgain: LlmFinding[],
+): Finding[] {
+  const withdrawn = withdrawnSince(rows, threads)
+  return rows.filter(
+    (row) =>
+      !isOpen(row) &&
+      !withdrawn.includes(row.fingerprint ?? '') &&
+      !raisedAgain.some((finding) => isSameFinding(finding, row)),
+  )
 }
 
 /**
@@ -117,5 +139,9 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
     ...loop.withdrawnFingerprints,
     ...withdrawnSince(previous?.findings ?? [], threads),
   ]
-  return { loop: { ...loop, findings, withdrawnFingerprints }, settledCount: settled.length }
+  const answered = answeredSince(previous?.findings ?? [], { threads, isOpen }, settled)
+  return {
+    loop: { ...loop, findings, withdrawnFingerprints },
+    settledCount: settled.length + answered.length,
+  }
 }

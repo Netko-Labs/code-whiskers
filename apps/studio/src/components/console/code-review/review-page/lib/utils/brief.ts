@@ -27,19 +27,24 @@ export function standingOut(
   brief: WhiskersMergeBrief | undefined,
 ): StandingOut {
   const { remarks = [], memorySkipped = [], diffScope } = basis ?? {}
+  const known = new Set(entries.map(({ finding }) => finding.fingerprint))
+  const without = [...new Set([...remarks, ...(brief?.remarks ?? [])])]
   return {
     unfixed: entries.filter(
       ({ status, finding }) =>
         isBlocking(finding.severity) && (status === 'answered' || status === 'outdated'),
     ),
+    waived: (brief?.waived ?? []).filter(
+      ({ fingerprint }) => fingerprint && !known.has(fingerprint),
+    ),
     hotspots: brief?.hotspots ?? [],
-    remarks: diffScope === 'docs' ? [DOCS_NOT_READ, ...remarks] : remarks,
+    remarks: diffScope === 'docs' ? [DOCS_NOT_READ, ...without] : without,
     skippedNotes: memorySkipped,
   }
 }
 
-export const isNothingOut = ({ unfixed, hotspots, remarks, skippedNotes }: StandingOut): boolean =>
-  unfixed.length + hotspots.length + remarks.length + skippedNotes.length === 0
+export const isNothingOut = (out: StandingOut): boolean =>
+  Object.values(out).every((parts) => parts.length === 0)
 
 /** Nothing to look at twice, and why that can be said. */
 export function nothingOutWords({ entries }: Pick<ReviewThread, 'entries'>): string {

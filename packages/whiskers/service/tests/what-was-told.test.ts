@@ -8,8 +8,10 @@ import { CART_DIFF, nameOf, SKIPS } from './support/cart'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { sayOn, threadOn } from './support/threads'
 
 const UNREAD_MEMORY = 'Team memory was not read: the CodeWhiskers console did not answer'
+const TAKEN_FOR_OUTPUT = 'Taken for build output and not read: '
 
 let pull: PullRequest
 
@@ -66,6 +68,59 @@ describe('a review says on the pull request', () => {
   test('that the description was too long', async () => {
     pull.body = '## Why\n\nTotals were off by one item. '.repeat(400)
     await told('Left out of what the reviewer was told: part of the pull request’s description.')
+  })
+
+  test('nothing about a description of two pages, which it read whole', async () => {
+    pull.body = '## Why\n\nTotals were off by one item. '.repeat(140)
+    const { review } = await reviewPush(pull)
+    expect(review.remarks).toEqual([])
+  })
+})
+
+describe('a push after somebody answered the one blocker', () => {
+  test.each([
+    ['leaves alone', []],
+    ['raises again', [SKIPS]],
+  ])('that the model %s: the approval says so', async (_, raised) => {
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    sayOn(threadOn(pull), { by: 'ana', body: 'Intended: the first row is a header.' })
+    pull.head = 'aaaaaaa2'
+    pull.delta = CART_DIFF
+    pull.raises = () => raised
+    const { review } = await reviewPush(pull)
+    expect(review).toMatchObject({ verdict: 'approve', loopVerdict: 'mergeable' })
+    expect(pull.reviews.at(-1)?.body).toContain('<sub>1 answered by you and not raised again</sub>')
+  })
+})
+
+describe('a file that lies in a folder called build', () => {
+  const added = (file: string) =>
+    `diff --git a/${file} b/${file}\nnew file mode 100644\n--- /dev/null\n+++ b/${file}\n@@ -0,0 +1 @@\n+await run()\n`
+
+  test('is named as not read beside the approval, and so is one a later push brings', async () => {
+    pull.diff = CART_DIFF + added('build/release.ts')
+    const { review } = await reviewPush(pull)
+    expect(review).toMatchObject({
+      verdict: 'approve',
+      remarks: [`${TAKEN_FOR_OUTPUT}\`build/release.ts\`.`],
+    })
+    expect(pull.reviews.at(-1)?.body).toContain(`_${TAKEN_FOR_OUTPUT}\`build/release.ts\`._`)
+
+    pull.head = 'aaaaaaa2'
+    pull.delta = added('build/publish.ts')
+    pull.diff += pull.delta
+    const next = await reviewPush(pull)
+    expect(next.review.remarks).toEqual([
+      `${TAKEN_FOR_OUTPUT}\`build/release.ts\`, \`build/publish.ts\`.`,
+    ])
+  })
+
+  test('is read like any other inside src', async () => {
+    pull.diff = added('src/build/run.ts')
+    const { review } = await reviewPush(pull)
+    expect(review.remarks).toEqual([])
+    expect(review.summary).not.toContain('Nothing reviewable changed')
   })
 })
 

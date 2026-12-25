@@ -7,6 +7,7 @@ import { busyWith } from '../shared/busy'
 import { answerQuestion } from './answer'
 import { SLOW_COMMANDS } from './constants'
 import { tellCutShort, tellFailure } from './failure'
+import { commandList } from './hints'
 import { ignoreFinding } from './ignore'
 import { rememberNote } from './remember'
 import type { MentionSource } from './types'
@@ -18,6 +19,7 @@ async function carryOut(ref: PrRef, request: BotRequest, { command, text }: Pars
   if (command === 'ignore') return await ignoreFinding(ref, request, text)
   if (command === 'remember') return await rememberNote(ref, request, text)
   if (command === 'question') return await answerQuestion(ref, request, text)
+  if (command === 'help') return await replyWhereAsked(ref, request, commandList())
   const { state, message } = await requestReview(ref)
   // A review that is coming speaks for itself; one that is not has to be explained.
   if (state === 'started' || state === 'running') return

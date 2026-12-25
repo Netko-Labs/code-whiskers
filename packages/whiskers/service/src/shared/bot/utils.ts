@@ -9,6 +9,7 @@ const ONLY_CODE = /^\s*`[^`\n]+`\s*$/
 const AFTER_NAME = /^[,:]\s*/
 const SENTENCE_END = /^(?:[.!?]|$)/
 const FIRST_WORD = /^([a-z-]+)[.,:;!?`]*(?=\s|$)/i
+const LETTER = /[\p{L}\p{N}]/u
 
 /**
  * `body` with blanks for what somebody quoted or wrote as code: both repeat a command rather than
@@ -37,7 +38,8 @@ export function isBotMention(body: string, handle: string): boolean {
 /**
  * `@code-whiskers fix`, `review` and `ignore` are commands; anything else is a question: what follows
  * the mention, or the whole comment when the mention ends a sentence. Only the first word counts, so
- * "why does this fix fail?" stays a question.
+ * "why does this fix fail?" stays a question. So does "help me with this"; `help` stands alone, and
+ * a comment that is the mention and nothing else means the same.
  */
 export function parseMention(body: string, handle: string): ParsedMention {
   const at = mentionIn(body, handle)
@@ -46,8 +48,11 @@ export function parseMention(body: string, handle: string): ParsedMention {
   const first = FIRST_WORD.exec(text)?.[1]?.toLowerCase() ?? ''
   // Own keys only: `constructor` or `__proto__` must stay questions, not inherited "commands".
   const command = Object.hasOwn(COMMAND_WORDS, first) ? COMMAND_WORDS[first] : undefined
-  return command
-    ? { command, text: text.slice(first.length).replace(COMMAND_SEPARATOR, '').trim() }
+  const rest = text.slice(first.length).replace(COMMAND_SEPARATOR, '').trim()
+  const isAlone = at >= 0 && !LETTER.test(body.slice(0, at) + text)
+  if (isAlone || (command === 'help' && !LETTER.test(rest))) return { command: 'help', text: '' }
+  return command && command !== 'help'
+    ? { command, text: rest }
     : { command: 'question', text: SENTENCE_END.test(text) ? body.trim() : text }
 }
 

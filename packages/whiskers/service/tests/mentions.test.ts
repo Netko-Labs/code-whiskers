@@ -112,6 +112,22 @@ describe('fix, on the pull request', () => {
   })
 })
 
+describe('help', () => {
+  test.each(['help', ''])(
+    '%j lists the commands where it was asked, and asks no model',
+    async (words) => {
+      const asked = fakeMentionModel(() => 'Nothing to add.')
+      await replyOnFinding(words)
+      await comment(words)
+      expect(lastWord()).toContain('- `@code-whiskers ignore [why]`, on a finding, dismisses it')
+      expect(pull.comments.at(-1)?.body).toStartWith('@ana Write one of these')
+      expect(pull.comments.at(-1)?.body).toContain('- `@code-whiskers review` reads the current')
+      expect(asked).toEqual([])
+      expect(pull.github.to(EYES_ON_THREAD)).toEqual([])
+    },
+  )
+})
+
 describe('a request that fails is answered where it was made', () => {
   const failing = (error: unknown) => spyOn(factory, 'mentionModel').mockRejectedValue(error)
 

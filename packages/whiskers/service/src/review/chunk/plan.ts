@@ -1,5 +1,11 @@
 import { hasUnsentLines } from '../files-diff'
-import { MAX_CHUNK_CHARS, MAX_SECTIONS_PER_FILE, MIN_SPLIT_CHARS, SKIP_PATTERNS } from './constants'
+import {
+  MAX_CHUNK_CHARS,
+  MAX_SECTIONS_PER_FILE,
+  MIN_SPLIT_CHARS,
+  OUTPUT_FOLDER,
+  SKIP_PATTERNS,
+} from './constants'
 import { isDeletion, pathOf, readSection, sectionsOf } from './sections'
 import { pack, splitSection } from './split'
 import type { ChunkPlan } from './types'
@@ -7,6 +13,12 @@ import type { ChunkPlan } from './types'
 /** Not a lockfile, a bundle, a picture or anything else a reviewer has nothing to say about. */
 export function isReviewable(file: string): boolean {
   return !SKIP_PATTERNS.some((pattern) => pattern.test(file))
+}
+
+/** Skipped for the name of its folder alone: somebody may have written it all the same. */
+export function isTakenForOutput(file: string): boolean {
+  const matching = SKIP_PATTERNS.filter((pattern) => pattern.test(file))
+  return matching.length > 0 && matching.every((pattern) => pattern === OUTPUT_FOLDER)
 }
 
 /** Nothing of a deleted file is left to have a problem; past one chunk the fact is enough. */

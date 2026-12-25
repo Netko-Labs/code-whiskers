@@ -8,6 +8,7 @@ import {
   getAlertFiringsForUser,
   getAlertRulesForUser,
   quietAlertRule,
+  updateAlertRule,
 } from '../src/alerts'
 import { settleDeliveries } from '../src/alerts/delivery'
 import {
@@ -183,6 +184,13 @@ describe('the throttle', () => {
     expect(await fire(rule, busy, at(10))).toMatchObject({ isThrottled: true })
     expect((await ruleOf(rule)).state).toBe('firing')
     expect(await fire(rule, busy, at(31))).toMatchObject({ isThrottled: false })
+  })
+
+  test('a rule that fires and is edited waits for its new condition', async () => {
+    const rule = await addRule({ triggers: ['error_rate'] })
+    await fire(rule, alertAbout('i1', { trigger: 'error_rate' }), at(0))
+    await updateAlertRule('juan', rule, { threshold: 500 })
+    expect((await ruleOf(rule)).state).toBe('armed')
   })
 
   test('an issue that comes back within the interval is told once, whatever the trigger', async () => {

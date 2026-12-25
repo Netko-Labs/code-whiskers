@@ -10,6 +10,7 @@ import { uncheckedReasons } from '../recheck'
 import type { ReviewReport } from '../render'
 import { reviewVerdict } from '../settle'
 import { readPullRequest } from './read'
+import { remarksOn } from './remarks'
 import { isSilent, settleRound } from './settle'
 import type { AskInput, PipelineAttempt, PipelineResult, RunReviewOptions, Weighed } from './types'
 
@@ -75,8 +76,7 @@ export async function runPipeline(
     model: review.model ?? provider.model,
     coverage,
     skippedNotes: read.memory.skipped,
-    // A push that left nothing to read rests on what the review before it was told.
-    remarks: isSilent(read) ? (read.previous?.review.remarks ?? []) : read.remarks,
+    remarks: remarksOn(read),
     unchecked: uncheckedReasons(loop.findings),
   }
 

@@ -15,9 +15,10 @@ let printed: string
 
 beforeAll(() => {
   for (const file of ['turbo/generators', 'package.json', 'biome.jsonc']) repo.copy(file)
-  // The installed generator: `turbo gen` downloads one when it runs outside this repository
+  // The installed generator: `turbo gen` downloads one when it runs outside this repository. The
+  // real one exits with 0 whatever became of it.
   const generator = `"${process.execPath}" "${rootDir}/node_modules/@turbo/gen/dist/cli.js"`
-  repo.fake('turbo', `shift; exec ${generator} run "$@" --root "$PWD"`)
+  repo.fake('turbo', `shift; ${generator} run "$@" --root "$PWD"; exit 0`)
   repo.fake('biome', `exec "${rootDir}/node_modules/.bin/biome" "$@"`)
 
   const { exitCode, stdout } = repo.run('generate:app', 'my-app')
@@ -71,6 +72,22 @@ test('the devtools are only ever imported on demand, so the server ships without
 
 test('the next steps name it', () => {
   expect(printed).toContain('bun run repo dev --app my-app')
+})
+
+test('a name that is taken, or that no folder can have, is refused and changes nothing', () => {
+  const files = () => [...new Glob('**/*').scanSync({ cwd: repo.path('.') })].sort()
+  const before = files()
+  const workspaces = readFileSync(repo.path('package.json'), 'utf8')
+
+  for (const name of ['my-app', 'My App', '../my-app']) {
+    expect({ name, exitCode: repo.run('generate:app', name).exitCode }).toEqual({
+      name,
+      exitCode: 1,
+    })
+  }
+
+  expect(files()).toEqual(before)
+  expect(readFileSync(repo.path('package.json'), 'utf8')).toBe(workspaces)
 })
 
 const lint = (...files: string[]) => {
