@@ -12,7 +12,9 @@ export const model: FakeModel = {
   failures: 0,
   cost: 0.01,
   hold: () => {
-    gate = Promise.withResolvers<void>()
+    const held = Promise.withResolvers<void>()
+    gate = held
+    return held.resolve
   },
   release: () => gate.resolve(),
 }

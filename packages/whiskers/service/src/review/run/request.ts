@@ -89,7 +89,8 @@ export async function rerunCheck(event: CheckRerunEvent): Promise<ReviewRequest 
   const headSha = run ? run.head_sha : suite?.head_sha
   if (!headSha || (run && run.name !== CHECK_NAME)) return undefined
   const [owner = '', repo = ''] = repository.full_name.split('/')
-  const review = await getReviewOfCommit({ id: repository.id, owner, repo }, headSha)
+  const prNumber = Number(run?.external_id) || undefined
+  const review = await getReviewOfCommit({ id: repository.id, owner, repo }, headSha, prNumber)
   if (!review) return undefined
   try {
     return await rerun(review, repository.full_name)

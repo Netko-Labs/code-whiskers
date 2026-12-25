@@ -13,6 +13,7 @@ import {
   SWEEP_INTERVAL_MS,
 } from './constants'
 import { redeliverLostWebhooks } from './deliveries'
+import { closeLeftOpen } from './failure'
 import { acceptReviews, ownFlights, refuseReviews } from './flights'
 import { serveQueue } from './queue'
 import { reconcilePullRequests } from './reconcile'
@@ -66,6 +67,10 @@ export function startReviewLoops(): void {
       firstAfterMs: FIRST_RECONCILE_DELAY_MS,
       everyMs: RECONCILE_INTERVAL_MS,
     }),
+    repeat('left-open-checks', closeLeftOpen, {
+      firstAfterMs: FIRST_RECONCILE_DELAY_MS,
+      everyMs: RECONCILE_INTERVAL_MS,
+    }),
     repeat('lost-webhooks', redeliverLostWebhooks, {
       firstAfterMs: FIRST_REDELIVERY_DELAY_MS,
       everyMs: REDELIVERY_INTERVAL_MS,
@@ -94,7 +99,8 @@ async function untilTold(): Promise<void> {
  * Before the process ends: no new reviews, and those under way are handed over at once. Waiting
  * for a model could take minutes the container does not get. Only what is already on its way to
  * GitHub gets to finish: a verdict, which the next worker would pay for and post a second time, and
- * what no other worker would send, like the end of a dropped push's check or an answer.
+ * what no other worker would send, like an answer, or not for minutes, like the end of a dropped
+ * push's check.
  */
 export async function stopReviews(): Promise<void> {
   for (const stop of stopLoops) stop()

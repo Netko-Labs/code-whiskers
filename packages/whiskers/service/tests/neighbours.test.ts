@@ -22,6 +22,7 @@ import {
   countReviews,
   getLoopHistory,
   getNewestAttempt,
+  getOpenPullRequestsOn,
   getPreviousReview,
   getPullRequestContract,
   getPullRequestReviews,
@@ -130,6 +131,16 @@ describe('what is known of a pull request', () => {
     await addNeighbours()
     expect(await answersAbout(own)).toEqual(alone)
   })
+})
+
+test('a commit is the head of the open pull requests of its own repository', async () => {
+  await addPull()
+  for (const { prNumber, ...repository } of NEIGHBOURS) {
+    await addPull({ ...repository, number: prNumber })
+  }
+  await addPull({ number: 39, state: 'merged' })
+  await addPull({ number: 38, headSha: 'b'.repeat(40) })
+  expect((await getOpenPullRequestsOn(OURS, HEAD)).toSorted()).toEqual([40, 41])
 })
 
 describe('what happens to a pull request', () => {

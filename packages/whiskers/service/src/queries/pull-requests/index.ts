@@ -1,3 +1,4 @@
+export * from './get-open-pull-requests-on'
 export * from './get-pull-request'
 export * from './get-pull-requests'
 export * from './get-unconfirmed-pull-requests'

@@ -127,20 +127,26 @@ const BOT = { login: 'code-whiskers[bot]' }
 const NOTHING_LEFT = { hasNextPage: false, endCursor: null }
 const json = (body: unknown, status = 200, headers = {}) => Response.json(body, { status, headers })
 
+const inWholeSeconds = (time: unknown): number =>
+  Math.floor((time ? Date.parse(String(time)) : Date.now()) / 1_000)
+
 function writeCheck(id: number | null, body: Record<string, unknown>): Response {
   const known = github.checks.find((check) => check.id === id)
   const check: FakeCheck = known ?? {
     id: github.checks.length + 1,
     name: String(body.name),
     headSha: String(body.head_sha),
+    about: String(body.external_id ?? ''),
     status: 'queued',
     conclusion: null,
+    startedAt: inWholeSeconds(body.started_at),
     detailsUrl: null,
     output: null,
   }
   if (!known) github.checks.push(check)
   const { status, conclusion, details_url: detailsUrl, output } = body
-  Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output })
+  const endedAt = conclusion ? inWholeSeconds(body.completed_at) : null
+  Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output, endedAt })
   return json({ id: check.id }, known ? 200 : 201)
 }
 
@@ -189,26 +195,25 @@ async function write(path: string, body: Record<string, unknown>): Promise<Respo
 }
 
 /** Page by page, each naming the next one in a header, as GitHub does. */
-function deliveryPage(url: URL): Response {
+function pageOf<Row>(url: URL, rows: Row[], bodyOf = (page: Row[]): unknown => page): Response {
   const from = Number(url.searchParams.get('cursor') ?? 0)
   const to = from + Number(url.searchParams.get('per_page') ?? 30)
-  const page = github.deliveries.slice(from, to)
   const next = new URL(url)
   next.searchParams.set('cursor', String(to))
-  return json(
-    page.map(({ deliveredAt, statusCode, ...delivery }) => ({
-      ...delivery,
-      delivered_at: new Date(deliveredAt).toISOString(),
-      status_code: statusCode,
-    })),
-    200,
-    to < github.deliveries.length ? { link: `<${next}>; rel="next"` } : {},
-  )
+  const headers = to < rows.length ? { link: `<${next}>; rel="next"` } : {}
+  return json(bodyOf(rows.slice(from, to)), 200, headers)
 }
+
+const deliveryRows = () =>
+  github.deliveries.map(({ deliveredAt, statusCode, ...delivery }) => ({
+    ...delivery,
+    delivered_at: new Date(deliveredAt).toISOString(),
+    status_code: statusCode,
+  }))
 
 function read(url: URL, isDiff: boolean): Response {
   const path = url.pathname
-  if (path === '/app/hook/deliveries') return deliveryPage(url)
+  if (path === '/app/hook/deliveries') return pageOf(url, deliveryRows())
   if (path.endsWith('/installation')) return json({ id: 7 })
   if (path.includes('/compare/')) {
     if (isDiff) return new Response(DIFF)
@@ -217,8 +222,18 @@ function read(url: URL, isDiff: boolean): Response {
   }
   const commit = path.match(/\/commits\/(\w+)\/check-runs$/)
   if (commit) {
-    const runs = github.checks.filter(({ headSha }) => headSha === commit[1])
-    return json({ total_count: runs.length, check_runs: runs })
+    const runs = github.checks
+      .filter(({ headSha }) => headSha === commit[1])
+      .slice(url.searchParams.get('filter') === 'all' ? 0 : -1)
+      .toReversed()
+      .map(({ headSha, about, detailsUrl, output, ...run }) => ({
+        ...run,
+        head_sha: headSha,
+        external_id: about ?? '',
+        details_url: detailsUrl,
+        output: output ?? { title: null, summary: null, text: null },
+      }))
+    return pageOf(url, runs, (page) => ({ total_count: runs.length, check_runs: page }))
   }
   if (/\/commits\/\w+\/status$/.test(path)) {
     return json({ state: 'pending', total_count: 0, statuses: [] })

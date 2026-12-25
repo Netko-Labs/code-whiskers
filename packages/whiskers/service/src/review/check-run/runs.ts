@@ -9,7 +9,8 @@ import { octokitFor, type PrRef, startCheckRun } from '../github'
 import { isTransient } from '../retry'
 import type { CheckCompletion, CheckResult } from '../types'
 import { completionOf } from './output'
-import type { LastWord } from './types'
+import { holdsOnOthers, isAbout, sayAgain } from './shared-head'
+import type { CheckRun, LastWord } from './types'
 
 const logger = createLogger('whiskers-review')
 
@@ -24,11 +25,11 @@ const openRuns = new Map<string, Promise<number | null>>()
  * open check can hold a merge, but never after the word that took its place.
  */
 const unsaid = new Map<string, LastWord>()
-/** Two reviews of a commit can end at once: the second must see the run the first waited for. */
+/** Two reviews of a commit can end at once: the second must see the runs the first dealt with. */
 const inTurn = createTurns()
 
-const keyOf = ({ owner, repo, prNumber }: PrRef, headSha: string) =>
-  `${owner}/${repo}#${prNumber}@${headSha}`
+const commitOf = ({ owner, repo }: PrRef, headSha: string) => `${owner}/${repo}@${headSha}`
+const keyOf = (ref: PrRef, headSha: string) => `${commitOf(ref, headSha)}#${ref.prNumber}`
 
 function withoutCheck(ref: PrRef, headSha: string) {
   return (error: unknown): null => {
@@ -40,10 +41,10 @@ function withoutCheck(ref: PrRef, headSha: string) {
   }
 }
 
-/** Our runs on a commit that are not done, also those of workers that stopped or run beside us. */
-async function findOpenRuns({ owner, repo }: PrRef, headSha: string): Promise<number[]> {
+/** All our runs on a commit, also those of workers that stopped or run beside us. */
+async function listRuns({ owner, repo }: PrRef, headSha: string): Promise<CheckRun[]> {
   const octokit = await octokitFor(owner, repo)
-  const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
+  return await octokit.paginate('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
     owner,
     repo,
     ref: headSha,
@@ -52,23 +53,26 @@ async function findOpenRuns({ owner, repo }: PrRef, headSha: string): Promise<nu
     filter: 'all',
     per_page: 100,
   })
-  return data.check_runs.filter((run) => run.status !== 'completed').map(({ id }) => Number(id))
 }
+
+const openRunsOf = (ref: PrRef, runs: CheckRun[]): number[] =>
+  runs.filter((run) => run.status !== 'completed' && isAbout(ref, run)).map(({ id }) => Number(id))
 
 const openRunOf = async (ref: PrRef, headSha: string): Promise<number | null> => {
   const known = openRuns.get(keyOf(ref, headSha))
   if (known) return await known
-  const found = await findOpenRuns(ref, headSha).catch(() => [])
+  const found = openRunsOf(ref, await listRuns(ref, headSha).catch(() => []))
   return found.length > 0 ? Math.max(...found) : null
 }
 
-async function createQueuedRun({ owner, repo }: PrRef, headSha: string): Promise<number> {
+async function createQueuedRun({ owner, repo, prNumber }: PrRef, headSha: string): Promise<number> {
   const octokit = await octokitFor(owner, repo)
   const { data } = await octokit.request('POST /repos/{owner}/{repo}/check-runs', {
     owner,
     repo,
     name: CHECK_NAME,
     head_sha: headSha,
+    external_id: String(prNumber),
     status: 'queued',
   })
   return Number(data.id)
@@ -113,10 +117,11 @@ export function beginCheckRun(ref: PrRef, headSha: string): void {
 }
 
 async function sendCompletion(
-  { owner, repo }: PrRef,
+  { owner, repo, prNumber }: PrRef,
   headSha: string,
   runId: number | null,
   done: CheckCompletion,
+  endedAt?: Date,
 ): Promise<void> {
   const octokit = await octokitFor(owner, repo)
   const completed = {
@@ -124,6 +129,7 @@ async function sendCompletion(
     repo,
     status: 'completed' as const,
     conclusion: done.conclusion,
+    ...(endedAt && { completed_at: endedAt.toISOString() }),
     ...(done.detailsUrl && { details_url: done.detailsUrl }),
   }
   const send = (output: Partial<CheckCompletion['output']> & { title: string; summary: string }) =>
@@ -132,6 +138,7 @@ async function sendCompletion(
           ...completed,
           name: CHECK_NAME,
           head_sha: headSha,
+          external_id: String(prNumber),
           output,
         })
       : octokit.request('PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}', {
@@ -152,21 +159,31 @@ async function sendCompletion(
 /**
  * Finishes the check of the commit a review was about: every run that is open for it, since GitHub
  * goes by the newest, or else a new one that is done the moment it exists. Nothing happens while
- * another review of the commit has the last word: that one finishes it.
+ * another review of the push has the last word: that one finishes it.
  */
 async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
   const { headSha } = review
   const key = keyOf(ref, headSha)
   const own = openRuns.get(key)
   openRuns.delete(key)
-  const runIds = new Set(await findOpenRuns(ref, headSha))
+  const runs = await listRuns(ref, headSha)
+  const runIds = new Set(openRunsOf(ref, runs))
   const ownId = await own
   if (ownId) runIds.add(ownId)
   // Asked after the list was read: a review is in the database before its run is on GitHub, so
   // when no other one is to come, none of these runs is waiting for it.
   if (await isOvertaken(review)) return
+  const holds = done.conclusion === 'success' ? await holdsOnOthers(ref, headSha, runs) : []
+  let endedAt: Date | undefined
+  if (holds.length > 0) {
+    // Said again before this one turns green, so that the newest run never is.
+    const opened = runIds.size > 0 ? null : await startCheckRun(ref, headSha)
+    if (opened) runIds.add(opened)
+    endedAt = new Date()
+    for (const run of holds) await sayAgain(ref, run, endedAt)
+  }
   for (const runId of runIds.size > 0 ? runIds : [null]) {
-    await sendCompletion(ref, headSha, runId, done)
+    await sendCompletion(ref, headSha, runId, done, endedAt)
   }
 }
 
@@ -193,17 +210,32 @@ export async function postCompletedCheckRun(
   if (!hasGithubApp()) return
   const word: LastWord = { ref, review, done, isRefused: false }
   unsaid.set(review.id, word)
-  await inTurn(keyOf(ref, review.headSha), () => say(word))
+  await inTurn(commitOf(ref, review.headSha), () => say(word))
 }
 
 export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult): Promise<void> =>
   postCompletedCheckRun(ref, review, completionOf(ref, review.headSha, result))
 
+/** Ends the runs another worker left open for a review. Where none is open, none is added. */
+export async function endOpenRuns(
+  ref: PrRef,
+  review: Review,
+  done: CheckCompletion,
+): Promise<void> {
+  if (!hasGithubApp()) return
+  const { headSha } = review
+  await inTurn(commitOf(ref, headSha), async () => {
+    const runIds = openRunsOf(ref, await listRuns(ref, headSha))
+    if (await isOvertaken(review)) return
+    for (const runId of runIds) await sendCompletion(ref, headSha, runId, done)
+  })
+}
+
 /** Offers GitHub again what it did not take while it was down. */
 export async function retryCheckRuns(): Promise<void> {
   for (const word of [...unsaid.values()].filter(({ isRefused }) => isRefused)) {
     const { ref, review } = word
-    await inTurn(keyOf(ref, review.headSha), () => say(word)).catch((error: unknown) => {
+    await inTurn(commitOf(ref, review.headSha), () => say(word)).catch((error: unknown) => {
       logger.warn(
         { ...ref, headSha: review.headSha, err: String(error) },
         'the check is still open',

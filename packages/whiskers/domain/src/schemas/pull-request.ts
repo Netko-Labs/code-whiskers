@@ -50,7 +50,10 @@ export type PullRequestEvent = z.infer<typeof PullRequestEventSchema>
 /** Someone pressed Re-run on GitHub: on one check, or on every check of a commit. */
 export const CheckRerunEventSchema = z.object({
   action: z.literal('rerequested'),
-  check_run: z.object({ name: z.string(), head_sha: z.string() }).optional(),
+  /** `external_id` is the number of the pull request we opened the check for. */
+  check_run: z
+    .object({ name: z.string(), head_sha: z.string(), external_id: z.string().nullish() })
+    .optional(),
   check_suite: z.object({ head_sha: z.string() }).optional(),
   repository: z.object({ id: z.number().int(), full_name: RepositorySlugSchema }),
 })
