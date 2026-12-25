@@ -7,7 +7,6 @@ export {
   isEscapingPattern,
   isInsideCheckout,
   isWithin,
-  pickEnv,
   redact,
   redactSecrets,
   reviewJsonSchema,

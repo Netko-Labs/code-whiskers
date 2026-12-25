@@ -1,15 +1,11 @@
 import {
-  IconActivity,
   IconAlertCircle,
   IconArrowBackUp,
   IconBellRinging,
   IconBookmark,
   IconBoxMultiple,
   IconBrain,
-  IconBug,
-  IconBuildingCommunity,
   IconClock,
-  IconCode,
   IconFolders,
   IconGitCommit,
   IconGitPullRequest,
@@ -42,7 +38,6 @@ export const NAV_PRIMARY: ConsoleNavItem[] = [
 export const NAV_GROUPS: ConsoleNavGroup[] = [
   {
     label: 'Errors',
-    icon: IconBug,
     items: [
       { label: 'Issues', icon: IconAlertCircle, to: '/console/issues' },
       { label: 'Regressions', icon: IconArrowBackUp, to: '/console/regressions' },
@@ -52,7 +47,6 @@ export const NAV_GROUPS: ConsoleNavGroup[] = [
   },
   {
     label: 'Code review',
-    icon: IconCode,
     items: [
       {
         label: 'Pull requests',
@@ -67,7 +61,6 @@ export const NAV_GROUPS: ConsoleNavGroup[] = [
   },
   {
     label: 'Telemetry',
-    icon: IconActivity,
     items: [
       { label: 'Live logs', icon: IconScript, to: '/console/live-logs' },
       { label: 'Traces', icon: IconGitCommit, to: '/console/traces' },
@@ -77,7 +70,6 @@ export const NAV_GROUPS: ConsoleNavGroup[] = [
   },
   {
     label: 'Organization',
-    icon: IconBuildingCommunity,
     items: [
       { label: 'Members', icon: IconUsers, to: '/console/settings/members' },
       { label: 'Integrations', icon: IconPlug, to: '/console/integrations' },

@@ -11,14 +11,7 @@ import {
 } from './lib'
 
 /** One brush stroke that closes as the work gets done; its only words are in the middle. */
-export function EnsoGauge({
-  value,
-  tone = 'neutral',
-  size = 64,
-  label,
-  children,
-  className,
-}: EnsoGaugeProps) {
+export function EnsoGauge({ value, tone = 'neutral', size = 64, label, children }: EnsoGaugeProps) {
   const mask = useId()
 
   return (
@@ -26,7 +19,7 @@ export function EnsoGauge({
       role="img"
       aria-label={label}
       style={{ width: size, height: size }}
-      className={cn('relative inline-flex shrink-0 items-center justify-center', className)}
+      className="relative inline-flex shrink-0 items-center justify-center"
     >
       <svg
         aria-hidden="true"

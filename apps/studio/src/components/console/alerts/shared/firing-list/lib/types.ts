@@ -15,16 +15,9 @@ export type FiringNote = {
   tone: Tone
 }
 
-export type FiringListProps = {
-  firings: AlertFiring[]
-  label?: string
-  /** The activity of all rules names each one; a rule's own history does not. */
-  isRuleShown?: boolean
-  isInset?: boolean
-}
-
 export type FiringRowProps = {
   firing: AlertFiring
+  /** The activity of all rules names each one; a rule's own history does not. */
   isRuleShown: boolean
 }
 

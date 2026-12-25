@@ -67,7 +67,7 @@ export function installationSettingsUrl(orgs: ConsoleOrg[], current: ConsoleOrg)
     : 'https://github.com/settings/installations'
 }
 
-export function noteTarget(item: ConsoleItem): NoteTarget {
+function noteTarget(item: ConsoleItem): NoteTarget {
   if (item.issue) return { kind: 'issue', issueId: item.issue.id }
   if (item.alert) return { kind: 'rule', ruleId: item.alert.id }
   if (item.kind === 'review' && item.sourceId) return { kind: 'review', reviewId: item.sourceId }

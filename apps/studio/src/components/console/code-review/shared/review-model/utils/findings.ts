@@ -13,7 +13,7 @@ function titleWords(title: string): Set<string> {
   )
 }
 
-export function titleSimilarity(a: string, b: string): number {
+function titleSimilarity(a: string, b: string): number {
   const left = titleWords(a)
   const right = titleWords(b)
   if (left.size === 0 || right.size === 0)

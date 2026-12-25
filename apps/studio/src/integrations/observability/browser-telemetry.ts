@@ -36,7 +36,7 @@ export function startBrowserTelemetry(): Promise<void> {
   return Promise.race([loading.then(() => undefined), deadline]).finally(() => clearTimeout(timer))
 }
 
-export function reportClientError(error: unknown): void {
+function reportClientError(error: unknown): void {
   void loadTelemetry()?.then((module) => module?.captureBrowserError(error))
 }
 

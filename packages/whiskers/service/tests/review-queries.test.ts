@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import {
-  type PullRequestInsert,
-  pullRequestTable,
-  type Review,
-} from '@code-whiskers/whiskers-domain'
+import { type PullRequest, pullRequestTable, type Review } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview, createFindings } from '../src/mutations'
 import {
@@ -75,7 +71,7 @@ describe('isReviewRunning', () => {
 describe('the pull requests whose comments are looked at for reactions', () => {
   const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000)
 
-  async function pull(prNumber: number, state: PullRequestInsert['state'], closedAt?: Date) {
+  async function pull(prNumber: number, state: PullRequest['state'], closedAt?: Date) {
     await insertReview({ ...PR, prNumber, headSha: 'aaaaaaa1', createdAt: hoursAgo(50) })
     const { owner, repo } = PR
     await db.insert(pullRequestTable).values({ owner, repo, number: prNumber, state, closedAt })

@@ -11,7 +11,6 @@ import {
   type TriageItemRef,
   type TriageItemRefs,
   triageActivityListSchema,
-  triageCommentListSchema,
   triageRecordListSchema,
 } from '../lib'
 
@@ -19,16 +18,6 @@ export const triageQuery = () =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, 'triage'],
     queryFn: () => readPastOwnWrites(() => fetchStudio('/triage', triageRecordListSchema)),
-  })
-
-export const triageCommentsQuery = (item: TriageItemRef) =>
-  queryOptions({
-    queryKey: [STUDIO_QUERY_KEY, 'triage-comments', item.scope, item.itemKind, item.itemRef],
-    queryFn: () =>
-      fetchStudio(
-        `/triage/comments?${new URLSearchParams({ scope: item.scope, itemKind: item.itemKind, itemRef: item.itemRef })}`,
-        triageCommentListSchema,
-      ),
   })
 
 /** Under `triage-activity`, so the realtime map that refreshes an item's timeline refreshes this. */

@@ -22,9 +22,9 @@ test('each round says what it settled and what it raised, the newest first', () 
     ],
   )
   expect(lines).toMatchObject([
-    { review: { id: 'c' }, round: 2, fixed: 1, withdrawn: 1, raised: 1, isNewest: true },
-    { review: { id: 'b' }, round: null, fixed: 0, raised: 0, isNewest: false },
-    { review: { id: 'a' }, round: 1, fixed: 0, raised: 3, isNewest: false },
+    { review: { id: 'c' }, round: 2, fixed: 1, withdrawn: 1, raised: 1 },
+    { review: { id: 'b' }, round: null, fixed: 0, raised: 0 },
+    { review: { id: 'a' }, round: 1, fixed: 0, raised: 3 },
   ])
 })
 

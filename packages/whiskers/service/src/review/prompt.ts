@@ -36,7 +36,7 @@ changed line as category "convention"; never flag code that follows them. "Live 
 already stands" is history — use it, never review it as code.
 Respond with the JSON object only, no markdown fences, no prose.`
 
-export const AGENT_REVIEW_ADDENDUM = `You run with read-only access to a checkout of this pull request
+const AGENT_REVIEW_ADDENDUM = `You run with read-only access to a checkout of this pull request
 at its head commit, which is your working directory. You may open files there (Read, Grep, Glob)
 to verify a claim before filing it — a caller, a type, a config value — and drop the claim when the
 code proves it wrong. Every finding's "evidence" must still quote a changed line from the diff in

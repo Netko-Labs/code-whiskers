@@ -13,4 +13,3 @@ export const AlertPreviewBodySchema = z.object({
   actionIntervalMinutes: z.number().int().min(1).max(1_440),
   owner: z.string().min(1).max(200),
 })
-export type AlertPreviewBody = z.infer<typeof AlertPreviewBodySchema>

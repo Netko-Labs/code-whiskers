@@ -63,7 +63,7 @@ export function prNumberFromMessage(message: string): number | null {
 }
 
 /** `app:///src/a.ts`, `webpack://app/./src/a.ts`, `/srv/app/src/a.ts` → path segments. */
-export function pathSegments(file: string): string[] {
+function pathSegments(file: string): string[] {
   return file
     .replace(/^[a-z][\w+.-]*:\/\/\/?/i, '')
     .replace(/[?#].*$/, '')

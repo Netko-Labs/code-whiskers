@@ -57,7 +57,7 @@ describe('whose findings are on screen', () => {
 
 describe('the rounds', () => {
   test('say what they did, and nothing of what they did not', () => {
-    const line = { review: review('a', 1), round: 1, isNewest: true }
+    const line = { review: review('a', 1), round: 1 }
     expect(roundFacts({ ...line, fixed: 2, withdrawn: 1, raised: 3 })).toBe(
       '2 fixed, 1 withdrawn, 3 raised',
     )
@@ -66,7 +66,7 @@ describe('the rounds', () => {
 
   test('say what they left unread, which holds a merge with nothing left to fix', () => {
     const partial = review('a', 1, { unreadFiles: ['src/a.ts', 'src/b.ts'] })
-    const line = { review: partial, round: 1, isNewest: true, fixed: 0, withdrawn: 0, raised: 0 }
+    const line = { review: partial, round: 1, fixed: 0, withdrawn: 0, raised: 0 }
     expect(roundFacts(line)).toBe('2 files not read')
   })
 })

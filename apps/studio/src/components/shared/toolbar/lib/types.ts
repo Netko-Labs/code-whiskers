@@ -12,12 +12,10 @@ export type ToolbarSearchProps = {
   /** Applies what waits for Enter. Given only while something does: the field then has the key to press. */
   onEnter?: () => void
   placeholder: string
-  /** A single key that focuses the field from anywhere on the page; `null` turns it off. */
-  focusKey?: string | null
   className?: string
 }
 
-export type FilterChipItem = {
+type FilterChipItem = {
   key: string
   label: string
   value: string
@@ -26,8 +24,6 @@ export type FilterChipItem = {
 
 export type FilterChipsProps = {
   chips: FilterChipItem[]
-  onClearAll?: () => void
-  className?: string
 }
 
 export type FilterChipProps = Omit<FilterChipItem, 'key'>
@@ -45,7 +41,6 @@ export type FilterTriggerProps = {
   icon: Icon
   /** What is chosen, in words. */
   chosen: string[]
-  className?: string
 }
 
 export type FacetMenuProps = {
@@ -59,7 +54,6 @@ export type FacetMenuProps = {
   onChange: (value: string | undefined) => void
   /** Why the list is short, when it is: nothing reported, or it could not be read. */
   note?: string
-  className?: string
 }
 
 export type FilterToggleProps = {
@@ -84,16 +78,12 @@ export type FilterMenuProps = {
   options: MenuOption[]
   selected: string[]
   onToggle: (value: string) => void
-  /** What the menu says without options: that they are loading, or did not load. */
-  emptyText?: string
-  className?: string
 }
 
 export type SortMenuProps<Value extends string> = {
   value: Value
   options: MenuOption<Value>[]
   onValueChange: (value: Value) => void
-  className?: string
 }
 
 export type SegmentValue = string | number

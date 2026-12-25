@@ -101,7 +101,7 @@ export async function findProcessOnPort(port: number): Promise<string | null> {
 /**
  * Kill a process by PID
  */
-export async function killProcess(pid: string): Promise<boolean> {
+async function killProcess(pid: string): Promise<boolean> {
   try {
     await $`kill -9 ${pid}`.quiet()
     return true

@@ -31,7 +31,7 @@ export type OtlpLogs = {
   }[]
 }
 
-export type OtlpSpanEvent = {
+type OtlpSpanEvent = {
   timeUnixNano?: string
   name?: string
   attributes?: OtlpAttribute[]

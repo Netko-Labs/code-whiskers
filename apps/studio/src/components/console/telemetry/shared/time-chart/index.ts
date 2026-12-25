@@ -9,17 +9,6 @@ export { TimeMoment } from './time-moment'
 export { TimePlot } from './time-plot'
 export { TimeRanges } from './time-ranges'
 export { ReadoutRow } from './time-readout'
-export type {
-  BarSegment,
-  ColumnSpan,
-  LaneScale,
-  TimeBarsProps,
-  TimeChartProps,
-  TimeColumns,
-  TimeCursor,
-  TimeLaneProps,
-  TimeMomentProps,
-  TimePlotProps,
-} from './types'
+export type { BarSegment, ColumnSpan, LaneScale, TimeColumns, TimeCursor } from './types'
 export { laneScale, windowOf } from './utils'
 export { NO_COLUMNS } from './values'

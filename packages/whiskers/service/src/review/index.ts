@@ -27,11 +27,5 @@ export * from './settle'
 export * from './status'
 export * from './suppressions'
 export * from './threads'
-export type {
-  CiState,
-  HumanReason,
-  LoopReadiness,
-  PriorThread,
-  ReviewRequest,
-} from './types'
+export type { HumanReason, LoopReadiness, PriorThread, ReviewRequest } from './types'
 export * from './watching'

@@ -53,12 +53,12 @@ describe('statusFor', () => {
   })
 
   test('it says who decided and when, and nothing of somebody who was only handed it', () => {
-    const by = { decidedByUserId: 'u2', decidedByName: 'Ana', decidedByImage: null }
+    const by = { decidedByUserId: 'u2', decidedByName: 'Ana' }
     const status = (patch: Partial<TriageRecord>) =>
       statusFor(review(ago(2 * HOUR)), recordsOf(triageRecord({ ...by, ...patch })), NOW)
     expect(status({ status: 'archived', updatedAt: ago(HOUR) })).toMatchObject({
       decidedAt: ago(HOUR),
-      decidedBy: { userId: 'u2', name: 'Ana', image: null },
+      decidedBy: { userId: 'u2', name: 'Ana' },
     })
     expect(status({ status: 'open' })).toMatchObject({ decidedAt: null, decidedBy: null })
   })

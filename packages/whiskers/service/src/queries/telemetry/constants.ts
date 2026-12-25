@@ -1,5 +1,5 @@
-export const HOUR_MS = 3_600_000
-export const DAY_MS = 24 * HOUR_MS
+const HOUR_MS = 3_600_000
+const DAY_MS = 24 * HOUR_MS
 export const LOG_PAGE = 200
 /** Shares of a window to read, newest first: time has a BRIN index, which does not order rows. */
 export const WINDOW_SLICES = [1024, 256, 64, 16, 4, 1]

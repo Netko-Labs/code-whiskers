@@ -1,10 +1,10 @@
 import type { RingSpec } from '../../shared/ring-state'
 import type { CONNECTION_PATHS } from './constants'
 
-export type ConnectionPath = (typeof CONNECTION_PATHS)[number]
+type ConnectionPath = (typeof CONNECTION_PATHS)[number]
 
 /** Where it is managed. `isStep` marks the one press that connects something not connected yet. */
-export type ConnectionLink = { label: string; isStep?: boolean } & (
+type ConnectionLink = { label: string; isStep?: boolean } & (
   | { to: ConnectionPath }
   | { href: string }
 )

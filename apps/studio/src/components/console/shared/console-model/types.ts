@@ -54,10 +54,9 @@ export type TriageBucket = 'inbox' | 'assigned' | 'snoozed'
 export type TriageFilter = 'errors' | 'reviews' | 'logs' | 'alerts'
 
 /** Who took the last decision; a null name is Whiskers itself, or somebody who left. */
-export type TriageDecider = {
+type TriageDecider = {
   userId: string | null
   name: string | null
-  image: string | null
 }
 
 export type TriageStatus = {

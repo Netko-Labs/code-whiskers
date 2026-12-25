@@ -1,2 +1,2 @@
 export { buildPrContext } from './context'
-export type { PrContext, PrContextInput } from './types'
+export type { PrContext } from './types'

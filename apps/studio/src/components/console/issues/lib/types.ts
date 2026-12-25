@@ -105,7 +105,7 @@ export type IssueListState = {
 }
 
 /** The filters whose values come from the events themselves. */
-export type IssueFacet = 'environment' | 'release'
+type IssueFacet = 'environment' | 'release'
 
 export type IssueFacetMenu = Pick<FacetMenuProps, 'label' | 'allLabel' | 'icon'> & {
   key: IssueFacet
@@ -177,14 +177,14 @@ export type IssueListFooterProps = {
 }
 
 /** `null` when nobody has it; a member can be unknown until the member list has loaded. */
-export type IssueAssignee = Pick<Member, 'id' | 'name' | 'image'>
+type IssueAssignee = Pick<Member, 'id' | 'name' | 'image'>
 
 export type IssueAssigneeProps = {
   assignee: IssueAssignee | null
   size: AvatarSize
 }
 
-export type AssigneeLookup = (issue: WhiskersIssue) => IssueAssignee | null
+type AssigneeLookup = (issue: WhiskersIssue) => IssueAssignee | null
 
 export type AssigneesState = {
   assigneeOf: AssigneeLookup

@@ -17,20 +17,16 @@ export function ToolbarSearch({
   onValueChange,
   onEnter,
   placeholder,
-  focusKey = SEARCH_FOCUS_KEY,
   className,
 }: ToolbarSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const focus = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key !== focusKey || event.metaKey || event.ctrlKey) return
-      if (isTyping(event.target) || isInOverlay(event.target)) return
-      event.preventDefault()
-      inputRef.current?.focus()
-    },
-    [focusKey],
-  )
-  useDocumentKeydown(focus, focusKey !== null)
+  const focus = useCallback((event: KeyboardEvent) => {
+    if (event.key !== SEARCH_FOCUS_KEY || event.metaKey || event.ctrlKey) return
+    if (isTyping(event.target) || isInOverlay(event.target)) return
+    event.preventDefault()
+    inputRef.current?.focus()
+  }, [])
+  useDocumentKeydown(focus)
 
   /** Pressing one leaves the focus in the field, and a phone's keyboard open. */
   const buttonFor = (act: () => void) => ({
@@ -69,7 +65,7 @@ export function ToolbarSearch({
           <IconX className="size-3.5" stroke={1.75} />
         </button>
       ) : (
-        focusKey && <Shortcut keys={[focusKey]} className="group-focus-within/search:hidden" />
+        <Shortcut keys={[SEARCH_FOCUS_KEY]} className="group-focus-within/search:hidden" />
       )}
     </label>
   )

@@ -22,7 +22,7 @@ function tierOf(cost: ModelsDevModel['cost']): CatalogModel['tier'] {
     : null
 }
 
-export function toCatalogModel(model: ModelsDevModel): CatalogModel {
+function toCatalogModel(model: ModelsDevModel): CatalogModel {
   return {
     id: model.id,
     name: model.name || model.id,

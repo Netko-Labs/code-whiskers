@@ -1,7 +1,7 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { RuleTemplate, SentenceNames } from '../../shared/rule-copy'
 
-export type RuleEntry = {
+type RuleEntry = {
   rule: AlertRule
   names: SentenceNames
 }

@@ -8,18 +8,18 @@ export type ReviewProviderId = z.infer<typeof ReviewProviderSchema>
 export const ReviewEffortSchema = z.enum(REVIEW_EFFORTS)
 
 /** Presence only: a credential's value never leaves the worker. */
-export const ReviewerCredentialSchema = z.object({
+const ReviewerCredentialSchema = z.object({
   name: z.string(),
   isSet: z.boolean(),
 })
 
-export const ReviewerExecutableSchema = z.object({
+const ReviewerExecutableSchema = z.object({
   name: z.string(),
   path: z.string().nullable(),
   source: z.enum(['env', 'bundled', 'path', 'sdk', 'missing']),
 })
 
-export const ReviewerStatusSchema = z.object({
+const ReviewerStatusSchema = z.object({
   provider: ReviewProviderSchema,
   model: z.string(),
   isAgentic: z.boolean(),
@@ -30,7 +30,7 @@ export const ReviewerStatusSchema = z.object({
 export type ReviewerStatus = z.infer<typeof ReviewerStatusSchema>
 
 /** Who answers mentions and fix requests; not always the provider that reviews. */
-export const MentionStatusSchema = z.object({
+const MentionStatusSchema = z.object({
   provider: ReviewProviderSchema,
   model: z.string(),
   credentials: z.array(ReviewerCredentialSchema),
@@ -39,7 +39,7 @@ export const MentionStatusSchema = z.object({
 export type MentionStatus = z.infer<typeof MentionStatusSchema>
 
 /** The reviewer, and whatever else has to work for the bot to answer; `problems` covers it all. */
-export const ReviewerReportSchema = ReviewerStatusSchema.extend({
+const ReviewerReportSchema = ReviewerStatusSchema.extend({
   /** Null when findings post unchecked. */
   checker: z.object({ model: z.string() }).nullable(),
   mention: MentionStatusSchema,
@@ -56,11 +56,11 @@ const ReviewerAnswerSchema = z.object({
   error: z.string().nullable(),
 })
 
-export const ReviewerCheckSchema = ReviewerAnswerSchema.extend({ role: z.enum(REVIEWER_ROLES) })
+const ReviewerCheckSchema = ReviewerAnswerSchema.extend({ role: z.enum(REVIEWER_ROLES) })
 export type ReviewerCheck = z.infer<typeof ReviewerCheckSchema>
 
 /** One check per role; `isOk` and `error` speak for all of them. */
-export const ReviewerTestResultSchema = ReviewerAnswerSchema.extend({
+const ReviewerTestResultSchema = ReviewerAnswerSchema.extend({
   checks: z.array(ReviewerCheckSchema),
 })
 export type ReviewerTestResult = z.infer<typeof ReviewerTestResultSchema>

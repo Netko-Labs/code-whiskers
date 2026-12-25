@@ -3,7 +3,7 @@ import type { WhiskersInstance } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
 import type { ReviewerWeek, ReviewFact, ReviewReport } from '../types'
 
-export function formatSeconds(seconds: number): string {
+function formatSeconds(seconds: number): string {
   if (seconds < 90) return `${Math.round(seconds)}s`
   if (seconds < 5400) return `${Math.round(seconds / 60)}m`
   return `${(seconds / 3600).toFixed(1)}h`

@@ -30,7 +30,7 @@ export function isCompileClaim(finding: LlmFinding): boolean {
  * Whether the head's typecheck-like checks passed. Waits a few minutes for running ones — the
  * review usually lands before CI does — and answers "unknown" rather than guess.
  */
-export async function typecheckOutcome(
+async function typecheckOutcome(
   ref: PrRef,
   sha: string,
   waitMs = WAIT_MS,

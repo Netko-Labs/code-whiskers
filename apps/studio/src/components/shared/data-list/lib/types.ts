@@ -1,5 +1,4 @@
 import type { AriaAttributes, KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react'
-import type { Tone } from '@/components/shared/status'
 
 /** `columns` is one line beside several columns of its own; `auto` has two lines at any width. */
 export type RowDensity = 'default' | 'compact' | 'columns' | 'auto'
@@ -27,7 +26,7 @@ export type DataListProps = {
   className?: string
 }
 
-export type DataRowRenderProps = {
+type DataRowRenderProps = {
   className?: string
   children?: ReactNode
   'data-slot'?: string
@@ -46,8 +45,6 @@ export type DataRowProps = {
   /** What the row opens in place, a `DataRowDetail`: pass it only while the row is open. */
   detail?: ReactNode
   isSelected?: boolean
-  /** A 1px severity rule on the left edge; never a filled row. */
-  tone?: Tone
   density?: RowDensity
   className?: string
   children: ReactNode
@@ -63,7 +60,6 @@ export type DataRowTextProps = {
   description?: ReactNode
   /** In a narrow row the description takes the lines it needs: there is nowhere else to read it. */
   isWhole?: boolean
-  className?: string
 }
 
 export type DataRowMetaProps = DataRowPartProps & {
@@ -78,9 +74,6 @@ export type DataRowChevronProps = {
 export type DataGroupHeaderProps = {
   label: ReactNode
   count?: number
-  isCollapsed?: boolean
-  onToggle?: () => void
-  actions?: ReactNode
   className?: string
 }
 

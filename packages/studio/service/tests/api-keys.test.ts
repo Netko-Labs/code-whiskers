@@ -26,14 +26,9 @@ describe('an API key', () => {
   })
 
   test('answers for the person and the scope it was made with', async () => {
-    const { key, id } = await createApiKey('ana', { name: 'agent', scope: 'loop' })
+    const { key } = await createApiKey('ana', { name: 'agent', scope: 'loop' })
 
-    expect(await resolveApiKey(key)).toEqual({
-      keyId: id,
-      name: 'agent',
-      userId: 'ana',
-      scope: 'loop',
-    })
+    expect(await resolveApiKey(key)).toEqual({ name: 'agent', userId: 'ana', scope: 'loop' })
     expect(await verifyApiKey(key)).toBe('ana')
   })
 

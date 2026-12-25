@@ -19,7 +19,7 @@ const nameSchema = (max: number) =>
     (value) => value?.trim().slice(0, max).toWellFormed() || undefined,
   ).optional()
 
-export const SentryExceptionSchema = z.looseObject({
+const SentryExceptionSchema = z.looseObject({
   type: LooseTextSchema,
   /** Anything can be thrown: an object keeps its JSON as the text. */
   value: TextSchema.nullish().catch(({ value }) => JSON.stringify(value)),
@@ -30,7 +30,7 @@ const ExceptionListSchema = z
   .array(SentryExceptionSchema.nullable().catch(null))
   .transform((values) => values.filter((value) => value !== null))
 
-export const SentryFrameSchema = z.looseObject({
+const SentryFrameSchema = z.looseObject({
   filename: z.string().nullish(),
   abs_path: z.string().nullish(),
   module: z.string().nullish(),
@@ -73,4 +73,3 @@ export const EnvelopeItemHeaderSchema = z.looseObject({
   type: z.string(),
   length: z.number().int().nonnegative().optional(),
 })
-export type EnvelopeItemHeader = z.infer<typeof EnvelopeItemHeaderSchema>

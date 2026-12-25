@@ -50,7 +50,7 @@ export interface AlertRuleRecord {
 }
 
 /** Whether a rule's latest alert got through. */
-export interface LastFiring {
+interface LastFiring {
   id: string
   title: string
   status: FiringStatus
@@ -80,7 +80,6 @@ export interface EvaluableRule {
   windowMinutes: number
   actionIntervalMinutes: number
   state: AlertRuleState
-  lastFiredAt: Date | null
   lastEvaluatedAt: Date | null
   /** Lowercased installation login: with no project filter, only projects linked to its repos. */
   owner: string

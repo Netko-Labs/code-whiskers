@@ -17,7 +17,7 @@ describe('invalidateMissed', () => {
   test('a decision made while the socket was down is read again, not only what whiskers holds', () => {
     const issues = [WHISKERS_QUERY_KEY, 'issues', 'list']
     const triage = [STUDIO_QUERY_KEY, 'triage']
-    const thread = [STUDIO_QUERY_KEY, 'triage-comments', 'netko/api', 'review', '#7']
+    const thread = [STUDIO_QUERY_KEY, 'triage-activity', 'netko/api', 'review', '#7']
     const firings = [STUDIO_QUERY_KEY, 'alert-firings']
     const members = [STUDIO_QUERY_KEY, 'members']
     const client = clientHolding(issues, triage, thread, firings, members)
@@ -41,7 +41,6 @@ describe('topicKeys', () => {
     expect(topicKeys(['triage'])).toEqual([
       [STUDIO_QUERY_KEY, 'triage'],
       [STUDIO_QUERY_KEY, 'triage-activity'],
-      [STUDIO_QUERY_KEY, 'triage-comments'],
     ])
   })
 

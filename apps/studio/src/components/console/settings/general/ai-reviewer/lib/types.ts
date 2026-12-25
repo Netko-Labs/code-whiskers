@@ -18,7 +18,7 @@ export type ReviewerDraft = Record<ReviewerField, string>
 /** Only what was changed since the last save. */
 export type ReviewerEdits = Partial<ReviewerDraft>
 
-export type ModelFieldName = 'model' | 'verifyModel' | 'mentionModel'
+type ModelFieldName = 'model' | 'verifyModel' | 'mentionModel'
 
 export type ReviewerModelSpec = {
   field: ModelFieldName

@@ -5,7 +5,7 @@ import { KEY_TOUCH_INTERVAL_MS } from './constants'
 
 const touchedAt = new Map<string, number>()
 
-export function isTouchDue(keyId: string, now: number): boolean {
+function isTouchDue(keyId: string, now: number): boolean {
   const last = touchedAt.get(keyId)
   if (last !== undefined && now - last < KEY_TOUCH_INTERVAL_MS) return false
   touchedAt.set(keyId, now)

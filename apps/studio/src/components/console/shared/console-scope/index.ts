@@ -7,7 +7,6 @@ export type * from './types'
 export {
   isInScope,
   isOutsideOrganization,
-  isUnknownScope,
   organizationOf,
   projectScopeValue,
   repositoryName,

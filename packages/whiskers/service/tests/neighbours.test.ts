@@ -4,7 +4,6 @@ import {
   INTERRUPTED_PREFIX,
   pullRequestTable,
   type Review,
-  type ReviewInsert,
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
@@ -54,7 +53,7 @@ const NEIGHBOURS = [
 const START = Math.ceil(Date.now() / 60_000) * 60_000 + 3_600_000
 const at = (minute: number) => new Date(START + minute * 60_000)
 
-const review = (row: Partial<ReviewInsert>): Promise<Review> =>
+const review = (row: Partial<typeof reviewTable.$inferInsert>): Promise<Review> =>
   insertReview({ ...OURS, repositoryId: REPOSITORY_ID, headSha: HEAD, ...row })
 
 const facts = {

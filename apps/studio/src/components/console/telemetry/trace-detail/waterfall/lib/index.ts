@@ -9,7 +9,6 @@ export {
   ownMarks,
   repeatMarks,
   spokenLine,
-  tickLabel,
   ticksBeside,
 } from './utils'
 export {

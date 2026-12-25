@@ -30,7 +30,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     },
   },
   hasInstanceAccess: async () => true,
-  resolveApiKey: async () => ({ keyId: 'k', name: 'laptop', userId: 'u1', scope: 'loop' }),
+  resolveApiKey: async () => ({ name: 'laptop', userId: 'u1', scope: 'loop' }),
   handleMcpRequest: () => slowly(Response.json({ ok: true })),
   testReviewerInWhiskers: () => slowly({ isOk: true }),
   syncGithubInstallations: () => slowly({ organizations: 0, repositories: 0 }),

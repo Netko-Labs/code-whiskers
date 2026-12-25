@@ -72,7 +72,6 @@ function activityText({ kind, data, createdAt, actorUserId }: TriageActivity): s
 export function activityView(entry: TriageActivity, level?: string): ActivityView {
   const isSystem = entry.actorUserId === null && entry.actorName === null
   return {
-    id: entry.id,
     who: isSystem ? SYSTEM_ACTOR : (entry.actorName ?? FORMER_MEMBER),
     image: entry.actorImage,
     ring: isSystem ? whiskersActRing(entry.kind, level) : null,

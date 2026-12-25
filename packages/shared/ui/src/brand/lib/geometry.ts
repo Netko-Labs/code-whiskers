@@ -100,7 +100,7 @@ const mapValues = <K extends string, V, R>(record: Record<K, V>, fn: (value: V) 
   Object.fromEntries(Object.entries(record).map(([k, v]) => [k, fn(v as V)])) as Record<K, R>
 
 // Optical weights: at 24px and below the ensō's thin end and the tail would drop out
-export const WEIGHTS = {
+const WEIGHTS = {
   regular: { enso: [92, 14] as Point, tail: [28, 6] as Point },
   bold: { enso: [120, 56] as Point, tail: [48, 16] as Point },
 }

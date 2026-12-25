@@ -1,2 +1,2 @@
 export { CodebaseMapPage } from './codebase-map-page'
-export { type CodebaseMapSearch, parseCodebaseMapSearch } from './lib'
+export { parseCodebaseMapSearch } from './lib'

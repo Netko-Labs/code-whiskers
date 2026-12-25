@@ -65,7 +65,7 @@ export function isReturnedIssue(
   return now.getTime() - unarchivedAt.getTime() < RETURNED_WINDOW_MS
 }
 
-export function startOfUtcDay(date: Date): Date {
+function startOfUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
 }
 

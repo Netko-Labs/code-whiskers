@@ -4,12 +4,9 @@ import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import type { RepositoryScope } from '../../shared'
 import { isApprovedInstallation, isInstanceClaimed } from '../installation'
 
-export type Organization = typeof organization.$inferSelect
-export type Repository = typeof repository.$inferSelect
-export type RepositoryReviewSettings = Pick<
-  Repository,
-  'isWatched' | 'isDocsOnlySkipped' | 'docsPaths'
->
+type Organization = typeof organization.$inferSelect
+type Repository = typeof repository.$inferSelect
+type RepositoryReviewSettings = Pick<Repository, 'isWatched' | 'isDocsOnlySkipped' | 'docsPaths'>
 
 /** Only the installations this user is a member of — never the whole table. */
 export const getOrganizationsForUser = async (userId: string): Promise<Organization[]> => {

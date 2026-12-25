@@ -63,7 +63,6 @@ describe('the decisions a console reads', () => {
     const ana = {
       decidedByUserId: 'ana',
       decidedByName: 'Ana',
-      decidedByImage: 'https://img.test/ana',
     }
     expect(await getTriageForUser('bruno')).toMatchObject([
       { ...REVIEW, status: 'archived', assigneeUserId: 'bruno', ...ana },

@@ -62,7 +62,7 @@ export type CheckRerunEvent = z.infer<typeof CheckRerunEventSchema>
 const blankAsUnset = (value: unknown) => (value === '' ? undefined : value)
 const PullRequestStateSchema = z.enum(PULL_REQUEST_STATES)
 
-export const PullRequestBandSchema = z.enum(PULL_REQUEST_BANDS)
+const PullRequestBandSchema = z.enum(PULL_REQUEST_BANDS)
 export type PullRequestBand = z.infer<typeof PullRequestBandSchema>
 
 // Up to the year 5138: Postgres does not read the dates JavaScript writes past the year 9999.
@@ -108,19 +108,18 @@ export const PullRequestListQuerySchema = z.object({
 })
 export type PullRequestListQuery = z.infer<typeof PullRequestListQuerySchema>
 
-export const SeverityCountsSchema = z.record(FindingSchema.shape.severity, z.number().int())
+const SeverityCountsSchema = z.record(FindingSchema.shape.severity, z.number().int())
 export type SeverityCounts = z.infer<typeof SeverityCountsSchema>
 
 /** Where the pull request of a review stands on GitHub. */
-export const PullRequestStandingSchema = PullRequestSchema.pick({
+const PullRequestStandingSchema = PullRequestSchema.pick({
   state: true,
   isDraft: true,
   closedAt: true,
   mergedAt: true,
 })
-export type PullRequestStanding = z.infer<typeof PullRequestStandingSchema>
 
-export const ReviewListItemSchema = ReviewSchema.extend({
+const ReviewListItemSchema = ReviewSchema.extend({
   findingCount: z.number().int(),
   findingsBySeverity: SeverityCountsSchema,
   /** Null when no pull request row exists, which only a review older than the table can have. */
@@ -129,14 +128,14 @@ export const ReviewListItemSchema = ReviewSchema.extend({
 export type ReviewListItem = z.infer<typeof ReviewListItemSchema>
 
 /** One round of the loop, as the last review with its number left it. */
-export const PullRequestRoundSchema = z.object({
+const PullRequestRoundSchema = z.object({
   reviewId: z.uuid(),
   round: z.number().int().positive(),
   verdict: LoopVerdictSchema,
 })
 export type PullRequestRound = z.infer<typeof PullRequestRoundSchema>
 
-export const PullRequestListItemSchema = PullRequestSchema.extend({
+const PullRequestListItemSchema = PullRequestSchema.extend({
   /** Null once it is merged or closed. */
   band: PullRequestBandSchema.nullable(),
   /** The newest review the reader can take, whatever became of it: waiting, running, failed. */
@@ -154,7 +153,7 @@ export const PullRequestListItemSchema = PullRequestSchema.extend({
 })
 export type PullRequestListItem = z.infer<typeof PullRequestListItemSchema>
 
-export const PullRequestListSchema = z.object({
+const PullRequestListSchema = z.object({
   pullRequests: z.array(PullRequestListItemSchema),
   nextCursor: z.string().nullable(),
   total: z.number().int(),

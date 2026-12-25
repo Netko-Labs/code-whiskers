@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { DataListSkeleton } from '@/components/shared/data-list'
+import { DataList, DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
 import { WayOn } from '@/components/shared/text-link'
 import { alertFiringsQuery } from '@/integrations/alerts-api'
 import { useRetryFailed } from '../../../shared/failed-reads'
-import { FiringList } from '../firing-list'
+import { FiringRow } from '../firing-list'
 import { HISTORY_SHOWN } from './constants'
 import type { RuleHistoryProps } from './types'
 
@@ -33,7 +33,11 @@ export function RuleHistory({ ruleId }: RuleHistoryProps) {
       ) : firings.data.length === 0 ? (
         <p className="m-0 text-muted-foreground text-ui">It has not fired yet.</p>
       ) : (
-        <FiringList firings={firings.data.slice(0, HISTORY_SHOWN)} label="Recent alerts" isInset />
+        <DataList label="Recent alerts" isInset>
+          {firings.data.slice(0, HISTORY_SHOWN).map((firing) => (
+            <FiringRow key={firing.id} firing={firing} isRuleShown={false} />
+          ))}
+        </DataList>
       )}
     </Section>
   )

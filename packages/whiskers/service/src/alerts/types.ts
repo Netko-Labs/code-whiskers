@@ -27,7 +27,6 @@ export interface AlertRule extends AlertCondition {
   id: string
   name: string
   state: 'armed' | 'firing' | 'muted'
-  lastFiredAt: string | null
   lastEvaluatedAt: string | null
 }
 

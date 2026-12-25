@@ -10,7 +10,7 @@ import type {
   LifecycleBody,
 } from '../types'
 
-export function issueScope(issue: Pick<WhiskersIssue, 'projectId'>): string {
+function issueScope(issue: Pick<WhiskersIssue, 'projectId'>): string {
   return `project:${issue.projectId}`
 }
 

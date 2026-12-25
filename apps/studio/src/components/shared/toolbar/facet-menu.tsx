@@ -19,7 +19,6 @@ export function FacetMenu({
   options,
   onChange,
   note,
-  className,
 }: FacetMenuProps) {
   // A linked or saved filter stays visible, and removable, when the page no longer offers it.
   const isListed = options.some((option) => option.value === value)
@@ -31,7 +30,6 @@ export function FacetMenu({
         label={label}
         icon={icon}
         chosen={value === undefined ? [] : labelsOf(choices, [value])}
-        className={className}
       />
       <DropdownMenuContent align="start" sideOffset={6} className={FILTER_MENU}>
         <DropdownMenuRadioGroup

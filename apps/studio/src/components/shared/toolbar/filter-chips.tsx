@@ -2,7 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconX } from '@tabler/icons-react'
 import { type FilterChipProps, type FilterChipsProps, TOOLBAR_CHIPS } from './lib'
 
-export function FilterChip({ label, value, onRemove }: FilterChipProps) {
+function FilterChip({ label, value, onRemove }: FilterChipProps) {
   return (
     <span className="inline-flex h-control-sm animate-enter-scale items-center rounded-md border border-border bg-surface-subtle text-2xs">
       <span className="px-2 text-muted-foreground">{label}</span>
@@ -25,23 +25,14 @@ export function FilterChip({ label, value, onRemove }: FilterChipProps) {
 }
 
 /** What a link narrowed the page to and no menu of its toolbar shows, on a line under those. */
-export function FilterChips({ chips, onClearAll, className }: FilterChipsProps) {
+export function FilterChips({ chips }: FilterChipsProps) {
   if (chips.length === 0) return null
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5', TOOLBAR_CHIPS, className)}>
+    <div className={cn('flex flex-wrap items-center gap-1.5', TOOLBAR_CHIPS)}>
       {chips.map(({ key, ...chip }) => (
         <FilterChip key={key} {...chip} />
       ))}
-      {onClearAll && chips.length > 1 && (
-        <button
-          type="button"
-          onClick={onClearAll}
-          className="focus-ring tap-area rounded-sm px-1 text-2xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          Clear all
-        </button>
-      )}
     </div>
   )
 }

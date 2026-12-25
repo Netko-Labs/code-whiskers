@@ -46,7 +46,7 @@ export type FollowedEntry = {
   isDealtWith: boolean
 }
 
-export type FollowEntry = (entry: TriageEntry) => FollowedEntry
+type FollowEntry = (entry: TriageEntry) => FollowedEntry
 
 export type TriageRowEntry = TriageEntry & {
   isLeaving: boolean

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { OVERVIEW_RANGES } from '../values'
 import { ProjectScopeSchema, QueryTextSchema } from './project'
 
-export const OverviewRangeSchema = z.enum(OVERVIEW_RANGES)
+const OverviewRangeSchema = z.enum(OVERVIEW_RANGES)
 export type OverviewRange = z.infer<typeof OverviewRangeSchema>
 
 /**
@@ -21,4 +21,3 @@ export const OverviewQuerySchema = ProjectScopeSchema.extend({
     .max(14 * 60)
     .default(0),
 })
-export type OverviewQuery = z.infer<typeof OverviewQuerySchema>

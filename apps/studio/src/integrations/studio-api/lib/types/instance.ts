@@ -1,10 +1,5 @@
 import type { z } from 'zod'
-import type {
-  instanceHealthSchema,
-  instanceSchema,
-  reviewerSettingsRecordSchema,
-  studioStorageSchema,
-} from '../schemas'
+import type { instanceHealthSchema, instanceSchema, reviewerSettingsRecordSchema } from '../schemas'
 
 export type Instance = z.infer<typeof instanceSchema>
 export type InstanceHealth = z.infer<typeof instanceHealthSchema>
@@ -20,5 +15,3 @@ export type {
   WhiskersReviewer as InstanceReviewer,
   WhiskersReviewerTest as InstanceReviewerTest,
 } from '@code-whiskers/studio-domain'
-
-export type StudioStorage = z.infer<typeof studioStorageSchema>

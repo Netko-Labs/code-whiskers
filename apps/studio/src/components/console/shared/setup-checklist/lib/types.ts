@@ -5,7 +5,7 @@ import type { WhiskersInstance, WhiskersProject, WhiskersReview } from '@/integr
 import type { ConsolePath } from '../../console-model'
 import type { StepProgress } from '../../ring-state'
 
-export type ReviewCounts = Pick<WhiskersInstance['activity'], 'completedReviews' | 'inFlight'>
+type ReviewCounts = Pick<WhiskersInstance['activity'], 'completedReviews' | 'inFlight'>
 
 export type SetupProject = Pick<
   WhiskersProject,
@@ -27,7 +27,7 @@ export type SetupSources = {
 }
 
 /** Where a step gets done. */
-export type SetupTarget =
+type SetupTarget =
   | { kind: 'path'; path: ConsolePath; hash?: string }
   | { kind: 'project'; projectId: string }
   | { kind: 'review'; reviewId: string }

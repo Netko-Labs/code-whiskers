@@ -1,2 +1,2 @@
-export { parseRepositorySearch, type RepositorySearch } from './lib'
+export { parseRepositorySearch } from './lib'
 export { RepositoriesPage } from './repositories-page'

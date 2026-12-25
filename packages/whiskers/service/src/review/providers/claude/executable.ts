@@ -25,7 +25,7 @@ function isMusl(): boolean {
 }
 
 /** The platform package the SDK would spawn, as the SDK picks it; null outside a source checkout. */
-export function sdkPlatformBinary(
+function sdkPlatformBinary(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string | null {

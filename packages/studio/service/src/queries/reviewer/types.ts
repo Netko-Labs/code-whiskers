@@ -6,7 +6,7 @@ export interface ReviewerSettingRow {
   updatedAt: Date
 }
 
-export interface ReviewerCredentialPresence {
+interface ReviewerCredentialPresence {
   name: ReviewerCredentialName
   isSet: boolean
   updatedAt: Date | null

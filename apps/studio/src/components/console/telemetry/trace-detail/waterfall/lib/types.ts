@@ -20,7 +20,7 @@ export type SpanRowShape = RowShape & {
 }
 
 /** The same call made over and over, in one line until it is opened. */
-export type GroupRowShape = RowShape & {
+type GroupRowShape = RowShape & {
   kind: 'group'
   nodes: SpanNode[]
 }
@@ -72,7 +72,7 @@ export type TreeFocus = {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }
 
-export type RowProps = {
+type RowProps = {
   durationMs: number
   onToggle: (row: WaterfallRow) => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void

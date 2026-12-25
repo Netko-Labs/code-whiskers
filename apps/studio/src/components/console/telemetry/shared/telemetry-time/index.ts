@@ -20,4 +20,4 @@ export {
   searchNumber,
   windowSpecOf,
 } from './utils'
-export { DAY_MS, RANGE_PRESETS, WITHOUT_TAB } from './values'
+export { DAY_MS, WITHOUT_TAB } from './values'

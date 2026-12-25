@@ -5,18 +5,10 @@ import { FieldProblem } from './field-problem'
 import type { FormFieldProps } from './types'
 
 /** A label, the control, and under it either what it is for or what is wrong with it. */
-export function FormField({
-  id,
-  label,
-  isLabelHidden,
-  hint,
-  problem,
-  className,
-  children,
-}: FormFieldProps) {
+export function FormField({ id, label, isLabelHidden, hint, problem, children }: FormFieldProps) {
   const noteId = `${id}-note`
   return (
-    <Field className={className}>
+    <Field>
       <FieldLabel htmlFor={id} className={cn('text-ui', isLabelHidden && 'sr-only')}>
         {label}
       </FieldLabel>

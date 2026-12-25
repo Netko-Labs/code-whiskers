@@ -2,7 +2,7 @@ import type { Span, TELEMETRY_LEVELS, TRACE_SORTS } from '@code-whiskers/whisker
 import type { LEVEL_BANDS } from './constants'
 
 export type TelemetryLevel = (typeof TELEMETRY_LEVELS)[number]
-export type TraceSort = (typeof TRACE_SORTS)[number]
+type TraceSort = (typeof TRACE_SORTS)[number]
 export type LevelBand = (typeof LEVEL_BANDS)[number]
 
 export interface TimeWindow {
@@ -96,7 +96,7 @@ export interface LatestTelemetry {
 }
 
 /** An issue the trace ran into: its first event there, and how many there were. */
-export interface TraceError {
+interface TraceError {
   eventId: string
   issueId: string
   title: string
@@ -136,7 +136,7 @@ export interface ServiceRunRow {
 }
 
 /** The newest version seen in one environment; null for exporters that name neither. */
-export type ServiceRun = Pick<ServiceRunRow, 'environment' | 'version' | 'lastSeen'>
+type ServiceRun = Pick<ServiceRunRow, 'environment' | 'version' | 'lastSeen'>
 
 export interface ServiceIdentity {
   owner: string | null

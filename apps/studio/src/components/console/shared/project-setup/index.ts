@@ -5,7 +5,6 @@ export {
   dsnFor,
   firstPlatformOf,
   isPlatformId,
-  isTelemetryOnly,
   KEYS_ANCHOR,
   otlpEnv,
   type PlatformId,
@@ -14,7 +13,6 @@ export {
   projectDsn,
   type RepositoryChoice,
   type RepositoryListState,
-  repositoryOptionsOf,
   useRepositoryChoice,
   useSendTestEvent,
 } from './lib'

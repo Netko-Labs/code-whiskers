@@ -13,18 +13,4 @@ export {
   DataRowTitle,
   DataRowTrail,
 } from './data-row-parts'
-export type {
-  DataGroupHeaderProps,
-  DataListFooterProps,
-  DataListProps,
-  DataListSkeletonProps,
-  DataRowChevronProps,
-  DataRowMetaProps,
-  DataRowPartProps,
-  DataRowProps,
-  DataRowRenderProps,
-  DataRowTextProps,
-  ListMore,
-  RowDensity,
-} from './lib'
 export { COLUMN_LABELS, EDGE_LIST, GIVES_WAY, ROW_CONTROL, ROW_LINK, useListEntry } from './lib'

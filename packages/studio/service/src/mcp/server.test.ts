@@ -3,7 +3,7 @@ import { handleMcpRequest } from './server'
 import type { McpCaller } from './types'
 import { parsePrRef } from './utils'
 
-const caller: McpCaller = { keyId: 'k', name: 'laptop', userId: 'u', scope: 'loop' }
+const caller: McpCaller = { name: 'laptop', userId: 'u', scope: 'loop' }
 
 function rpc(method: string, params: Record<string, unknown> = {}, id = 1) {
   return new Request('https://whiskers.test/api/mcp', {

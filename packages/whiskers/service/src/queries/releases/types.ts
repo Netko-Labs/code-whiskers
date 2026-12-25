@@ -141,12 +141,12 @@ export type CommitView = Omit<ReleaseCommit, 'releaseId'> & {
   suspectIssueIds: string[]
 }
 
-export type SuspectCommit = Omit<ReleaseCommit, 'releaseId'> & {
+type SuspectCommit = Omit<ReleaseCommit, 'releaseId'> & {
   review: ReviewVerdict | null
   matchedFiles: string[]
 }
 
-export type DeployEntry = DeploySummary & {
+type DeployEntry = DeploySummary & {
   version: string
   /** The newest deploy of its environment: what runs there now. */
   isActive: boolean
@@ -154,7 +154,7 @@ export type DeployEntry = DeploySummary & {
   isThisRelease: boolean
 }
 
-export interface ReleaseStats {
+interface ReleaseStats {
   events: number
   issues: number
   users: number

@@ -12,8 +12,8 @@ export const MEMORY_ACTIONS = [
   'undone',
 ] as const
 
-export const MEMORY_BODY_MAX = 600
-export const MEMORY_PATHS_MAX = 10
+const MEMORY_BODY_MAX = 600
+const MEMORY_PATHS_MAX = 10
 /** Of a file whose finding can be dismissed: the dismissal leaves a note on it. */
 export const MEMORY_PATH_MAX = 400
 

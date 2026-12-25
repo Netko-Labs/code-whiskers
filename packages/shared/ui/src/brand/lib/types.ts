@@ -26,15 +26,15 @@ export type MouseTail = 'flick' | 'up' | 'curl' | 'tuck' | 'tap'
 
 export type MouseWhiskers = 'rest' | 'spread' | 'droop'
 
-export type MouseEye = 'open' | 'focus' | 'up' | 'shock' | 'happy' | 'worried' | 'closed' | 'skew'
+type MouseEye = 'open' | 'focus' | 'up' | 'shock' | 'happy' | 'worried' | 'closed' | 'skew'
 
 export type MouseBrow = 'none' | 'flat' | 'arch' | 'high' | 'worried' | 'quirk'
 
-export type MouseMouth = 'flat' | 'smile' | 'frown' | 'wavy' | 'gasp'
+type MouseMouth = 'flat' | 'smile' | 'frown' | 'wavy' | 'gasp'
 
-export type EnsoState = 'still' | 'scan' | 'draw' | 'pulse' | 'closed' | 'broken' | 'wobble' | 'dim'
+type EnsoState = 'still' | 'scan' | 'draw' | 'pulse' | 'closed' | 'broken' | 'wobble' | 'dim'
 
-export type MouseGlyph = 'none' | 'bang' | 'bangs' | 'check' | 'dots' | 'question' | 'zz'
+type MouseGlyph = 'none' | 'bang' | 'bangs' | 'check' | 'dots' | 'question' | 'zz'
 
 export interface CatExpressionSpec {
   pose: MousePose
@@ -99,7 +99,7 @@ export interface AnimatedProps {
   animated: boolean
 }
 
-export interface SmilProps {
+interface SmilProps {
   values: string
   dur: string
   keyTimes?: string

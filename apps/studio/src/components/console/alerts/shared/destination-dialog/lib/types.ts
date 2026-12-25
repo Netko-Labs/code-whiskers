@@ -13,7 +13,7 @@ export type DestinationDialogModel = {
   addButton: RefObject<HTMLButtonElement | null>
 }
 
-export type SavedDestination = DestinationTarget & {
+type SavedDestination = DestinationTarget & {
   /** A new address or format has to prove itself; a new name does not. */
   isUnproven: boolean
 }

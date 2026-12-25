@@ -1,17 +1,12 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import {
-  findingTable,
-  type PullRequestInsert,
-  pullRequestTable,
-  type ReviewInsert,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import type { PrRef } from '../src/review'
 import { requestAnotherReview } from '../src/review/status/request'
 import { readLoop } from '../src/review/status/status'
 import type { LoopSource, NewestPush } from '../src/review/status/types'
+import { insertReview } from './support/reviews'
 
 const NOW = new Date('2026-12-23T12:00:00Z')
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000)
@@ -28,22 +23,9 @@ const source = (push: NewestPush | null = null, isWatched = true): LoopSource =>
   isWatched: async () => isWatched,
 })
 
-const addReview = async (row: Partial<ReviewInsert>) => {
-  const [review] = await db
-    .insert(reviewTable)
-    .values({
-      owner: PR.owner,
-      repo: PR.repo,
-      prNumber: PR.prNumber,
-      headSha: NEW,
-      createdAt: minutesAgo(2),
-      ...row,
-    })
-    .returning()
-  if (!review) throw new Error('no review inserted')
-  return review
-}
-const addPull = (row: Partial<PullRequestInsert> = {}) =>
+const addReview = (row: Partial<typeof reviewTable.$inferInsert>) =>
+  insertReview({ ...PR, headSha: NEW, createdAt: minutesAgo(2), ...row })
+const addPull = (row: Partial<typeof pullRequestTable.$inferInsert> = {}) =>
   db.insert(pullRequestTable).values({
     owner: PR.owner,
     repo: PR.repo,

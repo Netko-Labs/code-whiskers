@@ -28,10 +28,6 @@ export type FindingRowProps = FindingCardProps & {
   note?: ReactNode
 }
 
-export type FindingFactsProps = FindingProps & {
-  className?: string
-}
-
 export type FindingQuoteProps = {
   finding: Pick<WhiskersFinding, 'evidence' | 'line'>
 }

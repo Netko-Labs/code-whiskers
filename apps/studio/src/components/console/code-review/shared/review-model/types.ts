@@ -30,7 +30,7 @@ export type FileGroup = {
 }
 
 /** too_long: no review reads it · no_answer: the model failed on it, and the next review tries again. */
-export type UnreadReason = 'too_long' | 'no_answer'
+type UnreadReason = 'too_long' | 'no_answer'
 
 export type UnreadFile = {
   file: string
@@ -82,5 +82,4 @@ export type RoundLine = {
   fixed: number
   withdrawn: number
   raised: number
-  isNewest: boolean
 }

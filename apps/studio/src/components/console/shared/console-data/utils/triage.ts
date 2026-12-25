@@ -68,11 +68,7 @@ export function statusFor(
     assigneeUserId: record.assigneeUserId,
     decidedAt: isDecided ? record.updatedAt : null,
     decidedBy: isDecided
-      ? {
-          userId: record.decidedByUserId ?? null,
-          name: record.decidedByName ?? null,
-          image: record.decidedByImage ?? null,
-        }
+      ? { userId: record.decidedByUserId ?? null, name: record.decidedByName ?? null }
       : null,
   }
 }
@@ -113,11 +109,7 @@ function decidedHere(queryClient: QueryClient) {
   const viewer = queryClient.getQueryData(viewerQuery().queryKey)
   return {
     updatedAt: new Date(),
-    ...(viewer && {
-      decidedByUserId: viewer.id,
-      decidedByName: viewer.name,
-      decidedByImage: viewer.image,
-    }),
+    ...(viewer && { decidedByUserId: viewer.id, decidedByName: viewer.name }),
   }
 }
 

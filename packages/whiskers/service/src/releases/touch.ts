@@ -16,7 +16,7 @@ export function isReleaseTouchDue(key: string, now: number): boolean {
 }
 
 /** Creates the release on first sight, else moves `last_seen`; true when the row is new. */
-export async function upsertSeenRelease(
+async function upsertSeenRelease(
   projectId: string,
   version: string,
   seenAt: Date,

@@ -15,7 +15,7 @@ import {
   STUDIO_QUERY_KEY,
   savedQueriesQuery,
   studioStorageQuery,
-  triageCommentsQuery,
+  triageActivityQuery,
   triageQuery,
 } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
@@ -74,7 +74,7 @@ describe('refetchAfterSync', () => {
     const byAccess = [
       TRIAGE,
       recentTriageActivityQuery().queryKey,
-      triageCommentsQuery({ scope: 'org-1/api', itemKind: 'review', itemRef: '#1' }).queryKey,
+      triageActivityQuery({ scope: 'org-1/api', itemKind: 'review', itemRef: '#1' }).queryKey,
       alertRulesQuery().queryKey,
       alertFiringsQuery().queryKey,
       alertPreviewQuery(null).queryKey,

@@ -9,7 +9,7 @@ export type ReviewTarget = {
 /** `failed`: the model did not answer for it. `too_long`: it was never asked. */
 export type UnreadReason = 'failed' | 'too_long'
 
-export type UnreadFile = {
+type UnreadFile = {
   file: string
   reason: UnreadReason
 }
@@ -21,7 +21,7 @@ export type ReviewCoverage = {
   unread: UnreadFile[]
 }
 
-export type CarriedFindings = {
+type CarriedFindings = {
   open: number
   settled: number
 }

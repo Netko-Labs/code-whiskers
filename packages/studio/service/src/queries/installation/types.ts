@@ -1,4 +1,4 @@
-export type InstallationStatus = 'approved' | 'waiting' | 'ignored'
+type InstallationStatus = 'approved' | 'waiting' | 'ignored'
 
 export interface InstallationRecord {
   installationId: number

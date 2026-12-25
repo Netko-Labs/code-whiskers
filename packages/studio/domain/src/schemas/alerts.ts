@@ -116,11 +116,10 @@ export const AlertPreviewResultSchema = z.object({
 })
 export type AlertPreviewResult = z.infer<typeof AlertPreviewResultSchema>
 
-export const AlertSubjectSchema = z.object({
+const AlertSubjectSchema = z.object({
   kind: z.enum(ALERT_SUBJECT_KINDS),
   ref: z.string().min(1).max(200),
 })
-export type AlertSubject = z.infer<typeof AlertSubjectSchema>
 
 /**
  * Whiskers → studio: a condition held. Older workers send only title, text and url. The words are

@@ -9,7 +9,6 @@ export type SeverityDotProps = {
   isPulsing?: boolean
   /** Without a label the dot is decorative and hidden from assistive tech. */
   label?: string
-  className?: string
 }
 
 /**
@@ -48,11 +47,8 @@ export type EnsoGaugeProps = {
   size?: number
   label: string
   children?: ReactNode
-  className?: string
 }
 
 export type LiveDotProps = {
   isLive?: boolean
-  label?: string
-  className?: string
 }

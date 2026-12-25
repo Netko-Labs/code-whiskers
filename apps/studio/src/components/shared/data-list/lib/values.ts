@@ -24,9 +24,6 @@ export const ENTRY_KEYS = ['j', 'k']
 export const DATA_ROW =
   'group/row focus-ring-inset relative flex w-full min-w-0 scroll-mt-12 gap-3 px-gutter text-left text-foreground text-ui transition-colors duration-fast hover:bg-surface-hover data-[selected=true]:bg-surface-selected'
 
-export const ROW_RULE =
-  'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full'
-
 /**
  * The one link or button that fills a row holding other controls: it cannot contain them, so they sit
  * beside it as `ROW_CONTROL`. Focused, it looks like a row that is a link itself.

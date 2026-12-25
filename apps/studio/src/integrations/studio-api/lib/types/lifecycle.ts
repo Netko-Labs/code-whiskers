@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { issueLifecycleResultSchema, issueLifecycleSchema, RESOLVE_MODES } from '../schemas'
+import type { issueLifecycleSchema, RESOLVE_MODES } from '../schemas'
 
 export type ResolveMode = (typeof RESOLVE_MODES)[number]
 export type ArchiveSpec =
@@ -28,4 +28,3 @@ export type IssueLifecycleInput = {
 }
 
 export type IssueLifecycle = z.infer<typeof issueLifecycleSchema>
-export type IssueLifecycleResult = z.infer<typeof issueLifecycleResultSchema>

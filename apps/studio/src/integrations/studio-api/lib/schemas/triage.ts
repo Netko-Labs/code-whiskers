@@ -27,23 +27,9 @@ export const triageRecordSchema = z.object({
   /** Null when CodeWhiskers decided, undefined from a studio that does not say. */
   decidedByUserId: z.string().nullish(),
   decidedByName: z.string().nullish(),
-  decidedByImage: z.string().nullish(),
 })
 
 export const triageRecordListSchema = z.array(triageRecordSchema)
-
-export const TRIAGE_ACTIVITY_KINDS = [
-  'resolved',
-  'unresolved',
-  'archived',
-  'regressed',
-  'unarchived',
-  'assigned',
-  'commented',
-  'done',
-  'snoozed',
-  'moved_back',
-] as const
 
 /** Activity and comments merged, oldest first; a null actor is CodeWhiskers itself. */
 export const triageActivitySchema = z.object({
@@ -67,14 +53,3 @@ export const recentTriageActivitySchema = triageActivitySchema.omit({ body: true
 })
 
 export const recentTriageActivityListSchema = z.array(recentTriageActivitySchema)
-
-export const triageCommentSchema = z.object({
-  id: z.string(),
-  body: z.string(),
-  createdAt: z.coerce.date(),
-  authorUserId: z.string().nullable(),
-  authorName: z.string().nullable(),
-  authorImage: z.string().nullable(),
-})
-
-export const triageCommentListSchema = z.array(triageCommentSchema)

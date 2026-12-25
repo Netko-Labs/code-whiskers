@@ -17,7 +17,7 @@ export type ProseBlock =
   | { kind: 'rule' }
 
 /** What a line starts, if it shows anything, and the line after it. */
-export type BlockRead = { block: ProseBlock | null; next: number }
+type BlockRead = { block: ProseBlock | null; next: number }
 export type BlockReader = (lines: string[], at: number, depth: number) => BlockRead | null
 
 export type ListMark = {

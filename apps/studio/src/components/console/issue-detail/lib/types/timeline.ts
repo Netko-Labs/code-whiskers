@@ -45,7 +45,7 @@ export type AxisTick = {
 }
 
 /** What every lane and the axis share, so a column is the same moment in all of them. */
-export type TimelineColumns = {
+type TimelineColumns = {
   length: number
   ticks: AxisTick[]
   active: number | null

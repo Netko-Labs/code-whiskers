@@ -8,7 +8,7 @@ import type {
 } from '../schemas'
 
 export type TriageRecord = z.infer<typeof triageRecordSchema>
-export type TriageStatusValue = (typeof TRIAGE_STATUSES)[number]
+type TriageStatusValue = (typeof TRIAGE_STATUSES)[number]
 export type TriageItemKind = (typeof TRIAGE_ITEM_KINDS)[number]
 export type TriageItemRef = {
   scope: string

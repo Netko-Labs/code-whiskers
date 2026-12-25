@@ -25,7 +25,7 @@ export const whiskersPullSchema = whiskersPullRequestStandingSchema.extend({
   band: z.enum(PULL_REQUEST_BANDS).nullish().catch(null),
 })
 
-export const whiskersRoundSchema = z.object({
+const whiskersRoundSchema = z.object({
   reviewId: z.string(),
   round: z.number(),
   verdict: whiskersLoopVerdictSchema,

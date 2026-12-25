@@ -1,2 +1,2 @@
-export { placesOf, type ReleasePlacesProps } from './lib'
+export { placesOf } from './lib'
 export { ReleasePlaces } from './release-places'

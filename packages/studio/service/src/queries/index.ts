@@ -1,5 +1,5 @@
 export * from './github'
-export type { InstallationRecord, InstallationStanding, InstallationStatus } from './installation'
+export type { InstallationRecord, InstallationStanding } from './installation'
 export { getInstallationStanding, getInstallations } from './installation'
 export * from './instance'
 export * from './limits'
