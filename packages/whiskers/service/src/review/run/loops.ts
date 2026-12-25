@@ -21,7 +21,7 @@ import { serveQueue } from './queue'
 import { reconcilePullRequests } from './reconcile'
 import { beat, sweepReviews } from './sweep'
 import type { Flight, LoopTiming } from './types'
-import { messageOf, usageOf } from './utils'
+import { usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 let stopLoops: (() => void)[] = []
@@ -42,7 +42,7 @@ function repeat(
     } catch (error) {
       // The database closes under the last pass of a process that stops.
       if (isStopped) return
-      logger.warn({ task, err: messageOf(error) }, 'a pass failed; the next one tries again')
+      logger.warn({ task, err: error }, 'a pass failed; the next one tries again')
       // An outage is one problem, however many passes it lasts.
       if (!isFailing) reportError(error, { tags: { task } })
       isFailing = true

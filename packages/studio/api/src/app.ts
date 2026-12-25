@@ -16,7 +16,7 @@ import { memoryRoutes } from './routes/memory'
 import { savedQueryRoutes } from './routes/saved-queries'
 import { sessionRoutes } from './routes/session'
 import { triageRoutes } from './routes/triage'
-import { forwardToWhiskers, isUnstorableText, originGuard } from './shared'
+import { authStatusOf, forwardToWhiskers, isUnstorableText, originGuard } from './shared'
 
 const logger = createLogger('api')
 
@@ -28,9 +28,11 @@ const logger = createLogger('api')
 export const app = new Elysia({ prefix: '/api' })
   .error(({ path, error, status }) => {
     if (isUnstorableText(error)) return status(422, 'Text cannot hold a NUL character')
-    logger.error({ path, err: error instanceof Error ? error.message : String(error) }, 'API error')
+    logger.error({ path, err: error }, 'API error')
     // Forwarded ingest paths are dropped in beforeSend, so a whiskers outage cannot feed itself.
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })
+    const authStatus = authStatusOf(error)
+    if (authStatus !== null) return status(authStatus, 'The session could not be read')
   })
   // (・_・ヾ writes come from our own pages
   .use(originGuard)

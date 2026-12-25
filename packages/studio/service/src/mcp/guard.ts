@@ -19,7 +19,7 @@ export function guardTools(server: McpServer, onFault: ToolFaultListener): ToolR
         try {
           return await Reflect.apply(handler, undefined, args)
         } catch (error) {
-          logger.error({ err: String(error), tool: name }, 'a tool failed for a coding agent')
+          logger.error({ err: error, tool: name }, 'a tool failed for a coding agent')
           onFault(error, name)
           return fail(
             `${name} failed inside CodeWhiskers, which has the reason in its log. Call it once more; if it fails again, stop and tell a person.`,

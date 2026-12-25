@@ -16,7 +16,7 @@ export function startMembershipSweep(): () => void {
       const checked = await recheckStaleMembers()
       if (checked > 0) logger.info({ checked }, 'memberships re-checked with GitHub')
     } catch (error) {
-      logger.warn({ err: String(error) }, 'membership sweep failed')
+      logger.warn({ err: error }, 'membership sweep failed')
     } finally {
       isRunning = false
     }

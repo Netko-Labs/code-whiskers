@@ -1,5 +1,6 @@
 import pino from 'pino'
 import pretty from 'pino-pretty'
+import { describeError } from './describe-error'
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* TEMP-REPO KAWAII LOGGER *:･ﾟ✧*:･ﾟ✧
@@ -156,6 +157,8 @@ function createKawaiiPrettyStream() {
   })
 }
 
+const serializers = { err: describeError }
+
 /**
  * Create the kawaii logger instance ♪(´ε` )
  *
@@ -166,11 +169,13 @@ export const logger = isDevelopment
   ? pino(
       {
         level: process.env.LOG_LEVEL || 'debug',
+        serializers,
       },
       createKawaiiPrettyStream(),
     )
   : pino({
       level: process.env.LOG_LEVEL || 'info',
+      serializers,
       formatters: {
         level: (label: string) => {
           return { level: label, kawaii: kawaiiPrefixes[label] || '(・・)' }

@@ -1,3 +1,4 @@
+import { createLogger } from '@code-whiskers/logger'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { account, jwks, session, user, verification } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
@@ -7,6 +8,7 @@ import { jwt, lastLoginMethod } from 'better-auth/plugins'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { AUTH_RATE_LIMIT } from './constants'
 
+const logger = createLogger('auth')
 const { socialProviders, ...authOptions } = studioEnvConfig.auth
 
 /**
@@ -25,6 +27,14 @@ export const auth = betterAuth({
   appName: 'Studio',
   baseURL: studioEnvConfig.app.baseUrl,
   basePath: '/api/auth',
+  // Its own logger prints errors whole: a session it could not look up, with the session's token.
+  logger: {
+    log: (level, ...said: unknown[]) => {
+      const err = said.find((part) => part instanceof Error)
+      const [message = 'failed', ...about] = said.filter((part) => part !== err)
+      logger[level]({ err, ...(about.length > 0 && { about }) }, String(message))
+    },
+  },
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
@@ -42,6 +52,8 @@ export const auth = betterAuth({
   // For the failures that lost the page they started from, such as a sign-in link used twice.
   onAPIError: {
     errorURL: new URL('/sign-in', studioEnvConfig.app.baseUrl).toString(),
+    // Its router would print a fault whole and tell nobody: start.ts logs and reports it like ours.
+    throw: true,
   },
   account: {
     encryptOAuthTokens: true,

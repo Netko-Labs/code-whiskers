@@ -42,10 +42,7 @@ export const app = new Elysia()
     return ''
   })
   .error(({ path, error }) => {
-    logger.error(
-      { path, err: error instanceof Error ? error.message : String(error) },
-      'whiskers error',
-    )
+    logger.error({ path, err: error }, 'whiskers error')
     // Ingest paths are dropped in beforeSend: whiskers is the sink it would report to.
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })
   })

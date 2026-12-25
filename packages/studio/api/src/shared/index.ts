@@ -1,3 +1,4 @@
+export { authStatusOf } from './auth-status'
 export { NO_ACCESS, noAccessResponse } from './no-access'
 export { isTrustedOrigin, originGuard } from './origin-guard'
 export { realtimeCallerOf } from './realtime-auth'

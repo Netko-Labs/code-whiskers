@@ -18,7 +18,7 @@ const saidPaused = new Map<string, number>()
 const accountOf = ({ owner }: WatchedPullRequest) => owner.toLowerCase()
 
 function failed(about: object, error: unknown, what: string): void {
-  logger.warn({ ...about, err: error instanceof Error ? error.message : String(error) }, what)
+  logger.warn({ ...about, err: error }, what)
   reportError(error, { tags: { task: 'reactions' } })
 }
 
