@@ -81,6 +81,11 @@ test('without events there is no last one, and events that name no user are not 
   expect(await withUsers(2)).not.toContain('No event names a user')
 })
 
+test('a release leads to its issues once it has any', async () => {
+  expect(await show()).not.toContain('See issues')
+  expect(await show({ stats: { ...DETAIL.stats, issues: 2 } })).toContain('See issues')
+})
+
 test('only what it did to the issues has a list; the rest is one line under them', async () => {
   const quiet = await show()
   expect(quiet).toContain('No issue was first seen in it, none came back in it')

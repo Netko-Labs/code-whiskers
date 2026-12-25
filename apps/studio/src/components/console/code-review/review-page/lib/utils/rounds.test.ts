@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { review } from '../../../shared/review-fixtures'
-import { roundLines } from '../../../shared/review-model'
-import { basisNote, olderReviewNotice, roundFacts, roundName, runSentence } from './rounds'
+import { olderReviewNotice, roundFacts, runSentence } from './rounds'
 
 describe('an older review on screen', () => {
   const newest = review('b2222222', 2)
@@ -29,29 +28,6 @@ describe('an older review on screen', () => {
 
   test('is nothing to say of the newest', () => {
     expect(olderReviewNotice(newest, newest)).toBeNull()
-  })
-})
-
-describe('whose findings are on screen', () => {
-  const read = review('aaaaaaa', 1)
-  const running = review('bbbbbbb', 2, { status: 'running', completedAt: null })
-  const rounds = roundLines([running, read], [])
-
-  test('is said while a newer push is not read to its end', () => {
-    expect(basisNote({ selected: running, basis: read, rounds })).toBe(
-      'As of round 1, `aaaaaaa`, the last push that was read.',
-    )
-    expect(basisNote({ selected: read, basis: read, rounds })).toBeNull()
-    expect(basisNote({ selected: running, basis: null, rounds })).toBeNull()
-  })
-
-  test('a docs-only pass is no round, so it goes by its commit', () => {
-    const docs = review('ccccccc', 3, { diffScope: 'docs' })
-    const lines = roundLines([docs, read], [])
-    expect(roundName(lines, docs)).toBe('`ccccccc`')
-    expect(basisNote({ selected: running, basis: docs, rounds: lines })).toBe(
-      'As of `ccccccc`, the last push that was read.',
-    )
   })
 })
 

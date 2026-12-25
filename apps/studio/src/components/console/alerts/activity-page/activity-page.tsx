@@ -59,7 +59,7 @@ function ActivityList({ model, isFiltered }: ActivityListProps) {
       <DataList label="Alert activity">
         {model.bands.map((band) => (
           <Fragment key={band.label}>
-            <DataGroupHeader label={band.label} count={band.firings.length} />
+            <DataGroupHeader label={band.label} />
             {band.firings.map((firing) => (
               <FiringRow key={firing.id} firing={firing} isRuleShown={model.ruleName === null} />
             ))}

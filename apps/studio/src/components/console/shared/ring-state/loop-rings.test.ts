@@ -11,7 +11,7 @@ describe('loopRing', () => {
       state: 'progress',
       value: 0.6,
       tone: 'neutral',
-      label: 'Findings left',
+      label: 'Needs changes',
     })
     expect(loop({ toFix: 5 }).state).toBe('open')
     expect(loop({ toFix: 0, raised: 0 }).state).toBe('open')
@@ -54,7 +54,7 @@ describe('roundRing', () => {
   const round = { status: 'completed', verdict: 'request_changes' } as const
 
   test('says what the loop decided, not what GitHub calls the review', () => {
-    expect(roundRing({ ...round, loopVerdict: 'needs_changes' }).label).toBe('Changes needed')
+    expect(roundRing({ ...round, loopVerdict: 'needs_changes' }).label).toBe('Needs changes')
     expect(roundRing({ ...round, loopVerdict: 'needs_human' }).label).toBe('Needs a person')
     expect(roundRing({ ...round, verdict: 'comment', loopVerdict: 'mergeable' })).toMatchObject({
       state: 'closed',

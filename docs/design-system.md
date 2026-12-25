@@ -68,7 +68,8 @@ value alone is evidence; with words beside it, it is a phrase and set in Inter (
 6m ago"). Only a total keeps its number in mono, with what it counts beside it in Inter. The name of
 a person, a project or a repository is a word. What an app calls something (a tag, a header, an
 attribute) is evidence, our own label for a fact is not. Numbers that line up use `tabular-nums`.
-Sentence case and curly apostrophes everywhere.
+Sentence case and curly apostrophes everywhere. A heading and a text in the middle of a page are
+`text-balance`, a paragraph at the left `text-pretty`: neither leaves one word alone on a line.
 
 ### Density, radii, elevation
 
@@ -142,14 +143,14 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   the navigation alone (`revealIn`, `@/shared/dom-events`); `scrollIntoView` would take the page
   along.
 - **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
-  (`crumbsFor`), a pull request's last one from its number; on a list page the last crumb is the
-  `h1` (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name, `<TopbarNote>`
-  words ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's buttons on the
-  right (one primary, icon-only below `md` when there are two). On a phone the earlier crumbs become
-  a back chevron. The bell lists what is assigned to you, then what the inbox gained in the last
-  week. Yours take at most half of its ten lines while there is other news, so what just broke
-  always rings. Each line opens that issue, review or rule, what was read stays read in this
-  browser, and what did not fit is counted at the foot.
+  (`crumbsFor`), the last one of a pull request from its number, of a rule from its name; on a list
+  page it is the `h1` (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name,
+  `<TopbarNote>` words ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's
+  buttons on the right (one primary, icon-only below `md` when there are two). On a phone the
+  earlier crumbs become a back chevron. The bell lists what is assigned to you, then what the inbox
+  gained in the last week. Yours take at most half of its ten lines while there is other news, so
+  what just broke always rings. Each line opens that issue, review or rule, what was read stays read
+  in this browser, and what did not fit is counted at the foot.
 
   ```tsx
   <TopbarMeta>{formatInteger(total)}</TopbarMeta>
@@ -168,10 +169,10 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   one thing calls `useTabName(name)` once it knows what it shows; until then the address names the
   tab. The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A
   page without the console around it goes by its heading.
-- **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only said, and
-  `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with Undo or a
-  reason to read, and longer while someone points at it. They stand above an open dialog, and are
-  heard over it.
+- **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only
+  said, and `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with
+  Undo or a reason to read, and longer while someone points at it. They stand above an open dialog,
+  and are heard over it.
 - **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the
   page's name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps
   back while the page says so itself, as every `ErrorState` does; a page with words of its own for
@@ -212,7 +213,9 @@ in a box; its heading line is as high as a control with or without one, so two b
 start together, its buttons are on that line and its description under both),
 `KeyValueList`/`KeyValue` (detail rail; a long value wraps, never cut), `SettingRow` (label and
 description left, control or value right, a hairline under it; `htmlFor` ties the label to the
-control), skeletons `PageHeaderSkeleton`, `SectionSkeleton`, `KeyValueSkeleton`.
+control), `Anchor` (what an address names after its `#`: it comes with its data, scrolls to itself
+and stays there while what is above it loads), skeletons `PageHeaderSkeleton`, `SectionSkeleton`,
+`KeyValueSkeleton`.
 
 Evidence with a rail beside it has one set of columns, `PAGE_COLUMNS` (`RAIL_COLUMNS` without the
 padding), inside a `Page` that is a `@container`: the rail is 280px from 64rem of the page, 320px
@@ -300,6 +303,8 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
   least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts,
   never starts with it: `FACT_DOT` (`@/shared/facts`).
 - **Column labels** are a `DataListHeader`. A table that draws its own rows wears `COLUMN_LABELS`.
+- **Bands** by kind, owner or state say how many they hold. A band of time never does: a list by
+  time ends where a page does, and its last day goes on after it.
 - **Keys**: ↑↓, `j` `k`, Home and End move along the rows. `j` or `k` from anywhere on a page goes
   into its first list, where it was left; a trace's tree enters the same way (`useListEntry`). Back
   from what a row opened puts the focus on that row. A page that walks its list itself (the inbox,
@@ -355,11 +360,13 @@ A link in the text is one of four, and nothing else draws its own underline:
   words around it.
 - **`QUIET_LINK`** on a name, an id or a number that leads somewhere: it looks like the evidence it
   is until pointed at.
-- **`WayOn`** at the end of a heading or a list, to the page with all of it: "Open in Live logs →".
+- **`WayOn`** at the end of a heading or a list, to the page with all of it, by its name in the
+  sidebar: "Open in Live logs →".
 - **`ExternalLink`** leaves CodeWhiskers, in a new tab: "Edit on GitHub ↗".
 
 All four are as big as a finger needs. A step someone should take is a button, also where it
-navigates (`buttonVariants` on the `Link`).
+navigates (`buttonVariants` on the `Link`). To a list it says See ("See logs"), to one thing Open
+("Open the review"): "Open issues" are the ones nobody resolved.
 
 ### Split view — `@/components/shared/split-view`
 
@@ -425,15 +432,17 @@ column stays until the next press outside `frame`; a finger that went on to scro
 
 | `state` | Drawn as | Means | For example |
 | --- | --- | --- | --- |
-| `open` | a ring with a gap | waiting on someone | an unresolved issue, one back from the archive, changes requested, a release whose new issues are open, a quiet project, a key nobody used yet |
+| `open` | a ring with a gap | waiting on someone | an unresolved issue, one back from the archive, a pull request that needs changes, a release whose new issues are open, a quiet project, a key nobody used yet |
 | `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
-| `closed` | a full ring and a check | finished and good | resolved, approved, armed, a project that receives, the deploy that runs now |
+| `closed` | a full ring and a check | finished, or works | resolved, ready to merge, armed, a project that receives, the deploy that runs now |
 | `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell, a release that brought issues back, what a limit turned away |
 | `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a rule that waits for its first destination, a replaced deploy, a revoked or disabled key, a project that never received anything or takes nothing any more, a setup step nobody could check |
 | `running` | a turning arc | in flight | a review reading a push, the wait for a project's first event |
 
 `tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's
-color only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew`
+color only while it is new, spiking or back. If every row of a list is red, none of them is. A
+closed ring is green where somebody waited for it (resolved, ready to merge, done, a setup's first
+event) and grey where something merely works (armed, delivered, receiving, running, in use). `isNew`
 fills the centre (nobody has dealt with it), `size` is `sm` (beside small text), `md` (rows), `lg`
 (page headers). Never pick a state in a component: the mapping from a real thing lives in
 `console/shared/ring-state` (`issueRing`, `loopRing`, `roundRing`, `findingRing`, `reviewRing`,
@@ -472,9 +481,10 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   lists what goes along, and the answers are "Keep it" and the verb ("Delete key"). `typed` also
   asks for the name, for what takes other people's data along. `isDestructive={false}` is for what
   reaches others but takes nothing away; its way out is "Cancel".
-- **Leaving a draft**: a form long enough to be a page of its own asks before a link, a key, the
-  back button or a closed tab drops what was typed (`LeaveGuard`, `console/shared/leave-guard`):
-  "Keep editing" or "Discard changes", under a line that says what stays as it was.
+- **Leaving a draft**: a form with a `SaveBar`, or long enough to be a page of its own, asks before
+  a link, a key, the back button or a closed tab drops what was typed (`LeaveGuard`,
+  `console/shared/leave-guard`): "Keep editing" or "Discard changes", under a line that says what
+  stays as it was. However many of them are unsaved, the page asks once.
 - **The focus never falls to the page.** What answers a question often takes the row that asked
   along; the dialog hands the focus to the list around it, and so does a button that takes its own
   row away (`useFocusAround`). Save and Discard that show only while something is unsaved give it
@@ -561,8 +571,10 @@ Before writing one of these, take the one there is. `console/shared` is
 
 - **List page**: `Page` → `TopbarMeta` (the count) and `TopbarActions` (the primary action) →
   `Toolbar` (scope, tabs, filters, then search, sort and range) → `DataList` edge to edge →
-  `DataListFooter`. No title, no description: the top bar has the name. Loading: `DataListSkeleton`.
-  Empty: `EmptyState` with the next step. Filtered to nothing: `NoMatches`, never the setup prompt.
+  `DataListFooter`. No title, no description: the top bar has the name. The total stands there or on
+  the tabs that divide the list, never on both; the sidebar counts only what waits for a person, so
+  its number may be the smaller one. Loading: `DataListSkeleton`. Empty: `EmptyState` with the next
+  step. Filtered to nothing: `NoMatches`, never the setup prompt.
 - **The main action** of a page that makes things is its one filled button, in the top bar:
   `NewLabel` of `console/console-topbar`, "+ New rule". The page or dialog it opens is called "New
   rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because
@@ -590,18 +602,19 @@ Before writing one of these, take the one there is. `console/shared` is
   `shared/console-data`; a scrolling tab row below `md`) beside a `SettingsPage`. Things in a
   section (keys, members, organizations) are `SettingsRow`s in a `SettingsRows`: a face or a
   `SettingsRowRing`, name over its evidence, controls right, a line over the first and none under
-  the last. What is wrong comes first, then what people change, then what they only read; each part
-  loads and fails on its own (`Unanswered` names who is silent). A setting is a `SettingField`:
-  label left, control on one 256px column, and under it `ValueOrigin`, which says whether the value
-  was set here, comes from an env variable (by name) or is the default; an inherited value is grey,
-  one set here is not. Rows few people need go in a `Fold` whose summary says what is inside. Forms
-  validate inline with the domain's zod schema (`formError`), the error under the field in
-  `text-severity-error-ink`; `SaveBar` appears with the first change under what it saves, Escape
-  reverts the field, and a save that deletes something says so first. States are a ring with its
-  words (`StateText`). Safe writes are optimistic (rename, revoke) and roll back with a toast; every
-  save toasts; what reaches other people or cannot be undone asks first. Rail entries that live
-  elsewhere (Projects, Alert destinations) carry an arrow. Secrets are shown once in a dialog with
-  copy and a "won't be shown again" line.
+  the last. What is wrong comes first, and the rest waits until that is known (`InstanceProblems`),
+  then what people change, then what they only read; each part loads and fails on its own
+  (`Unanswered` names who is silent). A setting is a `SettingField`: label left, control on one
+  256px column, and under it `ValueOrigin`, which says whether the value was set here, comes from an
+  env variable (by name) or is the default; an inherited value is grey, one set here is not. Rows
+  few people need go in a `Fold` whose summary says what is inside. Forms validate inline with the
+  domain's zod schema (`formError`), the error under the field in `text-severity-error-ink`;
+  `SaveBar` appears with the first change under what it saves, Escape reverts the field, and a save
+  that deletes something says so first. States are a ring with its words (`StateText`). Safe writes
+  are optimistic (rename, revoke) and roll back with a toast; every save toasts; what reaches other
+  people or cannot be undone asks first. Rail entries that live elsewhere (Projects, Alert
+  destinations) carry an arrow. Secrets are shown once in a dialog with copy and a "won't be shown
+  again" line.
 - **Triage (split)**: `SplitView` with a dense list left and the detail right; `j/k` move, `e`/`s`
   act, the URL (`?sel=`) owns the selection.
 
@@ -648,9 +661,10 @@ What each page answers, and what it does that the rules above do not say.
 
 - **Row**: the ring; what broke over where, its project, and what it waits for or when it came back
   (`stateNote`); then the 14-day trend, events, users, last and first seen, and who has it. As the
-  list narrows the trend goes first, then first seen, and under 672px the row folds. A trend has its
-  level's color only for an issue that came back or is spiking, and `–` under Users means no event
-  named one.
+  list narrows the trend goes first, then first seen, and under 672px the row folds: where it was
+  raised then makes room for the note. A trend has its level's color only for an issue that came
+  back or is spiking, and `–` under Users means no event named one. An error that said nothing is an
+  "Unknown event", in its alert too.
 - **Filters** are the address (`parseIssueSearch`; a default is left out). A saved query keeps that
   address, so opening one brings every filter back.
 - **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar
@@ -818,13 +832,21 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   suggestions: a line each until one is opened, and never part of what has to reach zero.
 - **Words**: `loopSentence` says where it stands and who moves next ("Round 2 of 5. Two findings
   left; Whiskers reads the next push on its own."), `loopWords` the same for a row, without what the
-  ring and the band have said. A push in line reads **Queued**. One that was replaced, closed or
-  paused before anybody read it reads **Not reviewed**, in grey, with the reason on its page: it is
-  no failure and no verdict, so the inbox and the overview go by the one before it.
+  ring and the band have said. A verdict is **Ready to merge**, **Needs changes**, **Blocked** or
+  **Needs a person**, under these names also on GitHub, to an agent, in an alert and in its rule
+  (`LOOP_HEADLINE` in the worker; `src/worker-words.test.ts` holds the two together). Blocked is a
+  pull request with a critical finding, so a count of reviews says how many "needed changes". A push
+  in line reads **Queued**. One that was replaced, closed or paused before anybody read it reads
+  **Not reviewed**, in grey, with the reason on its page: it is no failure and no verdict, so the
+  inbox and the overview go by the one before it. A pull request is written `web#7`, with its owner
+  where that is needed; its author is a login, and one that came without a title is "Pull request
+  #7" (`pullTitle`).
 - **Rings**: `loopRing` is a pull request, its arc what is settled of all that held the merge. It is
   grey while the loop looks after itself, amber once it takes a person, red for a critical finding.
   `roundRing` is one push: only the one the pull request stands on has a color, the others are
-  history. `findingRing` is one finding, in the color of its severity while it is open.
+  history. `findingRing` is one finding, in the color of its severity while it is open. What a
+  review did stays in GitHub's words (`reviewRing`: Approved, Changes requested, Commented):
+  Activity and the commits of a release tell the past, not where a pull request stands.
 - **A finding is open, fixed, answered or outdated**, told as of the push on screen and never stored
   (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
   `withdrawnSinceLastRound`) and carries an open blocker from push to push: one the next push
@@ -835,10 +857,12 @@ merge or a person has to decide. Every page of the group answers for that loop, 
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
-  GitHub, choose repositories, or open a pull request in one of those that are on.
+  GitHub, choose repositories, give Whiskers the variable or the key it lacks (`reviewHurdleOf`, in
+  the words of the setup), or open a pull request in one of those that are on.
 - **A row names its repository** (`repositoryLabels` in `shared/repository-scope`), with the owner
   where the list has several, or a fork would read like the original. Once the scope has said it, no
-  row does.
+  row does. Where nothing else says that a name is a repository (beside a project, a service or a
+  note) it is written in full, `owner/name`.
 
 ### Pull requests (`/console/pull-requests`)
 
@@ -873,11 +897,16 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
   landing, what went away without a fix, what the review went without, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
-  they are all that is left.
+  they are all that is left. Who reads them now is said once: by the sentence when nothing else is
+  left to fix, else where they are named.
 - **Rail**: the rounds, newest first, each with what it fixed, withdrew, raised and left unread, and
-  each a link to the page as it was then. Then what the change does, the team notes the review went
-  by and those that did not fit, and which model read it, for how long and for how much.
-- The inbox shows `review-pane`: the same gauge, sentence and findings in short, and the way here.
+  each a link to the page as it was then. A commit has one line per time it was read, so a review
+  that was dropped for a later one of the same commit has none. Then what the change does, the team
+  notes the review went by and those that did not fit, and which model read it, for how long and for
+  how much.
+- The inbox shows `review-pane`: the same sentence, unread files and findings under the same
+  headings, six findings each, and the button for what the sentence asks. The state is in the ring
+  of its head, so under it only the gauge is drawn.
 - A path is shown whole (`FilePath isWhole` of `console/shared/file-path`), or loses folders from
   its middle; never the name of the file.
 
@@ -889,8 +918,8 @@ last review. All of them are listed, by owner, the last pushed first; a switch t
 no row, is written at once, and its toast takes it back. What counts as docs is edited under its own
 column, a pattern on each line, and checked with the schema studio saves it with
 (`RepositoryWatchSchema`). Under 896px a row says its settings in one line and opens them in a
-sheet. The scope narrows nothing here, so there is no `ScopePicker`. Other pages name the switch as
-this one does: reviews are on, or paused. "Watched" is a word of the code alone.
+sheet. The scope narrows nothing here, so there is no `ScopePicker`. The tabs and every other page
+name the switch as its row does: reviews are on, or paused. "Watched" is a word of the code alone.
 
 ### Codebase map (`/console/codebase-map`)
 
@@ -950,27 +979,35 @@ Shared by all four, in `telemetry/shared`:
    several lists says when one of them is missing, slow or old. `countSources` names what a count of
    inbox items needs, `unansweredOf(useConsoleItems(scope).sources, names)` what is missing from it
    and `cutNote` what a list that did answer left out; `useSources` does the same for your own
-   queries. A tab reads "In use" while its count loads or after it failed, never "In use 0". Gone,
-   unreadable and empty are three answers: `failRead` (`@/shared/fail-read`) seeds the second one in
-   a page test, on top of `seedConsole` (`console/shared/console-fixtures`), which answers every
-   list. A scope that covers no project is a fourth, and comes before any filter: `NoProjectInScope`
-   (`console/shared/scope-empty`) names the repository or organization without one and leads out of
-   it. A deleted project, and a repository or organization that is not connected here (renamed,
-   removed, mistyped), is a fifth: `ScopeNotFound`, never "Nothing needs you in …". A repository can
-   have reviews before it was synced, so `useIsScopeUnknown` is asked only where nothing was found.
+   queries. A tab with a count reads "In use" while that loads or after it failed, and "In use 0"
+   once it is known that there is none. Gone, unreadable and empty are three answers. A page asks
+   `useIsGone` (`console/shared/failed-reads`) for the first, which stands while the read is asked
+   again; `failRead` (`@/shared/fail-read`) seeds the second in a page test, on top of `seedConsole`
+   (`console/shared/console-fixtures`), which answers every list. A scope that covers no project is
+   a fourth, and comes before any filter: `NoProjectInScope` (`console/shared/scope-empty`) names
+   the repository or organization without one and leads out of it. A deleted project, and a
+   repository or organization that is not connected here (renamed, removed, mistyped), is a fifth:
+   `ScopeNotFound`, never "Nothing needs you in …". A repository can have reviews before it was
+   synced, so `useIsScopeUnknown` is asked only where nothing was found.
 4. Skeletons mirror the real layout (row height, column widths, column labels) so nothing jumps.
    `DataListSkeleton` takes the `density` of the rows it stands in for, and `hasLead={false}` where
    they start with words; `PageHeaderSkeleton` leaves out what its header has not. What is there
    anyway is there from the start: the page's `h1`, its tabs and its main action, disabled while it
-   needs data.
+   needs data. What would push the rest down or change its first sentence is awaited, for 1.2s at
+   most, and a page that came in never goes back to its skeleton (`useIsRevealed`,
+   `console/shared/reveal`).
 5. Quiet is not empty. A window without data from a source that has reported says when it was last
    heard and offers a longer one; the set-up prompt is for a source that never sent anything.
 6. One outage is one message with one "Try again", which retries everything on the page that failed
-   (`useRetryFailed` in `console/shared/failed-reads`). What was read before stays on screen, and a
-   list that did not load keeps its toolbar: the scope and the filters may be what to change. A
-   chart leaves together with its list; when only its own numbers failed, it says so in its place.
-   Where every row reads its own source (Integrations), the rows say which failed and one line above
-   them retries. A silent worker "is not answering", in those words.
+   (`useRetryFailed` in `console/shared/failed-reads`). Only the outage watch asks again by itself:
+   the GitHub sync of every load starts over what was refused, never what got no answer. What was
+   read before stays on screen, and a list that did not load keeps its toolbar: the scope and the
+   filters may be what to change. A chart leaves together with its list; when only its own numbers
+   failed, it says so in its place. Where every row reads its own source (Integrations), the rows
+   say which failed and one line above them retries. A silent worker "is not answering", in those
+   words. A message stands still: a timer only refreshes what is on screen (`refreshEvery`), and
+   because a failed read is pending again while it is retried, its message asks `hasFailed` and a
+   first load `isUnanswered`, never `isError` and `isPending`.
 7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.

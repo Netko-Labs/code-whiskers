@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { whiskersIssuesQuery, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { scopeReachOf, useConsoleScope } from '../../../shared/console-scope'
 import { useRetryFailed } from '../../../shared/failed-reads'
+import { visibleIssues } from '../../../shared/issue-lifecycle'
 import { readUpTo } from '../selection'
 import type { IssueListState, SavedIssueView } from '../types'
 import {
@@ -11,7 +12,6 @@ import {
   listViewOf,
   silentProjectsOf,
   statusOf,
-  visibleIssues,
 } from '../utils'
 import { useAssignedIds } from './use-assigned-ids'
 

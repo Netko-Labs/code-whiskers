@@ -22,6 +22,8 @@ export const SERVICE_SORTS: MenuOption<ServiceSort>[] = [
  * 896px the three measures stand under the name, side by side until there is no room for that either.
  */
 export const SERVICE_GRID =
-  'grid grid-cols-[minmax(180px,1.1fr)_repeat(3,minmax(0,1fr))_56px] items-start gap-x-6 px-gutter @max-4xl/list:grid-cols-3 @max-4xl/list:gap-y-2 @max-2xl/list:grid-cols-[minmax(0,1fr)_auto]'
+  'grid grid-cols-[minmax(180px,1.1fr)_repeat(3,minmax(0,1fr))_56px] items-start gap-x-6 px-gutter @max-4xl/list:grid-cols-3 @max-4xl/list:gap-y-2 @max-2xl/list:grid-cols-[minmax(0,1fr)_auto] pointer-coarse:@max-2xl/list:gap-y-0'
 export const NAME_CELL = 'min-w-0 @max-4xl/list:col-span-2 @max-2xl/list:col-span-1'
-export const METRIC_CELL = 'min-w-0 @max-2xl/list:col-span-2'
+/** Folded, the three stand one under the other, and a finger needs room for the numbers of each. */
+export const METRIC_CELL =
+  'min-w-0 @max-2xl/list:col-span-2 @max-2xl/list:empty:hidden pointer-coarse:@max-2xl/list:flex pointer-coarse:@max-2xl/list:min-h-control pointer-coarse:@max-2xl/list:items-center'

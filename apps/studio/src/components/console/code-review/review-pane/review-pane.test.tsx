@@ -24,22 +24,50 @@ const withFindings = (count: number) =>
   })
 
 describe('a pull request beside a list', () => {
-  test('says where it stands and what is open, the worst first', async () => {
+  test('says where it stands and what is open, under the names its page has for them', async () => {
     const { html, words } = await read(withFindings(3))
     expect(words).toContain('Round 2 of 5. One critical finding left')
-    expect(words).toContain('Open findings 3 findings')
-    expect(words.indexOf('Finding 2')).toBeLessThan(words.indexOf('Finding 0'))
+    expect(words).toContain('To fix 1 finding Finding 2')
+    expect(words).toContain('Suggestions 2 findings, none of them holds the merge Finding 0')
     expect(html).not.toContain('<h1')
   })
 
   test('shows the first few of many, and how many more there are', async () => {
     const { words } = await read(withFindings(20))
-    expect(words).toContain('Open findings 20 findings')
-    expect(words).toContain('Show 14 more')
+    expect(words).toContain('Suggestions 19 findings')
+    expect(words).toContain('Show 13 more')
   })
 
   test('one without open findings is only its standing', async () => {
-    expect((await read(withFindings(0))).words).not.toContain('Open findings')
+    const { words } = await read(withFindings(0))
+    expect(words).not.toContain('To fix')
+    expect(words).not.toContain('Suggestions')
+  })
+
+  test('has the button for what its sentence asks, and no second ring of the same state', async () => {
+    const failed = review('r1', 1, { status: 'failed', summary: 'The model did not answer.' })
+    const { html, words } = await read(
+      seedPullRequest({ at: 'r1', pushes: [failed], findings: [] }),
+    )
+    expect(words).toContain('Run it again, or push. Run again')
+    expect(html).not.toContain('aria-label="Review failed"')
+    expect((await read(withFindings(1))).words).not.toContain('Run again')
+  })
+
+  test('names the file a person has to read, before what holds nothing up', async () => {
+    const unread = review('r1', 1, {
+      loopVerdict: 'needs_human',
+      summary: 'Partial review — 3 of 4 sections\nNot read in full: src/prices.ts (too long)',
+      unreadFiles: ['src/prices.ts'],
+    })
+    const { words } = await read(
+      seedPullRequest({
+        at: 'r1',
+        pushes: [unread],
+        findings: [finding('r1', 'Slow', { severity: 'low' })],
+      }),
+    )
+    expect(words).toMatch(/A person reads it .* Nobody read this file .*prices\.ts .*Suggestions/)
   })
 
   test('did not load, or is gone: said as what it is', async () => {

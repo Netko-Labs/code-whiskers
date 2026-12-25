@@ -12,7 +12,7 @@ export const SEVERITY_RANK: Record<FindingSeverity, number> = {
 
 export const NONE_OPEN: WhiskersSeverityCounts = { critical: 0, high: 0, medium: 0, low: 0 }
 
-/** Rounds the worker gives a pull request before it hands it to a person. */
+/** Rounds the worker gives a pull request before it hands it to a person: its `MAX_ROUNDS`. */
 export const ROUND_LIMIT = 5
 
 /** How the worker opens the summary of a partial review, then names what it left out and why. */

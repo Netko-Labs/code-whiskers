@@ -11,8 +11,6 @@ export const ALERT_MAX_FIRINGS = 20
 /** What studio stores of an alert; the services it goes to take less. */
 export const ALERT_TITLE_MAX = 200
 export const ALERT_TEXT_MAX = 2_000
-/** What an issue is called when its error said nothing. */
-export const NO_MESSAGE = 'No message'
 /** `issue.last_seen` is stamped before the row lock, `event.received_at` after it. */
 export const LAST_SEEN_SKEW_MS = 60_000
 /** How many of a noisy project's issues its alert names. */

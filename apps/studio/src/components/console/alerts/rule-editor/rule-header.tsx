@@ -17,17 +17,16 @@ import {
   type UnsavedRuleProps,
 } from './lib'
 
-/** State, name, owner, and what became of its last alert, which leads to all of them. */
+/** State, owner, and what became of its last alert, which leads to all of them; its name ends the trail. */
 function RuleMeta({ rule, model }: RuleMetaProps) {
   const project = model.projects?.find(({ id }) => id === rule.defaultFor)
   return (
     <>
       <span className="text-foreground">{alertRing(rule).label}</span>
-      <span>{rule.name}</span>
       {model.installations.length > 1 && <span>{rule.organization}</span>}
       {project && <span>came with {project.name}</span>}
       <Link to="/console/alerts/activity" search={{ rule: rule.id }} className={QUIET_LINK}>
-        <RuleOutcome rule={rule} />
+        <RuleOutcome isInline rule={rule} />
       </Link>
     </>
   )

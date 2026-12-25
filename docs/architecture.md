@@ -486,7 +486,8 @@ sequenceDiagram
 - **Only that project's ids count**, on both sides.
 - **When the worker does not answer**, studio keeps the decision with `mirrored_at` null, says
   `mirrored: false`, and sends it again every half minute. Until then the lists show the issue as it
-  was.
+  was. One that the worker refuses holds up no other, and waits twice as long before each new try,
+  an hour at most.
 - **Resolved in the next release** remembers the issue's latest release. An event brings the issue
   back only when its release is another one *and* first reached the project after the decision. An
   issue whose events name no release is resolved now, and the console says so.

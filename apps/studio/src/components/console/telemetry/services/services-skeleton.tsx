@@ -33,9 +33,13 @@ export function ServicesSkeleton({ search }: ServicesSkeletonProps) {
             <Skeleton className={cn('h-3.5', index % 2 ? 'w-24' : 'w-32')} />
           </div>
           {METRICS.map((metric) => (
-            <div key={metric} className={cn(METRIC_CELL, 'flex flex-col gap-2')}>
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-7 w-full" />
+            <div key={metric} className={METRIC_CELL}>
+              <div className="flex w-full flex-col gap-2 @max-2xl/list:min-h-6 @max-2xl/list:flex-row-reverse @max-2xl/list:items-center @max-2xl/list:gap-4">
+                <span className="@max-2xl/list:w-1/2">
+                  <Skeleton className="h-3 w-16" />
+                </span>
+                <Skeleton className="h-7 w-full @max-2xl/list:h-5 @max-2xl/list:flex-1" />
+              </div>
             </div>
           ))}
           <Skeleton className="h-3 w-full @max-4xl/list:hidden" />

@@ -68,9 +68,6 @@ export const OUTAGE_ADVICE: Partial<Record<Outage, string>> = {
   degraded: 'If it stays away, check the worker’s DATABASE_URL.',
 }
 
-/** How long a slow list may hold the headline before it speaks for the others. */
-export const HEADLINE_HOLD_MS = 1_200
-
 export const PERSON_VERBS: Record<string, string> = {
   resolved: 'resolved',
   unresolved: 'reopened',

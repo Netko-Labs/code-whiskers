@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { isNotFound } from '@/integrations/observability'
 import { triageQuery } from '@/integrations/studio-api'
 import { whiskersPullRequestReviewsQuery } from '@/integrations/whiskers'
 import { useTriageRecords } from '../../../../shared/console-data'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { useIsGone, useRetryFailed } from '../../../../shared/failed-reads'
 import type { ReviewThreadState } from '../types'
 import { readThread } from '../utils'
 
@@ -16,9 +15,9 @@ export function useReviewThread(reviewId: string, isAsOfNow = false): ReviewThre
   const decisions = useQuery({ ...triageQuery(), retry: false })
   const records = useTriageRecords()
   const retry = useRetryFailed()
-  const { data, error, isError, isPlaceholderData } = useQuery(
-    whiskersPullRequestReviewsQuery(reviewId),
-  )
+  const read = useQuery(whiskersPullRequestReviewsQuery(reviewId))
+  const { data, isError, isPlaceholderData } = read
+  const isMissing = useIsGone(read)
 
   const thread = useMemo(() => {
     // The one on screen before stays up for another of its own reviews, not for another pull request.
@@ -28,7 +27,6 @@ export function useReviewThread(reviewId: string, isAsOfNow = false): ReviewThre
     return readThread(data, isAsOfNow ? null : reviewId, records)
   }, [data, isPlaceholderData, reviewId, isAsOfNow, records, decisions.isPending])
 
-  const isMissing = isNotFound(error)
   return {
     thread: isMissing ? null : thread,
     status: isMissing ? 'missing' : thread ? 'ready' : isError ? 'failed' : 'loading',

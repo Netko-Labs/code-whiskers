@@ -10,7 +10,7 @@ export type Crumb = {
   isHeading?: boolean
 }
 
-/** What the thing behind an id is called: a project by its name, a pull request by its number. */
+/** What the thing behind an id is called: a project or a rule by its name, a pull request by its number. */
 export type RecordNameLookup = (id: string) => string | undefined
 
 export type TopbarSlotProps = {

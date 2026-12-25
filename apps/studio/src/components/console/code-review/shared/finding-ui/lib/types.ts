@@ -28,6 +28,19 @@ export type FindingRowProps = FindingCardProps & {
   note?: ReactNode
 }
 
+export type FindingRowsProps = {
+  title: string
+  description?: ReactNode
+  /** Beside the title: how many, and what that means. */
+  words: string
+  /** In the order they are shown; without any there is no section. */
+  entries: ReviewedFinding[]
+  slug: string
+  /** So many at first, the rest one press away. */
+  limit?: number
+  onToggle: FindingToggle
+}
+
 export type FindingQuoteProps = {
   finding: Pick<WhiskersFinding, 'evidence' | 'line'>
 }

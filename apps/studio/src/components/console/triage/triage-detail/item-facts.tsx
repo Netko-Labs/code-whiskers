@@ -26,7 +26,7 @@ export function ItemFacts({ item }: ItemFactsProps) {
           {item.handle}
         </ExternalLink>
       )}
-      {item.author && <span>by {item.author}</span>}
+      {item.author && <span>{item.author}</span>}
       {item.diff && <span className="font-mono">{item.diff}</span>}
     </>
   )

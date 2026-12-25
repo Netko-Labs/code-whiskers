@@ -17,9 +17,6 @@ export function ProjectGeneral({ project }: ProjectSectionProps) {
           event.preventDefault()
           form.save()
         }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') form.reset()
-        }}
       >
         <SettingField id={NAME_FIELD} label="Name" error={form.nameError}>
           <Input
@@ -30,6 +27,9 @@ export function ProjectGeneral({ project }: ProjectSectionProps) {
             aria-invalid={form.nameError ? true : undefined}
             aria-describedby={form.nameError ? `${NAME_FIELD}-error` : undefined}
             onChange={(event) => form.change({ name: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') form.change({ name: project.name })
+            }}
           />
         </SettingField>
         <SettingField
@@ -44,6 +44,9 @@ export function ProjectGeneral({ project }: ProjectSectionProps) {
             disabled={isListMissing}
             aria-describedby={isListMissing ? `${REPOSITORY_FIELD}-note` : undefined}
             onChange={(event) => form.change({ repository: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') form.change({ repository: project.repository ?? '' })
+            }}
           >
             {options.map((option) => (
               <NativeSelectOption key={option.value} value={option.value}>

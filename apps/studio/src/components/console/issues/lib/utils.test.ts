@@ -16,7 +16,6 @@ import {
   silentProjectsOf,
   suggestedViewName,
   usersText,
-  visibleIssues,
 } from './utils'
 
 function issue(id: string, overrides: Partial<WhiskersIssue> = {}): WhiskersIssue {
@@ -101,19 +100,6 @@ describe('what the list asks for', () => {
       isRegressed: true,
     })
     expect(issueListParams('issues', {}, ['1'], undefined).isRegressed).toBeUndefined()
-  })
-
-  test('an optimistic resolve leaves the unresolved tab; regressions keep the badge only', () => {
-    const rows = [
-      issue('open'),
-      issue('back', { badges: ['regressed'] }),
-      issue('done', { status: 'resolved' }),
-    ]
-    expect(idsOf(visibleIssues(rows, { status: 'unresolved' }))).toEqual(['open', 'back'])
-    expect(visibleIssues(rows, { status: 'all' })).toHaveLength(3)
-    expect(idsOf(visibleIssues(rows, { status: 'unresolved', isRegressed: true }))).toEqual([
-      'back',
-    ])
   })
 })
 

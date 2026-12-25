@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { whiskersIssueEventQuery } from '@/integrations/whiskers'
-import { useRetryFailed } from '../../../shared/failed-reads'
+import { useIsGone, useRetryFailed } from '../../../shared/failed-reads'
 import type { EventChoice, IssueEventState } from '../types'
 import { askedEventOf, readStatusOf } from '../utils'
 
@@ -13,7 +13,10 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
   const { eventId, pick } = choice ?? { eventId: picked, pick: setPicked }
   const { askedId, isLatestAsked } = askedEventOf(eventId, heldId)
   const query = useQuery({ ...whiskersIssueEventQuery(issueId, askedId), retry: false })
-  const { data: event, isFetching, isPlaceholderData } = query
+  const { isFetching, isPlaceholderData } = query
+  const isGone = useIsGone(query)
+  // Asked again, one that is gone would show the event that was on screen before it.
+  const event = isGone && isPlaceholderData ? undefined : query.data
 
   useEffect(() => {
     if (!isLatestAsked || isFetching || isPlaceholderData || !event?.id) return
@@ -32,7 +35,7 @@ export function useIssueEvent(issueId: string, choice?: EventChoice): IssueEvent
 
   return {
     event,
-    status: readStatusOf(query),
+    status: readStatusOf({ data: event, error: query.error }, isGone),
     isLatestAsked,
     isStepping: isPlaceholderData,
     goOlder: step(event?.prevId),

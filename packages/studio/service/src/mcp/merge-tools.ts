@@ -76,7 +76,7 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
     {
       title: 'Merge readiness',
       description:
-        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI (check runs and commit statuses), and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise reason says what is missing: wait or fix it, or hand the PR to a human with the merge brief.',
+        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI (check runs and commit statuses), and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise reason says what is missing: wait or fix it, or hand the PR to a person with the merge brief.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
@@ -141,7 +141,7 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
     {
       title: 'Merge brief',
       description:
-        'The card a human reads before merging: where the loop ended and why, what it fixed round by round, what is still open, files to look at, and the team notes applied. Also posted on the PR. `note` says when the newest push is not covered: hand it over with the brief.',
+        'The card a person reads before merging: where the loop ended and why, what it fixed round by round, what is still open, files to look at, and the team notes applied. Also posted on the PR. `note` says when the newest push is not covered: hand it over with the brief.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },

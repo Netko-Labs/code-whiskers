@@ -19,7 +19,7 @@ describe('crumbsFor', () => {
     expect(crumbsFor('/console/overview', names)).toEqual([{ label: 'Overview' }])
   })
 
-  test('alerts pages, and a rule id reads as a rule', () => {
+  test('alerts pages, and a rule by its name, which is never its id', () => {
     expect(crumbsFor('/console/alerts', names).map((c) => c.label)).toEqual(['Errors', 'Alerts'])
     expect(crumbsFor('/console/alerts/destinations', names)).toEqual([
       { label: 'Errors' },
@@ -28,6 +28,8 @@ describe('crumbsFor', () => {
     ])
     expect(crumbsFor('/console/alerts/0b6f7c1e', names).at(-1)?.label).toBe('Rule')
     expect(crumbsFor('/console/alerts/constructor', names).at(-1)?.label).toBe('Rule')
+    expect(crumbsFor('/console/alerts/r1', () => 'Production').at(-1)?.label).toBe('Production')
+    expect(crumbsFor('/console/alerts/new', () => 'Production').at(-1)?.label).toBe('New rule')
   })
 
   test('triage buckets', () => {

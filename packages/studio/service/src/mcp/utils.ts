@@ -194,14 +194,14 @@ export function reviewAnswer(
 /**
  * Why merge_pr stops before GitHub, or null. Auto-merge may start before the review lands (GitHub
  * then waits for the required checks, and for no other), but never where agents may not merge, a
- * human must look or CI is already red.
+ * person must look or CI is already red.
  */
 export function mergeRefusal(verdict: MergeVerdict, isAuto: boolean): string | null {
   const { readiness } = verdict
-  if (!verdict.isAgentMergeAllowed) return 'a human merges in this repository'
+  if (!verdict.isAgentMergeAllowed) return 'a person merges in this repository'
   if (verdict.mayMerge) return null
   if (!isAuto) return verdict.reason
-  if (readiness?.verdict === 'needs_human') return 'the review handed this pull request to a human'
+  if (readiness?.verdict === 'needs_human') return 'the review handed this pull request to a person'
   if (readiness && !readiness.isOpen) return whyShut(readiness)
   return readiness?.ci === 'failing' ? redCi(readiness) : null
 }

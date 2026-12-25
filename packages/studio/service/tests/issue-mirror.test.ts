@@ -90,6 +90,19 @@ describe('a decision made while whiskers was away', () => {
     const rows = await db.select().from(triageState).where(isNull(triageState.mirroredAt))
     expect(rows.map(({ itemRef }) => itemRef)).toEqual([ISSUE])
   })
+
+  test('that whiskers refuses is tried after twice as long each time, or as soon as it is another', async () => {
+    refused = ISSUE
+    const at = (seconds: number) => new Date(DECIDED.getTime() + seconds * 1000)
+    for (const seconds of [30, 45, 60, 90, 120, 150, 210, 240])
+      await reconcileIssueMirror(at(seconds))
+    expect(asked).toHaveLength(4)
+
+    await db.update(triageState).set({ status: 'archived', updatedAt: at(250) })
+    await reconcileIssueMirror(at(260))
+    expect(asked).toHaveLength(5)
+    expect(asked.at(-1)).toMatchObject({ status: 'archived' })
+  })
 })
 
 test('an undo reaches whiskers with what the decision held, and studio remembers its mode', async () => {

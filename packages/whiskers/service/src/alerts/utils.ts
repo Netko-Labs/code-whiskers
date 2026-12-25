@@ -1,13 +1,8 @@
 import { ALERT_LEVEL_ALIASES, ALERT_LEVELS } from '@code-whiskers/whiskers-domain'
 import { DAY_MS } from '../shared/time'
 import { clip } from '../shared/words'
-import {
-  ALERT_LOOKBACK_MS,
-  ALERT_MAX_FIRINGS,
-  ALERT_OVERLAP_MS,
-  ALERT_TEXT_MAX,
-  NO_MESSAGE,
-} from './constants'
+import { UNTITLED_EVENT } from '../tracker'
+import { ALERT_LOOKBACK_MS, ALERT_MAX_FIRINGS, ALERT_OVERLAP_MS, ALERT_TEXT_MAX } from './constants'
 import type { AlertCondition, AlertLevel, AlertRule, PreviewBucket, PreviewFiring } from './types'
 
 /** Every stored spelling at or above `min`, for an `IN (…)` filter; null means no floor. */
@@ -100,7 +95,7 @@ export function alertText(message: string, ...details: (string | null | undefine
     .filter((detail) => detail?.trim())
     .map((detail) => `\n${clip(detail ?? '', ALERT_TEXT_MAX / 4)}`)
     .join('')
-  return `${clip(message.trim() || NO_MESSAGE, ALERT_TEXT_MAX - tail.length)}${tail}`
+  return `${clip(message.trim() || UNTITLED_EVENT, ALERT_TEXT_MAX - tail.length)}${tail}`
 }
 
 /** Where an event happened, when the event says so: "production · checkout@4.12.1". */

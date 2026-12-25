@@ -41,7 +41,7 @@ describe('buildCheckOutput', () => {
       TARGET,
       contract(),
     )
-    expect(output.title).toBe('Mergeable — round 1 · no findings')
+    expect(output.title).toBe('Ready to merge — round 1 · no findings')
     expect(output.summary).toContain('- All good.')
     expect(output.annotations).toEqual([])
   })

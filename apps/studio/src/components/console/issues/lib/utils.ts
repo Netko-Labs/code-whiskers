@@ -144,18 +144,6 @@ export function assignedIssueIds(
     .map((record) => record.itemRef)
 }
 
-/** Rows that still belong here: an optimistic resolve leaves the Unresolved tab at once. */
-export function visibleIssues(
-  issues: WhiskersIssue[],
-  { status, isRegressed }: Pick<IssueListParams, 'status' | 'isRegressed'>,
-): WhiskersIssue[] {
-  return issues.filter(
-    (issue) =>
-      (status === 'all' || issue.status === status) &&
-      (!isRegressed || issue.badges.includes('regressed')),
-  )
-}
-
 /** Rows win over everything, then what is unknown, then why there is nothing. */
 export function listViewOf(facts: IssueListFacts): IssueListView {
   if (facts.rowCount > 0) return 'rows'

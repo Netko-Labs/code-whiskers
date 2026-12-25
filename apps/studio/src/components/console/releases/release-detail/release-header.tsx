@@ -49,7 +49,7 @@ export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
             }}
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
-            Open in Issues
+            See issues
           </Link>
         )
       }

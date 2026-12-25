@@ -7,6 +7,8 @@ export type PullRequestSeed = {
   at?: string
   pushes?: WhiskersReview[]
   findings?: WhiskersFinding[]
+  /** Reviews the worker has, when it is more than `pushes`. */
+  total?: number
   pullRequest?: Partial<WhiskersPullRequest> | null
   brief?: object
   botHandle?: string

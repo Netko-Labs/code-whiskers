@@ -30,6 +30,12 @@ export interface IssueDecision {
 /** An entry of an item's history, before it is known whose item it is. */
 export type HistoryEntry = Pick<typeof triageActivity.$inferInsert, 'kind' | 'data'>
 
+/** Whiskers refused a decision at `since` and is not asked again before `until`. */
+export interface MirrorRest {
+  since: Date
+  until: Date
+}
+
 export interface MirrorGroup {
   projectId: string
   lifecycle: LifecycleDecision

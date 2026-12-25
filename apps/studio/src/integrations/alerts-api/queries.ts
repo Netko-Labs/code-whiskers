@@ -15,6 +15,7 @@ export const ALERTS_KEY = 'alerts'
 export const ALERT_FIRINGS_KEY = 'alert-firings'
 export const ALERT_PREVIEW_KEY = 'alert-preview'
 
+/** Keeps a list that was read fresh. One that failed is asked for again by hand, not on a timer. */
 const RULES_REFETCH_MS = 60_000
 /** While an alert is on its way: realtime says how it ended, this covers a closed socket. */
 const SENDING_REFETCH_MS = 3_000
@@ -23,16 +24,19 @@ export const alertRulesQuery = () =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY],
     queryFn: () => fetchStudio('/alerts', alertRuleListSchema),
-    refetchInterval: ({ state }) =>
-      state.data?.some((rule) => rule.lastFiring?.isSending)
-        ? SENDING_REFETCH_MS
-        : RULES_REFETCH_MS,
+    refetchInterval: ({ state }) => {
+      if (!state.data) return false
+      const isSending = state.data.some((rule) => rule.lastFiring?.isSending)
+      return isSending ? SENDING_REFETCH_MS : RULES_REFETCH_MS
+    },
   })
 
+/** `retry` is said here because the crumb reads it too, and a refresh asks as whoever read last. */
 export const alertRuleQuery = (id: string) =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY, id],
     queryFn: () => fetchStudio(`/alerts/${id}`, alertRuleSchema),
+    retry: false,
   })
 
 export const alertFiringsQuery = (ruleId?: string) =>

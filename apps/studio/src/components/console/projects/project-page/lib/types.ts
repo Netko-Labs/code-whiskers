@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { WhiskersProject, WhiskersProjectKey } from '@/integrations/whiskers'
 import type { PlatformId, RepositoryChoice } from '../../../shared/project-setup'
 
@@ -8,11 +7,6 @@ export type ProjectPageProps = {
 
 export type ProjectSectionProps = {
   project: WhiskersProject
-}
-
-export type ProjectAnchorProps = {
-  id: string
-  children: ReactNode
 }
 
 /** One kind of thing a project sends: where it is listed, or how to start sending it. */

@@ -209,7 +209,7 @@ describe('what a person reads on the pull request', () => {
       `Checked again, and still missing:\n\n- **${SKIPS.title}** — Line 11 still slices the first item away.`,
     )
     await deliverPush(ELSEWHERE)
-    expect(brief()).toContain('Needs a human')
+    expect(brief()).toContain('Needs a person')
     expect(brief()).toContain('still missing: Line 11 still slices the first item away.')
   })
 
@@ -226,7 +226,7 @@ describe('what a person reads on the pull request', () => {
     await deliverPush(ELSEWHERE)
     expect(check()).toMatchObject({ conclusion: 'success' })
     expect(check()?.output.summary).toContain('1 fixed since last round')
-    expect(brief()).toContain('Mergeable')
+    expect(brief()).toContain('Ready to merge')
     expect(brief()).toContain(`round 2: ${SKIPS.title}`)
     expect(pull.toStudio.filter(({ path }) => path === 'memory')).toMatchObject([
       { body: { kind: 'lesson', paths: [CART], body: expect.stringContaining(SKIPS.title) } },

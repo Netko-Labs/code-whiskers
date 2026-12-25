@@ -64,6 +64,20 @@ describe('refetchAfterSync', () => {
     expect(answered()).toBe(1)
   })
 
+  test('leaves a read that got no answer to the outage watch, and its message on screen', async () => {
+    const client = quietClient()
+    const unanswered = [
+      openRead(client, [WHISKERS_QUERY_KEY, 'project'], new ResponseError('no answer', 502)),
+      openRead(client, [WHISKERS_QUERY_KEY, 'issue'], new TypeError('Failed to fetch')),
+      openRead(client, TRIAGE, new ResponseError('broken', 500)),
+    ]
+    await everyRead(client)
+
+    await refetchAfterSync(client)
+
+    expect(unanswered.map((asked) => asked())).toEqual([1, 1, 1])
+  })
+
   test('a sync that found nothing new asks again only for what a sync writes', async () => {
     const client = quietClient()
     const written = [

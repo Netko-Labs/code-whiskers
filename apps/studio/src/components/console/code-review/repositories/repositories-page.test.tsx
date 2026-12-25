@@ -83,7 +83,7 @@ describe('where Whiskers works', () => {
 
   test('its tabs count what is on and what is paused', async () => {
     const { html, words } = await read(listed([WEB, API, INFRA]), { reviews: 'paused' })
-    expect(words).toContain('All 3 Reviewed 2 Paused 1')
+    expect(words).toContain('All 3 Reviews on 2 Paused 1')
     expect(html.match(/data-slot="data-row"/g)).toHaveLength(1)
   })
 })

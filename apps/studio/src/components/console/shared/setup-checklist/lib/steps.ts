@@ -6,7 +6,7 @@ import type { SetupSources, SetupStep } from './types'
 import { isAlerting } from './utils'
 
 const DESTINATIONS = {
-  action: 'Open destinations',
+  action: 'See destinations',
   link: { kind: 'path', path: '/console/alerts/destinations' },
 } as const
 
@@ -28,7 +28,7 @@ function githubStep({
     return {
       ...base,
       how: `The App is on ${names}, but no repository came with it. Sync, or give it one on GitHub.`,
-      action: 'Open repositories',
+      action: 'See repositories',
       link: { kind: 'path', path: '/console/repositories' },
     }
   }
@@ -81,7 +81,7 @@ function reviewStep({ reviews, failedReview, reviewer }: SetupSources): SetupSte
     how: reviews?.inFlight
       ? 'One is on its way.'
       : 'Open a pull request where reviews are on, or push to one.',
-    action: 'Open pull requests',
+    action: 'See pull requests',
     link: { kind: 'path', path: '/console/pull-requests' },
   }
 }
@@ -134,7 +134,7 @@ function alertSteps({ destinations, rules }: SetupSources): SetupStep[] {
       ...(destinations?.length && !isArmed
         ? {
             how: 'No alert rule would tell anyone yet. Turn one on, or write one.',
-            action: 'Open alert rules',
+            action: 'See alert rules',
             link: { kind: 'path', path: '/console/alerts' },
           }
         : {

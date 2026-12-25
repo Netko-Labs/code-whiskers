@@ -11,7 +11,7 @@ import { StateRing } from '@/components/shared/status'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { pullRequestUrl, slugOf } from '@/shared/github-url'
 import { loopRing } from '../../shared/ring-state'
-import { listedFacts, loopWords } from '../shared/review-model'
+import { listedFacts, loopWords, pullTitle } from '../shared/review-model'
 import { COLUMN, type PullRequestRowProps } from './lib'
 import { PullRequestPlace } from './pull-request-place'
 import { PullRequestRounds } from './pull-request-rounds'
@@ -56,7 +56,7 @@ export function PullRequestRow({ pull, repository, isPaused, arrival }: PullRequ
       </DataRowLead>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-3">
-          <DataRowTitle className="flex-1">{pull.title ?? 'Untitled pull request'}</DataRowTitle>
+          <DataRowTitle className="flex-1">{pullTitle(pull.title, pull.number)}</DataRowTitle>
           <DataRowMeta className="@min-2xl/list:hidden">{age}</DataRowMeta>
         </span>
         <span className="flex items-baseline gap-3">

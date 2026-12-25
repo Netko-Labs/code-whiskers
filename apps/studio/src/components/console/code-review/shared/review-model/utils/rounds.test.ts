@@ -35,3 +35,15 @@ test('a docs-only pass is no round, and reviews from before the loop are counted
   )
   expect(lines.map(({ round }) => round)).toEqual([2, null, 1])
 })
+
+test('a review that was asked for again on its commit leaves its line to the later one', () => {
+  const again = { headSha: 'b5c1582' }
+  const dropped = review('a', 1, { ...again, status: 'superseded' })
+  const failed = review('b', 2, { ...again, status: 'failed' })
+  const running = review('c', 3, { ...again, status: 'running' })
+  const ids = (...reviews: ReturnType<typeof review>[]) =>
+    roundLines(reviews, []).map((line) => line.review.id)
+  expect(ids(running, dropped)).toEqual(['c'])
+  expect(ids(running, failed)).toEqual(['c', 'b'])
+  expect(ids(review('d', 4, { status: 'superseded' }), dropped)).toEqual(['d', 'a'])
+})

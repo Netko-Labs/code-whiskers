@@ -11,7 +11,7 @@ import type { KeyedMenus } from '../../../shared/page-keys'
 import type { EventChoice } from './event'
 import type { RootCause } from './stack'
 
-/** `missing` is a 404; `failed` is no answer. */
+/** `missing` is an answer: there is no such thing. `failed` is none. */
 export type ReadStatus = 'pending' | 'missing' | 'failed' | 'ready'
 
 /** What a React Query result has to say about its read. */

@@ -1,6 +1,6 @@
+import { visibleIssues } from '../../shared/issue-lifecycle'
 import { ISSUE_ID_ATTRIBUTE } from './constants'
 import type { IssuePagesRead, LoadedIssues, SelectionAction, SelectionState } from './types'
-import { visibleIssues } from './utils'
 
 export const EMPTY_SELECTION: SelectionState = { ids: [], anchor: null }
 

@@ -64,15 +64,15 @@ repository was paused, is read when somebody pushes to it or asks.
 A finding is critical, high, medium or low. The first two block; the others are suggestions. The
 verdict is the title of the check `code-whiskers review`, with the round and what is open:
 
-| Verdict | Conclusion | Means |
-| --- | --- | --- |
-| Mergeable | `success` | Everything was read and nothing blocks. The bot approves |
-| Needs changes | `failure` | A high finding is open, or a part was not read |
-| Blocked | `failure` | A critical finding is open |
-| Needs a human | `failure` | The loop ends here: five rounds went by, or two pushes in a row left the same blockers standing though they were checked again, or nothing blocks and a file is too long to read |
+| Verdict | For agents | Conclusion | Means |
+| --- | --- | --- | --- |
+| Ready to merge | `mergeable` | `success` | Everything was read and nothing blocks. The bot approves |
+| Needs changes | `needs_changes` | `failure` | A high finding is open, or a part was not read |
+| Blocked | `blocked` | `failure` | A critical finding is open |
+| Needs a person | `needs_human` | `failure` | The loop ends here: five rounds went by, or two pushes in a row left the same blockers standing though they were checked again, or nothing blocks and a file is too long to read |
 
-A round is a push that brought something to read. When a verdict ends the loop, *Mergeable* or
-*Needs a human*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
+A round is a push that brought something to read. When a verdict ends the loop, *Ready to merge* or
+*Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
 blocks and what it still misses, the suggestions, what the reviewer went without, the files it kept
 coming back to, and the team notes it applied. It is one comment, kept current from then on.
 
@@ -81,12 +81,12 @@ while either of them has something open. **Re-run** on the check reviews the one
 all checks** both.
 
 **A merge queue** tests a commit of its own, and the check answers there at once with what stands on
-the pull request; nothing is read again. *Mergeable* lets it through. Anything else, a review that
-has not ended included, takes it out of the queue, and the check names the pull request that held it.
-A paused repository or a pull request nobody reviewed holds no queue: the check ends as `neutral`,
-which GitHub counts as passed. In the queue's settings keep *Only merge non-failing pull requests*
-on, since the check on a group speaks for the last pull request in it alone. The App needs the event
-[*Merge group*](github-app.md#events) for this.
+the pull request; nothing is read again. *Ready to merge* lets it through. Anything else, a review
+that has not ended included, takes it out of the queue, and the check names the pull request that
+held it. A paused repository or a pull request nobody reviewed holds no queue: the check ends as
+`neutral`, which GitHub counts as passed. In the queue's settings keep *Only merge non-failing pull
+requests* on, since the check on a group speaks for the last pull request in it alone. The App needs
+the event [*Merge group*](github-app.md#events) for this.
 
 ## Answering a finding
 
@@ -181,7 +181,7 @@ only look.
 - **`request_review`** refuses where another review would change nothing, and after three reviews of
   one commit: then a person has to look at why.
 - **Merging** has to be allowed for the repository (Repositories → *Who merges*). `merge_pr` merges
-  when the verdict on the current commit is *Mergeable*, every other check and commit status on it
+  when the verdict on the current commit is `mergeable`, every other check and commit status on it
   is green and GitHub calls the pull request clean. It goes by the repository's merge settings and
   rulesets, never around them. `auto: true` turns on GitHub's auto-merge instead, where the base
   branch requires the check `code-whiskers review`. GitHub then waits for the checks the branch

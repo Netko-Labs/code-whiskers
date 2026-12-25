@@ -1,3 +1,4 @@
+export { Anchor } from './anchor'
 export { KeyValue, KeyValueList } from './key-value'
 export { PAGE_COLUMNS, PAGE_SCROLLER, RAIL_COLUMNS, RAIL_STICKY } from './lib'
 export { Page, PageBody } from './page'

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { TriageRecord } from '@/integrations/studio-api'
-import { findingRef, triageKey } from '../../../shared/console-data'
-import { finding, pull, review } from '../review-fixtures'
-import { DISMISS_NOTE } from './constants'
-import { readThread } from './utils'
+import { findingRef, triageKey } from '../../../../shared/console-data'
+import { finding, pull, review } from '../../review-fixtures'
+import { DISMISS_NOTE } from '../constants'
+import { readThread } from './thread'
 
 const first = review('aaaaaaa', 1, { round: 1 })
 const second = review('bbbbbbb', 2, { round: 2 })
@@ -47,7 +47,7 @@ describe('one pull request', () => {
   test('opens on the newest review when the one asked for is too old to come along', () => {
     expect(read('long-gone').selected.id).toBe('bbbbbbb')
     expect(read(null).selected.id).toBe('bbbbbbb')
-    expect(read('long-gone').total).toBe(140)
+    expect(read('long-gone').olderCount).toBe(138)
   })
 
   test('has the title GitHub gave it last, else that of the review, else its number', () => {

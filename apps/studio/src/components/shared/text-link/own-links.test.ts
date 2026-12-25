@@ -16,8 +16,8 @@ test('a link in the text looks the same on every page', async () => {
 
 test('a link that cuts itself short still answers a finger above and below it', async () => {
   const cut = await pathsWhere('components', (text) =>
-    [...text.matchAll(/cn\([^()]*QUIET_LINK[^()]*\)/g)].some(
-      ([classes]) => classes.includes('truncate') && !classes.includes('tap-room'),
+    [...text.matchAll(/cn\([^()]*QUIET_LINK[^()]*\)|`[^`]*QUIET_LINK[^`]*`/g)].some(
+      ([classes]) => /truncate|line-clamp/.test(classes) && !classes.includes('tap-room'),
     ),
   )
   expect(cut).toEqual([])

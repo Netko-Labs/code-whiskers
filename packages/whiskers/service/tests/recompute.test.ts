@@ -68,7 +68,7 @@ describe('dismissing the last blocker in the console', () => {
       {
         head: pull.head,
         conclusion: 'success',
-        output: { title: expect.stringMatching(/^Merge/) },
+        output: { title: expect.stringMatching(/^Ready to merge/) },
       },
     ])
     expect(states()).toEqual(['DISMISSED', 'APPROVED'])

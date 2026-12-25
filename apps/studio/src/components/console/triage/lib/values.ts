@@ -37,7 +37,7 @@ export const KIND_NOUN: Record<TriageFilter, string> = {
 export const OPEN_LABEL: Record<ConsoleItemKind, string> = {
   error: 'Open the issue',
   review: 'Open the pull request',
-  log: 'Open in Logs',
+  log: 'Open in Live logs',
   alert: 'Open the rule',
 }
 
@@ -70,7 +70,8 @@ export const BUCKET_NOT_LOADED: Record<TriageBucket, string> = {
 export const EMPTY_BUCKET: Record<TriageBucket, EmptyCopy> = {
   inbox: {
     title: 'Nothing needs you',
-    description: 'The mouse is asleep. New errors, blocked reviews and firing alerts wake it.',
+    description:
+      'The mouse is asleep. New errors, blocked pull requests and firing alerts wake it.',
   },
   assigned: {
     title: 'Nothing assigned to you',
@@ -96,7 +97,7 @@ export const EMPTY_DONE = {
 
 export const EMPTY_FRESH = {
   title: 'Nothing has arrived yet',
-  description: 'New errors, blocked reviews and firing alerts will land here.',
+  description: 'New errors, blocked pull requests and firing alerts will land here.',
 }
 
 export const ONLY_LOADED = 'Only what is loaded was searched.'

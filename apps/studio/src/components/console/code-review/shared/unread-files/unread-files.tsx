@@ -3,17 +3,18 @@ import { Section } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { blobUrl } from '@/shared/github-url'
-import { FilePath } from '../../shared/file-path'
-import { isOver } from '../shared/review-model'
-import { type ReviewThreadProps, unreadGroups } from './lib'
+import { FilePath } from '../../../shared/file-path'
+import { isOver } from '../review-model'
+import type { ReviewThreadProps } from '../review-thread'
+import { unreadGroups } from './lib'
 
-/** Files that stop an approval because no model read them, and who reads them now. */
+/** Files that stop an approval because no model read them, and why. */
 export function UnreadFiles({ thread }: ReviewThreadProps) {
   const { facts, slug, latest } = thread
   const isOpen = !isOver(facts)
   const sha = facts.settled?.headSha ?? latest.headSha
 
-  return unreadGroups(facts.unread, isOpen).map(({ title, description, files }) => (
+  return unreadGroups(facts).map(({ title, description, files }) => (
     <Section
       key={title}
       title={

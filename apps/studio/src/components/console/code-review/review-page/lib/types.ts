@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import type { WhiskersMergeBrief, WhiskersNote, WhiskersReview } from '@/integrations/whiskers'
 import type { FindingStatus } from '../../../shared/ring-state'
-import type { SetupRemedy } from '../../../shared/setup-checklist'
-import type { ReviewedFinding, RoundLine, UnreadFile } from '../../shared/review-model'
-import type { FindingToggle, ReviewThread } from '../../shared/review-thread'
+import type { RerunState, ReviewSteps } from '../../shared/next-steps'
+import type { ReviewedFinding, RoundLine } from '../../shared/review-model'
+import type { FindingToggle, ReviewThread, ReviewThreadProps } from '../../shared/review-thread'
+
+export type { ReviewThreadProps }
 
 export type ReviewPageProps = {
   reviewId: string
@@ -21,40 +23,11 @@ export type ReviewViewProps = {
   onRetry: () => void
 }
 
-export type ReviewThreadProps = {
-  thread: ReviewThread
-}
-
 export type ReviewHeaderProps = ReviewThreadProps & {
   isPaused: boolean
 }
 
-/** What the person at the page can do now. */
-export type ReviewSteps = {
-  /** Asks the worker to read it (again). Null when it reads already, or would refuse. */
-  rerun: { label: string; isPrimary: boolean } | null
-  github: { label: string; isPrimary: boolean }
-  /** Reviews are off here; turning them on comes before anything else. */
-  isResumeOffered: boolean
-  /** Where the key, the model or the App it failed over is set. */
-  remedy: SetupRemedy | null
-}
-
-export type RerunNote = {
-  /** The review that stood when the answer came: with the next one on screen it is old news. */
-  about: string
-  text: string
-  isRefused: boolean
-}
-
-export type RerunState = {
-  ask: () => void
-  isAsking: boolean
-  note: RerunNote | null
-}
-
-export type ReviewActionsProps = {
-  thread: ReviewThread
+export type ReviewActionsProps = ReviewThreadProps & {
   steps: ReviewSteps
   rerun: RerunState
 }
@@ -101,12 +74,6 @@ export type SettledGroupProps = {
 export type BriefLineProps = {
   label: string
   children: ReactNode
-}
-
-export type UnreadGroup = {
-  title: string
-  description: string
-  files: UnreadFile[]
 }
 
 export type RoundRowProps = {

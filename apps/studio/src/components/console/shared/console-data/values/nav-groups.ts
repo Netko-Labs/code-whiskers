@@ -27,7 +27,7 @@ const TRIAGE_ROUTE = '/console/triage/$bucket'
 /** The page of one review, opened from a pull request. */
 const REVIEW_PAGES = ['/console/reviews']
 
-/** Always visible above the groups: what needs a human right now. */
+/** Always visible above the groups: what needs a person right now. */
 export const NAV_PRIMARY: ConsoleNavItem[] = [
   { label: 'Overview', icon: IconLayoutDashboard, to: '/console/overview' },
   { label: 'Inbox', icon: IconInbox, to: TRIAGE_ROUTE, params: { bucket: 'inbox' } },

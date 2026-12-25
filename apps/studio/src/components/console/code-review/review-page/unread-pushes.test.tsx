@@ -71,9 +71,9 @@ describe('files nobody read', () => {
     const summary = partial('src/tax/tables.ts (too long)')
     const stopped = review('eeeeeee', 3, { loopVerdict: 'needs_human', round: 3, summary })
     const { words } = await open({ pushes: [stopped], findings: [] })
-    expect(words).toContain('Whiskers could not read one file')
+    expect(words).toContain('could not read one file. A person reads it and decides from here.')
     expect(words.split('Nobody read this file')).toHaveLength(2)
-    expect(words).toContain('a person reads it before this merges')
+    expect(words.split(/a person reads/i)).toHaveLength(2)
     expect(words.indexOf('Nobody read this file')).toBeLessThan(words.indexOf('Rounds'))
   })
 
@@ -84,7 +84,7 @@ describe('files nobody read', () => {
       findings: [],
     })
     expect(words).toContain('1 file not read yet')
-    expect(words).toContain('The next review tries again.')
+    expect(words.split(/the next review tries/i)).toHaveLength(2)
     expect(words).not.toContain('a person reads')
     expect(words.indexOf('1 file not read yet')).toBeLessThan(words.indexOf('Findings'))
     expect(words).toContain('Whiskers found nothing to raise in what it read.')
@@ -97,6 +97,7 @@ describe('files nobody read', () => {
       findings: [finding('eeeeeee', 'The retry charges twice', RACE)],
     })
     expect(words).toContain('One finding left, and one file not read;')
+    expect(words).toContain('a person reads it before this merges')
     expect(words.indexOf('To fix')).toBeLessThan(words.indexOf('Nobody read this file'))
   })
 })

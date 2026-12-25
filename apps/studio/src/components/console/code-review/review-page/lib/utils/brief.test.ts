@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { finding, review } from '../../../shared/review-fixtures'
-import { findingsAsOf, roundLines, type UnreadFile } from '../../../shared/review-model'
+import { findingsAsOf, roundLines } from '../../../shared/review-model'
 import { DOCS_NOT_READ } from '../values'
-import { changeLines, noteQuery, nothingOutWords, standingOut, unreadGroups } from './brief'
+import { changeLines, noteQuery, nothingOutWords, standingOut } from './brief'
 
 const never = () => false
 
@@ -67,33 +67,6 @@ describe('what the change does', () => {
 
   test('is unknown before anything was read', () => {
     expect(changeLines({ rounds, basis: null })).toEqual([])
-  })
-})
-
-describe('files nobody read', () => {
-  const long: UnreadFile = { file: 'src/big.ts', reason: 'too_long' }
-  const silent: UnreadFile = { file: 'src/api.ts', reason: 'no_answer' }
-  const said = (files: UnreadFile[], isOpen = true) =>
-    unreadGroups(files, isOpen).map(({ title, description }) => `${title}. ${description}`)
-
-  test('one too long goes to a person, one without an answer is read next time', () => {
-    expect(said([long, silent])).toEqual([
-      'Nobody read this file. Too long for any review: a person reads it before this merges.',
-      '1 file not read yet. The model did not answer. The next review tries again.',
-    ])
-  })
-
-  test('without a reason it claims none', () => {
-    expect(said([{ file: 'src/x.ts', reason: null }, long])).toEqual([
-      'Nobody read these 2 files. No review reads all of it: a person reads them before this merges.',
-    ])
-  })
-
-  test('promises nothing once the pull request is over', () => {
-    expect(said([long, silent], false)).toEqual([
-      'Nobody read this file. Too long for any review.',
-      '1 file not read yet. The model did not answer.',
-    ])
   })
 })
 

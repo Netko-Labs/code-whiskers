@@ -70,7 +70,7 @@ export function TimelineTooltip({ bucket, stepMs, position }: TimelineTooltipPro
         <TooltipRow mark={DOT}>
           {said(
             countOf(bucket.reviews, 'review'),
-            !!bucket.blockingReviews && `${bucket.blockingReviews} blocked`,
+            !!bucket.blockingReviews && `${bucket.blockingReviews} needed changes`,
             bucket.failedReviews > 0 && `${bucket.failedReviews} failed`,
           )}
         </TooltipRow>

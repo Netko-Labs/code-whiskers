@@ -63,7 +63,7 @@ describe('whyReady', () => {
 
   test('a commit without CI is not called green', () => {
     expect(whyReady(readiness({ ci: 'none' }), false)).toBe(
-      'mergeable and no CI on this commit, but a human merges in this repository',
+      'mergeable and no CI on this commit, but a person merges in this repository',
     )
   })
 })

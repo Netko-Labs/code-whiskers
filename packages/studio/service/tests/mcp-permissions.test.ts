@@ -34,7 +34,7 @@ describe('a repository that keeps merging to people', () => {
       isReady: true,
       agent_merge_allowed: false,
       may_merge: false,
-      reason: 'mergeable and CI green, but a human merges in this repository',
+      reason: 'mergeable and CI green, but a person merges in this repository',
     })
     for (const auto of [false, true]) {
       expect((await call('merge_pr', { auto })).isError).toBe(true)

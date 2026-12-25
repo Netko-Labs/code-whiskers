@@ -57,7 +57,7 @@ export function describeBucket(bucket: TimelineBucket, stepMs: number): string {
     bucket.regressions > 0 && `${bucket.regressions} came back`,
     bucket.deploys.length > 0 && countOf(bucket.deploys.length, 'deploy'),
     bucket.reviews > 0 && countOf(bucket.reviews, 'review'),
-    !!bucket.blockingReviews && `${bucket.blockingReviews} blocked`,
+    !!bucket.blockingReviews && `${bucket.blockingReviews} needed changes`,
     bucket.failedReviews > 0 && `${bucket.failedReviews} failed`,
     bucket.firings.length > 0 && countOf(bucket.firings.length, 'alert'),
   ].filter(Boolean)

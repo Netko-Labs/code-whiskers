@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { whiskersIssuesQuery } from '@/integrations/whiskers'
 import type { ConsoleScope } from '../../console-scope'
+import { refreshEvery } from '../../failed-reads'
 import type { WaitingIssues } from '../types'
 import { answerOf, issuesOf, waitingBeyond } from '../utils'
 import { CLOCK_REFRESH_MS, REGRESSED_ISSUE_QUERY, WAITING_ISSUE_QUERY } from '../values'
@@ -13,7 +14,7 @@ import { CLOCK_REFRESH_MS, REGRESSED_ISSUE_QUERY, WAITING_ISSUE_QUERY } from '..
 export function useWaitingIssues({ projectIds }: ConsoleScope): WaitingIssues {
   const query = useInfiniteQuery({
     ...whiskersIssuesQuery({ ...WAITING_ISSUE_QUERY, projectIds }),
-    refetchInterval: CLOCK_REFRESH_MS,
+    refetchInterval: refreshEvery(CLOCK_REFRESH_MS),
     retry: false,
   })
   const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query

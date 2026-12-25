@@ -11,11 +11,11 @@ export function PullRequestPlace({ pull, repository, isPaused }: PullRequestPlac
       key: 'number',
       content: (
         <>
-          {repository && <span className="truncate">{repository}</span>}{' '}
+          {repository && <span className="truncate">{repository}</span>}
           <span className="font-mono">#{pull.number}</span>
         </>
       ),
-      className: 'max-w-3/5 shrink-0 gap-1',
+      className: 'max-w-3/5 shrink-0 gap-0',
     },
     {
       key: 'author',

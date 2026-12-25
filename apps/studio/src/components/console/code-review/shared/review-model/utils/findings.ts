@@ -1,5 +1,11 @@
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
-import type { FileGroup, FindingClaim, FindingSeverity, ReviewedFinding } from '../types'
+import type {
+  FileGroup,
+  FindingClaim,
+  FindingSeverity,
+  OpenFindings,
+  ReviewedFinding,
+} from '../types'
 import { LINE_WINDOW, NEARBY_TITLE, SAME_TITLE, SEVERITY_RANK, TITLE_STOPWORDS } from '../values'
 import { isPartialReview } from './format'
 
@@ -36,6 +42,17 @@ export function isSameFinding(a: FindingClaim, b: FindingClaim): boolean {
 /** What holds a merge. The rest are suggestions. */
 export function isBlocking(severity: FindingSeverity): boolean {
   return severity === 'critical' || severity === 'high'
+}
+
+const isOpen = ({ status }: ReviewedFinding): boolean => status === 'open'
+
+/** What is still open, the worst first: what holds the merge, and what does not. */
+export function openFindings(entries: ReviewedFinding[]): OpenFindings {
+  const open = entries.filter(isOpen).sort(bySeverity)
+  return {
+    blockers: open.filter(({ finding }) => isBlocking(finding.severity)),
+    suggestions: open.filter(({ finding }) => !isBlocking(finding.severity)),
+  }
 }
 
 /** A complete full read vouches for what it no longer reports; a delta or partial one does not. */
@@ -128,7 +145,7 @@ export function newFindingCount(
 }
 
 /** The worst first, then by place. */
-export function bySeverity(a: ReviewedFinding, b: ReviewedFinding): number {
+function bySeverity(a: ReviewedFinding, b: ReviewedFinding): number {
   return (
     SEVERITY_RANK[a.finding.severity] - SEVERITY_RANK[b.finding.severity] ||
     a.finding.file.localeCompare(b.finding.file) ||

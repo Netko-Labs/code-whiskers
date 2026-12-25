@@ -67,7 +67,7 @@ describe('describeBucket', () => {
       24 * HOUR,
     )
     expect(spoken).toEndWith(
-      ': 12 errors, 1 new, 1 deploy, 2 reviews, 1 blocked. Still open: TypeError in checkout',
+      ': 12 errors, 1 new, 1 deploy, 2 reviews, 1 needed changes. Still open: TypeError in checkout',
     )
   })
 })

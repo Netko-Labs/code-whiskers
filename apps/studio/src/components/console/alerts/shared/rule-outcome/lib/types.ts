@@ -10,5 +10,7 @@ export type OutcomeCopy = Record<AlertLastFiring['status'], Outcome>
 
 export type RuleOutcomeProps = {
   rule: Pick<AlertRule, 'lastFiredAt' | 'lastFiring'>
+  /** Behind other facts on one line: "Armed, delivered 4h ago". */
+  isInline?: boolean
   className?: string
 }

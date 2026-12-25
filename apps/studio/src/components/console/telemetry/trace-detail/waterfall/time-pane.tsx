@@ -39,10 +39,10 @@ export function TimePane({ paneRef, durationMs, corner, children }: TimePaneProp
       <div
         className={cn(
           WATERFALL_GRID,
-          'sticky top-0 z-10 h-8 border-border border-b bg-background text-2xs text-muted-foreground @max-xl/list:h-auto @max-xl/list:pt-1.5',
+          'sticky top-0 z-10 h-8 border-border border-b bg-background text-2xs text-muted-foreground @max-xl/list:h-auto @max-xl/list:pt-1.5 pointer-coarse:@max-xl/list:pt-2.5',
         )}
       >
-        <span className="pl-3 @max-xl/list:col-span-2">{corner}</span>
+        <span className="relative z-[1] pl-3 @max-xl/list:col-span-2">{corner}</span>
         <span ref={laneRef} aria-hidden className={cn(LANE, '@max-xl/list:h-6')}>
           {labels.map((tick) => (
             <span

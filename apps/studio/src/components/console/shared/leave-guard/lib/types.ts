@@ -11,3 +11,10 @@ export type LeaveQuestion = {
   stay: () => void
   leave: () => void
 }
+
+export type LeaveStore = {
+  /** The forms that hold something, in the order they came to. */
+  unsaved: string[]
+  add: (id: string) => () => void
+  isAsking: (id: string) => boolean
+}

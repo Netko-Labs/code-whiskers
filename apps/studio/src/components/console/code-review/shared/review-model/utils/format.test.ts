@@ -35,10 +35,11 @@ describe('what a partial review left out', () => {
     expect(unreadFilesOf(review('a', 1))).toEqual([])
   })
 
-  test('only what is too long to read is left to a person', () => {
+  test('is left to a person, unless the model failed on it: the next review tries that again', () => {
     const tooLong = { file: 'src/big.ts', reason: 'too_long' } as const
     const unanswered = { file: 'src/api.ts', reason: 'no_answer' } as const
     expect(isLeftToPerson([tooLong])).toBe(true)
+    expect(isLeftToPerson([{ file: 'src/last.ts', reason: null }])).toBe(true)
     expect(isLeftToPerson([tooLong, unanswered])).toBe(false)
     expect(isLeftToPerson([])).toBe(false)
   })

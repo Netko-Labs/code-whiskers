@@ -19,9 +19,6 @@ export function InstanceName() {
         event.preventDefault()
         form.save()
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') form.reset()
-      }}
     >
       <SettingField
         id={FIELD_ID}
@@ -41,6 +38,9 @@ export function InstanceName() {
             aria-invalid={form.error ? true : undefined}
             aria-describedby={form.error ? `${FIELD_ID}-error` : undefined}
             onChange={(event) => form.setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') form.reset()
+            }}
           />
         )}
       </SettingField>

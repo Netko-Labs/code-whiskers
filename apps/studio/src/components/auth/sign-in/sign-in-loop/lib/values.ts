@@ -40,7 +40,7 @@ export const ROUNDS: LoopRound[] = [
   {
     corner: 'bottom-left',
     label: 'Round 3',
-    title: 'Mergeable',
+    title: 'Ready to merge',
     place: 'tax.ts:42',
     evidence: 'rounds once',
     arc: [412, 531],

@@ -32,7 +32,7 @@ describe('a review the console gave no notes for', () => {
     expect(pull.reviews.at(-1)?.body).toContain(`_${UNREAD_MEMORY}`)
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
-    expect(pull.checks.at(-1)?.output.title).toStartWith('Mergeable')
+    expect(pull.checks.at(-1)?.output.title).toStartWith('Ready to merge')
     expect(pull.checks.at(-1)?.output.summary).toContain(UNREAD_MEMORY)
   })
 

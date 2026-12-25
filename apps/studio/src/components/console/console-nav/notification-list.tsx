@@ -40,7 +40,7 @@ export function NotificationList({ notifications, onLeave }: NotificationListPro
       ) : (
         <>
           {notes.length === 0 && (
-            <p className="m-0 text-pretty px-6 py-8 text-center text-muted-foreground text-ui">
+            <p className="m-0 text-balance px-6 py-8 text-center text-muted-foreground text-ui">
               {quietText(notifications, cut)}
             </p>
           )}

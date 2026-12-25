@@ -13,6 +13,11 @@ export type PageBodyProps = {
   className?: string
 }
 
+export type AnchorProps = {
+  id: string
+  children: ReactNode
+}
+
 export type PageHeaderProps = {
   title: ReactNode
   /** `h2` in a pane beside a list, where the top bar has the page's `h1`. */

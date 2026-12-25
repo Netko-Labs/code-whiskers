@@ -101,7 +101,7 @@ test('a file too long to read is for a person, and no agent asks for it again', 
     incomplete: { reason: 'too_long', files: ['src/big.ts'] },
   })
   expect(pull.checks.at(-1)?.output.title).toBe(
-    'Needs a human — round 1 · 1 file not read in full · no findings',
+    'Needs a person — round 1 · 1 file not read in full · no findings',
   )
   expect(await askAgain()).toEqual({ error: expect.stringContaining('to a person') })
   expect(await allReviews()).toHaveLength(1)

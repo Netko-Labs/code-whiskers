@@ -61,7 +61,7 @@ export function crumbsFor(pathname: string, nameOf: RecordNameLookup): Crumb[] {
     return [
       { label: 'Errors' },
       { label: 'Alerts', to: ALERTS_PATH },
-      ALERT_CRUMBS.get(id) ?? { label: 'Rule' },
+      ALERT_CRUMBS.get(id) ?? { label: nameOf(id) ?? 'Rule' },
     ]
   }
   if (area === 'traces' && id) {

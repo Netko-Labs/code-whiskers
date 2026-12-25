@@ -34,6 +34,7 @@ export const KEY_HEAD_LENGTH = 200
 /** Messages that agree for this long are the same error, and the patterns have to stop somewhere. */
 export const MAX_KEY_TEXT = 10_000
 export const MAX_ISSUE_TITLE = 1_000
+/** What an event that said nothing is called, in the list as in an alert. Issues are grouped by it. */
 export const UNTITLED_EVENT = 'Unknown event'
 /** Short enough that "receiving" is true when it is read, long enough to be no load. */
 export const PROJECT_TOUCH_INTERVAL_MS = 10_000

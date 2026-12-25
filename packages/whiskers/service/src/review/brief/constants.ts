@@ -1,4 +1,5 @@
 import type { LoopVerdict } from '@code-whiskers/whiskers-domain'
+import { MAX_ROUNDS } from '../loop'
 
 export const BRIEF_MARKER = '<!-- whiskers-merge-brief -->'
 /** The loop is over: a person takes it from here. */
@@ -10,7 +11,7 @@ export const MEMORY_LIMIT = 5
 export const LEFT_NO_TITLE = 'one raised in that same round; its conversation says why'
 
 export const HUMAN_REASON = {
-  round_limit: 'the coding agent used all 5 rounds without clearing every blocker',
+  round_limit: `the coding agent used all ${MAX_ROUNDS} rounds without clearing every blocker`,
   stalled:
     'two pushes in a row left the same blockers standing: they were checked again and still hold',
   unread: 'the reviewer could not read all of it',

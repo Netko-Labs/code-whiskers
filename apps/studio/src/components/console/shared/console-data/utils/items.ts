@@ -1,4 +1,3 @@
-import { formatInteger } from '@/components/shared/stats'
 import type {
   WhiskersIssue,
   WhiskersLogPattern,
@@ -7,7 +6,12 @@ import type {
   WhiskersReview,
 } from '@/integrations/whiskers'
 import { pullRequestUrl, slugOf } from '@/shared/github-url'
-import { listedFacts, needsYou } from '../../../code-review/shared/review-model'
+import {
+  diffLabel,
+  listedFacts,
+  needsYou,
+  pullTitle,
+} from '../../../code-review/shared/review-model'
 import type { ConsoleItem } from '../../console-model'
 import { patternWords } from '../../log-pattern'
 import { LOG_PATTERNS_READ } from '../values'
@@ -37,17 +41,13 @@ export function issueToConsoleItem(
   }
 }
 
-/** What the head of its pane says about it. */
-function reviewFacts(review: WhiskersReview) {
-  const { owner, prNumber, additions, deletions } = review
-  const hasSize = additions !== null || deletions !== null
-  return {
-    sourceId: review.id,
-    url: pullRequestUrl(slugOf(review), prNumber),
-    diff: hasSize ? `+${formatInteger(additions ?? 0)} −${formatInteger(deletions ?? 0)}` : '—',
-    author: review.author ?? owner,
-  }
-}
+/** What the head of its pane says about it, as far as it is known. */
+const reviewFacts = (review: WhiskersReview) => ({
+  sourceId: review.id,
+  url: pullRequestUrl(slugOf(review), review.prNumber),
+  diff: diffLabel(review) ?? undefined,
+  author: review.author ?? undefined,
+})
 
 /** An open pull request, by the review that says where it stands. Null while nobody reviewed it. */
 export function pullToConsoleItem(pull: WhiskersPullRequest): ConsoleItem | null {
@@ -63,7 +63,7 @@ export function pullToConsoleItem(pull: WhiskersPullRequest): ConsoleItem | null
     kind: 'review',
     triage: { scope: slug, itemKind: 'review', itemRef: handle },
     at,
-    title: pull.title ?? review.title ?? `${slug}${handle}`,
+    title: pullTitle(pull.title ?? review.title, pull.number),
     repository: slug,
     scopeLabel: pull.repo,
     isWaiting: needsYou(pull),

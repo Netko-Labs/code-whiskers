@@ -93,7 +93,7 @@ function placeWords(
   return `in ${projectName(scope.slice(PROJECT_SCOPE_PREFIX.length))}`
 }
 
-/** `Logs: error and fatal, service checkout, last 6 hours, in acme-labs/checkout`. */
+/** `Live logs: error and fatal, service checkout, last 6 hours, in acme-labs/checkout`. */
 export function describeView(
   section: SavedQuerySection,
   params: ViewParams,

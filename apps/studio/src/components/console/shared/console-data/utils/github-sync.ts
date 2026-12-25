@@ -1,13 +1,13 @@
 import { GITHUB_AWAY } from '@code-whiskers/studio-domain'
 import type { Query, QueryClient } from '@tanstack/react-query'
-import { ResponseError } from '@/integrations/observability'
+import { isNoAnswer, ResponseError } from '@/integrations/observability'
 import { organizationsQuery, repositoriesQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
 import { slugOf } from '@/shared/github-url'
 import { READS_BY_ACCESS } from '../values'
 
-const hasFailed = (query: Query) => query.state.status === 'error'
+const wasRefused = ({ state }: Query) => state.status === 'error' && !isNoAnswer(state.error)
 const isByAccess = (query: Query) => READS_BY_ACCESS.has(query.queryKey[1])
 
 /** Which organizations and repositories this person sees, as one value to compare. */
@@ -23,17 +23,17 @@ function accessOf(queryClient: QueryClient): string {
 /**
  * A sync runs on every load and mostly finds what was known, so decisions are asked for again only
  * when it changed what this person sees. It may also have just let them in: every read that was
- * refused until then starts over.
+ * refused until then starts over. One that got no answer is the outage watch's to ask again.
  */
 export async function refetchAfterSync(queryClient: QueryClient): Promise<void> {
   const before = accessOf(queryClient)
   const retried = queryClient.invalidateQueries({
     queryKey: [WHISKERS_QUERY_KEY],
-    predicate: hasFailed,
+    predicate: wasRefused,
   })
   await queryClient.invalidateQueries({
     queryKey: [STUDIO_QUERY_KEY],
-    predicate: (query) => !isByAccess(query) || hasFailed(query),
+    predicate: (query) => !isByAccess(query) || wasRefused(query),
   })
   if (accessOf(queryClient) !== before) {
     await queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY], predicate: isByAccess })

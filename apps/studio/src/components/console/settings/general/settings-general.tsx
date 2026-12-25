@@ -1,4 +1,5 @@
-import { SettingsPage } from '../../shared/settings-ui'
+import { SectionSkeleton } from '@/components/shared/page'
+import { FieldsSkeleton, SettingsPage } from '../../shared/settings-ui'
 import { InstanceProblems } from '../shared/instance-problems'
 import { AiReviewer } from './ai-reviewer'
 import { InstanceDetails } from './instance-details'
@@ -10,12 +11,19 @@ import { InstanceUsage } from './instance-usage'
 export function SettingsGeneral() {
   return (
     <SettingsPage>
-      <InstanceProblems />
-      <AiReviewer />
-      <InstanceLimits />
-      <InstanceUsage />
-      <InstanceStorage />
-      <InstanceDetails />
+      <InstanceProblems
+        skeleton={
+          <SectionSkeleton>
+            <FieldsSkeleton rows={6} />
+          </SectionSkeleton>
+        }
+      >
+        <AiReviewer />
+        <InstanceLimits />
+        <InstanceUsage />
+        <InstanceStorage />
+        <InstanceDetails />
+      </InstanceProblems>
     </SettingsPage>
   )
 }

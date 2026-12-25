@@ -65,9 +65,12 @@ describe('the sentence under the title', () => {
     expect(say({ ...left, unread: [tooLong] })).toBe(
       'Round 2 of 5. Nothing left to fix, but one file was not read; a person reads it before this merges.',
     )
+    const unnamed = { file: 'src/last.ts', reason: null }
     expect(say({ ...left, unread: [tooLong, unanswered] })).toBe(
       'Round 2 of 5. Nothing left to fix, but two files were not read; the next review tries one of them again.',
     )
+    expect(say({ ...left, unread: [unnamed, unanswered] })).toContain('tries one of them again.')
+    expect(say({ ...left, unread: [tooLong, unnamed] })).toContain('; a person reads them before')
     expect(say({ ...left, unread: [unanswered] }, true)).toContain('reviews are paused')
   })
 
@@ -90,6 +93,12 @@ describe('the sentence under the title', () => {
     )
     expect(say({ ...over, toFix: 0, unread: [tooLong] })).toBe(
       'Nothing left to fix, but Whiskers could not read one file. A person reads it and decides from here.',
+    )
+    expect(say({ ...over, toFix: 0, settled: push({ summary: partial }) })).toBe(
+      'Nothing left to fix, but Whiskers could not read part of the change. A person reads it and decides from here.',
+    )
+    expect(say({ ...over, toFix: 0 })).toBe(
+      'Nothing left to fix; Whiskers updates its verdict on its own.',
     )
   })
 
@@ -172,9 +181,9 @@ describe('the same in a row', () => {
     expect(row({ standing: 'failed' })).toBe('Review failed')
   })
 
-  test('the last finding was put away: nothing to fix, and nothing was left unread', () => {
-    expect(row({ toFix: 0 })).toBe('Nothing to fix')
-    expect(row({ toFix: 0, standing: 'needs_human', round: 5 })).toBe('Nothing to fix')
+  test('the last finding was put away and nothing was left unread: the verdict follows', () => {
+    expect(row({ toFix: 0 })).toBe('Verdict on its way')
+    expect(row({ toFix: 0, standing: 'needs_human', round: 5 })).toBe('Verdict on its way')
   })
 
   test('what its band has said is left out: only what is new under it', () => {
@@ -185,7 +194,7 @@ describe('the same in a row', () => {
     expect(row({ ...moved, base: 'release' })).toBe('Read against main')
     expect(row({ standing: 'mergeable', toFix: 0 })).toBe('')
     expect(row({ standing: 'mergeable', toFix: 0, suggestions: 3 })).toBe('3 suggestions')
-    expect(row({ standing: 'mergeable', toFix: 0, isDraft: true })).toBe('Nothing to fix')
+    expect(row({ standing: 'mergeable', toFix: 0, isDraft: true })).toBe('Nothing left to fix')
   })
 
   test('why it needs a person', () => {

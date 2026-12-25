@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useRetryFailed } from '@/components/console/shared/failed-reads'
+import { hasFailed, useRetryFailed } from '@/components/console/shared/failed-reads'
 import {
   instanceReviewerQuery,
   type ReviewerSettings,
@@ -45,7 +45,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
   return {
     record: query.data,
     reviewer: worker.data,
-    isWorkerSilent: worker.isError,
+    isWorkerSilent: hasFailed(worker),
     draft,
     error: parsed.error,
     isDirty,

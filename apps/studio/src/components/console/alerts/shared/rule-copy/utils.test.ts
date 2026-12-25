@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { roundRing } from '../../../shared/ring-state'
 import type { RuleShape } from './types'
 import {
   conditionText,
@@ -8,7 +9,7 @@ import {
   suggestedName,
   toggleTrigger,
 } from './utils'
-import { RULE_NAME_MAX } from './values'
+import { RULE_NAME_MAX, TRIGGER_COPY } from './values'
 
 const rule = (overrides: Partial<RuleShape> = {}): RuleShape => ({
   triggers: ['new_issue'],
@@ -88,7 +89,7 @@ describe('ruleSentence', () => {
 
   test('reviews have projects but no environment, level or release', () => {
     const review = rule({ triggers: ['needs_human'], environment: 'production', minLevel: 'fatal' })
-    expect(read(review, ['web'])).toBe('When a pull request needs a human in web, tell #ops')
+    expect(read(review, ['web'])).toBe('When a pull request needs a person in web, tell #ops')
   })
 
   test('names who hears it, counts the rest, and marks a rule that reaches nobody', () => {
@@ -107,6 +108,15 @@ describe('ruleSentence', () => {
   test('a trigger this tab has never heard of still reads', () => {
     expect(read(rule({ triggers: [] }))).toStartWith('When something this page does not know yet')
   })
+})
+
+test.each([
+  ['mergeable', 'mergeable'],
+  ['blocking_review', 'needs_changes'],
+  ['needs_human', 'needs_human'],
+] as const)('a rule about %s calls the verdict what its pull request does', (trigger, verdict) => {
+  const ring = roundRing({ status: 'completed', verdict: null, loopVerdict: verdict })
+  expect(TRIGGER_COPY[trigger].label.toLowerCase()).toContain(ring.label.toLowerCase())
 })
 
 test('conditionText is the sentence without who hears it', () => {

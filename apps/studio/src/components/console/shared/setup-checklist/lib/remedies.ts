@@ -1,6 +1,7 @@
-import { GITHUB_APP_GUIDE_URL } from '../../worker-words'
+import type { InstanceReviewer } from '@/integrations/studio-api'
+import { GITHUB_APP_GUIDE_URL, needOf, workerSentence } from '../../worker-words'
 import { GITHUB_APP_VARIABLE, REVIEWER_SETTINGS } from './constants'
-import type { SetupRemedy } from './types'
+import type { SetupHurdle, SetupRemedy } from './types'
 
 export const GUIDE = {
   action: 'Open the guide',
@@ -16,4 +17,15 @@ export const AI_REVIEWER = {
 export function remedyOf(cause: string | null | undefined): SetupRemedy | null {
   if (cause?.includes(REVIEWER_SETTINGS)) return AI_REVIEWER
   return cause?.includes(GITHUB_APP_VARIABLE) ? GUIDE : null
+}
+
+/** What keeps every review from running, in the worker's words. */
+export function reviewHurdleOf({
+  github,
+  problems,
+}: Pick<InstanceReviewer, 'github' | 'problems'>): SetupHurdle | null {
+  const cause = github?.app ?? github?.webhooks
+  if (cause) return { how: workerSentence(cause), ...GUIDE }
+  const need = problems.map(needOf).find(({ isForReviews }) => isForReviews)
+  return need ? { how: workerSentence(need.missing), ...AI_REVIEWER } : null
 }

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type IssuePeriod, type WhiskersIssue, whiskersIssueQuery } from '@/integrations/whiskers'
 import { useMinute } from '@/shared/format-date'
-import { useRetryFailed } from '../../../shared/failed-reads'
+import { useIsGone, useRetryFailed } from '../../../shared/failed-reads'
 import { readIssue } from '../../../shared/issue-lifecycle'
 import type { IssueDetailState } from '../types'
 import { firstPeriodOf, readStatusOf } from '../utils'
@@ -15,12 +15,13 @@ export function useIssueDetail(issueId: string, seed?: WhiskersIssue): IssueDeta
   const known = readIssue(queryClient, issueId) ?? seed
   const period = picked ?? firstPeriodOf(known, openedAt)
   const query = useQuery({ ...whiskersIssueQuery(issueId, period), retry: false })
+  const isGone = useIsGone(query)
   useMinute()
 
   return {
     issue: query.data?.issue ?? known,
     detail: query.data,
-    status: readStatusOf(query),
+    status: readStatusOf(query, isGone),
     period,
     setPeriod,
     retry: useRetryFailed(),

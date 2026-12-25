@@ -9,7 +9,7 @@ export const UNSET_SEARCH = {
 
 export const REPOSITORY_TABS: { key: RepositoryTab; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'on', label: 'Reviewed' },
+  { key: 'on', label: 'Reviews on' },
   { key: 'paused', label: 'Paused' },
 ]
 
