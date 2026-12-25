@@ -19,8 +19,11 @@ const get = (search: string) =>
 /** Counted up from `first`, as the sequence does it. */
 const ids = (count: number, first = 1) => Array.from({ length: count }, (_, at) => `${first + at}`)
 
-test('an organization of many projects is read whole', async () => {
-  const projectIds = ids(MAX_SCOPED_PROJECTS)
+test.each([
+  ['the first ids', 1],
+  ['the last of seven digits', 10_000_000 - MAX_SCOPED_PROJECTS],
+])('an organization of many projects is read whole: %s', async (_, first) => {
+  const projectIds = ids(MAX_SCOPED_PROJECTS, first)
   expect((await get(`projectId=${projectIds.join(',')}&owner=acme`)).status).toBe(200)
   expect(asked.at(-1)).toMatchObject({ projectIds, owner: 'acme' })
 })

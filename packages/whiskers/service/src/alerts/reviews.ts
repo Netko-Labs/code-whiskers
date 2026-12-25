@@ -130,6 +130,7 @@ async function reviewsWhere(condition: AlertCondition, ...filters: SQL[]): Promi
       title: reviewTable.title,
       summary: reviewTable.summary,
       round: reviewTable.round,
+      loopVerdict: reviewTable.loopVerdict,
       unreadFiles: reviewTable.unreadFiles,
       blockers: sql<number>`(${openBlockers})`.mapWith(Number),
     })
@@ -166,10 +167,13 @@ export async function finishedReviews(
   const firings = shown.map((review) =>
     trigger === 'review_failed'
       ? firingOf(review, trigger, 'Review failed', review.summary)
-      : firingOf(review, trigger, LOOP_HEADLINE.needs_changes, blockersOf(review)),
+      : firingOf(review, trigger, headlineOf(review), blockersOf(review)),
   )
   return { firings, cursor }
 }
+
+/** What the check of the same push says. */
+const headlineOf = ({ loopVerdict }: ReviewRow) => LOOP_HEADLINE[loopVerdict ?? 'needs_changes']
 
 const blockersOf = ({ blockers }: ReviewRow) =>
   blockers > 0 ? `${plural(blockers, 'blocking finding')} open` : null

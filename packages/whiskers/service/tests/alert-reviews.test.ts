@@ -143,6 +143,16 @@ describe('a finished review', () => {
     expect(firings[0]?.text).toBe('Retry webhooks\nThe model did not answer in time')
   })
 
+  test.each([
+    ['needs_changes', 'Needs changes'],
+    ['blocked', 'Blocked'],
+    ['needs_human', 'Needs a person'],
+  ] as const)('that blocks goes by its verdict, as on GitHub: %s', async (loopVerdict, name) => {
+    await addReview({ verdict: 'request_changes', loopVerdict })
+    const { firings } = await evaluateRule(rule({ triggers: ['blocking_review'] }), NOW)
+    expect(firings.map(({ title }) => title)).toEqual([`${name}: acme/shop#7`])
+  })
+
   test('that blocks says how much is open', async () => {
     const id = await addReview({ verdict: 'request_changes' })
     await addFinding(id, 'critical')
