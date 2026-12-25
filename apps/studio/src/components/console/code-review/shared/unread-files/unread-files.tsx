@@ -1,3 +1,4 @@
+import { UNLISTED_FILES } from '@code-whiskers/studio-domain'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Section } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
@@ -29,14 +30,18 @@ export function UnreadFiles({ thread }: ReviewThreadProps) {
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {files.map(({ file }) => (
           <li key={file} className="flex min-w-0">
-            <a
-              href={blobUrl(slug, sha, file)}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(QUIET_LINK, 'flex min-w-0')}
-            >
+            {file === UNLISTED_FILES ? (
               <FilePath file={file} isWhole />
-            </a>
+            ) : (
+              <a
+                href={blobUrl(slug, sha, file)}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(QUIET_LINK, 'flex min-w-0')}
+              >
+                <FilePath file={file} isWhole />
+              </a>
+            )}
           </li>
         ))}
       </ul>
