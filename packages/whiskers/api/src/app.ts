@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { isServerFault } from '@code-whiskers/observability'
+import { isServerFault, refusalOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { Elysia } from 'elysia'
@@ -41,7 +41,12 @@ export const app = new Elysia()
     set.status = 204
     return ''
   })
-  .error(({ path, error }) => {
+  .error(({ path, error, status }) => {
+    const refusal = refusalOf(error)
+    if (refusal) {
+      logger.warn({ path, refusal }, 'a value was sent that no column holds')
+      return status(422, { error: refusal })
+    }
     logger.error({ path, err: error }, 'whiskers error')
     // Ingest paths are dropped in beforeSend: whiskers is the sink it would report to.
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })

@@ -5,6 +5,7 @@ import {
   parseStoreEvent,
   readIngestBody,
   resolveProject,
+  STORE_BODY_LIMITS,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { clientKeyFrom } from '../shared'
@@ -25,10 +26,10 @@ export const ingestRoutes = new Elysia({ name: 'ingest', prefix: '/api' })
       set.status = body.status
       return { error: body.error }
     }
-    const events = parseEnvelope(body.bytes)
-    await Promise.all(events.map((event) => ingestEvent(project.id, event)))
-    logger.info({ projectId: project.id, events: events.length }, 'envelope ingested')
-    return { id: events[0]?.event_id ?? crypto.randomUUID().replaceAll('-', '') }
+    const event = parseEnvelope(body.bytes)
+    if (event) await ingestEvent(project.id, event)
+    logger.info({ projectId: project.id, events: event ? 1 : 0 }, 'envelope ingested')
+    return { id: event?.event_id ?? crypto.randomUUID().replaceAll('-', '') }
   })
   // (￣▽￣)ノ legacy /store — one JSON event per POST
   .post('/:projectId/store', async ({ request, params, query, set }) => {
@@ -37,7 +38,7 @@ export const ingestRoutes = new Elysia({ name: 'ingest', prefix: '/api' })
       set.status = 401
       return { error: 'unknown project or bad sentry_key' }
     }
-    const body = await readIngestBody(request)
+    const body = await readIngestBody(request, STORE_BODY_LIMITS)
     if (!body.ok) {
       set.status = body.status
       return { error: body.error }

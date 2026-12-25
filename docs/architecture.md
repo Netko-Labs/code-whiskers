@@ -45,10 +45,13 @@ their own GitHub installations. That is a design constraint, not a footnote:
    leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
    On `/v1/*` studio puts it in place of whatever the browser or script sent, once it knows who
    they are and that they may read; `/internal/*` it never forwards. Webhooks, ingest, OTLP and
-   deploys pass through with their sender's own key. The worker's open `/health` answers
-   `checks.token` to whoever presents one, so two apps that hold different tokens are named in
-   Settings → General and not taken for healthy. A shared secret rather than signed tokens: one
-   operator sets both apps up, and a keypair per app is ceremony without a threat behind it.
+   deploys pass through with their sender's own key. No route takes a body over 25 MiB, GitHub's
+   largest webhook, and studio answers 413 past it. Ingest has tighter limits of its own; sign-in, a
+   deploy report and studio's own routes take 1 MiB at most, because they parse a body before they
+   know who sent it (`withBodyLimit`). The worker's open `/health` answers `checks.token` to whoever
+   presents one, so two apps that hold different tokens are named in Settings → General and not
+   taken for healthy. A shared secret rather than signed tokens: one operator sets both apps up, and
+   a keypair per app is ceremony without a threat behind it.
 4. **Whiskers caches studio config** (approved installations, the reviewer's settings) with a short
    TTL. A webhook must not block on a studio round trip per event. What a pause has to change at once,
    and what people decided and taught, the review itself asks afresh, so the next one has it.
@@ -997,8 +1000,9 @@ Timescale is the natural first move because nothing above the driver changes.
 6. Telemetry landed on Postgres as planned: `log_line` and `span` in whiskers (migration 0002),
    BRIN on time, deleted by age after `TELEMETRY_RETENTION_DAYS` (default 7) by an hourly
    pass. Ingest is OTLP/HTTP JSON at `/otlp/v1/logs|traces`, authenticated by the project's
-   public key: at most 5 MiB sent, 20 MiB unpacked and 10,000 records per request, and whatever is
-   left out comes back as OTLP's `partialSuccess`. A row whose own time is over an hour ahead takes
+   public key: at most 5 MiB sent, 20 MiB and a million objects and lists unpacked (413 past that),
+   and 10,000 records per request; the records past those come back as OTLP's `partialSuccess`, like
+   any that cannot be read. A row whose own time is over an hour ahead takes
    the time it came in: from the future it would lead every list and outlive retention. A value is
    cut where it nests more than 100 deep, in an error event as well: Postgres stores one nested by
    the thousands, then fails every query that opens it. A span that claims more than 30 days keeps

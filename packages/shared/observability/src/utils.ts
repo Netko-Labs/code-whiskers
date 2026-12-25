@@ -1,4 +1,4 @@
-import { DEFAULT_RELEASE, INGEST_PATHS } from './constants'
+import { DEFAULT_RELEASE, INGEST_PATHS, REFUSED_VALUES } from './constants'
 import type { EnvRecord } from './types'
 
 export const releaseOf = (env: EnvRecord): string =>
@@ -30,4 +30,14 @@ export const isIgnoredPath = (path: string, extra: readonly RegExp[] = []): bool
 export function isServerFault(error: unknown): boolean {
   const status = typeof error === 'object' && error !== null ? Reflect.get(error, 'status') : null
   return typeof status !== 'number' || status >= 500
+}
+
+/**
+ * What is wrong with a value Postgres would not take; null for any other error. Drizzle keeps the
+ * driver's error as the cause of its own.
+ */
+export function refusalOf(error: unknown): string | null {
+  const cause = error instanceof Error ? error.cause : null
+  const state = cause instanceof Error ? Reflect.get(cause, 'errno') : null
+  return typeof state === 'string' ? (REFUSED_VALUES[state] ?? null) : null
 }

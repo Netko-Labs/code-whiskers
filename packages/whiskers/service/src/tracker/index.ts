@@ -1,10 +1,14 @@
-export * from './body'
+export { readIngestBody } from './body'
 export {
   AUTO_IP_ADDRESS,
   MAX_COMPRESSED_BODY_BYTES,
   MAX_DECOMPRESSED_BODY_BYTES,
+  MAX_ENVELOPE_ITEMS,
+  MAX_EVENT_BYTES,
+  MAX_EVENT_VALUES,
   MAX_ISSUE_TITLE,
   MAX_KEY_BYTES,
+  STORE_BODY_LIMITS,
   UNTITLED_EVENT,
 } from './constants'
 export { culpritFrameOf } from './culprit'

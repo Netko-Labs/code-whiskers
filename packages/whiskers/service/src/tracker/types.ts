@@ -4,10 +4,14 @@ export type IngestBody =
   | { ok: true; bytes: Uint8Array }
   | { ok: false; status: 400 | 413 | 415; error: string }
 
-/** Bytes accepted on the wire, and bytes a compressed body may unpack to. */
+/**
+ * Bytes accepted on the wire, and what a body may unpack to: bytes, and objects and lists, each of
+ * which can be two characters long and takes over a hundred bytes once it is parsed.
+ */
 export interface BodyLimits {
   sent: number
   decoded: number
+  values?: number
 }
 
 export type IssueLifecycleFields = Pick<

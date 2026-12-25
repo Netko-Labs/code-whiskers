@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { isServerFault } from '@code-whiskers/observability'
+import { isServerFault, refusalOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { Elysia } from 'elysia'
 import { alertRoutes } from './routes/alerts'
@@ -16,7 +16,7 @@ import { memoryRoutes } from './routes/memory'
 import { savedQueryRoutes } from './routes/saved-queries'
 import { sessionRoutes } from './routes/session'
 import { triageRoutes } from './routes/triage'
-import { authStatusOf, forwardToWhiskers, isUnstorableText, originGuard } from './shared'
+import { authStatusOf, forwardToWhiskers, originGuard } from './shared'
 
 const logger = createLogger('api')
 
@@ -27,7 +27,11 @@ const logger = createLogger('api')
  */
 export const app = new Elysia({ prefix: '/api' })
   .error(({ path, error, status }) => {
-    if (isUnstorableText(error)) return status(422, 'Text cannot hold a NUL character')
+    const refusal = refusalOf(error)
+    if (refusal) {
+      logger.warn({ path, refusal }, 'a value was sent that no column holds')
+      return status(422, refusal)
+    }
     logger.error({ path, err: error }, 'API error')
     // Forwarded ingest paths are dropped in beforeSend, so a whiskers outage cannot feed itself.
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })

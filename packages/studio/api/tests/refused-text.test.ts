@@ -31,15 +31,19 @@ beforeAll(async () => {
 const ITEM = { scope: 'acme/shop', itemKind: 'finding', itemRef: 'src/a.ts:a\0b' }
 const asked = `?${new URLSearchParams(ITEM)}`
 
+const SNOOZED = { scope: 'acme/shop', itemKind: 'issue', itemRef: '1', status: 'snoozed' }
+
 test.each([
-  ['GET', `/triage/activity${asked}`, undefined],
-  ['GET', `/triage/comments${asked}`, undefined],
-  ['POST', '/triage', { ...ITEM, status: 'dismissed' }],
-  ['POST', '/triage/comments', { ...ITEM, itemRef: 'src/a.ts:a', body: 'a\0b' }],
-  ['POST', '/keys', { name: 'a\0b', scope: 'read' }],
+  ['GET', `/triage/activity${asked}`, undefined, 'NUL'],
+  ['GET', `/triage/comments${asked}`, undefined, 'NUL'],
+  ['POST', '/triage', { ...ITEM, status: 'dismissed' }, 'NUL'],
+  ['POST', '/triage/comments', { ...ITEM, itemRef: 'src/a.ts:a', body: 'a\0b' }, 'NUL'],
+  ['POST', '/keys', { name: 'a\0b', scope: 'read' }, 'NUL'],
+  ['POST', '/triage', { ...SNOOZED, snoozedUntil: '0000-01-01T00:00:00Z' }, 'date'],
+  ['POST', '/triage', { ...SNOOZED, snoozedUntil: '+275760-09-13T00:00:00Z' }, 'date'],
 ])(
-  'a text Postgres cannot store is a bad request, not a fault of ours: %s %s',
-  async (method, path, body) => {
+  'what Postgres cannot store is a bad request, not a fault of ours: %s %s',
+  async (method, path, body, reason) => {
     const answer = await app.handle(
       new Request(`http://studio.test/api${path}`, {
         method,
@@ -48,6 +52,6 @@ test.each([
       }),
     )
     expect(answer.status).toBe(422)
-    expect(await answer.text()).toContain('NUL')
+    expect(await answer.text()).toContain(reason)
   },
 )

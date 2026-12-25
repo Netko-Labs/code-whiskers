@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   eventTable,
@@ -108,6 +108,19 @@ describe('how long errors, logs and traces are kept', () => {
       spans: ['day 1', 'day 20'],
       events: EVERYTHING,
     })
+  })
+
+  test('a shorter window can remove millions of rows, and none of them is read back', async () => {
+    answer({ errorRetentionDays: 10, telemetryRetentionDays: 10 })
+    const asked = spyOn(db.$client, 'unsafe')
+
+    expect(await expireTelemetry(NOW)).toEqual({ logs: 2, spans: 2, events: 2 })
+    const answers = await Promise.all(
+      asked.mock.results.flatMap((sent) => (sent.type === 'return' ? [sent.value] : [])),
+    )
+    asked.mockRestore()
+    expect(answers).toHaveLength(3)
+    for (const rows of answers) expect(rows).toHaveLength(1)
   })
 
   test('a studio that stops answering is held to its last word', async () => {

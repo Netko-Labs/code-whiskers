@@ -4,3 +4,5 @@
  * the connection for its next caller.
  */
 export const SLOW_ANSWER_SECONDS = 240
+/** Many times what any of our own routes takes, and small enough to parse for a stranger. */
+export const MAX_BODY_BYTES = 1024 * 1024

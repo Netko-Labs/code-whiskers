@@ -77,6 +77,20 @@ describe('POST /otlp/v1/*', () => {
     expect(stored).toHaveLength(before)
   })
 
+  test('an export of more objects than twenty megabytes of records hold is refused', async () => {
+    const before = stored.length
+    const itself = 1
+    const exportOf = (values: number) =>
+      post('/logs', `{"resourceLogs":[${Array(values - itself - 1).fill('{}')}]}`)
+    expect((await exportOf(1_000_000)).status).toBe(200)
+    const refused = await exportOf(1_000_001)
+    expect(refused.status).toBe(413)
+    expect(await refused.json()).toEqual({
+      error: "body of more than 1,000,000 objects and lists; lower the exporter's batch size",
+    })
+    expect(stored).toHaveLength(before + 1)
+  })
+
   test('gzip within the limit is read', async () => {
     const response = await post('/traces', gzipSync(traces(SPAN)), { 'content-encoding': 'gzip' })
     expect(response.status).toBe(200)

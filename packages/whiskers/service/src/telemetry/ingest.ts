@@ -8,7 +8,8 @@ import {
   spanTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq, lt, type SQL, sql } from 'drizzle-orm'
+import { and, count, eq, lt, type SQL, sql } from 'drizzle-orm'
+import type { PgTable } from 'drizzle-orm/pg-core'
 import { retentionDays } from '../limits'
 import { announce } from '../realtime'
 import { touchKey } from '../tracker/key-usage'
@@ -79,6 +80,18 @@ export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise
 
 const DAY_MS = 86_400_000
 
+/** Counted by Postgres: once the window is made shorter, there can be more rows than fit in memory. */
+async function removeFrom(table: PgTable, isExpired: SQL): Promise<number> {
+  const removed = db.$with('removed').as(
+    db
+      .delete(table)
+      .where(isExpired)
+      .returning({ row: sql`1`.as('row') }),
+  )
+  const [total] = await db.with(removed).select({ rows: count() }).from(removed)
+  return total?.rows ?? 0
+}
+
 /**
  * Raw telemetry is kept for the days Settings → General or the env says, then deleted by time. Error
  * events get a longer window of their own; their issue keeps its count and first/last seen.
@@ -94,15 +107,9 @@ export async function expireTelemetry(
   const cutoff = new Date(now.getTime() - days.telemetry * DAY_MS)
   const eventCutoff = new Date(now.getTime() - days.errors * DAY_MS)
   const [logs, spans, events] = await Promise.all([
-    db
-      .delete(logLineTable)
-      .where(lt(logLineTable.timestamp, cutoff))
-      .returning({ id: logLineTable.id }),
-    db.delete(spanTable).where(lt(spanTable.startTime, cutoff)).returning({ id: spanTable.id }),
-    db
-      .delete(eventTable)
-      .where(lt(eventTable.receivedAt, eventCutoff))
-      .returning({ id: eventTable.id }),
+    removeFrom(logLineTable, lt(logLineTable.timestamp, cutoff)),
+    removeFrom(spanTable, lt(spanTable.startTime, cutoff)),
+    removeFrom(eventTable, lt(eventTable.receivedAt, eventCutoff)),
   ])
-  return { logs: logs.length, spans: spans.length, events: events.length }
+  return { logs, spans, events }
 }

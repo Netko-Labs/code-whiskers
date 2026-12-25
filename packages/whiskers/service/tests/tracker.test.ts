@@ -4,6 +4,9 @@ import { MAX_EVENT_NAME } from '@code-whiskers/whiskers-domain'
 import {
   MAX_COMPRESSED_BODY_BYTES,
   MAX_DECOMPRESSED_BODY_BYTES,
+  MAX_ENVELOPE_ITEMS,
+  MAX_EVENT_BYTES,
+  MAX_EVENT_VALUES,
   parseEnvelope,
   parseStoreEvent,
   readIngestBody,
@@ -26,19 +29,49 @@ const post = (body: Uint8Array, encoding?: string) =>
   })
 
 describe('parseEnvelope', () => {
-  test('extracts event items and skips the rest', () => {
+  test('extracts the event item and skips the rest', () => {
     const raw = envelope([
       [{ type: 'session' }, { sid: 'x' }],
       [{ type: 'event' }, { event_id: 'e1', level: 'error', message: 'boom' }],
     ])
-    const events = parseEnvelope(raw)
-    expect(events).toHaveLength(1)
-    expect(events[0]?.event_id).toBe('e1')
+    expect(parseEnvelope(raw)?.event_id).toBe('e1')
+  })
+
+  test('takes the one event an envelope may have, however many are in it', () => {
+    const raw = envelope([
+      [{ type: 'event' }, { event_id: 'e1' }],
+      [{ type: 'event' }, { event_id: 'e2' }],
+    ])
+    expect(parseEnvelope(raw)?.event_id).toBe('e1')
+  })
+
+  test('takes an event as large as Sentry does, and none larger', () => {
+    const eventOf = (size: number) => {
+      const filler = 'x'.repeat(size - '{"message":""}'.length)
+      return bytesOf(`{}\n{"type":"event"}\n{"message":"${filler}"}`)
+    }
+    expect(parseEnvelope(eventOf(MAX_EVENT_BYTES))).toBeDefined()
+    expect(parseEnvelope(eventOf(MAX_EVENT_BYTES + 1))).toBeUndefined()
+  })
+
+  test('leaves out an event of far more objects than an SDK sends, however few bytes', () => {
+    const itself = 1
+    const eventOf = (values: number) =>
+      parseEnvelope(`{}\n{"type":"event"}\n{"tags":[${Array(values - itself - 1).fill('[]')}]}`)
+    expect(eventOf(MAX_EVENT_VALUES)).toBeDefined()
+    expect(eventOf(MAX_EVENT_VALUES + 1)).toBeUndefined()
+  })
+
+  test('stops looking after more items than any SDK sends', () => {
+    const behind = (lines: number) =>
+      `{}\n${'x\n'.repeat(lines)}{"type":"event"}\n{"event_id":"e5"}`
+    expect(parseEnvelope(behind(MAX_ENVELOPE_ITEMS - 1))?.event_id).toBe('e5')
+    expect(parseEnvelope(behind(MAX_ENVELOPE_ITEMS))).toBeUndefined()
   })
 
   test('resyncs past malformed lines', () => {
-    expect(parseEnvelope('{}\nnot-json\n{"type":"event"}\n{"event_id":"e2"}')).toHaveLength(1)
-    expect(parseEnvelope('')).toHaveLength(0)
+    expect(parseEnvelope('{}\nnot-json\n{"type":"event"}\n{"event_id":"e2"}')).toBeDefined()
+    expect(parseEnvelope('')).toBeUndefined()
   })
 
   test('slices binary items by their declared length', () => {
@@ -52,8 +85,7 @@ describe('parseEnvelope', () => {
       `{"type":"event","length":${Buffer.byteLength(event)}}\n`,
       event,
     )
-    const events = parseEnvelope(raw)
-    expect(events.map((e) => e.event_id)).toEqual(['e3'])
+    expect(parseEnvelope(raw)?.event_id).toBe('e3')
   })
 
   test('a length-delimited payload need not end in a newline', () => {
@@ -66,14 +98,14 @@ describe('parseEnvelope', () => {
       `{"type":"event","length":${event.length}}\n`,
       event,
     )
-    expect(parseEnvelope(raw).map((e) => e.event_id)).toEqual(['e4'])
+    expect(parseEnvelope(raw)?.event_id).toBe('e4')
   })
 
   test('text the database cannot hold is cleaned, not a reason to lose the event', () => {
     const sent = String.raw`{"message":"a\u0000b","tags":{"user":"\ud83d"}}`
     const cleaned = { message: 'ab', tags: { user: '\ufffd' } }
     expect(parseStoreEvent(bytesOf(sent))).toMatchObject(cleaned)
-    expect(parseEnvelope(bytesOf(`{}\n{"type":"event"}\n${sent}`))).toMatchObject([cleaned])
+    expect(parseEnvelope(bytesOf(`{}\n{"type":"event"}\n${sent}`))).toMatchObject(cleaned)
   })
 })
 
@@ -183,5 +215,12 @@ describe('readIngestBody', () => {
     const bomb = gzipSync(new Uint8Array(MAX_DECOMPRESSED_BODY_BYTES + 1))
     expect(bomb.byteLength).toBeLessThan(MAX_COMPRESSED_BODY_BYTES)
     expect(await readIngestBody(post(bomb, 'gzip'))).toMatchObject({ ok: false, status: 413 })
+  })
+
+  test('a door that counts objects and lists refuses one too many', async () => {
+    const limits = { sent: 100, decoded: 100, values: 3 }
+    const read = (text: string) => readIngestBody(post(bytesOf(text)), limits)
+    expect(await read('{"a":[{}]}')).toMatchObject({ ok: true })
+    expect(await read('{"a":[{},{}]}')).toMatchObject({ ok: false, status: 413 })
   })
 })
