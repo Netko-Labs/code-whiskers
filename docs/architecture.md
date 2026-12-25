@@ -378,8 +378,8 @@ request. A repository heard of under a new name has its rows here and in `review
 **`finding`** belongs to a review. A review holds every finding that is open at its commit: new
 ones, repeated ones, and blockers of earlier rounds that nothing settled. `fingerprint` is the id
 that survives the rounds, `since_round` where it began, `done_when` what settles it, `evidence` the
-lines it quotes with any token in them masked, and `thread_url` its conversation. For a blocker of
-an earlier round `recheck` says `open` or `unchecked`, and `recheck_reason` what is missing or why
+lines it quotes with any token in them masked, and `thread_url` its conversation. For a finding that
+was checked again `recheck` says `open` or `unchecked`, and `recheck_reason` what is missing or why
 nobody could tell.
 
 ### Errors
@@ -564,7 +564,7 @@ stateDiagram-v2
   pending --> running: oldest first
   pending --> superseded: newer push, closed
   running --> completed: a verdict
-  running --> failed: a permanent error, or the third transient one
+  running --> failed: a permanent error, or no attempt left
   running --> superseded: newer push, new base, closed, paused
   running --> interrupted: worker gone before the round was stored
   interrupted --> pending: queued again, twice per push
@@ -589,12 +589,16 @@ stateDiagram-v2
   answer that is not done by then is told so where they asked. A mention, a resolved conversation, a
   decision from the console or an agent's reply that comes meanwhile is refused and sent again; a
   push is taken and waits in the table.
-- **Paid for once, told once.** A round is stored with its findings before anybody hears of it, so
-  neither GitHub refusing the review nor a worker that stops has it paid for again. Every posted
-  review ends with its row's id in a hidden mark (`<!-- whiskers-review … -->`). Where nobody knows
-  whether GitHub has it, that mark is looked for first, and only what is missing after it is caught
-  up on: the check, the conversations, the lessons, the brief. A stored round is handed on once; a
-  push that stops the next worker too is read again.
+- **Paid for once, told once.** A round is stored with its findings before anybody hears of it, so a
+  worker that stops does not have it paid for again. Nor does a GitHub that is away: it is offered
+  the review for 17 minutes, however long the model took to answer. One that refuses it (422) may
+  only mind a single inline comment, so it is offered the review once more with every finding in its
+  body. When it refuses that too, or stays away longer, the review fails and keeps nothing it found,
+  and another one has to be paid for. Every posted review ends with its row's id in a hidden mark
+  (`<!-- whiskers-review … -->`). Where nobody knows whether GitHub has it, that mark is looked for
+  first, and only what is missing after it is caught up on: the check, the conversations, the
+  lessons, the brief. A stored round is handed on once; a push that stops the next worker too is
+  read again.
 - **The check** is `queued` with the row, `in_progress` with the start, then `success` or `failure`
   with a verdict, `action_required` after a failure and `cancelled` for a push that was not
   reviewed. `neutral` is never used for a failure, because GitHub counts it as passed. The check is
@@ -690,27 +694,36 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   checked right away, by the Claude checker in a checkout of its own, else by the mention model over
   the file and the places the objection names. A withdrawal counts only with a quoted line, as
   above, and the review the finding was open in then names it as withdrawn, or the one under way by
-  then does. The answer carries a hidden `<!-- whiskers-ruling … round=N -->`, which keeps it to one
-  ruling per finding and round; a check that failed may be asked for once more. While a review waits
-  or runs, that review's own check is the answer.
+  then does. Why one stands is kept on it like the reason of a later round's check, so an agent reads
+  it as `still_missing` and the next round is asked with it. The answer carries a hidden
+  `<!-- whiskers-ruling … round=N -->`, which keeps it to one ruling per finding and round; a check
+  that failed may be asked for once more. While a review waits or runs, that review's own check is
+  the answer. `fixed` always gets that one, and it is no ruling on an objection: an agent whose fix it
+  overlooked can still disagree in the same round, and name the line.
 - **Recompute** (`review/recompute`). A decision made later counts without a push or a model. It is
   asked for by `ignore`, a 👎, a conversation resolved or opened again, and studio after a finding is
   dismissed or brought back. It weighs the last completed round again and corrects the check, the
   bot's review, the stored findings, the conversations and the merge brief. While a review waits or
-  runs, it waits for that. It does nothing once the pull request is closed or its head has moved:
-  the next review counts the decision. A docs-only push weighs the last round the same way, and so
-  does `merge_pr` before it merges.
+  runs, it waits for that. It does nothing once the pull request is closed, GitHub shows it no more,
+  or its head has moved: the next review counts the decision. A docs-only push weighs the last round
+  the same way, and so does `merge_pr` before it merges.
 - **Status.** `/internal/loop/status` says where the newest push stands: `queued`, `running`,
   `completed`, `failed`, `none`, `paused`, `closed` or `superseded`, beside what the last finished
   review said. GitHub is asked only when its webhooks have not named the commit in question, for
   four seconds at most, and its answer serves for 15. `POST /internal/loop/review` starts another
   review after a failed one, or after one that left a part or a blocker without an answer. It
-  refuses once three reviews of a push ended like that, and after `needs_human`.
+  refuses once three reviews of a push ended like that, and after `needs_human`. The status says
+  beforehand whether it would start one (`mayAskAgain`) and what the bot is called (`botHandle`), and
+  studio tells an agent by those what to do next.
 - **Merging.** `/internal/loop/readiness` adds what GitHub says of the current commit: every check
   run and commit status (`ci`), whether the App may read statuses, and the state of the pull
-  request. Studio adds whether the repository lets agents merge. `/internal/loop/merge` weighs the
-  verdict again, checks all of it once more and merges with the commit it checked, so GitHub refuses
-  when a newer one has landed.
+  request. For a commit without any `ci` is `pending` in the first minute of its review, because its
+  CI may not have begun. Where none comes (`[skip ci]`, a path filter), what failed or still runs on
+  the last reviewed commit with any CI counts, named `build on 1a2b3c4`. A docs-only head has its
+  verdict before most checks begin, and may run only a quick one: its own green counts after that
+  minute, and for each check it did not run, what the commit before it says. Studio adds whether the
+  repository lets agents merge. `/internal/loop/merge` weighs the verdict again, checks all of it
+  once more and merges with the commit it checked, so GitHub refuses when a newer one has landed.
 - **Contract.** `ReviewContractSchema` in `whiskers-domain`, built by `getPullRequestContract`: the
   same JSON at `/v1/reviews/pr/:owner/:repo/:number` (with `?sha=` for one commit) and at the end of
   the check's details.
@@ -718,7 +731,7 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   | Field | |
   | --- | --- |
   | `pr`, `head`, `round`, `verdict` | |
-  | `blockers`, `suggestions` | `{ id, since_round, file, line, severity, title, done_when, evidence, thread }`, and `still_missing` or `not_checked` on a blocker that was checked again |
+  | `blockers`, `suggestions` | `{ id, since_round, file, line, severity, title, done_when, evidence, thread }`, and `still_missing` or `not_checked` on one that was checked again |
   | `fixed_since_last_round`, `withdrawn_since_last_round` | Ids |
   | `incomplete` | `{ skipped, total, reason, files, more_files }` when a part was not read. `no_answer` is worth another review, `too_long` is for a person |
   | `is_replaced` | A later review took its place, or was meant to: do not merge on it |
@@ -739,7 +752,9 @@ only when they change.
 A provider opens one session per review and answers per chunk. Grounding, settling and the verdict
 are the same for all. A `ReviewProviderError` is about the provider and not the chunk: a transient
 one (rate limit, overload) goes to the review's own retry, which waits up to 15 minutes for a limit
-to reset; a permanent one (a refused key, an unknown model) fails the review with its message.
+to reset; a permanent one (a refused key, an unknown model) fails the review with its message. A
+review that got nothing but useless answers, unreadable ones or an agent's runs that came to nothing,
+fails at once too: starting over would pay for them again.
 
 The bot is read-only, so the agent runs in the worker's process and its boundary is the tool layer:
 `Read`, `Grep` and `Glob` behind a guard that refuses paths outside the checkout, no network tool,
@@ -888,6 +903,11 @@ that waits holds up no other.
 When GitHub refuses its token, or knows nothing of the repository, the worker looks again and
 repeats the request once. So an App removed and installed again, or a repository that moved to
 another account, needs no restart.
+
+**An answer that breaks off.** Octokit takes one for an empty answer: a diff that did not arrive would
+pass as "nothing changed", a list of checks as "no checks". So what is read has to arrive whole,
+within a minute (`shared/octokit`); what does not is an error like any other, tried again and then
+told. A write is done once GitHub says so, and is not sent again for the rest of its answer.
 
 ## Deploying
 

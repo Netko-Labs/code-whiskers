@@ -6,6 +6,7 @@ import { rulingPrompt } from './prompt'
 import { provenAt, repositoryPath } from './proof'
 import { readAtHead, readDispute } from './read'
 import type { Dispute, ProvenLine, Ruled } from './types'
+import { inOneLine } from './utils'
 
 /**
  * Where the line a withdrawal rests on stands in the code now. A push while it was being checked
@@ -33,8 +34,8 @@ async function proofOf(
 export async function ruleOnDispute(ref: PrRef, headSha: string, dispute: Dispute): Promise<Ruled> {
   const question = rulingPrompt(await readDispute(ref, headSha, dispute))
   const answer = await askForRuling({ owner: ref.owner, repo: ref.repo, headSha }, question)
-  const { ruling, reason } = answer
-  if (ruling === 'stands') return { outcome: 'stands', reason }
+  const reason = inOneLine(answer.reason)
+  if (answer.ruling === 'stands') return { outcome: 'stands', reason }
   const proof = await proofOf(ref, headSha, answer)
   return proof ? { outcome: 'withdrawn', reason, proof } : { outcome: 'unproven' }
 }

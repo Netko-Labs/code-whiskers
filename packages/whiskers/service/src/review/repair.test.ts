@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { LlmReviewSchema } from '@code-whiskers/whiskers-domain'
+import { LlmFindingSchema, LlmReviewSchema } from '@code-whiskers/whiskers-domain'
 import { repairReviewText } from './repair'
 
 describe('repairReviewText', () => {
@@ -32,6 +32,25 @@ describe('repairReviewText', () => {
 
   test('returns null when the parsed object still fails the schema', async () => {
     expect(await repairReviewText({ text: '```json\n{"findings":"oops"}\n```' })).toBeNull()
+  })
+})
+
+describe('LlmReviewSchema values', () => {
+  test.each([
+    { line: 0 },
+    { line: '12-14' },
+    { body: null },
+    { suggestion: ['a', 'b'] },
+    { evidence: null },
+    { doneWhen: ['a', 'b'] },
+  ])('%j costs that value, never the review', (odd) => {
+    const plain = { file: 'a.ts', title: 't' }
+    const { findings } = LlmReviewSchema.parse({ findings: [{ ...plain, ...odd }] })
+    expect(findings).toEqual([LlmFindingSchema.parse(plain)])
+  })
+
+  test('a summary that is no text is no summary', () => {
+    expect(LlmReviewSchema.parse({ summary: null }).summary).toBe('')
   })
 })
 

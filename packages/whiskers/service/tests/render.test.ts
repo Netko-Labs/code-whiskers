@@ -84,7 +84,7 @@ describe('renderReviewBody', () => {
   test('findings GitHub cannot anchor get full detail in a collapsed block', () => {
     const lost = finding({ line: null, title: 'Outside the diff', file: 'README.md' })
     const body = renderReviewBody(report({ findings: [lost] }), TARGET, [lost])
-    expect(body).toContain('<summary>1 finding not on a changed line</summary>')
+    expect(body).toContain('<summary>1 finding not on the diff</summary>')
     expect(body).toContain(
       '[`README.md`](https://github.com/acme/api/blob/deadbeef/README.md "README.md")',
     )
@@ -99,7 +99,7 @@ describe('renderReviewBody', () => {
     const shown = body.match(/x{900}/g)?.length ?? 0
     expect(body.length).toBeLessThan(65_000)
     expect(shown).toBeGreaterThan(40)
-    expect(body).toContain('<summary>120 findings not on a changed line</summary>')
+    expect(body).toContain('<summary>120 findings not on the diff</summary>')
     expect(body).toContain('**Critical · bug** — A finding')
     expect(body).toContain(`Plus ${120 - shown} more in the CodeWhiskers console.\n\n</details>`)
     expect(body).toEndWith('<sub>CodeWhiskers · openai/gpt-6-luna</sub>')

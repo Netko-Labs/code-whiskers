@@ -23,6 +23,12 @@ describe('whyNot', () => {
     )
   })
 
+  test('CI that nobody can name yet is asked about again', () => {
+    expect(whyNot(readiness({ ci: 'pending', pendingChecks: [] }))).toBe(
+      'CI has not begun on this commit or is still running; ask again in a minute',
+    )
+  })
+
   test('a closed pull request and an open verdict come before CI', () => {
     expect(whyNot(readiness({ isOpen: false, ci: 'failing' }))).toContain('closed or a draft')
     expect(whyNot(readiness({ verdict: 'blocked', ci: 'failing' }))).toBe('the verdict is blocked')

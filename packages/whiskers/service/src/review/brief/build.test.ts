@@ -86,6 +86,16 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain('done when verify rejects a foreign contact')
   })
 
+  test('of more blockers than it lists, the critical one is in the list', () => {
+    const others = Array.from({ length: 8 }, (_, at) => finding('r1', `wf_${at}`))
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [review('r1', 1, { loopVerdict: 'blocked' })],
+      findings: [...others, finding('r1', 'wf_worst', { severity: 'critical' })],
+    })
+    expect(brief?.markdown).toContain('### Still blocking\n- **critical** Title wf_worst')
+  })
+
   test('a review that could not read a file hands over and names it', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
@@ -149,5 +159,21 @@ describe('buildMergeBrief', () => {
     expect(brief?.rounds.map((r) => r.round)).toEqual([1, 2])
     expect(brief?.markdown).toContain('`r3aaaaa` · round 2')
     expect(brief?.markdown).toContain('Title wf_s')
+  })
+
+  test('nor is one among reviews from before rounds had numbers, which are counted', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [
+        review('r1', 1, { round: null }),
+        review('r2', 1, { round: null, diffScope: 'docs' }),
+        review('r3', 1, { round: null, fixedSinceLastRound: ['wf_a'] }),
+      ],
+      findings: [finding('r1', 'wf_a')],
+    })
+    expect(brief?.rounds).toMatchObject([
+      { round: 1, fixed: [] },
+      { round: 2, fixed: ['Title wf_a'] },
+    ])
   })
 })

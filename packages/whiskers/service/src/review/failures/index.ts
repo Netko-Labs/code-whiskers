@@ -1,2 +1,2 @@
 export type { FailureKind } from './types'
-export { failureKindOf, failureReasonOf } from './utils'
+export { failureKindOf, failureReasonOf, isFromGithub, isUselessAnswer } from './utils'

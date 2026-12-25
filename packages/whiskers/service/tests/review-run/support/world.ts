@@ -6,7 +6,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { asc } from 'drizzle-orm'
 import { forgetLimits } from '../../../src/limits/limits'
 import { receivePullRequest } from '../../../src/review'
-import { RETRY_DELAYS_MS } from '../../../src/review/retry'
+import { RETRY_DELAYS_MS, TELL_DELAYS_MS } from '../../../src/review/retry'
 import { acceptReviews, land, ownFlights, ownReviewIds } from '../../../src/review/run/flights'
 import { serveQueue } from '../../../src/review/run/queue'
 import { isBusy } from '../../../src/shared/busy'
@@ -22,7 +22,8 @@ const PATIENCE_MS = 20_000
 const TEST_TIMEOUT_MS = 60_000
 const { app, openrouter } = whiskersEnvConfig
 const reach = globalThis.fetch
-const before = { ...app, delays: [...RETRY_DELAYS_MS] }
+const SCHEDULES = [RETRY_DELAYS_MS, TELL_DELAYS_MS]
+const before = { ...app, schedules: SCHEDULES.map((delays) => [...delays]) }
 
 const paused = new Set<string>()
 const dismissed = new Set<string>()
@@ -124,13 +125,18 @@ export const allQuiet = () =>
     return ownReviewIds().length === 0 && !isBusy()
   })
 
+/** As many attempts as ever, this far apart. */
+function pace(ms: number): void {
+  for (const delays of SCHEDULES) delays.fill(ms)
+}
+
 /** The next attempt is so far away that only news of the pull request can end the wait for it. */
 export async function withSlowRetries(run: () => Promise<void>): Promise<void> {
-  const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
+  pace(60_000)
   try {
     await run()
   } finally {
-    RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...quick)
+    pace(1)
   }
 }
 
@@ -204,7 +210,7 @@ export function useFakeWorld(): void {
   beforeAll(() => {
     globalThis.fetch = Object.assign(answer, { preconnect: reach.preconnect })
     app.webBaseUrl = STUDIO
-    RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 1, 1)
+    pace(1)
   })
   beforeEach(async () => {
     await emptyTestDatabase(db)
@@ -225,6 +231,8 @@ export function useFakeWorld(): void {
     globalThis.fetch = reach
     setWorkerKey('')
     Object.assign(app, { webBaseUrl: before.webBaseUrl, internalToken: before.internalToken })
-    RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...before.delays)
+    for (const [at, delays] of SCHEDULES.entries()) {
+      delays.splice(0, delays.length, ...(before.schedules[at] ?? []))
+    }
   })
 }

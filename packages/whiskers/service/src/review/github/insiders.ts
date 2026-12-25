@@ -7,7 +7,6 @@ import {
   PERMISSION_TTL_MS,
   WRITE_PERMISSIONS,
 } from './constants'
-import { isQuotaSpent } from './quota'
 import type { AskInsider, CachedPermission, GithubActor, Repository } from './types'
 
 const permissions = new Map<string, CachedPermission>()
@@ -25,7 +24,7 @@ async function canWrite({ owner, repo }: Repository, login: string): Promise<boo
     return remember(key, WRITE_PERMISSIONS.has(data.permission))
   } catch (error) {
     if (httpStatusOf(error) === 404) return remember(key, false)
-    if (isTransient(error) || isQuotaSpent(error)) throw error
+    if (isTransient(error)) throw error
     return false
   }
 }

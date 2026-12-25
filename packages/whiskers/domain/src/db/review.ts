@@ -141,7 +141,7 @@ export const findingTable = pgTable(
     evidence: text('evidence'),
     sinceRound: integer('since_round'),
     threadUrl: text('thread_url'),
-    /** How a blocker of an earlier round stands in this one; null when this round raised it. */
+    /** What a second look came to: this round's at an earlier blocker, or one an agent disputed. */
     recheck: text('recheck', { enum: FINDING_RECHECKS }),
     /** What is still missing, or why nobody could look. */
     recheckReason: text('recheck_reason'),

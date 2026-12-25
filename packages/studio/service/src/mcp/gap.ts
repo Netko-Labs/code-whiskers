@@ -1,4 +1,4 @@
-import { DEFAULT_BOT_HANDLE, type LoopGap, type LoopReview } from '@code-whiskers/studio-domain'
+import { DEFAULT_BOT_HANDLE, type LoopGap } from '@code-whiskers/studio-domain'
 
 const MAX_NAMED = 3
 
@@ -22,16 +22,15 @@ export function whatIsUnread(gap: LoopGap): string {
   return `${names || 'part of the change'} ${files.length > 1 ? 'were' : 'was'} too long to read in full`
 }
 
-const callForReview = ({ bot_handle: handle = DEFAULT_BOT_HANDLE }: LoopReview): string =>
-  `@${handle} review`
+const callForReview = (handle = DEFAULT_BOT_HANDLE): string => `@${handle} review`
 
-/** Once the review handed a pull request to a person, `request_review` is refused. */
-export const personMayAsk = (review: LoopReview): string =>
-  `a person can ask for another review on GitHub (${callForReview(review)})`
+/** Said where `request_review` is refused: after a handover, and after too many for one push. */
+export const personMayAsk = (handle?: string): string =>
+  `a person can ask for another review on GitHub (${callForReview(handle)})`
 
-export function howToFill(gap: LoopGap, review: LoopReview): string {
+export function howToFill(gap: LoopGap, mayAskAgain: boolean, handle?: string): string {
   if (!isFillable(gap)) return 'another review would leave out the same, so a person has to read it'
-  return review.verdict === 'needs_human'
-    ? personMayAsk(review)
-    : `push again or call request_review (on GitHub: ${callForReview(review)})`
+  return mayAskAgain
+    ? `push again or call request_review (on GitHub: ${callForReview(handle)})`
+    : personMayAsk(handle)
 }

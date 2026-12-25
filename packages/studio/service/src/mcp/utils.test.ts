@@ -89,6 +89,14 @@ describe('renderDigest', () => {
     ])
   })
 
+  test('a suggestion that was disputed says why it stands', () => {
+    const [suggestion] = REVIEW.suggestions
+    const disputed = { ...suggestion, still_missing: 'src/b.ts:4 logs the header too' }
+    expect(renderDigest({ ...REVIEW, suggestions: [disputed] })).toContain(
+      ' · still missing: src/b.ts:4 logs the header too · id',
+    )
+  })
+
   test('once a person has it, an agent is not sent for a review it would be refused', () => {
     const [blocker] = REVIEW.blockers
     const digest = renderDigest({

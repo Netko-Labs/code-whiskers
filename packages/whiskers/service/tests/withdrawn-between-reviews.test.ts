@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { applyDecision, mergeBriefOf } from '../src/review'
+import { allDone, endReviews } from './review-run/support'
 import { CART_LINES, SKIPS } from './support/cart'
+import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
 import { fakeMentionModel } from './support/model'
 import { useOpenBlocker, withdrawn } from './support/open-blocker'
@@ -68,6 +70,29 @@ describe('a blocker withdrawn between two reviews', () => {
     expect(review).toMatchObject({ round: 2, withdrawnSinceLastRound: [id] })
     expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [id] })
     expect(await brief()).toContain(`${SECTION}\n- round 2: ${SKIPS.title}`)
+  })
+
+  test('is named by a push that changed only docs and came before the verdict was counted again', async () => {
+    const id = await idOf()
+    const docs = { changedSince: ['README.md'], settings: { isDocsOnlySkipped: true } }
+    fakeMentionModel(() => {
+      Object.assign(pull, { ...docs, head: 'bbbbbbb2' })
+      return withdrawn()
+    })
+    await disagree()
+    expect(await contract()).toMatchObject({ head: 'aaaaaaa1', blockers: [{ id }] })
+
+    await deliver(pull)
+    await allDone()
+    await endReviews()
+    expect(await contract()).toMatchObject({
+      head: 'bbbbbbb2',
+      round: 1,
+      verdict: 'mergeable',
+      withdrawn_since_last_round: [id],
+    })
+    expect(lastCheck()).toContain('1 withdrawn since last round')
+    expect(await brief()).toContain(`${SECTION}\n- round 1: ${SKIPS.title}`)
   })
 
   test('is not once somebody opened its conversation again, nor when a person closes it then', async () => {

@@ -5,9 +5,9 @@ export const LoopVerdictSchema = z.enum(LOOP_VERDICTS)
 export type LoopVerdict = z.infer<typeof LoopVerdictSchema>
 
 /**
- * One open finding as a coding agent reads it; `id` is stable across rounds. A blocker of an earlier
- * round was checked again: `still_missing` is what the code lacks, or `not_checked` why nobody could
- * tell.
+ * One open finding as a coding agent reads it; `id` is stable across rounds. One that was checked
+ * again, as a blocker of an earlier round is and one an agent disputes, says what came of it:
+ * `still_missing` is what the code lacks, or `not_checked` why nobody could tell.
  */
 const ContractFindingSchema = z.object({
   id: z.string(),

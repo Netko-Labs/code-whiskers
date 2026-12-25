@@ -27,6 +27,8 @@ const LoopStatusSchema = z.object({
   startedAt: z.date().nullable(),
   endedAt: z.date().nullable(),
   error: z.string().nullable(),
+  /** Whether another review of `head` starts when an agent asks for one now. */
+  mayAskAgain: z.boolean(),
   /** The last push reviewed to the end. Everything below is what that review said. */
   reviewedHead: z.string().nullable(),
   verdict: LoopVerdictSchema.nullable(),

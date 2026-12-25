@@ -29,9 +29,10 @@ A read-only key can look at everything here and is refused when it acts.
    - `Incomplete: 2 of 9 sections could not be reviewed`: no blockers does not mean nothing is left.
      Fix what is listed and push, which has everything read; with nothing to fix, `request_review(pr)`
      and wait again. A file too long to read is for a person: say so when you hand over.
-   - `still missing: …` on a blocker: your last push was checked against it and this is what the code
-     does not show yet. Start there, not from the claim. If the code has it already, where the check
-     did not look, there is nothing to push: `disagree` (step 5) and name that line.
+   - `still missing: …` on a blocker: your last push, or your objection, was checked against it and
+     this is what the code does not show yet. Start there, not from the claim. If the code has it
+     already, where the check of your push did not look, there is nothing to push: `disagree`
+     (step 5) and name that line.
    - `not checked again: …` on a blocker: nobody could look at your last push. If the fix is in it,
      `request_review(pr)` has only that checked; do not change the code again to please it.
    - `Since the last round: …`: these ids are settled. Leave them alone.
@@ -50,9 +51,9 @@ A read-only key can look at everything here and is refused when it acts.
    answers on the thread. If the finding is wrong, call `reply_to_finding` with its id, kind
    `disagree` and concrete evidence (file:line, a test). A separate checker reads the code and
    answers on the finding's thread, once per round. Call `get_findings` again after about two
-   minutes: a finding that is gone was withdrawn, and the verdict followed without a push; one still
-   there stands, and its thread says why. Do not argue twice in a round. No answer after five
-   minutes: say it once more.
+   minutes: a finding that is gone was withdrawn, and the verdict followed without a push; one that
+   stands says under `still missing` what the checker found. Do not argue twice in a round. No answer
+   after five minutes: say it once more.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried; one that was `not checked again` has not survived a round. A push

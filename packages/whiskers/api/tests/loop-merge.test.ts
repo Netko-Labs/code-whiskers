@@ -32,17 +32,22 @@ describe('POST /internal/loop/merge', () => {
     expect(merging.mock.calls).toEqual([[{ pr: REF, head: HEAD, isAuto: false }]])
   })
 
-  test('a refusal and a failure are a 409 with the reason', async () => {
-    const merging = spyOn(service, 'mergePullRequest')
-    merging.mockResolvedValue({ error: 'a newer push landed' })
+  test('a refusal is a 409 with the reason', async () => {
+    spyOn(service, 'mergePullRequest').mockResolvedValue({ error: 'a newer push landed' })
     const refused = await merge()
     expect(refused.status).toBe(409)
     expect(await refused.json()).toEqual({ error: 'a newer push landed' })
+  })
 
-    merging.mockRejectedValue(new Error('Bad Gateway'))
+  test.each([
+    [502, 502, 'GitHub did not answer'],
+    [404, 409, 'GitHub refused a request for it'],
+  ])('a %i of GitHub on the way is a %i in our words', async (status, ours, error) => {
+    const page = Object.assign(new Error('<!DOCTYPE html>'), { name: 'HttpError', status })
+    spyOn(service, 'mergePullRequest').mockRejectedValue(page)
     const failed = await merge()
-    expect(failed.status).toBe(409)
-    expect(await failed.json()).toEqual({ error: 'Bad Gateway' })
+    expect(failed.status).toBe(ours)
+    expect(await failed.json()).toEqual({ error })
   })
 
   test('is a 501 without the App: a token of a person merges nothing', async () => {

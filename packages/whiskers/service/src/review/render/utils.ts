@@ -217,7 +217,7 @@ function outsideDiff(findings: LlmFinding[], shown: number, target: ReviewCommit
   const hidden = findings.length - blocks.length
   if (hidden > 0) blocks.push(`Plus ${hidden} more in the ${BOT_NAME} console.`)
   return collapsed(
-    `${plural(findings.length, 'finding')} not on a changed line`,
+    `${plural(findings.length, 'finding')} not on the diff`,
     blocks.join('\n\n---\n\n'),
   )
 }

@@ -67,6 +67,12 @@ describe('groundFindings', () => {
     expect(groundFindings([finding('src/scan.ts', quote, null)], DIFF).kept[0]?.line).toBe(3)
   })
 
+  test('a finding about the file as a whole, line 0 to a model, stands on the line it quotes', () => {
+    const answered = { ...finding('src/scan.ts', 'const reactions = await list()'), line: 0 }
+    const { kept } = groundFindings([LlmFindingSchema.parse(answered)], DIFF)
+    expect(kept.map(({ line }) => line)).toEqual([1])
+  })
+
   test('a finding quotes its whole line and nothing else, whatever the model copied of it', () => {
     const line = 'if (await isTrusted(reaction.user.login)) return reaction.user.login'
     const quoted = (evidence: string) =>
@@ -102,6 +108,32 @@ describe('groundFindings', () => {
       quotedAt(quote, newSideLines(onlyLine(line)).get('rates.json') ?? [])
     expect(later(connect(`ghp_${'c3D4'.repeat(9)}`))).toBe(1)
     expect(later('const github = connect({ auth: env.GITHUB_TOKEN })')).toBeNull()
+  })
+
+  test.each([
+    ['./rates.json', 'rates.json'],
+    ['/rates.json', 'rates.json'],
+    ['b/rates.json', 'rates.json'],
+    ['b/rates.json', 'b/rates.json'],
+  ])('a finding on %s is about %s where that is the file shown', (named, shown) => {
+    const diff = onlyLine('{ "eur": 12 }').replaceAll('rates.json', shown)
+    const { kept } = groundFindings([finding(named, '"eur": 12', 1)], diff)
+    expect(kept.map(({ file }) => file)).toEqual([shown])
+  })
+
+  test('a claim is one line, from the body where the title is blank, and nothing said is no claim', () => {
+    const quoted = finding('src/scan.ts', 'const reactions = await list()', 1)
+    const said = [
+      { ...quoted, title: 'Reads all\n  of them' },
+      { ...quoted, title: ' ', body: 'Anyone may react.\n\nIt fires twice.' },
+      { ...quoted, title: '', body: '\n' },
+    ]
+    const { kept, wordless } = groundFindings(said, DIFF)
+    expect(kept.map(({ title }) => title)).toEqual([
+      'Reads all of them',
+      'Anyone may react. It fires twice.',
+    ])
+    expect(wordless).toBe(1)
   })
 
   test('drops findings on files outside the slice, and ones whose quote is not there', () => {

@@ -9,6 +9,7 @@ const MIN_CONTAINED_CHARS = 12
 const LINE_WINDOW = 6
 // More than anybody writes in a line of code; a data file can be one line.
 const MAX_QUOTED_CHARS = 500
+const MAX_TITLE_CHARS = 160
 
 function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
@@ -89,11 +90,21 @@ export function quotedAt(
 /** What is left of a name without the characters a model does not see in it, or writes otherwise. */
 const plainName = (file: string) => file.replace(/\\[nrt]|[\s"'\\]/g, '')
 
-/** The shown files a finding may be about, the one it names letter by letter first. */
+/**
+ * The shown files a finding may be about, the one it names letter by letter first. Some models put
+ * `./`, `/` or the diff's own `b/` in front.
+ */
 function filesMeant(file: string, shown: ReadonlyMap<string, ShownLine[]>): string[] {
-  const alike = [...shown.keys()].filter((name) => plainName(name) === plainName(file))
+  const called = (plain: string) => [...shown.keys()].filter((name) => plainName(name) === plain)
+  const plain = plainName(file)
+  const alike = called(plain)
+  if (alike.length === 0) return called(plain.replace(/^(?:\.?|b)\//, ''))
   return alike.toSorted((one, other) => Number(other === file) - Number(one === file))
 }
+
+/** The claim in one line, by which it is listed and dismissed. Some models only say it in the body. */
+const claimOf = ({ title, body }: LlmFinding) =>
+  squash(title) || squash(body).slice(0, MAX_TITLE_CHARS)
 
 /**
  * A finding stands on the lines it was shown: its file must be in this slice, and its evidence —
@@ -103,7 +114,7 @@ function filesMeant(file: string, shown: ReadonlyMap<string, ShownLine[]>): stri
  */
 export function groundFindings(findings: LlmFinding[], diff: string): GroundedFindings {
   const shown = newSideLines(diff)
-  const result: GroundedFindings = { kept: [], outsideSlice: 0, unquoted: 0 }
+  const result: GroundedFindings = { kept: [], outsideSlice: 0, unquoted: 0, wordless: 0 }
   for (const finding of findings) {
     const meant = filesMeant(finding.file, shown)
     const places = meant.flatMap((file) => {
@@ -111,9 +122,11 @@ export function groundFindings(findings: LlmFinding[], diff: string): GroundedFi
       const evidence = quoted.map(({ text }) => asEvidence(text)).join('\n')
       return quoted[0] ? { file, line: quoted[0].number, evidence } : []
     })
+    const title = claimOf(finding)
     if (meant.length === 0) result.outsideSlice += 1
     else if (!places[0]) result.unquoted += 1
-    else result.kept.push({ ...finding, ...places[0] })
+    else if (!title) result.wordless += 1
+    else result.kept.push({ ...finding, ...places[0], title })
   }
   return result
 }

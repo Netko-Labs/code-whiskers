@@ -91,6 +91,18 @@ describe('the loop over MCP', () => {
     expect(answer.next).toContain('request_review')
   })
 
+  test('a push that failed too often is a person’s, and no tool sends an agent asking again', async () => {
+    const error = 'Out of credit.'
+    worker.answers('status', () => status({ state: 'failed', error, mayAskAgain: false }))
+    expect((await call('review_status')).json().next).toBe(
+      'abcdef1 could not be reviewed: Out of credit. Stop: it failed too often, and a person has to look at why.',
+    )
+    worker.answers('readiness', () => Response.json({ error: 'none' }, { status: 404 }))
+    expect((await call('merge_pr')).text).toBe(
+      'Not merged: the newest push could not be reviewed (Out of credit), and a person has to look at why.',
+    )
+  })
+
   test('get_findings warns when a newer push is not covered, and explains an empty hand', async () => {
     worker.answers('status', () => status({ head: NEWER }))
     worker.answers('contract', () => review())

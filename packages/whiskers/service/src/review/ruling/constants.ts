@@ -8,5 +8,6 @@ export const MAX_CHANGE_CHARS = 12_000
 /** Lines shown on each side, from generous to none, until it fits. */
 export const CONTEXT_STEPS = [60, 30, 12, 4, 0] as const
 export const NEARBY_LINES = 10
+export const MAX_REASON_CHARS = 600
 /** A brace or a bare `return` is in every file and proves nothing. */
 export const MIN_PROOF_CHARS = 8

@@ -1,3 +1,5 @@
+import { createLogger } from '@code-whiskers/logger'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   AgentMergeBodySchema,
   AgentReplyBodySchema,
@@ -6,8 +8,10 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import {
   appProblem,
+  failureReasonOf,
   hasGithubApp,
   isShuttingDown,
+  isTransient,
   loopReadiness,
   loopStatus,
   mergePullRequest,
@@ -18,6 +22,8 @@ import {
 import { Elysia } from 'elysia'
 import { SHUTTING_DOWN } from '../../shared'
 import { authorized } from './authorized'
+
+const logger = createLogger('whiskers-loop')
 
 export const loopRoutes = new Elysia({ name: 'internal-loop', prefix: '/internal' })
   // (・・?) where the newest push stands: waiting, running, failed, reviewed or never coming
@@ -31,7 +37,8 @@ export const loopRoutes = new Elysia({ name: 'internal-loop', prefix: '/internal
       set.status = 400
       return { error: error.issues[0]?.message }
     }
-    return loopStatus(asked.pr, asked.sha)
+    const { botHandle } = whiskersEnvConfig.github
+    return { ...(await loopStatus(asked.pr, asked.sha)), botHandle }
   })
   // (ง'̀-'́)ง a coding agent asks for another review, after one failed
   .post('/loop/review', { body: LoopReviewBodySchema }, async ({ request, body, set }) => {
@@ -87,9 +94,14 @@ export const loopRoutes = new Elysia({ name: 'internal-loop', prefix: '/internal
       set.status = 501
       return { error: appProblem() }
     }
-    const outcome = await mergePullRequest(body).catch((error: unknown) => ({
-      error: error instanceof Error ? error.message : String(error),
-    }))
-    if ('error' in outcome) set.status = 409
-    return outcome
+    try {
+      const outcome = await mergePullRequest(body)
+      if ('error' in outcome) set.status = 409
+      return outcome
+    } catch (error) {
+      logger.warn({ pr: body.pr, err: error }, 'merge asked for, but GitHub failed')
+      // For studio a 502 leaves open whether it was merged.
+      set.status = isTransient(error) ? 502 : 409
+      return { error: failureReasonOf(error) }
+    }
   })

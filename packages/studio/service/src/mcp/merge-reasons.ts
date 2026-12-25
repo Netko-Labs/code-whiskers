@@ -23,7 +23,10 @@ export function whyNot(readiness: LoopReadiness): string {
     return `the verdict is ${readiness.verdict}${incomplete ? `, and ${whatIsUnread(incomplete)}` : ''}`
   }
   if (ci === 'failing') return redCi(readiness)
-  if (ci === 'pending') return `CI is still running${named(pendingChecks)}`
+  if (ci === 'pending' && pendingChecks?.length) return `CI is still running${named(pendingChecks)}`
+  if (ci === 'pending') {
+    return 'CI has not begun on this commit or is still running; ask again in a minute'
+  }
   return `GitHub says something on this commit is failing or still running, but not what (${UNREAD_STATUSES})`
 }
 

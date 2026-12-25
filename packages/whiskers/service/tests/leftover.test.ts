@@ -66,12 +66,13 @@ describe('a section no model answered for', () => {
   test('is read when an agent asks again, for the same commit', async () => {
     pull.raises = () => []
     pull.slices.length = 0
+    expect(await loopStatus(REF)).toMatchObject({ mayAskAgain: true })
     expect(await askAgain()).toMatchObject({ state: 'started' })
     expect(pull.slices).toHaveLength(2)
     const read = await contract()
     expect(read).toMatchObject({ verdict: 'mergeable', head: 'aaaaaaa1', round: 1 })
     expect(read).not.toHaveProperty('incomplete')
-    expect(await loopStatus(REF)).toMatchObject({ incomplete: null })
+    expect(await loopStatus(REF)).toMatchObject({ incomplete: null, mayAskAgain: false })
     expect(await askAgain()).toEqual({ error: expect.stringContaining('already reviewed') })
   })
 
@@ -85,9 +86,16 @@ describe('a section no model answered for', () => {
     expect(await loopStatus(REF)).toMatchObject(standing)
   })
 
+  test('is not offered while reviews are paused', async () => {
+    pull.settings.isWatched = false
+    expect(await loopStatus(REF)).toMatchObject({ incomplete: missed, mayAskAgain: false })
+    expect(await askAgain()).toEqual({ error: expect.stringContaining('paused') })
+  })
+
   test('is not asked for without end', async () => {
     await askAgain()
     await askAgain()
+    expect(await loopStatus(REF)).toMatchObject({ incomplete: missed, mayAskAgain: false })
     expect(await askAgain()).toEqual({ error: expect.stringContaining('reviewed 3 times') })
     expect(await allReviews()).toHaveLength(3)
   })

@@ -31,6 +31,7 @@ export type WeighedRound = {
 /**
  * Why there was nothing to correct yet, or ever: only the first two are worth asking again.
  * `replaced`: the same commit was to be read again, and that review ended without a verdict.
+ * `closed`: or GitHub does not show the pull request any more.
  */
 export type RecomputeObstacle =
   | 'running'

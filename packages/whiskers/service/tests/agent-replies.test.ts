@@ -46,13 +46,21 @@ describe('a coding agent that disagrees', () => {
     expect(pull.toStudio).toEqual([])
   })
 
-  test('and is wrong hears why, and what would settle it; nothing else changes', async () => {
-    fakeMentionModel(() => ruling())
+  test('and is wrong hears why, on the thread and wherever the finding is read', async () => {
+    const reason = 'Line 11 slices the first item away.'
+    fakeMentionModel(() => ruling({ reason: 'Line 11 slices\nthe first item away. <!-- mark -->' }))
     const answer = await disagree()
-    expect(answer).toStartWith('**Stands.** Line 11 slices the first item away.')
+    expect(answer).toStartWith(`**Stands.** ${reason}`)
     expect(answer).toContain('a person resolves this conversation')
     expect(thread().isResolved).toBe(false)
-    expect(await contract()).toMatchObject({ verdict: 'needs_changes' })
+    expect(await contract()).toMatchObject({
+      verdict: 'needs_changes',
+      blockers: [{ title: SKIPS.title, still_missing: reason }],
+    })
+    const check = pull.checks.at(-1)
+    expect(check?.conclusion).toBe('failure')
+    expect(check?.output.summary).toContain(`**${SKIPS.title}** — ${reason}`)
+    expect(pull.slices).toHaveLength(1)
   })
 
   test('gets one ruling a round, and the next review checks what it said since', async () => {
@@ -64,6 +72,7 @@ describe('a coding agent that disagrees', () => {
     await push(`${CART_LINES[0]} // the header`)
     expect(pull.questions).toHaveLength(1)
     expect(pull.questions[0]).toContain('It really does.')
+    expect(pull.questions[0]).toContain('left it open:\n<last-check>\nLine 11 slices')
     expect(lastWord()).toStartWith('**Stands.** Line 11 still slices the first item away.')
     expect(await disagree('Look again.')).toStartWith('Checked already in round 2')
     expect(asked).toHaveLength(1)

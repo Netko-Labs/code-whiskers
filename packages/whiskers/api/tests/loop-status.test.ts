@@ -30,10 +30,11 @@ beforeEach(() => {
 })
 
 describe('GET /internal/loop/status', () => {
-  test('reads the pull request and the commit the caller pushed', async () => {
+  test('reads the pull request and the commit the caller pushed, and names the bot', async () => {
     const response = await statusOf('pr=acme/shop.js#41&sha=abc1234')
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ state: 'running' })
+    const { botHandle } = whiskersEnvConfig.github
+    expect(await response.json()).toEqual({ state: 'running', botHandle })
     await statusOf('pr=acme/shop.js#41')
     expect(calls).toEqual([
       [PR, 'abc1234'],

@@ -1,6 +1,13 @@
-import { type Finding, type FindingInsert, findingTable } from '@code-whiskers/whiskers-domain'
+import {
+  type Finding,
+  type FindingInsert,
+  findingTable,
+  reviewTable,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { announce } from '../../realtime'
+import { isReviewOf, type ReviewedPull } from '../../shared/review-state'
 
 export const createFindings = async (data: FindingInsert[]): Promise<Finding[]> => {
   if (data.length === 0) return []
@@ -23,4 +30,23 @@ export const linkFindingThreads = async (
       .set({ threadUrl })
       .where(and(eq(findingTable.reviewId, reviewId), eq(findingTable.fingerprint, fingerprint)))
   }
+}
+
+/** Why a finding of the last round stands, as the check of an objection to it found. */
+export const keepRuling = async (
+  pull: ReviewedPull,
+  fingerprint: string,
+  reason: string,
+): Promise<void> => {
+  const last = db
+    .select({ id: reviewTable.id })
+    .from(reviewTable)
+    .where(and(isReviewOf(pull), eq(reviewTable.status, 'completed')))
+    .orderBy(desc(reviewTable.createdAt))
+    .limit(1)
+  await db
+    .update(findingTable)
+    .set({ recheck: 'open', recheckReason: reason })
+    .where(and(inArray(findingTable.reviewId, last), eq(findingTable.fingerprint, fingerprint)))
+  announce('reviews')
 }

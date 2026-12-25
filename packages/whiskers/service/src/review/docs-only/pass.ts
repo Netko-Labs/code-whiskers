@@ -10,6 +10,7 @@ import { octokitFor, type PrHead, type PrRef } from '../github'
 import { findingRows, historyUntil } from '../loop'
 import { followVerdict, weighNow } from '../recompute'
 import { standingVerdict } from '../review-state'
+import { withdrawnSince } from '../settle'
 import type { RepositorySettings } from '../types'
 import type { DocsOnlyOutcome } from './types'
 import { docsOnlyCompletion, docsOnlySummary, isDocsOnly } from './utils'
@@ -61,8 +62,14 @@ export async function passDocsOnly(
   const weighed = await weighNow(ref, last, historyUntil(stored, review.createdAt))
   if (!weighed) return 'reviewable'
   if (weighed.contract.blockers.length > 0) return 'blocked'
-  const settled = { fixed_since_last_round: [], withdrawn_since_last_round: [] }
-  const contract = { ...weighed.contract, ...settled, head: head.sha }
+  // The last round has named the others itself.
+  const withdrawnSinceLastRound = withdrawnSince(weighed.answered, weighed.threads)
+  const contract = {
+    ...weighed.contract,
+    head: head.sha,
+    fixed_since_last_round: [],
+    withdrawn_since_last_round: withdrawnSinceLastRound,
+  }
   const answered = new Set(weighed.answered.map(({ id }) => id))
   await clearFindings(review.id)
   await createFindings([
@@ -80,6 +87,7 @@ export async function passDocsOnly(
     model: null,
     diffScope: 'docs',
     deltaFrom: last.headSha,
+    withdrawnSinceLastRound,
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
     remarks: last.remarks,

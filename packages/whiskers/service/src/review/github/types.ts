@@ -84,6 +84,7 @@ export type Signed = {
 
 /** What Octokit throws, as far as it is read. */
 export type FailedRequest = HttpFailure & {
+  message?: string
   request?: { url?: string }
   response?: { headers?: QuotaHeaders }
 }

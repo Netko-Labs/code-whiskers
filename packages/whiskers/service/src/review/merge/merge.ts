@@ -2,11 +2,12 @@ import { createLogger } from '@code-whiskers/logger'
 import type { AgentMergeBody } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
 import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../../queries'
-import { messageOf } from '../../shared/errors'
+import { httpStatusOf, messageOf } from '../../shared/errors'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { inTime } from '../in-time'
 import { applyDecision } from '../recompute'
+import { isTransient } from '../retry'
 import { COUNTING_MS, GRAPHQL_METHOD, HISTORY_DEPTH, QUEUE_ONLY, QUEUE_REFUSAL } from './constants'
 import type { BaseRules, MergeMethod, MergeOutcome } from './types'
 import { blockedReason, historyOf, pickMergeMethod } from './utils'
@@ -47,6 +48,13 @@ async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<
     }
   }
   return { allowed, requiredChecks, hasQueue: rules.some(({ type }) => type === 'merge_queue') }
+}
+
+/** GitHub's own words, unless it broke: then nobody knows what it did, which is no refusal. */
+function refusalOf(what: string, error: unknown): MergeOutcome {
+  // GraphQL refuses without a status.
+  if (httpStatusOf(error) !== undefined && isTransient(error)) throw error
+  return { error: `GitHub refused ${what}: ${messageOf(error)}` }
 }
 
 async function enableAutoMerge(
@@ -164,7 +172,7 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
       logger.info({ ...ref, method }, 'auto-merge enabled for a coding agent')
       return { isAutoMerge: true, method }
     } catch (error) {
-      return { error: `GitHub refused auto-merge: ${messageOf(error)}` }
+      return refusalOf('auto-merge', error)
     }
   }
 
@@ -195,8 +203,8 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
     // When GitHub's answer gets lost, Octokit asks again, and a merged pull request is refused.
     const sha = await mergeCommitOf(octokit, ref)
     if (!sha) {
-      const why = messageOf(error)
-      return { error: QUEUE_REFUSAL.test(why) ? QUEUE_ONLY : `GitHub refused the merge: ${why}` }
+      if (QUEUE_REFUSAL.test(messageOf(error))) return { error: QUEUE_ONLY }
+      return refusalOf('the merge', error)
     }
     logger.info({ ...ref, method, sha }, 'merged for a coding agent, though GitHub did not say so')
     return { merged: true, method, sha }

@@ -21,7 +21,7 @@ export type LoopSource = {
  */
 export type LoopReading = {
   ref: PrRef
-  status: LoopStatus
+  status: Omit<LoopStatus, 'mayAskAgain'>
   attempt: Review | null
   contract: ReviewContract | undefined
 }

@@ -119,7 +119,10 @@ export type LoopReview = z.infer<typeof LoopReviewSchema>
 export const MergeBriefSchema = z.object({ head: z.string() }).passthrough()
 export type MergeBrief = z.infer<typeof MergeBriefSchema>
 
-/** What whiskers answers for where the newest push of a pull request stands. */
+/**
+ * What whiskers answers for where the newest push of a pull request stands. `mayAskAgain`: whether
+ * `request_review` starts another review of it now. An older worker leaves the optional fields out.
+ */
 export const LoopStatusSchema = z.object({
   pr: z.string(),
   state: z.enum(LOOP_STATES),
@@ -133,6 +136,8 @@ export const LoopStatusSchema = z.object({
   blockers: z.number(),
   suggestions: z.number(),
   incomplete: LoopGapSchema.nullish(),
+  mayAskAgain: z.boolean().optional(),
+  botHandle: z.string().optional(),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>
 export type LoopState = LoopStatus['state']

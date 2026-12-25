@@ -11,6 +11,7 @@ import {
 import { LOST_AFTER_MS, MAX_RESTARTS } from '../../src/review/run/constants'
 import { acceptReviews } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
+import { MAX_ATTEMPTS } from '../../src/review/status/constants'
 import {
   allDone,
   EVERY_ATTEMPT,
@@ -81,7 +82,7 @@ describe('an agent that asks for another review', () => {
     model.failures = EVERY_ATTEMPT
     await opened(openPull())
     await allDone()
-    expect(await loopStatus(REF)).toMatchObject({ state: 'failed' })
+    expect(await loopStatus(REF)).toMatchObject({ state: 'failed', mayAskAgain: true })
 
     model.hold()
     expect(await askAgain()).toMatchObject({ state: 'started' })
@@ -89,6 +90,29 @@ describe('an agent that asks for another review', () => {
     model.release()
     await allDone()
     expect(await loopStatus(REF)).toMatchObject({ state: 'completed', round: 1 })
+  })
+
+  test('is told beforehand once it has asked too often', async () => {
+    model.failures = MAX_ATTEMPTS * EVERY_ATTEMPT
+    await opened(openPull())
+    await allDone()
+    for (let asked = 1; asked < MAX_ATTEMPTS; asked += 1) {
+      expect(await askAgain()).toMatchObject({ state: 'started' })
+      await allDone()
+    }
+    expect(await loopStatus(REF)).toMatchObject({ state: 'failed', mayAskAgain: false })
+    expect(await askAgain()).toEqual({ error: expect.stringContaining('failed 3 times') })
+  })
+
+  test('is not sent asking while a pause would refuse it', async () => {
+    model.failures = EVERY_ATTEMPT
+    await opened(openPull())
+    await allDone()
+    studio.pause('acme/shop')
+    expect(await loopStatus(REF)).toMatchObject({ state: 'paused', mayAskAgain: false })
+    expect(await askAgain()).toEqual({ error: expect.stringContaining('paused') })
+    studio.resumeAll()
+    expect(await loopStatus(REF)).toMatchObject({ state: 'failed', mayAskAgain: true })
   })
 
   test('gets one for a push that was dropped by a pause, once reviews are on again', async () => {

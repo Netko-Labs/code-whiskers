@@ -1,6 +1,6 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
-import { MAX_ROUNDS, verdictOf } from '../loop'
+import { byWeight, MAX_ROUNDS, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
 import {
@@ -57,16 +57,15 @@ function hotspotsOf(findings: Finding[]) {
 
 /**
  * A docs-only pass repeats the round before it and is none of its own; a push that left nothing to
- * read shares its number, and is where that round stands now.
+ * read shares its number. Either is where that round stands now.
  */
 function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   const titleOf = new Map(
     findings.flatMap((f) => (f.fingerprint ? [[f.fingerprint, f.title] as const] : [])),
   )
   const rounds = new Map<number, BriefRound>()
-  const read = reviews.filter((review) => review.diffScope !== 'docs')
-  for (const [index, review] of read.entries()) {
-    const round = review.round ?? index + 1
+  for (const review of reviews) {
+    const round = review.round ?? rounds.size + (review.diffScope === 'docs' ? 0 : 1)
     const known = rounds.get(round)
     const titlesOf = (ids: string[] = [], untitled?: string) =>
       ids.map((id) => titleOf.get(id) ?? untitled ?? id)
@@ -106,7 +105,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const latest = input.reviews.at(-1)
   if (!latest?.loopVerdict) return null
   const rounds = roundsOf(input.reviews, input.findings)
-  const current = input.findings.filter((f) => f.reviewId === latest.id)
+  const current = input.findings.filter((f) => f.reviewId === latest.id).toSorted(byWeight)
   const open = current.filter((f) => BLOCKING_SEVERITIES.has(f.severity))
   const suggestions = current.filter((f) => !BLOCKING_SEVERITIES.has(f.severity))
   const hotspots = hotspotsOf(input.findings)

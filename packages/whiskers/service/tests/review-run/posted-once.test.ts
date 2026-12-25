@@ -5,7 +5,6 @@ import { eq } from 'drizzle-orm'
 import * as storing from '../../src/mutations/reviews/store-round'
 import { getReview } from '../../src/queries'
 import { loopStatus, receivePullRequest, stopReviews } from '../../src/review'
-import { RETRY_DELAYS_MS } from '../../src/review/retry'
 import { LOST_AFTER_MS } from '../../src/review/run/constants'
 import { acceptReviews, land, ownFlights } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
@@ -33,6 +32,7 @@ import {
   until,
   useFakeWorld,
   VERDICT_GOES_OUT,
+  withSlowRetries,
 } from './support'
 
 useFakeWorld()
@@ -232,10 +232,19 @@ describe('a verdict GitHub does not take at once', () => {
     expect(await statuses()).toEqual(['a:completed'])
   })
 
+  test('has attempts of its own: what the model took to answer does not count', async () => {
+    model.failures = 2
+    refuse(VERDICT_GOES_OUT, 502, 4)
+    await opened(openPull())
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed'])
+    expect(model.prompts).toHaveLength(3)
+    expect(github.reviews).toHaveLength(1)
+  })
+
   test('is told by the next worker when this one has to stop before it could try again', async () => {
     refuse(VERDICT_GOES_OUT, 503, 2)
-    const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
-    try {
+    await withSlowRetries(async () => {
       await opened(openPull())
       // The second worker is given the verdict, hears the same, and is told to stop as well.
       for (const left of [1, 0]) {
@@ -247,9 +256,7 @@ describe('a verdict GitHub does not take at once', () => {
         await sweepReviews()
       }
       await allDone()
-    } finally {
-      RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, ...quick)
-    }
+    })
     expect(await allReviews()).toMatchObject([{ status: 'completed', costUsd: 0.01 }])
     expect(model.prompts).toHaveLength(1)
     expect(github.reviews).toHaveLength(1)
