@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { type TriageRecord, triageKey } from '@/integrations/studio-api'
 import { findingRef } from '../../../../shared/console-data'
-import { finding, pull, review } from '../../review-fixtures'
+import { answered, finding, pull, review } from '../../review-fixtures'
 import { DISMISS_NOTE } from '../constants'
 import { readThread } from './thread'
 
@@ -15,11 +15,15 @@ const data = {
   total: 140,
 }
 
-const dismissed = (note: string | null): ReadonlyMap<string, TriageRecord> => {
-  const ref = findingRef('acme/WEB', { file: 'src/pay.ts', title: 'Races' })
+const decided = (
+  note: string | null,
+  title = 'Races',
+  status: TriageRecord['status'] = 'dismissed',
+): ReadonlyMap<string, TriageRecord> => {
+  const ref = findingRef('acme/WEB', { file: 'src/pay.ts', title })
   const record: TriageRecord = {
     ...ref,
-    status: 'dismissed',
+    status,
     assigneeUserId: null,
     snoozedUntil: null,
     note,
@@ -57,6 +61,17 @@ describe('one pull request', () => {
     expect(readThread(untitled, 'ccccccc', new Map())?.title).toBe('Pull request #7')
   })
 
+  test('has among its findings, and in the count of its round, what was answered since', () => {
+    const late = answered(finding('bbbbbbb', 'Leaks a handle', { fingerprint: 'f-leak' }))
+    const thread = readThread({ ...data, findings: [...data.findings, late] }, 'bbbbbbb', new Map())
+    expect(thread?.entries.map(({ finding: { title }, status }) => [title, status])).toEqual([
+      ['Races', 'open'],
+      ['Leaks a handle', 'answered'],
+    ])
+    expect(thread?.rounds.map(({ raised }) => raised)).toEqual([1, 1])
+    expect(thread?.facts).toMatchObject({ toFix: 1, raised: 2 })
+  })
+
   test('is nothing without a review', () => {
     expect(readThread({ ...data, pushes: [] }, 'x', new Map())).toBeNull()
   })
@@ -64,14 +79,31 @@ describe('one pull request', () => {
 
 describe('a finding that was dismissed', () => {
   test('no longer holds the merge, in any case the repository is written', () => {
-    const { facts, entries } = read('bbbbbbb', dismissed(null))
+    const { facts, entries } = read('bbbbbbb', decided(null))
     expect(facts.toFix).toBe(0)
     expect(entries[0]).toMatchObject({ status: 'answered', isDismissed: true, dismissal: null })
   })
 
   test('says why, unless that is only the note this console leaves by itself', () => {
     const said = 'ignored on GitHub by @ada: intended here'
-    expect(read('bbbbbbb', dismissed(said)).entries[0]?.dismissal).toBe(said)
-    expect(read('bbbbbbb', dismissed(DISMISS_NOTE)).entries[0]?.dismissal).toBeNull()
+    expect(read('bbbbbbb', decided(said)).entries[0]?.dismissal).toBe(said)
+    expect(read('bbbbbbb', decided(DISMISS_NOTE)).entries[0]?.dismissal).toBeNull()
+  })
+
+  test('under the title of another round is so here too, until it is brought back here', () => {
+    const before = 'Two charges at once'
+    const dismissedAs = [`src/pay.ts:${before}`]
+    const known = { ...data, findings: data.findings.map((one) => ({ ...one, dismissedAs })) }
+    const seen = (records: ReadonlyMap<string, TriageRecord>) => {
+      const thread = readThread(known, 'bbbbbbb', records)
+      return [thread?.facts.toFix, thread?.entries[0]?.status, thread?.entries[0]?.dismissal]
+    }
+    expect(seen(decided('ignored on GitHub by @ada', before))).toEqual([
+      0,
+      'answered',
+      'ignored on GitHub by @ada',
+    ])
+    expect(seen(new Map())).toEqual([0, 'answered', null])
+    expect(seen(decided(null, before, 'open'))).toEqual([1, 'open', undefined])
   })
 })

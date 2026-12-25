@@ -1,4 +1,4 @@
-import type { FindingInsert, Review } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, FindingInsert, Review } from '@code-whiskers/whiskers-domain'
 
 /** The commit a review is about, and what the console shows of it before the review has started. */
 export type ReviewPush = Pick<Review, 'owner' | 'repo' | 'prNumber' | 'headSha'> &
@@ -33,6 +33,7 @@ export type StoredRound = Pick<
   | 'round'
   | 'fixedSinceLastRound'
   | 'withdrawnSinceLastRound'
+  | 'answered'
   | 'unreadFiles'
   | 'remarks'
   | 'memoryApplied'
@@ -43,11 +44,11 @@ export type StoredRound = Pick<
   | 'readChange'
 >
 
-/** `removed` are ids of findings to take off a completed review, `added` those to put back. */
+/** `answered` are open on a completed review no more, and it keeps them; `added` are open again. */
 export type ReviewRevision = Partial<
   Pick<Review, 'verdict' | 'loopVerdict' | 'fixedSinceLastRound' | 'withdrawnSinceLastRound'>
 > & {
-  removed: string[]
+  answered: AnsweredFinding[]
   added: FindingInsert[]
 }
 

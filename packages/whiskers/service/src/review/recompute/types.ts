@@ -1,4 +1,4 @@
-import type { Finding, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory } from '../../queries'
 import type { PrRef } from '../github'
 import type { ReviewReport } from '../render'
@@ -14,14 +14,16 @@ export type WeighInput = {
 }
 
 /**
- * A round weighed again. `answered` are rows to take off it, `reopened` blockers to put back.
+ * A round weighed again. `answered` are open on it no more, or somebody else has answered them by
+ * now; `withdrawn` has the ids of those the bot took back, and `reopened` are to be put back.
  * Findings the console dismissed stay on the review, for the console to bring them back;
  * `dismissed` are those to put back for that.
  */
 export type WeighedRound = {
   report: ReviewReport
   contract: ReviewContract
-  answered: Finding[]
+  answered: AnsweredFinding[]
+  withdrawn: string[]
   reopened: ReviewedFinding[]
   dismissed: ReviewedFinding[]
   threads: PriorThread[]

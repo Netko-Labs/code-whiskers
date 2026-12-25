@@ -1,4 +1,10 @@
-import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import {
+  type AnsweredFinding,
+  type Finding,
+  pullRequestTable,
+  type Review,
+  reviewTable,
+} from '@code-whiskers/whiskers-domain'
 import type { Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, or, type SQL, sql } from 'drizzle-orm'
 import { REVIEW_STATE_LOCK } from './constants'
@@ -64,3 +70,17 @@ export const isQuietSince = (cutoff: Date): SQL =>
 
 export const isAliveSince = (cutoff: Date): SQL =>
   sql`${lastSignOfLife} >= ${cutoff.toISOString()}::timestamp`
+
+/**
+ * What was answered on reviews since they ended. An older worker puts one back among the open
+ * `findings` and leaves it here too: there it counts.
+ */
+export function answeredOn(
+  reviews: Pick<Review, 'id' | 'answered'>[],
+  findings: Finding[],
+): AnsweredFinding[] {
+  const open = new Set(findings.map(({ reviewId, fingerprint }) => `${reviewId} ${fingerprint}`))
+  return reviews.flatMap(({ id, answered }) =>
+    answered.filter(({ fingerprint }) => !open.has(`${id} ${fingerprint}`)),
+  )
+}

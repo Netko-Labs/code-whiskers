@@ -1,4 +1,5 @@
 import type {
+  WhiskersAnsweredFinding,
   WhiskersFinding,
   WhiskersPull,
   WhiskersReview,
@@ -8,8 +9,11 @@ import type { FindingStatus, LoopProgress } from '../../../shared/ring-state'
 
 export type FindingSeverity = WhiskersFinding['severity']
 
+/** `answer`: on GitHub, after the review that raised it. */
+export type RaisedFinding = WhiskersFinding & Partial<Pick<WhiskersAnsweredFinding, 'answer'>>
+
 export type ReviewedFinding = {
-  finding: WhiskersFinding
+  finding: RaisedFinding
   status: FindingStatus
   /** Answered here in the console, which can also bring it back. */
   isDismissed: boolean
@@ -17,7 +21,7 @@ export type ReviewedFinding = {
   dismissal?: string | null
   /** The push that raised it last. */
   reportedBy: WhiskersReview
-  /** The push that no longer had it. */
+  /** The push that no longer had it, or the one that lost it to an answer. */
   settledBy: WhiskersReview | null
 }
 

@@ -136,7 +136,7 @@ The worker's `/v1`, the way studio and scripts read it:
 | Under `/v1` | |
 | --- | --- |
 | `overview`, `instance`, `usage` | What happened in a range; what is stored and whether reviews keep up; rows per day, and what its reviews cost |
-| `pull-requests`, `repositories`, `reviews`, `reviews/:id`, `reviews/:id/pull-request` | Reviews and their findings |
+| `pull-requests`, `repositories`, `reviews`, `reviews/:id`, `reviews/:id/pull-request` | Reviews and their findings; the last two also have those that were answered on GitHub since (`answered`), and the last says under which titles the console dismissed one (`dismissedAs`) |
 | `reviews/pr/:owner/:repo/:number`, `…/brief`, `POST reviews/rerun` | The verdict contract, the merge brief, another review |
 | `hotspots`, `hotspots/findings` | Findings per directory |
 | `issues`, `issues/environments` (of all, and by project), `issues/:id` with `/events`, `/events/:eventId`, `/latest-event`, `/suspect-commits` | Errors |
@@ -390,17 +390,20 @@ in `review` renamed.
 | `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, and the line each hunk begins at. Null when the change was not read whole, or nobody can tell |
 | `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
 | `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
+| `answered` | Findings that were answered on GitHub, as they stood, with how, by whom and when that was counted: its own after it ended, and those of the review before while it was read |
 | `summary`, `unread_files`, `remarks` | A summary that starts with `Partial review` when parts were skipped; the files no model read; what else the reviewer did not know |
 | `memory_applied`, `memory_skipped` | The notes it was given, and those that did not fit |
 | `model`, `verify_model`, `turns`, `cost_usd` and the token counts | A null cost means the provider named none, which is not free |
 | `created_at`, `started_at`, `heartbeat_at`, `completed_at` | Asked for, left the queue, last seen alive, done |
 
 **`finding`** belongs to a review. A review holds every finding that is open at its commit: new
-ones, repeated ones, and blockers of earlier rounds that nothing settled. `fingerprint` is the id
-that survives the rounds, `since_round` where it began, `done_when` what settles it, `evidence` the
-lines it quotes with any token in them masked, and `thread_url` its conversation. For a finding that
-was checked again `recheck` says `open` or `unchecked`, and `recheck_reason` what is missing or why
-nobody could tell.
+ones, repeated ones, and blockers of earlier rounds that nothing settled. One that is answered on
+GitHub, after the review ended or while it was read, is in `review.answered` and has no row until
+the answer is taken back, so nobody who counts what is open has to know of it. `fingerprint` is the
+id that survives the rounds, `since_round` where it began, `done_when` what settles it, `evidence`
+the lines it quotes with any token in them masked, and `thread_url` its conversation. For a finding
+that was checked again `recheck` says `open` or `unchecked`, and `recheck_reason` what is missing or
+why nobody could tell.
 
 ### Errors
 
@@ -782,6 +785,7 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   asked for by `ignore`, a 👎, a conversation resolved or opened again, a stack that was joined, and
   studio after a finding is dismissed or brought back. It weighs the last completed round again and
   corrects the check, the bot's review, the stored findings, the conversations and the merge brief.
+  A finding whose answer was taken back is open again on that round, whichever round had raised it.
   While a review waits or runs, it waits for that, and for one that begins while GitHub is being
   told: the round before that one stays as it was. Once the head has moved, the next review counts
   the decision, and the conversations follow when that one has ended. It does nothing once the pull
@@ -834,9 +838,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   GitHub takes 65,535 characters in a check, so a longer contract leaves out its suggestions there,
   then its lightest blockers, and says how many. A review that would be too long leaves out the
   lightest of the findings that are on no changed line, the only ones in its own text.
-- **Merge brief** (`review/brief`). Built without a model from the rounds that are stored. A round
-  gives up what was answered on GitHub after it, so the brief reads the conversations there to name
-  a blocker that went that way. It waits eight seconds for them, and says when it went without.
+- **Merge brief** (`review/brief`). Built from the rounds that are stored, without asking a model or
+  GitHub. A blocker that a person settled is named from the answers kept with them.
 
 ## Review providers
 

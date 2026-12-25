@@ -144,6 +144,35 @@ describe('a docs-only push', () => {
     expect(await loopReadiness(REF)).toMatchObject({ isReady: false })
   })
 
+  test('has a suggestion again whose answer was taken back before it', async () => {
+    const names = cartFinding(0, { severity: 'low', title: 'Name the slice' })
+    pull.raises = () => [names]
+    await pushed()
+    answered('ana')
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({ suggestions: [] })
+    answered(null)
+    await docsPushed()
+    expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', diffScope: 'docs' })
+    expect(await contract()).toMatchObject({ suggestions: [{ title: names.title }] })
+  })
+
+  test('says who answered a suggestion before it, and has it again when that is taken back', async () => {
+    const names = cartFinding(0, { severity: 'low', title: 'Name the slice' })
+    pull.raises = () => [names]
+    await pushed()
+    answered('ana')
+    await docsPushed()
+    const answer = { how: 'resolved', by: 'ana' }
+    expect(await newest()).toMatchObject({ diffScope: 'docs', answered: [{ line: 11, answer }] })
+    answered(null)
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({
+      head: 'bbbbbbb1',
+      suggestions: [{ title: names.title }],
+    })
+  })
+
   test('says once that nobody read it, also when another one follows', async () => {
     pull.raises = () => []
     await pushed()

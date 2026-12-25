@@ -108,7 +108,8 @@ describe('a check that breaks', () => {
 })
 
 describe('the question', () => {
-  const review = (id: string, headSha: string) => ({ id, headSha }) as Review
+  const answered: Finding[] = []
+  const review = (id: string, headSha: string) => ({ id, headSha, answered }) as Review
   const found = (reviewId: string, fingerprint: string) => ({ reviewId, fingerprint }) as Finding
   const RateDiff = `diff --git a/${RATE} b/${RATE}\n--- a/${RATE}\n+++ b/${RATE}\n@@ -0,0 +1,2 @@\n+// verifyOtp gives up after five attempts\n+${LIMITS}\n`
   const history = {
@@ -134,6 +135,14 @@ describe('the question', () => {
     expect(question).toContain(`11:   ${SUMS_ALL}`)
     expect(question).toContain(`${RATE} at the pull request's head:\n<code-at-head>`)
     expect(question).toContain('Named above, but not in the repository now: src/none.ts')
+  })
+
+  test('names a blocker in the words it was last raised with, however its rounds are stored', async () => {
+    const raised = (reviewId: string, title: string) => ({ ...found(reviewId, 'wf_000001'), title })
+    const findings = [raised('r2', 'Sums skip the first item'), raised('r1', 'Totals are off')]
+    const question = await asked([blocker()], { history: { ...history, findings } })
+    expect(question).toContain('Sums skip the first item')
+    expect(question).not.toContain('Totals are off')
   })
 
   test('looks only for what it quotes: of a long comment the end is not there to be named', async () => {

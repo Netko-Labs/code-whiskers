@@ -10,7 +10,7 @@ import { coverageOf, isWhole } from '../coverage'
 import { dismissedBy } from '../dismissed'
 import type { PrRef } from '../github'
 import { inTime } from '../in-time'
-import { contractOfReview, findingOfRow } from '../loop'
+import { contractOfReview, findingOfRow, withAnswered } from '../loop'
 import { betweenDecisions } from '../recompute'
 import { pullUnderCurrentName } from '../run'
 import { reviewVerdict, suppressedFindings } from '../settle'
@@ -25,14 +25,14 @@ const logger = createLogger('whiskers-review')
 /** What the check of the pull request says of this review now: no model is asked. */
 async function checkOf(ref: PrRef, review: Review): Promise<CheckCompletion> {
   dropStudioCache('suppressions')
-  const [{ findings: earlier }, stored, listed] = await Promise.all([
+  const [history, stored, listed] = await Promise.all([
     getLoopHistory(ref.owner, ref.repo, ref.prNumber),
     getReview(review.id),
     readSuppressions(`${ref.owner}/${ref.repo}`),
   ])
   const rows = stored?.findings ?? []
   const dismissed = suppressedFindings(listed?.suppressions ?? [])
-  const isDismissed = dismissedBy(dismissed, [...earlier, ...rows])
+  const isDismissed = dismissedBy(dismissed, [...withAnswered(history).findings, ...rows])
   const open = rows.filter((row) => !isDismissed(row))
   const contract = contractOfReview(review, open)
   // The stored verdict counts the dismissals; which row each is about, only studio knows.

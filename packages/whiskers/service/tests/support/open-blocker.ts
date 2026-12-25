@@ -75,8 +75,8 @@ export function useOpenBlocker() {
     return since.flatMap(({ body }) => (body.includes(AGENT_MARK) ? [] : [body])).join('\n')
   }
   /** A push that changes the flagged line into `line`; it reads as asked for by `pull.raises`. */
-  async function push(line: string = SUMS_ALL) {
-    pull.head = 'bbbbbbb2'
+  async function push(line: string = SUMS_ALL, head = 'bbbbbbb2') {
+    pull.head = head
     pull.diff = CART_DIFF.replace(CART_LINES[0], line)
     pull.delta = cartChange(11, CART_LINES[0], line)
     pull.files[CART] = cartFile().replace(CART_LINES[0], line)

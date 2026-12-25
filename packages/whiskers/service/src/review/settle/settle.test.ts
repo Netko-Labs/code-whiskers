@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import type { PriorThread } from '../types'
-import { isOpenBlocker, isWaivedBlocker, reviewVerdict, settleFindings } from './settle'
+import { isOpenBlocker, reviewVerdict, settleFindings } from './settle'
 import { suppressedFindings } from './standing'
 
 function finding(
@@ -134,17 +134,6 @@ describe('isOpenBlocker', () => {
     ]
     for (const extra of settled) expect(isOpenBlocker(thread('a.ts', 1, 'x', extra))).toBe(false)
   })
-})
-
-test('a blocker is waived by what a person did, never by a look at the code', () => {
-  const isWaived = (extra: Partial<PriorThread>) => isWaivedBlocker(thread('a.ts', 1, 'x', extra))
-  expect(isWaived({ isResolved: true })).toBe(true)
-  expect(isWaived({ replies: [{ author: 'ana', body: 'Later.' }] })).toBe(true)
-  expect(isWaived({ downvotedBy: 'ana' })).toBe(true)
-  expect(isWaived({})).toBe(false)
-  expect(isWaived({ isResolved: true, severity: 'medium' })).toBe(false)
-  expect(isWaived({ isResolved: true, isFixed: true })).toBe(false)
-  expect(isWaived({ isResolved: true, isWithdrawn: true })).toBe(false)
 })
 
 describe('reviewVerdict', () => {

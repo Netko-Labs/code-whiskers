@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersReview } from '@/integrations/whiskers'
-import { finding, review } from '../../review-fixtures'
+import { answered, finding, review } from '../../review-fixtures'
 import { findingsAsOf, groupByFile, isSameFinding, newFindingCount } from './findings'
 
 const never = () => false
@@ -96,6 +96,62 @@ describe('findingsAsOf', () => {
       { status: 'answered', isDismissed: true },
     ])
   })
+
+  test('one dismissed after a push fixed it stays fixed; one a full read did not raise is dismissed', () => {
+    const named = finding('a', 'Race in retry loop', { fingerprint: 'wf_1' })
+    const unnamed = finding('a', 'Name the constant', { fingerprint: 'wf_2', severity: 'low' })
+    const pushes = [review('b', 2, { fixedSinceLastRound: ['wf_1'] }), review('a', 1)]
+    expect(asOf(pushes, [named, unnamed], () => true)).toMatchObject([
+      { status: 'fixed', settledBy: { id: 'b' }, isDismissed: false },
+      { status: 'answered', isDismissed: true },
+    ])
+  })
+})
+
+describe('a finding answered on GitHub after its review', () => {
+  const race = finding('a', 'Race in retry loop', { fingerprint: 'wf_1' })
+  const name = finding('a', 'Name the constant', { fingerprint: 'wf_2', severity: 'low' })
+  const readOf = (...args: Parameters<typeof asOf>) =>
+    asOf(...args).map(({ status, reportedBy, settledBy }) => [
+      status,
+      reportedBy.id,
+      settledBy?.id ?? null,
+    ])
+
+  test('is answered as of that review, and beside what is still open there', () => {
+    const open = finding('a', 'Leaks a handle', { fingerprint: 'wf_3' })
+    expect(readOf([review('a', 1)], [open, answered(race)])).toEqual([
+      ['open', 'a', null],
+      ['answered', 'a', 'a'],
+    ])
+  })
+
+  test('stays answered whatever is read later: nobody checked whether it is fixed', () => {
+    const own = ['answered', 'a', 'a']
+    const next = (extra: Partial<WhiskersReview>) => [review('b', 2, extra), review('a', 1)]
+    const both = [answered(race), answered(name)]
+    expect(readOf(next({ fixedSinceLastRound: [] }), both)).toEqual([own, own])
+    expect(readOf(next({ diffScope: 'delta' }), both)).toEqual([own, own])
+  })
+
+  test('unless a later push says that it settled it: it was open again by then', () => {
+    const fixed = review('b', 2, { fixedSinceLastRound: ['wf_1'] })
+    expect(readOf([fixed, review('a', 1)], [answered(race)])).toEqual([['fixed', 'a', 'b']])
+  })
+
+  test('is answered as of the next push, and new in none, when it was while that was read', () => {
+    const findings = [race, answered({ ...race, id: 'kept', reviewId: 'b' })]
+    expect(readOf([review('b', 2), review('a', 1)], findings)).toEqual([['answered', 'b', 'b']])
+    expect(readOf([review('a', 1)], findings)).toEqual([['open', 'a', null]])
+    expect(newFindingCount(review('b', 2), review('a', 1), findings)).toBe(0)
+  })
+
+  test('is open, and once, where a later push has it again', () => {
+    const again = finding('b', race.title, { fingerprint: 'wf_1' })
+    expect(readOf([review('b', 2), review('a', 1)], [again, answered(race)])).toEqual([
+      ['open', 'b', null],
+    ])
+  })
 })
 
 test('new findings are the ones the previous push did not raise', () => {
@@ -106,6 +162,13 @@ test('new findings are the ones the previous push did not raise', () => {
   ]
   expect(newFindingCount(review('b', 2), review('a', 1), findings)).toBe(1)
   expect(newFindingCount(review('a', 1), undefined, findings)).toBe(1)
+})
+
+test('one that was answered is as new as it was, and is not new when it is open again', () => {
+  const race = finding('a', 'Race in retry loop', { fingerprint: 'wf_1' })
+  const findings = [{ ...race, id: 'again', reviewId: 'b' }, answered(race)]
+  expect(newFindingCount(review('a', 1), undefined, findings)).toBe(1)
+  expect(newFindingCount(review('b', 2), review('a', 1), findings)).toBe(0)
 })
 
 test('files come by their worst finding, findings by severity and then by line', () => {

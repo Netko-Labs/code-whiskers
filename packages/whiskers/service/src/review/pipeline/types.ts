@@ -1,4 +1,4 @@
-import type { LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory, ReviewWithFindings } from '../../queries'
 import type { TokenTally } from '../../shared/llm'
 import type { ChunkPlan } from '../chunk'
@@ -48,6 +48,7 @@ export type PipelineResult = {
   memoryApplied: Review['memoryApplied']
   memorySkipped: Review['memorySkipped']
   previous: ReviewWithFindings | undefined
+  answered: AnsweredFinding[]
   settledCount: number
   diff: string | null
   /** The change the verdict is about, as its row keeps it. */
@@ -122,8 +123,10 @@ export type SettleInput = {
   asking: Asking
 }
 
+/** `answered` is what people settled since the round before, for this one to keep. */
 export type SettledRound = {
   loop: ClosedRound
+  answered: AnsweredFinding[]
   settledCount: number
 }
 

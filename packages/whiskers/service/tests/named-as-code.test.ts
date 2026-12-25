@@ -31,6 +31,7 @@ function briefOf() {
     loopVerdict: 'needs_changes',
     fixedSinceLastRound: [],
     memoryApplied: [],
+    answered: [],
     summary: partialSummary('', COVERAGE),
     unreadFiles: [FILE],
   } as unknown as Review

@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { type LlmFinding, pullRequestTable } from '@code-whiskers/whiskers-domain'
+import { type LlmFinding, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
-import { ANSWERS_UNKNOWN } from '../src/review/brief/constants'
-import { waivedOn } from '../src/review/waived'
 import { endReviews } from './review-run/support'
 import { CART_DIFF, CART_LINES, cartChange, nameOf, SKIPS, SUMS_ALL } from './support/cart'
 import { deliverAndWait } from './support/deliver'
@@ -179,24 +177,15 @@ describe('the merge brief on the pull request', () => {
     expect(briefs()[0]?.body).not.toMatch(NOT_CHECKED)
   })
 
-  test('says that it may lack one when GitHub does not tell, and waits seconds for that', async () => {
+  test('names one whose comment is gone from GitHub, and while GitHub does not answer', async () => {
     await push('aaaaaaa1', [SKIPS])
-    resolveAs('ana', threadOn(pull))
+    await db.update(reviewTable).set({ completedAt: new Date(Date.now() - 60 * 60_000) })
+    pull.threads.pop()
     await applyDecision(REF)
-    expect(await mergeBriefOf(REF)).toMatchObject({
-      waived: [{ title: SKIPS.title }],
-      remarks: [],
-    })
-    const isConversations = (call: string) => call.includes('reviewThreads')
-    const isBack = await refuseCalls(isConversations, 502)
+    await refuseCalls(() => true, 502)
     const brief = await mergeBriefOf(REF)
-    expect(brief).toMatchObject({ verdict: 'mergeable', waived: [], remarks: [ANSWERS_UNKNOWN] })
-    expect(brief?.markdown).toContain(ANSWERS_UNKNOWN)
-    isBack()
-
-    const { release } = await holdCall(isConversations)
-    expect(await waivedOn(REF, 20)).toBeNull()
-    release()
+    expect(brief).toMatchObject({ verdict: 'mergeable', waived: [{ title: SKIPS.title }] })
+    expect(brief?.markdown).toMatch(NOT_CHECKED)
   })
 
   test('that GitHub did not take is brought up to date by the next look', async () => {

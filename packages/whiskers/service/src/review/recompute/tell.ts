@@ -75,14 +75,14 @@ export async function whileDismissing(
 }
 
 /**
- * Closes the threads of findings dismissed in the console, and opens again those brought back. A
- * thread somebody else has touched since stays as they left it.
+ * Closes the threads of findings dismissed in the console, and opens again those brought back, but
+ * for what was fixed. A thread somebody else has touched since stays as they left it.
  */
 export async function followConsole(ref: PrRef, threads: PriorThread[]): Promise<void> {
-  for (const { id, url, isDismissed, isResolved, consoleClosing } of threads) {
+  for (const { id, url, isDismissed, isResolved, isFixed, consoleClosing } of threads) {
     if (!id || beingDismissed.has(commentIdOf(url) ?? '')) continue
     const isToClose = isDismissed === true && !isResolved && !consoleClosing
-    const isToOpen = !isDismissed && consoleClosing === 'closed'
+    const isToOpen = !isDismissed && !isFixed && consoleClosing === 'closed'
     if (!isToClose && !isToOpen) continue
     const telling = isToClose
       ? answerThread(ref, id, renderDismissedReply(), 'resolve')

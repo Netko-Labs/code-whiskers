@@ -44,9 +44,13 @@ export function FindingRow({ entry, slug, note, onToggle }: FindingRowProps) {
       <span className="flex min-w-0 flex-1 flex-col">
         <CodeText className="text-pretty font-medium">{finding.title}</CodeText>
         <FilePath file={finding.file} line={finding.line} />
-        {note && <span className="text-2xs text-muted-foreground @min-md/list:hidden">{note}</span>}
+        {note && (
+          <span className="line-clamp-2 text-2xs text-muted-foreground @min-md/list:hidden">
+            {note}
+          </span>
+        )}
       </span>
-      {note && <DataRowNote className="@max-md/list:hidden">{note}</DataRowNote>}
+      {note && <DataRowNote className="max-w-1/2 truncate @max-md/list:hidden">{note}</DataRowNote>}
       <DataRowChevron isOpen={isOpen} />
     </DataRow>
   )

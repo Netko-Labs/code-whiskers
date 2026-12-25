@@ -936,13 +936,15 @@ merge or a person has to decide. Every page of the group answers for that loop, 
 - **A finding is open, fixed, answered or not raised again**, told as of the push on screen and
   never stored (`findingsAsOf`). The worker names what a push fixed or withdrew
   (`fixedSinceLastRound`, `withdrawnSinceLastRound`) and carries an open blocker from push to push:
-  one the next push neither has nor names was answered by a person. For the rest, a complete full
-  read vouches for what it no longer reports. A delta, a partial read or the few files of a rebased
-  change that are read again do not (`outdated`), and it may still stand. The page does not call
-  that outdated, which on GitHub means that the lines changed. Dismissed in the console is answered,
-  and can be brought back. Two are the same by `fingerprint`; only without one do the file and the
-  title decide. One answered on GitHub before the next push leaves its round, so a page says that
-  none is open, never that none was raised.
+  one the next push neither has nor names was answered by a person. One answered on GitHub once its
+  review was done, or while the next push was read, comes in a list of its own (`answered`), with how
+  and by whom: it counts for the round that raised it and for the gauge, and never as open. For the
+  rest, a complete full read vouches for what it no longer reports. A delta, a partial read or the
+  few files of a rebased change that are read again do not (`outdated`), and it may still stand. The
+  page does not call that outdated, which on GitHub means that the lines changed. Dismissed in the
+  console, under this title or one of another round (`dismissedAs`), is answered, unless a push had
+  fixed it, and can be brought back. Two are the same by `fingerprint`; only without one do the file
+  and the title decide.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
@@ -987,7 +989,8 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   While the newest push was not read to its end, what is open says once which review it is of
   (`basisNote`), and so does "No finding is open".
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
-  landing, what was settled without a check, what the review went without, and who merges here.
+  landing, what was settled without a check and by whom, what the review went without, and who
+  merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
   they are all that is left. Who reads them now is said once: by the sentence when nothing else is
   left to fix, else where they are named.

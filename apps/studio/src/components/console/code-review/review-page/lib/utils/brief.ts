@@ -1,8 +1,9 @@
 import type { WhiskersMergeBrief, WhiskersReview } from '@/integrations/whiskers'
-import { isBlocking, summaryLines } from '../../../shared/review-model'
+import { isBlocking, type ReviewedFinding, summaryLines } from '../../../shared/review-model'
 import type { ReviewThread } from '../../../shared/review-thread'
 import type { StandingOut } from '../types'
 import { DOCS_NOT_READ, NOTE_QUERY_WORDS } from '../values'
+import { isWithdrawn } from './findings'
 
 const isRead = ({ status }: WhiskersReview): boolean => status === 'completed'
 
@@ -21,6 +22,9 @@ export function changeLines({ rounds, basis }: Pick<ReviewThread, 'rounds' | 'ba
   return [...new Set([...summaryLines((whole ?? basis).summary), ...since])]
 }
 
+const isUnchecked = (entry: ReviewedFinding): boolean =>
+  entry.status === 'outdated' || (entry.status === 'answered' && !isWithdrawn(entry))
+
 /** What a person should know before merging that no fix says: it went away, or nobody looked. */
 export function standingOut(
   { entries, basis }: Pick<ReviewThread, 'entries' | 'basis'>,
@@ -30,10 +34,7 @@ export function standingOut(
   const known = new Set(entries.map(({ finding }) => finding.fingerprint))
   const without = [...new Set([...remarks, ...(brief?.remarks ?? [])])]
   return {
-    unfixed: entries.filter(
-      ({ status, finding }) =>
-        isBlocking(finding.severity) && (status === 'answered' || status === 'outdated'),
-    ),
+    unfixed: entries.filter((entry) => isBlocking(entry.finding.severity) && isUnchecked(entry)),
     waived: (brief?.waived ?? []).filter(
       ({ fingerprint }) => fingerprint && !known.has(fingerprint),
     ),

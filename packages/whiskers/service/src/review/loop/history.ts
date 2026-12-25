@@ -1,5 +1,6 @@
-import type { Finding, Review } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, Finding, Review } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory } from '../../queries'
+import { answeredOn } from '../../shared/review-state'
 import { withoutCoverage } from '../coverage'
 
 /** The rounds that had ended by `until`, for a review that started then. */
@@ -31,6 +32,35 @@ export function restsOn(reviews: Review[], review: Review): string | null {
 
 export function rowsOf({ findings }: LoopHistory, reviewId: string | undefined): Finding[] {
   return findings.filter((row) => row.reviewId === reviewId)
+}
+
+/** With the findings that were answered since: only what is open is told without them. */
+export function withAnswered({ reviews, findings }: LoopHistory): LoopHistory {
+  return { reviews, findings: [...findings, ...answeredOn(reviews, findings)] }
+}
+
+/** What was answered on a round, unless that one or a later one has it open again. */
+export function answeredLast({ reviews, findings }: LoopHistory): AnsweredFinding[] {
+  const opened = new Set<string | null>()
+  return reviews.toReversed().flatMap(({ id, answered }) => {
+    for (const { reviewId, fingerprint } of findings) if (reviewId === id) opened.add(fingerprint)
+    return answered.filter(({ fingerprint }) => !opened.has(fingerprint))
+  })
+}
+
+/**
+ * What the review before held and this one is without, though it neither names it as settled nor
+ * keeps an answer to it: the console heard of a dismissal while this one was read.
+ */
+export function answeredMeanwhile(history: LoopHistory, review: Review): Finding[] {
+  const { id, createdAt, fixedSinceLastRound, withdrawnSinceLastRound } = review
+  const before = history.reviews.findLast((one) => one.createdAt < createdAt)
+  const known = new Set([
+    ...fixedSinceLastRound,
+    ...withdrawnSinceLastRound,
+    ...rowsOf(history, id).map(({ fingerprint }) => fingerprint),
+  ])
+  return rowsOf(history, before?.id).filter(({ fingerprint }) => !known.has(fingerprint))
 }
 
 /** Every stored finding, the latest round's first: one that stayed open has a row for each. */

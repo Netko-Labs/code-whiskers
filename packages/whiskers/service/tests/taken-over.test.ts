@@ -202,6 +202,23 @@ describe('a blocker that only a review without an end had posted', () => {
   })
 })
 
+test('what was answered while a round was read is kept by the worker that takes over', async () => {
+  Object.assign(pull, {
+    head: 'aaaaaaa2',
+    delta: cartChange(12, TAX, `${TAX} // cents`),
+    raises: () => {
+      resolveAs('ana', threadOn(pull))
+      return []
+    },
+  })
+  await deliver(pull, 'synchronize', 'none')
+  const { review } = await weighPush(pull)
+  await nextWorker()
+  const stored = await getReview(review.id)
+  expect(stored?.review.status).toBe('completed')
+  expect(stored?.answered).toMatchObject([{ title: SKIPS.title, answer: { by: 'ana' } }])
+})
+
 test('a suggestion found again has its conversation, also for the worker that takes over', async () => {
   const hint = { ...ROUNDS, severity: 'medium' } as const
   const push = (head: string, raised: LlmFinding[]) =>

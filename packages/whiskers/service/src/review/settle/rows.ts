@@ -1,4 +1,5 @@
-import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { Finding, FindingAnswer } from '@code-whiskers/whiskers-domain'
+import { isBotLogin } from '../../shared/bot'
 import type { PriorClaim, PriorThread } from '../types'
 import { isSameFinding } from './similar'
 
@@ -31,6 +32,33 @@ export function withdrawnSince(rows: Finding[], threads: PriorThread[]): string[
   return rows.flatMap((row) =>
     row.fingerprint && withdrawn.some((thread) => isRowOf(row, thread)) ? [row.fingerprint] : [],
   )
+}
+
+/**
+ * How a finding was answered on its conversation, which is gone with its comment, and by whom. The
+ * bot is nobody: it closes one for somebody else.
+ */
+export function answerOn(
+  thread: PriorThread | undefined,
+  botHandle: string,
+): Pick<FindingAnswer, 'how' | 'by'> {
+  if (!thread) return { how: 'gone', by: null }
+  const {
+    isWithdrawn,
+    isResolved,
+    closedBy = null,
+    downvotedBy,
+    replies,
+    agentReplies = [],
+  } = thread
+  if (isWithdrawn) {
+    const objection = agentReplies.findLast(({ kind, hasHeard }) => kind === 'disagree' && hasHeard)
+    return { how: 'withdrawn', by: objection?.agent ?? null }
+  }
+  if (isResolved && !isBotLogin(closedBy, botHandle)) return { how: 'resolved', by: closedBy }
+  const reply = replies.at(-1)
+  if (reply) return { how: 'replied', by: reply.author }
+  return downvotedBy ? { how: 'downvoted', by: downvotedBy } : { how: 'resolved', by: null }
 }
 
 /** A stored finding as a thread nobody answered: it never got one, or GitHub did not list them. */

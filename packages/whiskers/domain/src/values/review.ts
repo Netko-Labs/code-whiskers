@@ -9,6 +9,11 @@ export const INTERRUPTED_PREFIX = 'Interrupted'
 
 /** `open`: looked at again, and it still holds. `unchecked`: due for a look nobody could take. */
 export const FINDING_RECHECKS = ['open', 'unchecked'] as const
+/**
+ * How a finding was answered on GitHub. `withdrawn`: a coding agent objected, and a second look at
+ * the code agreed. `gone`: somebody deleted its comment.
+ */
+export const FINDING_ANSWERS = ['resolved', 'replied', 'downvoted', 'withdrawn', 'gone'] as const
 
 export const PULL_REQUEST_STATES = ['open', 'closed', 'merged'] as const
 /** The most pull requests one page of the list may hold. */

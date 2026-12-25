@@ -2,10 +2,16 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { recordTriage, type TriageItemRef } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { findingRef, patchTriageCache, restoreTriageCache } from '../../../../shared/console-data'
+import {
+  findingRef,
+  patchTriageCache,
+  readTriage,
+  restoreTriageCache,
+} from '../../../../shared/console-data'
 import { flash, flashFailure } from '../../../../shared/flash'
 import { DISMISS_NOTE } from '../constants'
 import type { FindingToggle } from '../types'
+import { dismissalsOf } from '../utils'
 
 /** The cache moves first; a failed write puts it back and says so. Returns the note it replaced. */
 function saveDecision(
@@ -29,13 +35,23 @@ export function useFindingToggle(slug: string): FindingToggle {
 
   return useCallback(
     ({ finding, isDismissed }) => {
-      const target = findingRef(slug, finding)
-      const why = saveDecision(queryClient, target, isDismissed ? 'open' : 'dismissed')
+      const own = findingRef(slug, finding)
+      const targets = isDismissed
+        ? dismissalsOf(own, (ref) => readTriage(queryClient, ref), finding.dismissedAs)
+        : [own]
+      const saved = targets.map((target) => ({
+        target,
+        why: saveDecision(queryClient, target, isDismissed ? 'open' : 'dismissed'),
+      }))
       flash(
         isDismissed
           ? 'Open again. Whiskers may raise it.'
           : 'Dismissed. Whiskers stops raising it.',
-        () => saveDecision(queryClient, target, isDismissed ? 'dismissed' : 'open', why),
+        () => {
+          for (const { target, why } of saved) {
+            saveDecision(queryClient, target, isDismissed ? 'dismissed' : 'open', why)
+          }
+        },
       )
     },
     [queryClient, slug],

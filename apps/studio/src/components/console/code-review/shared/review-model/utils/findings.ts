@@ -4,6 +4,7 @@ import type {
   FindingClaim,
   FindingSeverity,
   OpenFindings,
+  RaisedFinding,
   ReviewedFinding,
 } from '../types'
 import { LINE_WINDOW, NEARBY_TITLE, SAME_TITLE, SEVERITY_RANK, TITLE_STOPWORDS } from '../values'
@@ -60,9 +61,12 @@ function isFullRead(push: WhiskersReview): boolean {
   return push.diffScope === 'full' && !isPartialReview(push.summary)
 }
 
+const STILL_OPEN = { status: 'open', settledBy: null } as const
+
 /** `later` are the pushes read after the one that raised it, oldest first. */
 function settlementOf(
-  { fingerprint, severity }: WhiskersFinding,
+  { fingerprint, severity, answer }: RaisedFinding,
+  raisedBy: WhiskersReview,
   later: WhiskersReview[],
 ): Pick<ReviewedFinding, 'status' | 'settledBy'> {
   const isNamed = (ids: string[] | undefined) => !!fingerprint && !!ids?.includes(fingerprint)
@@ -70,6 +74,7 @@ function settlementOf(
     if (isNamed(push.fixedSinceLastRound)) return { status: 'fixed', settledBy: push }
     if (isNamed(push.withdrawnSinceLastRound)) return { status: 'answered', settledBy: push }
   }
+  if (answer) return { status: 'answered', settledBy: raisedBy }
   const next = later[0] ?? null
   // An open blocker is carried from push to push. One the next push neither has nor names was
   // answered by a person. No list at all, unlike an empty one, is a worker too old to name any.
@@ -98,13 +103,17 @@ export function basisPush(
   )[0]
 }
 
+const isFixedBy = (push: WhiskersReview | null, { fingerprint }: WhiskersFinding): boolean =>
+  !!fingerprint && !!push?.fixedSinceLastRound?.includes(fingerprint)
+
 /**
- * Every finding as of `basis`, once: its own are open, and one of an earlier push that it lacks was
- * settled on the way, or just not raised again. What was dismissed here is answered.
+ * Every finding as of `basis`, once: its own are open until somebody answers, and one of an earlier
+ * push that it lacks was settled on the way, or just not raised again. What was dismissed here is
+ * answered, but for what a push had fixed: that was put away for the next time.
  */
 export function findingsAsOf(
   pushes: WhiskersReview[],
-  findings: WhiskersFinding[],
+  findings: RaisedFinding[],
   basis: WhiskersReview,
   isDismissed: (finding: WhiskersFinding) => boolean,
 ): ReviewedFinding[] {
@@ -113,7 +122,11 @@ export function findingsAsOf(
   )
   const result: Omit<ReviewedFinding, 'isDismissed'>[] = findings
     .filter((finding) => finding.reviewId === basis.id)
-    .map((finding) => ({ finding, status: 'open', reportedBy: basis, settledBy: null }))
+    .map((finding) => ({
+      finding,
+      reportedBy: basis,
+      ...(finding.answer ? settlementOf(finding, basis, []) : STILL_OPEN),
+    }))
 
   for (const [index, push] of read.entries()) {
     if (push.id === basis.id) continue
@@ -121,12 +134,12 @@ export function findingsAsOf(
     for (const finding of findings) {
       if (finding.reviewId !== push.id) continue
       if (result.some((known) => isSameFinding(known.finding, finding))) continue
-      result.push({ finding, reportedBy: push, ...settlementOf(finding, later) })
+      result.push({ finding, reportedBy: push, ...settlementOf(finding, push, later) })
     }
   }
 
   return result.map((entry) =>
-    isDismissed(entry.finding)
+    isDismissed(entry.finding) && !isFixedBy(entry.settledBy, entry.finding)
       ? { ...entry, status: 'answered', isDismissed: true }
       : { ...entry, isDismissed: false },
   )

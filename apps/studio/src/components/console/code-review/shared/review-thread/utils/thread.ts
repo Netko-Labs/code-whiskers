@@ -6,6 +6,7 @@ import { findingRef } from '../../../../shared/console-data'
 import { basisPush, findingsAsOf, pullTitle, roundLines, threadFacts } from '../../review-model'
 import { DISMISS_NOTE } from '../constants'
 import type { ReviewThread } from '../types'
+import { dismissalsOf } from './dismissals'
 
 /** The note this console leaves by itself says nothing that the fold does not. */
 const saidWith = (record: TriageRecord | undefined): string | null =>
@@ -25,8 +26,13 @@ export function readThread(
   if (!latest) return null
 
   const slug = slugOf(latest)
-  const recordOf = (finding: WhiskersFinding) => records.get(triageKey(findingRef(slug, finding)))
-  const isDismissed = (finding: WhiskersFinding) => recordOf(finding)?.status === 'dismissed'
+  const dismissalOf = (finding: WhiskersFinding) =>
+    dismissalsOf(
+      findingRef(slug, finding),
+      (ref) => records.get(triageKey(ref)),
+      finding.dismissedAs,
+    )[0]
+  const isDismissed = (finding: WhiskersFinding) => dismissalOf(finding) !== undefined
   const facts = threadFacts(data, isDismissed)
   if (!facts) return null
 
@@ -43,9 +49,10 @@ export function readThread(
     basis,
     facts,
     entries: basis
-      ? findingsAsOf(pushes, findings, basis, isDismissed).map((entry) =>
-          entry.isDismissed ? { ...entry, dismissal: saidWith(recordOf(entry.finding)) } : entry,
-        )
+      ? findingsAsOf(pushes, findings, basis, isDismissed).map((entry) => {
+          const ref = entry.isDismissed && dismissalOf(entry.finding)
+          return ref ? { ...entry, dismissal: saidWith(records.get(triageKey(ref))) } : entry
+        })
       : [],
     rounds: roundLines(pushes, findings),
     olderCount: Math.max(0, (data.total ?? 0) - pushes.length),

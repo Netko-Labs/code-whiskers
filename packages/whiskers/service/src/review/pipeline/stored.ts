@@ -65,6 +65,7 @@ export async function storedRound(ref: PrRef, review: Review): Promise<PipelineR
     memoryApplied: review.memoryApplied,
     memorySkipped: review.memorySkipped,
     previous,
+    answered: stored?.answered ?? [],
     settledCount: 0,
     diff: null,
     readChange: review.readChange,

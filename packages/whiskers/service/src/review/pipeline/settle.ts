@@ -1,10 +1,21 @@
-import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
+import { answeredOn } from '../../shared/review-state'
 import { isOnlyTooLong, isWhole } from '../coverage'
 import { readDecisions } from '../decisions'
-import { placeSince } from '../delta'
+import { type Place, placeSince } from '../delta'
 import type { PrRef } from '../github'
 import { newSideLines } from '../grounding'
-import { closeRound, findingOfRow, rowsBeforeRound, rowsNewestFirst } from '../loop'
+import {
+  answeredBefore,
+  answeredLast,
+  closeRound,
+  findingOfRow,
+  isNews,
+  rowsBeforeRound,
+  rowsNewestFirst,
+  withAnswered,
+  withAnswers,
+} from '../loop'
 import { openBlockers, recheckBlockers } from '../recheck'
 import { BLOCKING_SEVERITIES } from '../render'
 import {
@@ -81,9 +92,10 @@ function answeredSince(
 ): Finding[] {
   const withdrawn = withdrawnSince(rows, threads)
   // A row has the line of its own round: where that has moved to, its conversation says.
+  const standing = threads.filter((thread) => !thread.isFixed)
   const isRaised = (row: Finding) =>
     raisedAgain.some((finding) => {
-      const thread = closestTo(finding, threads, threadClaim)
+      const thread = closestTo(finding, standing, threadClaim)
       return isSameFinding(finding, row) || (thread !== undefined && isRowOf(row, thread))
     })
   return rows.filter(
@@ -92,22 +104,54 @@ function answeredSince(
 }
 
 /**
+ * What people answered since the last review and it did not hear, where its code is now: a review
+ * that goes on with the last round knows that, for the others the conversation says it. Nobody has
+ * checked it there.
+ */
+function answersSince(
+  rows: Finding[],
+  known: AnsweredFinding[],
+  { threads, isOpen, isDismissed }: Standing,
+  { ref, review, read, round }: Pick<SettleInput, 'ref' | 'review' | 'read'> & { round: number },
+): AnsweredFinding[] {
+  const settled = [...rows, ...known].filter((row) => !isOpen(row) && !isDismissed(row))
+  const placeOf = (finding: Finding): Place => {
+    if (read.delta && isSameRound(read)) return placeSince(read.delta, finding.file, finding.line)
+    const thread = threads.find((one) => isRowOf(finding, one))
+    return { file: finding.file, line: thread && !thread.isOutdated ? thread.line : null }
+  }
+  return withAnswers(settled, threads, ref, round)
+    .filter((finding) => isNews(finding, known))
+    .map((finding) => {
+      const { file, line } = placeOf(finding)
+      const kept = answeredBefore(review.id)(finding)
+      return { ...kept, file, line, recheck: null, recheckReason: null }
+    })
+}
+
+/**
  * Weighs what the model raised against what people decided, and has the blockers earlier rounds left
  * open checked against the code as it is now.
  */
 export async function settleRound(input: SettleInput): Promise<SettledRound> {
-  const { ref, headSha, read, raised, coverage, asking } = input
+  const { ref, headSha, review, read, raised, coverage, asking } = input
   const { history, previous, delta, diff } = read
+  const known = withAnswered(history)
+  const left = previous?.findings ?? []
   const decisions = await latestDecisions(ref, read)
   const suppressed = suppressedFindings(decisions.suppressions ?? [])
-  const { threads: standing, isOpen } = standingOf({
+  const standing = standingOf({
     threads: decisions.threads,
-    rows: previous?.findings ?? [],
-    history,
+    rows: left,
+    history: known,
     suppressed,
   })
-  const threads = threadsNow(standing, read)
-  const rows = previous?.findings.filter(isOpen) ?? []
+  const { isOpen } = standing
+  const threads = threadsNow(standing.threads, read)
+  // An answer may be taken back since, which nobody can tell without the conversations.
+  const answered = previous && decisions.threads ? answeredOn([previous.review], left) : []
+  const before = [...left, ...answered]
+  const rows = before.filter(isOpen)
   const { fresh, repeated, settled } = settleFindings(raised, threads, suppressed)
   const round = roundOf(input)
   const checked = await recheckBlockers(
@@ -118,6 +162,7 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
         threads,
         rows,
         known: history.findings,
+        answered: answeredLast(history),
         raised: [...fresh, ...repeated],
         delta,
         diff,
@@ -130,6 +175,7 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
     },
     asking,
   )
+  const withdrawn = withdrawnSince(left, threads)
   const loop = closeRound({
     ref,
     round,
@@ -137,19 +183,26 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
     repeated,
     priorThreads: threads,
     checked,
-    previous: rowsNewestFirst(history),
-    before: rowsBeforeRound(history, round).filter(isOpen),
+    previous: rowsNewestFirst(known),
+    before: withdrawn.length > 0 ? [] : rowsBeforeRound(history, round).filter(isOpen),
     isComplete: isWhole(coverage),
     isTooLong: isOnlyTooLong(coverage),
   })
   const findings = [...loop.findings, ...suggestionsLeft(rows, loop, input)]
-  const withdrawnFingerprints = [
-    ...loop.withdrawnFingerprints,
-    ...withdrawnSince(previous?.findings ?? [], threads),
-  ]
-  const answered = answeredSince(previous?.findings ?? [], { threads, isOpen }, settled)
+  const withdrawnFingerprints = [...loop.withdrawnFingerprints, ...withdrawn]
+  const told = new Set([
+    ...findings.map(({ fingerprint }) => fingerprint),
+    ...loop.fixedFingerprints,
+    ...withdrawnFingerprints,
+  ])
+  const news = answersSince(left, answered, { ...standing, threads }, { ref, review, read, round })
+  // An answer that came while the last review ran is in the count of that one.
+  const lastEnd = previous?.review.completedAt
+  const uncounted = answered.filter(({ answer }) => !lastEnd || answer.at > lastEnd)
+  const letGo = answeredSince([...left, ...uncounted], { threads, isOpen }, raised)
   return {
     loop: { ...loop, findings, withdrawnFingerprints },
-    settledCount: settled.length + answered.length,
+    answered: news.filter(({ fingerprint }) => !told.has(fingerprint)),
+    settledCount: settled.length + letGo.length,
   }
 }

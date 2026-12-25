@@ -161,7 +161,8 @@ comes back only there. That covers it in other words too, but not the same mista
 function, nor in another file on the next pull request. No decision needs a push: the check, the
 bot's own review and the merge brief follow within seconds, without a model. A plain reply to a
 suggestion counts with the next of them, or with the next push. Answering the last blocker does not
-approve a pull request that was not read whole: the bot says what gets the rest read.
+approve a pull request that was not read whole: the bot says what gets the rest read. Before a merge
+the console names each blocker that was answered and not checked, with who answered it.
 
 ## Team memory
 

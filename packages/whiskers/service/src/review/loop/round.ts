@@ -128,7 +128,8 @@ export function closeRound(all: RoundInput): ClosedRound {
     loopVerdict(findings, input.isComplete),
     round,
     findings,
-    input.before,
+    // A round that settles something itself does not stand still.
+    letGo.length > 0 ? [] : input.before,
     input.isTooLong,
   )
   const idsOf = (outcome: Ruling['outcome']) => [

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { type PullRequest, pullRequestTable, type Review } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { completeReview, createFindings } from '../src/mutations'
+import { completeReview, createFindings, reviseReview } from '../src/mutations'
 import {
   getPullRequestsOfFinding,
   getReviewedPullRequests,
@@ -119,7 +119,7 @@ describe('the pull requests a decision about a finding reaches', () => {
     minute += 1
     const createdAt = new Date(Date.UTC(2026, 11, 20, 10, minute))
     const review = await insertReview({ ...PR, repo, prNumber, headSha: 'aaaaaaa1', createdAt })
-    await createFindings([
+    const [row] = await createFindings([
       {
         reviewId: review.id,
         file,
@@ -130,6 +130,8 @@ describe('the pull requests a decision about a finding reaches', () => {
         body: 'Why.',
       },
     ])
+    if (!row) throw new Error('no finding stored')
+    return row
   }
 
   test('those that had it come first, then those with others in the file', async () => {
@@ -141,5 +143,20 @@ describe('the pull requests a decision about a finding reaches', () => {
     const finding = { file: File, title: 'Totals skip the last item' }
     expect(await getPullRequestsOfFinding(PR.owner, PR.repo, finding)).toEqual([1, 2])
     expect(await getReviewedPullRequests(PR.owner, PR.repo)).toEqual([1, 3, 2])
+  })
+
+  test('one whose finding was answered after its review is among them', async () => {
+    const answer = { how: 'resolved', by: 'ana', at: new Date() } as const
+    for (const row of [
+      await raisedOn(1, 'Totals skip the last item'),
+      await raisedOn(2, 'Totals leave out an item'),
+      await raisedOn(3, 'Totals skip the last item', 'src/tax.ts'),
+    ]) {
+      const answered = [{ ...row, fingerprint: 'wf_a', answer }]
+      await reviseReview(row.reviewId, { verdict: 'approve', answered, added: [] })
+    }
+    await raisedOn(4, 'Rate is never read')
+    const finding = { file: File, title: 'Totals skip the last item' }
+    expect(await getPullRequestsOfFinding(PR.owner, PR.repo, finding)).toEqual([1, 4, 2])
   })
 })

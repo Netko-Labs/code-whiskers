@@ -1,5 +1,6 @@
 import { pathOf, sectionsOf } from '../chunk'
 import { shareByNeed } from '../long-text'
+import { rowsNewestFirst, withAnswered } from '../loop'
 import { findingTextOf } from '../render'
 import { namedPlaces, pathsOf } from '../ruling'
 import { changeSince } from './change'
@@ -15,12 +16,12 @@ import type {
 } from './types'
 import { claimText, quoted, remarksUnder } from './utils'
 
-/** The blocker in the words it was raised with, else in those of its comment. */
+/** The blocker in the words it was last raised with, else in those of its comment. */
 function asked(blocker: OpenBlocker, { history }: RecheckInput): AskedBlocker {
   const { thread } = blocker
   const stored =
     blocker.row ??
-    history.findings.findLast(
+    rowsNewestFirst(withAnswered(history)).find(
       ({ fingerprint }) => fingerprint !== null && fingerprint === thread.fingerprint,
     )
   const { body, suggestion, doneWhen } = stored ?? findingTextOf(thread.comment ?? '')

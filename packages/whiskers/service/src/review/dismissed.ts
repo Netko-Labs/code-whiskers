@@ -1,3 +1,5 @@
+import type { LoopHistory } from '../queries'
+import { withAnswered } from './loop'
 import { type FindingName, matchDismissals, suppressedFindings } from './settle'
 import { fetchSuppressions } from './suppressions'
 import type { Suppressed } from './types'
@@ -15,5 +17,6 @@ export const dismissedBy = (
   findings: FindingName[],
 ): ((row: FindingName) => boolean) => matchDismissals(suppressed, findings)
 
-export const dismissedAmong = async (scope: string, findings: FindingName[]) =>
-  dismissedBy(await dismissalsIn(scope), findings)
+/** The same from all that was raised on it: one that was answered in between is known by that too. */
+export const dismissedAmong = async (scope: string, history: LoopHistory) =>
+  dismissedBy(await dismissalsIn(scope), withAnswered(history).findings)

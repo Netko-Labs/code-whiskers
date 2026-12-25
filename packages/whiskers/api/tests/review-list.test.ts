@@ -6,13 +6,22 @@ const REVIEWS = ['pending', 'running', 'completed', 'failed', 'superseded'].map(
   status,
 }))
 
+const ANSWERED = { title: 'Codes can be guessed', answer: { how: 'resolved', by: 'ada' } }
+
 await fakeService({
   getReviews: async () => REVIEWS,
   getLastReviews: async (statuses: string[]) => statuses.map((status) => ({ status })),
   getPullRequestReviews: async () => ({ pushes: REVIEWS, findings: [] }),
   getReview: async (id: string) => ({
-    review: { id, status: 'completed', isAsked: true, readChange: { fingerprint: 'f', files: {} } },
+    review: {
+      id,
+      status: 'completed',
+      isAsked: true,
+      readChange: { fingerprint: 'f', files: {} },
+      answered: [ANSWERED],
+    },
     findings: [],
+    answered: [ANSWERED],
   }),
 })
 
@@ -62,5 +71,9 @@ test('the last review of a repository is one the reader can take too', async () 
 
 test('one review comes without what the worker keeps for itself', async () => {
   const response = await reviewRoutes.handle(new Request('http://whiskers.test/v1/reviews/1'))
-  expect(await response.json()).toEqual({ review: { id: '1', status: 'completed' }, findings: [] })
+  expect(await response.json()).toEqual({
+    review: { id: '1', status: 'completed' },
+    findings: [],
+    answered: [ANSWERED],
+  })
 })

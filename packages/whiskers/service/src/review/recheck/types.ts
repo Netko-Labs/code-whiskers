@@ -55,6 +55,7 @@ export type BlockerInput = {
   threads: PriorThread[]
   rows: Finding[]
   known: Finding[]
+  answered: Finding[]
   raised: LlmFinding[]
   delta: Delta | null
   diff: string

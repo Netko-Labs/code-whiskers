@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   doublePrecision,
@@ -11,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { jsonbAsText, type ReadChange } from '../lib'
+import { answeredFindings, jsonbAsText, type ReadChange } from '../lib'
 import { FINDING_RECHECKS, LOOP_VERDICTS, PULL_REQUEST_STATES, REVIEW_STATUSES } from '../values'
 
 /** GitHub's side of a pull request, from its webhooks. Reviews join it on owner, repo and number. */
@@ -113,6 +114,12 @@ export const reviewTable = pgTable(
      * not read whole, and on reviews from before it was kept.
      */
     readChange: jsonbAsText('read_change').$type<ReadChange>(),
+    /**
+     * Findings answered on GitHub, as they stood: its own since it ended, and those of the review
+     * before while it was read. None is open, so none is in `finding`; there one is again when its
+     * answer is taken back.
+     */
+    answered: answeredFindings('answered').notNull().default([]),
     inputTokens: integer('input_tokens'),
     outputTokens: integer('output_tokens'),
     reasoningTokens: integer('reasoning_tokens'),
@@ -144,7 +151,8 @@ export const findingTable = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     reviewId: uuid('review_id')
       .notNull()
-      .references(() => reviewTable.id, { onDelete: 'cascade' }),
+      // The type is named because a review holds findings too: neither could be inferred.
+      .references((): AnyPgColumn => reviewTable.id, { onDelete: 'cascade' }),
     file: text('file').notNull(),
     line: integer('line'),
     severity: text('severity', { enum: ['low', 'medium', 'high', 'critical'] }).notNull(),
