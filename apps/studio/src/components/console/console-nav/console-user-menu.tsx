@@ -40,6 +40,7 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
         align="start"
         side={isCompact ? 'right' : 'top'}
         sideOffset={8}
+        aria-label="Account"
         className="w-[260px] gap-0 p-1"
       >
         <div className="flex flex-col px-2 pt-1.5 pb-2">

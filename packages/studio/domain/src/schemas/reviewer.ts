@@ -27,6 +27,10 @@ export const ReviewerSettingsSchema = z.object({
 })
 export type ReviewerSettings = z.infer<typeof ReviewerSettingsSchema>
 
+/** Only what somebody changed, like the limits. */
+export const ReviewerSettingsUpdateSchema = ReviewerSettingsSchema.partial()
+export type ReviewerSettingsUpdate = z.infer<typeof ReviewerSettingsUpdateSchema>
+
 export const ReviewerCredentialNameSchema = z.enum(REVIEWER_CREDENTIALS)
 export type ReviewerCredentialName = z.infer<typeof ReviewerCredentialNameSchema>
 

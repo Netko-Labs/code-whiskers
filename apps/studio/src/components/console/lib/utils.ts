@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { READ_NEWS_MAX, SIDEBAR_QUERY } from './constants'
 import type { ShortcutGroup } from './types'
 
@@ -8,6 +9,15 @@ export function parseReadNews(raw: string | null): string[] {
     return Array.isArray(kept) ? kept.filter((entry) => typeof entry === 'string') : []
   } catch {
     return []
+  }
+}
+
+/** The same for comments that were typed and not posted. */
+export function parseDrafts(raw: string | null): Record<string, string> {
+  try {
+    return z.record(z.string(), z.string()).parse(JSON.parse(raw ?? '{}'))
+  } catch {
+    return {}
   }
 }
 

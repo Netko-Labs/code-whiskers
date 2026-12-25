@@ -4,7 +4,7 @@ import { createMemoryNote, updateMemoryNote } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { flash } from '../../../../shared/flash'
 import type { NoteFormProps, NoteFormState } from '../types'
-import { inputOf, problemsOf } from '../utils'
+import { inputOf, patchOf, problemsOf } from '../utils'
 import { useRefreshMemory } from './use-refresh-memory'
 import { useUndo } from './use-undo'
 
@@ -20,9 +20,8 @@ export function useNoteForm({
 
   const { mutate, error, isPending, reset } = useMutation({
     mutationFn: async () => {
-      const { installationId, ...note } = inputOf(draft)
-      const change = draft.id ? await updateMemoryNote(draft.id, note) : null
-      if (!change) await createMemoryNote({ installationId, ...note })
+      const change = draft.id ? await updateMemoryNote(draft.id, patchOf(initial, draft)) : null
+      if (!change) await createMemoryNote(inputOf(draft))
       await refresh()
       return change?.activityId
     },

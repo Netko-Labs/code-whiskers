@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { READ_NEWS_MAX } from './constants'
-import { parseReadNews, withReadNews } from './utils'
+import { parseDrafts, parseReadNews, withReadNews } from './utils'
 
 describe('read marks kept in the browser', () => {
   test('anything that is not a list of marks reads as none', () => {
@@ -17,4 +17,9 @@ describe('read marks kept in the browser', () => {
     expect(next.slice(-2)).toEqual(['news 0', 'fresh'])
     expect(next).not.toContain('news 1')
   })
+})
+
+test('what is no set of drafts reads as none kept', () => {
+  for (const kept of [null, '{oops', '["a"]', '{"a":1}']) expect(parseDrafts(kept)).toEqual({})
+  expect(parseDrafts('{"a":"Seen on two more hosts."}')).toEqual({ a: 'Seen on two more hosts.' })
 })

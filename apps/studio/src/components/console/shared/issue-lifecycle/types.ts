@@ -16,7 +16,7 @@ export type LifecycleAction =
 export type LifecycleBody = Omit<IssueLifecycleInput, 'scope' | 'issueIds'>
 
 export type Assignment = {
-  issue: Pick<WhiskersIssue, 'id' | 'projectId'>
+  issue: Pick<WhiskersIssue, 'id' | 'projectId' | 'title'>
   assigneeUserId: string | null
 }
 
@@ -44,8 +44,9 @@ export type ResolveOption = {
 }
 
 export type ChangeFailure = {
+  /** All it was asked for. */
+  issues: Pick<WhiskersIssue, 'title'>[]
   failed: number
-  asked: number
   error: unknown
 }
 

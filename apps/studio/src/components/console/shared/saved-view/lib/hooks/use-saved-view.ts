@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { createSavedQuery, savedQueriesQuery, updateSavedQuery } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { useStillHere } from '@/shared/still-here'
 import { ownerInView, useConsoleScope } from '../../../console-scope'
 import { flash, flashFailure } from '../../../flash'
 import type { SavedViewState, SaveViewProps, ViewDraft } from '../types'
@@ -16,6 +17,7 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
   const { data } = useQuery({ ...savedQueriesQuery(), retry: false, enabled: !!openedId })
   const projectName = useProjectName()
   const navigate = useNavigate()
+  const isStillHere = useStillHere()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: savedQueriesQuery().queryKey })
 
@@ -40,6 +42,7 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
       const { id } = await createSavedQuery({ ...draft, section, params: current })
       await refresh()
       flash(`${draft.name} saved`)
+      if (!isStillHere()) return
       await navigate({
         to: '.',
         search: (previous) => ({ ...previous, saved: id }),

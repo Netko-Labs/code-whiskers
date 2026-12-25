@@ -10,6 +10,7 @@ import {
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { IconChevronDown } from '@tabler/icons-react'
 import { useState } from 'react'
+import { useRetryState } from '@/components/shared/empty-state'
 import { formatInteger } from '@/components/shared/stats'
 import { type EventPickerProps, storedNote, useIssueEvents } from '../lib'
 import { EventPickerRow } from './event-picker-row'
@@ -19,6 +20,7 @@ export function EventPicker({ issue, currentId, onPick }: EventPickerProps) {
   const [isOpen, setOpen] = useState(false)
   const list = useIssueEvents(issue.id, isOpen)
   const { events, total, status } = list
+  const { label: retryLabel } = useRetryState()
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={setOpen}>
@@ -26,7 +28,11 @@ export function EventPicker({ issue, currentId, onPick }: EventPickerProps) {
         All events
         <IconChevronDown data-icon="inline-end" stroke={1.75} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="max-h-80 w-80">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="max-h-[min(--spacing(80),var(--available-height))] w-80"
+      >
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => onPick(null)}>Latest event</DropdownMenuItem>
           <DropdownMenuItem onClick={() => onPick('oldest')}>Oldest event</DropdownMenuItem>
@@ -40,7 +46,7 @@ export function EventPicker({ issue, currentId, onPick }: EventPickerProps) {
           </DropdownMenuLabel>
           {status === 'failed' && (
             <DropdownMenuItem closeOnClick={false} onClick={list.retry}>
-              Try again
+              {retryLabel}
             </DropdownMenuItem>
           )}
           {events.map((event) => (

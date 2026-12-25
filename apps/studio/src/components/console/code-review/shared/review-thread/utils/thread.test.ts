@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { TriageRecord } from '@/integrations/studio-api'
-import { findingRef, triageKey } from '../../../../shared/console-data'
+import { type TriageRecord, triageKey } from '@/integrations/studio-api'
+import { findingRef } from '../../../../shared/console-data'
 import { finding, pull, review } from '../../review-fixtures'
 import { DISMISS_NOTE } from '../constants'
 import { readThread } from './thread'

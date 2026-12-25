@@ -3,6 +3,7 @@ import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertRule, AlertRuleInput, AlertRulePatch } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
+import { changesBetween } from '@/shared/changes-between'
 import { searchText } from '../../../shared/console-routing'
 import { type ConsoleScope, startingOrganization } from '../../../shared/console-scope'
 import {
@@ -203,20 +204,6 @@ export function isSameDraft(a: RuleDraft, b: RuleDraft): boolean {
   return settled(a) === settled(b)
 }
 
-const settled = (value: unknown) => JSON.stringify(Array.isArray(value) ? [...value].sort() : value)
-
-/** The fields of `after` that are not as they were; the order of a list says nothing. */
-function changesBetween<Fields extends object>(
-  before: Partial<Fields>,
-  after: Fields,
-): Partial<Fields> {
-  const changes: Partial<Fields> = {}
-  for (const key in after) {
-    if (settled(before[key]) !== settled(after[key])) changes[key] = after[key]
-  }
-  return changes
-}
-
 /** The stored rule moved, by a save here or by someone else: edits stay, the rest goes along. */
 export function followed(editing: RuleEditing, stored: RuleDraft): RuleEditing {
   if (isSameDraft(stored, editing.stored)) return editing
@@ -224,7 +211,6 @@ export function followed(editing: RuleEditing, stored: RuleDraft): RuleEditing {
   return { draft: { ...stored, ...edits }, base: stored, stored }
 }
 
-/** Only what was changed here: the rest may be someone else's by now, and would undo theirs. */
 export function patchOf(rule: AlertRule, input: AlertRuleInput): AlertRulePatch {
   return changesBetween(inputFromDraft(draftFromRule(rule), '') ?? {}, input)
 }

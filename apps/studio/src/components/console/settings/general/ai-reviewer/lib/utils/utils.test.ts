@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { INHERITED_REVIEWER_SETTINGS } from '@code-whiskers/studio-domain'
 import type { InstanceReviewer, ReviewerCredentialName } from '@/integrations/studio-api'
 import { CHECKER_MODEL, MENTION_MODEL, REVIEW_MODEL } from '../values'
 import {
@@ -14,6 +15,7 @@ import {
   modelSummary,
   otherKeysText,
   parseDraft,
+  updateFrom,
   withEdit,
 } from '.'
 
@@ -78,6 +80,26 @@ describe('withEdit', () => {
     expect(withEdit({ provider: 'openai', model: '' }, saved, 'model', 'gpt')).toEqual({
       provider: 'openai',
       model: 'gpt',
+    })
+  })
+})
+
+describe('updateFrom', () => {
+  const saved = { ...INHERITED_REVIEWER_SETTINGS, provider: 'claude', effort: 'high' } as const
+
+  test('sends what was edited, so nobody else’s change is undone with it', () => {
+    expect(updateFrom({ ...saved, maxTurns: 12 }, saved)).toEqual({ maxTurns: 12 })
+    expect(updateFrom({ ...saved, effort: null }, saved)).toEqual({ effort: null })
+  })
+
+  test('a model goes with the provider it was picked from, and the other way round', () => {
+    expect(updateFrom({ ...saved, model: 'claude-opus-5-6' }, saved)).toEqual({
+      provider: 'claude',
+      model: 'claude-opus-5-6',
+    })
+    expect(updateFrom({ ...saved, mentionProvider: 'openai' }, saved)).toEqual({
+      mentionProvider: 'openai',
+      mentionModel: null,
     })
   })
 })

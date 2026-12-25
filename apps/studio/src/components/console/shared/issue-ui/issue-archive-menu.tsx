@@ -15,12 +15,13 @@ export function IssueArchiveMenu({
   trigger,
   onSelect,
   triggerRef,
+  sticky,
   align = 'end',
 }: IssueArchiveMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger ref={triggerRef} render={trigger} />
-      <DropdownMenuContent align={align} sideOffset={6} className="w-auto min-w-52">
+      <DropdownMenuContent align={align} sideOffset={6} sticky={sticky} className="w-auto min-w-52">
         {ARCHIVE_GROUPS.map((group, index) => (
           <Fragment key={group.label}>
             {index > 0 && <DropdownMenuSeparator />}

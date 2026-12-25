@@ -105,6 +105,12 @@ describe('PATCH /instance/limits', () => {
     expect(limitsSaved).toEqual([{ userId: 'u1', limits: known }])
   })
 
+  test('one of them can be set without the others', async () => {
+    const limits = { errorRetentionDays: 90 }
+    expect((await request('PATCH', '/limits', limits)).status).toBe(200)
+    expect(limitsSaved).toEqual([{ userId: 'u1', limits }])
+  })
+
   test.each([
     { maxConcurrentReviews: 0 },
     { maxConcurrentReviews: 21 },

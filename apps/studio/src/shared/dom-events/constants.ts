@@ -7,3 +7,11 @@ export const PAGE_GROUND = 'data-page-ground'
 export const TAKES_HOLD = ['wheel', 'pointerdown', 'keydown'] as const
 
 export const FOCUSABLE_BY_SCRIPT = '[tabindex="-1"]'
+
+/** What a press takes hold of. A menu keeps the items it does not mark at `tabindex="-1"`. */
+export const CONTROL =
+  'a, button, input, select, textarea, label, [role^="menuitem"], [role="option"], [tabindex="0"]'
+
+/** How long the systems wait for the second half. iOS counts no taps, so time and place have to say. */
+export const DOUBLE_CLICK_MS = 500
+export const DOUBLE_TAP_PX = 30

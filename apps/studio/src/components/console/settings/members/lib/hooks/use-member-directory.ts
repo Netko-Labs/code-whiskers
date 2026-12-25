@@ -16,7 +16,7 @@ export function useMemberDirectory(): MemberDirectory {
     members,
     viewerId,
     isLoading: query.isPending,
-    isError: query.isError,
+    isError: query.isLoadingError,
     retry,
   }
 }

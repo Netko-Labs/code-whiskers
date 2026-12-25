@@ -44,7 +44,7 @@ export function MergeBrief({ thread, onToggle }: FindingsPartProps) {
         <BriefMerger thread={thread} />
       </dl>
       {brief.isPending && <Skeleton className="h-4 w-2/3" />}
-      {brief.isError && <LoadNote onRetry={retry}>What to look at did not load.</LoadNote>}
+      {brief.isLoadingError && <LoadNote onRetry={retry}>What to look at did not load.</LoadNote>}
     </Section>
   )
 }

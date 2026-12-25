@@ -26,7 +26,7 @@ export function LongText({ children, lines = 6, className }: LongTextProps) {
           type="button"
           aria-expanded={isOpen}
           onClick={() => setOpen(!isOpen)}
-          className="focus-ring mt-1 rounded-sm text-muted-foreground transition-colors duration-fast hover:text-foreground"
+          className="focus-ring tap-area mt-1 rounded-sm text-muted-foreground transition-colors duration-fast hover:text-foreground"
         >
           {isOpen ? 'Show less' : 'Show all of it'}
         </button>

@@ -11,17 +11,19 @@ import { patchTriageCache, restoreTriageCache } from '../../../shared/console-da
 import type { ConsoleItem } from '../../../shared/console-model'
 import { flash, flashFailure } from '../../../shared/flash'
 import { formatUntil } from '../../../shared/issue-lifecycle'
-import type { Decision, Decisions } from '../types'
+import type { Decision, DecisionSubject, Decisions } from '../types'
 import { backMessage, returnsWhen } from '../utils'
 
-const sayWhyNot = (error: unknown) => flashFailure(`Not saved: ${failureReason(error)}`)
+/** By name, because the pane is on the next item by then. */
+const sayWhyNot = (handle: string, error: unknown) =>
+  flashFailure(`${handle} was not changed: ${failureReason(error)}`)
 
 /** The pane's own history, also while nothing arrives over realtime. */
 const refreshActivity = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })
 
 /** The page moves first; what studio did not take goes back to how it was, and says why. */
-function save(queryClient: QueryClient, target: TriageItemRef, decision: Decision) {
+function save(queryClient: QueryClient, { target, handle }: DecisionSubject, decision: Decision) {
   const { status, note, snoozedUntil } = decision
   const previous = patchTriageCache(queryClient, target, {
     status,
@@ -32,20 +34,20 @@ function save(queryClient: QueryClient, target: TriageItemRef, decision: Decisio
     .then(() => refreshActivity(queryClient))
     .catch((error: unknown) => {
       restoreTriageCache(queryClient, target, previous)
-      sayWhyNot(error)
+      sayWhyNot(handle, error)
     })
   return previous
 }
 
 function decide(
   queryClient: QueryClient,
-  target: TriageItemRef,
+  subject: DecisionSubject,
   decision: Decision,
   message: string,
 ) {
-  const previous = save(queryClient, target, decision)
+  const previous = save(queryClient, subject, decision)
   flash(message, () =>
-    save(queryClient, target, {
+    save(queryClient, subject, {
       status: previous?.status ?? 'open',
       note: previous?.note ?? undefined,
       snoozedUntil: previous?.snoozedUntil ?? undefined,
@@ -54,13 +56,17 @@ function decide(
 }
 
 /** Hands it over and answers who had it. */
-function handOver(queryClient: QueryClient, target: TriageItemRef, assigneeUserId: string | null) {
+function handOver(
+  queryClient: QueryClient,
+  { target, handle }: DecisionSubject,
+  assigneeUserId: string | null,
+) {
   const previous = patchTriageCache(queryClient, target, { assigneeUserId })
   assignTriage(target, assigneeUserId)
     .then(() => refreshActivity(queryClient))
     .catch((error: unknown) => {
       restoreTriageCache(queryClient, target, previous)
-      sayWhyNot(error)
+      sayWhyNot(handle, error)
     })
   return previous?.assigneeUserId ?? null
 }
@@ -70,8 +76,9 @@ export function useDetailActions(item: ConsoleItem, target: TriageItemRef): Deci
   const queryClient = useQueryClient()
 
   return useMemo(() => {
+    const subject = { target, handle: item.handle }
     const take = (decision: Decision, message: string) =>
-      decide(queryClient, target, decision, message)
+      decide(queryClient, subject, decision, message)
 
     return {
       done: () => take({ status: 'archived' }, `Done. ${returnsWhen(item)}`),
@@ -81,10 +88,10 @@ export function useDetailActions(item: ConsoleItem, target: TriageItemRef): Deci
         take({ status: 'snoozed', snoozedUntil }, `Snoozed until ${formatUntil(snoozedUntil)}`)
       },
       assignTo: (member) => {
-        const previous = handOver(queryClient, target, member?.id ?? null)
+        const previous = handOver(queryClient, subject, member?.id ?? null)
         flash(
           member ? `Assigned ${item.handle} to ${member.name}` : `Unassigned ${item.handle}`,
-          () => void handOver(queryClient, target, previous),
+          () => void handOver(queryClient, subject, previous),
         )
       },
     }

@@ -1,5 +1,6 @@
 export * from './constants'
 export { useAssignees } from './hooks/use-assignees'
+export { useBackToRow } from './hooks/use-back-to-row'
 export { useBulkActions } from './hooks/use-bulk-actions'
 export { useFilterOptions } from './hooks/use-filter-options'
 export { useIssueList } from './hooks/use-issue-list'

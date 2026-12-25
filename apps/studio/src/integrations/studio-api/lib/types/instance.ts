@@ -12,6 +12,7 @@ export type {
   ReviewerCredentialInput,
   ReviewerCredentialName,
   ReviewerSettings,
+  ReviewerSettingsUpdate,
   WhiskersReviewer as InstanceReviewer,
   WhiskersReviewerTest as InstanceReviewerTest,
 } from '@code-whiskers/studio-domain'

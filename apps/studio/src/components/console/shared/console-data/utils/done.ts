@@ -1,10 +1,10 @@
-import type { TriageItemKind, TriageRecord } from '@/integrations/studio-api'
+import { type TriageItemKind, type TriageRecord, triageKey } from '@/integrations/studio-api'
 import type { ConsoleItem } from '../../console-model'
 import { type ConsoleScope, isInScope, PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import type { DoneItemsResult } from '../types'
 import { DONE_READ, DONE_SOURCE, DONE_WINDOW_MS } from '../values'
 import { isAwayUntil } from './issues'
-import { DONE_STATUSES, triageKey } from './triage'
+import { DONE_STATUSES } from './triage'
 
 /** What people put away lately, the newest first; a snooze ends by itself and is no such thing. */
 export function doneRecords(records: TriageRecord[], now: Date): TriageRecord[] {

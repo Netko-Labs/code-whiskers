@@ -48,7 +48,6 @@ export function ScopeMenu({ choices, onClose }: ScopeMenuProps) {
         className="h-10 text-ui"
       />
       <CommandList label="Scope" className="max-h-80 py-1">
-        <CommandEmpty className="py-6">{`Nothing matches “${query.trim()}”.`}</CommandEmpty>
         <CommandGroup className="pb-0">{rows([all])}</CommandGroup>
         {repositories.length > 0 && (
           <CommandGroup
@@ -66,6 +65,9 @@ export function ScopeMenu({ choices, onClose }: ScopeMenuProps) {
           <CommandGroup heading="Projects without a repository">{rows(projects)}</CommandGroup>
         )}
       </CommandList>
+      <div role="status">
+        <CommandEmpty className="py-6">{`Nothing matches “${query.trim()}”.`}</CommandEmpty>
+      </div>
       {state !== 'ready' && (
         <LoadNote
           isPending={state === 'loading'}

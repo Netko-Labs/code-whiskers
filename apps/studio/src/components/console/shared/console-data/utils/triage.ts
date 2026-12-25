@@ -1,7 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { isBeingWritten } from '@/integrations/own-writes'
 import {
   type TriageItemRef,
   type TriageRecord,
+  triageKey,
   triageQuery,
   viewerQuery,
 } from '@/integrations/studio-api'
@@ -19,10 +21,6 @@ const UNDECIDED: TriageStatus = {
 
 /** Whoever decided one of these is through with it, until it moves again. */
 export const DONE_STATUSES: ReadonlySet<TriageRecord['status']> = new Set(['resolved', 'archived'])
-
-export function triageKey(ref: TriageItemRef): string {
-  return `${ref.scope.toLowerCase()}|${ref.itemKind}|${ref.itemRef}`
-}
 
 /** The dismissal key the reviewer matches on: file and title survive a re-review, ids do not. */
 export function findingRef(scope: string, finding: { file: string; title: string }): TriageItemRef {
@@ -135,12 +133,14 @@ export function patchTriageCache(
   return previous
 }
 
+/** Puts a decision that was refused back as it was, unless somebody decided again meanwhile. */
 export function restoreTriageCache(
   queryClient: QueryClient,
   ref: TriageItemRef,
   previous: TriageRecord | undefined,
 ): void {
   const key = triageKey(ref)
+  if (isBeingWritten(key)) return
   queryClient.setQueryData(triageQuery().queryKey, (records = []) => [
     ...records.filter((r) => triageKey(r) !== key),
     ...(previous ? [previous] : []),

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { type TriageRecord, triageQuery } from '@/integrations/studio-api'
-import { triageKey } from '../utils'
+import { type TriageRecord, triageKey, triageQuery } from '@/integrations/studio-api'
 
 /** Keyed by `triageKey`, so a lookup ignores the casing GitHub and whiskers disagree on. */
 export function useTriageRecords(): Map<string, TriageRecord> {

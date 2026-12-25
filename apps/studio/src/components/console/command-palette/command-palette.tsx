@@ -29,6 +29,7 @@ export function CommandPalette() {
     >
       <Command
         loop
+        label="Search or jump to"
         filter={(_id, search, words) => matchOf(search, words ?? [])}
         className="rounded-none! bg-transparent p-0"
       >
@@ -40,11 +41,6 @@ export function CommandPalette() {
           )}
         </CommandInput>
         <CommandList label="Results" className="py-1">
-          {!trouble && (
-            <CommandEmpty>
-              {isSearching ? 'Searching…' : `Nothing matches “${query.trim()}”.`}
-            </CommandEmpty>
-          )}
           {sections.map(({ group, commands }) => (
             <CommandGroup key={group} heading={group}>
               {commands.map((command) => (
@@ -52,12 +48,16 @@ export function CommandPalette() {
               ))}
             </CommandGroup>
           ))}
-          {trouble && (
-            <p role="status" className="m-0 px-4 py-3 text-muted-foreground text-ui">
-              {trouble}
-            </p>
-          )}
         </CommandList>
+        <div role="status">
+          {trouble ? (
+            <p className="m-0 px-4 py-3 text-muted-foreground text-ui">{trouble}</p>
+          ) : (
+            <CommandEmpty>
+              {isSearching ? 'Searching…' : `Nothing matches “${query.trim()}”.`}
+            </CommandEmpty>
+          )}
+        </div>
         <PaletteKeys />
       </Command>
     </CommandDialog>

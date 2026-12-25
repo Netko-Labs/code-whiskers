@@ -14,7 +14,7 @@ function button(assigneeStatus: ReadStatus): string {
     archive: nothing,
     reopen: nothing,
     assign: nothing,
-    menuProps: () => ({ triggerRef: nothing }),
+    menuProps: () => ({ triggerRef: nothing, sticky: true }),
   }
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>

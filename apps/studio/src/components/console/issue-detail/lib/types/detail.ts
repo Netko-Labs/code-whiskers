@@ -107,7 +107,8 @@ export type IssueActionsProps = {
   issue: WhiskersIssue
 }
 
-export type IssueAssignProps = {
+/** One of the parts that share the state of all of them. */
+export type IssueActionsPartProps = {
   actions: IssueActionsState
 }
 

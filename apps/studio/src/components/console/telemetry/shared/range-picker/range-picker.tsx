@@ -27,7 +27,12 @@ export function RangePicker({ search, fallback, onChange }: RangePickerProps) {
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="w-66 gap-0 p-1.5 pointer-coarse:w-78">
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        aria-label="Range"
+        className="w-66 gap-0 p-1.5 pointer-coarse:w-78"
+      >
         <RangeChoices
           search={search}
           fallback={fallback}

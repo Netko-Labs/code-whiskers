@@ -13,6 +13,7 @@ export type AccessEvidence = {
 export type ConsoleAccessResult = {
   access: ConsoleAccessState
   viewer: Viewer | undefined
+  isRetrying: boolean
   retry: () => void
 }
 

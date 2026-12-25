@@ -18,9 +18,12 @@ export const LimitsSchema = z.object({
 export type Limits = z.infer<typeof LimitsSchema>
 export type LimitName = keyof Limits
 
-/** What is left out stays as it was: a tab from before a limit cannot send it. */
-export const LimitsPatchSchema = LimitsSchema.partial()
-export type LimitsPatch = z.infer<typeof LimitsPatchSchema>
+/**
+ * Only what somebody changed. What is left out stays as it was: another person may have saved it
+ * meanwhile, and a tab from before a limit cannot send it.
+ */
+export const LimitsUpdateSchema = LimitsSchema.partial()
+export type LimitsUpdate = z.infer<typeof LimitsUpdateSchema>
 
 const LimitOriginSchema = SettingOriginSchema.extend({
   value: z.number(),

@@ -19,7 +19,7 @@ import { useAwayFromTop } from './use-away-from-top'
 /**
  * The newest lines, followed while the reader is at the top, and older ones on request. Asks on a
  * timer when the socket cannot say that something arrived, and after a read that failed; not while
- * there is nothing on screen, where every try would swap the message for a skeleton.
+ * there is nothing on screen, where the outage watch does.
  */
 export function useLogTail({ filter, window, isLive }: LogsExplorerState): LogTail {
   const { topRef, isAway } = useAwayFromTop()

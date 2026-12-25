@@ -170,6 +170,25 @@ describe('partial lifecycle failure', () => {
     })
   })
 
+  test('a list on its way to a page that opened meanwhile still arrives', async () => {
+    const queryClient = seeded()
+    const query = whiskersIssuesQuery({ status: 'archived', sort: 'last_seen' })
+    const page = Promise.withResolvers<WhiskersIssuePage>()
+    const stop = new InfiniteQueryObserver(queryClient, {
+      ...query,
+      queryFn: () => page.promise,
+    }).subscribe(() => {})
+    rollbackIssues(
+      queryClient,
+      patchIssueCaches(queryClient, () => undefined),
+      ['b'],
+    )
+    page.resolve({ issues: [], nextCursor: null, total: 0 })
+    await Bun.sleep(5)
+    expect(queryClient.getQueryData(query.queryKey)?.pages).toHaveLength(1)
+    stop()
+  })
+
   test('one that came back is still one that came back', () => {
     const queryClient = seeded()
     const [regressedAt, unarchivedAt] = [new Date(1), new Date(2)]

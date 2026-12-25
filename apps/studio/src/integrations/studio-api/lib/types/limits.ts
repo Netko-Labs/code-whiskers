@@ -2,7 +2,7 @@ export type {
   LimitName,
   LimitOrigin,
   Limits,
-  LimitsPatch,
+  LimitsUpdate,
   ReviewerOrigins,
   SettingOrigin,
 } from '@code-whiskers/studio-domain'

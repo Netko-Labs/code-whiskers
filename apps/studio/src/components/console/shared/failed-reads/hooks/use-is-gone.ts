@@ -4,8 +4,8 @@ import type { ReadFailure } from '../types'
 import { hasFailed } from '../utils'
 
 /**
- * Whether what was asked for is not there. A read without data forgets its error while it is asked
- * again, as after every GitHub sync: the refusal stands until that same read hears something else.
+ * Whether what was asked for is not there. Whoever opens its page again asks anew and has no error
+ * yet: the refusal stands until that same read hears something else.
  */
 export function useIsGone(read: ReadFailure): boolean {
   const [refusedAt, setRefusedAt] = useState<number | null>(null)

@@ -22,34 +22,36 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
   useShellEffects()
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-foreground max-md:flex-col">
-      <SkipLink />
-      {isNavCollapsed ? (
-        <ConsoleRail />
-      ) : (
-        <>
-          <ConsoleSidebar />
-          <ConsoleRail className="lg:hidden" />
-        </>
-      )}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 max-md:p-0">
-        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-panel max-md:rounded-none max-md:border-0 max-md:shadow-none">
-          <ConsoleTopbar />
-          <div
-            id={PAGE_BODY_ID}
-            {...{ [PAGE_GROUND]: '' }}
-            tabIndex={-1}
-            className="relative flex min-h-0 min-w-0 flex-1 rounded-[inherit] bg-background outline-none [view-transition-name:page]"
-          >
-            <OutageReason>{children}</OutageReason>
-          </div>
-          <ConsoleToast />
-        </main>
+    <OutageReason>
+      <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-foreground max-md:flex-col">
+        <SkipLink />
+        {isNavCollapsed ? (
+          <ConsoleRail />
+        ) : (
+          <>
+            <ConsoleSidebar />
+            <ConsoleRail className="lg:hidden" />
+          </>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col py-2 pr-2 max-md:p-0">
+          <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-panel max-md:rounded-none max-md:border-0 max-md:shadow-none">
+            <ConsoleTopbar />
+            <div
+              id={PAGE_BODY_ID}
+              {...{ [PAGE_GROUND]: '' }}
+              tabIndex={-1}
+              className="relative flex min-h-0 min-w-0 flex-1 rounded-[inherit] bg-background outline-none [view-transition-name:page]"
+            >
+              {children}
+            </div>
+            <ConsoleToast />
+          </main>
+        </div>
+        <OutageNote isStrip />
+        <ConsoleTabBar />
+        <CommandPalette />
+        <ShortcutsSheet />
       </div>
-      <OutageNote isStrip />
-      <ConsoleTabBar />
-      <CommandPalette />
-      <ShortcutsSheet />
-    </div>
+    </OutageReason>
   )
 }

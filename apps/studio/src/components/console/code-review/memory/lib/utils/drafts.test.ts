@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { resolveScope } from '../../../../shared/console-scope'
-import { draftOf, inputOf, newDraft, parsePaths, problemsOf, repositoryChoicesOf } from './drafts'
+import {
+  draftOf,
+  inputOf,
+  newDraft,
+  parsePaths,
+  patchOf,
+  problemsOf,
+  repositoryChoicesOf,
+} from './drafts'
 import { noteWith, repositoryWith, scopeOf } from './fixtures'
 
 const SHOP = repositoryWith(42, 'shop')
@@ -61,6 +69,15 @@ test('a note goes into the form and back unchanged', () => {
     paths: ['src/**'],
   })
   expect(inputOf({ ...draft, repositoryId: '' }).repositoryId).toBeNull()
+})
+
+test('an edit sends what was changed, so the words of a colleague are not undone with it', () => {
+  const opened = draftOf(noteWith({ repositoryId: 42, paths: ['src/**'] }))
+  expect(patchOf(opened, { ...opened, paths: 'src/**, docs/**' })).toEqual({
+    paths: ['src/**', 'docs/**'],
+  })
+  expect(patchOf(opened, { ...opened, repositoryId: '' })).toEqual({ repositoryId: null })
+  expect(patchOf(opened, { ...opened, body: `${opened.body} ` })).toEqual({})
 })
 
 test('what studio would refuse is said before asking it', () => {

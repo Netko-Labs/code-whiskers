@@ -1,7 +1,8 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { use } from 'react'
 import { StateRing } from '@/components/shared/status'
 import { INLINE_LINK } from '@/components/shared/text-link'
-import { type LoadNoteProps, RETRY_LABEL } from './lib'
+import { ErrorDescription, type LoadNoteProps, useRetryState } from './lib'
 
 /** What part of a page did not load, or is still on its way, beside its ring and without a mouse. */
 export function LoadNote({
@@ -11,6 +12,10 @@ export function LoadNote({
   onRetry,
   className,
 }: LoadNoteProps) {
+  const { text, canRetry } = use(ErrorDescription)
+  const { isRetrying, label } = useRetryState()
+  const isUnderWay = isPending || (onRetry !== undefined && isRetrying)
+
   return (
     <p
       className={cn(
@@ -21,14 +26,15 @@ export function LoadNote({
     >
       <span className="flex h-lh shrink-0 items-center">
         <StateRing
-          state={isPending ? 'running' : 'broken'}
-          tone={isPending ? 'info' : 'warning'}
+          state={isUnderWay ? 'running' : 'broken'}
+          tone={isUnderWay ? 'info' : 'warning'}
           size="sm"
         />
       </span>
       <span className="min-w-0 text-pretty">
         {children}
-        {onRetry && (
+        {onRetry && !canRetry && ` ${text}`}
+        {onRetry && canRetry && (
           <>
             {' '}
             <button
@@ -36,7 +42,7 @@ export function LoadNote({
               onClick={onRetry}
               className={cn(INLINE_LINK, 'tap-area ml-1 whitespace-nowrap font-medium')}
             >
-              {RETRY_LABEL}
+              {label}
             </button>
           </>
         )}

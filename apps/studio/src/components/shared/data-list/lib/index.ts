@@ -1,3 +1,4 @@
+export { useFirstLoaded } from './hooks/use-first-loaded'
 export { useListEntry } from './hooks/use-list-entry'
 export { useListKeys } from './hooks/use-list-keys'
 export type * from './types'

@@ -31,7 +31,6 @@ export {
   settingsLabelFor,
   sourceStateOf,
   statusFor,
-  triageKey,
   unansweredOf,
 } from './utils'
 export * from './values'

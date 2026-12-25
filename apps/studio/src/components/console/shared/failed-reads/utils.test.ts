@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { hasFailed, isUnanswered, refreshEvery, retryFailed } from './utils'
+import { ResponseError } from '@/integrations/observability'
+import { hasFailed, isUnanswered, refreshEvery, refusalOf, retryFailed } from './utils'
+
+const NOT_THERE = new ResponseError('it is not there any more', 404)
+const TOO_MANY = new ResponseError('at most 1000 projects at once', 422)
+const SILENT = new ResponseError('whiskers is not answering', 503)
 
 /** A mounted read that fails until `isUp`, counting how often it was asked. */
 function mountRead(queryClient: QueryClient, key: string, worker: { isUp: boolean }) {
@@ -80,5 +85,36 @@ describe('retryFailed', () => {
     await retryFailed(queryClient)
 
     expect(left.read.asked).toBe(1)
+  })
+})
+
+describe('refusalOf', () => {
+  /** What a page hears whose reads end like this; a read that ends in nothing goes well. */
+  async function heard(...ends: (Error | null)[]) {
+    const queryClient = new QueryClient()
+    const leaving = ends.map((end, index) => {
+      const queryFn = () => (end ? Promise.reject(end) : 'an answer')
+      const observer = new QueryObserver(queryClient, { queryKey: [index], retry: false, queryFn })
+      return observer.subscribe(() => {})
+    })
+    await Bun.sleep(1)
+    return { queryClient, refusal: refusalOf(queryClient), leaving }
+  }
+
+  test('a no is what is said of a page as long as nothing on it is without an answer', async () => {
+    expect((await heard(null)).refusal).toBeNull()
+    expect((await heard(null, NOT_THERE)).refusal).toBe(NOT_THERE)
+    expect((await heard(NOT_THERE, SILENT)).refusal).toBeNull()
+    expect((await heard(NOT_THERE, new TypeError('Failed to fetch'))).refusal).toBeNull()
+  })
+
+  test('what asked too much comes before what is not there, whichever was asked first', async () => {
+    expect((await heard(NOT_THERE, TOO_MANY)).refusal).toBe(TOO_MANY)
+  })
+
+  test('a page that was left takes its refusal with it', async () => {
+    const { queryClient, leaving } = await heard(TOO_MANY)
+    for (const leave of leaving) leave()
+    expect(refusalOf(queryClient)).toBeNull()
   })
 })

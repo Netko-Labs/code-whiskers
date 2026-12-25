@@ -12,6 +12,7 @@ export function useConsoleAccess(seed: ViewerSeed | undefined): ConsoleAccessRes
   const {
     data: viewer,
     error,
+    isFetching,
     refetch,
   } = useQuery({
     ...viewerQuery(),
@@ -27,5 +28,5 @@ export function useConsoleAccess(seed: ViewerSeed | undefined): ConsoleAccessRes
     void navigate({ to: SIGN_IN_PATH, search, replace: true })
   }, [access, navigate, router])
 
-  return { access, viewer, retry: () => void refetch() }
+  return { access, viewer, isRetrying: isFetching, retry: () => void refetch() }
 }

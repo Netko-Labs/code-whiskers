@@ -12,7 +12,7 @@ afterAll(() => {
 const edit = (form: ReviewerSettingsForm) => form.setField('maxTurns', '12')
 const enter = (form: ReviewerSettingsForm) => form.save()
 
-test('Enter sends a change once, and nothing where nothing changed', async () => {
+test('Enter sends a change once, alone, and nothing where nothing changed', async () => {
   const unanswered = (() => new Promise<Response>(() => {})) as unknown as typeof fetch
   const sent = spyOn(globalThis, 'fetch').mockImplementation(unanswered)
   walkHook(useReviewerSettingsForm, enter)
@@ -21,4 +21,6 @@ test('Enter sends a change once, and nothing where nothing changed', async () =>
   walkHook(useReviewerSettingsForm, edit, enter, enter, enter)
   await Bun.sleep(0)
   expect(sent).toHaveBeenCalledTimes(1)
+  // The other fields may be somebody else's by now.
+  expect(JSON.parse(String(sent.mock.calls[0]?.[1]?.body))).toEqual({ maxTurns: 12 })
 })

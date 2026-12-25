@@ -3,6 +3,7 @@ import { type AlertRule, alertRulesQuery } from '@/integrations/alerts-api'
 import {
   membersQuery,
   type TriageRecord,
+  triageKey,
   triageQuery,
   type Viewer,
   viewerQuery,
@@ -27,7 +28,6 @@ import {
   type ItemRows,
   issueIdsOf,
   issuesById,
-  triageKey,
   WAITING_ISSUE_QUERY,
 } from '../console-data'
 import type { ConsoleItem } from '../console-model'

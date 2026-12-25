@@ -3,6 +3,7 @@ import {
   REVIEWER_PROVIDERS,
   type ReviewerSettings,
   ReviewerSettingsSchema,
+  type ReviewerSettingsUpdate,
 } from '@code-whiskers/studio-domain'
 import type {
   InstanceReviewer,
@@ -11,6 +12,7 @@ import type {
   ReviewerCredentialPresence,
   ReviewerProvider,
 } from '@/integrations/studio-api'
+import { changesBetween } from '@/shared/changes-between'
 import { formatCost } from '@/shared/format-cost'
 import { numberOrNull } from '../../../../lib'
 import type {
@@ -69,6 +71,23 @@ export function parseDraft(
       ? FIELD_LABEL[field as keyof ReviewerDraft]
       : 'Settings'
   return { settings: null, error: `${label}: ${issue?.message ?? 'invalid'}` }
+}
+
+/** Only what was edited. A model means nothing to another provider, so the two go together. */
+export function updateFrom(
+  settings: ReviewerSettings,
+  saved: ReviewerSettings = INHERITED_REVIEWER_SETTINGS,
+): ReviewerSettingsUpdate {
+  const { provider, model, mentionProvider, mentionModel } = settings
+  const changes = changesBetween(saved, settings)
+  return {
+    ...changes,
+    ...(('provider' in changes || 'model' in changes) && { provider, model }),
+    ...(('mentionProvider' in changes || 'mentionModel' in changes) && {
+      mentionProvider,
+      mentionModel,
+    }),
+  }
 }
 
 /**

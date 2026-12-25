@@ -30,7 +30,7 @@ export function ConsoleToast() {
       aria-live="polite"
       className="pointer-events-none absolute inset-x-4 bottom-5 z-60 flex justify-center"
     >
-      {toast && <ToastPane key={toast.message} toast={toast} />}
+      {toast && <ToastPane key={toast.id} toast={toast} />}
     </div>
   )
 }

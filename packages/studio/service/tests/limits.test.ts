@@ -29,6 +29,20 @@ describe('limits', () => {
     expect((await getLimits()).limits).toEqual(INHERITED)
   })
 
+  test('one at a time leave what somebody else changed meanwhile, also the very first two', async () => {
+    await Promise.all([
+      updateLimits('mina', { maxConcurrentReviews: 5 }),
+      updateLimits('mina', { errorRetentionDays: 90 }),
+    ])
+    const { limits } = await updateLimits('mina', { telemetryRetentionDays: 14 })
+    expect(limits).toEqual({
+      ...INHERITED,
+      maxConcurrentReviews: 5,
+      errorRetentionDays: 90,
+      telemetryRetentionDays: 14,
+    })
+  })
+
   test('reach the worker with the reviewer settings it already asks for', async () => {
     const limits = {
       maxConcurrentReviews: 5,

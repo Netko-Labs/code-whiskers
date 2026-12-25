@@ -20,6 +20,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     entries: [
       { keys: ['mod', 'k'], label: 'Open the command menu' },
       { keys: ['/'], label: 'Search the list on this page' },
+      { keys: ['z'], label: 'Undo, while a message offers it' },
       { keys: ['['], label: 'Fold or unfold the sidebar', needsSidebar: true },
       { keys: ['escape'], label: 'Close, or leave the search field' },
       { keys: ['?'], label: 'Show these shortcuts' },

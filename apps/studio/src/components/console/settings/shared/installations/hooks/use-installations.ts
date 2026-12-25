@@ -16,7 +16,7 @@ export function useInstallations(): InstallationDirectory {
   return {
     ...groups,
     isLoading: query.isPending,
-    isError: query.isError,
+    isError: query.isLoadingError,
     retry,
   }
 }

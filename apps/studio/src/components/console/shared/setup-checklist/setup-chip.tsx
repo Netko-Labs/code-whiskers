@@ -9,6 +9,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { StateRing } from '@/components/shared/status'
 import { TOOLBAR_BUTTON } from '@/components/shared/toolbar'
+import { focusPage } from '../page-focus'
 import {
   type SetupChipProps,
   type SetupProgressProps,
@@ -18,7 +19,8 @@ import {
 } from './lib'
 import { SetupStepLink } from './setup-step-link'
 
-const QUIET = 'focus-ring rounded-sm px-2 text-2xs text-muted-foreground hover:text-foreground'
+const QUIET =
+  'focus-ring tap-area rounded-sm px-2 text-2xs text-muted-foreground hover:text-foreground'
 
 function SetupProgressChip({ className, dismiss }: SetupProgressProps) {
   const progress = setupProgressOf(useSetupSteps())
@@ -27,6 +29,11 @@ function SetupProgressChip({ className, dismiss }: SetupProgressProps) {
     if (isComplete) dismiss()
   }, [isComplete, dismiss])
   if (!progress.isKnown || progress.next.length === 0) return null
+
+  const hide = () => {
+    focusPage()
+    dismiss()
+  }
 
   return (
     <Popover>
@@ -48,7 +55,7 @@ function SetupProgressChip({ className, dismiss }: SetupProgressProps) {
           <Link to="/console/settings/general" hash="setup" className={QUIET}>
             All steps
           </Link>
-          <button type="button" onClick={dismiss} className={QUIET}>
+          <button type="button" onClick={hide} className={QUIET}>
             Hide
           </button>
         </div>

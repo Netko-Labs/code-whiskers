@@ -12,7 +12,7 @@ import { formatInteger } from '@/components/shared/stats'
 import { AssignMenu } from '../shared/assign-menu'
 import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../shared/issue-ui'
 import { useConsoleStore } from '../use-console-store'
-import { type IssueBulkBarProps, SELECT_ALL_LIMIT, useBulkActions } from './lib'
+import { type IssueBulkBarProps, SELECT_ALL_LIMIT, useBackToRow, useBulkActions } from './lib'
 
 const LABEL = 'max-md:sr-only'
 
@@ -21,6 +21,7 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
   const bulk = useBulkActions(issues, list, selection)
   const hasToast = useConsoleStore((s) => s.toast !== null)
   const reach = Math.min(list.total, SELECT_ALL_LIMIT)
+  useBackToRow(issues.length)
 
   return (
     <section
@@ -30,7 +31,7 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
         hasToast ? 'bottom-18' : 'bottom-5',
       )}
     >
-      <span className="px-2 font-medium text-ui tabular-nums" aria-live="polite">
+      <span role="status" className="px-2 font-medium text-ui tabular-nums">
         {formatInteger(issues.length)} selected
       </span>
       {issues.length < reach && (

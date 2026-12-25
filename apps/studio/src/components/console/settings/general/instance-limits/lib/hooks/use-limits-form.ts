@@ -4,11 +4,12 @@ import { isUnanswered, useRetryFailed } from '@/components/console/shared/failed
 import {
   instanceReviewerQuery,
   type LimitName,
-  type Limits,
+  type LimitsUpdate,
   limitsQuery,
   updateLimits,
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
+import { changesBetween } from '@/shared/changes-between'
 import { failureReason } from '@/shared/failure-reason'
 import { flash, flashFailure } from '../../../../../shared/flash'
 import type { LimitsDraft, LimitsForm } from '../types'
@@ -29,7 +30,7 @@ export function useLimitsForm(): LimitsForm {
   const isDirty = (Object.keys(edits) as LimitName[]).some(isEdited)
 
   const mutation = useMutation({
-    mutationFn: (next: Limits) => updateLimits(next),
+    mutationFn: (update: LimitsUpdate) => updateLimits(update),
     onSuccess: (record) => {
       queryClient.setQueryData(limitsQuery().queryKey, record)
       void queryClient.invalidateQueries({
@@ -59,7 +60,8 @@ export function useLimitsForm(): LimitsForm {
     resetField: (name) => setEdits(({ [name]: _, ...others }) => others),
     reset: () => setEdits({}),
     save: () => {
-      if (limits && isDirty && !mutation.isPending) mutation.mutate(limits)
+      if (!limits || !isDirty || mutation.isPending) return
+      mutation.mutate(changesBetween(parseLimits(saved).limits ?? {}, limits))
     },
   }
 }

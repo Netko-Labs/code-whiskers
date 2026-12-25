@@ -20,16 +20,16 @@ export function OpenedViewMenu({
   const { saved, isChanged } = opened
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex items-center gap-2">
       {isChanged && saved.isMine && (
         <Button size="sm" disabled={isUpdating} onClick={onUpdate}>
-          Update query
+          Update<span className="max-md:sr-only"> query</span>
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger
           ref={ref}
-          render={<Button size="sm" variant="outline" className="min-w-0 max-w-52 shrink" />}
+          render={<Button size="sm" variant="outline" className="max-w-[min(13rem,24vw)]" />}
         >
           <IconBookmarkFilled className="size-3.5" />
           <span className="min-w-0 truncate">{saved.name}</span>

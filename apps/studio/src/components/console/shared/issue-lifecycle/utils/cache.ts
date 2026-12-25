@@ -1,4 +1,5 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query'
+import { isBeingWritten } from '@/integrations/own-writes'
 import { type IssueLifecycle, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import {
   type IssueListParams,
@@ -31,8 +32,6 @@ export function patchIssueCaches(
   queryClient: QueryClient,
   update: (issue: WhiskersIssue) => WhiskersIssue | undefined,
 ): IssueCacheSnapshot {
-  void queryClient.cancelQueries({ queryKey: LIST_KEY })
-  void queryClient.cancelQueries({ queryKey: DETAIL_KEY })
   const snapshot = cachedIssues(queryClient)
   const swap = (issue: WhiskersIssue) => update(issue) ?? issue
   queryClient.setQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY }, (data) =>
@@ -47,10 +46,6 @@ export function patchIssueCaches(
     data ? { ...data, issue: swap(data.issue) } : data,
   )
   return snapshot
-}
-
-export function restoreIssueCaches(queryClient: QueryClient, snapshot: IssueCacheSnapshot): void {
-  for (const [key, data] of snapshot) queryClient.setQueryData(key, data)
 }
 
 /** The rows the snapshot held for these ids, from whichever cache saw each first. */
@@ -74,15 +69,17 @@ export function snapshotRows(
 }
 
 /**
- * Puts only these issues' lifecycle back as it was. Each cached copy keeps its own counts and
- * trend — a list page and the detail can hold the same issue read at different times.
+ * Puts only these issues' lifecycle back as it was, and none that was changed again meanwhile. Each
+ * cached copy keeps its own counts and trend — a list page and the detail can hold the same issue
+ * read at different times.
  */
 export function rollbackIssues(
   queryClient: QueryClient,
   snapshot: IssueCacheSnapshot,
   ids: string[],
 ): void {
-  const rows = snapshotRows(snapshot, ids)
+  const refused = ids.filter((id) => !isBeingWritten(id))
+  const rows = snapshotRows(snapshot, refused)
   patchIssueCaches(queryClient, (issue) => {
     const before = rows.get(issue.id)
     return before ? { ...issue, ...lifecycleOf(before) } : undefined
@@ -114,10 +111,13 @@ function lifecycleOf(issue: WhiskersIssue): Partial<WhiskersIssue> {
   }
 }
 
-/** Whiskers' answer is the truth for the fields it computes, like the release a resolve waits on. */
+/**
+ * Whiskers' answer is the truth for the fields it computes, like the release a resolve waits on. One
+ * about an issue that was changed again meanwhile is old news.
+ */
 export function mergeLifecycleRows(queryClient: QueryClient, rows: IssueLifecycle[]): void {
-  if (rows.length === 0) return
-  const byId = new Map(rows.map((row) => [row.id, row]))
+  const byId = new Map(rows.filter(({ id }) => !isBeingWritten(id)).map((row) => [row.id, row]))
+  if (byId.size === 0) return
   patchIssueCaches(queryClient, (issue) => {
     const row = byId.get(issue.id)
     return row ? { ...issue, ...row } : undefined

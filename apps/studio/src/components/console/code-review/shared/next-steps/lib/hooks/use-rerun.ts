@@ -6,6 +6,7 @@ import {
   whiskersPullRequestReviewsQuery,
 } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
+import { useStillHere } from '@/shared/still-here'
 import type { ReviewThread } from '../../../review-thread'
 import type { RerunNote, RerunState } from '../types'
 import { rerunNote, reviewSince } from '../utils'
@@ -19,6 +20,7 @@ export function useRerun(
   onReview?: (reviewId: string) => void,
 ): RerunState {
   const queryClient = useQueryClient()
+  const isStillHere = useStillHere()
   const about = (facts.review ?? latest).id
   const [note, setNote] = useState<RerunNote | null>(null)
   const { mutate, isPending } = useMutation({
@@ -30,7 +32,7 @@ export function useRerun(
       if (answer.state !== 'started') return
       const { queryKey } = whiskersPullRequestReviewsQuery(selected.id)
       const reviewId = reviewSince(latest, queryClient.getQueryData(queryKey))
-      if (reviewId) onReview?.(reviewId)
+      if (reviewId && isStillHere()) onReview?.(reviewId)
     },
     onError: (error) =>
       setNote({ about, text: `Not started: ${failureReason(error)}`, isRefused: true }),

@@ -15,6 +15,8 @@ export const OUTAGE_WORDS: Record<Outage, OutageWords> = {
   },
 }
 
+export const ASK_FOR_LESS = 'Narrow the scope or the filters.'
+
 export const RECONNECTING: ConnectionNote = {
   text: 'Reconnecting',
   state: 'running',

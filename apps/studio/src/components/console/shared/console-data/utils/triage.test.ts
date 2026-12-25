@@ -1,13 +1,27 @@
 import { describe, expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
-import { type TriageRecord, triageQuery, type Viewer, viewerQuery } from '@/integrations/studio-api'
+import { ownWrite } from '@/integrations/own-writes'
+import {
+  type TriageRecord,
+  triageKey,
+  triageQuery,
+  type Viewer,
+  viewerQuery,
+} from '@/integrations/studio-api'
 import { type WhiskersIssue, whiskersIssueSchema } from '@/integrations/whiskers'
 import { issueRow, pullRow, recordsOf, reviewRow, triageRecord } from '../../console-fixtures'
 import type { ConsoleItem } from '../../console-model'
 import { resolveScope, UNSCOPED } from '../../console-scope'
 import { issueToConsoleItem, pullToConsoleItem } from './items'
 import { reasonOf } from './reasons'
-import { inBucket, inboxItems, patchTriageCache, statusFor, triageKey } from './triage'
+import {
+  inBucket,
+  inboxItems,
+  patchTriageCache,
+  readTriage,
+  restoreTriageCache,
+  statusFor,
+} from './triage'
 
 const NOW = new Date('2026-12-24T12:00:00.000Z')
 const HOUR = 60 * 60 * 1000
@@ -168,5 +182,19 @@ describe('patchTriageCache', () => {
     const record = decidedAfter({ status: 'archived' })
     expect(record?.updatedAt.getTime()).toBeGreaterThan(ago(HOUR).getTime())
     expect(record).toMatchObject({ decidedByUserId: 'me', decidedByName: 'Mina' })
+  })
+
+  test('one that was refused goes back, but not over what was decided since', async () => {
+    const queryClient = new QueryClient()
+    const previous = patchTriageCache(queryClient, Review, { status: 'archived' })
+    const { promise, resolve } = Promise.withResolvers<void>()
+    patchTriageCache(queryClient, Review, { status: 'open' })
+    const undo = ownWrite([triageKey(Review)], () => promise)
+    restoreTriageCache(queryClient, Review, previous)
+    expect(readTriage(queryClient, Review)?.status).toBe('open')
+    resolve()
+    await undo
+    restoreTriageCache(queryClient, Review, previous)
+    expect(readTriage(queryClient, Review)).toBeUndefined()
   })
 })

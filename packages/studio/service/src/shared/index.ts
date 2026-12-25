@@ -1,3 +1,4 @@
+export * from './change-setting'
 export * from './crypto'
 export * from './repeat'
 export * from './repository-scope'

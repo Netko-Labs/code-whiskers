@@ -40,6 +40,11 @@ const render = (scope: string, search: MemorySearch = {}, isKnown = true, notes 
     },
   })
 
+test('a group is read as its kind, how many and what they do', async () => {
+  const html = await render('acme/checkout')
+  expect(html.replace(/<[^>]*>/g, '')).toContain('Context 1 How the code works')
+})
+
 describe("notes in a project's scope", () => {
   test('are those of the repository it is linked to', async () => {
     expect(await render('project:7')).toContain('Money is integer cents')

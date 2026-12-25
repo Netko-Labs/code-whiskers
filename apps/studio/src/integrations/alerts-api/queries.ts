@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { ownWrite, readPastOwnWrites } from '@/integrations/own-writes'
 import { fetchStudio, okSchema, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import {
   type AlertFiringsFilter,
@@ -25,7 +26,7 @@ const SENDING_REFETCH_MS = 3_000
 export const alertRulesQuery = () =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY],
-    queryFn: () => fetchStudio('/alerts', alertRuleListSchema),
+    queryFn: () => readPastOwnWrites(() => fetchStudio('/alerts', alertRuleListSchema)),
     refetchInterval: ({ state }) => {
       if (!state.data) return false
       const isSending = state.data.some((rule) => rule.lastFiring?.isSending)
@@ -37,7 +38,7 @@ export const alertRulesQuery = () =>
 export const alertRuleQuery = (id: string) =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY, id],
-    queryFn: () => fetchStudio(`/alerts/${id}`, alertRuleSchema),
+    queryFn: () => readPastOwnWrites(() => fetchStudio(`/alerts/${id}`, alertRuleSchema)),
     retry: false,
   })
 
@@ -63,7 +64,7 @@ export const createAlertRule = (input: AlertRuleInput) =>
   fetchStudio('/alerts', alertCreatedSchema, 'POST', input)
 
 export const updateAlertRule = (id: string, patch: AlertRulePatch) =>
-  fetchStudio(`/alerts/${id}`, okSchema, 'PATCH', patch)
+  ownWrite([id], () => fetchStudio(`/alerts/${id}`, okSchema, 'PATCH', patch))
 
 export const deleteAlertRule = (id: string) => fetchStudio(`/alerts/${id}`, okSchema, 'DELETE')
 

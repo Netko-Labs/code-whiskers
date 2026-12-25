@@ -5,7 +5,7 @@ import type { RerunState } from './lib'
 /** What Whiskers answered to "Run again", in its own words. */
 export function RerunAnswer({ note }: Pick<RerunState, 'note'>) {
   return (
-    <span role="status" className="flex items-start gap-1.5 empty:hidden">
+    <span role="status" className="flex items-start gap-1.5 empty:sr-only">
       {note && (
         <>
           <span className="flex h-lh shrink-0 items-center">

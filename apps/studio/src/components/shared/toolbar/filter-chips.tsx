@@ -1,8 +1,10 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconX } from '@tabler/icons-react'
+import { useFocusAround } from '@/shared/dom-events'
 import { type FilterChipProps, type FilterChipsProps, TOOLBAR_CHIPS } from './lib'
 
 function FilterChip({ label, value, onRemove }: FilterChipProps) {
+  const leaveFocusAround = useFocusAround()
   return (
     <span className="inline-flex h-control-sm animate-enter-scale items-center rounded-md border border-border bg-surface-subtle text-2xs">
       <span className="px-2 text-muted-foreground">{label}</span>
@@ -14,7 +16,10 @@ function FilterChip({ label, value, onRemove }: FilterChipProps) {
       </span>
       <button
         type="button"
-        onClick={onRemove}
+        onClick={({ currentTarget }) => {
+          leaveFocusAround(currentTarget)
+          onRemove()
+        }}
         aria-label={`Remove ${label} filter`}
         className="focus-ring-inset tap-area flex h-full items-center rounded-r-[inherit] border-border border-l px-1.5 pointer-coarse:px-2.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
       >

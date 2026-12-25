@@ -10,7 +10,11 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Command as CommandPrimitive } from 'cmdk'
 import type * as React from 'react'
 
-function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
+/** `label` is what its field is called: a placeholder is no name for whoever cannot see it. */
+function Command({
+  className,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive> & { label: string }) {
   return (
     <CommandPrimitive
       data-slot="command"

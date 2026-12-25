@@ -20,8 +20,8 @@ export function useInstanceUsage(): InstanceUsage {
       lanes: lanesOf(days, worker),
       worker,
       isLoading: usage.isPending,
-      isError: usage.isError,
+      isError: usage.isLoadingError,
       retry,
     }
-  }, [usage.data, usage.isPending, usage.isError, retry, worker])
+  }, [usage.data, usage.isPending, usage.isLoadingError, retry, worker])
 }

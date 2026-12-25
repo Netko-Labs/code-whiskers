@@ -69,10 +69,13 @@ export type FilterToggleProps = {
   isOnly?: boolean
 }
 
-export type ClearFiltersProps = {
+export type ClearButtonProps = {
+  onClear: () => void
+}
+
+export type ClearFiltersProps = ClearButtonProps & {
   /** The page's filters hide something, typed words included. */
   isShown: boolean
-  onClear: () => void
 }
 
 export type FilterMenuProps = {

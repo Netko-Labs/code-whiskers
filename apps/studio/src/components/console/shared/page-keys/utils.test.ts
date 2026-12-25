@@ -64,4 +64,8 @@ describe('createKeyedMenus', () => {
     menus.open('snooze')
     expect(pressed).toEqual([])
   })
+
+  test('the menu shows although its button is scrolled out of view', () => {
+    expect(createKeyedMenus<'snooze'>().menuProps('snooze').sticky).toBe(true)
+  })
 })

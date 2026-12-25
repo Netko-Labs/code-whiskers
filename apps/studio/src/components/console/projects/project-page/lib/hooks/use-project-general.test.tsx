@@ -16,7 +16,7 @@ const useGeneral = () => useProjectGeneral(PROJECT)
 const rename = (form: GeneralForm) => form.change({ name: 'checkout-api' })
 const enter = (form: GeneralForm) => form.save()
 
-test('Enter pressed again while a change is being saved sends nothing', async () => {
+test('a change is sent alone, and Enter pressed again meanwhile sends nothing', async () => {
   const unanswered = (() => new Promise<Response>(() => {})) as unknown as typeof fetch
   const sent = spyOn(globalThis, 'fetch').mockImplementation(unanswered)
   walkHook(useGeneral, enter)
@@ -25,4 +25,6 @@ test('Enter pressed again while a change is being saved sends nothing', async ()
   walkHook(useGeneral, rename, enter, enter, enter)
   await Bun.sleep(0)
   expect(sent).toHaveBeenCalledTimes(1)
+  // Its repository may be somebody else's choice by now.
+  expect(JSON.parse(String(sent.mock.calls[0]?.[1]?.body))).toEqual({ name: 'checkout-api' })
 })

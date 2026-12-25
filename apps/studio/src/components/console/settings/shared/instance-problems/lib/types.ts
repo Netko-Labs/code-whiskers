@@ -56,4 +56,6 @@ export type ProblemRowProps = {
 
 export type ProblemButtonProps = Omit<ProblemRowProps, 'problem'> & {
   action: ProblemAction
+  /** What is wrong: several rows can have a button of the same name. */
+  describedBy: string
 }

@@ -7,7 +7,6 @@ function OverviewRoute() {
 }
 
 export const Route = createFileRoute('/console/overview')({
-  head: () => ({ meta: [{ title: 'Overview · CodeWhiskers' }] }),
   validateSearch: parseOverviewSearch,
   component: OverviewRoute,
 })
