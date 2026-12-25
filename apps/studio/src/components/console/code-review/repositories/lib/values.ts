@@ -1,3 +1,4 @@
+import type { EmptyCopy } from '@/components/shared/empty-state'
 import type { RepositorySearch, RepositoryTab } from './types'
 
 /** Every key of the address: one that is not named would come back as it was typed. */
@@ -12,7 +13,7 @@ export const REPOSITORY_TABS: { key: RepositoryTab; label: string }[] = [
   { key: 'paused', label: 'Paused' },
 ]
 
-export const EMPTY_TAB: Record<RepositoryTab, { title: string; description: string }> = {
+export const EMPTY_TAB: Record<RepositoryTab, EmptyCopy> = {
   all: { title: 'No repositories', description: 'GitHub lists none for you.' },
   on: {
     title: 'Reviews are paused everywhere',

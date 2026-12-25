@@ -10,13 +10,6 @@ import { dockerUp } from './docker'
  * Run development server for an app (◕‿◕✿)
  */
 
-/**
- * Run full development setup for an app:
- * 1. Start Docker containers
- * 2. Generate DB schema
- * 3. Run migrations
- * 4. Start dev server
- */
 export async function dev(args: string[]) {
   const appName = requireApp(args)
 

@@ -1,14 +1,6 @@
 import { z } from 'zod'
 
-export const TRIAGE_STATUSES = [
-  'open',
-  'resolved',
-  'archived',
-  'snoozed',
-  'tracked',
-  'approved',
-  'dismissed',
-] as const
+export const TRIAGE_STATUSES = ['open', 'resolved', 'archived', 'snoozed', 'dismissed'] as const
 
 export const TRIAGE_ITEM_KINDS = ['issue', 'review', 'log', 'finding'] as const
 

@@ -17,7 +17,7 @@ export const TONE_INK: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
 }
 
-/** The 1px left rule a row carries instead of a filled background. */
+/** For what an SVG draws in `currentColor`: a ring, a gauge, the line of a chart. */
 export const TONE_STROKE: Record<Tone, string> = {
   error: 'text-severity-error',
   warning: 'text-severity-warning',

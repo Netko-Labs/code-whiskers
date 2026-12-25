@@ -1,8 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { askInsider, type BotRequest, type PrRef, threadOfComment } from '../review'
-import { GITHUB_ANSWER_MS } from '../review/constants'
-import { inTime } from '../review/in-time'
+import {
+  askInsider,
+  type BotRequest,
+  GITHUB_ANSWER_MS,
+  inTime,
+  type PrRef,
+  threadOfComment,
+} from '../review'
 import { isBotLogin } from '../shared/bot'
 import type { Mention } from './types'
 

@@ -37,16 +37,12 @@ const serverFnErrorMiddleware = createMiddleware({ type: 'function' }).server(as
 /**
  * ✧･ﾟ: *✧･ﾟ:* REQUEST LOGGER MIDDLEWARE *:･ﾟ✧*:･ﾟ✧
  *
- * Logs all incoming requests and outgoing responses with kawaii energy!
- * Because even server logs deserve to be cute (◕‿◕✿)
- *
- * Note: API routes (/api) are excluded as they have their own logging middleware
+ * Because even server logs deserve to be cute (◕‿◕✿). Without /api, where Elysia logs what fails.
  */
 const requestLoggerMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url)
   const path = url.pathname
 
-  // Skip logging for API routes - they have their own logging middleware
   if (path.startsWith('/api')) {
     return next()
   }
@@ -62,16 +58,11 @@ const requestLoggerMiddleware = createMiddleware().server(async ({ next, request
   const duration = Date.now() - startTime
   const status = nextResponse.response.status
 
-  // Log successful response ヨシ!
   logger.info({ method, path, status, duration }, '← completed')
 
   return nextResponse
 })
 
-/**
- * TanStack Start instance with global middleware
- * All requests flow through our kawaii logger! ψ(｀∇´)ψ
- */
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorReportMiddleware, requestLoggerMiddleware],
   functionMiddleware: [serverFnErrorMiddleware],

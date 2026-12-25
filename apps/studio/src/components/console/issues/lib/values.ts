@@ -1,4 +1,5 @@
 import { IconServer2, IconTag } from '@tabler/icons-react'
+import type { EmptyCopy } from '@/components/shared/empty-state'
 import type { MenuOption } from '@/components/shared/toolbar'
 import type { IssueSort, IssueStatusFilter } from '@/integrations/whiskers'
 import type { IssueFacetMenu, IssueListKind, IssueSearch, IssueTab } from './types'
@@ -68,7 +69,7 @@ export const COLUMN = {
   assignee: 'flex w-5 shrink-0 justify-end',
 } as const
 
-export const EMPTY_COPY: Record<IssueStatusFilter, { title: string; description: string }> = {
+export const EMPTY_COPY: Record<IssueStatusFilter, EmptyCopy> = {
   unresolved: {
     title: 'Nothing unresolved',
     description: 'New errors land here as they arrive.',

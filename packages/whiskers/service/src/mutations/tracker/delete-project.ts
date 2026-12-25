@@ -2,7 +2,7 @@ import { projectKeyTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray } from 'drizzle-orm'
 import { announce } from '../../realtime'
-import { postToStudio } from '../../review/studio-client'
+import { postToStudio } from '../../shared/studio'
 
 async function turnKeysOff(projectId: string): Promise<string[]> {
   const turnedOff = await db

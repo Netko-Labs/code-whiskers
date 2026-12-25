@@ -4,7 +4,7 @@ import { Around, Spin } from './smil'
 
 const [X, Y] = MOUSE_EYE
 
-const lineProps = {
+const LINE_PROPS = {
   fill: 'none',
   stroke: CAT_FILL_PAPER,
   strokeLinecap: 'round',
@@ -90,7 +90,7 @@ export function MouseEye({ eye, animated }: MouseEyeProps) {
       return (
         <path
           d={`M${X - 18} ${Y + 8} Q${X} ${Y - 16} ${X + 18} ${Y + 8}`}
-          {...lineProps}
+          {...LINE_PROPS}
           strokeWidth={10}
         />
       )
@@ -108,7 +108,7 @@ export function MouseEye({ eye, animated }: MouseEyeProps) {
       return (
         <path
           d={`M${X - 18} ${Y} Q${X} ${Y + 12} ${X + 18} ${Y + 2}`}
-          {...lineProps}
+          {...LINE_PROPS}
           strokeWidth={9}
         />
       )

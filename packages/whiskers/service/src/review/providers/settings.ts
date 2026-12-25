@@ -8,7 +8,7 @@ import {
   StudioReviewerSchema,
   type WhiskersConfig,
 } from '@code-whiskers/whiskers-domain'
-import { dropStudioCache, readFromStudio } from '../studio-client'
+import { dropStudioCache, readFromStudio } from '../../shared/studio'
 import type { ResolvedReviewer, ReviewerCredentials } from './types'
 
 const STUDIO_PATH = 'reviewer'

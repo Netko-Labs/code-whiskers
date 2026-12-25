@@ -1,6 +1,6 @@
 import type { Finding, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
+import type { LoopHistory } from '../../queries'
 import type { PrRef } from '../github'
-import type { LoopHistory } from '../loop'
 import type { ReviewReport } from '../render'
 import type { PriorThread, ReviewedFinding, Suppressed } from '../types'
 

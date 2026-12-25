@@ -1,16 +1,10 @@
-import {
-  type Finding,
-  findingTable,
-  type Review,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, eq } from 'drizzle-orm'
-import { isUuid } from '../tracker/utils'
+import { isUuid } from '../shared/ids'
+import type { ReviewWithFindings } from './types'
 
-export const getReview = async (
-  id: string,
-): Promise<{ review: Review; findings: Finding[] } | undefined> => {
+export const getReview = async (id: string): Promise<ReviewWithFindings | undefined> => {
   if (!isUuid(id)) return undefined
   const review = await db
     .select()

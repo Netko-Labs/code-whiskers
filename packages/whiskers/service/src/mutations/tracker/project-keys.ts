@@ -5,7 +5,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, eq } from 'drizzle-orm'
-import { keyDeletionOf, newPublicKey } from '../../tracker/keys'
+import { keyDeletionOf, newPublicKey } from '../../tracker'
 import type { KeyRemoval } from './types'
 
 /** Undefined when the project is past `MAX_PROJECT_KEYS`; the caller has checked it exists. */

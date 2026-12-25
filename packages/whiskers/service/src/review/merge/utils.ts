@@ -1,6 +1,6 @@
 import { MERGE_METHODS } from '@code-whiskers/whiskers-domain'
 import { BLOCKED_REASONS, MERGEABLE_STATES } from './constants'
-import type { MergeablePull, MergeHistory, MergeMethod, MethodChoice } from './types'
+import type { MergeablePull, MergeHistory, MethodChoice, MethodInput } from './types'
 
 const SQUASH_SUBJECT = /\(#\d+\)$/
 
@@ -21,12 +21,7 @@ export function historyOf(commits: { parents: unknown[]; message: string }[]): M
  * what is allowed; one allowed method is the answer, several are settled by the caller's choice,
  * then by what the history shows.
  */
-export function pickMergeMethod(input: {
-  repoAllows: Record<MergeMethod, boolean | undefined>
-  rulesetAllows: MergeMethod[] | null
-  requested?: MergeMethod
-  history: MergeHistory
-}): MethodChoice {
+export function pickMergeMethod(input: MethodInput): MethodChoice {
   const allowed = MERGE_METHODS.filter(
     (method) =>
       input.repoAllows[method] !== false &&

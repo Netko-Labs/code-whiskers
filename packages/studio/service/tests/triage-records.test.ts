@@ -70,6 +70,19 @@ describe('the decisions a console reads', () => {
     ])
   })
 
+  test('read as done where an older console stored a word of its own for it', async () => {
+    await db.insert(triageState).values([
+      { ...REVIEW, status: 'archived', updatedBy: 'ana' },
+      { ...PATTERN, status: 'dismissed' },
+    ])
+    await db.execute(sql`update triage_state set status = 'approved' where item_kind = 'review'`)
+    await db.execute(sql`update triage_state set status = 'tracked' where item_kind = 'log'`)
+    expect(await getTriageForUser('ana')).toMatchObject([
+      { ...REVIEW, status: 'archived', decidedByName: 'Ana' },
+      { ...PATTERN, status: 'archived' },
+    ])
+  })
+
   test('keep what is owned, snoozed or archived until a date when there are more than it reads', async () => {
     await db
       .insert(triageState)

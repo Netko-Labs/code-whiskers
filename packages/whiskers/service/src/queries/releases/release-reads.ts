@@ -2,10 +2,8 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { type SQL, sql } from 'drizzle-orm'
 import { pairKey } from '../../releases'
 import { asDate, inList, type Row } from '../shared/sql'
-import { TREND_DAYS } from '../tracker/constants'
-import { FIRST_RELEASE } from '../tracker/issue-row'
-import { denseSeries, trendStartOf } from '../tracker/utils'
-import { REGRESSED_RELEASE } from './constants'
+import { type BucketRow, denseSeries, TREND_DAYS, trendStartOf } from '../shared/trend'
+import { FIRST_RELEASE, REGRESSED_RELEASE } from '../tracker'
 import type {
   DeploySummary,
   IssueTotals,
@@ -55,7 +53,7 @@ export async function trendsOf(keys: ReleaseKey[], now: Date): Promise<Map<strin
       count(*)::int as n
     from event e where e.received_at >= ${start}::timestamp and ${inKeys('e', keys)}
     group by 1, 2, 3`)) as Row[]
-  const grouped = new Map<string, { bucket: number; count: number }[]>()
+  const grouped = new Map<string, BucketRow[]>()
   for (const row of rows) {
     const key = pairKey(String(row.project_id), String(row.release))
     grouped.set(key, [

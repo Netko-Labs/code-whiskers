@@ -1,5 +1,5 @@
 import { commitTargetOf, pairKey } from '../../releases'
-import { TREND_DAYS } from '../tracker/constants'
+import { TREND_DAYS } from '../shared/trend'
 import {
   commitCountsOf,
   eventStatsOf,

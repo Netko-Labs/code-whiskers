@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
-import * as studio from '../studio-client'
+import * as studio from '../../shared/studio/studio-client'
 import type { PriorThread } from '../types'
 import { learnFromFixed } from './lessons'
 

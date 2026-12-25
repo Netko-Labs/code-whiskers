@@ -9,9 +9,6 @@ import { getRootDir, loadEnvFile, run } from '../utils/shell'
  * Drizzle database commands per app (◕‿◕✿)
  */
 
-/**
- * Run Drizzle migrations for an app
- */
 export async function dbMigrate(args: string[]) {
   const appName = requireApp(args)
 
@@ -28,9 +25,6 @@ export async function dbMigrate(args: string[]) {
   console.log(`✅ Migrations for ${appName} completed!`)
 }
 
-/**
- * Generate Drizzle schema for an app
- */
 export async function dbGenerate(args: string[]) {
   const appName = requireApp(args)
 
@@ -48,9 +42,6 @@ export async function dbGenerate(args: string[]) {
   console.log(`✅ Schema generation for ${appName} completed!`)
 }
 
-/**
- * Push schema changes directly (no migration file)
- */
 export async function dbPush(args: string[]) {
   const appName = requireApp(args)
 
@@ -69,9 +60,6 @@ export async function dbPush(args: string[]) {
   console.log(`✅ Schema push for ${appName} completed!`)
 }
 
-/**
- * Open Drizzle Studio for an app
- */
 export async function dbStudio(args: string[]) {
   const appName = requireApp(args)
 

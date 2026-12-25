@@ -1,16 +1,9 @@
 import { createLogger } from '@code-whiskers/logger'
+import { readFromStudio, type StudioAnswer } from '../shared/studio'
 import { MAX_SUPPRESSION_PAGES } from './constants'
-import { readFromStudio } from './studio-client'
-import type { StudioAnswer, SuppressionList } from './types'
+import type { Suppression, SuppressionList } from './types'
 
 const logger = createLogger('whiskers-suppressions')
-
-export interface Suppression {
-  itemKind: string
-  itemRef: string
-  status: string
-  note: string | null
-}
 
 /**
  * Findings humans have already dismissed, resolved or snoozed on this repo, newest first; null when

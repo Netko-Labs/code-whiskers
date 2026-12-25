@@ -9,9 +9,6 @@ import { compose } from './docker'
  * View Docker container logs for an app (◕‿◕✿)
  */
 
-/**
- * View Docker container logs for an app
- */
 export async function logs(args: string[]) {
   const appName = requireApp(args)
 

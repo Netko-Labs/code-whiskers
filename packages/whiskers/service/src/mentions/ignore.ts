@@ -10,8 +10,7 @@ import {
   whatIsLeft,
   whileDismissing,
 } from '../review'
-import { postToStudio, writeToStudio } from '../review/studio-client'
-import type { StudioWrite } from '../review/types'
+import { postToStudio, type StudioWrite, writeToStudio } from '../shared/studio'
 import {
   BROUGHT_BACK,
   BROUGHT_BACK_STATUS,

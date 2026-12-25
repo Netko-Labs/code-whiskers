@@ -15,9 +15,9 @@ import {
   sql,
 } from 'drizzle-orm'
 import { resolvedWindowOf } from '../../releases'
-import { FIRST_RELEASE, ISSUE_ROW_COLUMNS, toIssueRows } from '../tracker/issue-row'
-import { encodeCursor } from '../tracker/utils'
-import { OPEN_ISSUE_RANK, REGRESSED_RELEASE } from './constants'
+import { encodeCursor } from '../shared/cursor'
+import { FIRST_RELEASE, ISSUE_ROW_COLUMNS, REGRESSED_RELEASE, toIssueRows } from '../tracker'
+import { OPEN_ISSUE_RANK } from './constants'
 import type { Neighbours, PageOf, ReleaseIssueListName, ReleaseIssuePage } from './types'
 
 const isOpen = eq(issueTable.status, 'unresolved')

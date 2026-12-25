@@ -29,6 +29,7 @@ export type {
   ReportFinding,
   ReviewCoverage,
   ReviewReport,
+  Severity,
   SplitComment,
   UnreadReason,
 } from './types'

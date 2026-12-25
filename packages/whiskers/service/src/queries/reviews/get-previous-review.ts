@@ -1,14 +1,8 @@
-import {
-  type Finding,
-  findingTable,
-  type Review,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { desc, eq } from 'drizzle-orm'
+import type { ReviewWithFindings } from './types'
 import { isCompletedBefore } from './utils'
-
-export type PreviousReview = { review: Review; findings: Finding[] }
 
 /**
  * The last completed review of this PR before `before`. A re-review needs to
@@ -19,7 +13,7 @@ export const getPreviousReview = async (
   repo: string,
   prNumber: number,
   before: Date,
-): Promise<PreviousReview | undefined> => {
+): Promise<ReviewWithFindings | undefined> => {
   const review = await db
     .select()
     .from(reviewTable)

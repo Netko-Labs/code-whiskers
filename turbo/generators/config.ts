@@ -53,7 +53,7 @@ const askForName = (thing: 'App' | 'Library') => ({
   },
 })
 
-const addWorkspace: PlopTypes.ActionType = {
+const ADD_WORKSPACE: PlopTypes.ActionType = {
   type: 'modify',
   path: '{{ turbo.paths.root }}/package.json',
   transform: (content: string, answers: { name: string }) => {
@@ -85,7 +85,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       ...Object.entries(APP_FOLDERS).map(([folder, destination]) =>
         addFolder(`app-tanstack/${folder}`, destination),
       ),
-      addWorkspace,
+      ADD_WORKSPACE,
     ],
   })
 

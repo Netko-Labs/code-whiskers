@@ -2,9 +2,9 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { HOUR_MS } from '../../shared/time'
 import { inList, type Row } from '../shared/sql'
-import { SPIKE_BASELINE_HOURS, TREND_DAYS } from './constants'
+import { denseSeries, TREND_DAYS, trendStartOf } from '../shared/trend'
+import { SPIKE_BASELINE_HOURS } from './constants'
 import type { IssueStats } from './types'
-import { denseSeries, trendStartOf } from './utils'
 
 /**
  * Trend and spike inputs for a page of issues in one grouped scan, bounded by the page's ids. Times

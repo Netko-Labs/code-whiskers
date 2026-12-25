@@ -1,4 +1,5 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
+import type { LoopHistory } from '../../queries'
 import { coverageOf, isOnlyTooLong, isWhole } from '../coverage'
 import { readDecisions } from '../decisions'
 import { askInsider, type PrRef } from '../github'
@@ -6,7 +7,6 @@ import {
   buildReviewContract,
   dismissedLate,
   findingOfRow,
-  type LoopHistory,
   limitLoop,
   loopVerdict,
   reopenedFindings,

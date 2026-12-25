@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import * as studio from './studio-client'
+import * as studio from '../shared/studio/studio-client'
 import { readSuppressions } from './suppressions'
 
 type Page = { titles: string[]; headers?: Record<string, string> } | 'silent'

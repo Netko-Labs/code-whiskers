@@ -21,9 +21,8 @@ import { authStatusOf, forwardToWhiskers, originGuard } from './shared'
 const logger = createLogger('api')
 
 /**
- * Studio's own API is auth-only: better-auth is mounted separately at
- * `/api/auth`; this app exposes a same-origin session check. The Sentry-shaped
- * ingest paths are handed to the whiskers worker untouched.
+ * What people decide and set up. better-auth is mounted apart from it, at `/api/auth`, and the
+ * Sentry-shaped ingest paths are handed to the whiskers worker untouched.
  */
 export const app = new Elysia({ prefix: '/api' })
   .error(({ path, error, status }) => {
@@ -64,7 +63,7 @@ export const app = new Elysia({ prefix: '/api' })
   .use(savedQueryRoutes)
   // ʕ·ᴥ·ʔ service-to-service: whiskers asks what humans have decided
   .use(internalRoutes)
-  // (•̀ᴗ•́) resolve, approve, dismiss — durable, not just in the browser
+  // (•̀ᴗ•́) resolve, snooze, dismiss — durable, not just in the browser
   .use(triageRoutes)
   // (=^･ω･^=) Sentry SDKs post here, from any origin
   .use(ingestRoutes)

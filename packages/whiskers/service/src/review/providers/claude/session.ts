@@ -39,6 +39,7 @@ import type {
   ClaudeSession,
   ClaudeSessionSpec,
   ReviewSlice,
+  SessionScope,
 } from './types'
 import {
   applyVerdicts,
@@ -50,13 +51,6 @@ import {
 } from './verify'
 
 const logger = createLogger('whiskers-claude')
-
-type SessionScope = {
-  spec: ClaudeSessionSpec
-  checkout: CheckoutDir
-  configDir: string
-  controllers: Set<AbortController>
-}
 
 async function runAgent(
   scope: SessionScope,

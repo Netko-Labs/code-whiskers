@@ -1,28 +1,7 @@
 import { z } from 'zod'
+import { TRIAGE_ITEM_KINDS, TRIAGE_STATUSES } from '../values'
 import { MEMORY_PATH_MAX, MemoryLearnSchema } from './memory'
 
-export const TRIAGE_ITEM_KINDS = ['issue', 'review', 'log', 'finding'] as const
-export const TRIAGE_STATUSES = [
-  'open',
-  'resolved',
-  'archived',
-  'snoozed',
-  'tracked',
-  'approved',
-  'dismissed',
-] as const
-export const TRIAGE_ACTIVITY_KINDS = [
-  'resolved',
-  'unresolved',
-  'archived',
-  'regressed',
-  'unarchived',
-  'assigned',
-  'commented',
-  'done',
-  'snoozed',
-  'moved_back',
-] as const
 const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
 const ISSUE_TRANSITIONS = ['regressed', 'unarchived'] as const
 export const MAX_BULK_TRIAGE = 100

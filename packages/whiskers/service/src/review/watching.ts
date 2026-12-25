@@ -1,5 +1,5 @@
+import { dropStudioCache, readFromStudio } from '../shared/studio'
 import { DOCS_PATHS } from './docs-only/constants'
-import { dropStudioCache, readFromStudio } from './studio-client'
 import type { RepositorySettings } from './types'
 
 // Unsure means read it: a repository whose docs skip is off must not lose reviews to an outage.

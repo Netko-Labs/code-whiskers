@@ -9,22 +9,22 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, min, ne, sql, TransactionRollbackError } from 'drizzle-orm'
-import { FIRST_RELEASE } from '../../queries/tracker/issue-row'
+import { FIRST_RELEASE } from '../../queries'
 import { announce } from '../../realtime'
 import { touchRelease } from '../../releases'
 import {
   eventCulpritOf,
   fingerprintOf,
   ingestTransitionOf,
+  isTestEvent,
   legacyFingerprintOf,
   levelOf,
   messageOf,
   needsReleaseAge,
   titleOf,
+  touchProject,
   userKeyOf,
 } from '../../tracker'
-import { touchProject } from '../../tracker/project-signal'
-import { isTestEvent } from '../../tracker/test-event'
 import { REOPENED } from './constants'
 import { reportTransition } from './report-transition'
 import type { IngestOutcome } from './types'

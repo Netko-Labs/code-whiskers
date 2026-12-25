@@ -6,6 +6,7 @@ import type {
 } from '@anthropic-ai/claude-agent-sdk'
 import type { LlmRuling, ReviewerStatus, WhiskersConfig } from '@code-whiskers/whiskers-domain'
 import type { TokenTally } from '../../../shared/llm'
+import type { CheckoutDir } from '../agent'
 import type { ReviewerCredentials, ReviewSession } from '../types'
 
 export type ClaudeRunInput = {
@@ -42,6 +43,14 @@ export type ClaudeSessionSpec = {
   limits: Pick<WhiskersConfig['review'], 'maxTurns' | 'timeoutMs'>
   binary: string | null
   credentials: ReviewerCredentials
+}
+
+/** What every run of one review shares; ending the review aborts all its `controllers`. */
+export type SessionScope = {
+  spec: ClaudeSessionSpec
+  checkout: CheckoutDir
+  configDir: string
+  controllers: Set<AbortController>
 }
 
 /** What a run told us before it ended, folded message by message. */

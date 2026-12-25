@@ -1,6 +1,6 @@
 import type { Icon } from '@tabler/icons-react'
 import type { FileRouteTypes } from '@/routeTree.gen'
-import type { TriageBucket } from './types'
+import type { TriageBucket } from './items'
 
 /** A console page whose address takes no parameter. */
 export type ConsolePath = Exclude<

@@ -43,6 +43,22 @@ export type WorkerAnswer<T> = { value: T } | WorkerFailure
 /** What whiskers sent back, before anyone looked at it. */
 export type RawAnswer = { status: number; body: unknown }
 
+/** An agent's answer to a finding, as the worker posts it. */
+export type LoopReply = {
+  pr: string
+  id: string
+  kind: string
+  message: string
+  agent: string
+}
+
+export type LoopMerge = {
+  pr: string
+  method?: string
+  isAuto: boolean
+  head?: string
+}
+
 export type ReviewAndStatus = {
   status: WorkerAnswer<LoopStatus>
   review: WorkerAnswer<LoopReview | null>

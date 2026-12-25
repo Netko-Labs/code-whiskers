@@ -12,7 +12,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { deleteProject, insertProject, rollUpUsage } from '../src/mutations'
 import { getUsage } from '../src/queries'
-import { dropStudioCache } from '../src/review/studio-client'
+import { dropStudioCache } from '../src/shared/studio/studio-client'
 import { expireTelemetry, ingestLogs, ingestSpans } from '../src/telemetry'
 
 const NOW = new Date('2026-12-20T15:30:00.000Z')

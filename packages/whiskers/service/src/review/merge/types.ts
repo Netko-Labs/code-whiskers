@@ -5,6 +5,14 @@ export type MergeMethod = (typeof MERGE_METHODS)[number]
 /** How the base branch's recent history was merged: merge commits vs squashed `(#N)` commits. */
 export type MergeHistory = { merges: number; squashes: number }
 
+/** `repoAllows` are GitHub's settings; `rulesetAllows` is null where no ruleset restricts them. */
+export type MethodInput = {
+  repoAllows: Record<MergeMethod, boolean | undefined>
+  rulesetAllows: MergeMethod[] | null
+  requested?: MergeMethod
+  history: MergeHistory
+}
+
 export type MethodChoice = { method: MergeMethod } | { error: string }
 
 export type MergeOutcome =

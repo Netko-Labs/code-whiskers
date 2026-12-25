@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ALERT_LEVELS, ALERT_TRIGGERS } from '../values/alert'
+import { ALERT_LEVELS, ALERT_TRIGGERS } from '../values'
 
 /** Studio → whiskers: a draft rule's condition, scoped to an installation's login. */
 export const AlertPreviewBodySchema = z.object({

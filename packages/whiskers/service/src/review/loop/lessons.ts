@@ -1,6 +1,6 @@
+import { postToStudio } from '../../shared/studio'
 import type { PrRef } from '../github'
 import { BLOCKING_SEVERITIES } from '../render'
-import { postToStudio } from '../studio-client'
 import type { PriorThread } from '../types'
 
 /** Studio takes 600 characters for the whole note. */

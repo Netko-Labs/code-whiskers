@@ -2,7 +2,7 @@ import { type ReleaseCommit, releaseCommitTable } from '@code-whiskers/whiskers-
 import { db } from '@code-whiskers/whiskers-repository'
 import { desc, eq, sql } from 'drizzle-orm'
 import { inList, type Row } from '../shared/sql'
-import { normalizeEvent } from '../tracker/normalize-event'
+import { normalizeEvent } from '../tracker'
 import { SUSPECT_EVENT_SAMPLE } from './constants'
 import type { ReviewVerdict } from './types'
 

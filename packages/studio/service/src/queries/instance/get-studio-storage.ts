@@ -3,10 +3,8 @@ import { sql } from 'drizzle-orm'
 import { STUDIO_STORES } from './constants'
 import type { StudioStorage, StudioStore } from './types'
 
-type Row = Record<string, unknown>
-
-function first(result: unknown): Row {
-  return ((result as Row[])[0] ?? {}) as Row
+function first(result: unknown): Record<string, unknown> {
+  return (result as Record<string, unknown>[])[0] ?? {}
 }
 
 /** Studio's tables are human-sized — exact counts are cheap here, unlike whiskers' telemetry. */

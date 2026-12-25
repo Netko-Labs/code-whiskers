@@ -1,19 +1,8 @@
-import {
-  type FindingInsert,
-  findingTable,
-  type Review,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray } from 'drizzle-orm'
 import { announce } from '../../realtime'
-
-type ReviewRevision = Partial<
-  Pick<Review, 'verdict' | 'loopVerdict' | 'fixedSinceLastRound' | 'withdrawnSinceLastRound'>
-> & {
-  removed: string[]
-  added: FindingInsert[]
-}
+import type { ReviewRevision } from './types'
 
 /**
  * Corrects what a completed review leaves open, findings and verdict in one go: whoever reads it

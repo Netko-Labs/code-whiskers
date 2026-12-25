@@ -1,11 +1,7 @@
 import { createMiddleware, createStart } from '@tanstack/react-start'
 import { logger } from '@code-whiskers/logger'
 
-/**
- * Request logger middleware — logs incoming requests and outgoing responses.
- *
- * Note: API routes (/api) are excluded as they have their own logging.
- */
+/** Without /api, where Elysia logs what fails. */
 const requestLoggerMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url)
   const path = url.pathname
@@ -38,9 +34,6 @@ const requestLoggerMiddleware = createMiddleware().server(async ({ next, request
   }
 })
 
-/**
- * TanStack Start instance with global middleware.
- */
 export const startInstance = createStart(() => ({
   requestMiddleware: [requestLoggerMiddleware],
 }))

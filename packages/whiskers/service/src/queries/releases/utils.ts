@@ -1,6 +1,5 @@
 import { pairKey } from '../../releases'
-import type { Cursor } from '../tracker/types'
-import { decodeCursor } from '../tracker/utils'
+import { type Cursor, decodeCursor } from '../shared/cursor'
 import type { DeploySummary, ReleaseCurrents, ReleaseEnvironment } from './types'
 
 /**

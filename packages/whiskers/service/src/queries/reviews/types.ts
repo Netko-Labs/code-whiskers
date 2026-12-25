@@ -1,4 +1,25 @@
-import type { PullRequest, Review, ReviewListItem } from '@code-whiskers/whiskers-domain'
+import type { Finding, PullRequest, Review, ReviewListItem } from '@code-whiskers/whiskers-domain'
+import type { BandedPull } from '../pull-requests'
+
+export type ReviewWithFindings = {
+  review: Review
+  findings: Finding[]
+}
+
+/** The completed reviews of a pull request, oldest first, and the findings of all of them. */
+export type LoopHistory = {
+  reviews: Review[]
+  findings: Finding[]
+}
+
+/** The reviewed pushes of a pull request, newest first; `total` also counts those left out. */
+export type PullRequestReviews = {
+  /** Null when no row exists, which only a review older than the table can have. */
+  pull: BandedPull | null
+  pushes: ReviewListItem[]
+  findings: Finding[]
+  total: number
+}
 
 /** The newest review row of a pull request, whatever became of it, and GitHub's side of it. */
 export type NewestAttempt = {

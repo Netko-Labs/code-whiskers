@@ -54,7 +54,6 @@ export type DraftProblems = {
 
 export type RuleEditorPageProps = {
   ruleId?: string
-  /** How a new rule starts. */
   start?: RuleEditorSearch
 }
 

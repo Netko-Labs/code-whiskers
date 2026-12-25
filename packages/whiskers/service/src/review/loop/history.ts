@@ -1,5 +1,5 @@
 import type { Finding, Review } from '@code-whiskers/whiskers-domain'
-import type { LoopHistory } from './types'
+import type { LoopHistory } from '../../queries'
 
 /** The rounds that had ended by `until`, for a review that started then. */
 export function historyUntil({ reviews, findings }: LoopHistory, until: Date): LoopHistory {

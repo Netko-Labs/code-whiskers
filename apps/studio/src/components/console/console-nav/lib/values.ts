@@ -1,5 +1,7 @@
+import { IconKey, IconSettings, IconUserCircle } from '@tabler/icons-react'
 import { DAY_MS } from '@/shared/format-date'
 import type { ConsoleOrg } from '../../shared/console-model'
+import type { UserMenuEntry } from './types'
 
 export const NAV_ROW =
   'focus-ring group/nav flex h-[26px] pointer-coarse:h-10 min-w-0 items-center gap-2 rounded-md px-2 text-nav transition-colors duration-fast'
@@ -47,3 +49,9 @@ export const ALL_ORGANIZATIONS: ConsoleOrg = {
   mono: '∗',
   tint: '#e4e4e7',
 }
+
+export const USER_MENU: UserMenuEntry[] = [
+  { label: 'Account', icon: IconUserCircle, to: '/console/settings/account' },
+  { label: 'API keys', icon: IconKey, to: '/console/settings/api-keys' },
+  { label: 'Settings', icon: IconSettings, to: '/console/settings/general' },
+]

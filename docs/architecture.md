@@ -374,7 +374,7 @@ lists either as pushback to re-check.
 | `scope` | text | `owner/repo`, or `project:<id>` |
 | `item_kind` | enum | `issue` \| `review` \| `log` \| `finding` |
 | `item_ref` | text | the whiskers row id, for a finding `file:title`, which survives a re-review — no FK |
-| `status` | enum | `open` \| `resolved` \| `archived` \| `snoozed` \| `tracked` \| `approved` \| `dismissed` — issues use `open` / `resolved` / `archived` |
+| `status` | enum | `open` \| `resolved` \| `archived` \| `snoozed` \| `dismissed` — issues use `open` / `resolved` / `archived`; an `approved` or `tracked` from before 5 October 2026 reads as `archived` |
 | `assignee_user_id` | text | nullable |
 | `snoozed_until` | timestamp | nullable; reviews and logs |
 | `resolve_mode` | text | issues: `now` \| `next_release` |

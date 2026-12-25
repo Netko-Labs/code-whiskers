@@ -3,9 +3,7 @@ import { logLineTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc } from 'drizzle-orm'
 import { HOUR_MS } from '../../shared/time'
-import { logConditions } from '../telemetry/conditions'
-import type { LogFilter } from '../telemetry/types'
-import { windowOf } from '../telemetry/utils'
+import { type LogFilter, logConditions, windowOf } from '../telemetry'
 import {
   LOG_PATTERN_LIMIT,
   LOG_PATTERN_SAMPLES,

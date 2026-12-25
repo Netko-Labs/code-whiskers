@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_CONCURRENT_REVIEWS_LIMIT, MAX_RETENTION_DAYS } from '../values/limits'
+import { MAX_CONCURRENT_REVIEWS_LIMIT, MAX_RETENTION_DAYS } from '../values'
 import { SettingOriginSchema } from './setting'
 
 const RetentionDaysSchema = z.number().int().min(1).max(MAX_RETENTION_DAYS).nullable()

@@ -4,6 +4,11 @@ import type { ReactNode } from 'react'
 
 type EmptyStateSize = 'page' | 'inline'
 
+export type EmptyCopy = {
+  title: string
+  description: string
+}
+
 export type EmptyStateProps = {
   title: string
   description?: ReactNode

@@ -1,25 +1,13 @@
-import {
-  type Finding,
-  findingTable,
-  type ReviewListItem,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, count, eq, inArray } from 'drizzle-orm'
 import { isReviewOf, only } from '../../shared/review-state'
-import { type BandedPull, getPullRequest } from '../pull-requests'
+import { getPullRequest } from '../pull-requests'
 import { listReviews } from './list-reviews'
+import type { PullRequestReviews } from './types'
 
 /** A PR rarely sees more pushes than this; older ones fall off the timeline, not the database. */
 const PUSH_LIMIT = 100
-
-type PullRequestReviews = {
-  /** Null when no row exists, which only a review older than the table can have. */
-  pull: BandedPull | null
-  pushes: ReviewListItem[]
-  findings: Finding[]
-  total: number
-}
 
 /** Every reviewed push of the pull request `reviewId` belongs to, newest first, with all findings. */
 export const getPullRequestReviews = async (

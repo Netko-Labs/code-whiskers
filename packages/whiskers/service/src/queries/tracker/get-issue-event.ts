@@ -1,10 +1,10 @@
 import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, desc, eq, type SQL, sql } from 'drizzle-orm'
+import { isUuid } from '../shared/ids'
 import { eventTraceOf } from './event-trace'
 import { normalizeEvent } from './normalize-event'
 import type { IssueEventDetail } from './types'
-import { isUuid } from './utils'
 
 const DETAIL_COLUMNS = {
   id: eventTable.id,

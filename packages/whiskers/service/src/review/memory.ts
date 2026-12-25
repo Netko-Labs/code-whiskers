@@ -1,5 +1,5 @@
 import type { MemoryKind } from '../shared/bot'
-import { postToStudio, readFromStudio } from './studio-client'
+import { postToStudio, readFromStudio } from '../shared/studio'
 import type { GivenNote, MemoryContext, MemoryNote } from './types'
 
 /** Free text studio ranks notes against; long enough for a title and a page of file names. */

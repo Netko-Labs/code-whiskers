@@ -1,4 +1,4 @@
-import type { Review } from '@code-whiskers/whiskers-domain'
+import type { FindingInsert, Review } from '@code-whiskers/whiskers-domain'
 
 /** The commit a review is about, and what the console shows of it before the review has started. */
 export type ReviewPush = Pick<Review, 'owner' | 'repo' | 'prNumber' | 'headSha'> &
@@ -40,6 +40,14 @@ export type StoredRound = Pick<
   | 'summary'
   | 'deltaFrom'
 >
+
+/** `removed` are ids of findings to take off a completed review, `added` those to put back. */
+export type ReviewRevision = Partial<
+  Pick<Review, 'verdict' | 'loopVerdict' | 'fixedSinceLastRound' | 'withdrawnSinceLastRound'>
+> & {
+  removed: string[]
+  added: FindingInsert[]
+}
 
 /** What a review used, null or absent where the provider did not say. */
 export type ReviewUsage = Partial<
