@@ -1,4 +1,10 @@
-import { organizationMember, repository, triageState, user } from '@code-whiskers/studio-domain'
+import {
+  organizationMember,
+  repository,
+  TRIAGE_STATUSES,
+  triageState,
+  user,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, desc, eq, gt, inArray, isNotNull, like, or, type SQL, sql } from 'drizzle-orm'
 import { hasInstanceAccess } from '../github'
@@ -21,6 +27,15 @@ const COLUMNS = {
   decidedByUserId: triageState.updatedBy,
   decidedByName: user.name,
 }
+
+/**
+ * Until 5 October 2026 the console also stored `approved` and `tracked`. Whoever did was done with
+ * the item, which is stored as `archived` since.
+ */
+const readable = (record: TriageRecord): TriageRecord =>
+  TRIAGE_STATUSES.some((status) => status === record.status)
+    ? record
+    : { ...record, status: 'archived' }
 
 /** Still somebody's, or put off until a date to come: Assigned and Snoozed find it at any age. */
 export const isHeld = (now: Date): SQL | undefined =>
@@ -70,5 +85,5 @@ export const getTriageForUser = async (userId: string): Promise<TriageRecord[]> 
     newestOnRepositories(userId).union(newestOnRepositories(userId, held)),
     canSeeProjects ? newestOnProjects().union(newestOnProjects(held)) : [],
   ])
-  return [...onRepositories, ...onProjects]
+  return [...onRepositories, ...onProjects].map(readable)
 }

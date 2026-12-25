@@ -1,3 +1,4 @@
+import type { EmptyCopy } from '@/components/shared/empty-state'
 import type { PullRequestBand, PullRequestState } from '@/integrations/whiskers'
 import type { PullRequestSearch } from './types'
 
@@ -30,7 +31,7 @@ export const BANDS: { key: PullRequestBand; label: string }[] = [
   { key: 'unread', label: 'Not reviewed' },
 ]
 
-export const EMPTY_TAB: Record<PullRequestState, { title: string; description: string }> = {
+export const EMPTY_TAB: Record<PullRequestState, EmptyCopy> = {
   open: {
     title: 'Nothing open',
     description: 'A new pull request is listed as soon as it is opened.',

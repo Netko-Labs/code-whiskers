@@ -1,3 +1,4 @@
+export { logConditions } from './conditions'
 export * from './get-latest-telemetry'
 export * from './get-logs'
 export * from './get-service-stats'

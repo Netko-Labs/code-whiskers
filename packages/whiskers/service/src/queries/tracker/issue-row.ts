@@ -1,7 +1,6 @@
 import { type Issue, issueTable } from '@code-whiskers/whiskers-domain'
 import { sql } from 'drizzle-orm'
-import { REGRESSED_RELEASE } from '../releases/constants'
-import { TREND_DAYS } from './constants'
+import { TREND_DAYS } from '../shared/trend'
 import { getIssueStats } from './issue-stats'
 import type { IssueRow } from './types'
 import { badgesOf, isReturnedIssue } from './utils'
@@ -19,6 +18,13 @@ export const FIRST_RELEASE = sql<string | null>`coalesce("issue"."first_release"
     order by e.received_at asc limit 1
   )
 end)`
+
+/** The release whose event the issue reopened on: the newest at or before the regression. */
+export const REGRESSED_RELEASE = sql<string | null>`(
+  select e.release from event e
+  where e.issue_id = "issue"."id" and e.received_at <= "issue"."regressed_at"
+  order by e.received_at desc limit 1
+)`
 
 export const ISSUE_ROW_COLUMNS = {
   issue: issueTable,

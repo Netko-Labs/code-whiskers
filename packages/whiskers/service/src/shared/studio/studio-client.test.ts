@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { fetchMemory } from './memory'
+import { fetchMemory } from '../../review'
 import { dropStudioCache, readFromStudio } from './studio-client'
 
 const configured = whiskersEnvConfig.app.internalToken

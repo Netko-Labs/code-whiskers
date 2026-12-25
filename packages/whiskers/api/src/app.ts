@@ -20,9 +20,8 @@ const logger = createLogger('whiskers-api')
 const allowedOrigins = whiskersEnvConfig.app.cors
 
 /**
- * The 360 tool's whole surface: GitHub webhooks -> AI review, Sentry-compatible
- * ingest, and read-only insights. `export type App` feeds Eden Treaty clients;
- * the app entry (apps/whiskers) just `.listen()`s it.
+ * The 360 tool's whole surface: GitHub webhooks -> AI review, Sentry-compatible ingest, and
+ * read-only insights. The app entry (apps/whiskers) just `.listen()`s it.
  *
  * CORS is hand-rolled because `@elysiajs/cors` has no Elysia 2 build yet.
  */

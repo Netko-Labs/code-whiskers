@@ -1,6 +1,4 @@
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
-
-type Severity = LlmFinding['severity']
+import type { Severity } from './types'
 
 export const SEVERITY_ORDER: readonly Severity[] = ['critical', 'high', 'medium', 'low']
 export const SEVERITY_LABEL: Record<Severity, string> = {

@@ -1,5 +1,5 @@
 import type { ReleaseIssuesQuery } from '@code-whiskers/whiskers-domain'
-import type { IssuePage } from '../tracker/types'
+import type { IssuePage } from '../tracker'
 import { findRelease } from './find-release'
 import { neighboursOf, releaseIssuePageOf } from './release-issues'
 import { cursorOf } from './utils'

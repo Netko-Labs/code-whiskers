@@ -1,7 +1,7 @@
 import { type Event, type IssueTransition, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
-import { postToStudio } from '../../review/studio-client'
+import { postToStudio } from '../../shared/studio'
 import { MAX_TRANSITION_TITLE, TRANSITION_RETRY_DELAYS_MS } from './constants'
 import type { TransitionReportOptions } from './types'
 

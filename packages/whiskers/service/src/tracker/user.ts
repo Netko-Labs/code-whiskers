@@ -10,8 +10,8 @@ function present(value: string | number | null | undefined): string | undefined 
 
 /**
  * Who hit the error, hashed: counting people needs no name. The payload next to it still holds the
- * user as the SDK sent it, until the event expires. The 0006 migration backfills with the same rule
- * in SQL — change both together.
+ * user as the SDK sent it, until the event expires. Migration 0006 filled the older rows by this
+ * rule: with another one, a person who comes back counts twice.
  */
 export function userKeyOf(event: SentryEvent): string | null {
   const parsed = SentryUserSchema.safeParse(event.user)

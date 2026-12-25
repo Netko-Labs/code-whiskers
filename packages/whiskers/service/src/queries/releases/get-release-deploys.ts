@@ -2,7 +2,7 @@ import { deployTable, type Release, type ReleaseDeploysQuery } from '@code-whisk
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, desc, eq, sql } from 'drizzle-orm'
 import { pairKey } from '../../releases'
-import { encodeCursor } from '../tracker/utils'
+import { encodeCursor } from '../shared/cursor'
 import { findRelease } from './find-release'
 import { releaseCurrentsOf } from './release-currents'
 import type { DeployPage, PageOf, ReleaseCurrents } from './types'

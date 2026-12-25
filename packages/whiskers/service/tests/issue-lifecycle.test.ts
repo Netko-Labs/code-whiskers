@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { type SentryEvent, TEST_EVENT_FINGERPRINT } from '@code-whiskers/whiskers-domain'
-import { badgesOf, decodeCursor, encodeCursor, uuidsOf } from '../src/queries/tracker'
-import { denseSeries, trendStartOf } from '../src/queries/tracker/utils'
+import { decodeCursor, encodeCursor } from '../src/queries/shared/cursor'
+import { uuidsOf } from '../src/queries/shared/ids'
+import { denseSeries, trendStartOf } from '../src/queries/shared/trend'
+import { badgesOf } from '../src/queries/tracker'
 import {
   eventCulpritOf,
   type IssueLifecycleFields,

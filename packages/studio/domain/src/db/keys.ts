@@ -1,5 +1,5 @@
 import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { API_KEY_SCOPES } from '../schemas/keys'
+import { API_KEY_SCOPES } from '../values'
 import { user } from './auth'
 
 /**

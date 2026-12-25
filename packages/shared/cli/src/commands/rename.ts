@@ -106,9 +106,6 @@ export async function renameProject(args: string[]) {
 `)
 }
 
-/**
- * Preview what files would be changed without actually changing them
- */
 export async function previewRename(args: string[]) {
   const newScope = args[0]
 

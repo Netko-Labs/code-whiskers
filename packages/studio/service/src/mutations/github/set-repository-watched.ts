@@ -1,4 +1,4 @@
-import { repository } from '@code-whiskers/studio-domain'
+import { type RepositoryWatch, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { eq } from 'drizzle-orm'
 import { isInstallationMember } from '../../queries/github'
@@ -8,12 +8,7 @@ import { realtimeBus } from '../../realtime'
 export const setRepositoryWatched = async (
   userId: string,
   id: number,
-  patch: {
-    isWatched?: boolean
-    isAgentMergeAllowed?: boolean
-    isDocsOnlySkipped?: boolean
-    docsPaths?: string[]
-  },
+  patch: RepositoryWatch,
 ): Promise<boolean> => {
   const [row] = await db.select().from(repository).where(eq(repository.id, id)).limit(1)
   if (!row || !(await isInstallationMember(userId, row.installationId))) return false

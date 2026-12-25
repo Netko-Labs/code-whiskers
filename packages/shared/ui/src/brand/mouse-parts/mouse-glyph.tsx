@@ -2,7 +2,7 @@ import type { GlyphDotProps, GlyphPopProps, MouseGlyphProps, ZeeProps } from '..
 import { CAT_FILL_ACCENT } from '../lib'
 import { Animate, Around, Spin } from './smil'
 
-const strokeProps = {
+const STROKE_PROPS = {
   fill: 'none',
   stroke: CAT_FILL_ACCENT,
   strokeLinecap: 'round',
@@ -33,7 +33,7 @@ function Zee({ x, y, scale, begin, animated }: ZeeProps) {
   return (
     <path
       d={`M${x} ${y} h${30 * scale} l${-30 * scale} ${30 * scale} h${30 * scale}`}
-      {...strokeProps}
+      {...STROKE_PROPS}
       strokeWidth={14 * scale}
       opacity={animated ? 0 : 1}
     >
@@ -60,14 +60,14 @@ export function MouseGlyph({ glyph, animated }: MouseGlyphProps) {
     case 'bang':
       return (
         <Pop at={[960, 200]} kind="pop" animated={animated}>
-          <path d="M960 150 V214" {...strokeProps} strokeWidth={24} />
+          <path d="M960 150 V214" {...STROKE_PROPS} strokeWidth={24} />
           <Dot x={960} y={252} />
         </Pop>
       )
     case 'bangs':
       return (
         <Pop at={[950, 210]} kind="bob" animated={animated}>
-          <path d="M926 160 V220 M974 160 V220" {...strokeProps} strokeWidth={24} />
+          <path d="M926 160 V220 M974 160 V220" {...STROKE_PROPS} strokeWidth={24} />
           <Dot x={926} y={256} />
           <Dot x={974} y={256} />
         </Pop>
@@ -75,7 +75,7 @@ export function MouseGlyph({ glyph, animated }: MouseGlyphProps) {
     case 'check':
       return (
         <Pop at={[960, 210]} kind="pop" animated={animated}>
-          <path d="M922 210 L952 240 L1002 180" {...strokeProps} strokeWidth={26} />
+          <path d="M922 210 L952 240 L1002 180" {...STROKE_PROPS} strokeWidth={26} />
         </Pop>
       )
     case 'question':
@@ -83,7 +83,7 @@ export function MouseGlyph({ glyph, animated }: MouseGlyphProps) {
         <Pop at={[970, 200]} kind="bob" animated={animated}>
           <path
             d="M944 168 Q944 136 974 136 Q1004 136 1004 166 Q1004 188 974 200 V214"
-            {...strokeProps}
+            {...STROKE_PROPS}
             strokeWidth={24}
           />
           <Dot x={974} y={250} />

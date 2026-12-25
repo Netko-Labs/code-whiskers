@@ -1,5 +1,7 @@
 import type { LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
 
+export type Severity = LlmFinding['severity']
+
 /** `failed`: the model did not answer for it. `too_long`: it was never asked. */
 export type UnreadReason = 'failed' | 'too_long'
 

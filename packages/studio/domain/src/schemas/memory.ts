@@ -1,16 +1,5 @@
 import { z } from 'zod'
-
-export const MEMORY_KINDS = ['rule', 'preference', 'dont_flag', 'context', 'lesson'] as const
-export const MEMORY_SOURCES = ['human', 'review', 'fix', 'agent'] as const
-export const MEMORY_STATUSES = ['active', 'retired'] as const
-export const MEMORY_ACTIONS = [
-  'created',
-  'edited',
-  'retired',
-  'restored',
-  'deleted',
-  'undone',
-] as const
+import { MEMORY_KINDS, MEMORY_SOURCES, MEMORY_STATUSES } from '../values'
 
 const MEMORY_BODY_MAX = 600
 const MEMORY_PATHS_MAX = 10

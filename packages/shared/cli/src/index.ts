@@ -27,37 +27,30 @@ const args = process.argv.slice(2)
 const command = args[0]
 
 export const commands: Record<string, (args: string[]) => Promise<void>> = {
-  // Development
   dev: dev,
   serve: serve,
   build: build,
 
-  // Docker
   'docker:up': dockerUp,
   'docker:down': dockerDown,
 
-  // Database
   'db:migrate': dbMigrate,
   'db:generate': dbGenerate,
   'db:push': dbPush,
   'db:studio': dbStudio,
 
-  // Generators
   'generate:app': generateApp,
   'generate:lib': async () => generateLib(),
 
-  // Utilities
   status: async () => status(),
   info: info,
   clean: async () => clean(),
   reset: reset,
   logs: logs,
 
-  // Testing
   test: test,
   smoke: smoke,
 
-  // Project
   rename: renameProject,
   'rename:preview': previewRename,
 }

@@ -1,3 +1,4 @@
+import type { EmptyCopy } from '@/components/shared/empty-state'
 import type { ItemSource } from '../../shared/console-data'
 import type { ConsoleItemKind, TriageBucket, TriageFilter } from '../../shared/console-model'
 import type { RecencyGroup } from './types'
@@ -66,7 +67,7 @@ export const BUCKET_NOT_LOADED: Record<TriageBucket, string> = {
   snoozed: 'What is snoozed did not load',
 }
 
-export const EMPTY_BUCKET: Record<TriageBucket, { title: string; description: string }> = {
+export const EMPTY_BUCKET: Record<TriageBucket, EmptyCopy> = {
   inbox: {
     title: 'Nothing needs you',
     description: 'The mouse is asleep. New errors, blocked reviews and firing alerts wake it.',

@@ -1,6 +1,5 @@
-import type { LoopHistory } from '../loop'
-import type { Suppression } from '../suppressions'
-import type { PriorThread, Suppressed } from '../types'
+import type { LoopHistory } from '../../queries'
+import type { PriorThread, Suppressed, Suppression } from '../types'
 import { commentIdOf, isRowOf, threadOfRow } from './rows'
 import { isAnswered } from './settle'
 import { isSameFinding } from './similar'

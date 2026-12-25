@@ -3,11 +3,8 @@ import { PageFailed } from '@/components/console'
 import { PAGE_SCROLLER } from '@/components/shared/page'
 import { reportQueryError } from '@/integrations/observability'
 import { getContext } from '@/integrations/tanstack-query'
-
-// Import the generated route tree
 import { routeTree } from './routeTree.gen'
 
-// Create a new router instance
 export const getRouter = () => {
   const { queryClient } = getContext()
 

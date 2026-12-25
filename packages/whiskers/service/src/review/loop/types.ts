@@ -1,4 +1,4 @@
-import type { Finding, LlmFinding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import type { Finding, LlmFinding, LoopVerdict } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
 import type { CheckedBlocker } from '../recheck'
 import type { ReviewCoverage } from '../render'
@@ -9,12 +9,6 @@ export type LoopFinding = Pick<
   ReviewedFinding,
   'severity' | 'fingerprint' | 'sinceRound' | 'recheck'
 >
-
-/** The completed reviews of a pull request, oldest first, and the findings of all of them. */
-export type LoopHistory = {
-  reviews: Review[]
-  findings: Finding[]
-}
 
 /**
  * `checked` are the open blockers of earlier rounds with what became of each. `previous` holds the

@@ -9,4 +9,3 @@ export const LOOP_STATES = [
   'paused',
   'closed',
 ] as const
-export type LoopState = (typeof LOOP_STATES)[number]

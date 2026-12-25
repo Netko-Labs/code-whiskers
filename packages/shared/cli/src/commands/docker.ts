@@ -25,9 +25,6 @@ export async function dockerUp(args: string[]) {
   console.log(`✅ Docker containers for ${appName} are running!`)
 }
 
-/**
- * Stop Docker containers for an app
- */
 export async function dockerDown(args: string[]) {
   const appName = requireApp(args)
 

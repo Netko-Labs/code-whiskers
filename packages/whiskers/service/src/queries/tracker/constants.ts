@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../shared/time'
+import { TREND_DAYS } from '../shared/trend'
 
-export const TREND_DAYS = 14
 export const NEW_ISSUE_WINDOW_MS = 7 * DAY_MS
 export const REGRESSED_WINDOW_MS = 7 * DAY_MS
 export const RETURNED_WINDOW_MS = 7 * DAY_MS
@@ -30,6 +30,5 @@ export const HISTOGRAM_WINDOWS = {
 } as const
 /** Newest first past this many: the chart draws one mark per bucket, not one per deploy. */
 export const OVERVIEW_DEPLOYS = 200
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const EVENT_PAYLOAD = unwrappedJsonb(sql.raw('payload'))

@@ -5,7 +5,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequestContract, getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { recomputeReview } from '../src/review/recompute/recompute'
-import * as studio from '../src/review/studio-client'
+import * as studio from '../src/shared/studio/studio-client'
 import {
   CART,
   CART_DIFF,

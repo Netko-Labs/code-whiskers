@@ -1,7 +1,6 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { PrConversation } from '../github'
-import type { Suppression } from '../suppressions'
-import type { PriorThread } from '../types'
+import type { PriorThread, Suppression } from '../types'
 
 export type PrContextInput = {
   reviewCount: number

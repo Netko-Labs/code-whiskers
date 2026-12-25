@@ -1,4 +1,4 @@
-import type { Suppression } from '../suppressions'
+import type { Suppression } from '../types'
 import { ROOM } from './constants'
 import { peopleSaid } from './people'
 import { findingLines, threadLines } from './threads'

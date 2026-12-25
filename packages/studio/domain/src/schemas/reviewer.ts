@@ -7,7 +7,7 @@ import {
   REVIEWER_MAX_TURNS_LIMIT,
   REVIEWER_MODEL_MAX,
   REVIEWER_PROVIDERS,
-} from '../values/reviewer'
+} from '../values'
 
 const ModelSchema = z.string().trim().min(1).max(REVIEWER_MODEL_MAX).nullable()
 

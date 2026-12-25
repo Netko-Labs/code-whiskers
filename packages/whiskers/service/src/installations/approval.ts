@@ -2,7 +2,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { InstallationWebhook } from '@code-whiskers/whiskers-domain'
 import { forgetAccess } from '../github-access'
 import { installationIdOf } from '../review'
-import { dropStudioCache, postToStudio, readFromStudio } from '../review/studio-client'
+import { dropStudioCache, postToStudio, readFromStudio } from '../shared/studio'
 import type { InstallationSeen, InstallationStanding } from './types'
 import { installationIn } from './utils'
 

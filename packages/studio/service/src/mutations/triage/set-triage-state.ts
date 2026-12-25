@@ -1,9 +1,7 @@
 import { triageState } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import type { Transaction } from '../github'
-import type { RecordedDecision } from './types'
-
-type TriageInput = typeof triageState.$inferInsert
+import type { RecordedDecision, TriageInput } from './types'
 
 /**
  * One row per (scope, kind, ref) — the latest decision wins. The assignee is only touched when

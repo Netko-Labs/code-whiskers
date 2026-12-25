@@ -23,3 +23,4 @@ export const RepositoryWatchSchema = z
       .optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0, 'nothing to change')
+export type RepositoryWatch = z.infer<typeof RepositoryWatchSchema>

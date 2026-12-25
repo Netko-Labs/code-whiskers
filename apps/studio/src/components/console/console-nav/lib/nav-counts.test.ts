@@ -136,7 +136,7 @@ describe('navCountsOf', () => {
   })
 
   test('done leaves the inbox, and the pull request still needs somebody', () => {
-    const records = recordsOf(triageRecord({ itemRef: '#1', status: 'approved', updatedAt: AT }))
+    const records = recordsOf(triageRecord({ itemRef: '#1', status: 'archived', updatedAt: AT }))
     const shown = counts({ records })
     expect(shown['/console/triage/inbox']).toBe('3')
     expect(shown['/console/pull-requests']).toBe('1')

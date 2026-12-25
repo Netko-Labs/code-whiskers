@@ -5,7 +5,7 @@ import type {
   WhiskersLogPattern,
   WhiskersPullRequest,
 } from '@/integrations/whiskers'
-import type { LoopProgress } from '../ring-state'
+import type { LoopProgress } from '../../ring-state'
 
 export type ConsoleItemKind = 'error' | 'review' | 'log' | 'alert'
 

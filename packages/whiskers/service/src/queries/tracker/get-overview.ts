@@ -9,27 +9,20 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm'
 import { DAY_MS } from '../../shared/time'
 import { inProjects, type Row } from '../shared/sql'
+import { type BucketRow, denseSeries } from '../shared/trend'
 import { OVERVIEW_DEPLOYS } from './constants'
-import type {
-  Overview,
-  OverviewCount,
-  OverviewDeploy,
-  OverviewScope,
-  OverviewWindow,
-} from './types'
-import { denseSeries, overviewWindowOf } from './utils'
+import type { BucketWindow, Overview, OverviewCount, OverviewDeploy, OverviewScope } from './types'
+import { overviewWindowOf } from './utils'
 
 /** Out of resolved or out of the archive, whichever was later. */
 const CAME_BACK = 'greatest(issue.regressed_at, issue.unarchived_at)'
 
-type BucketRow = { bucket: number; count: number }
-
 // Times go in as ISO strings: `timestamp` columns hold UTC, a raw Date param binds local time.
-function bucketOf(column: string, window: OverviewWindow): SQL {
+function bucketOf(column: string, window: BucketWindow): SQL {
   return sql`floor(extract(epoch from (${sql.raw(column)} - ${window.start.toISOString()}::timestamp)) / ${window.stepMs / 1000})::int`
 }
 
-function sinceOf(column: string, window: OverviewWindow): SQL {
+function sinceOf(column: string, window: BucketWindow): SQL {
   return sql`${sql.raw(column)} >= ${window.start.toISOString()}::timestamp`
 }
 
@@ -47,7 +40,7 @@ function rowsOf(result: unknown, key = 'n'): BucketRow[] {
   return (result as Row[]).map((row) => ({ bucket: Number(row.bucket), count: Number(row[key]) }))
 }
 
-async function issuesBy(column: string, scope: OverviewScope, window: OverviewWindow) {
+async function issuesBy(column: string, scope: OverviewScope, window: BucketWindow) {
   return rowsOf(
     await db.execute(sql`
       select ${bucketOf(column, window)} as bucket, count(*)::int as n from issue
@@ -57,7 +50,7 @@ async function issuesBy(column: string, scope: OverviewScope, window: OverviewWi
 }
 
 /** `fresh` events belong to an open issue that first showed up, or came back, in their own bucket. */
-async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<Row[]> {
+async function eventRows(scope: OverviewScope, window: BucketWindow): Promise<Row[]> {
   const received = bucketOf('event.received_at', window)
   return (await db.execute(sql`
     select ${received} as bucket, count(*)::int as n,
@@ -74,7 +67,7 @@ async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<
  * A review happens when it finishes; one a newer push overtook never did. The day of slack keeps the
  * index on `created_at` in use.
  */
-async function reviewRows(scope: OverviewScope, window: OverviewWindow): Promise<Row[]> {
+async function reviewRows(scope: OverviewScope, window: BucketWindow): Promise<Row[]> {
   const repository = inRepository(scope)
   if (!repository) return []
   const since = { ...window, start: new Date(window.start.getTime() - DAY_MS) }
@@ -89,7 +82,7 @@ async function reviewRows(scope: OverviewScope, window: OverviewWindow): Promise
     group by 1`)) as Row[]
 }
 
-async function deployRows(scope: OverviewScope, window: OverviewWindow) {
+async function deployRows(scope: OverviewScope, window: BucketWindow) {
   return rowsOf(
     await db.execute(sql`
       select ${bucketOf('deployed_at', window)} as bucket, count(*)::int as n
@@ -99,7 +92,7 @@ async function deployRows(scope: OverviewScope, window: OverviewWindow) {
   )
 }
 
-function deploysIn(scope: OverviewScope, window: OverviewWindow): Promise<OverviewDeploy[]> {
+function deploysIn(scope: OverviewScope, window: BucketWindow): Promise<OverviewDeploy[]> {
   return db
     .select({
       id: deployTable.id,

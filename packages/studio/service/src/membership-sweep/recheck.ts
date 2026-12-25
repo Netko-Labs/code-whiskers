@@ -1,6 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { saveAndWelcome } from '../github/save'
-import { fetchSnapshotViaWhiskers } from '../github/via-whiskers'
+import { fetchSnapshotViaWhiskers, saveAndWelcome } from '../github'
 import { getStaleMembers } from '../queries'
 import { MEMBERSHIP_MAX_AGE_MS } from './constants'
 

@@ -6,7 +6,7 @@ import type {
   PullRequest,
   Review,
 } from '@code-whiskers/whiskers-domain'
-import type { LogFilter } from '../telemetry/types'
+import type { LogFilter } from '../telemetry'
 
 /** `isStanding`: it is of the newest review of its pull request. */
 export type ListedFinding = Pick<

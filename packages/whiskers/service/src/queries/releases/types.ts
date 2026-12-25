@@ -5,7 +5,8 @@ import type {
   ReleaseListQuery,
 } from '@code-whiskers/whiskers-domain'
 import type { CommitStatus } from '../../releases'
-import type { Cursor, HistogramBucket, IssuePage, IssueRow } from '../tracker/types'
+import type { Cursor } from '../shared/cursor'
+import type { HistogramBucket, IssuePage, IssueRow } from '../tracker'
 
 export type ReleaseIssueListName = (typeof RELEASE_ISSUE_LISTS)[number]
 

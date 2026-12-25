@@ -59,7 +59,7 @@ describe('issueDecisionOf / lifecycleOf', () => {
   })
 
   test('statuses issues never use have nothing to mirror', () => {
-    expect(lifecycleOf(row({ status: 'approved' }))).toBeNull()
+    expect(lifecycleOf(row({ status: 'dismissed' }))).toBeNull()
   })
 })
 

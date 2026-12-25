@@ -11,3 +11,12 @@ export type CommentEvent = {
   pull_request?: { number?: number }
   repository?: { name?: string; owner?: { login?: string } }
 }
+
+/** What GitHub sends when somebody resolves a conversation on the diff, or opens it again. */
+export type ReviewThreadEvent = {
+  action?: string
+  thread?: { comments?: { user?: { login?: string } }[] }
+  pull_request?: { number?: number }
+  repository?: { name?: string; owner?: { login?: string } }
+  sender?: { login?: string }
+}

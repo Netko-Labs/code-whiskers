@@ -10,7 +10,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getPullRequests } from '../../src/queries'
-import * as studio from '../../src/review/studio-client'
+import * as studio from '../../src/shared/studio/studio-client'
 
 export const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 12, minute))
 

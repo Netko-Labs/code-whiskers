@@ -8,6 +8,7 @@ import {
   supersedePausedReview,
 } from '../../mutations'
 import { getReviewRound, isOvertaken, isWholeReadOwed } from '../../queries'
+import { readFromStudio } from '../../shared/studio'
 import { publishMergeBrief } from '../brief-publish'
 import { beginCheckRun, completeCheckRun } from '../check-run'
 import { type DocsOnlyOutcome, passDocsOnly } from '../docs-only'
@@ -22,7 +23,6 @@ import {
 import { type ReviewProvider, ReviewProviderError, reviewProvider } from '../providers'
 import { tellRulings } from '../recheck'
 import { retryDelayFor } from '../retry'
-import { readFromStudio } from '../studio-client'
 import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'

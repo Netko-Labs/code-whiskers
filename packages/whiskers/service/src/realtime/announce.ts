@@ -1,4 +1,4 @@
-import { postToStudio } from '../review/studio-client'
+import { postToStudio } from '../shared/studio'
 import type { RealtimeTopic } from './types'
 
 // A burst of ingest becomes one refetch per open console, not one per row.

@@ -151,7 +151,6 @@ export function applyAction(
   }
 }
 
-/** Every issue whose request failed. */
 export function failedIssueIds(
   requests: { issueIds: string[] }[],
   results: PromiseSettledResult<unknown>[],

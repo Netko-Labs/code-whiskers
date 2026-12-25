@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { REVIEW_EFFORTS, REVIEW_PROVIDERS, REVIEWER_ROLES } from '../values/reviewer'
+import { REVIEW_EFFORTS, REVIEW_PROVIDERS, REVIEWER_ROLES } from '../values'
 import { StudioLimitsSchema } from './limits'
 
 export const ReviewProviderSchema = z.enum(REVIEW_PROVIDERS)

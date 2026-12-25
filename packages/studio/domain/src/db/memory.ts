@@ -10,7 +10,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { MEMORY_ACTIONS, MEMORY_KINDS, MEMORY_SOURCES, MEMORY_STATUSES } from '../schemas/memory'
+import { MEMORY_ACTIONS, MEMORY_KINDS, MEMORY_SOURCES, MEMORY_STATUSES } from '../values'
 import { user } from './auth'
 import { organization, repository } from './github'
 

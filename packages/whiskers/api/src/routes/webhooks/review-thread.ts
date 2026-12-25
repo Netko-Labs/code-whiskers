@@ -7,16 +7,11 @@ import {
 } from '@code-whiskers/whiskers-service'
 import { SHUTTING_DOWN } from '../../shared'
 import { THREAD_ACTIONS } from './constants'
+import type { ReviewThreadEvent } from './types'
 
 /** Somebody resolved a finding's conversation, or opened it again: that counts at once. */
 export function handleReviewThread(raw: string) {
-  const payload = JSON.parse(raw) as {
-    action?: string
-    thread?: { comments?: { user?: { login?: string } }[] }
-    pull_request?: { number?: number }
-    repository?: { name?: string; owner?: { login?: string } }
-    sender?: { login?: string }
-  }
+  const payload: ReviewThreadEvent = JSON.parse(raw)
   const owner = payload.repository?.owner?.login
   const repo = payload.repository?.name
   const prNumber = payload.pull_request?.number

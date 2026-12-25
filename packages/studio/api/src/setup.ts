@@ -1,7 +1,6 @@
 import { hasInstanceAccess } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-import { NO_ACCESS } from './shared/no-access'
-import { signedInCaller } from './shared/session'
+import { NO_ACCESS, signedInCaller } from './shared'
 
 /**
  * Reusable auth macros. Both reject a request without a session (401) and hand the route a typed,

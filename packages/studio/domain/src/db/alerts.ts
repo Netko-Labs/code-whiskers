@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import type { AlertDeliveryRecord } from '../schemas/alerts'
+import type { AlertDeliveryRecord } from '../schemas'
 import {
   ALERT_FIRING_STATUSES,
   ALERT_LEVELS,

@@ -12,7 +12,15 @@ import {
   MergeBriefSchema,
 } from '@code-whiskers/studio-domain'
 import { fetchWhiskers, WHISKERS_GITHUB_TIMEOUT_MS, WHISKERS_REFUSED_TOKEN } from '../whiskers'
-import type { PrRef, RawAnswer, ReviewAndStatus, WorkerAnswer, WorkerFailure } from './types'
+import type {
+  LoopMerge,
+  LoopReply,
+  PrRef,
+  RawAnswer,
+  ReviewAndStatus,
+  WorkerAnswer,
+  WorkerFailure,
+} from './types'
 import { nameOf, textIn } from './utils'
 
 const logger = createLogger('studio-mcp')
@@ -91,13 +99,7 @@ export async function postLoopReviewRequest(pr: PrRef): Promise<WorkerAnswer<Loo
 }
 
 /** Posts on the PR thread through the GitHub App, labelled as the agent; the PR stays the record. */
-export async function postLoopReply(body: {
-  pr: string
-  id: string
-  kind: string
-  message: string
-  agent: string
-}): Promise<WorkerAnswer<{ url: string }>> {
+export async function postLoopReply(body: LoopReply): Promise<WorkerAnswer<{ url: string }>> {
   const answer = await askWhiskers('/internal/loop/reply', body)
   if (answer?.status === 503) return UPDATING
   if (answer?.status !== 200) return failureOf(answer)
@@ -106,12 +108,7 @@ export async function postLoopReply(body: {
 }
 
 /** Asks whiskers to merge (or turn on auto-merge); GitHub's answer comes back as the reason. */
-export async function postLoopMerge(body: {
-  pr: string
-  method?: string
-  isAuto: boolean
-  head?: string
-}): Promise<WorkerAnswer<object>> {
+export async function postLoopMerge(body: LoopMerge): Promise<WorkerAnswer<object>> {
   const answer = await askWhiskers('/internal/loop/merge', body)
   if (answer?.status !== 200 || textIn(answer.body, 'error')) return failureOf(answer)
   return { value: answer.body as object }

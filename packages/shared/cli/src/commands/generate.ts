@@ -35,9 +35,6 @@ and set in production what its sample.env lists.
 `)
 }
 
-/**
- * Generate a new shared library using turbo gen
- */
 export async function generateLib() {
   console.log('🏗️  Starting library generator...')
 

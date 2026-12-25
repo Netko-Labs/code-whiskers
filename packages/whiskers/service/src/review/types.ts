@@ -11,9 +11,8 @@ import type { RepositoryIssue } from '../queries'
 import type { MemoryKind } from '../shared/bot'
 import type { CheckOutput } from './github'
 import type { RuledThread } from './recheck'
-import type { ReviewCoverage, ReviewReport } from './render'
+import type { ReviewCoverage, ReviewReport, Severity } from './render'
 import type { PastRuling } from './ruling'
-import type { Suppression } from './suppressions'
 
 /** The commit a review reads; an agentic provider checks it out, a single-shot one ignores it. */
 export type ReviewCommit = {
@@ -77,7 +76,7 @@ export type PriorThread = {
   path: string
   line: number | null
   title: string
-  severity: LlmFinding['severity'] | null
+  severity: Severity | null
   isResolved: boolean
   closedBy?: string
   isOutdated: boolean
@@ -99,6 +98,14 @@ export type PriorThread = {
   isDismissed?: boolean
   consoleClosing?: ConsoleClosing
   comment?: string
+}
+
+/** A decision studio keeps about a finding, under `file:title`. */
+export type Suppression = {
+  itemKind: string
+  itemRef: string
+  status: string
+  note: string | null
 }
 
 /** What people decided about a pull request's findings; null from whoever did not answer. */
@@ -261,15 +268,6 @@ export type RepositorySettings = {
 export type SuppressionList = {
   suppressions: Suppression[]
   isWhole: boolean
-}
-
-/** `status` is null when studio did not answer at all. */
-export type StudioWrite = { isDone: boolean; status: number | null; value: unknown }
-
-export type StudioAnswer<T> = {
-  value: T
-  headers: Headers
-  isKnown: boolean
 }
 
 /** `whole`: all of the pull request. `leftover`: what the last review of the same commit missed. */

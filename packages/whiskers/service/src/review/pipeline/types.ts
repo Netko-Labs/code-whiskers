@@ -1,12 +1,11 @@
 import type { LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
-import type { PreviousReview } from '../../queries'
+import type { LoopHistory, ReviewWithFindings } from '../../queries'
 import type { TokenTally } from '../../shared/llm'
 import type { ChunkPlan } from '../chunk'
 import type { PrContext } from '../context'
 import type { LeftOut } from '../conventions'
 import type { Delta } from '../delta'
 import type { PrHead, PrRef } from '../github'
-import type { LoopHistory } from '../loop'
 import type { Asking } from '../recheck'
 import type { ReviewCoverage, ReviewReport } from '../render'
 import type { ClosedRound, Decisions, MemoryContext } from '../types'
@@ -41,7 +40,7 @@ export type PipelineResult = {
   loop: ClosedRound
   memoryApplied: Review['memoryApplied']
   memorySkipped: Review['memorySkipped']
-  previous: PreviousReview | undefined
+  previous: ReviewWithFindings | undefined
   settledCount: number
   diff: string | null
 }
@@ -52,6 +51,12 @@ export type ReadInput = {
   review: Review
   options: RunReviewOptions
   chunkChars: number | undefined
+}
+
+export type PlanInput = Pick<ReadInput, 'ref' | 'options' | 'chunkChars'> & {
+  headSha: string
+  diff: string
+  previous: ReviewWithFindings | undefined
 }
 
 /**
@@ -69,7 +74,7 @@ export type PullRequestReading = ReadingPlan & {
   diff: string
   context: string
   history: LoopHistory
-  previous: PreviousReview | undefined
+  previous: ReviewWithFindings | undefined
   decisions: Decisions
   memory: MemoryContext
   remarks: string[]

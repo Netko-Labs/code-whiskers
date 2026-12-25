@@ -1,6 +1,6 @@
 import { type BotRequest, type PrRef, replyWhereAsked } from '../review'
-import { writeToStudio } from '../review/studio-client'
 import { parseRemember } from '../shared/bot'
+import { writeToStudio } from '../shared/studio'
 import { MEMORY_BODY_MAX, NOT_DONE, NOT_SAVED, REMEMBER_USAGE } from './constants'
 import { whyNotKept } from './failure'
 import { memoryLink, whereSaid } from './utils'

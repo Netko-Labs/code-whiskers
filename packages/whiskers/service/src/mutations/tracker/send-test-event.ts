@@ -1,5 +1,5 @@
-import { getProject } from '../../queries/tracker/get-project'
-import { testEventOf } from '../../tracker/test-event'
+import { getProject } from '../../queries'
+import { testEventOf } from '../../tracker'
 import { ingestEvent } from './ingest-event'
 import type { TestEventResult } from './types'
 

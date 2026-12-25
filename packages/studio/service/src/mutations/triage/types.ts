@@ -1,8 +1,11 @@
 import type {
   IssueLifecycle,
   triageActivity,
+  triageState,
   WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
+
+export type TriageInput = typeof triageState.$inferInsert
 
 /** `memoryNoteId`: the don't-flag note that came with a finding ignored on GitHub. */
 export interface RecordedDecision {

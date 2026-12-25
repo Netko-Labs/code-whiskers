@@ -13,11 +13,11 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm'
+import { type Cursor, decodeCursor, encodeCursor } from '../shared/cursor'
 import { needsAttention } from './attention'
 import { REGRESSED_WINDOW_MS, RETURNED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
-import type { Cursor, IssueFilter, IssuePage } from './types'
-import { decodeCursor, encodeCursor } from './utils'
+import type { IssueFilter, IssuePage } from './types'
 
 const SORTS = {
   last_seen: { column: issueTable.lastSeen, field: 'lastSeen' },

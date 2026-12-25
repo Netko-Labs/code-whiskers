@@ -1,5 +1,5 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
-import type { LoopHistory } from '../loop'
+import type { LoopHistory } from '../../queries'
 import type { PriorThread, Suppressed } from '../types'
 
 /** What a dismissal is matched with. */

@@ -11,7 +11,7 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { limitsReport, maxConcurrentReviews, retentionDays } from '../src/limits'
 import { forgetLimits } from '../src/limits/limits'
-import { dropStudioCache } from '../src/review/studio-client'
+import { dropStudioCache } from '../src/shared/studio/studio-client'
 import { expireTelemetry } from '../src/telemetry'
 
 const NOW = new Date('2026-10-05T12:00:00.000Z')

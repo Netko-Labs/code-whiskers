@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { dropStudioCache, postToStudio, readFromStudio } from '../review/studio-client'
+import { dropStudioCache, postToStudio, readFromStudio } from '../shared/studio'
 import type { AlertFiring, AlertRule } from './types'
 
 const logger = createLogger('whiskers-alerts')

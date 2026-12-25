@@ -7,8 +7,8 @@ import {
   requestCommitSync,
   suspectMatchesOf,
 } from '../../releases'
-import { FIRST_RELEASE } from '../tracker/issue-row'
-import { isUuid } from '../tracker/utils'
+import { isUuid } from '../shared/ids'
+import { FIRST_RELEASE } from '../tracker'
 import { findRelease } from './find-release'
 import { commitsOf, inAppFramesOf, reviewVerdictsOf } from './release-commits'
 import type { SuspectCommits } from './types'

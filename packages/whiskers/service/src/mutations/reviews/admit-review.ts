@@ -1,7 +1,7 @@
 import { type PullRequest, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, or } from 'drizzle-orm'
-import { hasReviewToReplace } from '../../queries/reviews/has-review-to-replace'
+import { hasReviewToReplace } from '../../queries'
 import { announce } from '../../realtime'
 import {
   isPullRequest,

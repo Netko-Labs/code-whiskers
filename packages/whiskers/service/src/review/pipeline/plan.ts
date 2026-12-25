@@ -1,10 +1,9 @@
-import type { PreviousReview } from '../../queries'
 import { type ChunkPlan, planChunks } from '../chunk'
 import { isBase } from '../coverage'
 import { type Delta, fetchDeltaDiff, narrowDelta } from '../delta'
 import type { PrRef } from '../github'
 import { isStillHead } from '../review-state'
-import type { ReadingPlan, RunReviewOptions } from './types'
+import type { PlanInput, ReadingPlan } from './types'
 import { warnWithout } from './utils'
 
 async function deltaSince(
@@ -27,15 +26,14 @@ async function deltaSince(
  * is nothing when the same commit is looked at again; a first push, a forced review and one with no
  * base to stand on are read whole.
  */
-export async function planReading(input: {
-  ref: PrRef
-  headSha: string
-  diff: string
-  previous: PreviousReview | undefined
-  options: RunReviewOptions
-  chunkChars: number | undefined
-}): Promise<ReadingPlan> {
-  const { ref, headSha, diff, previous, options, chunkChars } = input
+export async function planReading({
+  ref,
+  headSha,
+  diff,
+  previous,
+  options,
+  chunkChars,
+}: PlanInput): Promise<ReadingPlan> {
   const whole = planChunks(diff, chunkChars)
   const tooLong = whole.unread.map(({ file }) => file)
   const last = previous?.review

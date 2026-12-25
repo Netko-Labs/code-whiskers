@@ -6,9 +6,9 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq, sql, TransactionRollbackError } from 'drizzle-orm'
-import type { ProjectSummary } from '../../queries/tracker/types'
-import { postToStudio } from '../../review/studio-client'
-import { newPublicKey } from '../../tracker/keys'
+import type { ProjectSummary } from '../../queries'
+import { postToStudio } from '../../shared/studio'
+import { newPublicKey } from '../../tracker'
 import type { ProjectSeed } from './types'
 
 // Dev self-provisioning takes whatever id an SDK presents, so the sequence can land on a taken one.

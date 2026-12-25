@@ -1,7 +1,6 @@
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { FINDING_MARKER, REACTION_HINT } from './constants'
 import { splitHidden } from './hidden'
-import type { FindingIdentity, FindingText } from './types'
+import type { FindingIdentity, FindingText, Severity } from './types'
 
 const FINDING_TITLE = /^\*\*[^*]+\*\*\s+—\s+(.+)$/m
 const FINDING_SEVERITY = /^\*\*(critical|high|medium|low)\b/i
@@ -13,7 +12,7 @@ export function findingTitleOf(body: string): string | null {
   return FINDING_TITLE.exec(body)?.[1]?.trim() ?? null
 }
 
-export function findingSeverityOf(body: string): LlmFinding['severity'] | null {
+export function findingSeverityOf(body: string): Severity | null {
   const found = FINDING_SEVERITY.exec(body)?.[1]?.toLowerCase()
   return found === 'critical' || found === 'high' || found === 'medium' || found === 'low'
     ? found

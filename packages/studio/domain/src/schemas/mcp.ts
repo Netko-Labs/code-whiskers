@@ -134,6 +134,7 @@ export const LoopStatusSchema = z.object({
   incomplete: LoopGapSchema.nullish(),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>
+export type LoopState = LoopStatus['state']
 
 /** What whiskers says about merging now; an older one leaves the optional fields out. */
 export const LoopReadinessSchema = z

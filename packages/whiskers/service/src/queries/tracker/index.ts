@@ -7,6 +7,12 @@ export * from './get-overview'
 export * from './get-project'
 export * from './get-projects'
 export * from './get-repository-issues'
+export {
+  FIRST_RELEASE,
+  ISSUE_ROW_COLUMNS,
+  REGRESSED_RELEASE,
+  toIssueRows,
+} from './issue-row'
 export { normalizeEvent } from './normalize-event'
 export type * from './types'
-export { badgesOf, decodeCursor, encodeCursor, overviewWindowOf, uuidsOf } from './utils'
+export { badgesOf, overviewWindowOf } from './utils'

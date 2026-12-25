@@ -18,12 +18,7 @@ const UNDECIDED: TriageStatus = {
 }
 
 /** Whoever decided one of these is through with it, until it moves again. */
-export const DONE_STATUSES: ReadonlySet<TriageRecord['status']> = new Set([
-  'resolved',
-  'archived',
-  'approved',
-  'tracked',
-])
+export const DONE_STATUSES: ReadonlySet<TriageRecord['status']> = new Set(['resolved', 'archived'])
 
 export function triageKey(ref: TriageItemRef): string {
   return `${ref.scope.toLowerCase()}|${ref.itemKind}|${ref.itemRef}`

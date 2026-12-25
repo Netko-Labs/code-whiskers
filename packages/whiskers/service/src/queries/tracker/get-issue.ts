@@ -1,12 +1,14 @@
 import { eventTable, type HistogramPeriod, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, desc, eq, isNotNull, min, sql } from 'drizzle-orm'
+import { isUuid } from '../shared/ids'
 import type { Row } from '../shared/sql'
+import { denseSeries } from '../shared/trend'
 import { BREAKDOWN_LIMIT, HISTOGRAM_WINDOWS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
 import { getIssueTags } from './issue-tags'
 import type { BucketWindow, HistogramBucket, IssueDetail, NamedCount, ReleaseCount } from './types'
-import { bucketWindowOf, denseSeries, isUuid } from './utils'
+import { bucketWindowOf } from './utils'
 
 async function environmentsOf(issueId: string): Promise<NamedCount[]> {
   const rows = await db

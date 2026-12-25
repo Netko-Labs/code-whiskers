@@ -109,11 +109,6 @@ export interface IssueEventDetail extends EventDetail, EventTrace {
 
 export type IssueBadge = (typeof ISSUE_BADGES)[number]
 
-export interface Cursor {
-  value: string | number
-  id: string
-}
-
 export interface BadgeInput {
   fingerprint: string
   firstSeen: Date
@@ -216,8 +211,6 @@ export interface BucketWindow {
   stepMs: number
   length: number
 }
-
-export type OverviewWindow = BucketWindow
 
 export interface OverviewScope {
   range: OverviewRange

@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { dropStudioCache } from '../shared/studio'
 import { type AskInsider, keyOfPull, type PrRef } from './github'
-import { dropStudioCache } from './studio-client'
 import { readSuppressions } from './suppressions'
 import { closerOf, fetchBotThreads, type SeenThread } from './threads'
 import type { Decisions, PriorThread } from './types'

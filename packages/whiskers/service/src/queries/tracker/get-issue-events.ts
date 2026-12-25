@@ -2,8 +2,9 @@ import { eventTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, desc, eq, sql } from 'drizzle-orm'
 import { MAX_ISSUE_TITLE } from '../../tracker'
+import { decodeCursor, encodeCursor } from '../shared/cursor'
+import { isUuid } from '../shared/ids'
 import type { IssueEventPage } from './types'
-import { decodeCursor, encodeCursor, isUuid } from './utils'
 
 /** One issue's events, newest first, keyset-paged on `(received_at, id)`. `null`: bad cursor. */
 export const getIssueEvents = async (

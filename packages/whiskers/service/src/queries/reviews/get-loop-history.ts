@@ -1,11 +1,7 @@
-import {
-  type Finding,
-  findingTable,
-  type Review,
-  reviewTable,
-} from '@code-whiskers/whiskers-domain'
+import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, eq, inArray } from 'drizzle-orm'
+import type { LoopHistory } from './types'
 import { isReviewNamed } from './utils'
 
 /** Every completed round of a pull request, oldest first, with each round's findings. */
@@ -13,7 +9,7 @@ export const getLoopHistory = async (
   owner: string,
   repo: string,
   prNumber: number,
-): Promise<{ reviews: Review[]; findings: Finding[] }> => {
+): Promise<LoopHistory> => {
   const reviews = await db
     .select()
     .from(reviewTable)

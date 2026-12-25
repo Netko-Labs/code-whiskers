@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { SETTING_SOURCES } from '../values/setting'
+import { SETTING_SOURCES } from '../values'
 
 /** A value in force and who said so. */
 export const SettingOriginSchema = z.object({

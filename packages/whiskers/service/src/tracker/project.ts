@@ -1,6 +1,6 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Project } from '@code-whiskers/whiskers-domain'
-import { insertProject } from '../mutations/tracker/create-project'
+import { insertProject } from '../mutations'
 import { getProject, getProjectKeys } from '../queries'
 import { touchKey } from './key-usage'
 import { enabledKeyMatching } from './keys'

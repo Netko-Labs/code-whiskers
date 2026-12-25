@@ -8,12 +8,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { TRIAGE_ACTIVITY_KINDS, TRIAGE_ITEM_KINDS, TRIAGE_STATUSES } from '../schemas/triage'
+import { TRIAGE_ACTIVITY_KINDS, TRIAGE_ITEM_KINDS, TRIAGE_STATUSES } from '../values'
 import { user } from './auth'
 
 /**
  * A human's decision about machine output. Whiskers produces the finding; this
- * records that somebody resolved, approved, snoozed or argued with it, which is
+ * records that somebody resolved, archived, snoozed or argued with it, which is
  * why it lives on the source-of-truth side and references whiskers by id with
  * no foreign key.
  */
