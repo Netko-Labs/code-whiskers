@@ -189,4 +189,15 @@ describe('getStaleMembers', () => {
       { userId: 'juan', githubAccountId: '101' },
     ])
   })
+
+  test('by the GitHub account they signed in with last, when they merged two', async () => {
+    const [before, after] = [new Date('2026-12-01'), new Date('2026-12-02')]
+    await db.insert(account).values([
+      { id: 'a1', userId: 'juan', providerId: 'github', accountId: '101', updatedAt: before },
+      { id: 'a2', userId: 'juan', providerId: 'github', accountId: '102', updatedAt: after },
+    ])
+    expect(await getStaleMembers(new Date(Date.now() + 60_000))).toEqual([
+      { userId: 'juan', githubAccountId: '102' },
+    ])
+  })
 })

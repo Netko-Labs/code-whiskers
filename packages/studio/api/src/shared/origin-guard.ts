@@ -26,6 +26,18 @@ function trustedOrigins(): Set<string> {
 
 export const isTrustedOrigin = (origin: string): boolean => trustedOrigins().has(origin)
 
+/**
+ * Where to sign in from one of studio's other addresses. GitHub returns to BASE_URL alone, and a
+ * sign-in that began elsewhere is unknown there. Null where signing in works as it is.
+ */
+export function signInOriginFor(address: string): string | null {
+  const { app, auth } = studioEnvConfig
+  const { host } = new URL(address)
+  const home = new URL(app.baseUrl)
+  const isOther = auth.trustedOrigins.some((origin) => URL.parse(origin)?.host === host)
+  return isOther && host !== home.host ? home.origin : null
+}
+
 export const FORBIDDEN_ORIGIN = 'Forbidden origin'
 
 /**

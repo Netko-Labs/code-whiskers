@@ -159,7 +159,7 @@ export function credentialSummaries(
     credential: ReviewerCredentialPresence,
     isUsed: boolean,
   ): ReviewerCredentialState => {
-    if (credential.isSet) return 'stored'
+    if (credential.isSet) return credential.isReadable ? 'stored' : 'unreadable'
     if (held?.some((one) => one.name === credential.name && one.isSet)) return 'env'
     return isUsed ? 'needed' : 'unset'
   }
@@ -174,6 +174,7 @@ export const credentialFieldId = (name: ReviewerCredentialName): string => `cred
 
 export function credentialText({ state, uses }: CredentialSummary): string {
   if (state === 'stored') return 'Stored here, encrypted'
+  if (state === 'unreadable') return 'Stored under another ENCRYPTION_KEY: paste it again'
   if (state === 'env') return 'From the worker’s env'
   return state === 'needed' ? `Missing: ${uses.join(', ')} stop` : 'Not stored here'
 }

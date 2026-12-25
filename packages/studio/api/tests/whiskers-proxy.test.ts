@@ -130,6 +130,7 @@ describe('forwardSignedInToWhiskers', () => {
       }),
     )
     expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ error: expect.stringContaining('only reads') })
     expect(received).toHaveLength(0)
   })
 
@@ -155,6 +156,7 @@ describe('forwardSignedInToWhiskers', () => {
   test('a revoked or unknown key is refused', async () => {
     const response = await forwardSignedInToWhiskers(bearer('cw_dead'))
     expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ error: expect.stringContaining('revoked') })
     expect(received).toHaveLength(0)
   })
 
@@ -167,6 +169,7 @@ describe('forwardSignedInToWhiskers', () => {
   test('refuses an anonymous request without touching the worker', async () => {
     const response = await forwardSignedInToWhiskers(request())
     expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ error: expect.stringContaining('Bearer cw_') })
     expect(received).toHaveLength(0)
   })
 

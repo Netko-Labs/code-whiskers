@@ -2,7 +2,7 @@ import { StrictOctokit } from '@code-whiskers/octokit'
 import { account } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { isAPIError } from 'better-auth/api'
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { RequestError } from 'octokit'
 import { auth } from '../auth'
 import { couldNotAsk } from './github-unasked'
@@ -42,10 +42,12 @@ function tokenOf(accountId: string, userId: string): Promise<string | null> {
  * GitHub turns that away. Any other failure says nothing about the person: `GithubUnasked`.
  */
 export async function octokitForUser(userId: string): Promise<SignedInGithub | null> {
+  // Somebody who merged two GitHub accounts has both here: the one they signed in with last counts.
   const [row] = await db
     .select({ id: account.id })
     .from(account)
     .where(and(eq(account.userId, userId), eq(account.providerId, 'github')))
+    .orderBy(desc(account.updatedAt))
     .limit(1)
   const token = row && (await tokenOf(row.id, userId))
   if (!token) return null

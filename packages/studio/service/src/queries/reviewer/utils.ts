@@ -8,6 +8,7 @@ import {
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { like } from 'drizzle-orm'
+import { decrypt } from '../../shared'
 import { REVIEWER_CREDENTIAL_PREFIX, REVIEWER_KEY_PREFIX } from './constants'
 import type { ReviewerSettingRow } from './types'
 
@@ -27,6 +28,16 @@ export function settingsFrom(value: unknown): ReviewerSettings {
 
 export function credentialKey(name: ReviewerCredentialName): string {
   return `${REVIEWER_CREDENTIAL_PREFIX}${name}`
+}
+
+/** Null for one stored under another ENCRYPTION_KEY, which only entering it again mends. */
+export function openCredential(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  try {
+    return decrypt(value)
+  } catch {
+    return null
+  }
 }
 
 export function credentialNameOf(key: string): ReviewerCredentialName | null {

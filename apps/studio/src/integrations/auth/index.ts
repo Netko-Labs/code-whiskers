@@ -1,4 +1,5 @@
 export * from './client'
+export { endOtherSessions } from './sessions'
 export type * from './types'
 export { endSession, recheckAccess, recheckOnRefusal } from './utils'
 export { readViewerSeed } from './viewer-seed'

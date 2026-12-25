@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from '
 import { account, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { eq } from 'drizzle-orm'
 import { auth } from '../src/auth'
 import { getGithubLogin, type SyncResult, syncGithubInstallations } from '../src/github'
 
@@ -85,6 +86,18 @@ test('two tabs that open together renew it once, and both get it', async () => {
   const logins = await Promise.all([getGithubLogin('juan'), getGithubLogin('juan')])
   expect(logins).toEqual([{ login: 'juan' }, { login: 'juan' }])
   expect(renewals).toBe(1)
+})
+
+// better-auth gives both to one person: GitHub vouches for the same address on each.
+test('somebody who merged two GitHub accounts is who they signed in as last', async () => {
+  const ago = (ms: number) => ({ updatedAt: new Date(Date.now() - ms) })
+  await keep({ id: 'given-up', accountId: '2', accessToken: 'ghu_given_up', ...ago(HOUR_MS) })
+  await keep({ id: 'kept', accessToken: 'ghu_kept', ...ago(1_000) })
+  expect(await getGithubLogin('juan')).toEqual({ login: 'juan' })
+  // What a sign-in does to its row.
+  await db.update(account).set({ scope: 'read:user' }).where(eq(account.id, 'given-up'))
+  await getGithubLogin('juan')
+  expect(shown).toEqual(['token ghu_kept', 'token ghu_given_up'])
 })
 
 describe('there is nothing to ask GitHub with', () => {

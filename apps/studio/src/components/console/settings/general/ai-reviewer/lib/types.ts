@@ -127,8 +127,11 @@ export type ReviewerCredentialForm = {
   remove: () => void
 }
 
-/** Stored in studio, held by the worker's env only, missing for an active provider, or unused. */
-export type ReviewerCredentialState = 'stored' | 'env' | 'needed' | 'unset'
+/**
+ * Stored in studio, stored but no longer readable, held by the worker's env only, missing for an
+ * active provider, or unused.
+ */
+export type ReviewerCredentialState = 'stored' | 'unreadable' | 'env' | 'needed' | 'unset'
 
 export type CredentialSummary = {
   credential: ReviewerCredentialPresence

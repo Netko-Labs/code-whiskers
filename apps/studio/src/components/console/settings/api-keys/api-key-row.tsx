@@ -20,7 +20,7 @@ export function ApiKeyRow({ apiKey, onRevoke }: ApiKeyRowProps) {
         >
           {apiKey.name}
         </span>
-        <span className="truncate text-2xs text-muted-foreground">
+        <span className="text-pretty text-2xs text-muted-foreground">
           {lastUse} · {SCOPE_LABEL[apiKey.scope].toLowerCase()}
         </span>
       </div>

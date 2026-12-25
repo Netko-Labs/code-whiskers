@@ -36,7 +36,12 @@ const reviewer = (overrides: Partial<InstanceReviewer> = {}): InstanceReviewer =
   ...overrides,
 })
 
-const presence = (name: ReviewerCredentialName, isSet = false) => ({ name, isSet, updatedAt: null })
+const presence = (name: ReviewerCredentialName, isSet = false, isReadable = isSet) => ({
+  name,
+  isSet,
+  isReadable,
+  updatedAt: null,
+})
 
 describe('parseDraft', () => {
   test('empty fields inherit and numbers parse', () => {
@@ -190,6 +195,17 @@ describe('credentialSummaries', () => {
     expect(summaries.slice(0, 1).map(credentialText)).toEqual([
       'Missing: reviews, mentions and fixes stop',
     ])
+  })
+
+  test('one stored under another ENCRYPTION_KEY has to come again, whatever the env holds', () => {
+    const lost = [presence('AI_GATEWAY_API_KEY', true, false)]
+    const providers = { review: 'openrouter', mention: 'openrouter' } as const
+    const summaries = credentialSummaries(lost, worker, providers)
+
+    expect(summaries.map(credentialText)).toEqual([
+      'Stored under another ENCRYPTION_KEY: paste it again',
+    ])
+    expect(otherKeysText(summaries)).toBe('None stored here')
   })
 
   test('the folded keys name the ones that are set', () => {

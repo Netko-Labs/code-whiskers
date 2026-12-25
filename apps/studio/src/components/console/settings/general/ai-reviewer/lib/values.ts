@@ -101,6 +101,7 @@ export const CREDENTIAL_PROVIDER: Record<ReviewerCredentialName, ReviewerProvide
 
 export const CREDENTIAL_MARK: Record<ReviewerCredentialState, CredentialMark> = {
   stored: { state: 'closed', tone: 'neutral' },
+  unreadable: { state: 'open', tone: 'warning' },
   env: { state: 'closed', tone: 'neutral' },
   needed: { state: 'open', tone: 'warning' },
   unset: { state: 'dashed', tone: 'neutral' },
