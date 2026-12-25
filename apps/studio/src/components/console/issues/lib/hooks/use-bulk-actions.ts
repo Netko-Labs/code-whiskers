@@ -2,9 +2,9 @@ import { useCallback, useMemo, useState } from 'react'
 import { countOf } from '@/components/shared/stats'
 import type { Member, ResolveMode } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
+import { flashFailure } from '../../../shared/flash'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
 import { useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
-import { useConsoleStore } from '../../../use-console-store'
 import { SELECT_ALL_LIMIT } from '../constants'
 import type { BulkMenu, IssueListState, IssueSelection } from '../types'
 import { bulkTargets, isPutAway, sharedAssignee } from '../utils'
@@ -76,9 +76,7 @@ export function useBulkActions(
       setLoadingAll(false)
       selection.set(ids)
       if (!isComplete) {
-        useConsoleStore
-          .getState()
-          .flashFailure(`Could not read the whole list. ${countOf(ids.length, 'issue')} selected`)
+        flashFailure(`Could not read the whole list. ${countOf(ids.length, 'issue')} selected`)
       }
     },
   }

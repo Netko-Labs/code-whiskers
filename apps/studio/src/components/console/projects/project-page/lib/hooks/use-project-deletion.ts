@@ -8,7 +8,7 @@ import {
   whiskersProjectQuery,
 } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { ProjectDeletion } from '../types'
 import { dropFromLists } from '../utils'
 
@@ -22,11 +22,10 @@ export function useProjectDeletion(project: WhiskersProject): ProjectDeletion {
     onSuccess: () => {
       isDeleted.current = true
       dropFromLists(queryClient, project.id)
-      useConsoleStore.getState().flash(`${project.name} deleted`)
+      flash(`${project.name} deleted`)
       return navigate({ to: '/console/projects', search: { scope: undefined }, replace: true })
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not deleted: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not deleted: ${failureReason(error)}`),
   })
 
   // Once the page has left: before that, an emptied cache makes it read the deleted project again.

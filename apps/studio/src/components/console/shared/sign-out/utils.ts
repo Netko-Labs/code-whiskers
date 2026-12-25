@@ -1,7 +1,7 @@
 import { endSession } from '@/integrations/auth'
-import { useConsoleStore } from '../../use-console-store'
+import { flashFailure } from '../flash'
 
 /** Leaves the console. `endSession` throws the sentence to show when the session is still open. */
 export async function signOutOrSay(): Promise<void> {
-  await endSession().catch((error: Error) => useConsoleStore.getState().flashFailure(error.message))
+  await endSession().catch((error: Error) => flashFailure(error.message))
 }

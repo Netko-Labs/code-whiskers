@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { DAY_MS } from '@/shared/format-date'
 import {
   formatClock,
   formatDuration,
@@ -8,7 +9,6 @@ import {
   formatWindow,
 } from './format'
 import { boundsOf, parseRangeSearch, presetReaching, presetsWithin, windowSpecOf } from './utils'
-import { DAY_MS } from './values'
 
 describe('parseRangeSearch', () => {
   test('a known preset survives; an unknown one is dropped', () => {

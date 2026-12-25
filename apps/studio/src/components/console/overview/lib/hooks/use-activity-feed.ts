@@ -7,6 +7,7 @@ import {
   whiskersProjectsQuery,
   whiskersReviewsQuery,
 } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import { isInScope, useConsoleScope } from '../../../shared/console-scope'
 import { useRetryFailed } from '../../../shared/failed-reads'
 import type { ActivityFeed } from '../types'
@@ -35,8 +36,8 @@ export function useActivityFeed(): ActivityFeed {
     return toFeedEntries(
       {
         activity: (activity.data ?? []).filter((entry) => isInScope(scope, activitySubject(entry))),
-        reviews: (reviews.data ?? []).filter(({ owner, repo }) =>
-          isInScope(scope, { repository: `${owner}/${repo}` }),
+        reviews: (reviews.data ?? []).filter((review) =>
+          isInScope(scope, { repository: slugOf(review) }),
         ),
         titles: new Map(titled.map((issue) => [issue.id, issue.title])),
         patterns: patterns ?? [],

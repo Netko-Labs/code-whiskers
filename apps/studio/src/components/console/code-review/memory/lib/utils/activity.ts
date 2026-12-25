@@ -1,8 +1,8 @@
 import type { MemoryActivity, MovedFindings, Repository } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { slugOf } from '@/shared/github-url'
 import type { FieldChange, MemoryFilter, NoteChange, RepositoryNamer } from '../types'
 import { ACTION_VERB, KIND_META } from '../values'
-import { slugOf } from './drafts'
 import { appliesIn, hasWords } from './filters'
 import { personOf, placeOf } from './words'
 

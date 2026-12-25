@@ -1,4 +1,4 @@
-import { DAY_MS, formatDay } from '../../telemetry-time'
+import { DAY_MS, formatDay } from '@/shared/format-date'
 import type { RangeDraft, RangeOutcome } from './types'
 
 const pad = (value: number) => String(value).padStart(2, '0')

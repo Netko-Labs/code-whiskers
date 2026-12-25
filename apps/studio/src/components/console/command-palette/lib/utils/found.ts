@@ -1,7 +1,9 @@
 import { IconHash } from '@tabler/icons-react'
 import type { WhiskersIssue, WhiskersPullRequest } from '@/integrations/whiskers'
 import { formatAgo } from '@/shared/format-date'
-import { listedFacts, pullRequestUrl } from '../../../code-review/shared/review-model'
+import { pullRequestUrl, slugOf } from '@/shared/github-url'
+import { lowerFirst } from '@/shared/letter-case'
+import { listedFacts } from '../../../code-review/shared/review-model'
 import { listSentence } from '../../../shared/console-data'
 import { OUTAGE_WORDS, type Outage } from '../../../shared/outage'
 import { issueRing, loopRing } from '../../../shared/ring-state'
@@ -38,7 +40,7 @@ export function issueIdCommand(issueId: string): PaletteCommand {
 
 /** One that Whiskers has not read yet has no page here, so it opens on GitHub. */
 export function pullRequestCommand(pull: WhiskersPullRequest, asked: string): PaletteCommand {
-  const slug = `${pull.owner}/${pull.repo}`
+  const slug = slugOf(pull)
   const facts = listedFacts(pull)
   return {
     id: `pull:${pull.id}`,
@@ -57,6 +59,6 @@ export function pullRequestCommand(pull: WhiskersPullRequest, asked: string): Pa
 export function searchTrouble(failed: string[], outage: Outage | null): string | null {
   if (failed.length === 0) return null
   const { who } = OUTAGE_WORDS[outage ?? 'away']
-  const reason = outage && outage !== 'away' ? who : `${who.charAt(0).toLowerCase()}${who.slice(1)}`
+  const reason = outage && outage !== 'away' ? who : lowerFirst(who)
   return `${listSentence(failed, 'were not searched')}: ${reason}.`
 }

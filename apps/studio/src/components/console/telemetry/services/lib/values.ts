@@ -1,4 +1,5 @@
 import type { MenuOption } from '@/components/shared/toolbar'
+import { HOUR_MS } from '@/shared/format-date'
 import type { RangeKey } from '../../shared/telemetry-time'
 import type { ServiceSort } from './types'
 
@@ -7,7 +8,7 @@ export const SERVICE_BUCKETS = 24
 /** A service with an environment per branch would push the others off the page. */
 export const RUNS_SHOWN = 4
 /** An environment that says nothing for this long, while another one does, is hardly in use. */
-export const RUN_QUIET_MS = 60 * 60_000
+export const RUN_QUIET_MS = HOUR_MS
 
 export const SERVICE_SORTS: MenuOption<ServiceSort>[] = [
   { value: 'failing', label: 'Most failures' },

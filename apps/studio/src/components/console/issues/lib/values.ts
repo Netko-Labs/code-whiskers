@@ -58,13 +58,6 @@ export const LIST_NAMES: Record<IssueListKind, string> = {
   regressions: 'Regressions',
 }
 
-export const STATUS_WORDS: Record<IssueStatusFilter, string> = {
-  unresolved: 'unresolved',
-  resolved: 'resolved',
-  archived: 'archived',
-  all: 'any status',
-}
-
 /** The columns after the title, shared by the labels, the rows and their skeleton. */
 export const COLUMN = {
   trend: 'w-[84px] shrink-0 @max-4xl/list:hidden',

@@ -1,10 +1,9 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import { formatNames } from '@/shared/format-names'
-import { ConfirmAction } from '../../shared/confirm-dialog'
 import { Fold, SettingsRows } from '../../shared/settings-ui'
 import { accountKind } from '../shared/installations'
+import { ApproveInstallation } from './approve-installation'
 import { InstallationRow } from './installation-row'
-import { APPROVE_CONSEQUENCE, type InstallationListProps } from './lib'
+import type { InstallationListProps } from './lib'
 
 export function IgnoredInstallations({ installations, decision }: InstallationListProps) {
   return (
@@ -20,19 +19,7 @@ export function IgnoredInstallations({ installations, decision }: InstallationLi
               text: `Ignored · ${accountKind(installation).toLowerCase()}`,
             }}
           >
-            <ConfirmAction
-              trigger={
-                <Button size="sm" variant="outline" aria-label={`Approve ${installation.login}`}>
-                  Approve
-                </Button>
-              }
-              title={`Approve ${installation.login}?`}
-              confirmLabel="Approve"
-              isDestructive={false}
-              onConfirm={() => decision.approve(installation)}
-            >
-              {APPROVE_CONSEQUENCE}
-            </ConfirmAction>
+            <ApproveInstallation installation={installation} onApprove={decision.approve} />
           </InstallationRow>
         ))}
       </SettingsRows>

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
 import { whiskersReviewedRepositoriesQuery } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import { isInScope, useOrganizationScope } from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { RepositoryFilter, RepositoryListState } from '../types'
@@ -21,8 +22,8 @@ export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryL
   const organizations = useQuery({ ...organizationsQuery(), retry: false })
   const data = useMemo(
     () =>
-      repositories.data?.filter(({ owner, name }) =>
-        isInScope(scope, { repository: `${owner}/${name}` }),
+      repositories.data?.filter((repository) =>
+        isInScope(scope, { repository: slugOf(repository) }),
       ),
     [repositories.data, scope],
   )

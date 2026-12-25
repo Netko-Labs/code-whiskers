@@ -1,3 +1,4 @@
+import { DAY_MS } from '@/shared/format-date'
 import type { ConsoleOrg } from '../../shared/console-model'
 
 export const NAV_ROW =
@@ -29,7 +30,7 @@ export const OWN_ADDRESS = { exact: true, includeSearch: false } as const
 
 export const NAV_COLLAPSED_KEY = 'codewhiskers.nav.collapsed'
 export const OPENED_PROJECTS_KEY = 'codewhiskers.nav.projects'
-export const NOTIFICATION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+export const NOTIFICATION_WINDOW_MS = 7 * DAY_MS
 export const MAX_NOTIFICATIONS = 10
 /** While there is other news, yours take no more lines than this. */
 export const OWN_NOTIFICATIONS = 5

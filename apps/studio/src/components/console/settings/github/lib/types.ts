@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { RingState, Tone } from '@/components/shared/status'
 import type { Installation } from '@/integrations/studio-api'
+import type { StateWords } from '../../../shared/settings-ui'
 
 export type InstallationDecision = {
   approve: (installation: Installation) => void
@@ -13,16 +13,15 @@ export type DecisionInput = {
   isApproved: boolean
 }
 
-export type InstallationState = {
-  state: RingState
-  tone: Tone
-  text: string
-}
-
 export type InstallationRowProps = {
   installation: Installation
-  status: InstallationState
+  status: StateWords
   children?: ReactNode
+}
+
+export type ApproveInstallationProps = {
+  installation: Installation
+  onApprove: InstallationDecision['approve']
 }
 
 export type InstallationListProps = {
@@ -30,10 +29,6 @@ export type InstallationListProps = {
   decision: InstallationDecision
 }
 
-export type GithubActionsProps = {
-  /** Where the App is installed, unless the page itself offers that. */
+export type NoInstallationsProps = {
   installUrl: string | undefined
-  isLoading: boolean
 }
-
-export type NoInstallationsProps = Pick<GithubActionsProps, 'installUrl'>

@@ -1,13 +1,13 @@
 import type { CatExpressionName } from '@code-whiskers/ui/brand'
 import { countOf, formatInteger } from '@/components/shared/stats'
 import { type IssueBadge, loudestBadge } from '@/integrations/whiskers'
+import { formatList } from '@/shared/format-names'
+import { upperFirst } from '@/shared/letter-case'
 import type { ConsoleItem } from '../../../shared/console-model'
 import type { LoopStanding } from '../../../shared/ring-state'
 import type { SignalGaps } from '../types'
 import { ATTENTION_KINDS, NO_GAPS, QUIET_LINE } from '../values'
 import { isWorkerDown, silenceOf } from './gaps'
-
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 const REVIEW_KIND: Partial<Record<LoopStanding, keyof typeof ATTENTION_KINDS>> = {
   failed: 'failed',
@@ -56,8 +56,7 @@ export function headlineOf(count: number, gaps: SignalGaps = NO_GAPS): string {
   }
   const bound = boundOf(gaps)
   const things = count === 1 ? 'one thing needs' : `${formatInteger(count)} things need`
-  const sentence = `${bound} ${things} you.`.trim()
-  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`
+  return upperFirst(`${bound} ${things} you.`.trim())
 }
 
 function quietLineOf(gaps: SignalGaps): string {
@@ -87,7 +86,7 @@ export function breakdownOf(
     return countOf(count, one, many)
   })
   if (unreadIssues > 0) parts.push(countOf(unreadIssues, 'more issue'))
-  return `${LIST.format(parts)}.`
+  return `${formatList(parts)}.`
 }
 
 /** The ring behind the mouse closes when nothing is left, and breaks while an alert fires. */

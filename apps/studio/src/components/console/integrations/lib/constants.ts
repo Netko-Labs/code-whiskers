@@ -1,3 +1,5 @@
+import { DAY_MS } from '@/shared/format-date'
+
 export const CONNECTION_PATHS = [
   '/console/settings/github',
   '/console/repositories',
@@ -8,4 +10,4 @@ export const CONNECTION_PATHS = [
   '/console/settings/api-keys',
 ] as const
 
-export const LAST_DAY = { sinceMs: 24 * 60 * 60 * 1000 }
+export const LAST_DAY = { sinceMs: DAY_MS }

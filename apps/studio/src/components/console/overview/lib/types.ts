@@ -172,13 +172,6 @@ export type TimelineAxisProps = {
   cursor: ChartCursor
 }
 
-export type TimelineGuidesProps = {
-  length: number
-  ticks: TimelineTick[]
-  active: number | null
-  className?: string
-}
-
 export type TimelineKeyProps = {
   peak: number
   hasFresh: boolean

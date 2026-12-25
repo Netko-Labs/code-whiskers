@@ -1,5 +1,7 @@
 import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
+import { isUuid } from '@/shared/uuid'
 import { repositoryName, type ScopedSubject } from '../../../shared/console-scope'
 import { shortRelease } from '../../../shared/issue-lifecycle'
 import { patternWords } from '../../../shared/log-pattern'
@@ -7,14 +9,11 @@ import { reviewRing, whiskersActRing } from '../../../shared/ring-state'
 import type { FeedEntry, FeedSources, FeedSubject } from '../types'
 import { PERSON_VERBS, REVIEW_VERBS, WHISKERS_VERBS } from '../values'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PROJECT_SCOPE = /^project:(.+)$/
-
-const slugOf = (review: Pick<WhiskersReview, 'owner' | 'repo'>) => `${review.owner}/${review.repo}`
 
 export function activityIssueIds(activity: RecentTriageActivity[]): string[] {
   const ids = activity
-    .filter((entry) => entry.itemKind === 'issue' && UUID.test(entry.itemRef))
+    .filter((entry) => entry.itemKind === 'issue' && isUuid(entry.itemRef))
     .map((entry) => entry.itemRef)
   return [...new Set(ids)].sort()
 }

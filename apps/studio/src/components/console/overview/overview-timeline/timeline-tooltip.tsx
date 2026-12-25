@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { FACT_DOT } from '@/shared/facts'
+import { besideColumn } from '../../shared/chart-cursor'
 import { itemRing } from '../../shared/ring-state'
 import {
   BAR_FILL,
@@ -33,10 +34,7 @@ export function TimelineTooltip({ bucket, stepMs, position }: TimelineTooltipPro
   return (
     <div
       aria-hidden
-      style={{
-        left: `calc(var(--lane-label) + (100% - var(--lane-label)) * ${position})`,
-        transform: `translateX(${position > 0.5 ? 'calc(-100% - 16px)' : '16px'})`,
-      }}
+      style={besideColumn(position)}
       className="pointer-events-none absolute top-8 z-20 flex w-max max-w-[min(300px,60%)] flex-col gap-1.5 rounded-lg bg-popover px-3 py-2.5 text-2xs text-popover-foreground shadow-overlay max-md:max-w-[52%]"
     >
       <span className="font-mono text-muted-foreground">{bucketSpan(bucket, stepMs)}</span>

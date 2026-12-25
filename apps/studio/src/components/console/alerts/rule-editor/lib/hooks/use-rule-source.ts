@@ -1,15 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRuleQuery } from '@/integrations/alerts-api'
-import { ResponseError } from '@/integrations/observability'
+import { isNotFound } from '@/integrations/observability'
 import { organizationsQuery } from '@/integrations/studio-api'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import { useRuleNames } from '../../../shared/rule-names'
 import type { RuleEditorSearch, RuleSource } from '../types'
 import { draftToEdit, newRuleDraft } from '../utils'
-
-/** Gone, someone else's, or never an id at all. */
-const isMissing = (error: Error | null) =>
-  error instanceof ResponseError && (error.status === 404 || error.status === 422)
 
 /** The draft the editor starts from: the saved rule, or a new one. */
 export function useRuleSource(
@@ -21,7 +17,7 @@ export function useRuleSource(
   const names = useRuleNames()
   const retry = useRetryFailed()
 
-  if (isMissing(rule.error)) return { status: 'missing' }
+  if (isNotFound(rule.error)) return { status: 'missing' }
   // Only a first read that failed: a later one must not take the draft off the screen.
   if (ruleId && rule.isLoadingError) return { status: 'error', missing: 'The rule', retry }
   if (orgs.isLoadingError) return { status: 'error', missing: 'Your organizations', retry }

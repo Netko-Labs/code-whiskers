@@ -1,8 +1,8 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { ConfirmAction } from '../../shared/confirm-dialog'
 import { SettingsRows, SettingsSection } from '../../shared/settings-ui'
+import { ApproveInstallation } from './approve-installation'
 import { InstallationRow } from './installation-row'
-import { APPROVE_CONSEQUENCE, type InstallationListProps, waitingState } from './lib'
+import { type InstallationListProps, waitingState } from './lib'
 
 /** Anyone on GitHub can install the App, so an account counts only once someone here says so. */
 export function WaitingInstallations({ installations, decision }: InstallationListProps) {
@@ -27,19 +27,7 @@ export function WaitingInstallations({ installations, decision }: InstallationLi
             >
               Ignore
             </Button>
-            <ConfirmAction
-              trigger={
-                <Button size="sm" variant="outline" aria-label={`Approve ${installation.login}`}>
-                  Approve
-                </Button>
-              }
-              title={`Approve ${installation.login}?`}
-              confirmLabel="Approve"
-              isDestructive={false}
-              onConfirm={() => decision.approve(installation)}
-            >
-              {APPROVE_CONSEQUENCE}
-            </ConfirmAction>
+            <ApproveInstallation installation={installation} onApprove={decision.approve} />
           </InstallationRow>
         ))}
       </SettingsRows>

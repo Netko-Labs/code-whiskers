@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { type Organization, organizationsQuery, syncGithub } from '@/integrations/studio-api'
 import { formatNames } from '@/shared/format-names'
-import { useConsoleStore } from '../../../use-console-store'
 import type { ConsoleOrg } from '../../console-model'
+import { flash, flashFailure } from '../../flash'
 import type { OrganizationsResult } from '../types'
 import { refetchAfterSync, uncheckedNote } from '../utils'
 
@@ -34,16 +34,14 @@ export function useGithubSync(): void {
     mutationFn: () => syncGithub(),
     onSuccess: ({ waiting }) => {
       if (waiting.length > 0) {
-        useConsoleStore
-          .getState()
-          .flash(`Waiting for approval in Settings → GitHub: ${formatNames(waiting)}`)
+        flash(`Waiting for approval in Settings → GitHub: ${formatNames(waiting)}`)
       }
       return refetchAfterSync(queryClient)
     },
     onError: (error) => {
       const known = queryClient.getQueryData(organizationsQuery().queryKey)
       const note = uncheckedNote(error, known?.length !== 0)
-      if (note) useConsoleStore.getState().flashFailure(note)
+      if (note) flashFailure(note)
     },
   })
 

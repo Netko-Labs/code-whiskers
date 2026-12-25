@@ -1,5 +1,6 @@
 import { countOf } from '@/components/shared/stats'
 import type { AlertTrigger } from '@/integrations/alerts-api'
+import { lowerFirst } from '@/shared/letter-case'
 import type { RuleShape, RuleSubject, SentenceNames, SentencePart } from './types'
 import {
   ISSUE_EVENT_TRIGGERS,
@@ -78,7 +79,7 @@ function whenParts(rule: RuleShape, projects: string[] | null): SentencePart[] {
   if (ISSUE_EVENT_TRIGGERS.includes(trigger)) return eventParts(rule.triggers)
   if (!RATE_TRIGGERS.includes(trigger)) {
     const { label } = TRIGGER_COPY[trigger]
-    return [value(label.charAt(0).toLowerCase() + label.slice(1))]
+    return [value(lowerFirst(label))]
   }
   return [
     ...(trigger === 'error_rate' ? whoseParts(projects) : [value('an issue')]),

@@ -11,6 +11,7 @@ import type {
   ReviewerProvider,
 } from '@/integrations/studio-api'
 import { formatCost } from '@/shared/format-cost'
+import { numberOrNull } from '../../../../lib'
 import type {
   ActiveProviders,
   CredentialSummary,
@@ -45,7 +46,6 @@ export function draftFrom(settings: ReviewerSettings = INHERITED_SETTINGS): Revi
 }
 
 const orNull = (value: string): string | null => value.trim() || null
-const numberOrNull = (value: string): number | null => (value.trim() ? Number(value) : null)
 
 /** The draft as studio takes it, or the first field it would refuse. */
 export function parseDraft(

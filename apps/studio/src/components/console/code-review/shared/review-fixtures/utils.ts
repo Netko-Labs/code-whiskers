@@ -102,17 +102,6 @@ export function facts(extra: Partial<LoopFacts> = {}): LoopFacts {
   }
 }
 
-/** What a person reads of a rendered page, with code inside its sentence. */
-export function wordsOf(html: string): string {
-  return html
-    .replace(/<\/?code[^>]*>/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&#x27;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-}
-
 export function repository(extra: Partial<Repository> = {}): Repository {
   return {
     id: 1,

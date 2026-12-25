@@ -1,4 +1,4 @@
-import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from './constants'
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/shared/format-date'
 import type { ArchiveGroup, ArchiveOption, ResolveOption } from './types'
 
 export const RESOLVE_OPTIONS: ResolveOption[] = [
@@ -12,7 +12,7 @@ export const SNOOZE_OPTIONS: ArchiveOption[] = [
   { id: '2h', label: '2 hours', choice: { kind: 'for', ms: 2 * HOUR_MS } },
   { id: '6h', label: '6 hours', choice: { kind: 'for', ms: 6 * HOUR_MS } },
   { id: '1d', label: '1 day', choice: { kind: 'for', ms: DAY_MS } },
-  { id: '1w', label: '1 week', choice: { kind: 'for', ms: WEEK_MS } },
+  { id: '1w', label: '1 week', choice: { kind: 'for', ms: 7 * DAY_MS } },
 ]
 
 export const ARCHIVE_GROUPS: ArchiveGroup[] = [

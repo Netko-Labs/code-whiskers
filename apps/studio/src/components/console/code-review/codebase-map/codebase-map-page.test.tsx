@@ -7,8 +7,7 @@ import {
   whiskersProjectsQuery,
 } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
-import { wordsOf } from '../shared/review-fixtures'
+import { proseOf, renderPage } from '@/shared/render-page'
 import { CodebaseMapPage } from './codebase-map-page'
 import type { CodebaseMapSearch } from './lib'
 
@@ -40,7 +39,7 @@ const read = async (
   address = '',
 ) => {
   const html = await renderPage(<CodebaseMapPage search={search} />, { search: address, seed })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 describe('the codebase map', () => {

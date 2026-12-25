@@ -2,8 +2,9 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Section } from '@/components/shared/page'
 import { StateRing } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { blobUrl } from '@/shared/github-url'
 import { FilePath } from '../../shared/file-path'
-import { blobUrl, isOver } from '../shared/review-model'
+import { isOver } from '../shared/review-model'
 import { type ReviewThreadProps, unreadGroups } from './lib'
 
 /** Files that stop an approval because no model read them, and who reads them now. */

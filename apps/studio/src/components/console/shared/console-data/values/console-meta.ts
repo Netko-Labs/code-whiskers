@@ -1,6 +1,7 @@
 import { ALERT_FIRINGS_KEY, ALERT_PREVIEW_KEY, ALERTS_KEY } from '@/integrations/alerts-api'
 import type { TriageItemKind } from '@/integrations/studio-api'
 import type { IssueListParams } from '@/integrations/whiskers'
+import { DAY_MS, MINUTE_MS } from '@/shared/format-date'
 import type { TriageBucket } from '../../console-model'
 import type { CountSource, ItemSource } from '../types'
 
@@ -24,7 +25,7 @@ export const REGRESSED_ISSUE_QUERY: IssueListParams = { ...WAITING_ISSUE_QUERY, 
  * An hour that passes is announced by nobody, yet it ends a spike and "14 lines this hour": what the
  * worker judged by the clock is read again this often.
  */
-export const CLOCK_REFRESH_MS = 5 * 60 * 1000
+export const CLOCK_REFRESH_MS = 5 * MINUTE_MS
 
 const ITEM_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs', 'alerts']
 
@@ -42,7 +43,7 @@ export const BUCKET_SOURCES: Record<TriageBucket, CountSource[]> = {
 export const LOG_PATTERNS_READ = 50
 
 /** How far back "Show done" looks, and how many decisions of that time it lists. */
-export const DONE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+export const DONE_WINDOW_MS = 7 * DAY_MS
 export const DONE_READ = 200
 
 /** The list that has what a decision is about. */

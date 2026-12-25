@@ -8,7 +8,7 @@ import {
 } from '@/integrations/studio-api'
 import { type WhiskersProject, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import type { MemorySearch } from './lib'
 import { entryWith, noteWith, repositoryWith } from './lib/utils/fixtures'
 import { MemoryPage } from './memory-page'
@@ -40,8 +40,6 @@ const render = (scope: string, search: MemorySearch = {}, isKnown = true, notes 
     },
   })
 
-const wordsOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
-
 describe("notes in a project's scope", () => {
   test('are those of the repository it is linked to', async () => {
     expect(await render('project:7')).toContain('Money is integer cents')
@@ -70,9 +68,9 @@ describe("notes in a project's scope", () => {
       expect(html).toContain('No notes to show for other/toolkit')
       expect(html).toContain('other is not one of yours here')
       expect(html).not.toContain('Add a note')
-      expect(wordsOf(html)).toMatch(/In use Retired Activity/)
+      expect(proseOf(html)).toMatch(/In use Retired Activity/)
     }
-    expect(wordsOf(await render('acme/checkout'))).toMatch(/In use 1 Retired 0 Activity/)
+    expect(proseOf(await render('acme/checkout'))).toMatch(/In use 1 Retired 0 Activity/)
   })
 
   test('a quiet activity names where the console is looking', async () => {
@@ -94,7 +92,7 @@ test('after the last note is deleted, Activity still leads to the way to take it
   expect(await render('', {}, true, [])).toMatch(/<nav aria-label="Which notes".*Activity.*<\/nav>/)
   const activity = await render('', { tab: 'activity' }, true, [])
   expect(activity).toContain('Money is integer cents')
-  expect(wordsOf(activity)).toMatch(/deleted a rule .* Undo .*added a rule/)
+  expect(proseOf(activity)).toMatch(/deleted a rule .* Undo .*added a rule/)
   expect(activity.match(/>Undo</g)).toHaveLength(1)
 })
 

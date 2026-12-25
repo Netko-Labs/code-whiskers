@@ -1,6 +1,5 @@
 export {
   formatClock,
-  formatDay,
   formatDayName,
   formatDuration,
   formatLimit,
@@ -20,4 +19,4 @@ export {
   searchNumber,
   windowSpecOf,
 } from './utils'
-export { DAY_MS, WITHOUT_TAB } from './values'
+export { WITHOUT_TAB } from './values'

@@ -1,12 +1,11 @@
 import { IconBox, IconLayoutList } from '@tabler/icons-react'
 import type { WhiskersProject } from '@/integrations/whiskers'
+import { DAY_MS } from '@/shared/format-date'
 import type { ConsoleNavItem } from '../../shared/console-model'
 import { PROJECT_SCOPE_PREFIX } from '../../shared/console-scope'
 import { lastSignalAt } from '../../shared/ring-state'
 import { isNavActive } from './utils'
 import { MAX_NAV_PROJECTS } from './values'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The project an address is about: its own page, or the one the lists are narrowed to. */
 export function projectAt(pathname: string, { scope }: { scope?: string }): string | null {

@@ -1,17 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { proseOf } from '@/shared/render-page'
 import { EmptyState } from './empty-state'
 import { ErrorState } from './error-state'
 import { ErrorDescription } from './lib'
 import { LoadNote } from './load-note'
 import { NoMatches } from './no-matches'
-
-const wordsOf = (html: string) =>
-  html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 
 const headingsOf = (html: string) => html.match(/<h\d/g)
 
@@ -20,7 +15,7 @@ describe('EmptyState', () => {
     const html = renderToStaticMarkup(
       <EmptyState title="No errors yet" expression="sleeping" action={<a href="/x">Send one</a>} />,
     )
-    expect(wordsOf(html)).toBe('No errors yet Send one')
+    expect(proseOf(html)).toBe('No errors yet Send one')
     expect(html).not.toMatch(/aria-label|role="img"/)
   })
 
@@ -50,8 +45,8 @@ describe('ErrorState', () => {
     )
 
   test('the frame says why, unless the page knows better', () => {
-    expect(wordsOf(failed())).toBe('Traces did not load Whiskers is not answering.')
-    expect(wordsOf(failed('The rest did.'))).toBe('Traces did not load The rest did.')
+    expect(proseOf(failed())).toBe('Traces did not load Whiskers is not answering.')
+    expect(proseOf(failed('The rest did.'))).toBe('Traces did not load The rest did.')
   })
 
   test('a page that gives the frame’s reason keeps the frame from saying it again', () => {

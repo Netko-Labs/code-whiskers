@@ -156,7 +156,7 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   thing calls `useTabName(name)` once it knows what it shows; until then the address names the tab.
   The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A page
   without the console around it goes by its heading.
-- **Toasts**: `useConsoleStore.getState().flash(message, onUndo?)` for what happened, which is only
+- **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only
   said, and `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with Undo
   or a reason to read, and longer while someone points at it. They stand above an open dialog, and are
   heard over it.

@@ -1,5 +1,6 @@
 export { FieldsSkeleton } from './fields-skeleton'
 export { Fold } from './fold'
+export type { StateWords } from './lib'
 export { SaveBar } from './save-bar'
 export { SettingField } from './setting-field'
 export { SettingsPage } from './settings-page'

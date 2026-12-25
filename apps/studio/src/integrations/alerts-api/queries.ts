@@ -1,11 +1,10 @@
 import { queryOptions } from '@tanstack/react-query'
-import { fetchStudio, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
+import { fetchStudio, okSchema, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import {
   type AlertRuleInput,
   type AlertRulePatch,
   alertCreatedSchema,
   alertFiringListSchema,
-  alertOkSchema,
   alertPreviewSchema,
   alertRuleListSchema,
   alertRuleSchema,
@@ -62,10 +61,10 @@ export const createAlertRule = (input: AlertRuleInput) =>
   fetchStudio('/alerts', alertCreatedSchema, 'POST', input)
 
 export const updateAlertRule = (id: string, patch: AlertRulePatch) =>
-  fetchStudio(`/alerts/${id}`, alertOkSchema, 'PATCH', patch)
+  fetchStudio(`/alerts/${id}`, okSchema, 'PATCH', patch)
 
-export const deleteAlertRule = (id: string) => fetchStudio(`/alerts/${id}`, alertOkSchema, 'DELETE')
+export const deleteAlertRule = (id: string) => fetchStudio(`/alerts/${id}`, okSchema, 'DELETE')
 
 /** Owes it again to whoever its rule tells today and has not got it. */
 export const resendAlertFiring = (id: string) =>
-  fetchStudio(`/alerts/firings/${id}/resend`, alertOkSchema, 'POST', {})
+  fetchStudio(`/alerts/firings/${id}/resend`, okSchema, 'POST', {})

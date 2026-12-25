@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useRetryFailed } from '@/components/console/shared/failed-reads'
-import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type LimitName,
@@ -11,6 +10,7 @@ import {
 } from '@/integrations/studio-api'
 import { whiskersInstanceQuery } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
+import { flash, flashFailure } from '../../../../../shared/flash'
 import type { LimitsDraft, LimitsForm } from '../types'
 import { limitsDraftFrom, lossOf, parseLimits } from '../utils'
 
@@ -38,10 +38,9 @@ export function useLimitsForm(): LimitsForm {
       })
       void queryClient.invalidateQueries({ queryKey: whiskersInstanceQuery().queryKey })
       setEdits({})
-      useConsoleStore.getState().flash('Limits saved')
+      flash('Limits saved')
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

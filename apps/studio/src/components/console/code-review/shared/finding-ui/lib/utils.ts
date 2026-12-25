@@ -1,5 +1,6 @@
 import { FACT_DOT } from '@/shared/facts'
-import { capital, isBlocking, type ReviewedFinding } from '../../review-model'
+import { upperFirst } from '@/shared/letter-case'
+import { isBlocking, type ReviewedFinding } from '../../review-model'
 import type { FindingFact, SuggestionParts } from './types'
 import { RECHECK_LABEL } from './values'
 
@@ -47,7 +48,7 @@ export function decisionHint({ finding, isDismissed }: ReviewedFinding): string 
 export function factsOf({ finding, status, dismissal }: ReviewedFinding): FindingFact[] {
   const { recheck, recheckReason, doneWhen, suggestion } = finding
   const facts = [
-    { label: 'Dismissed', text: dismissal && capital(dismissal) },
+    { label: 'Dismissed', text: dismissal && upperFirst(dismissal) },
     { label: status === 'open' ? RECHECK_LABEL[recheck ?? ''] : undefined, text: recheckReason },
     { label: 'Done when', text: doneWhen },
     { label: 'Suggestion', text: suggestionParts(suggestion).words },

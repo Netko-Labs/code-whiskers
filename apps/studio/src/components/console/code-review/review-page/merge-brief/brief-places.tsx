@@ -1,7 +1,7 @@
 import { countOf } from '@/components/shared/stats'
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { blobUrl } from '@/shared/github-url'
 import { FilePath } from '../../../shared/file-path'
-import { blobUrl } from '../../shared/review-model'
 import type { BriefPlacesProps } from '../lib'
 import { BriefLine } from './brief-line'
 

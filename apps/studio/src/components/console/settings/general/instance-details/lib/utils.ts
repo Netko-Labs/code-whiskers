@@ -1,6 +1,7 @@
 import { formatInteger } from '@/components/shared/stats'
 import { shortRelease } from '../../../../shared/issue-lifecycle'
-import type { Versions, WorkerAnswer, WorkerState } from './types'
+import type { StateWords } from '../../../../shared/settings-ui'
+import type { Versions, WorkerAnswer } from './types'
 
 export function versionsOf(
   studio: string | null | undefined,
@@ -14,7 +15,7 @@ export function versionsOf(
 }
 
 /** Quiet while it answers; "Needs attention" above says what to do when it does not. */
-export function workerState({ status, latencyMs }: WorkerAnswer): WorkerState {
+export function workerState({ status, latencyMs }: WorkerAnswer): StateWords {
   if (status === 'unreachable') return { state: 'broken', tone: 'error', text: 'Not answering' }
   if (status === 'refused') return { state: 'broken', tone: 'error', text: 'Refuses studio' }
   if (status === 'degraded') {

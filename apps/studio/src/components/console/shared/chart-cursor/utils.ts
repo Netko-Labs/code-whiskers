@@ -1,4 +1,5 @@
-import type { PointerEvent } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
+import type { ChartCursor } from './types'
 
 /** Past either edge a pointer stays on the last column it passed. */
 export function columnAt(fraction: number, count: number): number | null {
@@ -10,6 +11,24 @@ export function columnAt(fraction: number, count: number): number | null {
 export function columnUnder(event: PointerEvent<HTMLElement>, count: number): number | null {
   const box = event.currentTarget.getBoundingClientRect()
   return columnAt((event.clientX - box.left) / box.width, count)
+}
+
+/** Spread over the element whose width the columns share: it lays them out and reads the pressed one. */
+export function columnTrack(count: number, move: ChartCursor['move']) {
+  const track = (event: PointerEvent<HTMLElement>) => move(columnUnder(event, count))
+  return {
+    onPointerMove: track,
+    onPointerDown: track,
+    style: { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` },
+  }
+}
+
+/** Where a readout stands: next to its column, 0 to 1 across the chart, and never past the edge. */
+export function besideColumn(position: number, gapPx = 16): CSSProperties {
+  return {
+    left: `calc(var(--lane-label) + (100% - var(--lane-label)) * ${position})`,
+    transform: `translateX(${position > 0.5 ? `calc(-100% - ${gapPx}px)` : `${gapPx}px`})`,
+  }
 }
 
 /**

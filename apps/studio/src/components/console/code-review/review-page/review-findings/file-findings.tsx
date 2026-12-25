@@ -1,7 +1,7 @@
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { blobUrl } from '@/shared/github-url'
 import { FilePath } from '../../../shared/file-path'
 import { FindingCard } from '../../shared/finding-ui'
-import { blobUrl } from '../../shared/review-model'
 import type { FileFindingsProps } from '../lib'
 
 /** A list in the list of files, so the arrow keys go on from one file to the next. */

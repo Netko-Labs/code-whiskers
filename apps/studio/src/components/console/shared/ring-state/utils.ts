@@ -32,6 +32,7 @@ const LEVEL_TONE = new Map<string, Tone>([
   ['fatal', 'error'],
   ['error', 'error'],
   ['warning', 'warning'],
+  ['warn', 'warning'],
 ])
 
 const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
@@ -67,8 +68,9 @@ const ROUND_RING = {
   needs_human: { ...LEFT_RING.needs_human, state: 'open' },
 } as const satisfies Record<NonNullable<RoundOutcome['loopVerdict']>, RingSpec>
 
+/** Loggers disagree on the case, and on the name of a warning. */
 export function levelTone(level: string): Tone {
-  return LEVEL_TONE.get(level) ?? 'info'
+  return LEVEL_TONE.get(level.toLowerCase()) ?? 'info'
 }
 
 export const severityTone = (severity: FindingOutcome['severity']): Tone => FINDING_TONE[severity]

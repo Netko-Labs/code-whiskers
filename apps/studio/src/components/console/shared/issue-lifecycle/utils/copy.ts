@@ -1,8 +1,8 @@
 import { countOf } from '@/components/shared/stats'
 import { loudestBadge, type WhiskersIssue } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
-import { formatAgo, formatMessageTime } from '@/shared/format-date'
-import { DAY_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
+import { DAY_MS, formatAgo, formatDay, formatMessageTime } from '@/shared/format-date'
+import { SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
 import type { ArchiveChoice, ChangeFailure, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
@@ -33,13 +33,12 @@ const WEEKDAY_CLOCK = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-const CALENDAR_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
 /** Today reads as a clock, this week as a weekday, anything later as a date. */
 export function formatUntil(until: Date, now = new Date()): string {
   if (until.toDateString() === now.toDateString()) return formatMessageTime(until)
   if (until.getTime() - now.getTime() < 6 * DAY_MS) return WEEKDAY_CLOCK.format(until)
-  return CALENDAR_DAY.format(until)
+  return formatDay(until)
 }
 
 function archivedNote(issue: WhiskersIssue, now: Date): string {

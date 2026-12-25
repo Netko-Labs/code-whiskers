@@ -1,9 +1,9 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import type { TimelineGuidesProps } from '../lib'
+import type { ColumnGuidesProps } from './types'
 
-/** Where a day starts, and the column being read, drawn behind a lane's marks. */
-export function TimelineGuides({ length, ticks, active, className }: TimelineGuidesProps) {
-  const left = (index: number) => `${(index / length) * 100}%`
+/** A line at every tick and the column being read, drawn behind a lane's marks. */
+export function ColumnGuides({ count, ticks, active, className }: ColumnGuidesProps) {
+  const left = (index: number) => `${(index / count) * 100}%`
 
   return (
     <span aria-hidden className={cn('absolute inset-0', className)}>
@@ -16,7 +16,7 @@ export function TimelineGuides({ length, ticks, active, className }: TimelineGui
       ))}
       {active !== null && (
         <span
-          style={{ left: left(active), width: `${100 / length}%` }}
+          style={{ left: left(active), width: `${100 / count}%` }}
           className="absolute inset-y-0 bg-surface-selected"
         />
       )}

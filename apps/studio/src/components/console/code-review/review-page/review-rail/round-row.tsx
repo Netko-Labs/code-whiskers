@@ -3,8 +3,8 @@ import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/sha
 import { StateRing } from '@/components/shared/status'
 import { FACT_DOT } from '@/shared/facts'
 import { formatAge, formatDateTime } from '@/shared/format-date'
+import { shortSha } from '@/shared/github-url'
 import { roundRing } from '../../../shared/ring-state'
-import { shortSha } from '../../shared/review-model'
 import { type RoundRowProps, roundFacts } from '../lib'
 
 /** What one push came to. One nobody read is a line without a second. */

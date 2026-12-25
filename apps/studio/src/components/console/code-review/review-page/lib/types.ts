@@ -86,6 +86,12 @@ export type SettledGroup = {
   entries: ReviewedFinding[]
 }
 
+export type SettledListProps = FindingsPartProps & {
+  label: string
+  entries: ReviewedFinding[]
+  className?: string
+}
+
 export type SettledGroupProps = {
   group: SettledGroup
   thread: ReviewThread

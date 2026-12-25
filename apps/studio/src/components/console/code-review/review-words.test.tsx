@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { whiskersPullRequestsQuery } from '@/integrations/whiskers'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import { PullRequestsPage, ReviewPage } from '.'
-import { finding, pull, review, seedPullRequest, wordsOf } from './shared/review-fixtures'
+import { finding, pull, review, seedPullRequest } from './shared/review-fixtures'
 
 const readPage = async (extra: Parameters<typeof review>[2], findings = [finding('r1', 'A bug')]) =>
-  wordsOf(
+  proseOf(
     await renderPage(<ReviewPage reviewId="r1" />, {
       seed: seedPullRequest({ pushes: [review('r1', 1, extra)], findings }),
     }),
@@ -51,7 +51,7 @@ describe('what the review pages say Whiskers does', () => {
           pageParams: [null],
         }),
     })
-    expect(wordsOf(html)).toContain('Not reviewed')
+    expect(proseOf(html)).toContain('Not reviewed')
     expect(html).not.toContain('never merges')
   })
 })

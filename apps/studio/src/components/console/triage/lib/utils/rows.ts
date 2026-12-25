@@ -1,4 +1,4 @@
-import { DAY_MS } from '../constants'
+import { DAY_MS } from '@/shared/format-date'
 import type { LeavingRow, RecencyGroup, TriageEntry, TriageGroup, TriageRowEntry } from '../types'
 import { RECENCY_LABELS, RECENCY_ORDER } from '../values'
 

@@ -1,7 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import type { PointerEvent } from 'react'
 import { formatInteger } from '@/components/shared/stats'
-import { columnUnder } from '../../shared/chart-cursor'
+import { ColumnGuides, columnTrack } from '../../shared/chart-cursor'
 import type { TimelineLaneProps } from '../lib'
 import { LaneFrame } from './lane-frame'
 
@@ -15,8 +14,6 @@ export function TimelineLane({
   children,
 }: TimelineLaneProps) {
   const { length, ticks, active, onActive } = columns
-  const left = (index: number) => `${(index / length) * 100}%`
-  const track = (event: PointerEvent<HTMLDivElement>) => onActive(columnUnder(event, length))
 
   return (
     <LaneFrame
@@ -44,25 +41,14 @@ export function TimelineLane({
         </>
       }
     >
-      <span aria-hidden className={cn('absolute inset-0', isTall && 'top-4')}>
-        {ticks.map(({ index }) => (
-          <span
-            key={index}
-            style={{ left: left(index) }}
-            className="absolute inset-y-0 w-px bg-rule-soft"
-          />
-        ))}
-        {active !== null && (
-          <span
-            style={{ left: left(active), width: left(1) }}
-            className="absolute inset-y-0 bg-surface-selected"
-          />
-        )}
-      </span>
+      <ColumnGuides
+        count={length}
+        ticks={ticks}
+        active={active}
+        className={isTall ? 'top-4' : undefined}
+      />
       <div
-        onPointerMove={track}
-        onPointerDown={track}
-        style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}
+        {...columnTrack(length, onActive)}
         className={cn('absolute inset-0 grid touch-pan-y', isTall && 'pt-4')}
       >
         {children}

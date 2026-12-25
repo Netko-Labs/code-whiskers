@@ -1,5 +1,6 @@
 import { countOf } from '@/components/shared/stats'
 import type { IssuePeriod, WhiskersIssueDetail } from '@/integrations/whiskers'
+import { formatDay, formatFullDay, formatMessageTime } from '@/shared/format-date'
 import { shortRelease } from '../../../shared/issue-lifecycle'
 import { levelTone } from '../../../shared/ring-state'
 import type {
@@ -92,18 +93,6 @@ export function markLabelOf(buckets: IssueBucket[], index: number): MarkLabel | 
   return columns < MIN_LABEL_COLUMNS ? null : { side, columns }
 }
 
-const HOUR = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
-const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const WEEKDAY = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-})
-
 /**
  * Whiskers cuts days by today's clock offset, so before a clock change they start an hour off
  * midnight. Their middle is on the right day either way.
@@ -113,7 +102,7 @@ const middleOf = (at: Date) => new Date(at.getTime() + PERIOD_STEPS['14d'].stepM
 /** The end of the axis is `now`, so a tick too close to it is left out. */
 export function axisTicksOf(buckets: IssueBucket[], period: IssuePeriod): AxisTick[] {
   const { tickEvery } = PERIOD_STEPS[period]
-  const labelOf = (at: Date) => (period === '24h' ? HOUR.format(at) : DAY.format(middleOf(at)))
+  const labelOf = (at: Date) => (period === '24h' ? formatMessageTime(at) : formatDay(middleOf(at)))
   return buckets.flatMap(({ at }, index) =>
     index % tickEvery === 0 && index <= buckets.length - tickEvery
       ? [{ index, label: labelOf(at) }]
@@ -122,9 +111,9 @@ export function axisTicksOf(buckets: IssueBucket[], period: IssuePeriod): AxisTi
 }
 
 export function bucketName({ at }: IssueBucket, period: IssuePeriod): string {
-  if (period === '14d') return WEEKDAY.format(middleOf(at))
+  if (period === '14d') return formatFullDay(middleOf(at))
   const end = new Date(at.getTime() + PERIOD_STEPS[period].stepMs)
-  return `${DAY.format(at)}, ${HOUR.format(at)}–${HOUR.format(end)}`
+  return `${formatDay(at)}, ${formatMessageTime(at)}–${formatMessageTime(end)}`
 }
 
 /** The whole column in a sentence, for the slider's value text. */

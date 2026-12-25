@@ -1,18 +1,13 @@
 import type { Tone } from '@/components/shared/status'
 import type { WhiskersEventCrumb, WhiskersEventDetail } from '@/integrations/whiskers'
+import { levelTone } from '../../../shared/ring-state'
 import type { CrumbView } from '../types'
 import { clockOf, errorInstantOf, offsetOf } from './moments'
 
-const LEVEL_TONE = new Map<string, Tone>([
-  ['fatal', 'error'],
-  ['error', 'error'],
-  ['warning', 'warning'],
-  ['warn', 'warning'],
-])
-
-/** Info and below carry no color. Loggers disagree on the case, and on the name of a warning. */
+/** Info and below carry no color. */
 export function toneOf(level: string): Tone {
-  return LEVEL_TONE.get(level.toLowerCase()) ?? 'neutral'
+  const tone = levelTone(level)
+  return tone === 'info' ? 'neutral' : tone
 }
 
 /** An SDK logs a refused request at `info` like any other; the answer says how it went. */

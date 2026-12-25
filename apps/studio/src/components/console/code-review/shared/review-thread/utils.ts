@@ -1,7 +1,8 @@
 import type { TriageRecord } from '@/integrations/studio-api'
 import type { WhiskersFinding, WhiskersPullRequestReviews } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import { findingRef, triageKey } from '../../../shared/console-data'
-import { basisPush, findingsAsOf, roundLines, slugOf, threadFacts } from '../review-model'
+import { basisPush, findingsAsOf, roundLines, threadFacts } from '../review-model'
 import { DISMISS_NOTE } from './constants'
 import type { ReviewThread } from './types'
 

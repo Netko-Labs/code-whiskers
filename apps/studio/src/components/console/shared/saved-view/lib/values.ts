@@ -1,4 +1,5 @@
 import type { SavedQuerySection } from '@/integrations/studio-api'
+import type { IssueStatusFilter } from '@/integrations/whiskers'
 
 export const VIEW_SECTION_LABEL: Record<SavedQuerySection, string> = {
   issues: 'Issues',
@@ -11,7 +12,7 @@ export const STATUS_WORDS: Record<string, string> = {
   resolved: 'resolved',
   archived: 'archived',
   all: 'any status',
-}
+} satisfies Record<IssueStatusFilter, string>
 
 export const SORT_WORDS: Record<string, string> = {
   first_seen: 'newest first',

@@ -1,6 +1,12 @@
-import { formatMessageTime, formatTimeOfDay } from '@/shared/format-date'
+import {
+  DAY_MS,
+  formatDay,
+  formatMessageTime,
+  formatTimeOfDay,
+  MINUTE_MS,
+} from '@/shared/format-date'
 import { columnAfter } from '../../../shared/chart-cursor'
-import { formatDay, formatWindow } from '../telemetry-time'
+import { formatWindow } from '../telemetry-time'
 import type {
   ColumnSpan,
   CursorMove,
@@ -12,7 +18,6 @@ import type {
 } from './types'
 import {
   CUT_AT,
-  DAY,
   LAST_TICK,
   LAST_TICK_ON_PHONE,
   MAX_TICKS,
@@ -75,7 +80,7 @@ export function laneScale(values: number[]): LaneScale {
 export function timeTicks({ from, stepMs, count }: TimeColumns): TimeTick[] {
   const length = stepMs * count
   if (length <= 0) return []
-  const step = TICK_STEPS_MS.find((candidate) => length / candidate <= MAX_TICKS) ?? DAY * 30
+  const step = TICK_STEPS_MS.find((candidate) => length / candidate <= MAX_TICKS) ?? DAY_MS * 30
   const start = new Date(from)
   // Counted from local midnight on the wall clock, so a daylight-saving change moves no label.
   const wall = (index: number) =>
@@ -87,10 +92,11 @@ export function timeTicks({ from, stepMs, count }: TimeColumns): TimeTick[] {
     const position = (at.getTime() - from) / length
     if (position > LAST_TICK) return ticks
     if (position < 0) continue
-    const isDay = step >= DAY || (at.getHours() === 0 && at.getMinutes() === 0 && step >= 60_000)
+    const isDay =
+      step >= DAY_MS || (at.getHours() === 0 && at.getMinutes() === 0 && step >= MINUTE_MS)
     const label = isDay
       ? formatDay(at)
-      : step < 60_000
+      : step < MINUTE_MS
         ? formatTimeOfDay(at)
         : formatMessageTime(at)
     ticks.push({ at: at.getTime(), position, label, isWideOnly: position > LAST_TICK_ON_PHONE })

@@ -2,8 +2,8 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { Spinner } from '@code-whiskers/ui/components/spinner'
 import { IconArrowUpRight, IconRefresh } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
+import { pullRequestUrl } from '@/shared/github-url'
 import { SetupLink } from '../../../shared/setup-checklist'
-import { pullRequestUrl } from '../../shared/review-model'
 import type { ReviewActionsProps } from '../lib'
 
 export function ReviewActions({ thread, steps, rerun }: ReviewActionsProps) {

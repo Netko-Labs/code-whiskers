@@ -1,5 +1,6 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import { type IssueBadge, loudestBadge } from '@/integrations/whiskers'
+import { lowerFirst, upperFirst } from '@/shared/letter-case'
 import { listedFacts, loopWords } from '../../../code-review/shared/review-model'
 import type { ConsoleItem } from '../../console-model'
 import { shortRelease } from '../../issue-lifecycle'
@@ -43,7 +44,7 @@ function reviewReason({ pull }: ConsoleItem): string {
   if (!pull) return ''
   const facts = listedFacts(pull)
   const words = loopWords(facts, pull.pushes)
-  return STANDING_WORDS[facts.standing] ?? `${words.charAt(0).toLowerCase()}${words.slice(1)}`
+  return STANDING_WORDS[facts.standing] ?? lowerFirst(words)
 }
 
 function logReason({ log }: ConsoleItem): string {
@@ -70,6 +71,5 @@ export function placeOf(item: ConsoleItem): string {
 
 /** The second line of a row: "Came back in 4.12.1 · 19 events · checkout-api". */
 export function reasonAndPlace(item: ConsoleItem): string {
-  const reason = reasonOf(item)
-  return `${reason.charAt(0).toUpperCase()}${reason.slice(1)} · ${placeOf(item)}`
+  return `${upperFirst(reasonOf(item))} · ${placeOf(item)}`
 }

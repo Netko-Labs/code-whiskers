@@ -3,15 +3,15 @@ import type { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
 import { whiskersPullRequestReviewsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
-import { finding, review, seedPullRequest, wordsOf } from '../shared/review-fixtures'
+import { proseOf, renderPage } from '@/shared/render-page'
+import { finding, review, seedPullRequest } from '../shared/review-fixtures'
 import { ReviewPane } from '.'
 
 const { queryKey } = whiskersPullRequestReviewsQuery('r1')
 
 const read = async (seed: (queryClient: QueryClient) => void) => {
   const html = await renderPage(<ReviewPane reviewId="r1" />, { seed })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 const withFindings = (count: number) =>

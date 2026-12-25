@@ -7,6 +7,9 @@ export function formError(schema: ZodType, value: unknown): string | null {
   return result.success ? null : (result.error.issues[0]?.message ?? 'Check this value')
 }
 
+/** What a number field holds; empty is no number, not zero. */
+export const numberOrNull = (value: string): number | null => (value.trim() ? Number(value) : null)
+
 /** Where GitHub configures this App's access for one installation. */
 export function installationSettingsUrl(account: GithubAccount): string {
   return account.accountType === 'Organization'

@@ -1,7 +1,8 @@
 import type { WindowSpec } from '@/integrations/whiskers'
+import { DAY_MS } from '@/shared/format-date'
 import { formatWindow } from './format'
 import type { RangeKey, RangePreset, RangeSearch } from './types'
-import { DAY_MS, LAST_EPOCH_MS, RANGE_PRESETS } from './values'
+import { LAST_EPOCH_MS, RANGE_PRESETS } from './values'
 
 export function searchNumber(value: unknown): number | undefined {
   const number = typeof value === 'string' ? Number(value) : value

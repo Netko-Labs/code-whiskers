@@ -1,2 +1,2 @@
 export { renderPage } from './render-page'
-export { wordsOf } from './utils'
+export { proseOf, wordsOf } from './utils'

@@ -1,13 +1,10 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import type { PointerEvent } from 'react'
 import { formatInteger } from '@/components/shared/stats'
-import { columnUnder } from '../../../shared/chart-cursor'
+import { columnTrack } from '../../../shared/chart-cursor'
 import { NOT_COUNTED_STRIPES, type UsageLaneProps } from './lib'
 
 /** One kind of row: its total on the left, its days on the shared columns, on a scale of its own. */
 export function UsageLane({ lane, days, active, move }: UsageLaneProps) {
-  const track = (event: PointerEvent<HTMLDivElement>) => move(columnUnder(event, days.length))
-
   return (
     <div className="flex flex-col border-rule-soft border-b @lg:flex-row">
       <div className="flex shrink-0 items-baseline justify-between gap-x-2 pt-2.5 @lg:w-(--lane-label) @lg:flex-col @lg:justify-end @lg:gap-0.5 @lg:pt-0 @lg:pr-4 @lg:pb-2">
@@ -20,9 +17,7 @@ export function UsageLane({ lane, days, active, move }: UsageLaneProps) {
         {lane.fact && <span className="text-2xs text-muted-foreground">{lane.fact}</span>}
       </div>
       <div
-        onPointerMove={track}
-        onPointerDown={track}
-        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+        {...columnTrack(days.length, move)}
         className="relative grid h-16 min-w-0 touch-pan-y pt-4 @lg:flex-1"
       >
         {lane.peak > 0 && (

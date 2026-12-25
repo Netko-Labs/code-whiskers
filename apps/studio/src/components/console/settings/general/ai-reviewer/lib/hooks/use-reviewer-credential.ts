@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type ReviewerCredentialInput,
@@ -9,6 +8,7 @@ import {
   setReviewerCredential,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { flash, flashFailure } from '../../../../../shared/flash'
 import type { ReviewerCredentialForm } from '../types'
 
 /** Write-only: the typed value is cleared the moment studio has it. */
@@ -25,14 +25,12 @@ export function useReviewerCredential(name: ReviewerCredentialName): ReviewerCre
         exact: true,
       })
       setValue('')
-      useConsoleStore.getState().flash(input.value ? `${name} stored` : `${name} removed`)
+      flash(input.value ? `${name} stored` : `${name} removed`)
     },
     onError: (error, input) =>
-      useConsoleStore
-        .getState()
-        .flashFailure(
-          `${name} was not ${input.value ? 'stored' : 'removed'}: ${failureReason(error)}`,
-        ),
+      flashFailure(
+        `${name} was not ${input.value ? 'stored' : 'removed'}: ${failureReason(error)}`,
+      ),
   })
 
   return {

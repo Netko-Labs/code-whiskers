@@ -9,10 +9,21 @@ import {
   firingRing,
   issueRing,
   itemRing,
+  levelTone,
   releaseRing,
   reviewRing,
   traceRing,
 } from './utils'
+
+test('a level has one color, however a logger spells it', () => {
+  expect(['fatal', 'ERROR', 'warning', 'Warn'].map(levelTone)).toEqual([
+    'error',
+    'error',
+    'warning',
+    'warning',
+  ])
+  expect(['info', 'debug', 'notice'].map(levelTone)).toEqual(['info', 'info', 'info'])
+})
 
 describe('issueRing', () => {
   test('status outranks badges, a comeback outranks a first sighting', () => {

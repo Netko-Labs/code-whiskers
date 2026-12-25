@@ -1,8 +1,7 @@
 import { nounFor } from '@/components/shared/stats'
 import type { WhiskersLatestTelemetry } from '@/integrations/whiskers'
-import { formatAgo } from '@/shared/format-date'
+import { formatAgo, formatDay } from '@/shared/format-date'
 import {
-  formatDay,
   isPinned,
   presetOf,
   presetReaching,

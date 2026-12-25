@@ -1,5 +1,6 @@
 import { type Limits, LimitsSchema } from '@code-whiskers/studio-domain'
 import { countOf, formatInteger } from '@/components/shared/stats'
+import { numberOrNull } from '../../../lib'
 import type { LimitOrigins, LimitsDraft, ParsedLimits } from './types'
 import { LIMIT_SPECS } from './values'
 
@@ -11,8 +12,6 @@ export function limitsDraftFrom(limits?: Limits): LimitsDraft {
     telemetryRetentionDays: textOf(limits?.telemetryRetentionDays),
   }
 }
-
-const numberOrNull = (value: string): number | null => (value.trim() ? Number(value) : null)
 
 export function parseLimits(draft: LimitsDraft): ParsedLimits {
   const values = {

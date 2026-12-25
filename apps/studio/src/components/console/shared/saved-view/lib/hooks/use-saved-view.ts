@@ -2,12 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { createSavedQuery, savedQueriesQuery, updateSavedQuery } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../flash'
 import type { SavedViewState, SaveViewProps, ViewDraft } from '../types'
 import { describeView, isSameView, paramsOf, scopeOwnerOf, viewParamsOf } from '../utils'
 import { useProjectName } from './use-project-name'
-
-const say = (message: string) => useConsoleStore.getState().flash(message)
 
 /** `?saved=` names the view a page was opened from; it stays while the filters change. */
 export function useSavedView({ section, params, read }: SaveViewProps): SavedViewState {
@@ -25,10 +23,9 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
     mutationFn: (id: string) => updateSavedQuery(id, { params: current }),
     onSuccess: async () => {
       await refresh()
-      say(`${saved?.name ?? 'The query'} updated`)
+      flash(`${saved?.name ?? 'The query'} updated`)
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not updated: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not updated: ${failureReason(error)}`),
   })
 
   return {
@@ -40,7 +37,7 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
     create: async (draft: ViewDraft) => {
       const { id } = await createSavedQuery({ ...draft, section, params: current })
       await refresh()
-      say(`${draft.name} saved`)
+      flash(`${draft.name} saved`)
       await navigate({
         to: '.',
         search: (previous) => ({ ...previous, saved: id }),
