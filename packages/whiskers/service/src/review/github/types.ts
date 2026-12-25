@@ -1,5 +1,5 @@
 import type { Octokit } from 'octokit'
-import type { HttpFailure } from '../types'
+import type { HttpFailure } from '../../shared/errors'
 
 export interface PrRef {
   owner: string

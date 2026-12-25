@@ -1,11 +1,11 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Octokit } from 'octokit'
 import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../queries'
-import { messageOf } from '../shared/errors'
+import { httpStatusOf, messageOf } from '../shared/errors'
 import { CHECK_NAME, GITHUB_ANSWER_MS } from './constants'
 import { octokitFor, type PrRef } from './github'
 import { inTime } from './in-time'
-import type { CiReport, CommitStatuses, HttpFailure, LoopReadiness, PullState } from './types'
+import type { CiReport, CommitStatuses, LoopReadiness, PullState } from './types'
 
 const logger = createLogger('whiskers-merge')
 const PASSED_RUN = new Set(['success', 'neutral', 'skipped'])
@@ -29,7 +29,7 @@ async function statusesOf(
     // GitHub calls a commit without a single status "pending", and it would stay so for ever.
     return { state: data.total_count === 0 ? 'none' : data.state, statuses: data.statuses }
   } catch (error) {
-    if (UNREADABLE.has((error as HttpFailure).status ?? 0)) return null
+    if (UNREADABLE.has(httpStatusOf(error) ?? 0)) return null
     throw error
   }
 }

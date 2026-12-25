@@ -1,1 +1,2 @@
-export { messageOf } from './utils'
+export type { HttpFailure } from './types'
+export { httpStatusOf, messageOf } from './utils'

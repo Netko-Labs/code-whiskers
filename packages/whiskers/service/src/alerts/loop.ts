@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { postToStudio } from '../review/studio-client'
+import { repeat } from '../shared/repeat'
 import { ALERT_FIRST_RUN_MS, ALERT_INTERVAL_MS } from './constants'
 import { evaluateRule } from './evaluate'
 import { fireRule, readRules } from './report'
@@ -37,22 +38,11 @@ export async function runAlertPass(now = new Date()): Promise<void> {
   for (const [at, ids] of cursors) await postToStudio('alert-rules/evaluated', { ids, at })
 }
 
-/** One pass a minute, never two at once. Without an internal token there is nothing to read. */
+/** One pass a minute. Without an internal token there is nothing to read. */
 export function startAlertLoop(): void {
   if (!whiskersEnvConfig.app.internalToken) {
     logger.info('INTERNAL_TOKEN unset — alert rules are not evaluated')
     return
   }
-  let isRunning = false
-  const tick = async () => {
-    if (isRunning) return
-    isRunning = true
-    await runAlertPass().finally(() => {
-      isRunning = false
-    })
-  }
-  setTimeout(() => {
-    void tick()
-    setInterval(() => void tick(), ALERT_INTERVAL_MS)
-  }, ALERT_FIRST_RUN_MS)
+  repeat('alerts', runAlertPass, { firstAfterMs: ALERT_FIRST_RUN_MS, everyMs: ALERT_INTERVAL_MS })
 }

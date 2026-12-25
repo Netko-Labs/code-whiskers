@@ -1,7 +1,7 @@
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { GithubAccessSchema, WhiskersRefusalSchema } from '@code-whiskers/studio-domain'
 import type { GithubSnapshot } from '../mutations'
-import { WHISKERS_REFUSED_TOKEN } from '../whiskers'
+import { fetchWhiskers, WHISKERS_REFUSED_TOKEN } from '../whiskers'
 import { GithubUnasked } from './github-unasked'
 import type { SyncOptions } from './types'
 
@@ -19,16 +19,12 @@ export async function fetchSnapshotViaWhiskers(
   accountId: number,
   { isFresh = false }: SyncOptions = {},
 ): Promise<GithubSnapshot> {
-  const token = studioEnvConfig.whiskers.internalToken
-  if (!token)
+  if (!studioEnvConfig.whiskers.internalToken)
     throw new GithubUnasked('set INTERNAL_TOKEN on studio and on the worker, the same one')
 
-  const url = new URL('/internal/github/access', studioEnvConfig.whiskers.url)
-  url.searchParams.set('account', String(accountId))
-  if (isFresh) url.searchParams.set('fresh', '1')
-  const response = await fetch(url, {
-    headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
-    signal: AbortSignal.timeout(60_000),
+  const query = new URLSearchParams({ account: String(accountId), ...(isFresh && { fresh: '1' }) })
+  const response = await fetchWhiskers(`/internal/github/access?${query}`, {
+    timeoutMs: 60_000,
   }).catch(() => {
     throw new GithubUnasked(
       'Whiskers is not answering, and only it can ask GitHub for this sign-in',

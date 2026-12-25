@@ -1,5 +1,6 @@
 import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App, Octokit } from 'octokit'
+import { httpStatusOf } from '../../shared/errors'
 import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
 import { noteQuota } from './quota'
 import type { FailedRequest, Installation, Repository } from './types'
@@ -13,7 +14,7 @@ const refusal = (problem: string, status = 401) => Object.assign(new Error(probl
 // Without an App or a token public repositories can be read, and the rest is just "Not Found".
 if (!token) {
   patOctokit.hook.error('request', (error) => {
-    const { status = 0 } = error as FailedRequest
+    const status = httpStatusOf(error) ?? 0
     const problem = githubAppProblem(whiskersEnvConfig.github)
     throw problem && status >= 400 && status < 500 ? refusal(problem, status) : error
   })
@@ -99,7 +100,7 @@ async function askInstallation(app: App, repository: Repository) {
   try {
     return await ask(repository)
   } catch (error) {
-    if ((error as FailedRequest).status !== 404) throw error
+    if (httpStatusOf(error) !== 404) throw error
     const today = await nameToday(app, repository).catch(() => null)
     if (!today) throw error
     return await ask(today)

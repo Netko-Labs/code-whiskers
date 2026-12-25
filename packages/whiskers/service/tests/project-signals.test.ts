@@ -16,8 +16,6 @@ import { ingestEvent } from '../src/mutations/tracker'
 import { getSuspectCommits } from '../src/queries/releases'
 import { getProjectSummary, getProjects } from '../src/queries/tracker'
 import { ingestLogs, ingestSpans } from '../src/telemetry'
-import { PROJECT_TOUCH_INTERVAL_MS } from '../src/tracker/constants'
-import { isSignalDue } from '../src/tracker/project-signal'
 import { testEventOf } from '../src/tracker/test-event'
 
 const MIGRATIONS = `${import.meta.dir}/../../repository/src/db/drizzle`
@@ -92,11 +90,15 @@ describe('when a project last sent something', () => {
     expect((await getProjectSummary(empty))?.lastLogAt).toBeNull()
   })
 
-  test('the first of a kind is written at once, a flood is not', () => {
-    expect(isSignalDue('p', 'log', 0)).toBe(true)
-    expect(isSignalDue('p', 'span', 0)).toBe(true)
-    expect(isSignalDue('p', 'log', PROJECT_TOUCH_INTERVAL_MS - 1)).toBe(false)
-    expect(isSignalDue('p', 'log', PROJECT_TOUCH_INTERVAL_MS)).toBe(true)
+  test('one kind does not hold back the first of another', async () => {
+    const id = crypto.randomUUID()
+    await db.insert(projectTable).values({ id, name: id })
+    await ingestEvent(id, { event_id: 'c'.repeat(32), message: 'Boom' })
+    await ingestLogs(id, [LOG])
+    await ingestSpans(id, [SPAN])
+    for (const field of ['lastEventAt', 'lastLogAt', 'lastSpanAt'] as const) {
+      expect(await settled(id, field)).toHaveProperty(field, expect.any(Date))
+    }
   })
 
   test('open issues are counted apart from all of them', async () => {

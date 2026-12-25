@@ -1,4 +1,5 @@
 import {
+  INHERITED_REVIEWER_SETTINGS,
   REVIEWER_PROVIDERS,
   type ReviewerSettings,
   ReviewerSettingsSchema,
@@ -27,12 +28,11 @@ import {
   CREDENTIAL_LABEL,
   CREDENTIAL_PROVIDER,
   FIELD_LABEL,
-  INHERITED_SETTINGS,
   MODEL_PROVIDER,
   TEST_ROLE_LABEL,
 } from '../values'
 
-export function draftFrom(settings: ReviewerSettings = INHERITED_SETTINGS): ReviewerDraft {
+export function draftFrom(settings: ReviewerSettings = INHERITED_REVIEWER_SETTINGS): ReviewerDraft {
   return {
     provider: settings.provider ?? '',
     model: settings.model ?? '',

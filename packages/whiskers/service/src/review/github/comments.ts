@@ -1,4 +1,4 @@
-import type { HttpFailure } from '../types'
+import { httpStatusOf } from '../../shared/errors'
 import { octokitFor } from './client'
 import type { Asked, PrRef } from './types'
 
@@ -27,7 +27,7 @@ export async function replyToReviewComment(
 
 /** The thread's first comment is gone, and nothing can be attached to it any more. */
 function isThreadGone(error: unknown): boolean {
-  const { status } = (error ?? {}) as HttpFailure
+  const status = httpStatusOf(error)
   return status === 404 || status === 422
 }
 

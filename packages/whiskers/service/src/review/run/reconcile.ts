@@ -4,7 +4,7 @@ import type { PullRequest } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { addReviewedPullRequests, closeMissingPullRequest } from '../../mutations'
 import { getUnconfirmedPullRequests } from '../../queries'
-import type { HttpFailure } from '../types'
+import { httpStatusOf } from '../../shared/errors'
 import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
 import { askGithub } from './pull-request'
@@ -23,7 +23,7 @@ async function confirm(row: PullRequest, now: number): Promise<void> {
     if (news.replacement) await admitPush(news)
   } catch (error) {
     askAgainAt.set(row.id, now + RECONCILE_BACKOFF_MS)
-    if ((error as HttpFailure | null)?.status !== 404) {
+    if (httpStatusOf(error) !== 404) {
       logger.warn({ ...ref, err: error }, 'pull request state not confirmed')
       return
     }

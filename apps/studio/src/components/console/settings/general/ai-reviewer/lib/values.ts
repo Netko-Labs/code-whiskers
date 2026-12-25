@@ -2,7 +2,6 @@ import {
   REVIEWER_EFFORTS,
   REVIEWER_PROVIDERS,
   type ReviewerCredentialName,
-  type ReviewerSettings,
 } from '@code-whiskers/studio-domain'
 import type { ReviewerProvider } from '@/integrations/studio-api'
 import type {
@@ -14,17 +13,6 @@ import type {
   ReviewerNumberSpec,
   SelectOption,
 } from './types'
-
-export const INHERITED_SETTINGS: ReviewerSettings = {
-  provider: null,
-  model: null,
-  verifyModel: null,
-  mentionProvider: null,
-  mentionModel: null,
-  effort: null,
-  maxTurns: null,
-  maxBudgetUsd: null,
-}
 
 export const FIELD_LABEL: Record<ReviewerField, string> = {
   provider: 'Provider',

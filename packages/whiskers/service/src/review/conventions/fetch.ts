@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
+import { httpStatusOf } from '../../shared/errors'
 import { fetchFileAtRef, octokitFor, type PrRef } from '../github'
-import type { HttpFailure } from '../types'
 import { CONVENTION_NAMES, IMPORT, MAX_FILES, MAX_PROBED_DIRS } from './constants'
 import type { ConventionFile } from './types'
 
@@ -48,7 +48,7 @@ async function readConvention(
   try {
     return { path, content: await fetchFileAtRef(ref, path, sha) }
   } catch (error) {
-    const { status } = (error ?? {}) as HttpFailure
+    const status = httpStatusOf(error)
     return status === undefined || status === 404 ? null : { path, content: null }
   }
 }

@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Octokit } from 'octokit'
+import { httpStatusOf } from '../shared/errors'
 import { mapWithConcurrency } from '../shared/llm'
 import { PERMISSION_CONCURRENCY } from './constants'
 import { reachOf } from './reach'
@@ -20,7 +21,7 @@ async function loginOf(octokit: Octokit, accountId: number): Promise<string | nu
     const { data } = await octokit.request('GET /user/{account_id}', { account_id: accountId })
     return data.login
   } catch (error) {
-    if ((error as { status?: number }).status === 404) return null
+    if (httpStatusOf(error) === 404) return null
     throw error
   }
 }

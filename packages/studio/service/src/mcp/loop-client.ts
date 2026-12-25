@@ -1,5 +1,4 @@
 import { createLogger } from '@code-whiskers/logger'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   type LoopReadiness,
   LoopReadinessSchema,
@@ -12,11 +11,7 @@ import {
   type MergeBrief,
   MergeBriefSchema,
 } from '@code-whiskers/studio-domain'
-import {
-  WHISKERS_GITHUB_TIMEOUT_MS,
-  WHISKERS_REFUSED_TOKEN,
-  WHISKERS_TIMEOUT_MS,
-} from '../whiskers/constants'
+import { fetchWhiskers, WHISKERS_GITHUB_TIMEOUT_MS, WHISKERS_REFUSED_TOKEN } from '../whiskers'
 import type { PrRef, RawAnswer, ReviewAndStatus, WorkerAnswer, WorkerFailure } from './types'
 import { nameOf, textIn } from './utils'
 
@@ -34,18 +29,11 @@ const UPDATING: WorkerFailure = {
 
 /** Status and JSON as whiskers sent them, or `null` when it did not answer. */
 async function askWhiskers(path: string, body?: object): Promise<RawAnswer | null> {
-  const { url, internalToken } = studioEnvConfig.whiskers
   try {
-    const response = await fetch(new URL(path, url), {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        accept: 'application/json',
-        ...(internalToken ? { authorization: `Bearer ${internalToken}` } : {}),
-        ...(body ? { 'content-type': 'application/json' } : {}),
-      },
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(body ? WHISKERS_GITHUB_TIMEOUT_MS : WHISKERS_TIMEOUT_MS),
-    })
+    const response = await fetchWhiskers(
+      path,
+      body && { body, timeoutMs: WHISKERS_GITHUB_TIMEOUT_MS },
+    )
     return { status: response.status, body: await response.json().catch(() => null) }
   } catch (error) {
     logger.warn({ err: error, path }, 'whiskers did not answer a coding agent')

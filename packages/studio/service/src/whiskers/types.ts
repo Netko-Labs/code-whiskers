@@ -19,3 +19,14 @@ export interface FindingDecision {
   file: string
   title: string
 }
+
+export interface WhiskersRequest {
+  body?: object
+  /** `POST` with a body, else `GET`. */
+  method?: 'GET' | 'POST'
+  timeoutMs?: number
+}
+
+export interface AnswerSchema<T> {
+  safeParse: (answer: unknown) => { data?: T }
+}
