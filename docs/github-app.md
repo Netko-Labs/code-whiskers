@@ -21,7 +21,7 @@ New GitHub App.
 | Setup URL | `<studio>/console`, so whoever installs the App lands in the console |
 | Webhook URL | `<studio>/webhooks/github` |
 | Webhook secret | A new one: `openssl rand -hex 32` |
-| Where can this GitHub App be installed? | Only on this account. Everyone who can install it gets reviews on your model keys |
+| Where can this GitHub App be installed? | Only on this account, or Any account when the instance is for several. An account that installs it is reviewed once a member of the instance has approved it |
 
 ### Permissions
 
@@ -73,24 +73,41 @@ GitHub is the only way in. The client id and secret can come from:
 
 Accounts are matched by GitHub user, so changing from one to the other keeps everyone's.
 
+### Without an App
+
+A personal access token is enough to try the reviewer. On whiskers, `GITHUB_TOKEN` holds a token
+that may read the repository and write its pull requests and issues, and `GITHUB_BOT_HANDLE` the
+login of the account it belongs to: reviews are posted in that account's name, and people mention
+it. Set the webhook in the repository's own settings: `<studio>/webhooks/github`, content type
+`application/json`, the value of `GITHUB_WEBHOOK_SECRET` as its secret, and the first four events
+above.
+
+GitHub lets only an App write a check, so there is none, and agents cannot merge. The console lists
+the repositories an App is installed on, so these reviews are read on GitHub. Webhooks that got lost
+are not asked for again. Once the App's id and key are set, the token is not used.
+
 ## Install it
 
-1. Restart both apps with the new values and sign in. Until the App is installed somewhere, whoever
-   signs in gets in; after that, only people who can reach an installed repository.
-2. Install the App on the repositories to review: `https://github.com/apps/<slug>/installations/new`.
-3. Open a pull request. The check appears within seconds and the review follows.
+1. Restart both apps with the new values and sign in.
+2. Install the App on the repositories to review:
+   `https://github.com/apps/<slug>/installations/new`. The first account is approved by itself. From
+   then on people get in who can reach a repository of an approved account, and every later account
+   waits in Settings → GitHub until a member approves it.
+3. Open a pull request. The check appears within seconds and the review follows. The pull requests
+   that were open before are read when somebody pushes to them or writes `@<slug> review`.
 
 If nothing happens, look at Settings → General first. *Needs attention* there names a variable the
 worker is missing, an id and key GitHub does not take, and a webhook secret that is not the App's;
-the worker logs what is missing when it starts. For anything else, the App's page → Advanced → Recent
-Deliveries shows what GitHub sent and what came back. `401` means `GITHUB_WEBHOOK_SECRET` is not the
-App's webhook secret; `5xx` means studio does not reach the worker at `WHISKERS_URL`. A few of those
-around a deploy are normal: the worker asks GitHub for them again within minutes. No delivery at all
-means the event is not ticked. A review without its check means GitHub refused it: whiskers logs why.
+the worker logs what is missing when it starts. For anything else, the App's page → Advanced →
+Recent Deliveries shows what GitHub sent and what came back. `401` means `GITHUB_WEBHOOK_SECRET` is
+not the App's webhook secret; `5xx` means studio does not reach the worker at `WHISKERS_URL`. A few
+of those around a deploy are normal: the worker asks GitHub for them again within minutes. No
+delivery at all means the event is not ticked. A review without its check means GitHub refused it:
+whiskers logs why.
 
 ## On your own machine
 
 Signing in works at `https://studio.localhost`, because it is your browser that goes back and forth.
 Webhooks need an address GitHub can reach, and the worker takes them itself: run it with
-`PORTLESS=0`, open a tunnel to it (`cloudflared tunnel --url http://localhost:3002`, say) and set the
-App's webhook URL to `<tunnel>/webhooks/github`.
+`PORTLESS=0`, open a tunnel to it (`cloudflared tunnel --url http://localhost:3002`, say) and set
+the App's webhook URL to `<tunnel>/webhooks/github`.

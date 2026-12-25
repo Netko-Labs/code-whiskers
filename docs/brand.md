@@ -1,22 +1,22 @@
 # CodeWhiskers brand
 
-Source of truth: the Claude Design project
-[CodeWhiskers](https://claude.ai/design/p/741c426a-5850-4698-bb48-ec9e5407aef6) (Brand Guidelines,
-Logo, Expressions, Login). This file is the working summary; the code lives in
-`packages/shared/ui/src/brand` and ships as `@code-whiskers/ui/brand`. Static assets (SVG masters,
-favicons, app icons, bot avatar, the dashboard prototypes) live in `Netko-Labs/brand-assets` under
-`code-whiskers/`; `bun run code-whiskers:sync ../code-whiskers` writes them into
-`apps/studio/public/`.
+The masters are the owner's and not public: the design project
+[CodeWhiskers](https://claude.ai/design/p/741c426a-5850-4698-bb48-ec9e5407aef6) and the repository
+`Netko-Labs/brand-assets`, where `bun run code-whiskers:sync ../code-whiskers` writes the cuts of
+the mark into `apps/studio/public/`. What the apps draw is code: `packages/shared/ui/src/brand`,
+imported from `@code-whiskers/ui/brand`. How the console uses all of this is in
+`docs/design-system.md`.
 
 ## Idea
 
 Code review, error tracking and logs for teams who'd rather ship. A senior reviewer who never gets
 tired, never gets loud. Three traits: **calm** (no red walls, no sirens, no exclamation marks),
-**precise** (file, line, count, time; copy reads like a good commit message), **curious** (the mouse is
-the only personality; it sniffs, reads, notices, never lectures).
+**precise** (file, line, count, time; copy reads like a good commit message), **curious** (the mouse
+is the only personality; it sniffs, reads, notices, never lectures).
 
-Three surfaces: **Review** (PR comments), **Watch** (production errors, Sentry-compatible), **Logs**
-(search and correlation). One mouse across all three, and one ensō around them: the 360° view of what's going on in the code.
+Three surfaces: **code review** on the pull request, **errors** from production (through the Sentry
+SDKs), **logs and traces** (OpenTelemetry). One mouse across all three, and one ensō around them:
+the 360° view of what's going on in the code.
 
 ## Mark
 
@@ -24,19 +24,23 @@ The ensō mouse: a sumi-e mouse running through a vermilion ensō, the open brus
 the 360° view; the whiskers are how the mouse senses the code. One drawing in every cut; cuts change
 the frame and the scale, never the drawing.
 
-| Cut | Use | Code | Asset |
+| Cut | Use | In `apps/studio/public/` | In code |
 | --- | --- | --- | --- |
-| Icon | 64px and up: stores, OG images, marketing | `<CatMark cut="icon" />` | `apps/studio/public/icon.svg`, `icon-dark.svg`, `logo192.png`, `logo512.png` |
-| Favicon | below 64px: browser tabs, the sign-in header, wordmark lockup. The icon without whiskers | `<CatMark cut="favicon" />` | `apps/studio/public/favicon.svg` |
-| Round | bot avatar on GitHub, Slack, in-app comments | `<CatMark cut="round" tone="dark" />` inside a circle | `apps/studio/public/avatar.svg` |
+| Icon | 64px and up: an app's icon, a picture in a post | `icon.svg`, `icon-dark.svg`, `logo192.png`, `logo512.png` | `<CatMark cut="icon" />` |
+| Favicon | below 64px: the browser's tab. The icon without whiskers | `favicon.svg`, `favicon.ico` | `<CatMark cut="favicon" />` |
+| Round | a face among faces: the bot's avatar on GitHub and Slack | `avatar.svg` | `<CatMark cut="round" tone="dark" />` inside a circle |
 
 At 24px and below `CatMark` switches to the optical cut the 16px `favicon.ico` layer uses: heavier
-ensō and tail, no face, no whiskers. The read at that size is a red ring with a dark mouse across it.
+ensō and tail, no face, no whiskers. The read at that size is a red ring with a dark mouse across
+it. No page of the console draws the mark: where the mouse appears there, it has an expression.
 
-Wordmark is Inter 600, one word, capital C and W: **CodeWhiskers** — everywhere, prose included.
-Never all-caps, never a custom letterform, never stacked with a tagline in-app. In terminals the mouse
-is text: `<:3)~`. CLI name: `whiskers`. Package scope and repository stay kebab-case
-(`@code-whiskers/*`) — those are identifiers, not the wordmark.
+Wordmark is Inter 600, one word, capital C and W: **CodeWhiskers**, in prose as well. Never
+all-caps, never a custom letterform, never stacked with a tagline in-app. On the pages outside the
+console it stands alone, without the mark. Package scope, repository and the bot's handle stay
+kebab-case (`@code-whiskers`): those are identifiers, not the wordmark.
+
+The product is CodeWhiskers; **Whiskers** alone is the worker, who reads the pushes and keeps what
+the apps send: "Whiskers reads the next push on its own", "Whiskers is not answering".
 
 ## Color
 
@@ -53,60 +57,62 @@ Error red.
 | Ink | `#16161A` sumi | `#ECE7DD` |
 | Accent | `#D9442C` vermilion | `#C8402A` |
 
-UI tokens:
+The brand's greys, for a picture, a slide or a page that is not the console:
 
-| Token | Hex | Tailwind | Use |
-| --- | --- | --- | --- |
-| Ink | `#09090B` | `ink` | text, primary buttons |
-| Paper | `#FFFFFF` | `paper` | background, cards |
-| Fog | `#F5F5F5` | `fog` | muted fills, hover, code chips |
-| Hairline | `#E5E5E5` | `hairline` | every border, removed diff lines |
-| Ash | `#737373` | `ash` | secondary text on white: badges, marketing. The console's greys are the `muted-foreground` and `faint` tokens, a step darker so 11px text passes 4.5:1 on every ground it sits on |
+| Name | Hex | Use |
+| --- | --- | --- |
+| Ink | `#09090B` | text, the one filled button |
+| Paper | `#FFFFFF` | background, cards |
+| Fog | `#F5F5F5` | muted fills, code chips |
+| Hairline | `#E5E5E5` | every border, removed diff lines |
+| Ash | `#737373` | secondary text on white |
 
-Severity is one name per meaning, two values per ground — the original palette was tuned for ink and
-washes out on paper, so the light column is the console's. Tokens resolve by theme; nothing in code
-picks a hex.
+The console takes its greys from the tokens of its theme (`docs/design-system.md`), where 11px text
+passes 4.5:1 on every ground it sits on.
+
+Severity is one name per meaning, with a value for each ground, because what is tuned for ink washes
+out on paper. Tokens resolve by theme; nothing in code picks a hex.
 
 | Token | Light ground | Dark ground | Tailwind | Use |
 | --- | --- | --- | --- | --- |
-| Error | `#E7000B` | `#FF4D4D` | `severity-error` | blockers, unhandled exceptions, failing checks |
-| Warning | `#BD7100` | `#FFB020` | `severity-warning` | review suggestions, degraded, rate spikes |
+| Error | `#E7000B` | `#FF4D4D` | `severity-error` | what holds a merge, unhandled exceptions, a firing alert |
+| Warning | `#BD7100` | `#FFB020` | `severity-warning` | what takes a person, what did not work, a warning's own level |
 | Resolved | `#15963F` | `#2EE59D` | `severity-resolved` | approved, fixed, healthy: a closed ring, never a fill |
-| Info | `#2B7FFF` | `#5B9BFF` | `severity-info` | links in logs, informational badges |
+| Info | `#2B7FFF` | `#5B9BFF` | `severity-info` | in flight (a review under way), and the levels below a warning |
 
 The fill values above are for rings, dots and bars and clear 3:1 on every ground of their theme
 (`packages/shared/ui/tests/tokens.test.ts` holds them to it). Severity *text* needs more contrast,
 so it has its own token — `severity-{name}-ink`, `#B91C1C`/`#92400E`/`#166534`/`#1E40AF` on light
 and `#FCA5A5`/`#FCD34D`/`#4ADE80`/`#93C5FD` on dark.
 
-Dark ground (CLI, log views, the sign-in page): background `ink`, card/code `ink-card` `#171717`,
-hairline `ink-hairline` `#262626`, removed line `ink-removed` `#404040`, muted text `ink-muted`
-`#A3A3A3`, text `ink-text` `#FAFAFA`. A surface that is dark regardless of the app theme carries the
-`dark` class so its severity tokens resolve to the dark column — the sign-in page and the
-console's log, trace, stack and toast panes all do. The console sidebar follows the theme; its
-tokens and layout live in `docs/design-system.md`.
+Ink as the ground has greys of its own: card `#171717`, hairline `#262626`, removed line `#404040`,
+muted text `#A3A3A3`, text `#FAFAFA` (`ink-card`, `ink-hairline`, `ink-removed`, `ink-muted`,
+`ink-text`). The sign-in page is drawn with them. A surface that is dark in both themes carries the
+`dark` class, so that its tokens resolve to the dark column: the sign-in page, and the console's
+stack, log, code and toast panes.
 
 A state is a ring: the ensō from the mark, small, in the severity's color. Open, part-drawn, closed,
 broken, dashed or turning says what the state is without the color (`StateRing`, table in
-`docs/design-system.md`). Never a filled card. Badge text stays ink; the color sits in the ring. Blue is never branding, only focus and data. Charts use the five system blues; an
-error series alone may use Error red. shadcn `--primary` is ink (light) / paper (dark).
+`docs/design-system.md`). Never a filled card. The words beside it stay ink; the color sits in the
+ring. Blue is never branding, only focus and data: a chart draws one blue, and only errors and
+warnings keep their own color in it. A primary button is ink on paper, and paper on ink.
 
 ## Type
 
 Inter for the interface, JetBrains Mono for the evidence (paths, stack frames, log lines, diffs,
 commands, counts in tables). Both load from `@fontsource-variable/*` in `globals.css`.
 
-Scale: Display 44/48 700 · Heading 30/36 600 · Title 20/28 600 · Control 14/20 500 · Body 14/20
-400 · Small 12/16 400 · Label 11 600 tracked 0.12em. Sentence case everywhere. Tight tracking above
-20px, none below. Tables use `tabular-nums`.
+Scale: Display 44/48 700 · Heading 30/36 600 · Title 20/28 600 · Lead 15/22 600 · UI 13/20 ·
+Evidence 12/20 in mono · Navigation 12/16 · Small 11/16. Sentence case everywhere. Letters move
+closer from 15px up and nowhere else. Numbers that line up use `tabular-nums`.
 
 ## Voice
 
 Say what happened, where, and what to do. Then stop.
 
 - Evidence first: lead with the location or the number. Opinion comes second, one clause.
-- Confident, not certain: "will throw" when it will, "may" when it may. Never "potential issue"
-  as a blanket hedge.
+- Confident, not certain: "will throw" when it will, "may" when it may. Never "potential issue" as a
+  blanket hedge.
 - The mouse doesn't talk: no puns, no first-person "I noticed". The mascot expresses, the copy
   reports. One dry line is allowed in empty states and 404s.
 - Mechanics: sentence case, no exclamation marks, no emoji, ellipsis only for pending ("Reviewing…")
@@ -119,30 +125,29 @@ the status and stays put; the mouse carries the mood: pose, ear, tail, whiskers,
 
 | Expression | State | Mouse | Ensō | Glyph |
 | --- | --- | --- | --- | --- |
-| `idle` | default, empty states | runs, blinks, tail sways | still | none |
-| `reviewing` | reading a diff | lunges forward, focused lid, whiskers spread | a glint scans the rim | none |
-| `thinking` | analysis running | lifts its head, eye wanders up, tail taps | draws itself on | three dots |
-| `found` | issue found, a warning not a panic | rears up, ears perk, gasps | pulses outward | `!` pops |
-| `approved` | LGTM, approval posted | leaps through, happy eye, smile, blush | closes the circle | check |
-| `blocker` | production error, failing check | crouches, ears pinned, frowns, sweats | breaks into jittering arcs | `!!` |
-| `sleeping` | nothing to review, paused, 404 | lies down and breathes | dims | z's float |
-| `confused` | failed connection, missing permissions | head tilts, eye darts, wavy mouth | wobbles | `?` |
+| `idle` | an empty page, and the mouse in the sign-in picture | runs, blinks, tail sways | still | none |
+| `reviewing` | reading a diff. No page draws it | lunges forward, focused lid, whiskers spread | a glint scans the rim | none |
+| `thinking` | an answer on its way: the overview while it loads, access being checked | lifts its head, eye wanders up, tail taps | draws itself on | three dots |
+| `found` | something waits on the overview, a warning not a panic | rears up, ears perk, gasps | pulses outward | `!` pops |
+| `approved` | nothing waits on the overview | leaps through, happy eye, smile, blush | closes the circle | check |
+| `blocker` | an alert fires | crouches, ears pinned, frowns, sweats | breaks into jittering arcs | `!!` |
+| `sleeping` | nothing to do, no match, an address nothing answers | lies down and breathes | dims | z's float |
+| `confused` | did not load, is not there, no access | head tilts, eye darts, wavy mouth | wobbles | `?` |
 
-Sizes: 112px on an empty page, 84px beside the overview's answer, 48px and still in an empty panel.
-A toast carries no mouse. Below 48px prefer the favicon cut and never animate. Face details
-register from about 64px; below that, pose and the ensō carry the state. `crop` trims the frame to
-the drawing (1010×800) for hero placements.
+Sizes: 112px on an empty page, 96px on a page outside the console, 84px beside the overview's answer
+(not on a phone), 48px and still in an empty panel. Face details register from about 64px; below
+that, pose and the ensō carry the state. `crop` trims the frame to the drawing (1010×800), for where
+it stands beside or over words.
 
 ## Rules
 
-1. The mascot uses its own palette only: ink, paper, vermilion. No gradients, no 3D.
-2. One mouse per screen: icon in chrome, expression in empty states and the overview's hero, not both.
+1. The mark and the mouse use their own palette only: ink, paper, vermilion. No gradients, no 3D.
+2. One mouse per screen: in the empty state, beside the overview's answer, in the sign-in picture or
+   beside the heading of a page outside the console. The navigation, the top bar and a toast carry
+   none.
 3. Chromatic color only signals severity or data; vermilion lives inside the mark.
 4. Backgrounds are flat. Depth is a hairline and a soft shadow.
-5. Evidence in mono, product in Inter.
-6. Sentence case. No exclamation marks. No emoji. No puns in product copy.
-7. Looping motion belongs to waiting states only; anything else moves once, briefly, to explain a
-   change (`docs/design-system.md` → Motion). Alerts arrive, they don't bounce.
-8. Below 48px use the favicon cut; below 48px never animate.
-9. Wordmark is Inter 600, never redrawn.
-10. When in doubt, remove it. The brand is what's left.
+5. Looping motion belongs to waiting states and the mouse; anything else moves once, briefly, to
+   explain a change (`docs/design-system.md`, *Motion*). Alerts arrive, they don't bounce.
+6. Below 48px use the favicon cut, and never animate.
+7. When in doubt, remove it. The brand is what's left.

@@ -14,7 +14,7 @@ export const DEFAULT_REVIEW_MODELS = {
 
 /**
  * The model that re-checks each finding in the checkout before it is posted. Agentic providers
- * only; what each pairing measured is in the README under Reviews.
+ * only; what each pairing measured is in `docs/reviews.md`.
  */
 export const DEFAULT_VERIFY_MODELS: Partial<Record<(typeof REVIEW_PROVIDERS)[number], string>> = {
   claude: 'claude-sonnet-5-6',

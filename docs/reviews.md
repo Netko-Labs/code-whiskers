@@ -1,0 +1,235 @@
+# Reviews
+
+What a push sets off, how to answer a finding, how coding agents work with the reviewer, and its
+settings. How it works inside is in [`architecture.md`](architecture.md) → *The fix loop*.
+
+The reviewer comments, suggests, and closes the conversations it began. It never pushes.
+
+`@code-whiskers` stands for your own App: people call it by the App's slug, which is
+`GITHUB_BOT_HANDLE` on the worker.
+
+## What a push sets off
+
+**What is read.** The first push of a pull request is read whole, a draft's too. A later one is read
+for what it changes since the last reviewed commit, without what a merge from the base branch
+brought in. A force-push, a new base branch and `@code-whiskers review` have all of it read again.
+
+**What the reviewer knows.** Beside the changes it gets
+
+- the description of the pull request (what that calls intended is no bug) and its conversation,
+- the repository's conventions: `CLAUDE.md` and `AGENTS.md` at the root and above the changed files,
+  with what they `@import`. Up to 32,000 characters fit, the sections about the changed files first,
+- the [team memory](#team-memory) for the changed files,
+- the unresolved errors this instance has seen in those files,
+- whether CI already compiles the commit: with a green check named like `type`, `tsc`,
+  `check-types`, `quality` or `build`, it drops findings that say something does not compile or
+  misses a caller.
+
+What it had no room for is named in the review.
+
+**What becomes of the open findings.** After every push each blocker still open is checked against
+the code as it is then, so its fix may sit in any file. It is closed when a line of the code shows
+that what it asked for holds, and the reply says which line. That a review did not raise it again
+clears nothing. When the check could not be made, the finding stays open and says why. At most 12
+are checked after one push: those a coding agent waits for, those the last push left unchecked, then
+the most severe.
+
+**What is not read.** Lock files, build output, generated and vendored code, snapshots, images and
+other binaries, translations, bulk data and generator templates. Of a long file eight parts are read
+(14,000 characters each, 60,000 with Claude), and of a pull request the 3,000 files GitHub lists.
+What goes beyond that, or got no answer from the model, is named in the review, and such a review
+never approves.
+
+**Docs-only pushes** pass without a model. When every file changed since the last reviewed commit
+matches the repository's docs paths, the check completes as *Docs only, not reviewed* on the verdict
+of the round before, weighed again with what people decided since. While a blocker is open the docs
+are not read either, but the blocker is checked again: docs can be what settles it. The first push
+is always reviewed, and `@code-whiskers review` always reads.
+
+**One at a time.** One review runs per pull request and three across the instance; the others wait,
+and their check says `queued`. The newest push wins: an older review that waits is dropped, and one
+that runs stops before its next step. Neither posts anything. Closing the pull request does the
+same.
+
+**When something breaks.** A failed review tries again after 30 seconds and after two minutes. Then
+its check ends as *Review failed, not a verdict* with the conclusion `action_required`, which
+satisfies no required check: press **Re-run** on it, or ask with `@code-whiskers review`. A review
+that a deploy cut off starts again by itself, twice per push at most, and one that had its verdict
+only goes on posting it. A push that arrives while the worker is down is reviewed once it is back,
+if that is within three days. A pull request opened before the App came, or pushed to while its
+repository was paused, is read when somebody pushes to it or asks.
+
+## The verdict
+
+A finding is critical, high, medium or low. The first two block; the others are suggestions. The
+verdict is the title of the check `code-whiskers review`, with the round and what is open:
+
+| Verdict | Conclusion | Means |
+| --- | --- | --- |
+| Mergeable | `success` | Everything was read and nothing blocks. The bot approves |
+| Needs changes | `failure` | A high finding is open, or a part was not read |
+| Blocked | `failure` | A critical finding is open |
+| Needs a human | `failure` | The loop ends here: five rounds went by, or two pushes in a row left the same blockers standing though they were checked again, or nothing blocks and a file is too long to read |
+
+A round is a push that brought something to read. When a verdict ends the loop, *Mergeable* or
+*Needs a human*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
+blocks and what it still misses, the suggestions, what the reviewer went without, the files it kept
+coming back to, and the team notes it applied. It is one comment, kept current from then on.
+
+Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
+while either of them has something open.
+
+## Answering a finding
+
+Insiders are heard: owners, members and collaborators of the repository, and whoever has write
+access. What an outsider writes, reacts or resolves settles nothing; the next review reads it. The
+bot answers where it was asked, also when nothing came of it: what was not done, why, and what to do
+next. An answer that GitHub did not take is kept for an hour: ask the same again and it is posted,
+without asking the model twice.
+
+| Write | On a line or a finding | On the pull request |
+| --- | --- | --- |
+| `@code-whiskers ignore [why]` | dismisses the finding for the whole repository and closes the conversation | — |
+| `@code-whiskers fix [what]` | suggests a change you can commit | proposes one for each open blocker, or for what you name |
+| `@code-whiskers remember [kind]: <note>` | keeps a note about the file | keeps a note about the repository |
+| `@code-whiskers review` | reads the current commit again | the same |
+| `@code-whiskers <question>` | answers from the finding and the file | answers from the changes, starting with the files you name |
+
+A large pull request does not fit into one answer: it names the files it did not read. A mention
+inside a quote or in code is not answered.
+
+Or react to the comment that raised a finding: 👎 is `ignore`, 🚀 is `fix`, 😕 asks why. GitHub sends
+no event for a reaction, so they are read every minute, and every quarter of an hour once the last
+review is three days old or the pull request is closed. That ends 30 days after the last review, and
+a day after the pull request closed.
+
+A reply of yours, a 👎 and a conversation you resolved are answers: the finding is not raised again
+on this pull request. If the bot closed one too early, open the conversation again. The finding then
+counts until a push writes a line that settles it, or until one of you resolves the conversation or
+reacts with 👎.
+
+Findings can be dismissed and brought back in the console as well. No decision needs a push: the
+check, the bot's own review and the merge brief follow within seconds, without a model. A plain
+reply counts with the next of them, or with the next push. Answering the last blocker does not
+approve a pull request that was not read whole: the bot says what gets the rest read.
+
+## Team memory
+
+Notes that every review reads, for the whole repository or for some of its paths. They come from
+people (`remember`, `ignore`, 👎, the console's **Memory**), from coding agents (context only), and
+from the reviewer: a blocker that a push fixed becomes a lesson about that file.
+
+| Kind | Tells the reviewer | Room in a review |
+| --- | --- | --- |
+| `rule` | what has to hold; breaking one blocks the merge | 9,000 characters |
+| `dont-flag` | what not to raise | 6,000 |
+| `context`, `preference` | what to know, what the team likes | 2,000 together |
+| `lesson` | what went wrong here before | 1,500, three a file |
+
+A review takes the notes for the files it reads, best match first. Rules and don't-flag notes that
+did not fit are named on the pull request. A note holds 600 characters, and `remember` refuses a
+longer one. Without a kind it is `context`.
+
+An ignored finding and its don't-flag note stand and fall together. Bringing the finding back in the
+console retires the note; retiring, deleting or undoing the note brings the finding back. Opening
+the conversation again on GitHub does not: that is about one pull request, the decision about all of
+them. Ignoring again with another reason changes the note, unless somebody reworded it. **Memory →
+Activity** shows every change and undoes it.
+
+## Coding agents
+
+An agent pushes, waits for the review, fixes each blocker until its `done_when` holds, and pushes
+again. It needs a key with the scope **Review loop and merge** from Settings → API keys, which
+prints the line for Claude Code. [`agent-loop/SKILL.md`](agent-loop/SKILL.md) is a skill for the
+loop.
+
+| Tool | |
+| --- | --- |
+| `wait_for_review` | Waits for the review of a commit and answers with what to fix |
+| `review_status` | How far the review is, without waiting |
+| `get_findings` | What to fix, from the latest review |
+| `get_pr_context` | What to know before the first push: the repository's notes, and what the latest review said |
+| `reply_to_finding` | Says `fixed`, `disagree` or asks a question, on the finding's conversation |
+| `request_review` | Another review of a commit whose review failed, was dropped or left something unread |
+| `memory_search`, `memory_write` | Reads the notes; adds a context note |
+| `merge_readiness`, `merge_pr` | Whether it may merge, and merging |
+| `get_merge_brief` | The merge brief |
+
+Every tool checks that the key's owner can reach the repository. A read-only key can use those that
+only look.
+
+- **What to fix** comes as a digest: the verdict with round and commit, what was not read and
+  whether another review would read it, then a line per finding with its place, claim, `done when`,
+  what the last check still missed, and its id, which survives the rounds. `detail: "full"` returns
+  every field.
+- **One wait lasts 45 seconds**, because clients drop a call that stays silent for longer. It then
+  says how far the review is and to call again. When no verdict will come, it says so at once: the
+  review failed, reviews are paused, the pull request is closed, or a newer push took over.
+- **`fixed`** closes nothing; the review of the push that has the fix does. The answer says what is
+  left. **`disagree`** has the finding checked against the code, once a round: it is withdrawn when
+  a line shows it wrong, and stands with the reason otherwise. An agent's word alone never settles a
+  finding, and one that a person opened again waits for a push or a person.
+- **`request_review`** refuses where another review would change nothing, and after three reviews of
+  one commit: then a person has to look at why.
+- **Merging** has to be allowed for the repository (Repositories → *Who merges*). `merge_pr` merges
+  when the verdict on the current commit is *Mergeable*, every other check and commit status on it
+  is green and GitHub calls the pull request clean. It goes by the repository's merge settings and
+  rulesets, never around them. `auto: true` turns on GitHub's auto-merge instead, where the base
+  branch requires the check `code-whiskers review`. GitHub then waits for the checks the branch
+  requires and for no others, so require each one that should hold a merge.
+
+Without MCP, the same verdict is JSON at the end of the check's details, and at
+`GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,
+`done_when`, and what was fixed or withdrawn since the round before. With `is_replaced: true` the
+commit was to be reviewed again: do not merge on it.
+
+## Settings
+
+**Repositories** in the console has three switches for each repository: whether its pull requests
+are reviewed, whether docs-only pushes are skipped, and whether agents may merge. The docs paths
+start as `*.md` and `docs/**` and work as in a `.gitignore`: a name without a slash matches in any
+folder, the last pattern that matches decides, and `!docs/api/**` takes files out again. There may
+be 30.
+
+**Settings → General → AI reviewer** picks who reviews:
+
+| Provider | Reads | Key | Model unless you pick one |
+| --- | --- | --- | --- |
+| `openrouter` | the diff, in parts of 14,000 characters, six at once | `OPENROUTER_API_KEY` | `openai/gpt-6-luna` |
+| `ai-gateway` | the same | `AI_GATEWAY_API_KEY` | `openai/gpt-6-luna` |
+| `openai` | the same | `OPENAI_API_KEY` | `gpt-6-luna` |
+| `claude` | the diff in parts of 60,000 characters, two at once, and any file of a read-only checkout | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
+
+- **Checker model** (`claude` only): a second run reads every finding again in the checkout before
+  it is posted, drops what the code does not prove, and corrects the severity. Off posts them
+  unchecked.
+- **Effort, turns and budget** (`claude` only): medium, 40 turns, and no limit in dollars until you
+  set one.
+- **Mentions and fixes** have a provider and a model of their own. Without a model they use the
+  reviewer's, if it is of the same provider.
+- **Keys** are encrypted, sent only to the worker, and never shown again.
+- **Test** asks each model for one tiny answer. The review page shows what a review cost, where the
+  provider says so, and Usage adds up the last seven days.
+
+A field left empty takes the worker's variable, then the default, and says which of them applies:
+
+| Variable | Stands in for |
+| --- | --- |
+| `REVIEW_PROVIDER`, `REVIEW_MODEL` | Provider and model of the reviewer |
+| `REVIEW_VERIFY_MODEL` | Checker model; `off` turns it off |
+| `REVIEW_AGENT_EFFORT`, `REVIEW_AGENT_MAX_TURNS`, `REVIEW_AGENT_MAX_BUDGET_USD` | Effort, turns, budget |
+| `MENTION_PROVIDER`, `MENTION_MODEL` | Provider and model for mentions and fixes; `OPENROUTER_MODEL` is the older name of the second, on OpenRouter |
+| the names under *Key* above | The keys |
+| `REVIEW_AGENT_TIMEOUT_MS` | Has no field: how long Claude may take for one part, 600,000 |
+| `CLAUDE_CODE_EXECUTABLE` | Has no field: another `claude` than the one the build ships |
+
+**What it costs and catches.** Measured on eleven labelled pull requests with the 5.5 models: Haiku
+raising and Sonnet checking was right in 75% of its findings, without a false blocker, at about
+$0.03 a review; Opus alone in 82%, at about $0.27. The 5.6 models are not measured yet. For the
+cheap pairing set the model to `claude-haiku-5-5` and keep the checker.
+
+**What Claude can reach.** It opens files of the checkout and nothing else: `Read`, `Grep` and
+`Glob` are its only tools, a path outside the checkout is refused, and a run in which that check
+could not answer is thrown away. The repository's own `CLAUDE.md`, hooks and MCP servers are not
+loaded as settings, and its environment holds neither the database's address nor the App's key. It
+runs on an API key only, never on a Claude login of the machine.
