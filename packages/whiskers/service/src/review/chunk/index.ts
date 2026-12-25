@@ -10,4 +10,5 @@ export {
   sectionsOf,
   withPlainPaths,
 } from './sections'
-export type { ChunkPlan, DiffHunk, DiffLine, UnreadPart } from './types'
+export { selectChanges } from './select'
+export type { ChunkPlan, DiffHunk, DiffLine, ShownChanges, UnreadPart } from './types'

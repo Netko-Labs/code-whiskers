@@ -10,9 +10,14 @@ import {
   replyToReviewComment,
   ruleOnDispute,
 } from '../review'
+import { createDrafts } from '../shared/drafts'
 import { PULL_REQUEST_CLOSED } from './constants'
-import type { AgentRequest } from './types'
+import type { AgentRequest, DisputeAtHead } from './types'
 import { renderRuling, whyNotChecked } from './utils'
+
+const rule = createDrafts(({ ref, headSha, dispute }: DisputeAtHead) =>
+  ruleOnDispute(ref, headSha, dispute),
+)
 
 /**
  * Checks a finding a coding agent calls wrong against the code, once a round, and withdraws one that
@@ -40,17 +45,17 @@ export async function settleDispute(ref: PrRef, request: AgentRequest): Promise<
     return
   }
 
-  const ruled = await ruleOnDispute(ref, head.sha, {
-    finding: { ...finding, line: thread.line ?? finding.line },
-    comment: thread.comment ?? finding.title,
+  const { id, comment, line } = thread
+  const dispute = {
+    finding: { ...finding, line: line ?? finding.line },
+    comment: comment ?? finding.title,
     agent,
     message,
-  })
-  const answer = renderRuling(ref, request, ruled)
-  if (ruled.outcome !== 'withdrawn') {
-    await say(answer)
-    return
   }
-  await answerThread(ref, thread.id, answer, 'resolve')
-  await applyDecision(ref)
+  await rule({ ref, headSha: head.sha, dispute }, async (ruled) => {
+    const answer = renderRuling(ref, request, ruled)
+    if (ruled.outcome !== 'withdrawn') return await say(answer)
+    await answerThread(ref, id, answer, 'resolve')
+    await applyDecision(ref)
+  })
 }

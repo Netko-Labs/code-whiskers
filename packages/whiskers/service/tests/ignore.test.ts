@@ -1,16 +1,19 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { countDismissals, dismissFinding } from '../src/mentions'
 import { getPullRequestContract } from '../src/queries'
+import { reactionMarker } from '../src/reactions/utils'
 import { applyDecision } from '../src/review'
 import * as studio from '../src/review/studio-client'
 import { CART_DIFF, nameOf, SKIPS } from './support/cart'
 import { tooLong } from './support/diff'
+import { eventually } from './support/eventually'
+import { holdCall, refuseCalls } from './support/github'
 import { rootOf, typeOnThread } from './support/mention'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { sayOn } from './support/threads'
+import { COMMENTED_AT, sayOn } from './support/threads'
 
 let pull: PullRequest
 
@@ -44,8 +47,22 @@ describe('ignoring the last blocker on GitHub', () => {
     expect(pull.checks.at(-1)?.conclusion).toBe('success')
     expect(pull.reviews.map(({ state }) => state)).toEqual(['DISMISSED', 'APPROVED'])
     expect(thread().isResolved).toBe(true)
-    expect(thread().latest.nodes.at(-1)?.body).toStartWith(
+    const said = thread().latest.nodes.at(-1)?.body
+    expect(said).toStartWith(
       'Dismissed — not raised again on `acme/shop`. Nothing blocks this pull request.',
+    )
+    expect(said).toMatch(
+      /To bring it back, retire its note in \[Memory\]\(http\S+\/console\/memory\)\./,
+    )
+  })
+
+  test('says so where GitHub does not let the bot close the conversation', async () => {
+    await refuseCalls((call) => call.includes('resolveReviewThread'), 403)
+    await ignoreByWord()
+    expect(await verdict()).toBe('mergeable')
+    expect(thread().isResolved).toBe(false)
+    expect(thread().latest.nodes.at(-1)?.body).toStartWith(
+      'Dismissed — not raised again on `acme/shop`. Nothing blocks this pull request. GitHub did not let CodeWhiskers resolve this conversation.',
     )
   })
 
@@ -61,12 +78,19 @@ describe('ignoring the last blocker on GitHub', () => {
     expect(thread().latest.nodes).toHaveLength(said)
   })
 
-  test('counts on this pull request even when the console could not record it', async () => {
+  test('counts here though the console cannot record it and GitHub keeps the conversation open', async () => {
     const reach = studio.postToStudio as ReturnType<typeof mock>
     reach.mockImplementation(async () => false)
+    await refuseCalls((call) => call.includes('resolveReviewThread'), 403)
     await typeOnThread(REF, thread(), 'ignore')
     expect(await verdict()).toBe('mergeable')
-    expect(thread().latest.nodes.at(-1)?.body).toContain('The console could not record')
+    expect(thread().isResolved).toBe(false)
+    expect(thread().latest.nodes.at(-1)?.body).toStartWith(
+      'Dismissed on this pull request, but others may still raise it: the console did not answer. In a few minutes, ask again with `@code-whiskers ignore`.',
+    )
+    reach.mockImplementation(async () => true)
+    await ignoreByWord()
+    expect(thread().latest.nodes.at(-1)?.body).toStartWith('Dismissed — not raised again on')
   })
 
   test('says so when part of the change was never read, and the check still fails', async () => {
@@ -98,5 +122,90 @@ describe('ignoring the last blocker on GitHub', () => {
     })
     await applyDecision(REF)
     expect(await verdict()).toBe('mergeable')
+  })
+})
+
+test('an `ignore` is answered once, also when something else is counted before its thread is closed', async () => {
+  const closing = await holdCall((call) => call.includes('{ resolveReviewThread'))
+  const ignored = ignoreByWord()
+  await eventually(() => expect(closing.isOnItsWay()).toBe(true))
+  await applyDecision(REF)
+  closing.release()
+  await ignored
+  expect(thread().isResolved).toBe(true)
+  const said = thread().latest.nodes.filter(({ author }) => author?.login !== 'ana')
+  expect(said.slice(1).map(({ body }) => body)).toEqual([
+    expect.stringMatching(/^Dismissed — not raised again on/),
+  ])
+})
+
+test('an `ignore` older than the decision to bring the finding back does not dismiss it', async () => {
+  spyOn(studio, 'writeToStudio').mockResolvedValue({ isDone: false, status: 409, value: null })
+  await typeOnThread(REF, thread(), 'ignore')
+  expect(thread().isResolved).toBe(false)
+  expect(await verdict()).toBe('needs_changes')
+  expect(thread().latest.nodes.at(-1)?.body).toBe(
+    'Not dismissed: somebody brought this finding back in CodeWhiskers after that was written. To dismiss it now, ask again with `@code-whiskers ignore`.',
+  )
+})
+
+describe('what studio is told', () => {
+  const told = (path: string) =>
+    pull.toStudio.filter((sent) => sent.path === path).map(({ body }) => body)
+  const lesson = (body: string) => ({
+    body,
+    sourceUrl: `https://github.com/acme/shop/pull/${REF.prNumber}#discussion_r${rootOf(thread()).id}`,
+    actor: 'ana',
+  })
+
+  test('the decision and what to remember of it go in one message', async () => {
+    await typeOnThread(REF, thread(), 'ignore: the first item is the header')
+    expect(told('findings/dismiss')).toEqual([
+      {
+        repo: 'acme/shop',
+        file: SKIPS.file,
+        title: SKIPS.title,
+        note: 'ignored on GitHub by @ana: the first item is the header',
+        learn: lesson(`${SKIPS.title} — the first item is the header`),
+        saidAt: COMMENTED_AT,
+      },
+    ])
+    expect(told('memory')).toEqual([])
+  })
+
+  test('a thumbs-down gives no reason, so none is remembered', async () => {
+    const request = { author: 'ana', thread: rootOf(thread()), body: '' }
+    await dismissFinding(REF, request, 'reacted 👎', reactionMarker('-1'))
+    expect(told('findings/dismiss')).toMatchObject([
+      { note: 'ignored on GitHub by @ana: reacted 👎', learn: lesson(SKIPS.title) },
+    ])
+  })
+
+  test('a long reason is cut after a word, which studio takes and the answer says', async () => {
+    await typeOnThread(REF, thread(), `ignore ${'because of the header '.repeat(40)}`)
+    const [sent] = told('findings/dismiss') as [{ note: string; learn: { body: string } }]
+    expect(sent.note).toMatch(/(because|of|the|header)…$/)
+    expect(sent.note.length).toBeLessThanOrEqual(500)
+    expect(sent.learn.body).toMatch(/(because|of|the|header)…$/)
+    expect(sent.learn.body.length).toBeLessThanOrEqual(600)
+    expect(thread().latest.nodes.at(-1)?.body).toContain('The note keeps the start of the reason')
+  })
+
+  test('a studio that keeps no note with the decision gets it on its own', async () => {
+    spyOn(studio, 'writeToStudio').mockResolvedValue({
+      isDone: true,
+      status: 200,
+      value: { ok: true },
+    })
+    await typeOnThread(REF, thread(), 'ignore: on purpose')
+    expect(told('memory')).toEqual([
+      {
+        repo: 'acme/shop',
+        kind: 'dont_flag',
+        paths: [SKIPS.file],
+        source: 'review',
+        ...lesson(`${SKIPS.title} — on purpose`),
+      },
+    ])
   })
 })

@@ -20,6 +20,7 @@ import {
   threadsPage,
   threadUrl,
 } from './threads'
+import type { PostedCheck } from './types'
 
 const REVIEW_STATE: Record<string, string> = {
   APPROVE: 'APPROVED',
@@ -30,14 +31,6 @@ const PULL = '/repos/{owner}/{repo}/pulls/{pull_number}'
 const SENT_BY_TIMERS = ['events', 'issues/transition']
 
 export const REF: PrRef = { owner: 'acme', repo: 'shop', prNumber: 41 }
-
-type PostedCheck = {
-  id: number
-  head: unknown
-  status: unknown
-  conclusion: unknown
-  output: CheckOutput
-}
 
 /** One pull request on a GitHub that remembers what the bot does to it. */
 export type PullRequest = {
@@ -291,6 +284,12 @@ export function openPullRequest(): PullRequest {
   spyOn(studio, 'postToStudio').mockImplementation(async (path, body) => {
     if (!SENT_BY_TIMERS.includes(path)) pull.toStudio.push({ path, body })
     return true
+  })
+  // Whoever says what posting comes to says it for both.
+  spyOn(studio, 'writeToStudio').mockImplementation(async (path, body) => {
+    const isDone = await studio.postToStudio(path, body)
+    const value = path === 'findings/dismiss' ? { ok: true, noteId: crypto.randomUUID() } : null
+    return { isDone, status: isDone ? 200 : null, value: isDone ? value : null }
   })
   return pull
 }

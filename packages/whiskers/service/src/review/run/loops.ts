@@ -1,8 +1,10 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { releaseReview } from '../../mutations'
-import { isBusy } from '../../shared/busy'
+import { isBusy, tellCutOff } from '../../shared/busy'
+import { inTime } from '../in-time'
 import {
+  CUT_OFF_PATIENCE_MS,
   FIRST_RECONCILE_DELAY_MS,
   FIRST_REDELIVERY_DELAY_MS,
   HEARTBEAT_INTERVAL_MS,
@@ -121,4 +123,5 @@ export async function stopReviews(): Promise<void> {
   await handOver(flights.filter(({ isPosting }) => !isPosting))
   await untilTold()
   await handOver(posting)
+  await inTime(tellCutOff(), CUT_OFF_PATIENCE_MS).catch(() => undefined)
 }

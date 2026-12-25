@@ -41,14 +41,22 @@ const reactAs = (by: string) =>
     by,
   })
 
+/** The first no is asked for once more, in case it came too early. */
+async function refused() {
+  await scanPullRequest(REF)
+  await scanPullRequest(REF)
+}
+
 describe('a reaction that asks for nothing', () => {
   test('because of who gave it is weighed once an hour, and at once when another joins', async () => {
     const asked = fakeMentionModel(() => 'It holds.')
     reactAs('only-reads')
-    await scanPullRequest(REF)
+    await refused()
     pull.insiders.push('only-reads')
     setSystemTime(new Date(Date.now() + HOUR / 2))
+    const before = pull.github.calls.length
     await scanPullRequest(REF)
+    expect(pull.github.calls.slice(before).filter(({ isUnchanged }) => !isUnchanged)).toEqual([])
     expect(pull.github.to(PERMISSION)).toHaveLength(1)
     expect(asked).toEqual([])
 
@@ -60,7 +68,7 @@ describe('a reaction that asks for nothing', () => {
   test('is heard later when who gave it was let in meanwhile', async () => {
     const asked = fakeMentionModel(() => 'It holds.')
     reactAs('let-in-later')
-    await scanPullRequest(REF)
+    await refused()
     pull.insiders.push('let-in-later')
     setSystemTime(new Date(Date.now() + HOUR + 1))
     await scanPullRequest(REF)
@@ -77,7 +85,7 @@ describe('a reaction that asks for nothing', () => {
     pull.dismissed = []
     await applyDecision(REF)
 
-    await scanPullRequest(REF)
+    await refused()
     const before = pull.github.calls.length
     await scanPullRequest(REF)
     const asked = pull.github.calls.slice(before)
@@ -88,7 +96,7 @@ describe('a reaction that asks for nothing', () => {
 
 describe('the comments of a pull request', () => {
   test('are read newest first, so that no finding comes without its replies', async () => {
-    const all = Array.from({ length: 450 }, (_, at) => ({ id: at + 1, path: 'a.ts', body: '' }))
+    const all = Array.from({ length: 1_150 }, (_, at) => ({ id: at + 1, path: 'a.ts', body: '' }))
     const github = fakeGithub({
       [COMMENTS]: ({ direction, page, per_page: size }) => {
         const from = (Number(page) - 1) * Number(size)
@@ -103,7 +111,7 @@ describe('the comments of a pull request', () => {
         .map(({ id }) => id)
         .toReversed(),
     )
-    expect(github.to(COMMENTS)).toHaveLength(3)
+    expect(github.to(COMMENTS)).toHaveLength(10)
   })
 
   test('cost nothing while nothing changes, and are never taken for old ones', async () => {

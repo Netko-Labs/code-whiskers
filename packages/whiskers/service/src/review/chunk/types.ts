@@ -33,3 +33,37 @@ export type ChunkPlan = {
   chunks: string[]
   unread: UnreadPart[]
 }
+
+/** What a question or a fix is about: files known by name, and the words it was asked with. */
+export type AskedAbout = {
+  files: readonly string[]
+  text: string
+}
+
+export type ChangedFile = {
+  path: string
+  section: string
+  /** Its line in the list of changed files. */
+  entry: string
+  relevance: number
+  isNamed: boolean
+  /** GitHub sent its changed lines. */
+  isSent: boolean
+  /** The review reads it as well. */
+  isReviewed: boolean
+}
+
+/** The text each file is shown with. */
+export type ShownFiles = {
+  whole: Map<ChangedFile, string>
+  inPart: Map<ChangedFile, string>
+}
+
+/** What a prompt shows of a pull request. */
+export type ShownChanges = {
+  text: string
+  /** For whoever reads the answer: which files it does not cover. Empty when it covers all. */
+  note: string
+  /** The files that are not shown whole. */
+  leftOut: string[]
+}

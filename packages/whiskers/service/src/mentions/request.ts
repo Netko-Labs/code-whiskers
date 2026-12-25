@@ -17,7 +17,8 @@ async function read(ref: PrRef, { by, body, comment }: Mention): Promise<BotRequ
     }
     return null
   }
-  return { author, body, thread: comment && (await threadOfComment(ref, comment)) }
+  const thread = comment && (await threadOfComment(ref, comment))
+  return { author, body, thread, saidAt: comment?.created_at }
 }
 
 /**

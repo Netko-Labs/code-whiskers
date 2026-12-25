@@ -31,9 +31,18 @@ const finding = () => {
   return node
 }
 
+/** Beyond what the pull request counts to: two comments with one number share their answers. */
+const ANAS_COMMENT = 80_000
+
 /** A conversation `ana` opens on a line herself, with these words. */
 function openedByAna(words: string) {
-  const node = threadNode({ id: 'PRRT_ana', comment: 777, file: CART, line: 12, title: 'x' })
+  const node = threadNode({
+    id: 'PRRT_ana',
+    comment: ANAS_COMMENT,
+    file: CART,
+    line: 12,
+    title: 'x',
+  })
   const root = { author: { login: 'ana' }, body: words, url: node.latest.nodes[0]?.url ?? '' }
   Object.assign(node.root.nodes[0] ?? {}, root)
   Object.assign(node.latest.nodes[0] ?? {}, root)

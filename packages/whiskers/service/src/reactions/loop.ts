@@ -3,12 +3,7 @@ import { reportError } from '@code-whiskers/observability/server'
 import { isRepositoryApproved } from '../installations'
 import { getWatchedPullRequests, type WatchedPullRequest } from '../queries'
 import { isShuttingDown, isTransient, pausedUntil } from '../review'
-import {
-  CLOSED_WINDOW_MS,
-  FIRST_SCAN_DELAY_MS,
-  SCAN_INTERVAL_MS,
-  WATCHED_FOR_MS,
-} from './constants'
+import { CLOSED_WINDOW_MS, SCAN_INTERVAL_MS, WATCHED_FOR_MS } from './constants'
 import { scanPullRequest } from './scan'
 import { threadWatch } from './threads'
 import type { Look, LookedAt, ThreadWatch } from './types'
@@ -98,10 +93,10 @@ async function pass(): Promise<void> {
   })
 }
 
-/** Reactions on the reviewer's comments are commands; GitHub never pushes them, so poll. */
+/**
+ * Reactions on the reviewer's comments are commands; GitHub never pushes them, so poll. Not at once:
+ * the worker this one replaces may still be answering one, and only its answer says so.
+ */
 export function startReactionLoop(): void {
-  setTimeout(() => {
-    void pass()
-    setInterval(() => void pass(), SCAN_INTERVAL_MS)
-  }, FIRST_SCAN_DELAY_MS)
+  setInterval(() => void pass(), SCAN_INTERVAL_MS)
 }

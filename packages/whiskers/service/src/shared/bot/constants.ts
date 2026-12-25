@@ -11,6 +11,9 @@ export const COMMAND_WORDS: Record<string, MentionCommand> = {
   learn: 'remember',
 }
 
+/** `ignore: …` and `ignore — …`, but the text of `ignore -1 …` and `ignore .env …` is kept whole. */
+export const COMMAND_SEPARATOR = /^[.,:;!?`]*(?:\s+[–—:-]+(?=\s))?\s*/
+
 /** The first word after `remember` picks the kind of note; without one it is context. */
 export const MEMORY_KIND_WORDS: Record<string, MemoryKind> = {
   rule: 'rule',
@@ -22,5 +25,3 @@ export const MEMORY_KIND_WORDS: Record<string, MemoryKind> = {
   context: 'context',
   lesson: 'lesson',
 }
-
-export const MEMORY_BODY_MAX = 600

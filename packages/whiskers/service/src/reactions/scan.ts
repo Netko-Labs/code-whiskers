@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { isFixRunning } from '../fix'
-import { countDismissals, type Dismissal } from '../mentions'
+import { countDismissals, type Dismissal, tellCutShort } from '../mentions'
 import {
   askInsider,
   commentIdOf,
@@ -10,6 +10,7 @@ import {
   type PrRef,
   readSuppressions,
   suppressedFindings,
+  whileDismissing,
 } from '../review'
 import { isBotLogin } from '../shared/bot'
 import { busyWith } from '../shared/busy'
@@ -67,14 +68,19 @@ async function handle(ref: PrRef, pending: PendingReaction): Promise<Dismissal |
   if (command === 'fix' && isFixRunning(ref)) return undefined
   const login = await giverOf(ref, pending, given)
   if (!login) {
-    refusedAt.set(key, Date.now())
+    // Only the second no counts: GitHub may list a 👎 a moment before it says when it was given.
+    refusedAt.set(key, refusedAt.has(key) ? Date.now() : 0)
     return undefined
   }
   // The next worker scans too, and has the time to finish what it begins.
   if (isShuttingDown()) return undefined
   logger.info({ ...ref, command, login }, 'reaction command')
   attempts.set(key, tried + 1)
-  return await busyWith(act(ref, pending, login, tried + 1 >= MAX_ATTEMPTS))
+  return await busyWith(
+    act(ref, pending, login, tried + 1 >= MAX_ATTEMPTS),
+    // Only a 🚀 is marked as handled before it is; the next worker takes up the others.
+    command === 'fix' ? () => tellCutShort(ref, { author: login, thread }, 'fix') : undefined,
+  )
 }
 
 async function dismissAll(ref: PrRef, downvotes: PendingReaction[]): Promise<void> {
@@ -100,7 +106,8 @@ export async function scanPullRequest(ref: PrRef): Promise<boolean> {
     await pendingOn(ref, comments),
     ({ command }) => (command === 'ignore' ? 'downvotes' : 'others'),
   )
-  await busyWith(dismissAll(ref, downvotes))
+  const threads = downvotes.map(({ thread }) => thread)
+  await busyWith(whileDismissing(threads, () => dismissAll(ref, downvotes)))
   for (const pending of others) await handle(ref, pending)
   return comments.some(isOwnFinding)
 }

@@ -63,3 +63,24 @@ export const HUNK_RANGE_CHARS = 48
 
 /** Below this a timeout is not about size, so one file's chunk is retried rather than halved. */
 export const MIN_SPLIT_CHARS = 4_000
+
+/** What a question or a fix for a whole pull request may show of it. */
+export const MAX_SHOWN_CHARS = 60_000
+/** Less than this of a file is no use to anybody. */
+export const MIN_PART_CHARS = 1_500
+/** Shorter words are in every path and every sentence, and so are the common ones. */
+export const MIN_TOPIC_CHARS = 4
+export const MAX_TOPICS = 40
+export const COMMON_WORDS: ReadonlySet<string> = new Set(
+  `about after anything because been before both change changed changes code could does doing done
+  each else even every everything file files find from have here into just like look make mean more
+  most much need only other over please pull really request same should some something still such
+  sure tell than that their them then there these they thing things think this those until very want
+  were what when where whether which while will with work works would your`.split(/\s+/),
+)
+/** Whom a comment is for; a package like `@org/ui` is not. */
+export const MENTION = /^@[\w-]+$/
+/** More than any number of topics. */
+export const NAMED = 1_000
+export const MAX_NAMES_IN_LINE = 3
+export const MAX_LEFT_OUT_NAMES = 50

@@ -1,5 +1,5 @@
 export { answerQuestion } from './answer'
-export { tellFailure } from './failure'
+export { tellCutShort, tellFailure } from './failure'
 export { countDismissals, dismissFinding } from './ignore'
 export { readMention } from './request'
 export { runMention } from './run'

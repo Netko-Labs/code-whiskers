@@ -844,10 +844,11 @@ or a person has to decide. Every page of the group answers for that loop, in the
   `findingRing` is one finding, in the color of its severity while it is open.
 - **A finding is open, fixed, answered or outdated**, told as of the push on screen and never stored
   (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
-  `withdrawnSinceLastRound`); without a name, a complete full read vouches for what it no longer reports.
-  After a delta or a partial read nobody looked again, and the finding is outdated. Dismissed in the
-  console is answered, and can be brought back. Two are the same by `fingerprint`; only without one do
-  the file and the title decide.
+  `withdrawnSinceLastRound`) and carries an open blocker from push to push: one the next push neither
+  has nor names was answered by a person. For the rest, a complete full read vouches for what it no
+  longer reports; after a delta or a partial read nobody looked again, and the finding is outdated.
+  Dismissed in the console is answered, and can be brought back. Two are the same by `fingerprint`; only
+  without one do the file and the title decide.
 - **Whiskers never pushes and never merges on its own**. `FIX_HINT` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect

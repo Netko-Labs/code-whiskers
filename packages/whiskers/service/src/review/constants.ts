@@ -5,3 +5,5 @@ export const CHECK_NAME = 'code-whiskers review'
  * ten seconds, and should hear before that it is GitHub who does not answer.
  */
 export const GITHUB_ANSWER_MS = 8_000
+/** Of a thousand dismissals each: a stop for a studio that never ends its list. */
+export const MAX_SUPPRESSION_PAGES = 50

@@ -12,7 +12,6 @@ const DAY_MS = 24 * 60 * MINUTE_MS
 export const SCAN_INTERVAL_MS = MINUTE_MS
 /** For a pull request that has been waiting for days, one that is closed, and one without a finding. */
 export const SLOW_SCAN_INTERVAL_MS = 15 * MINUTE_MS
-export const FIRST_SCAN_DELAY_MS = 20_000
 export const FRESH_FOR_MS = 3 * DAY_MS
 export const WATCHED_FOR_MS = 30 * DAY_MS
 /** How long people still say what they think of the findings on a pull request that closed. */
@@ -29,7 +28,8 @@ export const REACTION_EMOJI: Record<ReactionContent, string> = {
 }
 
 export const PAGE_SIZE = 100
-export const MAX_COMMENT_PAGES = 3
+/** Coding agents answer every finding: after many rounds an open one has hundreds of comments behind it. */
+export const MAX_COMMENT_PAGES = 10
 /** The latest of them: GitHub answers at most a hundred at once. */
 export const MAX_WATCHED_THREADS = 100
 /** GitHub counts a question by the lists in it, a hundred to a point, and at least one point. */

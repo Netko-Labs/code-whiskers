@@ -12,6 +12,8 @@ export const SWEEP_INTERVAL_MS = 30 * SECOND
  * a second, and a verdict takes several. Coolify gives a container 30 seconds to stop.
  */
 export const POSTING_PATIENCE_MS = 20 * SECOND
+/** And then to tell those whose request it leaves unanswered. */
+export const CUT_OFF_PATIENCE_MS = 5 * SECOND
 /** A push whose review stopped its worker this often is not tried again. */
 export const MAX_RESTARTS = 2
 

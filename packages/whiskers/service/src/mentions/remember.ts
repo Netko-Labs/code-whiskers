@@ -1,8 +1,9 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { type BotRequest, type PrRef, replyWhereAsked } from '../review'
-import { postToStudio } from '../review/studio-client'
+import { writeToStudio } from '../review/studio-client'
 import { parseRemember } from '../shared/bot'
-import { REMEMBER_USAGE } from './constants'
+import { MEMORY_BODY_MAX, NOT_DONE, NOT_SAVED, REMEMBER_USAGE } from './constants'
+import { whyNotKept } from './failure'
+import { memoryLink, whereSaid } from './utils'
 
 const KIND_LABEL = {
   rule: 'a rule',
@@ -19,26 +20,32 @@ const KIND_LABEL = {
 export async function rememberNote(ref: PrRef, request: BotRequest, text: string) {
   const reply = (body: string) => replyWhereAsked(ref, request, body)
   const note = parseRemember(text)
-  if (!note) {
-    await reply(REMEMBER_USAGE)
-    return
+  if (!note) return await reply(REMEMBER_USAGE)
+  const { kind, body } = note
+  if (body.length > MEMORY_BODY_MAX) {
+    return await reply(
+      `${NOT_SAVED}: that is ${body.length} characters, and a note takes ${MEMORY_BODY_MAX}, because every review reads it. Ask again with a shorter one, or with several.`,
+    )
   }
+
   const repo = `${ref.owner}/${ref.repo}`
   const paths = request.thread ? [request.thread.path] : []
-  const isSaved = await postToStudio('memory', {
+  const { isDone, status } = await writeToStudio('memory', {
     repo,
-    kind: note.kind,
-    body: note.body,
+    kind,
+    body,
     paths,
     source: 'review',
-    sourceUrl: `https://github.com/${repo}/pull/${ref.prNumber}`,
+    sourceUrl: whereSaid(ref, request.thread),
     actor: request.author,
   })
+  if (!isDone) {
+    // Without an answer in time there is no telling.
+    const outcome = status === null ? NOT_DONE.remember : NOT_SAVED
+    return await reply(`${outcome}: ${whyNotKept('remember', status, repo)}`)
+  }
   const where = paths.length > 0 ? `\`${paths[0]}\` in \`${repo}\`` : `\`${repo}\``
-  const console = new URL('/console/memory', whiskersEnvConfig.app.webBaseUrl).toString()
   await reply(
-    isSaved
-      ? `Remembered as ${KIND_LABEL[note.kind]} for ${where}. Every review from now on reads it; edit or undo it in [Memory](${console}).`
-      : 'Could not save that — the console is unreachable. Try again in a minute.',
+    `Remembered as ${KIND_LABEL[kind]} for ${where}. Every review from now on reads it; edit or undo it in ${memoryLink()}.`,
   )
 }

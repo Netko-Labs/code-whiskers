@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import { getPullRequestContract } from '../queries'
+import { selectChanges } from '../review/chunk'
 import {
   type BotRequest,
   fetchFileAtRef,
@@ -12,6 +13,7 @@ import {
   type ThreadRoot,
 } from '../review/github'
 import { parseMention } from '../shared/bot'
+import { createDrafts } from '../shared/drafts'
 import { numberedExcerpt } from '../shared/source'
 import {
   ALREADY_FIXING,
@@ -22,13 +24,15 @@ import {
 } from './constants'
 import { ANCHORED_SYSTEM, generateFix, UNANCHORED_SYSTEM } from './llm'
 import { proposalPrompt, suggestionPrompt } from './prompt'
-import { buildFixReply, isProtectedPath } from './utils'
+import type { FixPrompt } from './types'
+import { buildFixReply, clampBody, isProtectedPath } from './utils'
 
 const logger = createLogger('whiskers-fix')
 
 // The request being answered on each PR: one at a time there, few overall, since a mention is
 // cheap to post and a model call is not. Per process; a second replica needs a shared lock.
 const running = new Map<string, string>()
+const draftFix = createDrafts(generateFix)
 
 const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`
 /** GitHub may deliver one comment twice; two requests differ in where, by whom or what. */
@@ -67,12 +71,15 @@ async function openFindings({ owner, repo, prNumber }: PrRef): Promise<ContractF
 /** The bot is read-only: a fix is a committable suggestion on the thread, or prose over the diff. */
 async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Promise<void> {
   const { thread } = request
+  const propose = (asked: FixPrompt, note = '') =>
+    draftFix(asked, (fix) =>
+      replyWhereAsked(ref, request, [buildFixReply(fix), note].filter(Boolean).join('\n\n')),
+    )
+
   const excerpt = thread && (await excerptOf(ref, headSha, thread))
   if (thread && excerpt) {
     const prompt = suggestionPrompt({ thread, excerpt, request })
-    const fix = await generateFix(ANCHORED_SYSTEM, prompt)
-    await replyWhereAsked(ref, request, buildFixReply(fix))
-    return
+    return await propose({ system: ANCHORED_SYSTEM, prompt })
   }
 
   const open = thread ? [] : await openFindings(ref)
@@ -81,9 +88,14 @@ async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Pro
     await replyWhereAsked(ref, request, NOTHING_TO_FIX)
     return
   }
-  const diff = await fetchPrDiff(ref)
-  const fix = await generateFix(UNANCHORED_SYSTEM, proposalPrompt({ thread, open, diff, request }))
-  await replyWhereAsked(ref, request, buildFixReply(fix))
+  const changes = selectChanges(await fetchPrDiff(ref), {
+    files: thread ? [thread.path] : open.map(({ file }) => file),
+    text: clampBody(request.body),
+  })
+  const prompt = proposalPrompt({ thread, open, changes: changes.text, request })
+  // On a thread only its own file has to be read whole.
+  const isCovered = thread !== null && !changes.leftOut.includes(thread.path)
+  await propose({ system: UNANCHORED_SYSTEM, prompt }, isCovered ? '' : changes.note)
 }
 
 /**

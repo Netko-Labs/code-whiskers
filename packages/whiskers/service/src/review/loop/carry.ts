@@ -34,16 +34,40 @@ export function carry(
   }
 }
 
-/**
- * The blockers somebody opened again since the round ended, as its findings. Its review let go of
- * an outdated one, so that counts only when a person says it still holds, on no line by now.
- */
-export function reopenedFindings(input: ReopenedInput): ReviewedFinding[] {
+/** The threads the round has no finding for though it should, an outdated one on no line by now. */
+function carryMissing(
+  input: ReopenedInput,
+  belongs: (thread: PriorThread) => boolean,
+): ReviewedFinding[] {
   const { rows, threads } = input
   const claim = createFingerprintClaim(lineageOf(input.ref))
   for (const row of rows) if (row.fingerprint) claim(row.fingerprint, row)
   return threads
-    .filter((thread) => isOpenBlocker(thread) && (!thread.isOutdated || thread.isReopened === true))
-    .filter((thread) => !rows.some((row) => isRowOf(row, thread)))
+    .filter((thread) => belongs(thread) && !rows.some((row) => isRowOf(row, thread)))
     .map((thread) => carry(thread.isOutdated ? { ...thread, line: null } : thread, input, claim))
+}
+
+/**
+ * The blockers somebody opened again since the round ended, as its findings. Its review let go of
+ * an outdated one, so that counts only when a person says it still holds.
+ */
+export function reopenedFindings(input: ReopenedInput): ReviewedFinding[] {
+  return carryMissing(
+    input,
+    (thread) => isOpenBlocker(thread) && (!thread.isOutdated || thread.isReopened === true),
+  )
+}
+
+/**
+ * Findings that left the round for a 👎 or an `ignore` before the console had heard of it: something
+ * else was counted before the next reaction scan, or before the webhook came. Now that the console
+ * dismissed them, they belong on the review again, to be brought back from there. `since` is when
+ * the round began.
+ */
+export function dismissedLate(input: ReopenedInput, since: Date): ReviewedFinding[] {
+  return carryMissing(
+    input,
+    ({ isDismissed, isFixed, ignoredAt }) =>
+      isDismissed === true && !isFixed && !!ignoredAt && new Date(ignoredAt) > since,
+  )
 }

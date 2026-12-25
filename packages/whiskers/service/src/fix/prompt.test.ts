@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import type { ThreadRoot } from '../review/github'
 import { REACTION_HINT, renderFinding, renderFindingMarker } from '../review/render'
-import { MAX_DIFF_CHARS } from './constants'
-import { diffAbout, proposalPrompt, suggestionPrompt } from './prompt'
+import { proposalPrompt, suggestionPrompt } from './prompt'
 
 const finding = {
   file: 'src/cart.ts',
@@ -30,9 +29,7 @@ const thread = (over: Partial<ThreadRoot> = {}): ThreadRoot => ({
   ...over,
 })
 const request = { author: 'ana', body: '@code-whiskers fix' }
-const section = (file: string, line = 'added') =>
-  `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1,1 @@\n+${line}\n`
-const DIFF = section('src/a.ts') + section('src/cart.ts')
+const CHANGES = 'Changed files, shown below (1):\n- src/cart.ts (+1 −0)\n'
 
 describe('what the model is told to fix', () => {
   test('on a finding: all of it, where it is and the code there', () => {
@@ -60,16 +57,16 @@ describe('what the model is told to fix', () => {
     expect(prompt).toContain('Lines to replace: 9-12')
   })
 
-  test('on lines that changed since: the finding, no numbers, its file first in the diff', () => {
+  test('on lines that changed since: the finding, no numbers, and the changes', () => {
     const prompt = proposalPrompt({
       thread: thread({ isOutdated: true }),
       open: [],
-      diff: DIFF,
+      changes: CHANGES,
       request,
     })
     expect(prompt).toContain(finding.title)
     expect(prompt).not.toContain('src/cart.ts:11')
-    expect(prompt.indexOf('b/src/cart.ts')).toBeLessThan(prompt.indexOf('b/src/a.ts'))
+    expect(prompt).toContain(CHANGES)
   })
 
   test('on the pull request: every open finding', () => {
@@ -86,17 +83,10 @@ describe('what the model is told to fix', () => {
         thread: null,
       },
     ]
-    const prompt = proposalPrompt({ thread: null, open, diff: DIFF, request })
+    const prompt = proposalPrompt({ thread: null, open, changes: CHANGES, request })
     expect(prompt).toContain(
       '- high · src/cart.ts:11 · Totals skip the last item\n  done when every item is in the total\n  quotes: items.slice(1)',
     )
-    expect(prompt.indexOf('b/src/cart.ts')).toBeLessThan(prompt.indexOf('b/src/a.ts'))
+    expect(prompt).toContain(CHANGES)
   })
-})
-
-test('a diff too long to show whole still shows the file it is about', () => {
-  const long = section('src/a.ts', 'x'.repeat(MAX_DIFF_CHARS)) + section('src/cart.ts')
-  const shown = diffAbout(long, ['src/cart.ts'])
-  expect(shown).toStartWith('diff --git a/src/cart.ts')
-  expect(shown).toHaveLength(MAX_DIFF_CHARS)
 })

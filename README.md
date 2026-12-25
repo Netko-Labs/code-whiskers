@@ -134,12 +134,18 @@ review, Opus alone 82% at ~$0.27. For the cheap pairing set **Model** to `claude
 
 Team memory grows from the PR itself: `@code-whiskers ignore <why>` or a 👎 on a finding records
 a don't-flag note on that file, and `@code-whiskers remember [rule|preference|dont-flag|context|lesson]: <text>`
-saves a note for the repository (or, on an inline thread, that file). Both apply to the next
-review at once; the console's Memory → Activity shows and undoes every change. A review is told the
-notes for the files the PR changes, best match first, each kind in room of its own so that none
-pushes out another: 9,000 characters of rules, 6,000 of don't-flag notes, 2,000 of context and
-preferences, and 1,500 of lessons, three a file at most. Rules and don't-flag notes that did not fit
-are named on the PR: nobody checked the first, and what the second silence may come back.
+saves a note for the repository (or, on an inline thread, that file), up to 600 characters: a longer
+one is refused with a word on why, never cut. Both apply to the next review at once; the console's
+Memory → Activity shows and undoes every change. An ignored finding and its note stand and fall
+together: bringing the finding back in the console retires the note, and a note that is retired,
+deleted or undone brings the finding back. Opening its conversation again on GitHub does not: the
+decision is about the whole repository. Ignoring it again with another reason changes the note, unless
+somebody reworded it in Memory.
+
+A review is told the notes for the files the PR changes, best match first, each kind in room of its
+own so that none pushes out another: 9,000 characters of rules, 6,000 of don't-flag notes, 2,000 of
+context and preferences, and 1,500 of lessons, three a file at most. Rules and don't-flag notes that
+did not fit are named on the PR: nobody checked the first, and what the second silence may come back.
 
 The harness runs in the worker process, no sandbox: the bot is read-only, and those tool limits,
 the path guard and the trimmed env are the boundary.
@@ -172,7 +178,8 @@ Tools: `get_pr_context`, `review_status`, `wait_for_review(pr, sha, detail?)`, `
 `merge_pr(pr, method?, auto?)`, `get_merge_brief`. Every tool checks that the key's owner is in the installation
 that owns the repository. `reply_to_finding` posts on the finding's GitHub thread through the App,
 labelled as the agent, so the PR keeps the whole conversation, and the answer follows there within
-minutes. A "disagree" has the finding checked against the code, once per round: it is withdrawn
+minutes; a "fixed" hears at once what is left, since only the review of the push that has the fix
+closes the finding. A "disagree" has the finding checked against the code, once per round: it is withdrawn
 only when a line in the code shows it wrong, and the verdict follows without a push; else it
 stands, with the reason. An agent's word alone never settles a finding or teaches memory, and one
 whose conversation somebody opened again is not checked for it: that waits for a push or a person.
@@ -331,14 +338,15 @@ that. A pull request that was open before the App came, or pushed to while its r
 paused, is read when somebody pushes to it or asks.
 
 Mention `@code-whiskers` in a PR comment, in a comment on a line or in a reply on a review thread. It
-answers there, and only insiders of the repository; the worker's log names whoever it refused:
+answers there, and only insiders of the repository; the worker's log names whoever it refused. A
+mention in a quote or in code only repeats one, and is not answered:
 
 | Mention | Does |
 | --- | --- |
 | `@code-whiskers fix` | on a thread: a committable suggestion for what the thread is about; on the PR: a proposed change for each open blocker, or for what you name after it — it never pushes |
 | `@code-whiskers review` | reviews the current head again, even if it was reviewed, or says why not (paused, closed) |
 | `@code-whiskers ignore [why]` | on a review thread: dismisses the finding for the whole repo and resolves the thread |
-| `@code-whiskers <question>` | answers from the finding, the file at head or the diff |
+| `@code-whiskers <question>` | on a thread: answers from the finding and the file at head; on the PR: from its changes, the files you name first. Of a PR too large to read at once, the answer says which files it did not read; so does a proposed change |
 
 Or skip typing — react on one of its review comments (write access needed). They are read every
 minute, and every quarter of an hour once the last review is three days old: for 30 days while the PR
@@ -350,7 +358,9 @@ is open, for one day after it closed.
 | 🚀 | `@code-whiskers fix` |
 | 😕 | `@code-whiskers why?` |
 
-A request that comes to nothing is answered too: what was not done, why, and what to do next.
+A request that comes to nothing is answered too, also when a deploy replaces the worker in the middle
+of it: what was not done, why, and what to do next. What a model wrote and GitHub did not take is
+posted when the same is asked again within the hour, without asking the model twice.
 
 An insider's reply, 👎 or resolved thread counts as an answer: that finding is not raised again on the
 PR. Insiders are the repository's owners, members and collaborators and anyone with write access, never
