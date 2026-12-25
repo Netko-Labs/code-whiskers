@@ -55,7 +55,7 @@ and the installation's page asks too.
 | App ID | `GITHUB_APP_ID` | whiskers |
 | Private keys → Generate a private key | `GITHUB_APP_PRIVATE_KEY_B64`: the whole file, `base64 < key.pem \| tr -d '\n'` | whiskers |
 | Webhook secret | `GITHUB_WEBHOOK_SECRET` | whiskers |
-| The slug | `GITHUB_BOT_HANDLE`. The bot also knows its own comments by it, so a wrong one makes it repeat itself | whiskers |
+| The slug | `GITHUB_BOT_HANDLE`. The bot also knows its own comments by it. Under a wrong one, as after renaming the App, it repeats its merge brief and no answer on GitHub counts; the worker's log says so | whiskers |
 | The slug | `GITHUB_APP_SLUG` | studio |
 | Client ID | `GITHUB_CLIENT_ID` | studio |
 | Client secrets → Generate a new client secret | `GITHUB_CLIENT_SECRET` | studio |

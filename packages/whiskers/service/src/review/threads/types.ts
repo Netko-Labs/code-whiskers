@@ -1,3 +1,5 @@
+import type { PriorThread } from '../types'
+
 export type ThreadComment = {
   author: { kind?: string; login: string } | null
   authorAssociation?: string | null
@@ -20,6 +22,12 @@ export type ThreadNode = {
   resolvedBy: { login: string } | null
   root: { nodes: RootComment[] }
   latest: { nodes: ThreadComment[] }
+}
+
+/** The bot's own conversations, and links to the first comments of all others. */
+export type ListedThreads = {
+  own: PriorThread[]
+  foreign: string[]
 }
 
 /** A conversation as a mere look sees it. */

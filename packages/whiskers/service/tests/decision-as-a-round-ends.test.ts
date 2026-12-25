@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { findingTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, loopReadiness } from '../src/review'
+import { recomputeReview } from '../src/review/recompute/recompute'
 import { allDone, allReviews, endReviews } from './review-run/support'
 import { CART_DIFF, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
@@ -44,6 +46,18 @@ describe('a decision made as a round ends', () => {
     await eventually(async () => expect(await contract()).toMatchObject({ verdict: 'mergeable' }))
     expect(lastCheck()).toMatchObject({ status: 'completed', conclusion: 'success' })
     expect(await loopReadiness(REF)).toMatchObject({ isReady: true })
+  })
+
+  test('does not take a comment GitHub does not list yet for one somebody deleted', async () => {
+    await deliver(pull)
+    await allDone()
+    const beforeSlowPost = new Date(Date.now() - 5 * 60_000)
+    await db.update(findingTable).set({ createdAt: beforeSlowPost })
+    const posted = pull.threads.splice(0)
+    expect(await recomputeReview(REF)).toEqual({ state: 'unreachable' })
+    pull.threads.push(...posted)
+    expect((await recomputeReview(REF)).state).toBe('unchanged')
+    expect(pull.reviews.map(({ state }) => state)).toEqual(['CHANGES_REQUESTED'])
   })
 
   test('is told as a word on that round, not on the one before', async () => {
