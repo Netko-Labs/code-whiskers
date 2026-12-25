@@ -13,6 +13,7 @@ export async function startCheckRun(ref: PrRef, headSha: string): Promise<number
     repo: ref.repo,
     name: CHECK_NAME,
     head_sha: headSha,
+    external_id: String(ref.prNumber),
     status: 'in_progress',
   })
   return Number(data.id)

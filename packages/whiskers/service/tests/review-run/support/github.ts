@@ -127,20 +127,26 @@ const BOT = { login: 'code-whiskers[bot]' }
 const NOTHING_LEFT = { hasNextPage: false, endCursor: null }
 const json = (body: unknown, status = 200, headers = {}) => Response.json(body, { status, headers })
 
+const inWholeSeconds = (time: unknown): number =>
+  Math.floor((time ? Date.parse(String(time)) : Date.now()) / 1_000)
+
 function writeCheck(id: number | null, body: Record<string, unknown>): Response {
   const known = github.checks.find((check) => check.id === id)
   const check: FakeCheck = known ?? {
     id: github.checks.length + 1,
     name: String(body.name),
     headSha: String(body.head_sha),
+    about: String(body.external_id ?? ''),
     status: 'queued',
     conclusion: null,
+    startedAt: inWholeSeconds(body.started_at),
     detailsUrl: null,
     output: null,
   }
   if (!known) github.checks.push(check)
   const { status, conclusion, details_url: detailsUrl, output } = body
-  Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output })
+  const endedAt = conclusion ? inWholeSeconds(body.completed_at) : null
+  Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output, endedAt })
   return json({ id: check.id }, known ? 200 : 201)
 }
 
@@ -217,7 +223,16 @@ function read(url: URL, isDiff: boolean): Response {
   }
   const commit = path.match(/\/commits\/(\w+)\/check-runs$/)
   if (commit) {
-    const runs = github.checks.filter(({ headSha }) => headSha === commit[1])
+    const runs = github.checks
+      .filter(({ headSha }) => headSha === commit[1])
+      .slice(url.searchParams.get('filter') === 'all' ? 0 : -1)
+      .map(({ headSha, about, detailsUrl, output, ...run }) => ({
+        ...run,
+        head_sha: headSha,
+        external_id: about ?? '',
+        details_url: detailsUrl,
+        output: output ?? { title: null, summary: null, text: null },
+      }))
     return json({ total_count: runs.length, check_runs: runs })
   }
   if (/\/commits\/\w+\/status$/.test(path)) {

@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
-import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
+import type { PullRequest, PullRequestEvent } from '@code-whiskers/whiskers-domain'
 import { isUndecided, recordPullRequest } from '../../mutations'
-import { hasReviewToReplace } from '../../queries'
+import { getOpenPullRequestsOn, hasReviewToReplace } from '../../queries'
 import type { PrRef } from '../github'
 import { applyDecision } from '../recompute'
 import { isRepositoryWatched } from '../watching'
@@ -27,6 +27,13 @@ async function newsIn(event: PullRequestEvent): Promise<PullRequestNews> {
   return await askGithubInTime(ref)
 }
 
+/** What held this pull request also held the others with the same head: they have one check. */
+async function letOthersGo({ owner, repo, headSha }: PullRequest): Promise<void> {
+  if (!headSha) return
+  const others = await getOpenPullRequestsOn({ owner, repo }, headSha)
+  for (const prNumber of others) void applyDecision({ owner, repo, prNumber })
+}
+
 /**
  * One `pull_request` webhook. All it brings is in the database when this returns: the pull
  * request's state and, if a review is wanted, its place in the queue. Until then it throws, GitHub
@@ -40,6 +47,7 @@ export async function receivePullRequest(
   const news = await newsIn(event)
   const ref = refOfPull(news.pull)
   await dropOutdated(ref)
+  if (news.pull.state !== 'open') await letOthersGo(news.pull)
   const isWholeDiff = wanted === 'whole_diff' || news.isNewBase
   if (wanted === 'none' && !isWholeDiff) return undefined
   const isWatched = await isRepositoryWatched(`${ref.owner}/${ref.repo}`)

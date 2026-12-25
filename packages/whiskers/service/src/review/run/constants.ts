@@ -22,6 +22,10 @@ export const RECONCILE_BATCH = 25
 export const SILENT_AFTER_MS = DAY
 /** How long a pull request GitHub gave no answer about makes room for the others. */
 export const RECONCILE_BACKOFF_MS = 6 * HOUR
+/** How far back a worker looks for checks that one before it left open. */
+export const LEFT_OPEN_LOOKBACK_MS = 15 * MINUTE
+/** By then whoever dropped a push has finished its check, or is gone. */
+export const LEFT_OPEN_AFTER_MS = MINUTE
 
 export const REDELIVERY_INTERVAL_MS = 2 * MINUTE
 /** Long enough after a boot for the requests a deploy cut off to be listed as failed. */

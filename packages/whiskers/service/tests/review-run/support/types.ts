@@ -19,10 +19,15 @@ export type FakeCheck = {
   id: number
   name: string
   headSha: string
+  /** The pull request it was opened for; none in a run that a test puts there by itself. */
+  about?: string
   status: string
   conclusion: string | null
+  /** In seconds; GitHub takes the time it is told, or else the moment it is told. */
+  startedAt?: number
+  endedAt?: number | null
   detailsUrl: string | null
-  output: { title: string; summary: string } | null
+  output: { title: string; summary: string; text?: string } | null
 }
 
 export type FakeReview = { number: number; commit: string; state: string; body: string }
@@ -57,7 +62,7 @@ export type FakeModel = {
   /** Calls to refuse before one is answered. */
   failures: number
   cost: number | undefined
-  /** From now on calls wait for `release`. */
-  hold: () => void
+  /** From now on calls wait for `release`, or for what this returns, which lets go of them alone. */
+  hold: () => () => void
   release: () => void
 }

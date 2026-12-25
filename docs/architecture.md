@@ -540,6 +540,12 @@ stateDiagram-v2
   that are open, whichever container opened them. So a commit that is to be read again, against a new
   base branch, keeps its check open until then. A result GitHub does not take is offered again.
   `neutral` is never used for a failure: GitHub counts it as passed.
+- *One commit, several pull requests.* A branch can be offered to `main` and to `release`, and GitHub
+  keeps one check for both. Each run carries the number of its pull request (`external_id`), and a
+  review finishes only its own. Before a verdict that clears one of them goes out, the last word on
+  every other open one that has a blocker or was not read is said again, as the newest run (made last,
+  and by its times ended last): the check is green only while each of them may be merged. When one
+  closes, the others are weighed again.
 - *Failure.* One comment per push. *Re-run* on the check (`check_run` or `check_suite`
   `rerequested`) and `@code-whiskers review` read the whole diff again.
 - *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base
@@ -811,6 +817,7 @@ each safe to run in two containers at once:
 | Heartbeat | 30 s | Touches the reviews this process runs, and all that wait |
 | Sweep | 30 s, and at boot | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the check results it did not take |
 | Pull request state | 5 min | Adds a row for pull requests that only the release before migration 0013 reviewed. Asks GitHub about 25 at most: those whose state is a guess, and open ones that were silent for a day. Corrects rows; never starts a review |
+| Left-open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub, as one that stops may. Asks once for each |
 | Lost webhooks | 2 min | Reads the App's delivery log (GitHub keeps three days) and asks again for events that never arrived, after 1, 2, 4… minutes. The only way a push nobody heard of gets reviewed |
 | Alerts | 1 min | Evaluates the rules studio keeps |
 | Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and until GitHub sends their events which conversations were resolved, on pull requests reviewed in the last 30 days that did not close more than a day ago. One takes its turn every 15 min only once its last review is three days old, once it is closed, and while it has no finding or GitHub refuses to show it |
