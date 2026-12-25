@@ -1,12 +1,5 @@
 import * as path from 'node:path'
-import {
-  getAppDir,
-  getAppKind,
-  getAppPort,
-  getAvailableApps,
-  parseAppArg,
-  validateApp,
-} from '../utils/apps'
+import { getAppDir, getAppKind, getAppPort, requireApp } from '../utils/apps'
 import { getRootDir, killProcessOnPort, loadEnvFile, run } from '../utils/shell'
 import { dbGenerate, dbMigrate } from './db'
 import { dockerUp } from './docker'
@@ -25,19 +18,7 @@ import { dockerUp } from './docker'
  * 4. Start dev server
  */
 export async function dev(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   console.log(`🚀 Starting full development setup for ${appName}...\n`)
 
@@ -54,19 +35,7 @@ export async function dev(args: string[]) {
  * `PORTLESS=0` runs it directly on its fixed port.
  */
 export async function serve(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const envFile = path.join(appDir, '.env')

@@ -3,15 +3,15 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { $ } from 'bun'
 
+/** What the system takes to give up a port once its process is gone. */
+const PORT_RELEASE_MS = 1000
+
 /**
  * ✧･ﾟ: *✧･ﾟ:* SHELL UTILITIES *:･ﾟ✧*:･ﾟ✧
  *
  * Bun shell helpers for running commands (◕‿◕✿)
  */
 
-/**
- * Load environment variables from a .env file
- */
 export function loadEnvFile(envFilePath: string): Record<string, string> {
   if (!fs.existsSync(envFilePath)) {
     return {}
@@ -22,13 +22,11 @@ export function loadEnvFile(envFilePath: string): Record<string, string> {
 
   for (const line of content.split('\n')) {
     const trimmed = line.trim()
-    // Skip empty lines and comments
     if (!trimmed || trimmed.startsWith('#')) continue
 
     const [key, ...valueParts] = trimmed.split('=')
     if (key) {
       let value = valueParts.join('=')
-      // Remove surrounding quotes if present
       if (
         (value.startsWith('"') && value.endsWith('"')) ||
         (value.startsWith("'") && value.endsWith("'"))
@@ -42,9 +40,7 @@ export function loadEnvFile(envFilePath: string): Record<string, string> {
   return env
 }
 
-/**
- * Run a shell command with output streaming to console
- */
+/** Runs a command whose output goes to the console. */
 export async function run(
   command: string[],
   options?: { cwd?: string; env?: Record<string, string> },
@@ -76,17 +72,11 @@ export function stopRequest(): Promise<number> {
   })
 }
 
-/**
- * Run a shell command and return output
- */
-export async function runQuiet(command: string[], options?: { cwd?: string }) {
-  const result = await $`${command}`.cwd(options?.cwd ?? process.cwd()).quiet()
-  return result.text()
+/** Runs a command whose output is what the caller gets. */
+export async function runQuiet(command: string[]) {
+  return $`${command}`.quiet().text()
 }
 
-/**
- * Find process ID running on a specific port
- */
 export async function findProcessOnPort(port: number): Promise<string | null> {
   try {
     // The listener only: a browser tab still connected to the port is a match for lsof too
@@ -98,9 +88,6 @@ export async function findProcessOnPort(port: number): Promise<string | null> {
   }
 }
 
-/**
- * Kill a process by PID
- */
 async function killProcess(pid: string): Promise<boolean> {
   try {
     await $`kill -9 ${pid}`.quiet()
@@ -122,11 +109,9 @@ async function isFromHere(pid: string): Promise<boolean> {
 /**
  * Kill the process on a port when it was started in this repository. Any other keeps its port.
  */
-export async function killProcessOnPort(port: number): Promise<boolean> {
+export async function killProcessOnPort(port: number): Promise<void> {
   const pid = await findProcessOnPort(port)
-  if (!pid) {
-    return false
-  }
+  if (!pid) return
   if (!(await isFromHere(pid))) {
     throw new Error(
       `Port ${port} is in use by another program (PID: ${pid}). Stop it, or set PORT in the app's .env`,
@@ -134,25 +119,15 @@ export async function killProcessOnPort(port: number): Promise<boolean> {
   }
 
   console.log(`⚠️  Found process (PID: ${pid}) running on port ${port}, killing it...`)
-  const killed = await killProcess(pid)
-
-  if (killed) {
-    console.log('✅ Process killed successfully')
-    // Wait a bit for the port to be released
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    return true
+  if (!(await killProcess(pid))) {
+    console.log('❌ Failed to kill process')
+    return
   }
-
-  console.log('❌ Failed to kill process')
-  return false
+  console.log('✅ Process killed successfully')
+  await Bun.sleep(PORT_RELEASE_MS)
 }
 
-/**
- * Get the root directory of the monorepo
- */
+/** Found from where this file lies: `packages/shared/cli/src/utils`. */
 export function getRootDir(): string {
-  // This file is at packages/shared/cli/src/utils/shell.ts
-  // Go up: utils -> src -> cli -> shared -> packages -> root (5 levels)
-  const thisDir = new URL('.', import.meta.url).pathname
-  return path.resolve(thisDir, '..', '..', '..', '..', '..')
+  return path.resolve(import.meta.dir, '..', '..', '..', '..', '..')
 }

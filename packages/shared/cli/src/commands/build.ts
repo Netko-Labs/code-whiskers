@@ -1,14 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import {
-  getAppDir,
-  getAppKind,
-  getAvailableApps,
-  getOutDir,
-  getRepositoryDir,
-  parseAppArg,
-  validateApp,
-} from '../utils/apps'
+import { getAppDir, getAppKind, getOutDir, getRepositoryDir, requireApp } from '../utils/apps'
 import { bundleClaudeBinary } from '../utils/native'
 import { loadEnvFile, run } from '../utils/shell'
 import type { MigrationJournal } from '../utils/types'
@@ -26,19 +18,7 @@ import type { MigrationJournal } from '../utils/types'
  * command runs before the server.
  */
 export async function build(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const envFile = path.join(appDir, '.env')

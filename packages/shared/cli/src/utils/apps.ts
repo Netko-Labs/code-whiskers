@@ -12,9 +12,6 @@ const DEFAULT_PORTS = { vite: 3000, server: 3002 } as const
  * Helpers for discovering and validating apps (◕‿◕✿)
  */
 
-/**
- * Get list of available apps in the monorepo
- */
 export function getAvailableApps(): string[] {
   const rootDir = getRootDir()
   const appsDir = path.join(rootDir, 'apps')
@@ -29,17 +26,6 @@ export function getAvailableApps(): string[] {
   })
 }
 
-/**
- * Validate that an app exists
- */
-export function validateApp(appName: string): boolean {
-  const apps = getAvailableApps()
-  return apps.includes(appName)
-}
-
-/**
- * Parse --app flag from args
- */
 export function parseAppArg(args: string[]): string | null {
   const appIndex = args.indexOf('--app')
   if (appIndex === -1 || appIndex === args.length - 1) {
@@ -48,23 +34,27 @@ export function parseAppArg(args: string[]): string | null {
   return args[appIndex + 1] ?? null
 }
 
-/**
- * Get app directory path
- */
+/** The app `--app` names. Without one, or without an app of that name, the program ends here. */
+export function requireApp(args: string[]): string {
+  const appName = parseAppArg(args)
+  const apps = getAvailableApps()
+  if (appName && apps.includes(appName)) return appName
+
+  console.error(
+    appName ? `❌ App "${appName}" not found` : '❌ Please specify an app with --app <name>',
+  )
+  console.log(`Available apps: ${apps.join(', ')}`)
+  process.exit(1)
+}
+
 export function getAppDir(appName: string): string {
   return path.join(getRootDir(), 'apps', appName)
 }
 
-/**
- * Get app package directory path
- */
 export function getAppPackageDir(appName: string): string {
   return path.join(getRootDir(), 'packages', appName)
 }
 
-/**
- * Get repository package directory path
- */
 export function getRepositoryDir(appName: string): string {
   return path.join(getAppPackageDir(appName), 'repository')
 }

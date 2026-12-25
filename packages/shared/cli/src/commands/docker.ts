@@ -1,4 +1,4 @@
-import { getAppDir, getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import { getAppDir, requireApp } from '../utils/apps'
 import { run } from '../utils/shell'
 
 /**
@@ -16,19 +16,7 @@ export async function compose(appName: string, ...command: string[]) {
  * Start Docker containers for an app, and wait until their healthchecks pass
  */
 export async function dockerUp(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   console.log(`🐳 Starting Docker containers for ${appName}...`)
 
@@ -41,19 +29,7 @@ export async function dockerUp(args: string[]) {
  * Stop Docker containers for an app
  */
 export async function dockerDown(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   console.log(`🐳 Stopping Docker containers for ${appName}...`)
 
