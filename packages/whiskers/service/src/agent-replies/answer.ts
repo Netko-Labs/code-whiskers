@@ -31,10 +31,7 @@ async function respond(ref: PrRef, request: AgentRequest): Promise<void> {
   try {
     await carryOut(ref, request)
   } catch (error) {
-    logger.warn(
-      { ...ref, kind, err: error instanceof Error ? error.message : String(error) },
-      'coding agent not answered',
-    )
+    logger.warn({ ...ref, kind, err: error }, 'coding agent not answered')
     reportError(error, { tags: { task: `agent-${kind}`, repo: `${ref.owner}/${ref.repo}` } })
     const { asked, command, marker } = unansweredBy(request)
     await tellFailure(ref, asked, command, error, marker)

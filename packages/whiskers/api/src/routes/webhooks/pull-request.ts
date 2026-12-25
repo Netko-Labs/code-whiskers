@@ -18,7 +18,7 @@ function wantedReview({ action, changes }: PullRequestEvent): WantedReview {
 export async function handlePullRequest(raw: string) {
   const event = PullRequestEventSchema.safeParse(JSON.parse(raw))
   if (!event.success) {
-    logger.warn({ err: event.error.message }, 'pull request webhook not understood')
+    logger.warn({ err: event.error }, 'pull request webhook not understood')
     return { ok: true }
   }
   const queued = await receivePullRequest(event.data, wantedReview(event.data))

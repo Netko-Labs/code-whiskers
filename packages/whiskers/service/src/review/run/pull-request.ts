@@ -9,14 +9,14 @@ import { inTime } from '../in-time'
 import { applyDecision } from '../recompute'
 import { confirmEnding } from './failure'
 import type { PullRequestNews } from './types'
-import { factsOf, messageOf } from './utils'
+import { factsOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
 /** Has the check of a commit speak of this pull request, now that another one is off that commit. */
 async function letGo(ref: PrRef): Promise<void> {
   await confirmEnding(ref).catch((error: unknown) => {
-    logger.warn({ ...ref, err: messageOf(error) }, 'the check may be about another pull request')
+    logger.warn({ ...ref, err: error }, 'the check may be about another pull request')
   })
   await applyDecision(ref)
 }

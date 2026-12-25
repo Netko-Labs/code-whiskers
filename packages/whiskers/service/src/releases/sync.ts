@@ -10,11 +10,12 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, sql } from 'drizzle-orm'
 import { announce } from '../realtime'
 import { octokitFor } from '../review/github'
+import { mapWithConcurrency } from '../shared/llm'
 import { COMMIT_FETCH_CONCURRENCY, MAX_RELEASE_COMMITS } from './constants'
 import { compareShas, fetchCommit } from './github'
 import { previousShaOf } from './previous-sha'
 import type { CommitStatus, CommitTarget, FetchedCommit } from './types'
-import { commitStatusOf, commitTargetOf, mapLimit } from './utils'
+import { commitStatusOf, commitTargetOf } from './utils'
 
 const logger = createLogger('whiskers-releases')
 const inFlight = new Set<string>()
@@ -30,7 +31,11 @@ async function readCommits(
   const ref = { octokit: await octokitFor(owner, repo), owner, repo }
   const range = previous ? await compareShas(ref, previous, sha) : null
   const shas = (range ?? [sha]).slice(-MAX_RELEASE_COMMITS)
-  const commits = await mapLimit(shas, COMMIT_FETCH_CONCURRENCY, (one) => fetchCommit(ref, one))
+  const commits = await mapWithConcurrency(
+    shas,
+    (one) => fetchCommit(ref, one),
+    COMMIT_FETCH_CONCURRENCY,
+  )
   return commits.filter((commit): commit is FetchedCommit => commit !== null).reverse()
 }
 
@@ -80,7 +85,7 @@ export async function syncReleaseCommits(releaseId: string): Promise<void> {
     failedAt.delete(releaseId)
   } catch (error) {
     failedAt.set(releaseId, Date.now())
-    logger.warn({ releaseId, err: (error as Error).message }, 'release commit sync failed')
+    logger.warn({ releaseId, err: error }, 'release commit sync failed')
     reportError(error, { tags: { task: 'release-commits' } })
   } finally {
     inFlight.delete(releaseId)

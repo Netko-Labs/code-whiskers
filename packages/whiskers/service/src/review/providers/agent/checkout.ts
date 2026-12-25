@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ExecResult, git } from '../../../shared/git'
 import { readToken } from '../../github'
-import type { ReviewCommit } from '../types'
+import type { ReviewCommit } from '../../types'
 import { AGENT_CONFIG_PATHS } from './constants'
 import type { CheckoutDir } from './types'
 

@@ -18,7 +18,7 @@ export async function probe(check: string, work: Promise<unknown>): Promise<Prob
     logger.warn(
       {
         check,
-        err: error instanceof Error ? error.message : String(error),
+        err: error,
         elapsed: Date.now() - startTime,
       },
       'health probe failed',

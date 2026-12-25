@@ -31,7 +31,7 @@ reviewProvider()
   .then(({ provider, problems }) => {
     for (const problem of problems) logger.warn({ provider }, `reviewer: ${problem}`)
   })
-  .catch((error: Error) => logger.warn({ err: error.message }, 'reviewer status unavailable'))
+  .catch((error: unknown) => logger.warn({ err: error }, 'reviewer status unavailable'))
 startAlertLoop()
 startRetentionLoop()
 startUsageLoop()
@@ -40,8 +40,8 @@ startReviewLoops()
 
 const shutdown = async (signal: string) => {
   logger.info({ signal }, 'shutting down')
-  await stopReviews().catch((error: Error) => {
-    logger.warn({ err: error.message }, 'reviews not handed over; they count as lost in minutes')
+  await stopReviews().catch((error: unknown) => {
+    logger.warn({ err: error }, 'reviews not handed over; they count as lost in minutes')
   })
   await app.stop()
   await closeDb()

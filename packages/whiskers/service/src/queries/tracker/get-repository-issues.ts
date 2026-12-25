@@ -1,9 +1,10 @@
 import { issueTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gt, isNotNull, sql } from 'drizzle-orm'
+import { DAY_MS } from '../../shared/time'
 import type { RepositoryIssue } from './types'
 
-const WINDOW_MS = 14 * 24 * 60 * 60 * 1000
+const WINDOW_MS = 14 * DAY_MS
 const LIMIT = 200
 
 /**

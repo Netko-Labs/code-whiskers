@@ -1,5 +1,5 @@
 import { type PullRequest, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
-import { db } from '@code-whiskers/whiskers-repository'
+import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, or } from 'drizzle-orm'
 import { hasReviewToReplace } from '../../queries/reviews/has-review-to-replace'
 import { announce } from '../../realtime'
@@ -11,7 +11,6 @@ import {
   isWordOnEveryCommit,
   lockReviewState,
   only,
-  type Transaction,
 } from '../../shared/review-state'
 import type { AdmissionOptions, ReviewAdmission, ReviewPush } from './types'
 

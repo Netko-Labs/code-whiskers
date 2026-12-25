@@ -1,7 +1,7 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { type SQL, sql } from 'drizzle-orm'
 import { pairKey } from '../../releases'
-import { asDate } from '../insights/utils'
+import { asDate, inList, type Row } from '../shared/sql'
 import { TREND_DAYS } from '../tracker/constants'
 import { FIRST_RELEASE } from '../tracker/issue-row'
 import { denseSeries, trendStartOf } from '../tracker/utils'
@@ -12,7 +12,6 @@ import type {
   NewIssueCount,
   ReleaseEventStats,
   ReleaseKey,
-  Row,
 } from './types'
 
 /** `(project_id, release) in (…)` over `alias`; keys are bound, never spliced. */
@@ -22,12 +21,6 @@ function inKeys(alias: string, keys: ReleaseKey[]): SQL {
     sql`, `,
   )})`
 }
-
-export const inList = (values: string[]): SQL =>
-  sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `,
-  )
 
 export async function eventStatsOf(keys: ReleaseKey[]): Promise<Map<string, ReleaseEventStats>> {
   if (keys.length === 0) return new Map()

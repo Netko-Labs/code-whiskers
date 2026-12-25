@@ -7,7 +7,7 @@ import { LOST_AFTER_MS, MAX_RESTARTS } from './constants'
 import { closeUnreviewed, failReview } from './failure'
 import { isShuttingDown, ownReviewIds } from './flights'
 import { fly, serveQueue } from './queue'
-import { isWeighed, messageOf, refOf } from './utils'
+import { isWeighed, refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -44,7 +44,7 @@ export async function sweepReviews(): Promise<void> {
   const quietSince = new Date(Date.now() - LOST_AFTER_MS)
   for (const lost of await claimLostReviews(quietSince, ownReviewIds())) {
     await recover(lost).catch((error: unknown) => {
-      logger.warn({ reviewId: lost.id, err: messageOf(error) }, 'lost review not taken over yet')
+      logger.warn({ reviewId: lost.id, err: error }, 'lost review not taken over yet')
     })
   }
   await serveQueue()

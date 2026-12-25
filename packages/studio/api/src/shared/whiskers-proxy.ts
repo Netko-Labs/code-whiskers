@@ -48,7 +48,7 @@ export async function forwardToWhiskers(
  * Sentry SDK takes one as a rate limit and drops every event until then.
  */
 function whiskersAway(error: unknown, path: string): Response {
-  logger.warn({ err: String(error), path }, 'whiskers unreachable')
+  logger.warn({ err: error, path }, 'whiskers unreachable')
   return Response.json({ error: 'whiskers is not answering' }, { status: 503 })
 }
 

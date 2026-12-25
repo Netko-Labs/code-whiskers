@@ -1,10 +1,11 @@
 import { ALERT_LEVEL_ALIASES, ALERT_LEVELS } from '@code-whiskers/whiskers-domain'
+import { DAY_MS } from '../shared/time'
+import { clip } from '../shared/words'
 import {
   ALERT_LOOKBACK_MS,
   ALERT_MAX_FIRINGS,
   ALERT_OVERLAP_MS,
   ALERT_TEXT_MAX,
-  DAY_MS,
   NO_MESSAGE,
 } from './constants'
 import type { AlertCondition, AlertLevel, AlertRule, PreviewBucket, PreviewFiring } from './types'
@@ -93,12 +94,6 @@ export function hasEventFilter(condition: AlertCondition): boolean {
   return Boolean(condition.environment || condition.release || condition.minLevel)
 }
 
-/** Never ends on half of a character that takes two. */
-export function clip(text: string, max: number): string {
-  if (text.length <= max) return text
-  return `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`
-}
-
 /** What happened, then where: a long message gives way so the details below it survive. */
 export function alertText(message: string, ...details: (string | null | undefined)[]): string {
   const tail = details
@@ -111,8 +106,4 @@ export function alertText(message: string, ...details: (string | null | undefine
 /** Where an event happened, when the event says so: "production · checkout@4.12.1". */
 export function placeOf(event: { environment: string | null; release: string | null }) {
   return [event.environment, event.release].filter(Boolean).join(' · ')
-}
-
-export function plural(count: number, noun: string): string {
-  return `${count.toLocaleString('en-US')} ${noun}${count === 1 ? '' : 's'}`
 }

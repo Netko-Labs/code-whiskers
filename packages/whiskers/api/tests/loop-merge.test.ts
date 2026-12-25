@@ -5,8 +5,15 @@ import { loopRoutes } from '../src/routes/internal/loop'
 
 const TOKEN = 'internal-test-token'
 const PR = 'acme/shop.js#41'
+const REF = { owner: 'acme', repo: 'shop.js', prNumber: 41 }
 const HEAD = 'abcdef1234567890abcdef1234567890abcdef12'
-const REPLY = { pr: PR, id: 'wf_7c1e', kind: 'fixed', message: 'In abcdef1.', agent: 'laptop' }
+const REPLY = {
+  pr: PR,
+  id: 'wf_7c1e',
+  kind: 'fixed',
+  message: 'In abcdef1.',
+  agent: 'laptop',
+} as const
 
 const send = (method: string, path: string, body?: unknown, token = TOKEN) =>
   loopRoutes.handle(
@@ -32,7 +39,7 @@ describe('POST /internal/loop/merge', () => {
     const response = await merge()
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(outcome)
-    expect(merging.mock.calls).toEqual([[{ pr: PR, head: HEAD, isAuto: false }]])
+    expect(merging.mock.calls).toEqual([[{ pr: REF, head: HEAD, isAuto: false }]])
   })
 
   test('a refusal and a failure are a 409 with the reason', async () => {
@@ -53,6 +60,25 @@ describe('POST /internal/loop/merge', () => {
     const merging = spyOn(service, 'mergePullRequest')
     expect((await merge()).status).toBe(501)
     expect(merging).not.toHaveBeenCalled()
+  })
+})
+
+test('a reply goes to the pull request it names', async () => {
+  const posted = { url: 'https://github.com/acme/shop.js/pull/41#discussion_r12' }
+  const posting = spyOn(service, 'postAgentReply').mockResolvedValue(posted)
+  const response = await send('POST', 'reply', REPLY)
+  expect(await response.json()).toEqual(posted)
+  expect(posting.mock.calls).toEqual([[{ ...REPLY, pr: REF }]])
+})
+
+describe('without the number of a pull request', () => {
+  test.each([
+    ['a merge', 'mergePullRequest', 'merge', { pr: 'acme/shop.js' }],
+    ['a reply', 'postAgentReply', 'reply', { ...REPLY, pr: 'acme/shop.js' }],
+  ] as const)('%s is refused and nothing is done', async (_, work, path, body) => {
+    const done = spyOn(service, work)
+    expect((await send('POST', path, body)).status).toBe(422)
+    expect(done).not.toHaveBeenCalled()
   })
 })
 

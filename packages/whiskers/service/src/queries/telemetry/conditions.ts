@@ -1,10 +1,10 @@
 import { logLineTable, TELEMETRY_LEVELS } from '@code-whiskers/whiskers-domain'
 import { eq, gte, ilike, inArray, lt, notInArray, type SQL, sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
-import { inProjects } from '../insights/utils'
+import { containsPattern, inProjects } from '../shared/sql'
 import { TRACE_SLACK_MS } from './constants'
 import type { LogFilter, TelemetryLevel, TelemetryScope, TimeWindow, TraceFilter } from './types'
-import { containsPattern, isStructured, storedLevels } from './utils'
+import { isStructured, storedLevels } from './utils'
 
 /** `->>` prints an object with its own spacing, so a structured value is compared as jsonb. */
 function hasAttribute(key: string, value: string): SQL {

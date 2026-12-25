@@ -7,3 +7,5 @@ export const CHECK_NAME = 'code-whiskers review'
 export const GITHUB_ANSWER_MS = 8_000
 /** Of a thousand dismissals each: a stop for a studio that never ends its list. */
 export const MAX_SUPPRESSION_PAGES = 50
+/** GitHub's compare lists no more files than this: a list that long may be cut, so none trusts it. */
+export const COMPARE_FILE_LIMIT = 300

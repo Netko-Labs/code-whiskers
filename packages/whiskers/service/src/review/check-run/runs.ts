@@ -34,7 +34,7 @@ const keyOf = (ref: PrRef, headSha: string) => `${commitOf(ref, headSha)}#${ref.
 function withoutCheck(ref: PrRef, headSha: string) {
   return (error: unknown): null => {
     logger.warn(
-      { ...ref, headSha, err: error instanceof Error ? error.message : String(error) },
+      { ...ref, headSha, err: error },
       'no check on this push — a 403 means the GitHub App lacks Checks: read and write',
     )
     return null
@@ -71,7 +71,7 @@ async function markInProgress({ owner, repo }: PrRef, runId: number): Promise<nu
       status: 'in_progress',
     })
     .catch((error: unknown) => {
-      logger.warn({ owner, repo, runId, err: String(error) }, 'the check still says queued')
+      logger.warn({ owner, repo, runId, err: error }, 'the check still says queued')
     })
   return runId
 }
@@ -168,10 +168,7 @@ export async function retryCheckRuns(): Promise<void> {
   for (const word of [...unsaid.values()].filter(({ isRefused }) => isRefused)) {
     const { ref, review } = word
     await inTurn(commitOf(ref, review.headSha), () => say(word)).catch((error: unknown) => {
-      logger.warn(
-        { ...ref, headSha: review.headSha, err: String(error) },
-        'the check is still open',
-      )
+      logger.warn({ ...ref, headSha: review.headSha, err: error }, 'the check is still open')
     })
   }
 }

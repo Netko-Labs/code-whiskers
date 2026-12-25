@@ -1,4 +1,3 @@
-import { type SQL, sql } from 'drizzle-orm'
 import {
   ERROR_TYPE,
   HANDLER_WORDS,
@@ -14,11 +13,6 @@ import {
 export function directoryOf(file: string, depth = HOTSPOT_DIRECTORY_DEPTH): string {
   const directories = file.split('/').slice(0, -1).filter(Boolean)
   return directories.slice(0, depth).join('/') || '.'
-}
-
-/** Raw SQL returns Date objects; stringifying one drops its milliseconds. */
-export function asDate(value: unknown): Date {
-  return value instanceof Date ? value : new Date(String(value))
 }
 
 function masked(message: string, masks: typeof LOG_MASKS): string {
@@ -49,13 +43,4 @@ export function tellingOf(message: string): string {
 /** A log often keeps the message of an error and loses its type. */
 export function tellingsOfIssue(title: string): string[] {
   return [title, title.replace(ERROR_TYPE, '')].map(tellingOf)
-}
-
-/** `and <column> in (…)` for raw SQL; `column` is a constant from the query, never input. */
-export function inProjects(column: string, projectIds: string[] | undefined): SQL {
-  if (!projectIds) return sql``
-  return sql`and ${sql.raw(column)} in (${sql.join(
-    projectIds.map((id) => sql`${id}`),
-    sql`, `,
-  )})`
 }

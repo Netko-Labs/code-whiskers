@@ -20,10 +20,7 @@ async function say<T>(ref: PrRef, what: string, telling: () => Promise<T>): Prom
     return await telling()
   } catch (error) {
     if (isTransient(error)) throw error
-    logger.warn(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
-      `${what} not told`,
-    )
+    logger.warn({ ...ref, err: error }, `${what} not told`)
     return undefined
   }
 }
@@ -90,7 +87,7 @@ export async function followConsole(ref: PrRef, threads: PriorThread[]): Promise
       : answerThread(ref, id, renderRestoredReply(), 'unresolve')
     await telling.catch((error: unknown) => {
       logger.warn(
-        { ...ref, thread: url, err: error instanceof Error ? error.message : String(error) },
+        { ...ref, thread: url, err: error },
         'thread not brought in line with the console',
       )
     })

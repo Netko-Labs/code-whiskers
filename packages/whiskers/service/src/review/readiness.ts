@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Octokit } from 'octokit'
 import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../queries'
+import { messageOf } from '../shared/errors'
 import { CHECK_NAME, GITHUB_ANSWER_MS } from './constants'
 import { octokitFor, type PrRef } from './github'
 import { inTime } from './in-time'
@@ -106,9 +107,8 @@ export async function loopReadiness(
   const latest = await getPullRequestContract(owner, repo, prNumber)
   if (!latest) return null
   const seen = await inTime(seenOnGithub(ref), waitMs).catch((error: unknown) => {
-    const reason = error instanceof Error ? error.message : String(error)
-    logger.warn({ ...ref, err: reason }, 'GitHub did not say whether a pull request can merge')
-    return { error: `GitHub did not say whether it can be merged (${reason})` }
+    logger.warn({ ...ref, err: error }, 'GitHub did not say whether a pull request can merge')
+    return { error: `GitHub did not say whether it can be merged (${messageOf(error)})` }
   })
   if ('error' in seen) return seen
   const { pull, ci } = seen

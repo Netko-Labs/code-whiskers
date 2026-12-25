@@ -1,13 +1,13 @@
 import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, or } from 'drizzle-orm'
+import { and, desc, or } from 'drizzle-orm'
 import {
   isPullRequestOfReview,
   isSameBase,
   isWordOnEveryCommit,
   type ReviewedPull,
 } from '../../shared/review-state'
-import { isCommit, isNamed, isReviewOfCommit } from './utils'
+import { isCommit, isReviewNamed, isReviewOfCommit } from './utils'
 
 /**
  * The review whose verdict is still the last word on a commit. It is about the base branch the pull
@@ -17,21 +17,14 @@ import { isCommit, isNamed, isReviewOfCommit } from './utils'
  * is only in that one.
  */
 export const getStandingReview = async (
-  { owner, repo, prNumber }: ReviewedPull,
+  pull: ReviewedPull,
   sha: string,
 ): Promise<Review | null> => {
   const [last] = await db
     .select({ review: reviewTable, baseRef: pullRequestTable.baseRef })
     .from(reviewTable)
     .leftJoin(pullRequestTable, isPullRequestOfReview)
-    .where(
-      and(
-        isNamed(reviewTable.owner, owner),
-        isNamed(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        or(isCommit(reviewTable.headSha, sha), isWordOnEveryCommit),
-      ),
-    )
+    .where(and(isReviewNamed(pull), or(isCommit(reviewTable.headSha, sha), isWordOnEveryCommit)))
     .orderBy(desc(reviewTable.createdAt))
     .limit(1)
   if (!last) return null

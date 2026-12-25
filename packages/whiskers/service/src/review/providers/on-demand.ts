@@ -1,4 +1,5 @@
-import type { ReviewCommit, ReviewProvider, ReviewSession, SessionOnDemand } from './types'
+import type { ReviewCommit } from '../types'
+import type { ReviewProvider, ReviewSession, SessionOnDemand } from './types'
 
 /** The one session of a review, opened by whoever asks first: a checkout costs time and disk. */
 export function sessionOnDemand(provider: ReviewProvider, target: ReviewCommit): SessionOnDemand {

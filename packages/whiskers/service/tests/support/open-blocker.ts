@@ -72,7 +72,7 @@ export function useOpenBlocker() {
   async function post(kind: AgentReplyBody['kind'], message: string) {
     const { blockers = [], suggestions = [] } = (await contract()) ?? {}
     const id = [...blockers, ...suggestions].find(({ title }) => title === SKIPS.title)?.id ?? ''
-    return await postAgentReply({ pr: 'acme/shop#41', id, kind, message, agent: 'laptop' })
+    return await postAgentReply({ pr: REF, id, kind, message, agent: 'laptop' })
   }
   async function reply(kind: AgentReplyBody['kind'], message = OBJECTION) {
     const posted = await post(kind, message)

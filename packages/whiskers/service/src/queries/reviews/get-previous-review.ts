@@ -5,7 +5,8 @@ import {
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, lt } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
+import { isCompletedBefore } from './utils'
 
 export type PreviousReview = { review: Review; findings: Finding[] }
 
@@ -22,15 +23,7 @@ export const getPreviousReview = async (
   const review = await db
     .select()
     .from(reviewTable)
-    .where(
-      and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        eq(reviewTable.status, 'completed'),
-        lt(reviewTable.createdAt, before),
-      ),
-    )
+    .where(isCompletedBefore({ owner, repo, prNumber }, before))
     .orderBy(desc(reviewTable.createdAt))
     .limit(1)
     .then(([r]) => r)
@@ -50,14 +43,6 @@ export const countReviews = async (
   const rows = await db
     .select({ id: reviewTable.id })
     .from(reviewTable)
-    .where(
-      and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        eq(reviewTable.status, 'completed'),
-        lt(reviewTable.createdAt, before),
-      ),
-    )
+    .where(isCompletedBefore({ owner, repo, prNumber }, before))
   return rows.length
 }

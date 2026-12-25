@@ -1,14 +1,11 @@
 import type { GithubPullRequest, PullRequest, Review } from '@code-whiskers/whiskers-domain'
 import { DrizzleQueryError } from 'drizzle-orm'
 import type { PullRequestFacts, ReviewPush, ReviewUsage, StoredRound } from '../../mutations'
+import { messageOf } from '../../shared/errors'
 import type { TokenTally } from '../../shared/llm'
 import { unreadPaths } from '../coverage'
 import type { PrHead, PrRef } from '../github'
 import type { PipelineResult } from '../pipeline'
-
-export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 /** Why a review broke, for the pull request to read: a failed query quotes our tables and rows. */
 export const reasonOf = (error: unknown): string =>

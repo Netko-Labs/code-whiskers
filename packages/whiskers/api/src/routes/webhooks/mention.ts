@@ -53,7 +53,7 @@ export async function handleMention(event: string, raw: string, delivery: string
   const source = { commentId: Number(comment.id), isReviewComment }
   void runMention(ref, request, source).catch((error) => {
     if (delivery) taken.delete(delivery)
-    logger.error({ err: error instanceof Error ? error.message : String(error) }, 'mention crashed')
+    logger.error({ err: error }, 'mention crashed')
     reportError(error, { tags: { task: 'mention', repo: `${owner}/${repo}` } })
   })
   return { ok: true, queued: { ...ref, mention: true } }

@@ -21,7 +21,7 @@ export async function recheckStaleMembers(): Promise<number> {
       )
       checked += 1
     } catch (error) {
-      logger.warn({ userId: member.userId, err: String(error) }, 'membership not re-checked')
+      logger.warn({ userId: member.userId, err: error }, 'membership not re-checked')
     }
   }
   return checked

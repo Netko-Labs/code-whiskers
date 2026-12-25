@@ -41,7 +41,7 @@ export async function mirrorIssueLifecycle(body: WhiskersLifecycleBody): Promise
     if (!parsed.success) logger.warn('whiskers answered a lifecycle write in an unknown shape')
     return { issues: parsed.success ? parsed.data.issues : null, isAway: false }
   } catch (error) {
-    logger.warn({ err: String(error) }, 'whiskers unreachable for an issue lifecycle write')
+    logger.warn({ err: error }, 'whiskers unreachable for an issue lifecycle write')
     return { issues: null, isAway: true }
   }
 }
@@ -70,7 +70,7 @@ export async function previewInWhiskers(
     const parsed = AlertPreviewResultSchema.safeParse(await response.json())
     return parsed.success ? parsed.data : null
   } catch (error) {
-    logger.warn({ err: String(error) }, 'whiskers unreachable for an alert preview')
+    logger.warn({ err: error }, 'whiskers unreachable for an alert preview')
     return null
   }
 }
@@ -91,7 +91,7 @@ export async function projectsInWhiskers(): Promise<RuleProject[] | null> {
     const parsed = RuleProjectListSchema.safeParse(await response.json())
     return parsed.success ? parsed.data : null
   } catch (error) {
-    logger.warn({ err: String(error) }, 'whiskers unreachable for its projects')
+    logger.warn({ err: error }, 'whiskers unreachable for its projects')
     return null
   }
 }

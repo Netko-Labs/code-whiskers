@@ -4,7 +4,6 @@ import {
   incompleteNote,
   LOOP_HEADLINE,
   type ReviewReport,
-  type ReviewTarget,
   RUN_AGAIN_HINT,
   renderAnnotation,
   renderContractText,
@@ -12,7 +11,7 @@ import {
   renderReviewBody,
   stillMissingNote,
 } from '../render'
-import type { CheckCompletion, CheckResult } from '../types'
+import type { CheckCompletion, CheckResult, ReviewCommit } from '../types'
 import { ANNOTATION_LEVEL, MAX_ANNOTATIONS } from './constants'
 
 /**
@@ -21,7 +20,7 @@ import { ANNOTATION_LEVEL, MAX_ANNOTATIONS } from './constants'
  */
 export function buildCheckOutput(
   report: ReviewReport,
-  target: ReviewTarget,
+  target: ReviewCommit,
   contract: ReviewContract,
 ): CheckOutput {
   const { review } = report

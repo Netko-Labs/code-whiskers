@@ -1,6 +1,7 @@
 import type { ContractFinding, IncompleteReview } from '@code-whiskers/whiskers-domain'
+import { plural } from '../../shared/words'
 import { BOT_NAME, MAX_NAMED_NOTES } from './constants'
-import { bullet, collapsed, plural } from './text'
+import { bullet, collapsed } from './text'
 import type { StoredNote } from './types'
 
 /**

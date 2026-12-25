@@ -3,18 +3,17 @@ import { getLoopHistory, hasStandingVerdict } from '../queries'
 import { createTurns } from '../shared/turns'
 import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
 import { dismissedAmong } from './dismissed'
-import type { PrRef } from './github'
+import { keyOfPull, nameOfPull, type PrRef } from './github'
 
 const logger = createLogger('whiskers-review')
 
 /** The brief for a pull request's latest round, from what is stored; null before any round. */
 export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
-  const slug = `${ref.owner}/${ref.repo}`
   const { reviews, findings } = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
-  const isDismissed = await dismissedAmong(slug, findings)
+  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, findings)
   const latest = reviews.at(-1)
   return buildMergeBrief({
-    pr: `${slug}#${ref.prNumber}`,
+    pr: nameOfPull(ref),
     isReplaced: latest && !(await hasStandingVerdict(ref, latest.headSha)),
     reviews,
     findings: findings.filter((row) => row.reviewId !== latest?.id || !isDismissed(row)),
@@ -29,10 +28,7 @@ async function publish(ref: PrRef): Promise<void> {
     const brief = await mergeBriefOf(ref)
     if (brief) await upsertBriefComment(ref, brief)
   } catch (error) {
-    logger.warn(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
-      'merge brief not posted',
-    )
+    logger.warn({ ...ref, err: error }, 'merge brief not posted')
   }
 }
 
@@ -42,5 +38,5 @@ async function publish(ref: PrRef): Promise<void> {
  * one of the same commit. Whether that takes a comment is decided there. Never throws.
  */
 export async function publishMergeBrief(ref: PrRef): Promise<void> {
-  await inTurn(`${ref.owner}/${ref.repo}#${ref.prNumber}`, () => publish(ref))
+  await inTurn(keyOfPull(ref), () => publish(ref))
 }

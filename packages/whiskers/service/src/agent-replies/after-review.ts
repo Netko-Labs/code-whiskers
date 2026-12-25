@@ -42,7 +42,7 @@ async function stillDue(ref: PrRef, request: AgentRequest): Promise<AgentRequest
     return await whatIsLeft(ref, request)
   } catch (error) {
     logger.warn(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
+      { ...ref, err: error },
       'review not waited for: the objection gets a check of its own',
     )
     return request

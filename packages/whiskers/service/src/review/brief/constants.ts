@@ -9,13 +9,6 @@ export const MEMORY_LIMIT = 5
 /** A finding withdrawn in the round that raised it leaves the review, and its title goes with it. */
 export const LEFT_NO_TITLE = 'one raised in that same round; its conversation says why'
 
-export const HEADLINE = {
-  mergeable: 'Mergeable',
-  needs_changes: 'Needs changes',
-  blocked: 'Blocked',
-  needs_human: 'Needs a human',
-} as const
-
 export const HUMAN_REASON = {
   round_limit: 'the coding agent used all 5 rounds without clearing every blocker',
   stalled:

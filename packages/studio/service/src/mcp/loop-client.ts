@@ -48,7 +48,7 @@ async function askWhiskers(path: string, body?: object): Promise<RawAnswer | nul
     })
     return { status: response.status, body: await response.json().catch(() => null) }
   } catch (error) {
-    logger.warn({ err: String(error), path }, 'whiskers did not answer a coding agent')
+    logger.warn({ err: error, path }, 'whiskers did not answer a coding agent')
     return null
   }
 }

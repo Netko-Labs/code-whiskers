@@ -1,18 +1,12 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { limitsReport } from '../../limits'
+import { asDate, numberOrNull, type Row } from '../shared/sql'
 import { EXACT_COUNT_LIMIT, STORES } from './constants'
 import type { InstanceStats, StoreStats } from './types'
-import { asDate } from './utils'
-
-type Row = Record<string, unknown>
-
-function known(value: unknown): number | null {
-  return value === null || value === undefined ? null : Number(value)
-}
 
 function num(value: unknown): number {
-  return known(value) ?? 0
+  return numberOrNull(value) ?? 0
 }
 
 function first(result: unknown): Row {
@@ -88,7 +82,7 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
       failed7d: num(review.failed_7d),
       inFlight: num(review.in_flight),
       completedReviews: num(review.completed),
-      medianReviewSeconds: known(review.median_seconds),
+      medianReviewSeconds: numberOrNull(review.median_seconds),
       events24h: num(event.events_24h),
       events7d: num(event.events_7d),
     },
@@ -98,9 +92,9 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
       inputTokens7d: num(review.input_7d),
       outputTokens7d: num(review.output_7d),
       reasoningTokens7d: num(review.reasoning_7d),
-      costUsd7d: known(review.cost_7d),
+      costUsd7d: numberOrNull(review.cost_7d),
       pricedReviews7d: num(review.priced_7d),
-      turnsPerReview7d: known(review.turns_7d),
+      turnsPerReview7d: numberOrNull(review.turns_7d),
     },
   }
 }

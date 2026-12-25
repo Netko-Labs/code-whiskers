@@ -9,8 +9,8 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { insertProject } from '../src/mutations/tracker/create-project'
-import { DAY_MS, HOUR_MS } from '../src/queries/tracker/constants'
 import { getIssues } from '../src/queries/tracker/get-issues'
+import { DAY_MS, HOUR_MS } from '../src/shared/time'
 
 const PROJECT = '51'
 const OTHER = '52'

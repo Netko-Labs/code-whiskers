@@ -4,13 +4,13 @@ import { clearFindings, completeReview, createFindings } from '../../mutations'
 import { getLoopHistory, getPreviousReview } from '../../queries'
 import { publishMergeBrief } from '../brief-publish'
 import { postCompletedCheckRun } from '../check-run'
+import { COMPARE_FILE_LIMIT } from '../constants'
 import { isPartialSummary } from '../coverage'
 import { octokitFor, type PrHead, type PrRef } from '../github'
 import { findingRows, historyUntil } from '../loop'
 import { followVerdict, weighNow } from '../recompute'
 import { standingVerdict } from '../review-state'
 import type { RepositorySettings } from '../types'
-import { COMPARE_FILE_LIMIT } from './constants'
 import type { DocsOnlyOutcome } from './types'
 import { docsOnlyCompletion, docsOnlySummary, isDocsOnly } from './utils'
 
@@ -88,7 +88,7 @@ export async function passDocsOnly(
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.
   await postCompletedCheckRun(ref, review, docsOnlyCompletion(contract, last.headSha)).catch(
     (error: unknown) => {
-      logger.warn({ ...ref, err: String(error) }, 'docs-only check run not posted')
+      logger.warn({ ...ref, err: error }, 'docs-only check run not posted')
     },
   )
   await completeReview(review.id, passed)

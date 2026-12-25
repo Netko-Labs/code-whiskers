@@ -8,7 +8,7 @@ const logger = createLogger('whiskers-usage')
 export function startUsageLoop(): void {
   const run = () =>
     rollUpUsage().catch((error) => {
-      logger.warn({ err: String(error) }, 'usage pass failed')
+      logger.warn({ err: error }, 'usage pass failed')
       reportError(error, { tags: { task: 'usage' } })
     })
   void run()

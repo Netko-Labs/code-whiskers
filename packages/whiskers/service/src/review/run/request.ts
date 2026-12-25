@@ -11,7 +11,7 @@ import { admitPush } from './admission'
 import { askGithubInTime } from './pull-request'
 import { serveQueue } from './queue'
 import type { PullRequestNews } from './types'
-import { messageOf, refOf } from './utils'
+import { refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -65,7 +65,7 @@ export async function requestReview(ref: PrRef, scope?: RequestScope): Promise<R
   try {
     news = await askGithubInTime(ref)
   } catch (error) {
-    logger.warn({ ...ref, err: messageOf(error) }, 'review requested, but GitHub gave no head')
+    logger.warn({ ...ref, err: error }, 'review requested, but GitHub gave no head')
     return unreachable(error)
   }
   return await admitHead(news, scope)
@@ -102,7 +102,7 @@ export async function rerunCheck(event: CheckRerunEvent): Promise<ReviewRequest 
     return await rerun(review, repository.full_name)
   } catch (error) {
     if (isTransient(error)) throw error
-    logger.warn({ ...refOf(review), headSha, err: messageOf(error) }, 'check not run again')
+    logger.warn({ ...refOf(review), headSha, err: error }, 'check not run again')
     return undefined
   }
 }

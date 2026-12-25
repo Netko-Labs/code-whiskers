@@ -7,7 +7,9 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm'
-import { DAY_MS, OVERVIEW_DEPLOYS } from './constants'
+import { DAY_MS } from '../../shared/time'
+import { inProjects, type Row } from '../shared/sql'
+import { OVERVIEW_DEPLOYS } from './constants'
 import type {
   Overview,
   OverviewCount,
@@ -20,7 +22,6 @@ import { denseSeries, overviewWindowOf } from './utils'
 /** Out of resolved or out of the archive, whichever was later. */
 const CAME_BACK = 'greatest(issue.regressed_at, issue.unarchived_at)'
 
-type Row = Record<string, unknown>
 type BucketRow = { bucket: number; count: number }
 
 // Times go in as ISO strings: `timestamp` columns hold UTC, a raw Date param binds local time.
@@ -30,14 +31,6 @@ function bucketOf(column: string, window: OverviewWindow): SQL {
 
 function sinceOf(column: string, window: OverviewWindow): SQL {
   return sql`${sql.raw(column)} >= ${window.start.toISOString()}::timestamp`
-}
-
-function inProjects(projectIds: string[] | undefined, column = 'project_id'): SQL {
-  if (!projectIds) return sql``
-  return sql`and ${sql.raw(column)} in (${sql.join(
-    projectIds.map((id) => sql`${id}`),
-    sql`, `,
-  )})`
 }
 
 /** A test event proves that events arrive; counted, it would be a problem nobody has. */
@@ -58,7 +51,7 @@ async function issuesBy(column: string, scope: OverviewScope, window: OverviewWi
   return rowsOf(
     await db.execute(sql`
       select ${bucketOf(column, window)} as bucket, count(*)::int as n from issue
-      where ${sinceOf(column, window)} and ${IS_REAL} ${inProjects(scope.projectIds)}
+      where ${sinceOf(column, window)} and ${IS_REAL} ${inProjects('project_id', scope.projectIds)}
       group by 1`),
   )
 }
@@ -73,7 +66,7 @@ async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<
       )))::int as fresh
     from event join issue on issue.id = event.issue_id
     where ${sinceOf('event.received_at', window)} and ${IS_REAL}
-      ${inProjects(scope.projectIds, 'event.project_id')}
+      ${inProjects('event.project_id', scope.projectIds)}
     group by 1`)) as Row[]
 }
 
@@ -101,7 +94,7 @@ async function deployRows(scope: OverviewScope, window: OverviewWindow) {
     await db.execute(sql`
       select ${bucketOf('deployed_at', window)} as bucket, count(*)::int as n
       from deploy join release on release.id = deploy.release_id
-      where ${sinceOf('deployed_at', window)} ${inProjects(scope.projectIds)}
+      where ${sinceOf('deployed_at', window)} ${inProjects('project_id', scope.projectIds)}
       group by 1`),
   )
 }
@@ -142,7 +135,7 @@ export const getOverview = async (scope: OverviewScope, now = new Date()): Promi
       deploysIn(scope, window),
       db.execute(sql`
         select count(*)::int as n from issue
-        where status = 'unresolved' and ${IS_REAL} ${inProjects(scope.projectIds)}`),
+        where status = 'unresolved' and ${IS_REAL} ${inProjects('project_id', scope.projectIds)}`),
       Promise.all([db.$count(eventTable), db.$count(issueTable)]),
     ])
 

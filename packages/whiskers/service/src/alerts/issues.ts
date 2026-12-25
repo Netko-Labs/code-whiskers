@@ -1,10 +1,11 @@
 import { eventTable, issueTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, asc, count, desc, eq, gt, gte, lt, lte, type SQL, sql } from 'drizzle-orm'
+import { clip, plural } from '../shared/words'
 import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES, NO_MESSAGE } from './constants'
 import { eventDetails, projectScope } from './scope'
 import type { AlertCondition, AlertFiring, AlertNews, TimeRange } from './types'
-import { alertText, capPass, clip, hasEventFilter, placeOf, plural } from './utils'
+import { alertText, capPass, hasEventFilter, placeOf } from './utils'
 
 const issuePath = (id: string) => `/console/issues/${id}`
 

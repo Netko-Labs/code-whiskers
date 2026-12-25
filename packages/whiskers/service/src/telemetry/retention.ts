@@ -13,7 +13,7 @@ export function startRetentionLoop(): void {
           logger.info(removed, 'expired telemetry')
       })
       .catch((error) => {
-        logger.warn({ err: String(error) }, 'retention pass failed')
+        logger.warn({ err: error }, 'retention pass failed')
         reportError(error, { tags: { task: 'retention' } })
       })
   void run()

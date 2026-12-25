@@ -1,5 +1,6 @@
 import { fenced } from '../../shared/llm'
 import { withPlainPaths } from '../chunk'
+import { COMPARE_FILE_LIMIT } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { fitText } from '../long-text'
 import type { DescriptionContext } from './types'
@@ -24,7 +25,7 @@ export async function fetchDeltaDiff(
     },
   )
   if (comparison.status !== 'ahead') return null
-  // GitHub's compare lists at most 300 files; a delta that size may be cut, so read the whole PR.
+  // A delta that size may be cut, so read the whole PR.
   if ((comparison.files?.length ?? 0) >= COMPARE_FILE_LIMIT) return null
   const { data } = await octokit.request('GET /repos/{owner}/{repo}/compare/{basehead}', {
     owner: ref.owner,
@@ -36,7 +37,6 @@ export async function fetchDeltaDiff(
 }
 
 const MAX_DESCRIPTION_CHARS = 6_000
-const COMPARE_FILE_LIMIT = 300
 
 /** Behind the last `-->` no comment ends, and each `<!--` there would be a search to the very end. */
 function withoutComments(body: string): string {

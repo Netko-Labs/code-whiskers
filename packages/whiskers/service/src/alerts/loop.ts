@@ -30,7 +30,7 @@ export async function runAlertPass(now = new Date()): Promise<void> {
       const at = cursor.toISOString()
       cursors.set(at, [...(cursors.get(at) ?? []), rule.id])
     } catch (error) {
-      logger.warn({ rule: rule.name, err: String(error) }, 'alert evaluation failed')
+      logger.warn({ rule: rule.name, err: error }, 'alert evaluation failed')
       reportError(error, { tags: { task: 'alerts' } })
     }
   }

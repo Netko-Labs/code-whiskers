@@ -1,9 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../shared/time'
 
-export const MINUTE_MS = 60 * 1000
-export const HOUR_MS = 60 * MINUTE_MS
-export const DAY_MS = 24 * HOUR_MS
 export const TREND_DAYS = 14
 export const NEW_ISSUE_WINDOW_MS = 7 * DAY_MS
 export const REGRESSED_WINDOW_MS = 7 * DAY_MS

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { LogQuerySchema, TraceQuerySchema } from '@code-whiskers/whiskers-domain'
+import { containsPattern } from '../src/queries/shared/sql'
 import {
   bucketPlan,
-  containsPattern,
   fillVolume,
   levelBand,
   mergeServiceStats,

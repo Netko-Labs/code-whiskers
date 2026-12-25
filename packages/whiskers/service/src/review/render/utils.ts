@@ -1,5 +1,7 @@
 import type { LlmFinding, ReviewContract } from '@code-whiskers/whiskers-domain'
+import { plural } from '../../shared/words'
 import { incompleteOf, unreadList, unreadNextStep, withoutCoverage } from '../coverage'
+import type { ReviewCommit } from '../types'
 import {
   BLOCKING_SEVERITIES,
   BOT_NAME,
@@ -15,18 +17,11 @@ import {
   SEVERITY_ORDER,
 } from './constants'
 import { cutNote, incompleteNote, skippedNotes, uncheckedNote } from './left-out'
-import { collapsed, plural } from './text'
-import type { ReportFinding, ReviewCoverage, ReviewReport, ReviewTarget } from './types'
+import { collapsed, quote } from './text'
+import type { ReportFinding, ReviewCoverage, ReviewReport } from './types'
 
 function bySeverity(a: LlmFinding, b: LlmFinding): number {
   return SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity)
-}
-
-function quote(text: string): string {
-  return text
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n')
 }
 
 // A pipe or newline inside a cell ends the table row.
@@ -50,7 +45,7 @@ function pathInUrl(path: string): string {
 /** A place in the code at one commit, as short as it can be told apart by. */
 export function locationLink(
   finding: Pick<LlmFinding, 'file' | 'line'>,
-  target: ReviewTarget,
+  target: ReviewCommit,
 ): string {
   const anchor = finding.line === null ? '' : `#L${finding.line}`
   const label =
@@ -104,7 +99,7 @@ function coverageNote(coverage: ReviewCoverage): string {
   return `_${note.filter(Boolean).join(' ')}_`
 }
 
-function findingsTable(findings: LlmFinding[], target: ReviewTarget): string {
+function findingsTable(findings: LlmFinding[], target: ReviewCommit): string {
   const shown = findings.slice(0, MAX_TABLE_ROWS)
   const rows = shown.map(
     (f) => `| ${SEVERITY_LABEL[f.severity]} | ${locationLink(f, target)} | ${tableCell(f.title)} |`,
@@ -212,7 +207,7 @@ export function renderContractText(contract: ReviewContract): string {
   return fitted(blockers.length, (kept) => withOnly(kept, []))
 }
 
-function outsideDiff(findings: LlmFinding[], shown: number, target: ReviewTarget): string {
+function outsideDiff(findings: LlmFinding[], shown: number, target: ReviewCommit): string {
   if (findings.length === 0) return ''
   const blocks = [...findings]
     .sort(bySeverity)
@@ -242,7 +237,7 @@ function carriedNote(report: ReviewReport): string {
  */
 export function renderReviewBody(
   report: ReviewReport,
-  target: ReviewTarget,
+  target: ReviewCommit,
   unanchored: LlmFinding[] = [],
 ): string {
   const findings = [...report.review.findings].sort(bySeverity)

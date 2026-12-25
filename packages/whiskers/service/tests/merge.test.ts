@@ -9,7 +9,8 @@ import { threadsPage } from './support/threads'
 const HEAD = 'a'.repeat(40)
 const MERGED_AS = 'c'.repeat(40)
 const REPO = '/repos/acme-labs/checkout'
-const ORDER = { pr: 'acme-labs/checkout#418', isAuto: false, head: HEAD }
+const PULL = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
+const ORDER = { pr: PULL, isAuto: false, head: HEAD }
 const REFUSAL = 'Pull Request is not mergeable'
 /** Octokit leaves three seconds between two merges. */
 const TWO_MERGES_MS = 20_000
@@ -44,7 +45,7 @@ function answer(url: URL, method: string): Response {
 }
 
 const github = spyOn(globalThis, 'fetch')
-const REVIEW = { owner: 'acme-labs', repo: 'checkout', prNumber: 418, headSha: HEAD } as const
+const REVIEW = { ...PULL, headSha: HEAD }
 
 beforeEach(async () => {
   await emptyTestDatabase(db)

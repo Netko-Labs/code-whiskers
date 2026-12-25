@@ -9,7 +9,6 @@ import {
   REDELIVERY_BACKOFF_MS,
 } from './constants'
 import type { AppOctokit, LostEvent, WebhookDelivery } from './types'
-import { messageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -82,7 +81,7 @@ async function redeliver(octokit: AppOctokit, delivery: WebhookDelivery): Promis
     })
     logger.info({ event, action, deliveredAt }, 'asked GitHub for a lost webhook again')
   } catch (error) {
-    logger.warn({ event, action, err: messageOf(error) }, 'lost webhook not delivered again')
+    logger.warn({ event, action, err: error }, 'lost webhook not delivered again')
   }
 }
 

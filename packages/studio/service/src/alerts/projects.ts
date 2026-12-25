@@ -133,7 +133,7 @@ export const welcomeInstallations = async (
 /** For whoever just connected them: whiskers lists the projects, and nobody waits for that. */
 export const welcomeSoon = (newcomers: Newcomer[]): void => {
   void welcomeInstallations(newcomers).catch((error) => {
-    logger.warn({ err: String(error) }, 'default alert rules were not created')
+    logger.warn({ err: error }, 'default alert rules were not created')
   })
 }
 

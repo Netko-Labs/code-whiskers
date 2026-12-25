@@ -21,10 +21,7 @@ const logger = createLogger('whiskers-review')
 async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle | null> {
   if (await isReviewRunning(ref)) return 'running'
   const head = await fetchPrHead(ref).catch((error: unknown) => {
-    logger.warn(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
-      'pull request not readable, so a decision is not applied',
-    )
+    logger.warn({ ...ref, err: error }, 'pull request not readable, so a decision is not applied')
     return null
   })
   if (!head) return 'unreachable'
@@ -60,10 +57,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
   try {
     isNews = await tellVerdict(ref, review, weighed)
   } catch (error) {
-    logger.warn(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
-      'decision not told to GitHub',
-    )
+    logger.warn({ ...ref, err: error }, 'decision not told to GitHub')
     return { state: 'unreachable' }
   }
   if (isChanged) {

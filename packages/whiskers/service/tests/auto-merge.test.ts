@@ -7,7 +7,8 @@ import { respond, signInAnswer } from './support/signed-in-github'
 
 const HEAD = 'a'.repeat(40)
 const REPO = '/repos/acme-labs/checkout'
-const ORDER = { pr: 'acme-labs/checkout#418', isAuto: true, head: HEAD, method: 'squash' } as const
+const PULL = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
+const ORDER = { pr: PULL, isAuto: true, head: HEAD, method: 'squash' } as const
 const WAITS_FOR_US = {
   type: 'required_status_checks',
   parameters: { required_status_checks: [{ context: CHECK_NAME }] },
@@ -99,10 +100,5 @@ describe('a merge left to GitHub', () => {
     expect(await left({ rules }, { method: 'squash' })).toEqual({
       error: 'this repository does not allow squash; it allows rebase',
     })
-  })
-
-  test('needs the name of a pull request', async () => {
-    const error = 'pr must be owner/repo#number'
-    expect(await left({ rules: [WAITS_FOR_US] }, { pr: 'acme-labs/checkout' })).toEqual({ error })
   })
 })

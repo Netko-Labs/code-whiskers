@@ -1,3 +1,4 @@
+import { clip } from '../../shared/words'
 import { MAX_WORDS_CHARS } from './constants'
 import type { FittedLines } from './types'
 
@@ -8,7 +9,7 @@ export function condense(body: string, limit = MAX_WORDS_CHARS): string {
     .replace(/^>.*$/gm, '')
     .replace(/\s+/g, ' ')
     .trim()
-  return flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat
+  return clip(flat, limit)
 }
 
 /** A titled list, first lines first; those there is no room for are counted. */

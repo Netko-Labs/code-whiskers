@@ -8,7 +8,7 @@ import type { HttpFailure } from '../types'
 import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
 import { askGithub } from './pull-request'
-import { messageOf, refOfPull } from './utils'
+import { refOfPull } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -24,7 +24,7 @@ async function confirm(row: PullRequest, now: number): Promise<void> {
   } catch (error) {
     askAgainAt.set(row.id, now + RECONCILE_BACKOFF_MS)
     if ((error as HttpFailure | null)?.status !== 404) {
-      logger.warn({ ...ref, err: messageOf(error) }, 'pull request state not confirmed')
+      logger.warn({ ...ref, err: error }, 'pull request state not confirmed')
       return
     }
     logger.info(ref, 'GitHub does not show this pull request — taken for closed')

@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { busyWith } from '../../shared/busy'
-import type { PrRef } from '../github'
+import { keyOfPull, type PrRef } from '../github'
 import { MAX_RETRY_DELAY_MS, RETRY_DELAY_MS, RETRY_FOR_MS } from './constants'
 import { recomputeReview } from './recompute'
 import type { Recomputed } from './types'
@@ -12,16 +12,11 @@ const waiting = new Map<string, Promise<Recomputed>>()
 /** Decisions that are tried again, each with what ends the wait for that. */
 const retrying = new Map<string, () => void>()
 
-const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`.toLowerCase()
-
 async function attempt(ref: PrRef): Promise<Recomputed> {
   try {
     return await recomputeReview(ref)
   } catch (error) {
-    logger.error(
-      { ...ref, err: error instanceof Error ? error.message : String(error) },
-      'recompute crashed',
-    )
+    logger.error({ ...ref, err: error }, 'recompute crashed')
     reportError(error, { tags: { task: 'recompute', repo: `${ref.owner}/${ref.repo}` } })
     return { state: 'unreachable' }
   }
@@ -32,7 +27,7 @@ async function attempt(ref: PrRef): Promise<Recomputed> {
  * under way may have read the threads before their decision.
  */
 function inTurn(ref: PrRef): Promise<Recomputed> {
-  const key = keyOf(ref)
+  const key = keyOfPull(ref)
   const next = waiting.get(key)
   if (next) return next
   const start = () => {
@@ -53,7 +48,7 @@ function inTurn(ref: PrRef): Promise<Recomputed> {
 const isWorthAsking = ({ state }: Recomputed) => state === 'running' || state === 'unreachable'
 
 async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
-  const key = keyOf(ref)
+  const key = keyOfPull(ref)
   if (retrying.has(key)) return
   let woken = Promise.withResolvers<void>()
   const wake = () => woken.resolve()
@@ -92,7 +87,7 @@ export function forgetDecisions(): void {
  * just went out stands, and an agent merges on it within seconds.
  */
 export function tryAgainNow(ref: PrRef): void {
-  retrying.get(keyOf(ref))?.()
+  retrying.get(keyOfPull(ref))?.()
 }
 
 /**

@@ -1,12 +1,7 @@
 import type { AgentReplyBody } from '@code-whiskers/whiskers-domain'
 import { getPullRequestContract } from '../queries'
-import { commentIdOf, type PrRef, renderAgentReply, replyToReviewComment } from '../review'
+import { commentIdOf, nameOfPull, renderAgentReply, replyToReviewComment } from '../review'
 import { answerAfterReview } from './after-review'
-
-function refOf(pr: string): PrRef | null {
-  const [, owner, repo, number] = /^([\w.-]+)\/([\w.-]+)#(\d+)$/.exec(pr) ?? []
-  return owner && repo && number ? { owner, repo, prNumber: Number(number) } : null
-}
 
 /**
  * Posts a coding agent's words on the finding's thread, labelled as the agent's: they settle nothing
@@ -15,14 +10,12 @@ function refOf(pr: string): PrRef | null {
 export async function postAgentReply(
   body: AgentReplyBody,
 ): Promise<{ url: string } | { error: string }> {
-  const { pr, id, kind, message, agent } = body
-  const ref = refOf(pr)
-  if (!ref) return { error: 'pr must be owner/repo#number' }
+  const { pr: ref, id, kind, message, agent } = body
   const contract = await getPullRequestContract(ref.owner, ref.repo, ref.prNumber)
   const finding = [...(contract?.blockers ?? []), ...(contract?.suggestions ?? [])].find(
     (item) => item.id === id,
   )
-  if (!contract || !finding) return { error: `no open finding ${id} on ${pr}` }
+  if (!contract || !finding) return { error: `no open finding ${id} on ${nameOfPull(ref)}` }
   const threadId = commentIdOf(finding.thread)
   if (!threadId) {
     return {

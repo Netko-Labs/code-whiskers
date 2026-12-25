@@ -9,6 +9,7 @@ import {
   type LlmVerdicts,
   LlmVerdictsSchema,
 } from '@code-whiskers/whiskers-domain'
+import { messageOf } from '../../../shared/errors'
 import type { TokenSpend } from '../../../shared/llm'
 import { AgentRunError, ReviewProviderError } from '../errors'
 import {
@@ -161,7 +162,7 @@ export function recheckFromRun(state: ClaudeRunState): LlmRecheck {
 
 /** A throw from the SDK itself: a missing binary or a refused credential is not worth a retry. */
 export function classifySdkError(error: unknown, stderr = ''): unknown {
-  const message = `${error instanceof Error ? error.message : String(error)} ${stderr}`
+  const message = `${messageOf(error)} ${stderr}`
   if (MISSING_BINARY_TEXT.test(message)) {
     return new ReviewProviderError(
       'Claude Code binary not found — set CLAUDE_CODE_EXECUTABLE or rebuild whiskers',
@@ -175,7 +176,7 @@ export function classifySdkError(error: unknown, stderr = ''): unknown {
     })
   }
   if (!stderr) return error
-  return new Error(`${error instanceof Error ? error.message : String(error)}: ${stderr}`, {
+  return new Error(`${messageOf(error)}: ${stderr}`, {
     cause: error,
   })
 }

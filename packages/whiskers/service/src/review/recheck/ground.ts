@@ -1,3 +1,4 @@
+import { clip } from '../../shared/words'
 import { splitHidden } from '../render'
 import { provenAt, repositoryPath } from '../ruling'
 import { MAX_REASON_CHARS } from './constants'
@@ -6,8 +7,7 @@ import { CONTRADICTED, NO_REASON, NOT_RULED_ON, UNPROVEN } from './values'
 
 /** Said in the bot's name and as an item of lists, so on one line and with nothing hidden in it. */
 function reasonOf({ reason }: RecheckAnswer): string {
-  const said = splitHidden(reason).said.replace(/\s+/g, ' ')
-  return said.length > MAX_REASON_CHARS ? `${said.slice(0, MAX_REASON_CHARS - 1)}…` : said
+  return clip(splitHidden(reason).said.replace(/\s+/g, ' '), MAX_REASON_CHARS)
 }
 
 /**

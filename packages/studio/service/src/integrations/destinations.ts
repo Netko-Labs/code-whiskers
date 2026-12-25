@@ -73,7 +73,7 @@ export const sendTo = async (
       )
       .where(eq(integration.id, integrationId))
   } catch (error) {
-    logger.warn({ integrationId, err: String(error) }, 'how a delivery went was not noted')
+    logger.warn({ integrationId, err: error }, 'how a delivery went was not noted')
   }
   return outcome
 }

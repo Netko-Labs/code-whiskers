@@ -1,3 +1,4 @@
+import { HOUR_MS } from '../shared/time'
 import type { AlertTrigger } from './types'
 
 export const ALERT_INTERVAL_MS = 60_000
@@ -16,7 +17,6 @@ export const NO_MESSAGE = 'No message'
 export const LAST_SEEN_SKEW_MS = 60_000
 /** How many of a noisy project's issues its alert names. */
 export const LOUDEST_ISSUES = 3
-export const DAY_MS = 86_400_000
 
 export const REVIEW_TRIGGERS = [
   'review_failed',
@@ -28,6 +28,6 @@ export const REVIEW_TRIGGERS = [
 export const PREVIEW_DAYS = 7
 export const PREVIEW_ROW_CAP = 5_000
 /** 28 bars over the week, the last one ending now. */
-export const PREVIEW_STEP_MS = 6 * 60 * 60_000
+export const PREVIEW_STEP_MS = 6 * HOUR_MS
 export const PREVIEW_RECENT = 3
 export const PREVIEW_TITLE_MAX = 200

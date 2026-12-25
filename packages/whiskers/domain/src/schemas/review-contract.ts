@@ -62,9 +62,20 @@ export const PullRequestParamSchema = z.object({
   number: z.coerce.number().int().positive(),
 })
 
+const PR_REF_PATTERN = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
+
+/** `owner/repo#number`, read into its parts. */
+export const PullRequestRefSchema = z
+  .string()
+  .regex(PR_REF_PATTERN, 'pr must be owner/repo#number')
+  .transform((value) => {
+    const [, owner = '', repo = '', number = ''] = PR_REF_PATTERN.exec(value) ?? []
+    return { owner, repo, prNumber: Number(number) }
+  })
+
 /** Studio → whiskers: a coding agent answering one finding, posted on its thread. */
 export const AgentReplyBodySchema = z.object({
-  pr: z.string().regex(/^[\w.-]+\/[\w.-]+#\d+$/),
+  pr: PullRequestRefSchema,
   id: z.string().min(3).max(40),
   kind: z.enum(['fixed', 'disagree', 'question']),
   message: z.string().trim().min(3).max(2_000),
@@ -91,7 +102,7 @@ export const MERGE_METHODS = ['merge', 'squash', 'rebase'] as const
 
 /** Studio → whiskers: merge a pull request studio already cleared (key scope, agent merge, readiness). */
 export const AgentMergeBodySchema = z.object({
-  pr: z.string().regex(/^[\w.-]+\/[\w.-]+#\d+$/),
+  pr: PullRequestRefSchema,
   method: z.enum(MERGE_METHODS).optional(),
   isAuto: z.boolean().default(false),
   /** The head studio checked; GitHub refuses the merge if a newer push landed since. */

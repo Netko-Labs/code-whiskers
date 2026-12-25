@@ -41,7 +41,7 @@ export async function fetchGithubSnapshot(
       })
       .catch((error) => {
         logger.warn(
-          { installationId: installation.id, err: String(error) },
+          { installationId: installation.id, err: error },
           'could not list repositories for installation',
         )
         return null

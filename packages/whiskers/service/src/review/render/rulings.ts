@@ -1,7 +1,7 @@
 import type { LetGo } from '../recheck'
 import type { PastRuling, ProvenLine } from '../ruling'
+import type { ReviewCommit } from '../types'
 import { BOT_NAME, FIXED_MARKER, LEFT_OPEN_MARKER } from './constants'
-import type { ReviewTarget } from './types'
 import { locationLink } from './utils'
 
 const NOT_CLOSED = `<sub>GitHub did not let ${BOT_NAME} resolve this conversation. It blocks nothing any more.</sub>`
@@ -10,7 +10,7 @@ export function renderRulingMarker({ outcome, round }: PastRuling): string {
   return `\n\n<!-- whiskers-ruling ${outcome} round=${round} -->`
 }
 
-function shownBy(proof: ProvenLine | null, { owner, repo }: ReviewTarget): string {
+function shownBy(proof: ProvenLine | null, { owner, repo }: ReviewCommit): string {
   return proof ? `Shown by ${locationLink(proof, { owner, repo, headSha: proof.headSha })}.` : ''
 }
 
@@ -22,7 +22,7 @@ const paragraphs = (parts: string[]) => parts.filter(Boolean).join('\n\n')
  */
 export function renderLetGo(
   { outcome, reason, proof }: LetGo,
-  target: ReviewTarget,
+  target: ReviewCommit,
   { round, isClosed }: { round: number; isClosed: boolean },
 ): string {
   const isFixed = outcome === 'fixed'
@@ -40,7 +40,7 @@ export function renderLetGo(
 /** The answer to a coding agent whose claim about a blocker the code does not bear out. */
 export function renderStillOpen(
   { agent, kind }: { agent: string; kind: 'fixed' | 'disagree' },
-  { headSha }: ReviewTarget,
+  { headSha }: ReviewCommit,
   told: PastRuling & { reason: string },
 ): string {
   const sha = headSha.slice(0, 7)

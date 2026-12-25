@@ -13,12 +13,12 @@ import type { PrRef } from '../github'
 import { closeUnreviewed } from './failure'
 import { wakeReviewsOf } from './flights'
 import type { PullRequestNews } from './types'
-import { messageOf, pushOf, refOf } from './utils'
+import { pushOf, refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
 const leftOpen = (ref: PrRef) => (error: unknown) => {
-  logger.warn({ ...ref, err: messageOf(error) }, 'a dropped review left its check open')
+  logger.warn({ ...ref, err: error }, 'a dropped review left its check open')
   reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
 }
 

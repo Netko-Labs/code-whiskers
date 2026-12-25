@@ -24,7 +24,7 @@ async function fetchCatalog(): Promise<ModelCatalog | null> {
     cached = { at: Date.now(), catalog }
     return catalog
   } catch (error) {
-    logger.warn({ err: String(error) }, 'models.dev unavailable; serving the last catalog')
+    logger.warn({ err: error }, 'models.dev unavailable; serving the last catalog')
     return cached?.catalog ?? null
   }
 }

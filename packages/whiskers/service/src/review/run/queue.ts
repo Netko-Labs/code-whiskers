@@ -7,7 +7,6 @@ import { tryAgainNow } from '../recompute'
 import { LOST_AFTER_MS } from './constants'
 import { isShuttingDown, land, takeOff } from './flights'
 import { reviewPush } from './review-push'
-import { messageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 let turn: Promise<void> = Promise.resolve()
@@ -21,7 +20,7 @@ export async function fly(review: Review): Promise<void> {
     // Its row still says running, without a heartbeat from now on: the sweep takes it from there.
     // A process that stops has handed it over, and closes its database under it.
     if (isShuttingDown()) return
-    logger.error({ ...flight.ref, reviewId: review.id, err: messageOf(error) }, 'review crashed')
+    logger.error({ ...flight.ref, reviewId: review.id, err: error }, 'review crashed')
     reportError(error, { tags: { task: 'review', repo: `${review.owner}/${review.repo}` } })
   } finally {
     land(flight)
@@ -45,7 +44,7 @@ async function startWaiting(): Promise<void> {
 /** Starts waiting reviews until every place is taken. Never throws: the next sweep asks again. */
 export function serveQueue(): Promise<void> {
   turn = turn.then(startWaiting).catch((error: unknown) => {
-    logger.warn({ err: messageOf(error) }, 'could not look for waiting reviews')
+    logger.warn({ err: error }, 'could not look for waiting reviews')
     reportError(error, { tags: { task: 'review-queue' } })
   })
   return turn
