@@ -29,7 +29,7 @@ describe('a push that was not read', () => {
   test('is said to be on its way, over the findings of the last one', async () => {
     const { words } = await open(next({ status: 'running', completedAt: null }))
     expect(words).toContain('Reading ddddddd.')
-    expect(words).toContain('As of round 2, bbbbbbb, the last push that was read.')
+    expect(words).toContain('As of round 2, bbbbbbb, the last review that finished.')
     expect(words).toContain('The retry charges twice')
     expect(words).not.toContain('Run again')
 
@@ -53,6 +53,28 @@ describe('a push that was not read', () => {
     const summary = 'The pull request was closed before this push was reviewed.'
     const { words } = await open(next({ status: 'superseded', summary }))
     expect(words).toContain(`was not reviewed. ${summary}`)
+  })
+
+  test('never passes for a clean one, when nothing holds the push before it', async () => {
+    const note = 'As of round 1, aaaaaaa, the last review that finished.'
+    const clean = review('aaaaaaa', 1, { loopVerdict: 'mergeable', verdict: 'approve', round: 1 })
+    const failed = review('bbbbbbb', 2, { status: 'failed', verdict: null, loopVerdict: null })
+    const after = (pushes: PullRequestSeed['pushes'], extra: PullRequestSeed = {}) =>
+      open({ pushes, findings: [], ...extra })
+
+    const none = await after([failed, clean])
+    expect(none.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+    const again = await after([{ ...failed, headSha: clean.headSha }, clean])
+    expect(again.words).toContain('The review of aaaaaaa failed.')
+    expect(again.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+    const alone = await after([clean], { pullRequest: { headSha: 'ddddddd000000' } })
+    expect(alone.words).toContain('Nobody has read ddddddd, the newest push.')
+    expect(alone.words).toContain(`Findings ${note} Whiskers found nothing to raise.`)
+
+    const slow = finding('aaaaaaa', 'Slow', { severity: 'low' })
+    const { words } = await after([failed, clean], { findings: [slow] })
+    expect(words).toMatch(new RegExp(`Suggestions .*${note}.* Slow`))
+    expect(words.split(note)).toHaveLength(2)
   })
 
   test('says that reviews are off, and where to turn them on', async () => {

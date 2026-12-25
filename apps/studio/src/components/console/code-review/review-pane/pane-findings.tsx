@@ -16,7 +16,8 @@ export function PaneFindings({ thread }: ReviewThreadProps) {
   const { slug, entries } = thread
   const onToggle = useFindingToggle(slug)
   const { blockers, suggestions } = openFindings(entries)
-  const note = basisNote(thread)
+  const basis = basisNote(thread)
+  const note = basis && <CodeText>{basis}</CodeText>
   const shared = { slug, limit: PANE_FINDINGS, onToggle }
 
   return (
@@ -24,13 +25,14 @@ export function PaneFindings({ thread }: ReviewThreadProps) {
       <FindingRows
         {...shared}
         title={blockersTitle(thread)}
-        description={note && <CodeText>{note}</CodeText>}
+        description={note}
         words={countOf(blockers.length, 'finding')}
         entries={blockers}
       />
       <FindingRows
         {...shared}
         title="Suggestions"
+        description={blockers.length === 0 && note}
         words={suggestionWords(suggestions.length, thread)}
         entries={suggestions}
       />

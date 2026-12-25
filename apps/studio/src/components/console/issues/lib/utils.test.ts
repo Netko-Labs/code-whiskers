@@ -10,6 +10,7 @@ import {
   isIssueSearchFiltered,
   isPutAway,
   issueListParams,
+  listNote,
   listViewOf,
   parseIssueSearch,
   sharedAssignee,
@@ -100,6 +101,22 @@ describe('what the list asks for', () => {
       isRegressed: true,
     })
     expect(issueListParams('issues', {}, ['1'], undefined).isRegressed).toBeUndefined()
+  })
+})
+
+describe('the note under the list', () => {
+  test('a filter that narrows the list and not its numbers says so, on every tab', () => {
+    const whole = 'The numbers are of the whole issue, in every environment and release.'
+    expect(listNote('issues', { status: 'unresolved', environment: 'staging' })).toBe(whole)
+    expect(listNote('issues', { status: 'resolved', release: 'api@1.4.0' })).toBe(whole)
+    expect(listNote('regressions', { status: 'unresolved', environment: 'staging' })).toBe(whole)
+  })
+
+  test('without one only what the tab alone does not say is said', () => {
+    expect(listNote('issues', { status: 'unresolved' })).toBeUndefined()
+    expect(listNote('issues', { status: 'all' })).toBeUndefined()
+    expect(listNote('issues', { status: 'resolved' })).toContain('reopens')
+    expect(listNote('regressions', { status: 'unresolved' })).toContain('last 7 days')
   })
 })
 

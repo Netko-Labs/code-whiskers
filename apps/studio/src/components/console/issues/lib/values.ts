@@ -93,12 +93,13 @@ export const REGRESSIONS_EMPTY = {
 export const REGRESSIONS_NOTE =
   'Resolved, then seen again in the last 7 days. Older ones stay under Issues.'
 
-export const ISSUES_NOTE: Record<IssueStatusFilter, string> = {
-  unresolved: 'One row per error, however many events it has.',
+export const ISSUES_NOTE: Partial<Record<IssueStatusFilter, string>> = {
   resolved: 'A resolved issue reopens when it happens again.',
   archived: 'An archived issue comes back when its condition is met.',
-  all: 'One row per error, however many events it has.',
 }
+
+export const WHOLE_ISSUE_NOTE =
+  'The numbers are of the whole issue, in every environment and release.'
 
 /** The column a sort reads, so its label can say so. */
 export const SORTED_COLUMN: Record<IssueSort, keyof typeof COLUMN> = {

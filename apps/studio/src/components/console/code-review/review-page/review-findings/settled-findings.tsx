@@ -20,13 +20,13 @@ function SettledFold({ group, thread, onToggle }: SettledGroupProps) {
   )
 }
 
-/** What was raised on the way and is not open any more. */
+/** What was raised on the way and is not among the open ones. */
 export function SettledFindings({ thread, onToggle }: FindingsPartProps) {
   const groups = settledGroups(thread.entries)
   if (groups.length === 0) return null
 
   return (
-    <Section title="No longer open">
+    <Section title="Earlier findings">
       <div className="flex flex-col divide-y divide-rule-soft border-rule-soft border-y">
         {groups.map((group) => (
           <SettledFold key={group.status} group={group} thread={thread} onToggle={onToggle} />

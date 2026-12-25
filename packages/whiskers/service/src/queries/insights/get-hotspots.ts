@@ -11,6 +11,13 @@ const placeOf = (finding: ListedFinding) =>
 const countOf = (findings: ListedFinding[], severity: ListedFinding['severity']) =>
   findings.filter((finding) => finding.severity === severity).length
 
+/** By what held a merge, a critical finding before a high one; then by how many, and how lately. */
+const byWeight = (a: Hotspot, b: Hotspot) =>
+  b.critical + b.high - (a.critical + a.high) ||
+  b.critical - a.critical ||
+  b.findings - a.findings ||
+  b.lastSeen.getTime() - a.lastSeen.getTime()
+
 /** Where findings concentrate: how many each directory drew lately, and from how many pull requests. */
 export const getHotspots = async (): Promise<Hotspot[]> => {
   const places = [...Map.groupBy(raisedOnce(await listedFindings()), placeOf).values()]
@@ -35,5 +42,5 @@ export const getHotspots = async (): Promise<Hotspot[]> => {
         lastSeen: new Date(Math.max(...findings.map(({ reviewedAt }) => reviewedAt.getTime()))),
       }
     })
-    .sort((a, b) => b.critical + b.high - (a.critical + a.high) || b.findings - a.findings)
+    .sort(byWeight)
 }

@@ -409,10 +409,10 @@ slow, `isStrip` across the page over a list).
 
 `Sparkline` (plain SVG, `line` or `bars`, colors follow `tone`; cheap enough per row; `max` puts
 every row of a list on one scale, so a release with 3 errors looks quieter than one with 300),
-`formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and `nounFor` for the noun
-alone. A number labels the thing it counts: there is no page of loose stat cards, usage included
-(`settings/general/instance-usage`). Charts are drawn with `div`s and SVG on shared columns, without
-a library.
+`formatInteger`, `formatCount` for a count in a column ("99,999", then "128.4K"),
+`countOf(3, 'issue')` for "3 issues" and `nounFor` for the noun alone. A number labels the thing it
+counts: there is no page of loose stat cards, usage included (`settings/general/instance-usage`).
+Charts are drawn with `div`s and SVG on shared columns, without a library.
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
 language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'`
@@ -580,8 +580,9 @@ Before writing one of these, take the one there is. `console/shared` is
   rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because
   its one action says the same as a sentence would: "Set up a project", "Create a rule", "Add a
   destination". What cannot exist before an organization does shows `ConnectGithub`
-  (`console/shared/connect-github`). Where what the App can see is listed, `SyncNow`
-  (`console/shared/github-sync`) beside it asks GitHub again.
+  (`console/shared/connect-github`), which says what the worker lacks while there is no App to
+  install. Where what the App can see is listed, `SyncNow` (`console/shared/github-sync`) beside it
+  asks GitHub again.
 - **A page the scope narrows** has the `ScopePicker` first in its toolbar and its content inside a
   `ScopeGate` (`console/shared/scope-gate`), which answers for a scope that covers no project with
   `NoProjectInScope` and the `reason` you give it. Issues asks `scopeReachOf` itself, because rows
@@ -666,7 +667,8 @@ What each page answers, and what it does that the rules above do not say.
   back or is spiking, and `–` under Users means no event named one. An error that said nothing is an
   "Unknown event", in its alert too.
 - **Filters** are the address (`parseIssueSearch`; a default is left out). A saved query keeps that
-  address, so opening one brings every filter back.
+  address, so opening one brings every filter back. An environment or a release picks which issues
+  are listed; their numbers stay those of the whole issue, and the end of the list says so.
 - **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar
   where nothing hovers. The bar offers what the picked issues can still take (Reopen among it),
   works on any number of them, and the toast counts what failed. It picks the whole list, or the
@@ -716,11 +718,12 @@ words.
   nothing is too old for them. A log pattern falls silent and a spike ends without an event that
   says so, so what the worker judges by the clock is read again every five minutes while the tab is
   in front (`CLOCK_REFRESH_MS`).
-- **Row**: the ring, the title, why and where (`rowLine`), who has it, the age, under Today / This
-  week / Earlier. A row that was dealt with folds away in place (`useLeavingRows`). What is open
-  stays open when something newer arrives above it, and also when its own row leaves by itself: an
-  alert that calmed down, a pull request somebody merged, one a teammate put away. Once its reader
-  dealt with it the one in its place opens (`nextSelection`, `followEntry`; `?sel=` follows).
+- **Row**: the ring, the title, why and where (`rowLine`), who has it, the age, under Today /
+  Yesterday / This week / Earlier, the bands of the alert activity too (`groupByDay`). A row that
+  was dealt with folds away in place (`useLeavingRows`). What is open stays open when something
+  newer arrives above it, and also when its own row leaves by itself: an alert that calmed down, a
+  pull request somebody merged, one a teammate put away. Once its reader dealt with it the one in
+  its place opens (`nextSelection`, `followEntry`; `?sel=` follows).
 - **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was
   decided in the last seven days, the last decision first, by whom, and with "Move back". The count
   and the title are the top bar's. With nothing in the list only **Show done** stays, and the scope
@@ -764,11 +767,12 @@ words.
 One row per version, newest first, with where it runs now, what it broke and how it is going since.
 The ring answers "did it break something" and goes grey once nothing runs the version any more.
 Search, "With open issues" and environments live in the address; a longer list says how many are
-shown of how many and loads the rest in place. The page of one release: what it did to the issues
-(broke, brought back, fixed; what it did not do is one line), then its commits, then its deploys,
-with its events and where it came from in the rail. A commit is the same row here and beside an
-issue (`CommitRow`): who, what, its sha at every width, from which pull request, what Whiskers said
-about it, which leads to the review, and why it is a suspect.
+shown of how many and loads the rest in place. An environment picks releases, and their numbers stay
+whole, as on Issues. The page of one release: what it did to the issues (broke, brought back, fixed;
+what it did not do is one line), then its commits, then its deploys, with its events and where it
+came from in the rail. A commit is the same row here and beside an issue (`CommitRow`): who, what,
+its sha at every width, from which pull request, what Whiskers said about it, which leads to the
+review, and why it is a suspect.
 
 ### Projects (`/console/projects`, `/$projectId`, `/$projectId/setup`)
 
@@ -847,12 +851,13 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   history. `findingRing` is one finding, in the color of its severity while it is open. What a
   review did stays in GitHub's words (`reviewRing`: Approved, Changes requested, Commented):
   Activity and the commits of a release tell the past, not where a pull request stands.
-- **A finding is open, fixed, answered or outdated**, told as of the push on screen and never stored
-  (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
+- **A finding is open, fixed, answered or not read again**, told as of the push on screen and never
+  stored (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
   `withdrawnSinceLastRound`) and carries an open blocker from push to push: one the next push
   neither has nor names was answered by a person. For the rest, a complete full read vouches for
-  what it no longer reports; after a delta or a partial read nobody looked again, and the finding is
-  outdated. Dismissed in the console is answered, and can be brought back. Two are the same by
+  what it no longer reports; after a delta or a partial read nobody looked again (`outdated`), and
+  it may still stand. The page does not call that outdated, which on GitHub means that the lines
+  changed. Dismissed in the console is answered, and can be brought back. Two are the same by
   `fingerprint`; only without one do the file and the title decide.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
@@ -891,9 +896,10 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   lines, what it is done when, and the suggestion, all without a press; Dismiss and its thread on
   GitHub are beside its title. A decision takes its finding away and moves nothing else. On an older
   push the heading is "Open after this push", after a merge "Left open", and neither says how to fix
-  it. **Suggestions** and what is **No longer open** follow as rows that open in place. The arrow
-  keys walk each of the three. Nothing is said to be open before the console knows what was
-  dismissed.
+  it. **Suggestions** and the **Earlier findings** follow as rows that open in place. The arrow keys
+  walk each of the three. Nothing is said to be open before the console knows what was dismissed.
+  While the newest push was not read to its end, what is open says once which review it is of
+  (`basisNote`), and so does "nothing to raise".
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
   landing, what went away without a fix, what the review went without, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
@@ -924,6 +930,7 @@ name the switch as its row does: reviews are on, or paused. "Watched" is a word 
 ### Codebase map (`/console/codebase-map`)
 
 Where findings land, by directory, over the last 90 days: one tick is one finding, the worst first.
+The directory with the most that held a merge leads, among equals one with a critical finding.
 Critical and high share a color, so the height of a tick says the severity too. Every row is on one
 scale, that of the busiest directory in the scope, whatever the filter hides: a longer row is more
 findings. One that came back on every push counts once. A row opens in place to the pull requests
@@ -943,14 +950,17 @@ reachable. A note that came from an ignored finding takes that finding along, an
 ## Telemetry
 
 `components/console/telemetry/` owns the Telemetry group. The whole search of a page is its URL, so
-anything elsewhere links to exactly what it counted (`logPatternSearch`, a service's numbers).
+anything elsewhere links to exactly what it counted (`logPatternSearch`, a service's requests,
+failures and lines).
 
 - `/console/live-logs` — lines by the time they were written, newest first, also while live. The
   chart's key is the level filter. A click on an attribute narrows to it; a row's text can be
   selected, and several rows are copied as a line each (`copyRows`). `?view=patterns` groups lines
   that differ only in ids and numbers.
 - `/console/traces` — pages of whole traces; the count, the failures, p50 and p95 above them are of
-  the whole window. Durations share one scale with a rule at p95.
+  the whole window. With a service picked the failures are those in it and the durations stay those
+  of whole traces, unlike on Services, and both say so. Durations share one scale with a rule at
+  p95.
 - `/console/traces/$traceId` — one axis over a tree: firm where a span worked, pale where it waited
   for the spans under it. Repeated calls are one line, failures never are. The details stand beside
   the tree and open inside it where there is no room.

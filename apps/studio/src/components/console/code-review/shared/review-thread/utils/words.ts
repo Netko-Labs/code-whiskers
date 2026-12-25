@@ -14,16 +14,19 @@ export function roundName(rounds: RoundLine[], review: WhiskersReview): string {
   return round ? `round ${round}` : `\`${shortSha(review.headSha)}\``
 }
 
-/** Whose findings these are, when the push on screen was not read to its end. */
+/** Whose findings these are, while a newer push was read by nobody, or not to its end. */
 export function basisNote({
   selected,
   basis,
+  facts,
   rounds,
-}: Pick<ReviewThread, 'selected' | 'basis' | 'rounds'>): string | null {
-  if (!basis || basis.id === selected.id) return null
+}: Pick<ReviewThread, 'selected' | 'basis' | 'facts' | 'rounds'>): string | null {
+  if (!basis) return null
+  const isPushedSince = isCurrent({ basis, facts }) && !!facts.head && facts.head !== basis.headSha
+  if (basis.id === selected.id && !isPushedSince) return null
   const sha = `\`${shortSha(basis.headSha)}\``
   const name = roundName(rounds, basis)
-  return `As of ${name === sha ? sha : `${name}, ${sha}`}, the last push that was read.`
+  return `As of ${name === sha ? sha : `${name}, ${sha}`}, the last review that finished.`
 }
 
 /** What holds the merge is work only as long as it is this push that can merge. */

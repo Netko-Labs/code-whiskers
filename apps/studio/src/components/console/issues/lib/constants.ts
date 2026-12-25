@@ -11,6 +11,3 @@ export const SELECT_ALL_LIMIT = 1_000
 
 /** Ties a focused or hovered row to its issue, for the keys that act on it. */
 export const ISSUE_ID_ATTRIBUTE = 'data-issue-id'
-
-/** Up to here a count is written out; past it the column has no room and nobody reads the units. */
-export const EXACT_COUNT_LIMIT = 100_000

@@ -1,30 +1,4 @@
-import { DAY_MS } from '@/shared/format-date'
-import type { LeavingRow, RecencyGroup, TriageEntry, TriageGroup, TriageRowEntry } from '../types'
-import { RECENCY_LABELS, RECENCY_ORDER } from '../values'
-
-export function recencyOf(at: Date | null | undefined, now: Date): RecencyGroup {
-  if (!at) return 'earlier'
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  if (at.getTime() >= startOfToday) return 'today'
-  return at.getTime() >= startOfToday - 6 * DAY_MS ? 'week' : 'earlier'
-}
-
-/** Bands by when `timeOf` says it was; the order inside a band is the list's own. */
-export function groupByRecency(
-  rows: TriageRowEntry[],
-  timeOf: (entry: TriageEntry) => Date | null | undefined,
-  now = new Date(),
-): TriageGroup[] {
-  const groups = new Map<RecencyGroup, TriageRowEntry[]>()
-  for (const row of rows) {
-    const key = recencyOf(timeOf(row), now)
-    groups.set(key, [...(groups.get(key) ?? []), row])
-  }
-  return RECENCY_ORDER.flatMap((key) => {
-    const grouped = groups.get(key)
-    return grouped ? [{ key, label: RECENCY_LABELS[key], rows: grouped }] : []
-  })
-}
+import type { LeavingRow, TriageEntry, TriageRowEntry } from '../types'
 
 const idOf = ({ item }: TriageEntry) => item.id
 

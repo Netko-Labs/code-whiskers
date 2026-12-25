@@ -51,7 +51,7 @@ describe('a pull request with something left to fix', () => {
 
   test('folds what is settled under it, and lists the rounds with what each did', async () => {
     const { words } = await open()
-    expect(words.indexOf('To fix')).toBeLessThan(words.indexOf('No longer open'))
+    expect(words.indexOf('To fix')).toBeLessThan(words.indexOf('Earlier findings'))
     expect(words).toContain('Fixed 1 finding')
     expect(words).toContain('Round 2 bbbbbbb')
     expect(words).toContain('1 fixed')
@@ -106,7 +106,7 @@ describe('a pull request with something left to fix', () => {
     expect(words).toMatch(/Nobody read this file .* legacy\.ts/)
     expect(words).toContain(RACE.evidence)
     expect(words).toContain('since round 1')
-    expect(words).not.toContain('No longer open')
+    expect(words).not.toContain('Earlier findings')
   })
 
   test('says that a fix is a suggestion to commit, and whom to ask for one', async () => {
@@ -140,7 +140,7 @@ describe('a pull request that is ready', () => {
       more: withRepository({ isAgentMergeAllowed: true }),
     })
     expect(words).toContain('Ready to merge.')
-    expect(words.indexOf('Before you merge')).toBeLessThan(words.indexOf('No longer open'))
+    expect(words.indexOf('Before you merge')).toBeLessThan(words.indexOf('Earlier findings'))
     expect(words).toContain('Charges a card once.')
     expect(words).toContain('3 findings landed here')
     expect(words).toContain('Team memory was not read: studio did not answer.')

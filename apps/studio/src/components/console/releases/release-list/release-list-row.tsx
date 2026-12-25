@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
-import { countOf, formatCompact, Sparkline } from '@/components/shared/stats'
+import { countOf, formatCount, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { FACT_DOT } from '@/shared/facts'
 import { formatAge } from '@/shared/format-date'
@@ -12,7 +12,7 @@ import { COLUMN, outcomesOf, type ReleaseListRowProps, SPARK_HEIGHT, SPARK_WIDTH
 
 export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowProps) {
   const outcomes = outcomesOf(release)
-  const events = `${countOf(release.events, 'event')}, by day for two weeks`
+  const events = `${countOf(release.events, 'event')} in all, the last two weeks by day`
 
   return (
     <DataRow
@@ -57,7 +57,7 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
           </span>
         ))}
       </span>
-      <span className={COLUMN.events} title={events}>
+      <span className={COLUMN.trend} title={events}>
         <Sparkline
           values={release.trend}
           max={scale}
@@ -67,12 +67,12 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
           height={SPARK_HEIGHT}
           label={events}
         />
-        <span
-          aria-hidden
-          className="w-9 text-right font-mono text-2xs text-muted-foreground tabular-nums"
-        >
-          {formatCompact(release.events)}
-        </span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(COLUMN.events, 'font-mono text-2xs text-muted-foreground tabular-nums')}
+      >
+        {formatCount(release.events)}
       </span>
       <ReleasePlaces
         environments={release.environments}

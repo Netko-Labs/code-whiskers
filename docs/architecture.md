@@ -177,7 +177,7 @@ none.
 | Alerts | `alert_rule` `alert_firing` `integration` | the counts a rule's preview shows |
 | Pull requests | `triage_state` | `pull_request` `review` `finding` |
 | Repositories | `repository` `organization` | `review` |
-| Codebase map | | `finding`, CODEOWNERS from GitHub |
+| Codebase map | | `review` `finding`, CODEOWNERS from GitHub |
 | Memory | `memory_note` `memory_activity` | |
 | Live logs, Traces | `saved_query` | `log_line` `span` |
 | Services | | `log_line` `span` |

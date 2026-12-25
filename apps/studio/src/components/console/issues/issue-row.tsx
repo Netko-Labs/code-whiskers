@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowTitle } from '@/components/shared/data-list'
-import { countOf, Sparkline } from '@/components/shared/stats'
+import { countOf, formatCount, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { stateNote } from '../shared/issue-lifecycle'
@@ -9,7 +9,7 @@ import { issueRing } from '../shared/ring-state'
 import { IssueAssignee } from './issue-assignee'
 import { IssuePlace } from './issue-place'
 import { IssueRowSelect } from './issue-row-select'
-import { COLUMN, countText, ISSUE_ID_ATTRIBUTE, type IssueRowProps, isLoud, usersText } from './lib'
+import { COLUMN, ISSUE_ID_ATTRIBUTE, type IssueRowProps, isLoud, usersText } from './lib'
 
 /** What broke and where, how loud, since when, who has it: in that order, at any width. */
 export function IssueRow({
@@ -77,7 +77,7 @@ export function IssueRow({
           />
         </span>
         <DataRowMeta className={cn(COLUMN.events, 'text-foreground')}>
-          {countText(issue.eventCount)}
+          {formatCount(issue.eventCount)}
         </DataRowMeta>
         <DataRowMeta className={COLUMN.users}>{usersText(issue.userCount)}</DataRowMeta>
         <DataRowMeta className={COLUMN.lastSeen}>{formatAge(issue.lastSeen)}</DataRowMeta>

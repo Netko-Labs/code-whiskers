@@ -74,7 +74,7 @@ describe('a headline that knows what it cannot see', () => {
   test('zero is only said when everything was read', () => {
     expect(headlineOf(0, gaps())).toBe('Nothing needs you.')
     expect(headlineOf(0, gaps({ reviews: 'missing' }))).toBe('Not everything loaded.')
-    expect(headlineOf(0, gaps({ reviews: 'pending' }))).toBe('Nothing needs you so far.')
+    expect(headlineOf(0, gaps({ reviews: 'pending' }))).toBe('Not everything loaded yet.')
     expect(breakdownOf([], gaps({ reviews: 'missing' }))).toBe('What did load has nothing for you.')
   })
 

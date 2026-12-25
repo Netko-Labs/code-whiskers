@@ -1,30 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { AlertFiring } from '@/integrations/alerts-api'
 import type { ActivitySearchInput } from './types'
-import { bandsOf, parseActivitySearch } from './utils'
-
-const at = (iso: string) => ({ id: iso, createdAt: new Date(iso) }) as AlertFiring
-
-test('bandsOf splits by the reader’s days, not by blocks of 24 hours', () => {
-  const now = new Date('2026-12-23T09:00:00')
-  const bands = bandsOf(
-    [
-      at('2026-12-23T00:01:00'),
-      at('2026-12-22T23:59:00'),
-      at('2026-12-22T00:00:00'),
-      at('2026-12-21T23:59:00'),
-      at('2026-12-17T00:00:00'),
-      at('2026-12-16T23:59:00'),
-    ],
-    now,
-  )
-  expect(bands.map((band) => [band.label, band.firings.length])).toEqual([
-    ['Today', 1],
-    ['Yesterday', 2],
-    ['This week', 2],
-    ['Earlier', 1],
-  ])
-})
+import { parseActivitySearch } from './utils'
 
 describe('parseActivitySearch', () => {
   const parse = (search: object) => parseActivitySearch(search as ActivitySearchInput)

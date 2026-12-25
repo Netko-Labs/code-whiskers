@@ -43,6 +43,14 @@ describe('the rows', () => {
     expect(words).not.toMatch(/REGRESSED|P\d|critical/)
   })
 
+  test('at one in the morning, what came an hour before midnight is from yesterday', async () => {
+    const hours = (count: number) => new Date(AT.getFullYear(), AT.getMonth(), AT.getDate(), count)
+    setSystemTime(hours(1))
+    const words = wordsOf(await inbox({ waiting: [issueRow({ lastSeen: hours(-1) })] }))
+    expect(words).toContain('Yesterday')
+    expect(words).not.toContain('This week')
+  })
+
   test('a log pattern that repeats an open issue is not a second row', async () => {
     const repeated = patternRow({ issueId: 'issue-1', hourly: [0, 14] })
     const words = wordsOf(await inbox({ waiting: [issueRow()], patterns: [repeated] }))

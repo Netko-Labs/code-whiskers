@@ -4,6 +4,8 @@ import {
   describePoints,
   durationMark,
   durationScale,
+  failuresPlace,
+  failuresText,
   isTraceSearchFiltered,
   minDurationOptions,
   nextTraceSearch,
@@ -123,6 +125,14 @@ describe('what the page says', () => {
     )
     expect(describePoints(points, { start: 0, end: 1 })).toBe('5 traces, 1 failed')
     expect(describePoints(points, { start: 2, end: 2 })).toBe('no traces')
+  })
+
+  test('failures are said of the place they were counted in', () => {
+    expect(failuresText({ count: 160, errors: 0 })).toBe('None failed')
+    expect(failuresText({ count: 160, errors: 16 })).toBe('16 failed, 10%')
+    expect(failuresPlace({ q: 'pay', errors: true })).toBeNull()
+    expect(failuresPlace({ environment: 'staging' })).toBe('in this environment')
+    expect(failuresPlace({ service: 'tax', environment: 'staging' })).toBe('in this service')
   })
 
   test('the footer follows the order, and never calls a part the whole', () => {
