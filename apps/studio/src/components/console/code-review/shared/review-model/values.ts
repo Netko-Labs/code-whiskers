@@ -28,6 +28,14 @@ export const SAME_CHANGE_PATTERN =
 /** How the summary of a review starts when its worker stopped before the review was done. */
 export const INTERRUPTED_PATTERN = /^Interrupted:?\s*/
 
+/** What a summary says when no model read anything; the last stands below what makes it partial. */
+export const NOTHING_READ_PATTERN =
+  /^(?:Nothing (?:was read|reviewable changed) —|Nothing reviewable of this pull request changed since|Everything reviewable in this change is too long to read\.)/m
+
+/** How a remark starts that names files of the change nobody opened. */
+export const UNOPENED_PATTERN =
+  /^(?:Not reviewed, as set under|Taken for build output and not read)/
+
 export const NUMBER_WORDS = [
   'no',
   'one',

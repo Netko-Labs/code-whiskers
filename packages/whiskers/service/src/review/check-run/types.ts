@@ -3,11 +3,14 @@ import type { Octokit } from 'octokit'
 import type { PrRef } from '../github'
 import type { CheckCompletion } from '../types'
 
+/** What a check is to say, where only GitHub knows which of two it is. */
+export type Ending = () => Promise<CheckCompletion>
+
 /** `isRefused`: GitHub was asked and did not take it, for a reason that passes. */
 export type LastWord = {
   ref: PrRef
   review: Review
-  done: CheckCompletion
+  ending: Ending
   isRefused: boolean
 }
 

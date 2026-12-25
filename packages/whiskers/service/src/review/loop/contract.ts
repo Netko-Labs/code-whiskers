@@ -6,7 +6,7 @@ import type {
 } from '@code-whiskers/whiskers-domain'
 import { coverageOf, incompleteOf } from '../coverage'
 import type { PrRef } from '../github'
-import { BLOCKING_SEVERITIES, type ReviewCoverage } from '../render'
+import { BLOCKING_SEVERITIES, type ReviewReport } from '../render'
 import type { ClosedRound } from '../types'
 import { SEVERITY_RANK } from './constants'
 import { findingFingerprint, lineageOf } from './fingerprint'
@@ -82,6 +82,7 @@ export function buildReviewContract(input: ContractInput): ReviewContract {
     fixed_since_last_round: input.fixed,
     withdrawn_since_last_round: input.withdrawn,
     ...(incomplete && { incomplete }),
+    ...(input.remarks.length > 0 && { remarks: input.remarks }),
   }
 }
 
@@ -101,6 +102,7 @@ export function contractOfReview(
     withdrawn: review.withdrawnSinceLastRound,
     findings,
     coverage: coverageOf(review),
+    remarks: review.remarks,
   })
 }
 
@@ -108,7 +110,7 @@ export function contractOfRound(
   ref: PrRef,
   headSha: string,
   loop: ClosedRound,
-  coverage: ReviewCoverage,
+  { coverage, remarks = [] }: Pick<ReviewReport, 'coverage' | 'remarks'>,
 ): ReviewContract {
   return buildReviewContract({
     ref,
@@ -119,5 +121,6 @@ export function contractOfRound(
     withdrawn: loop.withdrawnFingerprints,
     findings: loop.findings,
     coverage,
+    remarks,
   })
 }

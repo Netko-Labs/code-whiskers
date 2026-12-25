@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { diffFromFiles } from '../files-diff'
 import { commentableLines } from './lines'
-import { isTakenForOutput, planChunks, splitChunk } from './plan'
+import { isLeftOut, isReviewable, isTakenForOutput, planChunks, splitChunk } from './plan'
 
 const section = (file: string, body = '+x\n') =>
   `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -0,0 +1 @@\n${body}`
@@ -31,7 +31,7 @@ describe('planChunks', () => {
       section('public/favicon.svg') +
       section('apps/x/dist/index.js') +
       section('src/b.ts')
-    const { chunks } = planChunks(diff)
+    const { chunks } = planChunks(diff, [])
     expect(chunks).toHaveLength(1)
     expect(chunks[0]).toContain('src/a.ts')
     expect(chunks[0]).toContain('src/b.ts')
@@ -50,7 +50,7 @@ describe('planChunks', () => {
       section('fixtures/rows.csv') +
       section('CHANGELOG.md') +
       section('api/schema.pb.go')
-    const { chunks } = planChunks(diff)
+    const { chunks } = planChunks(diff, [])
     expect(chunks[0]).toContain('src/keep.ts')
     for (const noise of ['vendor/lib', 'third_party', 'es.po', 'rows.csv', 'CHANGELOG', 'pb.go']) {
       expect(chunks[0]).not.toContain(noise)
@@ -70,7 +70,7 @@ describe('planChunks', () => {
       'coverage/lcov.info',
       'src/dist/index.js',
     ]
-    const { chunks } = planChunks([...code, ...output].map((file) => section(file)).join(''))
+    const { chunks } = planChunks([...code, ...output].map((file) => section(file)).join(''), [])
     for (const file of code) expect(chunks[0]).toContain(`+++ b/${file}`)
     for (const file of output) expect(chunks[0]).not.toContain(`+++ b/${file}`)
   })
@@ -83,14 +83,14 @@ describe('planChunks', () => {
     ['build/app.min.js', false],
     ['build/logo.png', false],
   ])('%s is skipped for the name of its folder alone: %p', (file, isTaken) => {
-    expect(isTakenForOutput(file)).toBe(isTaken)
+    expect(isTakenForOutput(file, [])).toBe(isTaken)
   })
 
   test('keeps migrations and workflows reviewable', () => {
     const diff =
       section('packages/studio/repository/src/db/drizzle/0002_x.sql') +
       section('.github/workflows/ci.yml')
-    const { chunks } = planChunks(diff)
+    const { chunks } = planChunks(diff, [])
     expect(chunks[0]).toContain('0002_x.sql')
     expect(chunks[0]).toContain('ci.yml')
   })
@@ -101,7 +101,7 @@ describe('planChunks', () => {
       section(`${drizzle}/0013_big.sql`) +
       newFile(`${drizzle}/meta/0013_snapshot.json`, 9_000) +
       section(`${drizzle}/meta/_journal.json`)
-    const { chunks, unread } = planChunks(diff)
+    const { chunks, unread } = planChunks(diff, [])
     expect(chunks).toHaveLength(1)
     expect(chunks[0]).toContain('0013_big.sql')
     expect(chunks[0]).not.toContain('meta/')
@@ -110,14 +110,65 @@ describe('planChunks', () => {
 
   test('packs sections greedily under the size cap', () => {
     const big = section('src/big.ts', `+${'y'.repeat(50)}\n`)
-    const { chunks } = planChunks(big + big + big, big.length * 2)
+    const { chunks } = planChunks(big + big + big, [], big.length * 2)
     expect(chunks).toHaveLength(2)
+  })
+})
+
+describe('what a repository does not have reviewed', () => {
+  const list = ['data/**', '*.sql', '!drizzle/**', '!bun.lock', '!build/release.ts']
+
+  test.each([
+    ['data/rows.ts', false],
+    ['src/data/rows.ts', true],
+    ['db/seed.sql', false],
+    ['drizzle/0002_x.sql', true],
+    ['bun.lock', true],
+    ['yarn.lock', false],
+    ['build/release.ts', true],
+    ['build/index.js', false],
+  ])('decides over what is skipped anyway: %s is read: %p', (file, isRead) => {
+    expect(isReviewable(file, list)).toBe(isRead)
+    expect(planChunks(section(file), list).chunks).toHaveLength(isRead ? 1 : 0)
+  })
+
+  test('leaves nothing unread of a file that no review could read to its end', () => {
+    const diff = newFile('src/schema.ts', 6_000) + section('src/a.ts')
+    expect(planChunks(diff, []).unread).toMatchObject([{ file: 'src/schema.ts' }])
+    const { chunks, unread } = planChunks(diff, ['src/schema.ts'])
+    expect(unread).toEqual([])
+    expect(chunks).toEqual([section('src/a.ts')])
+  })
+
+  test('is the reason only for a file that somebody would have read, or may have written', () => {
+    expect(isLeftOut('data/rows.ts', list)).toBe(true)
+    expect(isLeftOut('src/a.ts', list)).toBe(false)
+    expect(isLeftOut('bun.lock', ['*.lock'])).toBe(false)
+    expect(isLeftOut('build/release.ts', ['build/**'])).toBe(true)
+    expect(isTakenForOutput('build/release.ts', ['build/**'])).toBe(false)
+    expect(isTakenForOutput('build/release.ts', list)).toBe(false)
+  })
+
+  test('says nothing of the files GitHub does not name, so they stay unread', () => {
+    const patch = '@@ -0,0 +1 @@\n+x'
+    const files = Array.from({ length: 3_000 }, (_, at) => ({
+      filename: `src/${at}.ts`,
+      status: 'added',
+      patch,
+    }))
+    const { chunks, unread } = planChunks(diffFromFiles(files), ['*'])
+    expect(chunks).toEqual([])
+    expect(unread).toEqual([{ file: 'files past the first 3,000', sections: 1 }])
+    expect(isLeftOut('files past the first 3,000', ['*'])).toBe(false)
   })
 })
 
 describe('planChunks on a file longer than a chunk', () => {
   test('reads all of it in parts that keep the file header and the line numbers', () => {
-    const { chunks, unread } = planChunks(newFile('src/big.ts', 1_200) + section('src/small.ts'))
+    const { chunks, unread } = planChunks(
+      newFile('src/big.ts', 1_200) + section('src/small.ts'),
+      [],
+    )
     expect(chunks.length).toBeGreaterThan(1)
     expect(chunks.every((chunk) => chunk.length <= 14_000)).toBe(true)
     expect(chunks.filter((chunk) => chunk.includes('+++ b/src/big.ts')).length).toBe(chunks.length)
@@ -130,27 +181,27 @@ describe('planChunks on a file longer than a chunk', () => {
     const hunk = (at: number) =>
       `@@ -${at},3 +${at + 1},4 @@ export function f${at}() {\n ${'a'.repeat(120)}\n-${'b'.repeat(120)}\n+${'c'.repeat(120)}\n+${'d'.repeat(120)}\n ${'e'.repeat(120)}\n`
     const header = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n'
-    const { chunks } = planChunks(header + hunk(10) + hunk(200) + hunk(400), 1_600)
+    const { chunks } = planChunks(header + hunk(10) + hunk(200) + hunk(400), [], 1_600)
     expect(chunks).toHaveLength(2)
     expect(chunks[0]).toContain(hunk(10) + hunk(200))
     expect(chunks[1]).toContain(hunk(400))
 
-    const cut = planChunks(header + hunk(10), 600).chunks
+    const cut = planChunks(header + hunk(10), [], 600).chunks
     expect(cut.length).toBeGreaterThan(1)
     expect(shown(cut, 'src/a.ts')).toEqual([11, 12, 13, 14])
     expect(cut.every((chunk) => chunk.includes('export function f10() {'))).toBe(true)
   })
 
   test('stops after eight parts and names the file it did not finish', () => {
-    const { chunks, unread } = planChunks(newFile('src/huge.ts', 6_000), 14_000)
+    const { chunks, unread } = planChunks(newFile('src/huge.ts', 6_000), [], 14_000)
     expect(chunks).toHaveLength(8)
     expect(shown(chunks, 'src/huge.ts')).toEqual(numbers(1, shown(chunks, 'src/huge.ts').length))
     expect(unread).toEqual([{ file: 'src/huge.ts', sections: expect.any(Number) }])
-    expect(planChunks(newFile('src/huge.ts', 6_000), 60_000).unread).toEqual([])
+    expect(planChunks(newFile('src/huge.ts', 6_000), [], 60_000).unread).toEqual([])
   })
 
   test('shows what fits of a line longer than a chunk, and names the file', () => {
-    const { chunks, unread } = planChunks(section('src/data.ts', `+${'z'.repeat(20_000)}\n`))
+    const { chunks, unread } = planChunks(section('src/data.ts', `+${'z'.repeat(20_000)}\n`), [])
     expect(chunks).toHaveLength(1)
     expect(chunks[0]).toContain('zzzz')
     expect(chunks[0]?.length).toBeLessThanOrEqual(14_000)
@@ -165,7 +216,7 @@ describe('planChunks on a file longer than a chunk', () => {
     )
       .map((n) => `-${lineText(n)}\n`)
       .join('')}`
-    const { chunks, unread } = planChunks(diff)
+    const { chunks, unread } = planChunks(diff, [])
     expect(chunks).toHaveLength(1)
     expect(chunks[0]).toEndWith('[The whole file is deleted: 900 lines.]\n')
     expect(unread).toEqual([])
@@ -180,13 +231,13 @@ describe('code that holds other line ends than \\n', () => {
   ])('%s starts no header: what follows is read as code', (_, end) => {
     const evil = `+const s = '${end}diff --git a/bun.lock b/bun.lock'\n+${end}@@ -1 +1 @@\n+steal()\n`
     const diff = section('src/pay.ts', evil)
-    expect(planChunks(diff).chunks).toEqual([diff])
+    expect(planChunks(diff, []).chunks).toEqual([diff])
   })
 
   test('a long hunk of a file with Windows line ends is cut like any other', () => {
     const lines = numbers(1, 1_200).map((n) => `+${lineText(n)}\r\n`)
     const diff = `diff --git a/src/a.cs b/src/a.cs\n--- a/src/a.cs\n+++ b/src/a.cs\n@@ -9,0 +1,1200 @@ class Cart {\r\n${lines.join('')}`
-    const { chunks } = planChunks(diff)
+    const { chunks } = planChunks(diff, [])
     expect(chunks.length).toBeGreaterThan(1)
     expect(chunks.every((chunk) => chunk.length <= 14_000)).toBe(true)
     expect(shown(chunks, 'src/a.cs')).toEqual(numbers(1, 1_200))
@@ -203,6 +254,7 @@ describe('planChunks on a file without a patch', () => {
         { filename: 'src/b.ts', previousFilename: 'src/a.ts', status: 'renamed', changes: 0 },
         { filename: 'bun.lock', status: 'modified', changes: 9_000 },
       ]),
+      [],
     )
     expect(unread).toEqual([{ file: 'src/huge.ts', sections: 1 }])
     expect(chunks.join('')).not.toContain('src/huge.ts')

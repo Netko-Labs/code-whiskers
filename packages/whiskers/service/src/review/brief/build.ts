@@ -112,6 +112,13 @@ function humanReasonOf(verdict: LoopVerdict, round: number, open: number): Human
   return round >= MAX_ROUNDS ? 'round_limit' : 'stalled'
 }
 
+/** Why the verdict on a commit, in that word, no longer counts. */
+function doubtAbout(headSha: string, word: string, unreadHead = headSha): string {
+  return unreadHead === headSha
+    ? `This commit was to be reviewed again and has no new verdict, so this one (${word}) no longer counts.`
+    : `This verdict (${word}) is of an earlier commit: nobody read \`${unreadHead.slice(0, 7)}\`, because reviews were paused.`
+}
+
 /** Why a person has it, and for what nobody read, what gets it read. */
 function handedOver(latest: Review, reason: HumanReason): string {
   const incomplete = reason === 'unread' ? incompleteOf(coverageOf(latest)) : null
@@ -155,9 +162,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const basis = restsOn(input.reviews, latest)
   const isReplaced = input.isReplaced ?? false
   const word = LOOP_HEADLINE[verdict].toLowerCase()
-  const doubt = isReplaced
-    ? `\n\nThis commit was to be reviewed again and has no new verdict, so this one (${word}) no longer counts.`
-    : ''
+  const doubt = isReplaced ? `\n\n${doubtAbout(latest.headSha, word, input.unreadHead)}` : ''
   const markdown = [
     `## Merge brief — ${isReplaced ? 'Out of date' : LOOP_HEADLINE[verdict]}${doubt}`,
     `\n\n\`${latest.headSha.slice(0, 7)}\` · round ${round} · ${fixedCount} fixed along the way · ${open.length} blocker${open.length === 1 ? '' : 's'} open${reason}${stackLine(input.place)}`,

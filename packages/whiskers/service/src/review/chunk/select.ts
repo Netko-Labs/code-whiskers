@@ -76,7 +76,7 @@ function readFiles(diff: string, about: AskedAbout): ChangedFile[] {
           (isNamed ? NAMED : relevanceOf(names, section, topics)) - (isDeletion(header) ? 0.5 : 0),
         isNamed,
         isSent: !hasUnsentLines(section),
-        isReviewed: isReviewable(path),
+        isReviewed: isReviewable(path, about.unreviewed),
       }
     })
     .toSorted((one, other) => other.relevance - one.relevance)

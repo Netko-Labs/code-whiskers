@@ -67,7 +67,7 @@ export async function finish(
   openIds: number[],
   done: CheckCompletion,
 ): Promise<void> {
-  const isGreen = done.conclusion === 'success'
+  const isGreen = isPassed(done)
   const shared = await sharersOf(ref, headSha, runs)
   // On a commit that is not its head any more, nobody misses a word on it.
   if (!shared.isHere && openIds.length === 0) return

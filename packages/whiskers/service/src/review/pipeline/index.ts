@@ -1,3 +1,4 @@
+export { isOpenedSince } from './opened'
 export { runPipeline } from './pipeline'
 export { postRound } from './post'
 export { storedRound } from './stored'

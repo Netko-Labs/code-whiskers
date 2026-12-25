@@ -29,7 +29,11 @@ A read-only key can look at everything here and is refused when it acts.
    Read what else it says before you act:
    - `Incomplete: 2 of 9 sections could not be reviewed`: no blockers does not mean nothing is left.
      Fix what is listed and push, which has everything read; with nothing to fix, `request_review(pr)`
-     and wait again. A file too long to read is for a person: say so when you hand over.
+     and wait again. A file too long to read is for a person: name it when you hand over. Once they
+     have read it they can list it as not reviewed under Repositories in the console and press
+     Re-run on the check; whether to is their decision, not yours.
+   - `Not reviewed, as set under Repositories …`: a person decided that nobody reads these files. No
+     review will find a mistake you make there, so check it yourself.
    - `still missing: …` on a blocker: your last push, or your objection, was checked against it and
      this is what the code does not show yet. Start there, not from the claim. If the code has it
      already, where the check of your push did not look, there is nothing to push: `disagree`

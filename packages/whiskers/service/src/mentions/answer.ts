@@ -11,6 +11,7 @@ import {
   postPrComment,
   quote,
   replyWhereAsked,
+  repositorySettings,
   selectChanges,
   type ThreadRoot,
 } from '../review'
@@ -71,7 +72,8 @@ export async function answerQuestion(
     )
   }
 
-  const changes = selectChanges(await fetchPrDiff(ref), { files: [], text })
+  const { unreviewedPaths: unreviewed } = await repositorySettings(`${ref.owner}/${ref.repo}`)
+  const changes = selectChanges(await fetchPrDiff(ref), { files: [], text, unreviewed })
   const prompt = `${changes.text}\n\n${asked}`
   await answer({ system: answerSystem(), prompt }, (said) =>
     postPrComment(

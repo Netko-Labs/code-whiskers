@@ -115,7 +115,7 @@ describe('resolveOutcome', () => {
   test('a lockfile-only diff chunks to nothing', () => {
     const diff =
       'diff --git a/bun.lock b/bun.lock\n--- a/bun.lock\n+++ b/bun.lock\n@@ -1 +1 @@\n-a\n+b\n'
-    expect(planChunks(diff).chunks).toEqual([])
+    expect(planChunks(diff, []).chunks).toEqual([])
   })
 
   test('coverage sums leaf sections across chunks', () => {

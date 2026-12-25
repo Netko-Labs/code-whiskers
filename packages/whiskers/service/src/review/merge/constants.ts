@@ -13,6 +13,12 @@ export const BLOCKED_REASONS: Record<string, string> = {
   unknown: 'GitHub is still working out whether it can merge; call again in a few seconds',
 }
 
+/** Why an agent gets no auto-merge where the branch requires the check: it passes unread. */
+export const PASSES_WHILE_PAUSED =
+  'reviews are paused for this repository, so auto-merge would not wait for one; hand over to a person'
+export const PASSED_WHILE_PAUSED =
+  'reviews were paused when this commit was due, so auto-merge would not wait for one; call request_review first'
+
 export const GRAPHQL_METHOD = { merge: 'MERGE', squash: 'SQUASH', rebase: 'REBASE' } as const
 
 /** How long a merge waits for decisions to be counted. Studio hangs up after forty seconds. */

@@ -19,6 +19,9 @@ export function isListCut(diff: string): boolean {
   return diff.endsWith(fileSection(UNLISTED))
 }
 
+/** Not a file, but the name of all those GitHub does not list. */
+export const isUnlistedRest = (file: string): boolean => file === UNLISTED.filename
+
 /** GitHub counts changed lines in this file but would not send them. */
 export function hasUnsentLines(section: string): boolean {
   return UNSENT_LINES.test(section)

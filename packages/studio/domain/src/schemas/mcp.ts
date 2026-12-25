@@ -118,6 +118,7 @@ export const LoopReviewSchema = z
     fixed_since_last_round: z.array(z.string()).optional(),
     withdrawn_since_last_round: z.array(z.string()).optional(),
     incomplete: LoopGapSchema.optional(),
+    remarks: z.array(z.string()).optional(),
     bot_handle: z.string().optional(),
   })
   .passthrough()
@@ -145,6 +146,7 @@ export const LoopStatusSchema = z.object({
   suggestions: z.number(),
   incomplete: LoopGapSchema.nullish(),
   openLayersBelow: z.number().optional(),
+  remarks: z.array(z.string()).optional(),
   mayAskAgain: z.boolean().optional(),
   botHandle: z.string().optional(),
 })

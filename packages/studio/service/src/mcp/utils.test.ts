@@ -58,8 +58,10 @@ describe('renderDigest', () => {
     )
     const long = { ...gap, reason: 'too_long', files: ['src/big.ts'] }
     expect(renderDigest({ ...partial, incomplete: long })).toContain(
-      'Incomplete: src/big.ts was too long to read in full; another review would leave out the same, so a person has to read it.',
+      'Incomplete: src/big.ts was too long to read in full; another review would leave out the same, so a person has to read it. They may then list it as not reviewed under Repositories in the console and press Re-run on the check: their decision, not yours.',
     )
+    const unlisted = { ...long, files: ['files past the first 3,000'] }
+    expect(renderDigest({ ...partial, incomplete: unlisted })).toEndWith('has to read it.')
     const both = { ...long, files: ['src/big.ts', 'src/huge.ts'] }
     expect(renderDigest({ ...partial, incomplete: both })).toContain(
       'Incomplete: src/big.ts, src/huge.ts were too long to read in full;',
@@ -68,6 +70,16 @@ describe('renderDigest', () => {
     expect(renderDigest({ ...partial, incomplete: cut })).toContain(
       '(src/api.ts, a.ts, b.ts and 2951 more)',
     )
+  })
+
+  test('what else the review went without stands above the findings', () => {
+    const remarks = ['Not reviewed, as set under Repositories in CodeWhiskers: `src/schema.ts`.']
+    const [head, said, , title] = renderDigest({ ...REVIEW, remarks }).split('\n')
+    expect([head, said, title]).toEqual([
+      'needs_changes · round 2 · abcdef1 · 1 blocker · 1 suggestion',
+      ...remarks,
+      'Blockers:',
+    ])
   })
 
   test('a blocker of an earlier round says what is still missing, or that nobody could tell', () => {

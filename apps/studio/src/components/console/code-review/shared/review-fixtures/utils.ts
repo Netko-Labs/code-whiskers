@@ -126,6 +126,7 @@ export function repository(extra: Partial<Repository> = {}): Repository {
     isAgentMergeAllowed: false,
     isDocsOnlySkipped: true,
     docsPaths: ['*.md', 'docs/**'],
+    unreviewedPaths: [],
     language: null,
     defaultBranch: 'main',
     pushedAt: null,

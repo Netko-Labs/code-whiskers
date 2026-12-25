@@ -1,11 +1,19 @@
 import { createLogger } from '@code-whiskers/logger'
-import { getLoopHistory, getStackPlace, hasStandingVerdict } from '../queries'
+import { isLeftByPause } from '../mutations'
+import { getLoopHistory, getNewestAttempt, getStackPlace, hasStandingVerdict } from '../queries'
 import { createTurns } from '../shared/turns'
 import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
 import { dismissedAmong } from './dismissed'
 import { keyOfPull, nameOfPull, type PrRef } from './github'
 
 const logger = createLogger('whiskers-review')
+
+/** The newest commit of a pull request, if nobody read it because reviews were paused. */
+async function unreadHeadOf({ owner, repo, prNumber }: PrRef): Promise<string | undefined> {
+  const { attempt, pull } = await getNewestAttempt(owner, repo, prNumber)
+  const isNewest = attempt !== null && attempt.headSha === pull?.headSha
+  return isNewest && isLeftByPause(attempt) ? attempt.headSha : undefined
+}
 
 /** The brief for a pull request's latest round, from what is stored. */
 export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
@@ -16,9 +24,12 @@ export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
   const { dismissed = [], standing = [] } = Object.groupBy(findings, (row) =>
     row.reviewId === latest?.id && isDismissed(row) ? 'dismissed' : 'standing',
   )
+  const unreadHead = await unreadHeadOf(ref)
+  const isStanding = latest && !unreadHead && (await hasStandingVerdict(ref, latest.headSha))
   return buildMergeBrief({
     pr: nameOfPull(ref),
-    isReplaced: latest && !(await hasStandingVerdict(ref, latest.headSha)),
+    unreadHead,
+    isReplaced: !isStanding,
     place: await getStackPlace(ref),
     reviews,
     findings: standing,

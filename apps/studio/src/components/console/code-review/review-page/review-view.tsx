@@ -19,7 +19,7 @@ export function ReviewView({ thread, isOutOfDate, onRetry }: ReviewViewProps) {
   const isPaused = usePausedRepositories().has(slug.toLowerCase())
   const onToggle = useFindingToggle(slug)
   const isReady = isCurrent(thread) && facts.standing === 'mergeable'
-  const isUnreadFirst = isLeftToRead(facts)
+  const isUnreadFirst = isLeftToRead(thread)
 
   return (
     <Page className="@container">

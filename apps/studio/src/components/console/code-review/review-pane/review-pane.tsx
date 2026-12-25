@@ -13,7 +13,7 @@ import { PaneUnavailable } from './pane-unavailable'
 export function ReviewPane({ reviewId }: ReviewPaneProps) {
   const { status, thread, isOutOfDate, retry } = useReviewThread(reviewId, true)
   if (!thread) return <PaneUnavailable status={status} onRetry={retry} />
-  const isUnreadFirst = isLeftToRead(thread.facts)
+  const isUnreadFirst = isLeftToRead(thread)
 
   return (
     <div className="@container flex flex-col gap-6">

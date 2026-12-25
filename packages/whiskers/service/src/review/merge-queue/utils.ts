@@ -23,6 +23,12 @@ const said = (
 export const nothingToGoBy = (title: string, why: string): CheckCompletion =>
   said('neutral', title, `${why} This check does not hold the queue.`)
 
+export const leftUnread = (ref: PrRef): CheckCompletion =>
+  nothingToGoBy(
+    `#${ref.prNumber}: not reviewed`,
+    `Nobody read ${linkOf(ref)}: reviews were paused when it was due.`,
+  )
+
 /** The verdict was to be replaced, so the one from before clears nothing. */
 export const withoutVerdict = (ref: PrRef, { status }: Pick<Review, 'status'>): CheckCompletion =>
   said(

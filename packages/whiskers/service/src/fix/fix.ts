@@ -13,6 +13,7 @@ import {
   replyWhereAsked,
   type ThreadRoot,
 } from '../review/github'
+import { repositorySettings } from '../review/watching'
 import { parseMention } from '../shared/bot'
 import { createDrafts } from '../shared/drafts'
 import { numberedExcerpt } from '../shared/source'
@@ -83,6 +84,7 @@ async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Pro
   const changes = selectChanges(await fetchPrDiff(ref), {
     files: thread ? [thread.path] : open.map(({ file }) => file),
     text: clampBody(request.body),
+    unreviewed: (await repositorySettings(`${ref.owner}/${ref.repo}`)).unreviewedPaths,
   })
   const prompt = proposalPrompt({ thread, open, changes: changes.text, request })
   // On a thread only its own file has to be read whole.

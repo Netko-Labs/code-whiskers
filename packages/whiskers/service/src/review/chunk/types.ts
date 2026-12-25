@@ -34,10 +34,14 @@ export type ChunkPlan = {
   unread: UnreadPart[]
 }
 
-/** What a question or a fix is about: files known by name, and the words it was asked with. */
+/**
+ * What a question or a fix is about: files known by name, and the words it was asked with.
+ * `unreviewed` are the paths the repository lists as not reviewed.
+ */
 export type AskedAbout = {
   files: readonly string[]
   text: string
+  unreviewed: readonly string[]
 }
 
 export type ChangedFile = {

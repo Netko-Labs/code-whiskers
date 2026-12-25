@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
+import { UNLISTED_FILES } from '@code-whiskers/studio-domain'
 import {
   filesReadAgain,
+  hadSomethingToRead,
+  hasUnopenedFiles,
   isInterrupted,
   isPartialReview,
   ROUND_LIMIT,
@@ -39,6 +42,13 @@ test('a summary that says how much of the same change was read again is understo
   expect(filesReadAgain({ summary: worker.nothingNewSince('aaaaaaa') })).toBeNull()
 })
 
+test('the files GitHub does not list go by the name the worker gives them', async () => {
+  const worker: { isUnlistedRest: (file: string) => boolean } = await import(
+    `${WORKER}/service/src/review/files-diff.ts`
+  )
+  expect(worker.isUnlistedRest(UNLISTED_FILES)).toBe(true)
+})
+
 test('a summary that says it was cut short, or what it left out, is understood', async () => {
   const words: { INTERRUPTED_PREFIX: string } = await import(
     `${WORKER}/domain/src/values/review.ts`
@@ -61,4 +71,28 @@ test('a summary that says it was cut short, or what it left out, is understood',
     { file: 'src/big.ts', reason: 'too_long' },
     { file: 'src/api.ts', reason: 'no_answer' },
   ])
+})
+
+test('a review of nothing that anybody reads, or of a part, is understood', async () => {
+  const worker: {
+    ALL_LEFT_OUT: string
+    nothingNewSince: (sha: string) => string
+    resolveOutcome: (asked: [], tooLong?: object[]) => { review: { summary: string } }
+  } = await import(`${WORKER}/service/src/review/outcome.ts`)
+  const tooLong = worker.resolveOutcome([], [{ file: 'src/big.ts', sections: 3 }]).review.summary
+  for (const summary of [
+    worker.ALL_LEFT_OUT,
+    worker.nothingNewSince('aaaaaaa'),
+    worker.resolveOutcome([]).review.summary,
+    `Partial review — 3 of 3 sections could not be reviewed.\n${tooLong}`,
+  ]) {
+    expect([summary, hadSomethingToRead({ summary })]).toEqual([summary, false])
+  }
+
+  const remarks: { LEFT_OUT: string; TAKEN_FOR_OUTPUT: string } = await import(
+    `${WORKER}/service/src/review/pipeline/constants.ts`
+  )
+  for (const remark of [remarks.LEFT_OUT, remarks.TAKEN_FOR_OUTPUT]) {
+    expect(hasUnopenedFiles({ remarks: [`${remark}\`src/rates.ts\`.`] })).toBe(true)
+  }
 })

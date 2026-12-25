@@ -97,6 +97,7 @@ export const getRepositoryWatch = async (
       isWatched: sql<boolean>`${repository.isWatched} AND ${isApprovedInstallation(repository.installationId)}`,
       isDocsOnlySkipped: repository.isDocsOnlySkipped,
       docsPaths: repository.docsPaths,
+      unreviewedPaths: repository.unreviewedPaths,
     })
     .from(repository)
     .where(isRepositoryNamed(scope))

@@ -7,6 +7,7 @@ import {
   isPartialSummary,
   isWhole,
   partialSummary,
+  unreadNextStep,
   unreadPaths,
   withoutCoverage,
 } from './coverage'
@@ -66,6 +67,29 @@ describe('incompleteOf', () => {
     expect(gap?.files).toEqual(many.slice(0, 50).map(({ file }) => file))
     expect(gap).toMatchObject({ reason: 'no_answer', more_files: 2_950 })
     expect(incompleteOf(coverage(many.slice(0, 50)))).not.toHaveProperty('more_files')
+  })
+})
+
+describe('what gets a review past the files it did not read', () => {
+  const next = (...unread: ReviewCoverage['unread']) => {
+    const gap = incompleteOf(coverage(unread))
+    return gap && unreadNextStep(gap)
+  }
+
+  test('is another review, or a person who read them and says so in the console', () => {
+    expect(next(FAILED, LONG)).toBe('push again or comment `@code-whiskers review` to get it read')
+    expect(next(LONG)).toMatch(
+      /^a person has to read .*, then list it as not reviewed under \[Repositories]\(http.*\/console\/repositories\) .* press Re-run/,
+    )
+  })
+
+  test('is a smaller change alone while GitHub does not even name them, however many it does', () => {
+    const rest = { ...LONG, file: 'files past the first 3,000' }
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...LONG, file: `src/${i}.ts` }))
+    const smaller =
+      'a person has to read what is missing, and the check stays red until the change is smaller'
+    expect(next(LONG, rest)).toBe(smaller)
+    expect(next(...many, rest)).toBe(smaller)
   })
 })
 

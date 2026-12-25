@@ -253,7 +253,9 @@ describe('a page about what an organization has', () => {
         const put = (queryKey: readonly unknown[], rows: unknown[]) =>
           queryClient.setQueryData(queryKey, rows)
         put(organizationsQuery().queryKey, [{ login: 'acme' }, { login: 'umbrella' }])
-        put(repositoriesQuery().queryKey, [{ id: 1, owner: 'acme', name: 'web', docsPaths: [] }])
+        put(repositoriesQuery().queryKey, [
+          { id: 1, owner: 'acme', name: 'web', docsPaths: [], unreviewedPaths: [] },
+        ])
         put(savedQueriesQuery().queryKey, [
           { ...VIEW, organization: 'acme', createdAt: new Date(AT) },
         ])

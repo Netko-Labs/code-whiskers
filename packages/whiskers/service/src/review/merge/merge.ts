@@ -6,6 +6,7 @@ import { httpStatusOf, messageOf } from '../../shared/errors'
 import { CHECK_NAME } from '../constants'
 import { nameOfPull, octokitFor, type PrRef, stackOf } from '../github'
 import { isTransient } from '../retry'
+import { unreadReason } from './auto-merge'
 import { objectionTo } from './cleared'
 import {
   GRAPHQL_METHOD,
@@ -21,8 +22,16 @@ import { askTwice, blockedReason, historyOf, pickMergeMethod } from './utils'
 
 const logger = createLogger('whiskers-merge')
 
-/** The base branch's active rules: allowed merge methods and required checks, rulesets and classic. */
-async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<BaseRules> {
+/**
+ * The base branch's active rules: allowed merge methods and required checks, rulesets and classic.
+ * `onSilence` stands in for what GitHub does not say.
+ */
+export async function baseRules(
+  octokit: Octokit,
+  ref: PrRef,
+  branch: string,
+  onSilence: (error: unknown) => never[] = () => [],
+): Promise<BaseRules> {
   const [rules, protection] = await Promise.all([
     octokit
       .request('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
@@ -32,7 +41,7 @@ async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<
         per_page: 100,
       })
       .then(({ data }) => data)
-      .catch(() => []),
+      .catch(onSilence),
     octokit
       .request('GET /repos/{owner}/{repo}/branches/{branch}', {
         owner: ref.owner,
@@ -40,7 +49,7 @@ async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<
         branch,
       })
       .then(({ data }) => data.protection?.required_status_checks?.contexts ?? [])
-      .catch(() => [] as string[]),
+      .catch(onSilence),
   ])
   let allowed: MergeMethod[] | null = null
   const requiredChecks = [...protection]
@@ -149,6 +158,8 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
       return {
         error: `${stack ? `${target}, where the stack goes,` : 'the base branch'} does not require the "${CHECK_NAME}" check, so auto-merge would not wait for the review; merge once it is mergeable`,
       }
+    const unread = await unreadReason(ref, pull.head.sha, stack)
+    if (unread) return { error: unread }
     try {
       // Bound to the head studio checked when it knows one: a newer push needs its own call.
       await enableAutoMerge(octokit, {

@@ -69,6 +69,7 @@ const SENTENCES: [string, () => string | undefined][] = [
           withdrawn: [],
           coverage: COVERAGE,
           findings: [{ ...FOUND, fingerprint: 'wf_a', sinceRound: 1 }],
+          remarks: [],
         }),
       ),
   ],
@@ -82,6 +83,8 @@ const SENTENCES: [string, () => string | undefined][] = [
         conventions: [],
         isDescriptionCut: false,
         conversation: { threads: 0, comments: 0, isUnread: false },
+        leftOut: Array.from({ length: 6 }, () => FILE),
+        leftOutBy: [`${PERSON}/**`],
         takenForOutput: [FILE],
       }).join(),
   ],
@@ -89,7 +92,7 @@ const SENTENCES: [string, () => string | undefined][] = [
     'an answer',
     () => {
       const diff = `diff --git a/${FILE} b/${FILE}\n@@ -1,0 +1,90 @@\n${'+added\n'.repeat(90)}`
-      return selectChanges(diff, { files: [], text: 'is this safe?' }, 100).note
+      return selectChanges(diff, { files: [], text: 'is this safe?', unreviewed: [] }, 100).note
     },
   ],
   ['a blocker of a file nobody changes', () => leftReason(FILE)],

@@ -1,6 +1,14 @@
 export { commentableLines } from './lines'
-export { isReviewable, isTakenForOutput, planChunks, splitChunk } from './plan'
 export {
+  isLeftOut,
+  isReviewable,
+  isTakenForOutput,
+  listedAs,
+  planChunks,
+  splitChunk,
+} from './plan'
+export {
+  filesIn,
   isAddition,
   isDeletion,
   isNameQuoted,

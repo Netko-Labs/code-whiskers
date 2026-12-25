@@ -5,6 +5,7 @@ export {
   beginCheckRun,
   completeCheckRun,
   endOpenRuns,
+  finishCheckRun,
   postCompletedCheckRun,
   queueCheckRun,
   retryCheckRuns,

@@ -44,7 +44,8 @@ export type IncompleteReview = z.infer<typeof IncompleteReviewSchema>
 /**
  * What the latest completed review says about a PR: the reviewer's half of the fix loop. A withdrawn
  * blocker is one that a later check of the code found to be wrong. `incomplete` is there only when
- * part of the change was not read.
+ * part of the change was not read, and `remarks` when there is more to know about what the reviewer
+ * went without: a sentence each, like the files that the repository does not have reviewed.
  */
 export const ReviewContractSchema = z.object({
   pr: z.string(),
@@ -56,6 +57,7 @@ export const ReviewContractSchema = z.object({
   fixed_since_last_round: z.array(z.string()),
   withdrawn_since_last_round: z.array(z.string()).optional(),
   incomplete: IncompleteReviewSchema.optional(),
+  remarks: z.array(z.string()).optional(),
 })
 export type ReviewContract = z.infer<typeof ReviewContractSchema>
 

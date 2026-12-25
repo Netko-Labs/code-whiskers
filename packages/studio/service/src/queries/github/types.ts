@@ -4,5 +4,5 @@ export type Organization = typeof organization.$inferSelect
 export type Repository = typeof repository.$inferSelect
 export type RepositoryReviewSettings = Pick<
   Repository,
-  'isWatched' | 'isDocsOnlySkipped' | 'docsPaths'
+  'isWatched' | 'isDocsOnlySkipped' | 'docsPaths' | 'unreviewedPaths'
 >

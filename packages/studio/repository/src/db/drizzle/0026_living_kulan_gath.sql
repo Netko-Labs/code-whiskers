@@ -1,0 +1,1 @@
+ALTER TABLE "repository" ADD COLUMN "unreviewed_paths" text[] DEFAULT '{}' NOT NULL;

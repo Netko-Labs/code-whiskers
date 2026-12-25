@@ -1,12 +1,13 @@
 import { asCode, listed, plural } from '../../shared/words'
 import { named } from '../long-text'
+import { TAKEN_FOR_OUTPUT } from './constants'
+import { isOnFiles, leftOutRemark } from './opened'
 import { isSilent } from './settle'
 import type { PullRequestReading, ReadingGaps } from './types'
 
 /** What would be markup, or somebody's name, in the comment these end up in. */
 const MARKUP = /[`*_~<>[\]@#|]/g
 const MAX_NAMED_FILES = 3
-const TAKEN_FOR_OUTPUT = 'Taken for build output and not read: '
 
 const UNREAD = {
   memory:
@@ -27,7 +28,7 @@ const outputRemark = (files: string[]) =>
 
 /** What the reviewer went without, one sentence each, for whoever reads the review. */
 export function remarksOf(gaps: ReadingGaps): string[] {
-  const { conventions, isDescriptionCut, conversation, takenForOutput } = gaps
+  const { conventions, isDescriptionCut, conversation, leftOut, takenForOutput } = gaps
   const left = [
     ...(conventions ?? []).map(({ path, sections }) => partsOf(path, sections)),
     isDescriptionCut && 'part of the pull request’s description',
@@ -40,6 +41,7 @@ export function remarksOf(gaps: ReadingGaps): string[] {
     conventions === null && UNREAD.conventions,
     conversation.isUnread && UNREAD.conversation,
     left.length > 0 && `Left out of what the reviewer was told: ${left.join('; ')}.`,
+    leftOut.length > 0 && leftOutRemark(leftOut, gaps.leftOutBy),
     takenForOutput.length > 0 && outputRemark(takenForOutput),
   ].filter((remark) => typeof remark === 'string')
 }
@@ -51,7 +53,6 @@ export function remarksOf(gaps: ReadingGaps): string[] {
  */
 export function remarksOn(read: PullRequestReading, sameAs?: string): string[] {
   if (!isSilent(read) && !sameAs) return read.remarks
-  const isOnFiles = (remark: string) => remark.startsWith(TAKEN_FOR_OUTPUT)
   const before = (read.previous?.review.remarks ?? []).filter((remark) => !isOnFiles(remark))
   const here = isSilent(read) ? read.remarks.filter(isOnFiles) : read.remarks
   return [...new Set([...before, ...here])]

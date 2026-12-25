@@ -95,6 +95,7 @@ function weighAgain(input: WeighInput): WeighedRound {
       withdrawn: [...foundWrong, ...withdrawn],
       findings,
       coverage,
+      remarks: review.remarks,
     }),
     answered,
     withdrawn,

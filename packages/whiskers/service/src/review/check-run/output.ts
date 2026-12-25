@@ -4,6 +4,7 @@ import type { CheckOutput, PrRef } from '../github'
 import {
   incompleteNote,
   LOOP_HEADLINE,
+  pausedNote,
   type ReviewReport,
   renderAnnotation,
   renderContractText,
@@ -64,7 +65,8 @@ export function buildCheckOutput(
 /**
  * `mergeable` -> green check, every other verdict -> red check. A review that broke has no verdict:
  * GitHub counts `neutral` as passed, so a required check would let auto-merge through unreviewed;
- * `action_required` holds the merge and says there is something for a person to do.
+ * `action_required` holds the merge and says there is something for a person to do. Who pauses
+ * reviews has decided that nothing waits for one.
  */
 export function completionOf(ref: PrRef, headSha: string, result: CheckResult): CheckCompletion {
   if ('report' in result) {
@@ -72,6 +74,12 @@ export function completionOf(ref: PrRef, headSha: string, result: CheckResult): 
     return {
       conclusion: contract.verdict === 'mergeable' ? 'success' : 'failure',
       output: buildCheckOutput(report, { owner: ref.owner, repo: ref.repo, headSha }, contract),
+    }
+  }
+  if ('isPaused' in result) {
+    return {
+      conclusion: 'neutral',
+      output: { title: 'Reviews are paused', summary: pausedNote(), annotations: [] },
     }
   }
   if ('stopped' in result) {

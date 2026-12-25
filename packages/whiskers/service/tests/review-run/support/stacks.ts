@@ -18,6 +18,12 @@ export const reviewRow = ({ at, ...review }: FakeReview, index: number) => ({
 export const layerOf = ({ stack }: FakePull) =>
   stack && { number: stack.number, position: stack.position, base: { ref: stack.base, sha: null } }
 
+/** The lowest first, as GitHub lists them. */
+export const layersOf = (stack: number, pulls: FakePull[]): FakePull[] =>
+  pulls
+    .filter((pull) => pull.stack?.number === stack)
+    .toSorted((a, b) => (a.stack?.position ?? 0) - (b.stack?.position ?? 0))
+
 /** No conversation is ever found, and of the timeline only when a pull request joined its stack. */
 export function answerToQuery({ query, variables }: Record<string, unknown>, pulls: FakePull[]) {
   const { pr } = variables as { pr?: number }

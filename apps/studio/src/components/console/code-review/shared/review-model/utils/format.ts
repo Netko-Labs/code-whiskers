@@ -3,9 +3,11 @@ import type { WhiskersReview } from '@/integrations/whiskers'
 import type { UnreadFile } from '../types'
 import {
   INTERRUPTED_PATTERN,
+  NOTHING_READ_PATTERN,
   PARTIAL_PATTERN,
   SAME_CHANGE_PATTERN,
   UNANSWERED,
+  UNOPENED_PATTERN,
   UNREAD_NAME,
   UNREAD_PREFIX,
 } from '../values'
@@ -29,6 +31,15 @@ export function isPartialReview(summary: string | null): boolean {
 
 export function isInterrupted({ summary }: Pick<WhiskersReview, 'summary'>): boolean {
   return !!summary && INTERRUPTED_PATTERN.test(summary)
+}
+
+/** Whether there was anything that reviews read, in the change or in the push. */
+export function hadSomethingToRead({ summary }: Pick<WhiskersReview, 'summary'>): boolean {
+  return !NOTHING_READ_PATTERN.test(summary ?? '')
+}
+
+export function hasUnopenedFiles({ remarks = [] }: Pick<WhiskersReview, 'remarks'>): boolean {
+  return remarks.some((remark) => UNOPENED_PATTERN.test(remark))
 }
 
 function unreadLineOf(summary: string | null): string {

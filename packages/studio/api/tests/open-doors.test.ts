@@ -27,6 +27,20 @@ beforeEach(() => {
 })
 afterAll(() => worker.stop(true))
 
+test.each([
+  ['/api/42/envelope/', 'Sentry SDKs'],
+  ['/api/42/store', 'Sentry SDKs'],
+  ['/api/42/deploys', 'CI'],
+])('%s, tried in a browser, says that it takes a POST and from whom', async (path, sender) => {
+  for (const method of ['GET', 'PUT']) {
+    const answer = await app.handle(new Request(STUDIO + path, { method }))
+    expect(answer.status).toBe(405)
+    expect(answer.headers.get('allow')).toBe('POST')
+    expect(await answer.json()).toEqual({ error: expect.stringContaining(`a POST: ${sender}`) })
+  }
+  expect(handed).toBeUndefined()
+})
+
 describe('what the worker checks itself reaches it untouched', () => {
   test.each([
     '/api/42/envelope/?sentry_key=k',

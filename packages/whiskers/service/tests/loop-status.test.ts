@@ -90,6 +90,7 @@ describe('the state of the newest push', () => {
       suggestions: 1,
       incomplete: null,
       openLayersBelow: 0,
+      remarks: [],
     })
   })
 

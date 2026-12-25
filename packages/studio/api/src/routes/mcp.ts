@@ -1,17 +1,20 @@
 import { reportError } from '@code-whiskers/observability/server'
 import { handleMcpRequest, hasInstanceAccess, resolveApiKey } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-import { allowSlowAnswer, apiKeyOf, KEY_UNKNOWN, KEY_WANTED, noAccessResponse } from '../shared'
+import {
+  allowSlowAnswer,
+  apiKeyOf,
+  KEY_UNKNOWN,
+  KEY_WANTED,
+  noAccessResponse,
+  postOnly,
+} from '../shared'
 
 const unauthorized = (error: string) =>
   Response.json({ error }, { status: 401, headers: { 'www-authenticate': 'Bearer' } })
 
 /** A client that gets anything but a 405 for its GET takes it for a stream and opens it again. */
-const postOnly = () =>
-  Response.json(
-    { error: 'Send a POST: this server opens no stream and keeps no session.' },
-    { status: 405, headers: { allow: 'POST' } },
-  )
+const noStream = postOnly('this server opens no stream and keeps no session.')
 
 /**
  * The review loop for coding agents (Claude Code: `claude mcp add --transport http`). Keys only,
@@ -29,4 +32,4 @@ export const mcpRoutes = new Elysia({ name: 'mcp' })
       reportError(error, { path, userId: caller.userId, tags: { transport: 'mcp', tool } })
     })
   })
-  .all('/mcp', postOnly)
+  .all('/mcp', noStream)

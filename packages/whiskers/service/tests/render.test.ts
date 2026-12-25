@@ -114,7 +114,7 @@ describe('renderReviewBody', () => {
     )
     expect(body).toStartWith('**Reviewed in part**')
     expect(body).toContain(
-      '\n\n_Not read in full: `src/big.ts` (too long). Everything here covers the rest; a person has to read what is missing, and the check stays red until the change is smaller._',
+      '\n\n_Not read in full: `src/big.ts` (too long). Everything here covers the rest; a person has to read what is missing, then list it as not reviewed under [Repositories](https://studio.localhost/console/repositories) in CodeWhiskers and press Re-run on the check._',
     )
     expect(body).toContain('**What this changes**\n\n- Adds retries.')
     expect(body.match(/Not read in full/g)).toHaveLength(1)

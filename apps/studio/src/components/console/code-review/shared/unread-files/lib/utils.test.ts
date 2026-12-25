@@ -6,10 +6,12 @@ import { unreadGroups } from './utils'
 describe('files nobody read', () => {
   const long: UnreadFile = { file: 'src/big.ts', reason: 'too_long' }
   const silent: UnreadFile = { file: 'src/api.ts', reason: 'no_answer' }
-  const said = (unread: UnreadFile[], extra: Partial<LoopFacts> = {}) =>
-    unreadGroups(facts({ unread, ...extra })).map(
-      ({ title, description }) => `${title}. ${description}`,
-    )
+  const groups = (unread: UnreadFile[], extra: Partial<LoopFacts> = {}) => {
+    const now = facts({ unread, ...extra })
+    return unreadGroups({ facts: now, basis: now.settled })
+  }
+  const said = (unread: UnreadFile[], extra?: Partial<LoopFacts>) =>
+    groups(unread, extra).map(({ title, description }) => `${title}. ${description}`)
 
   test('one too long goes to a person, one without an answer is read next time', () => {
     expect(said([long, silent])).toEqual([
@@ -33,6 +35,15 @@ describe('files nobody read', () => {
     expect(said([long, silent], { toFix: 0, standing: 'needs_human' })).toEqual(why)
     const [read] = said([long], { toFix: 0, standing: 'reading' })
     expect(read).toContain('a person reads it before this merges')
+  })
+
+  test('can be listed once somebody read them, unless GitHub itself does not name them', () => {
+    const listable = (unread: UnreadFile[], extra?: Partial<LoopFacts>) =>
+      groups(unread, extra).map(({ isListable }) => isListable)
+    const rest: UnreadFile = { file: 'files past the first 3,000', reason: 'too_long' }
+    expect(listable([long, silent])).toEqual([true, false])
+    expect(listable([long, rest])).toEqual([false])
+    expect(listable([long], { standing: 'closed' })).toEqual([false])
   })
 
   test('promises nothing once the pull request is over', () => {

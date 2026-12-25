@@ -19,7 +19,7 @@ export function RepositoriesSkeleton() {
             <span className={COLUMN.review}>
               <Skeleton className="h-3 w-20" />
             </span>
-            {[COLUMN.reviews, COLUMN.docs, COLUMN.merging].map((column) => (
+            {[COLUMN.reviews, COLUMN.docs, COLUMN.unreviewed, COLUMN.merging].map((column) => (
               <span key={column} className={column}>
                 <Skeleton className="h-3.5 w-16" />
               </span>

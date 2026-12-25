@@ -58,6 +58,8 @@ export const repository = pgTable(
       .array()
       .default([...DEFAULT_DOCS_PATHS])
       .notNull(),
+    // No model reads these files and none of them holds a merge, beside what is never read anyway.
+    unreviewedPaths: text('unreviewed_paths').array().default([]).notNull(),
     language: text('language'),
     defaultBranch: text('default_branch'),
     pushedAt: timestamp('pushed_at'),

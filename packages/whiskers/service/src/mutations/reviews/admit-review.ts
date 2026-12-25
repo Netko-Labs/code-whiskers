@@ -24,7 +24,7 @@ export async function isHeadOfOpenPull(tx: Transaction, push: ReviewPush): Promi
 }
 
 /** `admitReview` as a step of a transaction that holds the lock, for a push known to be the head. */
-async function place(
+export async function place(
   tx: Transaction,
   push: ReviewPush,
   { isForced = false, isRepeated = false, isReplacing = false }: AdmissionOptions,

@@ -27,12 +27,14 @@ export type PipelineAttempt = {
 /**
  * `force`: the last review is no base to read only what was pushed since. `isAsked`: somebody asked
  * for this reading, so it is one also when nothing changed. `isDocsOnly`: the push is not read, and
- * only the blockers left open are checked again.
+ * only the blockers left open are checked again. `unreviewedPaths`: what the repository lists as not
+ * reviewed.
  */
 export type RunReviewOptions = {
   force?: boolean
   isAsked?: boolean
   isDocsOnly?: boolean
+  unreviewedPaths: string[]
 }
 
 /**
@@ -70,13 +72,15 @@ export type PlanInput = Pick<ReadInput, 'ref' | 'head' | 'options' | 'chunkChars
 
 /**
  * `delta` is null when the whole pull request is read. `leftUnread` are files an earlier review
- * could not read whole and this push gives no reason to try again. `change` knows the pull request's
+ * could not read whole and this push gives no reason to try again. `leftOut` are those nobody reads
+ * because the repository lists them, of the whole pull request. `change` knows the pull request's
  * change again; null when GitHub did not say for sure what it is.
  */
 export type ReadingPlan = {
   delta: Delta | null
   plan: ChunkPlan
   leftUnread: string[]
+  leftOut: string[]
   change: ReadChange | null
 }
 
@@ -89,6 +93,7 @@ export type PullRequestReading = ReadingPlan & {
   decisions: Decisions
   memory: MemoryContext
   remarks: string[]
+  unreviewedPaths: string[]
 }
 
 /** What did not reach the reviewer. `conventions` is null when nobody could look for any. */
@@ -98,7 +103,10 @@ export type ReadingGaps = {
   conventions: LeftOut[] | null
   isDescriptionCut: boolean
   conversation: PrContext['left'] & { isUnread: boolean }
-  /** Changed files nobody opened, because their folder passes for one of build output. */
+  /** Changed files nobody opened: the repository lists them as not reviewed, by these patterns. */
+  leftOut: string[]
+  leftOutBy: string[]
+  /** And those whose folder passes for one of build output. */
   takenForOutput: string[]
 }
 

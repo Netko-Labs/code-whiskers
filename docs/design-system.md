@@ -993,7 +993,8 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
   they are all that is left. Who reads them now is said once: by the sentence when nothing else is
-  left to fix, else where they are named.
+  left to fix, else where they are named. Under those no review can read stands what gets the pull
+  request past them (`ListHint`). An older push names its own, in the rail alone, and asks nothing.
 - **Rail**: the rounds, newest first, each with what it fixed, withdrew, raised and left unread, and
   each a link to the page as it was then. A commit has one line per time it was read, so a review
   that was dropped for a later one of the same commit has none. A rebased one says "same change", or
@@ -1008,16 +1009,19 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
 
 ### Repositories (`/console/repositories`)
 
-What Whiskers may do in each: whether it reviews, what it does with a push of docs alone, and who
-merges. Each is a switch with its state in words ("Paused", "Read too", "Agents too"), beside the
-last review. All of them are listed, by owner, the last pushed first; a switch that is flipped moves
-no row, is written at once, and its toast takes it back. What counts as docs is edited under its own
-column, a pattern on each line, and checked with the schema studio saves it with
-(`RepositoryWatchSchema`). Under 896px a row says its settings in one line and opens them in a
-sheet. The scope narrows nothing here, so there is no `ScopePicker`. Why there is no repository is
-known from the organizations: while those are unread, the page did not load. The tabs and every
-other page name the switch as its row does: reviews are on, or paused. "Watched" is a word of the
-code alone.
+What Whiskers may do in each: whether it reviews, what it does with a push of docs alone, which
+files it does not review, and who merges. The switches carry their state in words ("Paused", "Read
+too", "Agents too"), beside the last review. All of them are listed, by owner, the last pushed
+first; a switch that is flipped moves no row, is written at once, and its toast takes it back. What
+counts as docs and what is not reviewed are edited alike (`PathList`), under their row, a pattern on
+each line, and checked with the schema studio saves them with (`RepositoryWatchSchema`). One that
+somebody else changed while it was edited is not replaced unread: the first Save says what it holds
+now. Undo takes a list back only as long as nobody else has changed it since. An empty
+list says "none" and opens as a full one does; a long pattern loses folders in its middle, never its
+end. Under 1,024px a row says its settings in one line and opens them in a sheet. The scope narrows
+nothing here, so there is no `ScopePicker`. Why there is no repository is known from the
+organizations: while those are unread, the page did not load. The tabs and every other page name the
+switch as its row does: reviews are on, or paused. "Watched" is a word of the code alone.
 
 ### Codebase map (`/console/codebase-map`)
 

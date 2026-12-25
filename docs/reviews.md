@@ -55,7 +55,8 @@ the most severe.
 **What is not read.** Lock files, build output, generated and vendored code, snapshots, images and
 other binaries, translations, bulk data and generator templates. What lies in a folder called
 `build`, `out`, `target` or `coverage` passes for build output, unless that folder is inside `src`.
-Somebody may have written it all the same, so the review names those files.
+Somebody may have written it all the same, so the review names those files. A repository can
+[list more that nobody reviews](#settings), and the review names the ones it left out for that.
 
 Of a long file eight parts are read (14,000 characters each, 60,000 with Claude), and of a pull
 request the 3,000 files GitHub lists. What goes beyond that, or got no answer from the model, is
@@ -94,9 +95,12 @@ verdict is the title of the check `code-whiskers review`, with the round and wha
 | Blocked | `blocked` | `failure` | A critical finding is open |
 | Needs a person | `needs_human` | `failure` | The loop ends here: five rounds went by, or two pushes in a row left the same blockers standing though they were checked again, or nothing blocks and a file is too long to read |
 
-Over a file that is too long to read no decision turns the check green, only a smaller change does. A
-person reads the rest and, where the branch requires the check, somebody merges who may bypass that
-rule.
+No answer to a finding helps with a file that is too long to read. A person reads it, lists it as
+*Not reviewed* under **Repositories** and presses **Re-run** on the check: the same commit is
+reviewed again without the file, and is ready to merge if nothing else blocks. From then on nobody
+reviews it in other pull requests either, until somebody takes it off the list. An agent names the
+file and leaves that to a person. Only for what lies past the 3,000 files GitHub lists does the
+change have to get smaller.
 
 A round is a push that brought something of the author's to read. A rebase stays in the round of the
 review before it, also when files are read again for it. When a verdict ends the loop, *Ready to
@@ -112,10 +116,10 @@ all checks** both.
 **A merge queue** tests a commit of its own, and the check answers there at once with what stands on
 the pull request; nothing is read again. *Ready to merge* lets it through. Anything else, a review
 that has not ended included, takes it out of the queue, and the check names the pull request that
-held it. A paused repository or a pull request nobody reviewed holds no queue: the check ends as
-`neutral`, which GitHub counts as passed. In the queue's settings keep *Only merge non-failing pull
-requests* on, since the check on a group speaks for the last pull request in it alone. The App needs
-the event [*Merge group*](github-app.md#events) for this.
+held it. A paused repository, a commit from while it was paused or a pull request nobody reviewed
+holds no queue: the check ends as `neutral`, which GitHub counts as passed. In the queue's settings
+keep *Only merge non-failing pull requests* on, since the check on a group speaks for the last pull
+request in it alone. The App needs the event [*Merge group*](github-app.md#events) for this.
 
 GitHub counts no approval from before a pull request joined a stack, though it goes on listing it;
 only the lowest layer keeps its own. When one joins above that, the bot says the verdict that stands
@@ -247,11 +251,31 @@ to be reviewed again: do not merge on it.
 ## Settings
 
 **Repositories** in the console has three switches for each repository: whether its pull requests
-are reviewed, whether docs-only pushes are skipped, and whether agents may merge. While reviews are
-paused a push gets no check. A branch that requires it then merges nothing, so take it out of the
-rule for as long. The docs paths start as `*.md` and `docs/**` and work as in a `.gitignore`: a name
-without a slash matches in any folder, the last pattern that matches decides, and `!docs/api/**`
-takes files out again. There may be 30.
+are reviewed, whether docs-only pushes are skipped, and whether agents may merge.
+
+**While reviews are paused** nobody reads a push. Where the branch requires the check, it ends as
+*Reviews are paused* with the conclusion `neutral`, which GitHub counts as passed, so that a pause
+holds no merge; elsewhere a push gets no check. For a layer that is the branch its stack goes to.
+The bot approves nothing. A verdict on the newest commit stands, and answering its findings still
+settles it; once another push has come, a person dismisses the bot's request for changes on GitHub.
+A coding agent merges nothing unread: `merge_pr` refuses a commit without a verdict, its own or that
+of a layer below, also with `auto: true`, and auto-merge that an agent turned on before is turned
+off, also on the layers above. What a person turned on goes through.
+
+A commit that its last verdict held stays held when a pause cuts another review of it short. Once
+reviews are resumed, a commit from the pause keeps its check until somebody pushes or asks for a
+review, and until then a merge brief from before says that nobody read it. A pull request that still
+waits for a check, because its branch came to require it after the last push, gets one with the
+next, or when it is closed and opened again.
+
+Beside the switches stand two lists of paths. What counts as docs starts as `*.md` and `docs/**`.
+What is not reviewed starts empty and adds to [what is never read](#what-a-push-sets-off): no model
+sees such a file and nothing is raised on it, but a blocker that is open there stays open until
+something settles it. Both work as in a `.gitignore`: a name without a slash matches in any folder,
+the last pattern that matches decides, and `!docs/api/**` takes files out again; on the second list
+also some that are never read otherwise, such as `!*.csv`. A path with brackets, such as
+`app/[slug]/page.tsx`, is listed as it is. Each holds 30 patterns. A change counts from the next
+push, and for all of an open pull request from **Re-run** on its check.
 
 **Settings → General → AI reviewer** picks who reviews:
 

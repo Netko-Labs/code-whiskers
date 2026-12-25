@@ -20,6 +20,7 @@ export const repositorySchema = z.object({
   isAgentMergeAllowed: z.boolean().default(false),
   isDocsOnlySkipped: z.boolean().default(true),
   docsPaths: z.array(z.string()).default([...DEFAULT_DOCS_PATHS]),
+  unreviewedPaths: z.array(z.string()).default([]),
   language: z.string().nullable(),
   defaultBranch: z.string().nullable(),
   pushedAt: z.coerce.date().nullable(),

@@ -1,5 +1,5 @@
 import { type Context, Elysia } from 'elysia'
-import { forwardToWhiskers } from '../shared'
+import { forwardToWhiskers, postOnly } from '../shared'
 
 /**
  * Any site may report its errors here: the key in a DSN is public and nothing is read back, so every
@@ -20,6 +20,7 @@ const PREFLIGHT = {
 }
 
 const preflight = () => new Response(null, { status: 204, headers: PREFLIGHT })
+const reports = postOnly('Sentry SDKs report here, with the key of the project.')
 
 async function forward({ request, set }: Pick<Context, 'request' | 'set'>): Promise<Response> {
   // For the answer studio writes itself when the worker is away.
@@ -35,3 +36,5 @@ export const ingestRoutes = new Elysia({ name: 'ingest' })
   .options('/:projectId/store', preflight)
   .post('/:projectId/envelope', forward)
   .post('/:projectId/store', forward)
+  .all('/:projectId/envelope', reports)
+  .all('/:projectId/store', reports)

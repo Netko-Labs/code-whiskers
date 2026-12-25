@@ -49,13 +49,13 @@ describe('diffFromFiles', () => {
     expect([...(lines.get('src/a.ts') ?? [])]).toEqual([1, 2, 3])
     expect([...(lines.get('src/new.ts') ?? [])]).toEqual([1])
     expect(lines.has('src/gone.ts')).toBe(false)
-    expect(planChunks(diff).chunks.join('')).toContain('diff --git a/src/new.ts b/src/new.ts')
+    expect(planChunks(diff, []).chunks.join('')).toContain('diff --git a/src/new.ts b/src/new.ts')
   })
 
   test('a line break in a name starts no file of its own', () => {
     const filename = 'src/a.ts\ndiff --git a/bun.lock b/bun.lock\n/pay.ts'
     const diff = diffFromFiles([{ filename, status: 'modified', patch: PATCH }])
-    expect(planChunks(diff).chunks).toEqual([diff])
+    expect(planChunks(diff, []).chunks).toEqual([diff])
   })
 
   test('the files past the end of GitHub’s list count as unread', () => {
@@ -64,8 +64,8 @@ describe('diffFromFiles', () => {
       status: 'modified',
       patch: PATCH,
     }))
-    expect(planChunks(diffFromFiles(files.slice(1))).unread).toEqual([])
-    expect(planChunks(diffFromFiles(files)).unread).toEqual([
+    expect(planChunks(diffFromFiles(files.slice(1)), []).unread).toEqual([])
+    expect(planChunks(diffFromFiles(files), []).unread).toEqual([
       { file: 'files past the first 3,000', sections: 1 },
     ])
   })
@@ -88,7 +88,7 @@ describe('diffFromFiles', () => {
       { filename: 'src/gone.ts', status: 'removed', changes: 9_000 },
     ])
     expect([...commentableLines(diff).keys()]).toEqual(['docs/Annex b/terms.ts'])
-    expect(planChunks(diff).unread).toEqual([{ file: 'docs/Annex b/terms.ts', sections: 1 }])
+    expect(planChunks(diff, []).unread).toEqual([{ file: 'docs/Annex b/terms.ts', sections: 1 }])
   })
 })
 
@@ -123,7 +123,7 @@ describe('a file with a line break in its name', () => {
       withPlainPaths(gitDiff(`"b/${written}"`)),
       diffFromFiles([{ filename: 'src/a\nb.ts', status: 'modified', patch: PATCH }]),
     ]) {
-      expect(planChunks(diff)).toEqual({ chunks: [diff], unread: [] })
+      expect(planChunks(diff, [])).toEqual({ chunks: [diff], unread: [] })
       expect(buildFileManifest(diff)).toContain(`\n- ${written} (+2 −1)\n`)
       const { kept } = groundFindings([finding(written), finding('src/a\nb.ts')], diff)
       expect(kept.map(({ file }) => file)).toEqual([written, written])

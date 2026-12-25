@@ -1,3 +1,5 @@
+export { callOffAutoMerge } from './auto-merge'
 export { mergePullRequest } from './merge'
+export { isCheckRequired } from './required'
 export type { LayerReadiness, MergeMethod, MergeOutcome, StackReadiness } from './types'
 export { blockedReason, historyOf, pickMergeMethod } from './utils'

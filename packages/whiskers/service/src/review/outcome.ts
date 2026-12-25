@@ -17,6 +17,9 @@ const NOTHING_REVIEWABLE =
   'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, build output, generated or vendored code, binaries).'
 const NOTHING_READ = 'Everything reviewable in this change is too long to read.'
 const MAX_NAMED = 5
+/** Not a word of lock files: somebody decided this. */
+export const ALL_LEFT_OUT =
+  'Nothing was read — all there was to review here is on this repository’s list of what is not reviewed.'
 
 /** What else the code brought can settle a blocker of a review that stands. */
 function exceptSettled(settled: number): string {

@@ -210,6 +210,8 @@ export type CheckResult =
   | { report: ReviewReport; contract: ReviewContract }
   | { error: string }
   | { stopped: string }
+  /** Nobody read it, because reviews are paused, and nothing is to wait for that. */
+  | { isPaused: true }
 
 export type GroundedFindings = {
   kept: LlmFinding[]
@@ -277,6 +279,8 @@ export type RepositorySettings = {
   /** A push that touches only `docsPaths` since the last review passes without a model. */
   isDocsOnlySkipped: boolean
   docsPaths: string[]
+  /** What nobody reads here beside lock files and the like; a `!` takes one of those back. */
+  unreviewedPaths: string[]
 }
 
 /** `isWhole`: these are all there are, so a dismissal that is not among them was taken back. */
