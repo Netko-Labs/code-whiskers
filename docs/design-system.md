@@ -344,6 +344,10 @@ again in that same place. The last page takes the button along, and the keyboard
 first row it brought. With everything on screen the footer holds the one thing to know about the
 list, or is left out.
 
+A list that comes whole and may grow without an end (notes, repositories, projects, saved queries)
+is a `LongList`: 250 rows at a time, and the footer brings the next. Its bands count all they hold,
+and a search looks through all of it.
+
 A list is a container (`@container/list`): under 672px of its own width a row folds, title over
 description, and optional evidence drops. The title takes a second line before it is cut; a
 description does where the row says `isWhole`, because the end of it matters as much. That is how

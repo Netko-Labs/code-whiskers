@@ -1,4 +1,4 @@
-import type { RovingMove, RowPlace } from './types'
+import type { GroupRows, RovingMove, RowPlace } from './types'
 import { FOCUSABLE_ROW, ITEM_SELECTOR, LONGEST_HISTORY, ROW_SELECTOR } from './values'
 
 /** Clamps at both ends: Linear-style lists stop at the edge rather than wrap. */
@@ -8,6 +8,20 @@ export function nextIndex(current: number, move: RovingMove, length: number): nu
   if (move === 'last') return length - 1
   if (current < 0) return move === 1 ? 0 : length - 1
   return Math.min(length - 1, Math.max(0, current + move))
+}
+
+/** The first `limit` rows over all groups, in their order. */
+export function firstRows<Group, Row>(
+  groups: Group[],
+  rowsOf: (group: Group) => Row[],
+  limit: number,
+): GroupRows<Group, Row>[] {
+  let left = limit
+  return groups.flatMap((group) => {
+    const rows = rowsOf(group).slice(0, left)
+    left -= rows.length
+    return rows.length > 0 ? [{ group, rows }] : []
+  })
 }
 
 const allRowsIn = (container: HTMLElement) => [

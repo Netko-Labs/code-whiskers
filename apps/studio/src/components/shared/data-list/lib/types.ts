@@ -27,6 +27,30 @@ export type DataListProps = {
   className?: string
 }
 
+/** The rows of one group that are drawn; `group` is the whole of it, for its count. */
+export type GroupRows<Group, Row> = {
+  group: Group
+  rows: Row[]
+}
+
+export type Stretch = {
+  limit: number
+  hasMore: boolean
+  showMore: () => void
+}
+
+export type LongListProps<Group, Row> = Omit<DataListProps, 'children'> & {
+  /** A list without groups is one group. */
+  groups: Group[]
+  rowsOf: (group: Group) => Row[]
+  /** `note`; `many` where an s is not enough. */
+  noun: string
+  many?: string
+  /** What to know of the list, said once all of it is there. */
+  footer?: ReactNode
+  children: (group: Group, rows: Row[]) => ReactNode
+}
+
 type DataRowRenderProps = {
   className?: string
   children?: ReactNode

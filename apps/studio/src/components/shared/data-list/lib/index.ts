@@ -1,6 +1,7 @@
 export { useFirstLoaded } from './hooks/use-first-loaded'
 export { useListEntry } from './hooks/use-list-entry'
 export { useListKeys } from './hooks/use-list-keys'
+export { useStretch } from './hooks/use-stretch'
 export type * from './types'
 export * from './utils'
 export * from './values'

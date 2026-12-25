@@ -45,7 +45,7 @@ const read = async (
 }
 
 describe('where Whiskers works', () => {
-  test('every repository is listed and counted, however many there are', async () => {
+  test('hundreds of repositories are all listed and counted', async () => {
     const many = Array.from({ length: 230 }, (_, at) => repository({ id: at, name: `repo-${at}` }))
     const { html, words } = await read(listed(many))
     expect(html.match(/data-slot="data-row"/g)).toHaveLength(230)

@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { DataGroupHeader, DataList } from '@/components/shared/data-list'
+import { DataGroupHeader, LongList } from '@/components/shared/data-list'
 import type { SavedQuery } from '@/integrations/studio-api'
 import { useMinute } from '@/shared/format-date'
 import { useDialogSubject } from '../../shared/form-dialog'
@@ -16,11 +16,17 @@ export function SavedQueryList({ groups, wordsOf, preferredTeam }: SavedQueryLis
 
   return (
     <>
-      <DataList label="Saved queries">
-        {groups.map((group) => (
+      <LongList
+        label="Saved queries"
+        noun="saved query"
+        many="saved queries"
+        groups={groups}
+        rowsOf={({ views }) => views}
+      >
+        {(group, rows) => (
           <Fragment key={group.key}>
             {!isMineOnly && <DataGroupHeader label={group.label} count={group.views.length} />}
-            {group.views.map((view) => (
+            {rows.map((view) => (
               <SavedQueryRow
                 key={view.id}
                 saved={view}
@@ -31,8 +37,8 @@ export function SavedQueryList({ groups, wordsOf, preferredTeam }: SavedQueryLis
               />
             ))}
           </Fragment>
-        ))}
-      </DataList>
+        )}
+      </LongList>
       {saved && (
         <ViewDialog
           isOpen={editing.isOpen}
