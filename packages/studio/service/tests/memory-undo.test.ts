@@ -36,6 +36,8 @@ async function addNote(): Promise<string> {
   return created.id
 }
 
+const undo = async (userId: string, activityId: string) =>
+  (await undoMemoryActivity(userId, activityId)).outcome
 const noteOf = async (id: string) => (await getMemoryForUser('juan')).find((note) => note.id === id)
 const undoneCount = () => db.$count(memoryActivity, eq(memoryActivity.action, 'undone'))
 const connectRepository = () =>
@@ -58,7 +60,7 @@ test('saving a note as it was, or retiring it twice at once, records nothing mor
   const before = await noteOf(id)
   const { kind, body, paths, repositoryId } = NOTE
   const untouched = await updateMemoryNote('juan', id, { kind, body, paths, repositoryId })
-  expect(untouched).toEqual({ activityId: null })
+  expect(untouched).toEqual({ activityId: null, findings: null })
   expect(await noteOf(id)).toEqual(before as never)
 
   const retire = () => updateMemoryNote('juan', id, { status: 'retired' })
@@ -76,7 +78,7 @@ describe('undoing a deletion', () => {
 
     const change = await deleteMemoryNote('juan', id)
     expect(await noteOf(id)).toBeUndefined()
-    expect(await undoMemoryActivity('juan', change?.activityId as string)).toBe('done')
+    expect(await undo('juan', change?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toEqual({ ...before, updatedAt: expect.any(Date) } as never)
     expect(before?.uses).toBe(2)
   })
@@ -84,15 +86,15 @@ describe('undoing a deletion', () => {
   test('works once, and not for someone outside the installation', async () => {
     const change = await deleteMemoryNote('juan', await addNote())
     const activityId = change?.activityId as string
-    expect(await undoMemoryActivity('stranger', activityId)).toBe('missing')
-    expect(await undoMemoryActivity('juan', activityId)).toBe('done')
-    expect(await undoMemoryActivity('juan', activityId)).toBe('already-undone')
+    expect(await undo('stranger', activityId)).toBe('missing')
+    expect(await undo('juan', activityId)).toBe('done')
+    expect(await undo('juan', activityId)).toBe('already-undone')
   })
 
   test('two people undoing it at once put back one note, and one of them is told', async () => {
     const id = await addNote()
     const activityId = (await deleteMemoryNote('juan', id))?.activityId as string
-    const both = [undoMemoryActivity('juan', activityId), undoMemoryActivity('juan', activityId)]
+    const both = [undo('juan', activityId), undo('juan', activityId)]
     expect((await Promise.all(both)).sort()).toEqual(['already-undone', 'done'])
     expect(await undoneCount()).toBe(1)
     expect(await noteOf(id)).toBeDefined()
@@ -102,10 +104,10 @@ describe('undoing a deletion', () => {
     const id = await addNote()
     const activityId = (await deleteMemoryNote('juan', id))?.activityId as string
     await db.delete(repository).where(eq(repository.id, API))
-    expect(await undoMemoryActivity('juan', activityId)).toBe('repository-gone')
+    expect(await undo('juan', activityId)).toBe('repository-gone')
     expect(await undoneCount()).toBe(0)
     await connectRepository()
-    expect(await undoMemoryActivity('juan', activityId)).toBe('done')
+    expect(await undo('juan', activityId)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ repositoryId: API, body: NOTE.body })
   })
 
@@ -119,7 +121,7 @@ describe('undoing a deletion', () => {
       stored.filter(([field]) => !['uses', 'lastUsedAt', 'createdAt'].includes(field)),
     )
     await db.update(memoryActivity).set({ before }).where(eq(memoryActivity.id, activityId))
-    expect(await undoMemoryActivity('juan', activityId)).toBe('done')
+    expect(await undo('juan', activityId)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body, uses: 0, lastUsedAt: null })
   })
 
@@ -133,7 +135,7 @@ describe('undoing a deletion', () => {
     await db.update(repository).set({ installationId: 2 })
     await db.update(memoryActivity).set({ installationId: 2 })
     await db.delete(organization).where(eq(organization.installationId, NETKO))
-    expect(await undoMemoryActivity('juan', change?.activityId as string)).toBe('done')
+    expect(await undo('juan', change?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ installationId: 2, body: NOTE.body })
   })
 })
@@ -148,19 +150,19 @@ describe('undoing an undo', () => {
     const id = await addNote()
     const first = await updateMemoryNote('juan', id, { body: 'Reworded.' })
     await updateMemoryNote('juan', id, { body: 'Reworded again.' })
-    expect(await undoMemoryActivity('juan', first?.activityId as string)).toBe('done')
+    expect(await undo('juan', first?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body })
-    expect(await undoMemoryActivity('juan', await lastUndo())).toBe('done')
+    expect(await undo('juan', await lastUndo())).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: 'Reworded again.' })
   })
 
   test('takes a revived note away again, and that can be undone as well', async () => {
     const id = await addNote()
     const change = await deleteMemoryNote('juan', id)
-    expect(await undoMemoryActivity('juan', change?.activityId as string)).toBe('done')
-    expect(await undoMemoryActivity('juan', await lastUndo())).toBe('done')
+    expect(await undo('juan', change?.activityId as string)).toBe('done')
+    expect(await undo('juan', await lastUndo())).toBe('done')
     expect(await noteOf(id)).toBeUndefined()
-    expect(await undoMemoryActivity('juan', await lastUndo())).toBe('done')
+    expect(await undo('juan', await lastUndo())).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body })
   })
 
@@ -169,7 +171,7 @@ describe('undoing an undo', () => {
     const change = await updateMemoryNote('juan', id, { status: 'retired' })
     const activityId = change?.activityId as string
     await db.update(memoryActivity).set({ before: null }).where(eq(memoryActivity.id, activityId))
-    expect(await undoMemoryActivity('juan', activityId)).toBe('already-undone')
+    expect(await undo('juan', activityId)).toBe('already-undone')
     expect(await noteOf(id)).toMatchObject({ status: 'retired' })
   })
 })
@@ -182,7 +184,7 @@ describe('undoing an edit', () => {
       status: 'retired',
     })
     await markMemoryUsed([id])
-    expect(await undoMemoryActivity('juan', change?.activityId as string)).toBe('done')
+    expect(await undo('juan', change?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body, status: 'active', uses: 1 })
   })
 
@@ -190,13 +192,13 @@ describe('undoing an edit', () => {
     const id = await addNote()
     const edit = await updateMemoryNote('juan', id, { body: 'Reworded.' })
     const deletion = await deleteMemoryNote('juan', id)
-    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('note-gone')
+    expect(await undo('juan', edit?.activityId as string)).toBe('note-gone')
     expect(await noteOf(id)).toBeUndefined()
     expect(await undoneCount()).toBe(0)
 
-    expect(await undoMemoryActivity('juan', deletion?.activityId as string)).toBe('done')
+    expect(await undo('juan', deletion?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: 'Reworded.' })
-    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('done')
+    expect(await undo('juan', edit?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body })
   })
 
@@ -204,7 +206,7 @@ describe('undoing an edit', () => {
     const id = await addNote()
     const edit = await updateMemoryNote('juan', id, { body: 'Reworded.' })
     await updateMemoryNote('juan', id, { status: 'retired' })
-    expect(await undoMemoryActivity('juan', edit?.activityId as string)).toBe('done')
+    expect(await undo('juan', edit?.activityId as string)).toBe('done')
     expect(await noteOf(id)).toMatchObject({ body: NOTE.body, status: 'retired' })
   })
 

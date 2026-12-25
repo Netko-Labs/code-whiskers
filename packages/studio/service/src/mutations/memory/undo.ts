@@ -5,7 +5,7 @@ import { isInstallationMember } from '../../queries/github'
 import type { Transaction } from '../github'
 import { changeNote } from './finding'
 import { lockNote, recordActivity, repositoryBelongs, snapshotOf } from './snapshot'
-import type { Action, Note, NoteSnapshot, UndoOutcome } from './types'
+import type { Action, MemoryUndo, Note, NoteSnapshot, UndoOutcome } from './types'
 
 /** What a note can come out of: taking one of these back takes the note away. */
 const MAKES_A_NOTE: Action[] = ['created', 'undone']
@@ -66,11 +66,11 @@ async function putBack(
 export const undoMemoryActivity = async (
   userId: string,
   activityId: string,
-): Promise<UndoOutcome> => {
+): Promise<MemoryUndo> => {
   const noteId = await noteWithinReach(userId, activityId)
-  if (!noteId) return 'missing'
+  if (!noteId) return { outcome: 'missing', findings: null }
 
-  return await changeNote(noteId, userId, async (tx) => {
+  const { result, findings } = await changeNote<UndoOutcome>(noteId, userId, async (tx) => {
     const [entry] = await tx
       .select()
       .from(memoryActivity)
@@ -106,4 +106,5 @@ export const undoMemoryActivity = async (
       .where(eq(memoryActivity.id, entry.id))
     return 'done'
   })
+  return { outcome: result, findings }
 }

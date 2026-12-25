@@ -1,10 +1,9 @@
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { AlertRuleCreateSchema, type RuleProject } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { createAlertRule, updateAlertRule } from '../src/alerts'
-import { addOrganizations, addRule, NETKO, ruleOf } from './support'
+import { addOrganizations, addRule, connectWhiskers, NETKO, ruleOf } from './support'
 
 const PROJECTS: RuleProject[] = [
   { projectId: 'shop', name: 'shop', repository: 'Netko/shop' },
@@ -29,8 +28,8 @@ const write = (projectIds: string[]) =>
     }),
   )
 
+connectWhiskers()
 beforeEach(async () => {
-  studioEnvConfig.whiskers.internalToken = 'test-token'
   await emptyTestDatabase(db)
   await addOrganizations()
   whiskersAnswers(PROJECTS)

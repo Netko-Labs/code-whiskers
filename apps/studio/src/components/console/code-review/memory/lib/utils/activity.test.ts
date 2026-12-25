@@ -9,6 +9,7 @@ import {
   isEntryShown,
   placeOfEntry,
   repositoryNamer,
+  undoneWords,
   wherePhraseOf,
 } from './activity'
 import { entryWith, hoursAgo, noteWith, repositoryWith, scopeOf } from './fixtures'
@@ -92,9 +93,29 @@ describe('undo', () => {
   })
 })
 
-test('a change says what it did, and a failed one that it did not', () => {
+describe('a change says what it did', () => {
   const note = noteWith()
-  expect(changeWords({ kind: 'delete', note })).toBe('Note deleted')
+
+  test('to the note alone when no finding went along', () => {
+    expect(changeWords({ kind: 'delete', note }, null)).toBe('Note deleted')
+    expect(undoneWords(undefined)).toBe('Change undone')
+  })
+
+  test('and to the finding the note came from, which stands or falls with it', () => {
+    expect(changeWords({ kind: 'delete', note }, { status: 'open', count: 1 })).toBe(
+      'Note deleted. The finding it came from is open again.',
+    )
+    expect(changeWords({ kind: 'restore', note }, { status: 'dismissed', count: 1 })).toBe(
+      'Back in use. The next review reads it. The finding it came from is dismissed again.',
+    )
+    expect(undoneWords({ status: 'open', count: 2 })).toBe(
+      'Change undone. The 2 findings it came from are open again.',
+    )
+  })
+})
+
+test('a failed change says that nothing happened', () => {
+  const note = noteWith()
   expect(changeFailureWords({ kind: 'retire', note }, new ResponseError('x', 500))).toBe(
     'Not retired: the server did not answer. Try again in a moment.',
   )

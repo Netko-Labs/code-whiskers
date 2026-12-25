@@ -35,11 +35,12 @@ their own GitHub installations. That is a design constraint, not a footnote:
    through `/api/internal/*`, and announces what changed through `POST /api/internal/events` — a
    refetch hint, never the data. Studio pushes it to open consoles over `/realtime`, a burst as at
    most one message a second each, next to what changed in studio itself (`triage`: whatever people
-   decide, a finding included, `alerts`, `memory`); the browser then reads through `/v1` and `/api`
-   as before. What only the other may write, each posts there: whiskers a dismissal made on GitHub, a
-   note it learned, an alert to deliver, an installation or a project studio has not met; studio a
-   decision about a finding, and the review, reply or merge an agent asks for. One decision is stored
-   on both sides, the **issue lifecycle mirror** below.
+   decide, a finding included, `alerts`, `memory`, `repositories`: whether and how each is
+   reviewed); the browser then reads through `/v1` and `/api` as before. What only the other may
+   write, each posts there: whiskers a dismissal made on GitHub, a note it learned, an alert to
+   deliver, an installation or a project studio has not met; studio a decision about a finding, and
+   the review, reply or merge an agent asks for. One decision is stored on both sides, the **issue
+   lifecycle mirror** below.
 3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
    `authorization: Bearer …`; the other side compares it in constant time, and an unset token
    leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
@@ -248,7 +249,9 @@ age, and only through the change that took it away. In the same way a retired on
 an older edit is taken back. An undo is recorded as a change of its own, so it can be undone too. The
 route answers 409, with the reason, when the change was already taken back, the note was deleted since
 or its repository is not connected any more. `PATCH` and `DELETE /api/memory/:id` answer with the
-`activityId` of the change they made, null when a save changed nothing.
+`activityId` of the change they made, null when a save changed nothing. All three say what became of
+the findings the note came from (`findings: { status, count }`, null when they stayed), and the
+console tells whoever changed it.
 
 **`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
 

@@ -17,10 +17,10 @@ export function useNoteActions(): NoteActions {
   const { mutate: undo } = useUndo()
   const mutation = useMutation({
     mutationFn: apply,
-    onSuccess: ({ activityId }, change) => {
+    onSuccess: ({ activityId, findings }, change) => {
       useConsoleStore
         .getState()
-        .flash(changeWords(change), activityId ? () => undo(activityId) : undefined)
+        .flash(changeWords(change, findings), activityId ? () => undo(activityId) : undefined)
     },
     onError: (error, change) =>
       useConsoleStore.getState().flashFailure(changeFailureWords(change, error)),

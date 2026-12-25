@@ -7,7 +7,6 @@ import {
   memoryActivityListSchema,
   memoryChangeSchema,
   memoryNoteListSchema,
-  okSchema,
 } from '../lib'
 
 /** Realtime's `memory` topic invalidates both when whiskers learns something. */
@@ -33,4 +32,4 @@ export const deleteMemoryNote = (id: string) =>
   fetchStudio(`/memory/${id}`, memoryChangeSchema, 'DELETE')
 
 export const undoMemoryActivity = (id: string) =>
-  fetchStudio(`/memory/activity/${id}/undo`, okSchema, 'POST')
+  fetchStudio(`/memory/activity/${id}/undo`, memoryChangeSchema, 'POST')

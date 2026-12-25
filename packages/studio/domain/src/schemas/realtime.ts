@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-// `triage` is what people decide: decisions, assignees and comments.
+// `triage` is what people decide: decisions, assignees and comments. `repositories` is whether each
+// one is reviewed, and how.
 export const REALTIME_TOPICS = [
   'reviews',
   'issues',
@@ -9,6 +10,7 @@ export const REALTIME_TOPICS = [
   'alerts',
   'memory',
   'triage',
+  'repositories',
 ] as const
 
 export const RealtimeTopicSchema = z.enum(REALTIME_TOPICS)

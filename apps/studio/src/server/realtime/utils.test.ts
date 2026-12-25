@@ -37,8 +37,8 @@ describe('what an open console hears', () => {
 describe('what a tab opened before the last deploy hears', () => {
   const olderTopics = z.array(z.enum(['reviews', 'issues', 'logs', 'traces', 'alerts', 'memory']))
 
-  test('every topic it knows, though the same second brought one it does not', () => {
-    const heard = invalidationsOf(['issues', 'triage', 'alerts']).flatMap(
+  test('every topic it knows, though the same second brought two it does not', () => {
+    const heard = invalidationsOf(['issues', 'triage', 'repositories', 'alerts']).flatMap(
       ({ topics }) => olderTopics.safeParse(topics).data ?? [],
     )
     expect(heard).toEqual(['issues', 'alerts'])

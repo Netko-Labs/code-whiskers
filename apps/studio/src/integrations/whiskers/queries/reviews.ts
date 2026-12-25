@@ -32,7 +32,8 @@ export const whiskersReviewedRepositoriesQuery = () =>
 
 /**
  * Under `reviews`, so the realtime `reviews` topic refreshes the open page with the list. Moving
- * between pushes of one pull request keeps the thread on screen while the next id loads.
+ * between pushes of one pull request keeps the thread on screen while the next id loads. `retry` is
+ * said here because the crumb reads it too, and a refresh takes the options of whoever read last.
  */
 export const whiskersPullRequestReviewsQuery = (reviewId: string) =>
   queryOptions({
@@ -42,6 +43,7 @@ export const whiskersPullRequestReviewsQuery = (reviewId: string) =>
         `/reviews/${encodeURIComponent(reviewId)}/pull-request${KNOWN}`,
         whiskersPullRequestReviewsSchema,
       ),
+    retry: false,
     placeholderData: keepPreviousData,
   })
 
