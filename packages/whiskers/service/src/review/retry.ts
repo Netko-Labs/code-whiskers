@@ -8,7 +8,7 @@ export const MAX_RETRY_WAIT_MS = 15 * 60_000
 // A malformed sample counts as transient too: cheap models emit unparseable JSON
 // a few percent of the time, and a fresh sample almost always parses.
 const TRANSIENT_ANSWER =
-  /timed out|timeout|abort|429|5\d\d|overloaded|rate limit|no object generated|could not parse|did not match schema/i
+  /timed out|timeout|abort|\b(?:429|5\d\d)\b|overloaded|rate limit|no object generated|could not parse|did not match schema/i
 const TIMED_OUT = /timed out|timeout|abort/i
 const RETRY_BASE_MS = 1_500
 

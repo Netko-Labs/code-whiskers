@@ -121,6 +121,10 @@ describe('a blocker stays open', () => {
       world.answers = [{ rulings }]
       expect(await rulingsIn(world, [blocker()])).toMatchObject([{ outcome: 'open' }])
     }
+    world.answers = [{ rulings: [FIXED, { ...FIXED, ruling: 'withdrawn' }] }]
+    expect(await rulingsIn(world, [blocker()])).toEqual([
+      { outcome: 'unchecked', reason: 'the model gave two answers about it that do not agree' },
+    ])
   })
 
   test('when the answer passes over it, and nobody else pays for that', async () => {

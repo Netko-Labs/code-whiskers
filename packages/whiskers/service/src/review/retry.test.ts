@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isTransient } from './retry'
+import { isTransient, isWorthAsking } from './retry'
 
 describe('isTransient', () => {
   test('network failures, timeouts, rate limits and 5xx are worth another attempt', () => {
@@ -14,4 +14,10 @@ describe('isTransient', () => {
     expect(isTransient({ status: 422 })).toBe(false)
     expect(isTransient({ statusCode: 401 })).toBe(false)
   })
+})
+
+test('a status in the words of a failure is worth asking again, digits of a longer number are not', () => {
+  expect(isWorthAsking(new Error('503 Service Unavailable'))).toBe(true)
+  expect(isWorthAsking(new Error('status 429: slow down'))).toBe(true)
+  expect(isWorthAsking(new Error('prompt is too long: 215000 tokens > 200000 maximum'))).toBe(false)
 })

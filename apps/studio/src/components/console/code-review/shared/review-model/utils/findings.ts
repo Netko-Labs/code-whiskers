@@ -55,7 +55,7 @@ function settlementOf(
   }
   const next = later[0] ?? null
   // An open blocker is carried from push to push. One the next push neither has nor names was
-  // answered by a person, unless the worker that read it names nothing.
+  // answered by a person. No list at all, unlike an empty one, is a worker too old to name any.
   if (next && fingerprint && isBlocking(severity)) {
     return { status: next.fixedSinceLastRound ? 'answered' : 'fixed', settledBy: next }
   }
