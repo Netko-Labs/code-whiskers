@@ -13,4 +13,5 @@ export const PUSH_ARRIVAL_MS = 20_000
 export const UNREAD_STATUSES =
   'commit statuses could not be read: the GitHub App needs "Commit statuses: read"'
 
-export const READ_ONLY_KEY = 'This key is read-only; create one with the review-loop scope.'
+export const READ_ONLY_KEY =
+  'This key only reads. Acting takes one with the scope "Review loop and merge", from Settings → API keys.'

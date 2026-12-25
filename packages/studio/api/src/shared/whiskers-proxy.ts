@@ -5,6 +5,8 @@ import {
   verifyApiKey,
   WHISKERS_REFUSED_TOKEN,
 } from '@code-whiskers/studio-service'
+import { apiKeyOf } from './api-key'
+import { KEY_ONLY_READS, KEY_UNKNOWN, KEY_WANTED } from './constants'
 import { noAccessResponse } from './no-access'
 import { FORBIDDEN_ORIGIN, isForeignWrite } from './origin-guard'
 import { signedInCaller } from './session'
@@ -54,10 +56,16 @@ function whiskersAway(error: unknown, path: string): Response {
 }
 
 async function callerOf(request: Request): Promise<string | null> {
-  const bearer = request.headers.get('authorization')?.match(/^Bearer (cw_\S+)$/)?.[1]
+  const key = apiKeyOf(request)
   // API keys read; creating anything takes a person at a browser.
-  if (bearer) return request.method === 'GET' ? await verifyApiKey(bearer) : null
+  if (key) return request.method === 'GET' ? await verifyApiKey(key) : null
   return (await signedInCaller(request.headers))?.user.id ?? null
+}
+
+/** For whoever reads the answer in a terminal: the console has its own sentence for a 401. */
+function refusalOf(request: Request): string {
+  if (!apiKeyOf(request)) return KEY_WANTED
+  return request.method === 'GET' ? KEY_UNKNOWN : KEY_ONLY_READS
 }
 
 /**
@@ -68,7 +76,7 @@ async function callerOf(request: Request): Promise<string | null> {
 export async function forwardSignedInToWhiskers(request: Request): Promise<Response> {
   if (isForeignWrite(request)) return Response.json({ error: FORBIDDEN_ORIGIN }, { status: 403 })
   const userId = await callerOf(request)
-  if (!userId) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  if (!userId) return Response.json({ error: refusalOf(request) }, { status: 401 })
   if (!(await hasInstanceAccess(userId))) return noAccessResponse()
   allowSlowAnswer(request)
 

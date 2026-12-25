@@ -8,6 +8,7 @@ import {
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import { isListedInstallation } from '../../queries/installation'
+import { realtimeBus, SYNC_TOPICS } from '../../realtime'
 import type { Transaction } from '../github'
 import { lockApprovals, saveApprovals } from './approvals'
 import { dropRequests, noteRequests, requestFrom, setRequestIgnored } from './requests'
@@ -73,8 +74,8 @@ export const decideInstallation = async (
   userId: string,
   installationId: number,
   isAllowed: boolean,
-): Promise<InstallationDecision> =>
-  await db.transaction(async (tx) => {
+): Promise<InstallationDecision> => {
+  const decision = await db.transaction(async (tx): Promise<InstallationDecision> => {
     const approved = await lockApprovals(tx)
     const isIn = approved.includes(installationId)
     if (isIn && isAllowed) return 'done'
@@ -93,3 +94,6 @@ export const decideInstallation = async (
     )
     return 'done'
   })
+  if (decision === 'done') realtimeBus.publish(SYNC_TOPICS)
+  return decision
+}

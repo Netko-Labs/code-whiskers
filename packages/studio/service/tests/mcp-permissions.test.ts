@@ -61,9 +61,11 @@ describe('a read-only key', () => {
     ['merge_pr', {}],
     ['reply_to_finding', reply],
     ['request_review', {}],
-  ])('%s changes nothing', async (tool, args) => {
+  ])('%s changes nothing, and names the key it takes', async (tool, args) => {
     await letAgentsMerge(true)
-    expect((await call(tool, args, { ...LOOP_KEY, scope: 'read' })).isError).toBe(true)
+    const refusal = await call(tool, args, { ...LOOP_KEY, scope: 'read' })
+    expect(refusal.isError).toBe(true)
+    expect(refusal.text).toContain('"Review loop and merge", from Settings → API keys')
     expect(asked()).toEqual([])
   })
 })

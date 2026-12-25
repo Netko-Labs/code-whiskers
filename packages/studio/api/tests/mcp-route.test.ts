@@ -27,14 +27,26 @@ await fakeService({
 
 const { app } = await import('../src/app')
 
-const send = (method: string, key: string) =>
+const send = (method: string, key?: string) =>
   app.handle(
     new Request('http://localhost/api/mcp', {
       method,
-      headers: { authorization: `Bearer ${key}` },
+      headers: key ? { authorization: `Bearer ${key}` } : {},
     }),
   )
-const post = (key: string) => send('POST', key)
+const post = (key?: string) => send('POST', key)
+
+test('a key that was revoked is told apart from one that never came', async () => {
+  for (const [key, sentence] of [
+    ['cw_revoked', 'was revoked'],
+    [undefined, 'Send a CodeWhiskers API key'],
+  ] as const) {
+    const answer = await post(key)
+    expect(answer.status).toBe(401)
+    expect(answer.headers.get('www-authenticate')).toBe('Bearer')
+    expect(await answer.json()).toEqual({ error: expect.stringContaining(sentence) })
+  }
+})
 
 test('a tool that breaks is reported with its name and the key holder', async () => {
   expect((await post('cw_revoked')).status).toBe(401)

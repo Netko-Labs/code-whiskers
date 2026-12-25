@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { app } from '@code-whiskers/studio-api'
+import { app, signInOriginFor } from '@code-whiskers/studio-api'
 import { getRequest, setResponseHeader } from '@tanstack/react-start/server'
 import type { ViewerSeed } from '@/integrations/auth'
 import { viewerSchema } from '@/integrations/studio-api'
@@ -20,7 +20,9 @@ export async function readViewer(): Promise<ViewerSeed> {
     )
     const cookies = response.headers.getSetCookie()
     if (cookies.length > 0) setResponseHeader('set-cookie', cookies)
-    if (response.status === 401) return { status: 'signed-out' }
+    if (response.status === 401) {
+      return { status: 'signed-out', signInAt: signInOriginFor(request.url) }
+    }
     if (!response.ok) return { status: 'unknown' }
     const viewer = viewerSchema.parse(await response.json())
     // The document now says who asked for it.

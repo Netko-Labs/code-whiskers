@@ -23,6 +23,7 @@ export const reviewerSettingsRecordSchema = z.object({
     z.object({
       name: ReviewerCredentialNameSchema,
       isSet: z.boolean(),
+      isReadable: z.boolean().default(true),
       updatedAt: z.coerce.date().nullable(),
     }),
   ),

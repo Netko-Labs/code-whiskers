@@ -1,13 +1,10 @@
 import { reportError } from '@code-whiskers/observability/server'
 import { handleMcpRequest, hasInstanceAccess, resolveApiKey } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-import { allowSlowAnswer, noAccessResponse } from '../shared'
+import { allowSlowAnswer, apiKeyOf, KEY_UNKNOWN, KEY_WANTED, noAccessResponse } from '../shared'
 
-const unauthorized = () =>
-  Response.json(
-    { error: 'Send a CodeWhiskers API key: Authorization: Bearer cw_…' },
-    { status: 401, headers: { 'www-authenticate': 'Bearer' } },
-  )
+const unauthorized = (error: string) =>
+  Response.json({ error }, { status: 401, headers: { 'www-authenticate': 'Bearer' } })
 
 /** A client that gets anything but a 405 for its GET takes it for a stream and opens it again. */
 const postOnly = () =>
@@ -22,9 +19,10 @@ const postOnly = () =>
  */
 export const mcpRoutes = new Elysia({ name: 'mcp' })
   .post('/mcp', async ({ request, path }) => {
-    const bearer = request.headers.get('authorization')?.match(/^Bearer (cw_\S+)$/)?.[1]
-    const caller = bearer ? await resolveApiKey(bearer) : null
-    if (!caller) return unauthorized()
+    const key = apiKeyOf(request)
+    if (!key) return unauthorized(KEY_WANTED)
+    const caller = await resolveApiKey(key)
+    if (!caller) return unauthorized(KEY_UNKNOWN)
     if (!(await hasInstanceAccess(caller.userId))) return noAccessResponse()
     allowSlowAnswer(request)
     return handleMcpRequest(request, caller, (error, tool) => {

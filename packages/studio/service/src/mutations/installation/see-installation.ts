@@ -2,6 +2,7 @@ import { type InstallationSeen, organization } from '@code-whiskers/studio-domai
 import { db } from '@code-whiskers/studio-repository'
 import { and, eq, type SQL } from 'drizzle-orm'
 import { isInstanceClaimed, isListedInstallation } from '../../queries/installation'
+import { realtimeBus } from '../../realtime'
 import type { Transaction } from '../github'
 import { lockApprovals, saveApprovals } from './approvals'
 import { dropRequests, noteRequests } from './requests'
@@ -30,16 +31,16 @@ export const seeInstallation = async ({
   account,
   installedBy,
 }: InstallationSeen): Promise<void> => {
-  await db.transaction(async (tx) => {
+  const isNews = await db.transaction(async (tx) => {
     const approved = await lockApprovals(tx)
     // An uninstalled mark stays: GitHub gives no id twice, so this webhook is older than the mark.
-    if (approved.includes(installationId)) return
+    if (approved.includes(installationId)) return false
     const isReinstall = await isApprovedAccount(tx, account.id)
     const isFirst = approved.length === 0 && !(await isInstanceClaimed(tx))
     if (isReinstall || isFirst) await saveApprovals(tx, [...approved, installationId])
     if (isReinstall) {
       await setUninstalled(tx, eq(organization.accountId, account.id), null)
-      return
+      return true
     }
     await noteRequests(tx, [
       {
@@ -51,7 +52,9 @@ export const seeInstallation = async ({
         installedBy: installedBy ?? (account.type === 'User' ? account.login : null),
       },
     ])
+    return true
   })
+  if (isNews) realtimeBus.publish(['repositories'])
 }
 
 /** The App was uninstalled. An approved account stays approved for the day it comes back. */
@@ -67,4 +70,5 @@ export const forgetInstallation = async (installationId: number): Promise<void> 
       )
     }
   })
+  realtimeBus.publish(['repositories'])
 }

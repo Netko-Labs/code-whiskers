@@ -9,6 +9,8 @@ export interface ReviewerSettingRow {
 interface ReviewerCredentialPresence {
   name: ReviewerCredentialName
   isSet: boolean
+  /** False once ENCRYPTION_KEY is another one than it was stored under. */
+  isReadable: boolean
   updatedAt: Date | null
 }
 

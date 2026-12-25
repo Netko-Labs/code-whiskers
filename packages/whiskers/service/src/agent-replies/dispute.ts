@@ -1,10 +1,7 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { keepRuling } from '../mutations'
 import {
   answerThread,
   applyDecision,
-  commentIdOf,
-  fetchBotThreads,
   fetchPrHead,
   isAnswered,
   type PrRef,
@@ -13,6 +10,7 @@ import {
 } from '../review'
 import { createDrafts } from '../shared/drafts'
 import { PULL_REQUEST_CLOSED } from './constants'
+import { fetchThread } from './thread'
 import type { AgentRequest, DisputeAtHead } from './types'
 import { renderRuling, whyNotChecked } from './utils'
 
@@ -28,8 +26,7 @@ export async function settleDispute(ref: PrRef, request: AgentRequest): Promise<
   const { finding, threadId, round, agent, message } = request
   const say = (body: string) => replyToReviewComment(ref, threadId, body)
 
-  const threads = await fetchBotThreads(ref, whiskersEnvConfig.github.botHandle)
-  const thread = threads.find(({ url }) => commentIdOf(url) === String(threadId))
+  const thread = await fetchThread(ref, threadId)
   if (!thread?.id) throw new Error(`the thread of ${finding.id} is not listed`)
   if (isAnswered(thread)) {
     await applyDecision(ref)

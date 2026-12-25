@@ -1,1 +1,1 @@
-export { signOutOrSay } from './utils'
+export { signOutOrSay, signOutOthersOrSay } from './utils'

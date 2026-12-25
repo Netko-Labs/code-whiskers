@@ -6,8 +6,11 @@ import { acceptIssueTransition } from '../src/alerts'
 import {
   addTriageComment,
   assignTriageItem,
+  decideInstallation,
+  forgetInstallation,
   recordTriageDecision,
   saveGithubSnapshot,
+  seeInstallation,
   setRepositoryWatched,
 } from '../src/mutations'
 import type { GithubSnapshot } from '../src/mutations/github/types'
@@ -97,6 +100,33 @@ describe('a GitHub sync reaches every other open console', () => {
     const pushed = { ...API, language: 'Rust', pushedAt: new Date() }
     await saveGithubSnapshot('juan', { ...KNOWN, repositories: [pushed] })
     await saveGithubSnapshot('juan', { ...KNOWN, organizations: [], unreadInstallationIds: [1] })
+    expect(told).toEqual([])
+  })
+})
+
+describe('who may enter reaches every other open console', () => {
+  const { installationId } = ACME
+  const webhookOf = ({ installationId, accountId, login, accountType }: typeof NETKO) => ({
+    installationId,
+    account: { id: accountId, login, avatarUrl: null, type: accountType },
+    installedBy: null,
+  })
+
+  test('when an account waits, is let in, is turned away and is gone from GitHub', async () => {
+    await seeInstallation(webhookOf(ACME))
+    expect(told.splice(0)).toEqual([['repositories']])
+    for (const isAllowed of [true, false]) {
+      expect(await decideInstallation('juan', installationId, isAllowed)).toBe('done')
+      expect(told.splice(0)).toEqual([EVERYTHING_READ_BY_REPOSITORY])
+    }
+    await forgetInstallation(installationId)
+    expect(told).toEqual([['repositories']])
+  })
+
+  test('not when nothing came of it', async () => {
+    expect(await decideInstallation('juan', NETKO.installationId, false)).toBe('no-standing')
+    expect(await decideInstallation('juan', installationId, false)).toBe('unknown')
+    await seeInstallation(webhookOf(NETKO))
     expect(told).toEqual([])
   })
 })

@@ -101,7 +101,7 @@ console asks. Each has its own Postgres, and both hold the same `INTERNAL_TOKEN`
    one from an earlier push counts on GitHub until the next verdict, unless the branch's rules
    dismiss stale approvals.
 
-**Setup** in the console's top bar lists what is still missing, until everything works.
+**Setup** on the Overview lists what is still missing, until everything works.
 
 Who reaches an approved repository on GitHub gets in, sees everything on the instance and may do the
 same things as everybody else. GitHub is asked again on every visit and once a day, so whoever
@@ -156,6 +156,7 @@ claude mcp add --transport http code-whiskers https://<studio host>/api/mcp \
   --header "Authorization: Bearer cw_…"
 ```
 
+Any other MCP client that can send a header connects the same way, over streamable HTTP.
 [`docs/reviews.md`](docs/reviews.md) lists the tools, and
 [`docs/agent-loop/SKILL.md`](docs/agent-loop/SKILL.md) is a skill for the loop: copy it to
 `~/.claude/skills/whiskers-loop/`.
@@ -194,7 +195,7 @@ may be several workers.
 | `AUTH_SECRET` * | Signs the sessions: `openssl rand -base64 32` |
 | `ENCRYPTION_KEY` * | Encrypts webhook addresses and model keys: `openssl rand -base64 32`. After a change they have to be entered again |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_SLUG` | From the GitHub App |
-| `TRUSTED_ORIGINS` | Other addresses it is opened at, separated by commas |
+| `TRUSTED_ORIGINS` | Other addresses it is opened at, separated by commas. Signing in leads from them to `BASE_URL`, the one GitHub returns to |
 
 | whiskers | |
 | --- | --- |

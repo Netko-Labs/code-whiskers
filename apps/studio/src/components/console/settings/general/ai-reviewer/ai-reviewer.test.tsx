@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { INHERITED_REVIEWER_SETTINGS } from '@code-whiskers/studio-domain'
+import { INHERITED_REVIEWER_SETTINGS, REVIEWER_CREDENTIALS } from '@code-whiskers/studio-domain'
 import { instanceReviewerQuery, reviewerSettingsQuery } from '@/integrations/studio-api'
 import { proseOf, renderPage } from '@/shared/render-page'
 import { AiReviewer } from '.'
@@ -28,4 +28,25 @@ test.each([
     },
   })
   expect(proseOf(html)).toContain(`a question to @${handle}, and @${handle} fix, which replies`)
+})
+
+test('a key that can no longer be read is asked for again, though no provider needs it now', async () => {
+  const html = await renderPage(<AiReviewer />, {
+    seed: (queryClient) => {
+      queryClient.setQueryData(instanceReviewerQuery().queryKey, REPORT)
+      queryClient.setQueryData(reviewerSettingsQuery().queryKey, {
+        settings: INHERITED_REVIEWER_SETTINGS,
+        credentials: REVIEWER_CREDENTIALS.map((name) => ({
+          name,
+          isSet: name === 'OPENAI_API_KEY',
+          isReadable: false,
+          updatedAt: null,
+        })),
+        updatedAt: null,
+      })
+    },
+  })
+  const folded = html.indexOf('Other providers')
+  expect(html.indexOf('Stored under another ENCRYPTION_KEY: paste it again')).toBeGreaterThan(-1)
+  expect(html.indexOf('Stored under another ENCRYPTION_KEY')).toBeLessThan(folded)
 })

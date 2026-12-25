@@ -1,17 +1,10 @@
 import { createLogger } from '@code-whiskers/logger'
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { getPullRequestContract, isReviewRunning } from '../queries'
-import {
-  acknowledge,
-  BLOCKING_SEVERITIES,
-  commentIdOf,
-  fetchBotThreads,
-  isWaitedFor,
-  type PrRef,
-} from '../review'
+import { acknowledge, BLOCKING_SEVERITIES, isWaitedFor, type PrRef } from '../review'
 import { busyWith } from '../shared/busy'
 import { answerAgent } from './answer'
 import { REVIEW_POLL_MS, REVIEW_WAIT_MS } from './constants'
+import { fetchThread } from './thread'
 import type { AgentRequest } from './types'
 
 const logger = createLogger('whiskers-agent-replies')
@@ -23,8 +16,7 @@ async function reviewEnds(ref: PrRef): Promise<void> {
 
 /** What is left of the objection after the review: null when it was answered, or the blocker is gone. */
 async function whatIsLeft(ref: PrRef, request: AgentRequest): Promise<AgentRequest | null> {
-  const threads = await fetchBotThreads(ref, whiskersEnvConfig.github.botHandle)
-  const thread = threads.find(({ url }) => commentIdOf(url) === String(request.threadId))
+  const thread = await fetchThread(ref, request.threadId)
   if (thread && !isWaitedFor(thread)) return null
   const contract = await getPullRequestContract(ref.owner, ref.repo, ref.prNumber)
   const finding = contract?.blockers.find(({ id }) => id === request.finding.id)

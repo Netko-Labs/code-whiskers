@@ -1,9 +1,8 @@
 import { createLogger } from '@code-whiskers/logger'
-import { decrypt } from '../../shared'
 import { getLimits } from '../limits'
 import { REVIEWER_SETTINGS_KEY } from './constants'
 import type { ReviewerSecrets } from './types'
-import { credentialNameOf, readReviewerRows, settingsFrom } from './utils'
+import { credentialNameOf, openCredential, readReviewerRows, settingsFrom } from './utils'
 
 const logger = createLogger('studio-reviewer')
 
@@ -16,11 +15,12 @@ export const getReviewerSecrets = async (): Promise<ReviewerSecrets> => {
   const credentials: ReviewerSecrets['credentials'] = {}
   for (const row of rows) {
     const name = credentialNameOf(row.key)
-    if (!name || typeof row.value !== 'string') continue
-    try {
-      credentials[name] = decrypt(row.value)
-    } catch {
+    if (!name) continue
+    const secret = openCredential(row.value)
+    if (secret === null) {
       logger.warn({ name }, 'stored reviewer credential does not decrypt; save it again')
+    } else {
+      credentials[name] = secret
     }
   }
   const settingsRow = rows.find((row) => row.key === REVIEWER_SETTINGS_KEY)

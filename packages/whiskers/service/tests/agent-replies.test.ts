@@ -4,6 +4,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
 import { applyDecision } from '../src/review'
 import * as factory from '../src/review/providers/factory'
+import * as decisions from '../src/review/recompute/queue'
 import { CART, CART_DIFF, CART_LINES, cartFile, SKIPS, SUMS_ALL } from './support/cart'
 import { eventually } from './support/eventually'
 import { refuseCalls } from './support/github'
@@ -101,6 +102,18 @@ describe('a coding agent that disagrees', () => {
     await reply('disagree', 'Hurry up.')
     finish()
     expect(await answerTo(first)).toStartWith('**Stands.**')
+    expect(asked).toHaveLength(1)
+  })
+
+  test('once more while its answer is still being counted hears that it was checked', async () => {
+    const asked = fakeMentionModel(() => ruling())
+    let again = ''
+    spyOn(decisions, 'applyDecision').mockImplementationOnce(async (ref) => {
+      again = await reply('disagree', 'Look again.')
+      return await applyDecision(ref)
+    })
+    expect(await disagree()).toStartWith('**Stands.**')
+    expect(await answerTo(again)).toStartWith('Checked already in round 1')
     expect(asked).toHaveLength(1)
   })
 

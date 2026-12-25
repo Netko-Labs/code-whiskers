@@ -4,7 +4,6 @@ import { SettingRow } from '@/components/shared/page'
 import { Segmented } from '@/components/shared/toolbar'
 import { useMotionPreference } from '@/shared/motion'
 import { SettingsSection } from '../../shared/settings-ui'
-import { signOutOrSay } from '../../shared/sign-out'
 import { ThemeChoice } from '../../shared/theme-choice'
 import { useConsoleStore } from '../../use-console-store'
 import { MOTION_CHOICES } from './lib'
@@ -40,14 +39,6 @@ export function AccountBrowser() {
           onClick={() => useConsoleStore.getState().setShortcutsOpen(true)}
         >
           Show <Shortcut keys={['?']} />
-        </Button>
-      </SettingRow>
-      <SettingRow
-        label="Session"
-        description="Signing out ends it here. Your other browsers and your API keys keep working."
-      >
-        <Button size="sm" variant="outline" onClick={() => void signOutOrSay()}>
-          Sign out
         </Button>
       </SettingRow>
     </SettingsSection>

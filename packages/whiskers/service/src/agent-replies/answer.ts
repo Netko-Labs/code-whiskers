@@ -1,16 +1,23 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { answerQuestion, tellCutShort, tellFailure } from '../mentions'
-import { acknowledge, fetchThreadRoot, type PrRef, renderRulingMarker } from '../review'
+import {
+  acknowledge,
+  fetchThreadRoot,
+  isWaitedFor,
+  type PrRef,
+  renderRulingMarker,
+} from '../review'
 import { busyWith } from '../shared/busy'
 import { settleDispute } from './dispute'
 import { inTurn } from './queue'
+import { fetchThread } from './thread'
 import type { AgentRequest, Unanswered } from './types'
 
 const logger = createLogger('whiskers-agent-replies')
 
-// Findings being checked: an objection made meanwhile gets the answer that is on its way.
-const underWay = new Set<string>()
+// Findings being checked, each with the end of its check.
+const underWay = new Map<string, Promise<void>>()
 
 async function carryOut(ref: PrRef, request: AgentRequest): Promise<void> {
   if (request.kind === 'disagree') return await settleDispute(ref, request)
@@ -49,18 +56,27 @@ async function answer(ref: PrRef, request: AgentRequest): Promise<void> {
   )
 }
 
+const isLeftWaiting = (ref: PrRef, { threadId }: AgentRequest): Promise<boolean> =>
+  fetchThread(ref, threadId).then(
+    (thread) => thread !== undefined && isWaitedFor(thread),
+    () => false,
+  )
+
 /**
  * Answers a coding agent on the finding's thread: a question like anybody's, an objection with a
- * ruling. What goes wrong is said there too. Never throws.
+ * ruling. One made while the finding is being checked gets the answer that is on its way, unless
+ * that had been given just before. What goes wrong is said there too. Never throws.
  */
 export async function answerAgent(ref: PrRef, request: AgentRequest): Promise<void> {
   if (request.kind === 'question') return await answer(ref, request)
   const key = `${ref.owner}/${ref.repo}:${request.threadId}`
-  if (underWay.has(key)) return
-  underWay.add(key)
-  try {
-    await answer(ref, request)
-  } finally {
-    underWay.delete(key)
+  const current = underWay.get(key)
+  if (current) {
+    await current
+    if (await isLeftWaiting(ref, request)) await answerAgent(ref, request)
+    return
   }
+  const check = answer(ref, request).finally(() => underWay.delete(key))
+  underWay.set(key, check)
+  await check
 }

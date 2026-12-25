@@ -79,7 +79,7 @@ passes them on at once, then at most once a second, and the console asks the mat
 | `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened |
 | `logs`, `traces` | Lines or spans came in |
 | `triage` | Somebody decided, assigned or commented, whatever it was about |
-| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; or a GitHub sync found another repository, account or member. `triage`, `memory` and `alerts` go out with that one: all three are read by account and repository (`SYNC_TOPICS`) |
+| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; the App was installed or removed somewhere; a member let an account in or turned it away; or a GitHub sync found another repository, account or member. `triage`, `memory` and `alerts` go out with the last two: all three are read by account and repository (`SYNC_TOPICS`) |
 | `alerts` | A rule, a destination or a firing |
 | `memory` | A note |
 
@@ -208,11 +208,13 @@ not say it.
 
 `user`, `session`, `account` and `verification` belong to better-auth, `user.github_login` to us:
 better-auth copies name and picture from GitHub once, at the first sign-in, and the GitHub sync
-writes all three on every load of the console, so a rename shows. `jwks` and `passkey` are left from
-better-auth plugins nothing asks any more.
+writes all three on every load of the console, so a rename shows. Two GitHub accounts that somebody
+merged share an address, and so one `user`: the `account` signed in with last is the one GitHub is
+asked with. `jwks` and `passkey` are left from better-auth plugins nothing asks any more.
 
 better-auth counts requests per address and path. A team shares one address, so reading a session is
 not counted (`AUTH_RATE_LIMIT`). Only an answer that says there is no session signs somebody out.
+Signing out ends the session of one browser, and Settings → Account ends all the others.
 
 ### GitHub
 
@@ -332,7 +334,7 @@ account, and only its owner changes it. `tab`, `query` and `service` are how old
 | `instance.name` | |
 | `instance.limits` | Reviews at once, days to keep errors, days to keep logs and traces, what a project may send in a minute |
 | `reviewer.settings` | Provider, models, effort, turns, budget |
-| `reviewer.credential.<NAME>` | One provider key, encrypted with `ENCRYPTION_KEY` |
+| `reviewer.credential.<NAME>` | One provider key, encrypted with `ENCRYPTION_KEY`. General asks again for one that another key encrypted |
 | `github.approved_installations` | Who gets in |
 
 An empty field takes the worker's variable, then the default. The worker says of every value in
