@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { repositoryIdOf } from './repository-id'
 import type { StudioAnswer, StudioWrite } from './types'
 
 const logger = createLogger('whiskers-studio')
@@ -9,6 +10,12 @@ const TTL_MS = 60_000
 /** Read once a review, which must have what somebody taught a moment ago. */
 const NEVER_KEPT = new Set(['memory'])
 const cache = new Map<string, { at: number; value: unknown; headers: Headers }>()
+
+/** After a rename studio may know only the new name of a repository, or still the old one. */
+async function repositoryIdIn(about: object): Promise<number | undefined> {
+  const slug = 'repo' in about ? about.repo : 'scope' in about ? about.scope : undefined
+  return typeof slug === 'string' ? await repositoryIdOf(slug) : undefined
+}
 
 /**
  * Reads studio's /api/internal/*. A studio that is down or unconfigured degrades to `fallback`
@@ -31,6 +38,8 @@ export async function readFromStudio<T>(
   }
 
   try {
+    const repositoryId = await repositoryIdIn(params)
+    if (repositoryId) url.searchParams.set('repositoryId', String(repositoryId))
     const response = await fetch(url, {
       headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
       signal: AbortSignal.timeout(5_000),
@@ -51,7 +60,7 @@ export async function readFromStudio<T>(
 }
 
 /** Writes to studio's /api/internal/* and says what came of it. Never throws. */
-export async function writeToStudio(path: string, body: unknown): Promise<StudioWrite> {
+export async function writeToStudio(path: string, body: object): Promise<StudioWrite> {
   const token = whiskersEnvConfig.app.internalToken
   if (!token) return { isDone: false, status: null, value: null }
   try {
@@ -64,7 +73,7 @@ export async function writeToStudio(path: string, body: unknown): Promise<Studio
           accept: 'application/json',
           'content-type': 'application/json',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, repositoryId: await repositoryIdIn(body) }),
         signal: AbortSignal.timeout(10_000),
       },
     )
@@ -78,7 +87,7 @@ export async function writeToStudio(path: string, body: unknown): Promise<Studio
   }
 }
 
-export const postToStudio = async (path: string, body: unknown): Promise<boolean> =>
+export const postToStudio = async (path: string, body: object): Promise<boolean> =>
   (await writeToStudio(path, body)).isDone
 
 export function dropStudioCache(path: string): void {

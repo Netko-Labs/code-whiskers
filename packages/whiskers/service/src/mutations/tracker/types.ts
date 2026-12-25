@@ -7,7 +7,7 @@ export interface IngestOutcome {
 }
 
 export interface TransitionReportOptions {
-  post?: (path: string, body: unknown) => Promise<boolean>
+  post?: (path: string, body: object) => Promise<boolean>
   wait?: (ms: number) => Promise<void>
 }
 

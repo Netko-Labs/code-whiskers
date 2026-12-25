@@ -1,6 +1,7 @@
 import { db } from '@code-whiskers/studio-repository'
 import { admitSnapshot, lockApprovals } from '../installation'
 import { adoptReinstalled } from './adopt-reinstalled'
+import { followRenamed } from './follow-renamed'
 import { pruneMemberships, pruneRepositories } from './prune-github'
 import type { GithubSnapshot, SavedSnapshot } from './types'
 import { upsertMemberships, upsertOrganizations, upsertRepositories } from './upsert-github'
@@ -23,6 +24,7 @@ export const saveGithubSnapshot = async (
       userId,
       admitted.organizations.map((o) => o.installationId),
     )
+    await followRenamed(tx, admitted.repositories)
     await upsertRepositories(tx, admitted.repositories)
 
     await pruneMemberships(tx, userId, admitted)
