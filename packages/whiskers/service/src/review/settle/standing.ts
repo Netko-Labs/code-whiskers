@@ -1,10 +1,9 @@
-import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { Suppression } from '../suppressions'
 import type { PriorThread, Suppressed } from '../types'
 import { isRowOf, threadOfRow } from './rows'
 import { isAnswered } from './settle'
 import { isSameFinding } from './similar'
-import type { NamedFinding, Standing, StandingInput } from './types'
+import type { FindingName, NamedFinding, Standing, StandingInput } from './types'
 
 /** Console dismissals are keyed `file:title` — the file never holds a colon, the title may. */
 export function suppressedFindings(suppressions: Suppression[]): Suppressed[] {
@@ -18,7 +17,7 @@ export function suppressedFindings(suppressions: Suppression[]): Suppressed[] {
 }
 
 /** One finding goes by several titles: each round words it anew, its id stays. */
-function nameOf(finding: Finding | PriorThread): NamedFinding {
+function nameOf(finding: FindingName | PriorThread): NamedFinding {
   const file = 'path' in finding ? finding.path : finding.file
   const { fingerprint, title } = finding
   return { key: fingerprint ?? `${file}:${title}`, file, title }
@@ -54,7 +53,7 @@ export function standingOf(input: StandingInput): Standing {
   const threads = shown.map((thread) =>
     dismissed.has(nameOf(thread).key) ? { ...thread, isDismissed: true } : thread,
   )
-  const isDismissed = (row: Finding) => dismissed.has(nameOf(row).key)
+  const isDismissed = (row: FindingName) => dismissed.has(nameOf(row).key)
   return {
     threads,
     isDismissed,

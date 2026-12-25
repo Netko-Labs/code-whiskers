@@ -26,6 +26,7 @@ export function useLimitsForm(): LimitsForm {
   const { limits, errors } = parseLimits(draft)
   const origins = worker.data?.limits ?? {}
   const isEdited = (name: LimitName) => draft[name].trim() !== saved[name]
+  const isDirty = (Object.keys(edits) as LimitName[]).some(isEdited)
 
   const mutation = useMutation({
     mutationFn: (next: Limits) => updateLimits(next),
@@ -49,7 +50,7 @@ export function useLimitsForm(): LimitsForm {
     isWorkerSilent: worker.isError,
     loss: lossOf(limits, query.data?.limits, origins),
     isEdited,
-    isDirty: (Object.keys(edits) as LimitName[]).some(isEdited),
+    isDirty,
     isPending: mutation.isPending,
     isLoading: query.isPending,
     isError: query.isLoadingError,
@@ -58,7 +59,7 @@ export function useLimitsForm(): LimitsForm {
     resetField: (name) => setEdits(({ [name]: _, ...others }) => others),
     reset: () => setEdits({}),
     save: () => {
-      if (limits) mutation.mutate(limits)
+      if (limits && isDirty && !mutation.isPending) mutation.mutate(limits)
     },
   }
 }

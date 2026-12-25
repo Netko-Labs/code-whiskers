@@ -16,7 +16,7 @@ export const NONE_OPEN: WhiskersSeverityCounts = { critical: 0, high: 0, medium:
 export const ROUND_LIMIT = 5
 
 /** How the worker opens the summary of a partial review, then names what it left out and why. */
-export const PARTIAL_PATTERN = /^Partial review — (\d+) of (\d+) sections/
+export const PARTIAL_PATTERN = /^Partial review — \d+ of \d+ sections/
 export const UNREAD_PREFIX = 'Not read in full: '
 export const UNREAD_NAME = /([^,]+?) \((too long|no answer from the model)\)/g
 export const UNANSWERED = 'no answer from the model'

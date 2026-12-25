@@ -29,7 +29,7 @@ export function AiReviewer() {
     <SettingsSection
       id="ai-reviewer"
       title="AI reviewer"
-      description="Reads every push to a watched repository. A change here counts within a minute."
+      description="Reads every push, wherever reviews are on. A change here counts within a minute."
       actions={
         <Button
           size="sm"

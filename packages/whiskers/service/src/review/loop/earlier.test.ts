@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
 import type { PriorThread } from '../types'
+import { WHOLE_LINES_SINCE } from './constants'
 import { earlierBlockers } from './earlier'
 import type { EarlierInput } from './types'
 
@@ -92,6 +93,7 @@ const earlier = (patch: Partial<EarlierInput>) =>
   earlierBlockers({
     threads: [],
     rows: [],
+    history: patch.rows ?? [],
     raised: [],
     delta: null,
     diff: DIFF,
@@ -165,6 +167,17 @@ describe.each([
     expect(now(`if (isStrict) ${QUOTE}`)).toEqual(gone)
     expect(now(QUOTE.replace(" throw new Error('missing')", ''))).toEqual(gone)
     expect(now(`    ${QUOTE}`)).toEqual({ open: [82], fixed: [] })
+  })
+
+  test('from before whole lines were kept is open while its quote is a part of one', () => {
+    const evidence = "throw new Error('missing')"
+    const rows = blocker.rows.map((quoted) => ({ ...quoted, evidence }))
+    const before = { ...row, evidence, createdAt: new Date(WHOLE_LINES_SINCE.getTime() - 1) }
+    const old = { ...blocker, rows, history: [before, ...rows] }
+    expect(judge(old)).toEqual({ open: [82], fixed: [] })
+    const diff = DIFF.replace(QUOTE, 'await assertOwner(contact)')
+    expect(judge({ ...old, diff })).toEqual({ open: [], fixed: [82] })
+    expect(judge({ ...old, history: rows })).toEqual({ open: [], fixed: [82] })
   })
 })
 

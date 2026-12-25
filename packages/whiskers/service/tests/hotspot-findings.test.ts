@@ -6,7 +6,7 @@ import { getHotspotFindings, getHotspots } from '../src/queries'
 import * as realtime from '../src/realtime'
 import { eventually } from './support/eventually'
 import { fakeGithub, httpError } from './support/github'
-import { finding, pull, review } from './support/pull-list'
+import { dismissInConsole, finding, pull, review } from './support/pull-list'
 
 const CODEOWNERS = 'GET /repos/{owner}/{repo}/contents/{path}'
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60_000)
@@ -95,6 +95,33 @@ describe('a hotspot', () => {
         state: null,
         findings: [{ file: 'src/cart/total.ts', line: 9, isOpen: true }],
       },
+    ])
+  })
+
+  test('has nothing open that was dismissed in the console or closed unmerged', async () => {
+    await db
+      .insert(pullRequestTable)
+      .values([pull(1), pull(2, { state: 'closed' }), pull(3, { state: 'merged' })])
+    const before = { file: 'src/cart/total.ts', title: 'Any cart can be read', fingerprint: 'f1' }
+    await finding(await review(1, { createdAt: daysAgo(3) }), before)
+    const now = await review(1, { createdAt: daysAgo(2) })
+    await finding(now, { ...before, title: 'Carts have no owner' })
+    await finding(now, { file: 'src/cart/tax.ts', title: 'Rounded twice', fingerprint: 'f2' })
+    await finding(await review(2, { createdAt: daysAgo(4) }), { file: 'src/cart/a.ts' })
+    await finding(await review(3, { createdAt: daysAgo(5) }), { file: 'src/cart/b.ts' })
+    dismissInConsole('acme/shop', 'src/cart/total.ts:Any cart can be read')
+
+    const { total, pullRequests } = await getHotspotFindings({ ...PLACE, repository: 'Acme/Shop' })
+    expect(total).toBe(4)
+    expect(
+      pullRequests.map(({ number, findings }) => [
+        number,
+        ...findings.map(({ title, isOpen }) => `${title}: ${isOpen}`),
+      ]),
+    ).toEqual([
+      [1, 'Rounded twice: true', 'Carts have no owner: false'],
+      [2, 'Money as floats: false'],
+      [3, 'Money as floats: true'],
     ])
   })
 

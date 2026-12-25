@@ -1,17 +1,30 @@
 import { type HotspotPlace, pullRequestTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { raisedFindings } from './raised-findings'
-import type { HotspotFindings, RaisedFinding } from './types'
+import { dismissalsIn, dismissedBy } from '../../review/dismissed'
+import { listedFindings, raisedOnce } from './raised-findings'
+import type { HotspotFindings, ListedFinding } from './types'
 
-const newestFirst = (a: RaisedFinding, b: RaisedFinding) =>
+const newestFirst = (a: ListedFinding, b: ListedFinding) =>
   b.reviewedAt.getTime() - a.reviewedAt.getTime() ||
   a.file.localeCompare(b.file) ||
   (a.line ?? 0) - (b.line ?? 0)
 
+/** Told for each pull request by itself, like its page: every title its findings had counts. */
+async function dismissedOf(
+  listed: ListedFinding[],
+): Promise<Map<number, ReturnType<typeof dismissedBy>>> {
+  const [first] = listed
+  const suppressed = first ? await dismissalsIn(`${first.owner}/${first.repo}`) : []
+  const byPull = Map.groupBy(listed, ({ prNumber }) => prNumber)
+  return new Map([...byPull].map(([number, own]) => [number, dismissedBy(suppressed, own)]))
+}
+
 /** What one row of the hotspots counted, by the pull request it was raised on, the last one first. */
 export const getHotspotFindings = async (place: HotspotPlace): Promise<HotspotFindings> => {
-  const findings = (await raisedFindings(place)).sort(newestFirst)
+  const listed = await listedFindings(place)
+  const dismissed = await dismissedOf(listed)
+  const findings = raisedOnce(listed).sort(newestFirst)
   const byPull = Map.groupBy(findings, ({ prNumber }) => prNumber)
   const pulls = await db
     .select({
@@ -36,18 +49,21 @@ export const getHotspotFindings = async (place: HotspotPlace): Promise<HotspotFi
     pullRequests: [...byPull].flatMap(([number, own]) => {
       const [newest] = own
       if (!newest) return []
+      const { title = null, state = null } = known.get(number) ?? {}
+      const isOpen = (finding: ListedFinding) =>
+        finding.isStanding && state !== 'closed' && !dismissed.get(number)?.(finding)
       return {
         number,
-        title: known.get(number)?.title ?? null,
-        state: known.get(number)?.state ?? null,
+        title,
+        state,
         reviewId: newest.reviewId,
-        findings: own.map(({ id, file, line, severity, title, isOpen }) => ({
-          id,
-          file,
-          line,
-          severity,
-          title,
-          isOpen,
+        findings: own.map((finding) => ({
+          id: finding.id,
+          file: finding.file,
+          line: finding.line,
+          severity: finding.severity,
+          title: finding.title,
+          isOpen: isOpen(finding),
         })),
       }
     }),

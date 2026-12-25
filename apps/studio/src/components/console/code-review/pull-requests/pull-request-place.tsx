@@ -1,23 +1,33 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import type { PullRequestPlaceProps } from './lib'
 
-/** Where it is and whose. In a narrow row the branch goes: the title usually says the same. */
+/**
+ * Where it is and whose. In a narrow row the branch goes: the title usually says the same. A long name
+ * ends in an ellipsis; the number and what holds the pull request back are never cut.
+ */
 export function PullRequestPlace({ pull, repository, isPaused }: PullRequestPlaceProps) {
-  const number = (
-    <span>
-      {repository && `${repository} `}
-      <span className="font-mono">#{pull.number}</span>
-    </span>
-  )
   const parts = [
-    { key: 'number', content: number },
-    { key: 'author', content: pull.author },
+    {
+      key: 'number',
+      content: (
+        <>
+          {repository && <span className="truncate">{repository}</span>}{' '}
+          <span className="font-mono">#{pull.number}</span>
+        </>
+      ),
+      className: 'max-w-3/5 shrink-0 gap-1',
+    },
+    {
+      key: 'author',
+      content: pull.author && <span className="truncate">{pull.author}</span>,
+      className: 'min-w-0 @min-4xl/list:max-w-1/4 @min-4xl/list:shrink-0',
+    },
     { key: 'draft', content: pull.isDraft && 'Draft' },
     { key: 'paused', content: isPaused && pull.state === 'open' && 'Reviews paused' },
     {
       key: 'branch',
       content: pull.headRef && <span className="truncate font-mono">{pull.headRef}</span>,
-      className: 'min-w-0 @max-2xl/list:hidden',
+      className: 'min-w-0 @max-4xl/list:hidden',
     },
   ].filter(({ content }) => content)
 

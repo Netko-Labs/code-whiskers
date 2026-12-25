@@ -22,7 +22,7 @@ export function FormDialog({
   return (
     <Dialog open={isOpen} disablePointerDismissal onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        finalFocus={() => returnTo?.current ?? true}
+        finalFocus={() => (returnTo === false ? false : (returnTo?.current ?? true))}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto pb-0 sm:max-w-lg"
       >
         <DialogHeader>

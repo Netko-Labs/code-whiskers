@@ -89,17 +89,21 @@ export function draftFromTemplate(key: RuleTemplateKey | undefined): RuleDraft {
   }
 }
 
-/** A new rule is the first organization's, or watches one project for whoever owns that. */
+/**
+ * A new rule is the first organization's, or watches one project for whoever owns that. A project
+ * that is gone (null) or that nobody connected owns leaves the choice open, never on all of them.
+ */
 export function newRuleDraft(
   template: RuleTemplateKey | undefined,
-  project: WhiskersProject | undefined,
+  project: WhiskersProject | null | undefined,
   orgs: Organization[],
 ): RuleDraft | null {
   const owner = project && orgs.find(({ login }) => isProjectOf(login, project))
   const { installationId } = owner ?? orgs[0] ?? {}
   if (installationId === undefined) return null
   const draft = { ...draftFromTemplate(template), installationId }
-  return owner ? { ...draft, isAnyProject: false, projectIds: [project.id] } : draft
+  if (project === undefined) return draft
+  return { ...draft, isAnyProject: false, projectIds: project && owner ? [project.id] : [] }
 }
 
 /** NaN for anything but a whole number the API takes. */

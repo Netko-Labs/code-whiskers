@@ -3,6 +3,7 @@ import type {
   WhiskersPullRequestReviews,
   WhiskersReview,
 } from '@/integrations/whiskers'
+import { remedyOf } from '../../../../shared/setup-checklist'
 import { isOver, type LoopFacts } from '../../../shared/review-model'
 import type { RerunNote, ReviewSteps } from '../types'
 
@@ -26,6 +27,7 @@ export function reviewSteps(facts: LoopFacts, isPaused: boolean): ReviewSteps {
       isPrimary: isReady || standing === 'needs_human',
     },
     isResumeOffered: isPaused && !isDone && !isReady,
+    remedy: standing === 'failed' ? remedyOf(review?.summary) : null,
   }
 }
 

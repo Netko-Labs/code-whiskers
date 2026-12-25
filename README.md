@@ -56,8 +56,8 @@ People sign in with GitHub, so [create a GitHub App](docs/github-app.md), put it
 `.env` files and restart. Reviewer keys go in the console: Settings → General.
 
 Both samples carry the same development `INTERNAL_TOKEN`. The two apps use it to call each other;
-where it differs, reviewer settings, alerts, memory and live updates stay off. Production refuses
-the sample value.
+where it is missing or differs, the console and coding agents read nothing from the worker, and
+reviewer settings, alerts, memory and live updates stay off. Production refuses the sample value.
 
 Dev servers run through [portless](https://github.com/vercel-labs/portless), which asks for your
 password the first time, to trust its certificate and take port 443. `PORTLESS=0` runs them on
@@ -271,9 +271,10 @@ Studio env: `BASE_URL`, `CORS`, `TRUSTED_ORIGINS`, `AUTH_SECRET`, `ENCRYPTION_KE
 encrypts webhook URLs and reviewer keys — changing it means re-entering them), `DATABASE_URL`, `WHISKERS_URL`, `GITHUB_CLIENT_ID`/`SECRET`, `GITHUB_APP_SLUG`
 (default `code-whiskers`), `INTERNAL_TOKEN`. Whiskers env: `DATABASE_URL`, `WEB_BASE_URL`, `CORS`,
 `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_BOT_HANDLE`,
-`INTERNAL_TOKEN` (the same value as studio's; also switches on alert evaluation and reading the
-reviewer settings), `MAX_CONCURRENT_REVIEWS` (default 3), `TELEMETRY_RETENTION_DAYS` (default 7) and
-`ERROR_EVENT_RETENTION_DAYS` (default 90); Settings → General → Limits wins over the last three.
+`INTERNAL_TOKEN` (the same value as studio's; without it `/v1` stays closed, no alert is evaluated
+and the reviewer settings are not read), `MAX_CONCURRENT_REVIEWS` (default 3),
+`TELEMETRY_RETENTION_DAYS` (default 7) and `ERROR_EVENT_RETENTION_DAYS` (default 90); Settings →
+General → Limits wins over the last three.
 Where the GitHub values come from: [`docs/github-app.md`](docs/github-app.md).
 
 code-whiskers reports its own errors to a code-whiskers project when `SENTRY_DSN` is set (both apps;

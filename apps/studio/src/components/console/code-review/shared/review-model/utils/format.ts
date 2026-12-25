@@ -1,6 +1,6 @@
 import { formatInteger } from '@/components/shared/stats'
 import type { WhiskersReview } from '@/integrations/whiskers'
-import type { PushCoverage, UnreadFile } from '../types'
+import type { UnreadFile } from '../types'
 import {
   INTERRUPTED_PATTERN,
   PARTIAL_PATTERN,
@@ -17,9 +17,14 @@ export function pullRequestUrl(slug: string, prNumber: number): string {
   return `https://github.com/${slug}/pull/${prNumber}`
 }
 
+/** `encodeURI` leaves `#` and `?` as they are, and either would end the path: `src/C#/app.cs`. */
+export function pathInUrl(path: string): string {
+  return encodeURI(path).replace(/[#?]/g, encodeURIComponent)
+}
+
 export function blobUrl(slug: string, sha: string, file: string, line?: number | null): string {
   const anchor = line ? `#L${line}` : ''
-  return `https://github.com/${slug}/blob/${sha}/${encodeURI(file)}${anchor}`
+  return `https://github.com/${slug}/blob/${sha}/${pathInUrl(file)}${anchor}`
 }
 
 export function shortSha(sha: string): string {
@@ -40,11 +45,6 @@ export function isPartialReview(summary: string | null): boolean {
 
 export function isInterrupted({ summary }: Pick<WhiskersReview, 'summary'>): boolean {
   return !!summary && INTERRUPTED_PATTERN.test(summary)
-}
-
-export function pushCoverage(summary: string | null): PushCoverage | null {
-  const match = summary?.match(PARTIAL_PATTERN)
-  return match ? { skipped: Number(match[1]), total: Number(match[2]) } : null
 }
 
 function unreadLineOf(summary: string | null): string {

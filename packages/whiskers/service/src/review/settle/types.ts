@@ -1,6 +1,9 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { PriorThread, Suppressed } from '../types'
 
+/** What a dismissal is matched with. */
+export type FindingName = Pick<Finding, 'file' | 'title' | 'fingerprint'>
+
 export type NamedFinding = {
   key: string
   file: string
@@ -11,7 +14,7 @@ export type NamedFinding = {
 export type StandingInput = {
   threads: PriorThread[] | null
   rows: Finding[]
-  history: Finding[]
+  history: FindingName[]
   suppressed: Suppressed[]
 }
 
@@ -22,5 +25,5 @@ export type StandingInput = {
 export type Standing = {
   threads: PriorThread[]
   isOpen: (row: Finding) => boolean
-  isDismissed: (row: Finding) => boolean
+  isDismissed: (row: FindingName) => boolean
 }

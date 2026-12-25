@@ -1,19 +1,19 @@
 import { knownOwners, ownersOf } from './code-owners'
-import { raisedFindings } from './raised-findings'
-import type { Hotspot, RaisedFinding } from './types'
+import { listedFindings, raisedOnce } from './raised-findings'
+import type { Hotspot, ListedFinding } from './types'
 import { directoryOf } from './utils'
 
-const repositoryOf = ({ owner, repo }: RaisedFinding) => `${owner}/${repo}`
+const repositoryOf = ({ owner, repo }: ListedFinding) => `${owner}/${repo}`
 
-const placeOf = (finding: RaisedFinding) =>
+const placeOf = (finding: ListedFinding) =>
   `${repositoryOf(finding)}\u0000${directoryOf(finding.file)}`
 
-const countOf = (findings: RaisedFinding[], severity: RaisedFinding['severity']) =>
+const countOf = (findings: ListedFinding[], severity: ListedFinding['severity']) =>
   findings.filter((finding) => finding.severity === severity).length
 
 /** Where findings concentrate: how many each directory drew lately, and from how many pull requests. */
 export const getHotspots = async (): Promise<Hotspot[]> => {
-  const places = [...Map.groupBy(await raisedFindings(), placeOf).values()]
+  const places = [...Map.groupBy(raisedOnce(await listedFindings()), placeOf).values()]
   return places
     .flatMap((findings) => {
       const [first] = findings

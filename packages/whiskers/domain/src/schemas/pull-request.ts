@@ -44,7 +44,6 @@ export const PullRequestEventSchema = z.object({
   /** Undefined when we cannot read it: a push must not be lost over that, so GitHub is asked. */
   pull_request: GithubPullRequestSchema.optional().catch(undefined),
   installation: z.object({ id: z.number().int() }).nullish(),
-  sender: OwnerSchema.nullish(),
 })
 export type PullRequestEvent = z.infer<typeof PullRequestEventSchema>
 

@@ -49,6 +49,8 @@ export type CodebaseMapState = {
   /** Findings of the busiest directory in the scope: every row is drawn on it. */
   scale: number
   total: number | undefined
+  /** GitHub named the owners of every repository here, or said that there are none. */
+  areOwnersKnown: boolean
   scope: ConsoleScope
   isRefreshFailed: boolean
   retry: () => void

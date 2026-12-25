@@ -50,6 +50,18 @@ describe('the step to take next', () => {
     expect(steps({ standing: 'merged' }, true).isResumeOffered).toBe(false)
     expect(steps({ standing: 'mergeable', toFix: 0 }, true).isResumeOffered).toBe(false)
   })
+
+  test('what a review failed over leads to where that is set, any other failure nowhere', () => {
+    const after = (summary: string) =>
+      steps({ standing: 'failed', review: review('a', 1, { status: 'failed', summary }) }).remedy
+    expect(after('add OPENAI_API_KEY in the AI reviewer settings')?.link).toMatchObject({
+      path: '/console/settings/general',
+      hash: 'ai-reviewer',
+    })
+    expect(after('set GITHUB_APP_ID on the worker')?.link).toMatchObject({ kind: 'external' })
+    expect(after('GitHub did not answer in time')).toBeNull()
+    expect(steps({}).remedy).toBeNull()
+  })
 })
 
 test('asking for another review tells the page what the worker said came of it', () => {

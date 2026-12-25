@@ -12,6 +12,7 @@ import {
   type PullRequestListParams,
   type WhiskersPullRequest,
   whiskersProjectsQuery,
+  whiskersPullRequestListSchema,
   whiskersPullRequestsQuery,
 } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
@@ -69,14 +70,14 @@ const answer =
   (queryClient: QueryClient) =>
     queryClient.setQueryData(whiskersPullRequestsQuery(asked).queryKey, {
       pages: [
-        {
+        whiskersPullRequestListSchema.parse({
           pullRequests,
           nextCursor: null,
           total: pullRequests.length,
           counts: COUNTS,
           bands: BANDS,
           ...extra,
-        },
+        }),
       ],
       pageParams: [null],
     })
@@ -111,6 +112,11 @@ describe('open pull requests', () => {
     expect(html).toContain('aria-label="Not reviewed"')
   })
 
+  test('a ring is closed as far as what held the merge is settled', async () => {
+    const { html } = await read(answer([{ ...STUCK, open: { ...NONE, high: 3 }, raised: 6 }]))
+    expect(html).toContain('stroke-dasharray="50 100"')
+  })
+
   test('every count is the worker’s, not that of the rows that are here', async () => {
     const { words } = await read(answer([READY], { nextCursor: 'more', total: 14 }))
     expect(words).toContain('Open 14')
@@ -124,7 +130,8 @@ describe('open pull requests', () => {
     const { html, words } = await read(answer([READING, waiting]))
     expect(html).toContain('href="/console/reviews/now"')
     expect(html).toContain('href="https://github.com/Acme/web/pull/12"')
-    expect(words).toContain('Not reviewed')
+    expect(words).toContain('On GitHub')
+    expect((await read(answer([READING]))).words).not.toContain('On GitHub')
   })
 
   test('a row tells a fork from the original, and does not repeat a chosen repository', async () => {
@@ -237,18 +244,10 @@ describe('a list without rows', () => {
 
 describe('Mine', () => {
   const Mine = { state: 'open', author: 'ada' } as const
+  const Ada = { id: 'u1', name: 'Ada', email: 'ada@example.com', hasAccess: true }
   const signedIn = (githubLogin: string | null) => (queryClient: QueryClient) => {
     answer([READY], {}, Mine)(queryClient)
-    queryClient.setQueryData(
-      viewerQuery().queryKey,
-      viewerSchema.parse({
-        id: 'u1',
-        name: 'Ada',
-        email: 'ada@example.com',
-        githubLogin,
-        hasAccess: true,
-      }),
-    )
+    queryClient.setQueryData(viewerQuery().queryKey, viewerSchema.parse({ ...Ada, githubLogin }))
   }
 
   test('goes by the login from the last sign-in, without asking GitHub again', async () => {

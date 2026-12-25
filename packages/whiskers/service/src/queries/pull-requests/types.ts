@@ -1,4 +1,5 @@
 import type {
+  Finding,
   PullRequest,
   PullRequestListItem,
   ReviewListItem,
@@ -8,6 +9,12 @@ import type {
 export type SettledPull = Pick<PullRequest, 'id' | 'owner' | 'repo'> & {
   settled: ReviewListItem | null
 }
+
+/** Without the text of it: a page of the list has thousands of these. */
+export type CountedFinding = Pick<
+  Finding,
+  'id' | 'reviewId' | 'file' | 'title' | 'severity' | 'fingerprint'
+>
 
 export type FindingCounts = Pick<PullRequestListItem, 'open' | 'raised'>
 

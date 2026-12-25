@@ -85,7 +85,8 @@ const commitFields = {
   committedAt: z.coerce.date(),
   prNumber: z.number().nullable(),
   files: z.array(z.string()).default([]),
-  review: whiskersReviewVerdictSchema.nullable().default(null),
+  /** One in a state this tab has never heard of is left out; the release still shows. */
+  review: whiskersReviewVerdictSchema.nullable().default(null).catch(null),
 }
 
 export const whiskersReleaseCommitSchema = z.object({

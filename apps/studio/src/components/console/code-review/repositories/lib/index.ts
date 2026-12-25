@@ -1,6 +1,5 @@
 export { useDocsPathsDraft } from './hooks/use-docs-paths-draft'
 export { useDocsPathsEditor } from './hooks/use-docs-paths-editor'
-export { useGithubSyncAction } from './hooks/use-github-sync-action'
 export { useRepositoryChange } from './hooks/use-repository-change'
 export { useRepositoryFilter } from './hooks/use-repository-filter'
 export { useRepositoryList } from './hooks/use-repository-list'

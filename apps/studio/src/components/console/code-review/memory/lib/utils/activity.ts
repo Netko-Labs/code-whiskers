@@ -76,13 +76,6 @@ export function canUndo(
   return before !== null || action === 'created' || action === 'undone'
 }
 
-/** Its answer moves the rows, so the second half of a double click would act on another one. */
-export const onFirstClick =
-  (act: () => void) =>
-  ({ detail }: Pick<UIEvent, 'detail'>): void => {
-    if (detail < 2) act()
-  }
-
 const DONE: Record<NoteChange['kind'], string> = {
   retire: 'Retired. Reviews stop reading it.',
   restore: 'Back in use. The next review reads it.',

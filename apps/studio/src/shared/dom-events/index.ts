@@ -1,4 +1,5 @@
 export * from './hooks/use-back-to-field'
 export * from './hooks/use-dom-events'
+export * from './hooks/use-focus-around'
 export * from './types'
 export * from './utils'

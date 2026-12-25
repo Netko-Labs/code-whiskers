@@ -227,10 +227,14 @@ describe('templates and search', () => {
       installationId: 2,
       environment: 'production',
     })
-    const anything = { isAnyProject: true, installationId: 1 }
-    expect(newRuleDraft(undefined, undefined, orgs)).toMatchObject(anything)
-    expect(newRuleDraft(undefined, project('gone/web'), orgs)).toMatchObject(anything)
+    expect(newRuleDraft(undefined, undefined, orgs)).toMatchObject({
+      isAnyProject: true,
+      installationId: 1,
+    })
     expect(newRuleDraft(undefined, undefined, [])).toBeNull()
+    const toChoose = { isAnyProject: false, projectIds: [], installationId: 1 }
+    expect(newRuleDraft(undefined, project('gone/web'), orgs)).toMatchObject(toChoose)
+    expect(newRuleDraft(undefined, null, orgs)).toMatchObject(toChoose)
   })
 
   test('what an address starts a rule with is a template there is and a project’s id', () => {

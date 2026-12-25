@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { findingTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { CART_DIFF, CART_LINES, cartFinding, SKIPS } from './support/cart'
 import { openPullRequest, type PullRequest } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 
 const [SKIPPING] = CART_LINES
+const QUOTE = 'items.slice(1)'
 
 let pull: PullRequest
 
@@ -23,7 +25,7 @@ describe('a blocker the model quoted a part of its line for, once everything is 
     await emptyTestDatabase(db)
     pull = openPullRequest()
     pull.diff = CART_DIFF
-    pull.raises = () => [cartFinding(0, { evidence: 'items.slice(1)' })]
+    pull.raises = () => [cartFinding(0, { evidence: QUOTE })]
     await reviewPush(pull)
   })
   afterEach(() => mock.restore())
@@ -40,5 +42,18 @@ describe('a blocker the model quoted a part of its line for, once everything is 
     const { review, result } = await readAgain(CART_DIFF.replace(SKIPPING, mended))
     expect(review).toMatchObject({ verdict: 'approve', loopVerdict: 'mergeable' })
     expect(result.loop.fixed).toMatchObject([{ title: SKIPS.title }])
+  })
+
+  test('stays also when the part is all that was stored, and a push has copied it since', async () => {
+    const createdAt = new Date('2026-12-20T12:00:00Z')
+    await db.update(findingTable).set({ evidence: QUOTE, createdAt })
+    pull.head = 'aaaaaaa2'
+    pull.raises = () => []
+    await reviewPush(pull)
+
+    const { review, findings, result } = await readAgain(CART_DIFF)
+    expect(review).toMatchObject({ verdict: 'request_changes', loopVerdict: 'needs_changes' })
+    expect(findings).toMatchObject([{ line: 11, evidence: QUOTE }])
+    expect(result.loop.fixed).toEqual([])
   })
 })

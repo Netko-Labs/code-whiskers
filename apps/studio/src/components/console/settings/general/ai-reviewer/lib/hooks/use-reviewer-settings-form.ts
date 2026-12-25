@@ -24,6 +24,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
   const draft = { ...saved, ...edits }
   const parsed = parseDraft(draft)
   const isEdited = (field: ReviewerField) => draft[field] !== saved[field]
+  const isDirty = (Object.keys(edits) as ReviewerField[]).some(isEdited)
   const isProviderEdited = (field: ReviewerField) =>
     (field === 'model' || field === 'mentionModel') && isEdited(MODEL_PROVIDER[field])
 
@@ -47,7 +48,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
     isWorkerSilent: worker.isError,
     draft,
     error: parsed.error,
-    isDirty: (Object.keys(edits) as ReviewerField[]).some(isEdited),
+    isDirty,
     isPending: mutation.isPending,
     isLoading: query.isPending,
     isError: query.isLoadingError,
@@ -63,7 +64,7 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
     }),
     reset: () => setEdits({}),
     save: () => {
-      if (parsed.settings) mutation.mutate(parsed.settings)
+      if (parsed.settings && isDirty && !mutation.isPending) mutation.mutate(parsed.settings)
     },
   }
 }

@@ -40,11 +40,11 @@ export function repositoryEntries(
   })
 }
 
-export function isOnTab({ isWatched }: Repository, tab: RepositoryTab): boolean {
+function isOnTab({ isWatched }: Repository, tab: RepositoryTab): boolean {
   return tab === 'all' || isWatched === (tab === 'on')
 }
 
-export function matchesRepository({ slug, repository }: RepositoryEntry, query: string): boolean {
+function matchesRepository({ slug, repository }: RepositoryEntry, query: string): boolean {
   const needle = query.trim().toLowerCase()
   return !needle || `${slug} ${repository.language ?? ''}`.toLowerCase().includes(needle)
 }
@@ -155,10 +155,11 @@ export const isSamePaths = (paths: readonly string[], others: readonly string[])
 
 export const isDefaultPaths = (paths: string[]): boolean => isSamePaths(paths, DEFAULT_DOCS_PATHS)
 
-/** "*.md, docs/**", or the first two and how many more. */
-export function pathsLabel(paths: string[]): string {
-  if (paths.length === 0) return 'no pattern'
+/** The first two, and "+2" for the others: a cell cuts the names, never how many there are. */
+export function pathsShown(paths: string[]): { names: string; more: string | null } {
   const more = paths.length - PATHS_SHOWN
-  const shown = paths.slice(0, PATHS_SHOWN).join(', ')
-  return more > 0 ? `${shown} +${more}` : shown
+  return {
+    names: paths.slice(0, PATHS_SHOWN).join(', ') || 'no pattern',
+    more: more > 0 ? `+${more}` : null,
+  }
 }

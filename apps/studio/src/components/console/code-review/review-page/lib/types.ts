@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { WhiskersMergeBrief, WhiskersNote, WhiskersReview } from '@/integrations/whiskers'
 import type { FindingStatus } from '../../../shared/ring-state'
+import type { SetupRemedy } from '../../../shared/setup-checklist'
 import type { ReviewedFinding, RoundLine, UnreadFile } from '../../shared/review-model'
 import type { FindingToggle, ReviewThread } from '../../shared/review-thread'
 
@@ -35,6 +36,8 @@ export type ReviewSteps = {
   github: { label: string; isPrimary: boolean }
   /** Reviews are off here; turning them on comes before anything else. */
   isResumeOffered: boolean
+  /** Where the key, the model or the App it failed over is set. */
+  remedy: SetupRemedy | null
 }
 
 export type RerunNote = {

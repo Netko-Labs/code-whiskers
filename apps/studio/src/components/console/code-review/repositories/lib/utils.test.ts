@@ -9,7 +9,7 @@ import {
   isSamePaths,
   parseDocsPaths,
   parseRepositorySearch,
-  pathsLabel,
+  pathsShown,
   placeWords,
   repositoryEntries,
   repositoryListView,
@@ -151,8 +151,9 @@ describe('what counts as docs', () => {
   })
 
   test('fits a row: the first two and how many more', () => {
-    expect(pathsLabel([])).toBe('no pattern')
-    expect(pathsLabel(['*.md', 'docs/**'])).toBe('*.md, docs/**')
-    expect(pathsLabel(['*.md', 'docs/**', '*.txt', 'adr/**'])).toBe('*.md, docs/** +2')
+    expect(pathsShown([])).toEqual({ names: 'no pattern', more: null })
+    expect(pathsShown(['*.md', 'docs/**'])).toEqual({ names: '*.md, docs/**', more: null })
+    const four = ['*.md', 'docs/**', '*.txt', 'adr/**']
+    expect(pathsShown(four)).toEqual({ names: '*.md, docs/**', more: '+2' })
   })
 })

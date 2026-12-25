@@ -47,7 +47,15 @@ export function EnsoGauge({
             className="transition-[stroke-dasharray] duration-slow ease-out-quart"
           />
         </mask>
-        <path d={BRUSH_RING} className="fill-foreground/10" />
+        {/* With no arc to stand back from yet, the track alone has to show the color. */}
+        <path
+          d={BRUSH_RING}
+          fill="currentColor"
+          className={cn(
+            'transition-opacity duration-slow',
+            value > 0 ? 'opacity-25' : 'opacity-50',
+          )}
+        />
         <path d={BRUSH_RING} fill="currentColor" mask={`url(#${mask})`} />
       </svg>
       <span className="relative font-medium font-mono text-foreground text-xs tabular-nums">

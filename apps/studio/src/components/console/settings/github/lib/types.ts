@@ -13,11 +13,6 @@ export type DecisionInput = {
   isApproved: boolean
 }
 
-export type GithubSyncNow = {
-  sync: () => void
-  isPending: boolean
-}
-
 export type InstallationState = {
   state: RingState
   tone: Tone

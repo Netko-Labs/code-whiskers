@@ -29,12 +29,6 @@ export type FileGroup = {
   worst: FindingSeverity
 }
 
-/** `skipped` of `total` sections of the diff that no model read. */
-export type PushCoverage = {
-  skipped: number
-  total: number
-}
-
 /** too_long: no review reads it · no_answer: the model failed on it, and the next review tries again. */
 export type UnreadReason = 'too_long' | 'no_answer'
 

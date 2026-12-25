@@ -1,18 +1,10 @@
 import { formatNames } from '@/shared/format-names'
 import { lastSignalAt } from '../../ring-state'
-import { GITHUB_APP_GUIDE_URL, workerSentence } from '../../worker-words'
-import { REVIEWER_SETTINGS } from './constants'
+import { workerSentence } from '../../worker-words'
+import { AI_REVIEWER, GUIDE, remedyOf } from './remedies'
 import type { SetupSources, SetupStep } from './types'
 import { isAlerting } from './utils'
 
-const GUIDE = {
-  action: 'Open the guide',
-  link: { kind: 'external', href: GITHUB_APP_GUIDE_URL },
-} as const
-const AI_REVIEWER = {
-  action: 'Open the AI reviewer',
-  link: { kind: 'path', path: '/console/settings/general', hash: 'ai-reviewer' },
-} as const
 const DESTINATIONS = {
   action: 'Open destinations',
   link: { kind: 'path', path: '/console/alerts/destinations' },
@@ -67,7 +59,7 @@ function reviewerStep({ reviewer }: SetupSources): SetupStep {
 function afterFailure({ id, summary }: NonNullable<SetupSources['failedReview']>) {
   const cause = summary?.split('\n')[0] || 'it does not say why'
   const how = `The last one failed. ${workerSentence(cause)}`
-  if (cause.includes(REVIEWER_SETTINGS)) {
+  if (remedyOf(cause) === AI_REVIEWER) {
     return { how: `${how} Then push again.`, ...AI_REVIEWER }
   }
   return { how, action: 'Open the review', link: { kind: 'review', reviewId: id } } as const
@@ -88,7 +80,7 @@ function reviewStep({ reviews, failedReview, reviewer }: SetupSources): SetupSte
     ...base,
     how: reviews?.inFlight
       ? 'One is on its way.'
-      : 'Open a pull request in a watched repository, or push to one.',
+      : 'Open a pull request where reviews are on, or push to one.',
     action: 'Open pull requests',
     link: { kind: 'path', path: '/console/pull-requests' },
   }

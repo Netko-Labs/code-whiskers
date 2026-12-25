@@ -33,15 +33,19 @@ export type SetupTarget =
   | { kind: 'review'; reviewId: string }
   | { kind: 'external'; href: string }
 
-/** `isKnown`: its source answered; an unknown step is neither done nor to do. */
-export type SetupStep = StepProgress & {
-  step: string
-  /** What to do now, which is more than the step's name once something stands in the way. */
-  how: string
+export type SetupRemedy = {
   /** The button's words, the same ones the page it opens uses. */
   action: string
   link: SetupTarget
 }
+
+/** `isKnown`: its source answered; an unknown step is neither done nor to do. */
+export type SetupStep = StepProgress &
+  SetupRemedy & {
+    step: string
+    /** What to do now, which is more than the step's name once something stands in the way. */
+    how: string
+  }
 
 export type SetupChipProps = {
   className?: string

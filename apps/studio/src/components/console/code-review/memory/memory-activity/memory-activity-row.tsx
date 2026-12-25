@@ -1,14 +1,9 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { DataRow, DataRowMeta, DataRowNote, DataRowTrail } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
+import { onFirstClick } from '@/shared/dom-events'
 import { formatAge, formatAgo, formatDateTime } from '@/shared/format-date'
-import {
-  type ActivityRowProps,
-  changesOf,
-  describeActivity,
-  onFirstClick,
-  wherePhraseOf,
-} from '../lib'
+import { type ActivityRowProps, changesOf, describeActivity, wherePhraseOf } from '../lib'
 
 export function MemoryActivityRow(props: ActivityRowProps) {
   const { entry, repositoryName, isUndoable, isUndoing, onUndo } = props

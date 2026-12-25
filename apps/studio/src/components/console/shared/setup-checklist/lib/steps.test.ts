@@ -103,7 +103,7 @@ describe('a first review', () => {
   ) => nextWith({ reviews: { completedReviews, inFlight }, failedReview })
 
   test('is one that finished: one under way is not there yet', () => {
-    expect(after(0)?.how).toStartWith('Open a pull request')
+    expect(after(0)?.how).toBe('Open a pull request where reviews are on, or push to one.')
     expect(after(0, 1, Refused)?.how).toBe('One is on its way.')
     expect(after(1)).toBeUndefined()
     expect(after(1, 0, Refused)).toBeUndefined()

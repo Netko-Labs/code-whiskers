@@ -1,18 +1,14 @@
 import { createLogger } from '@code-whiskers/logger'
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { type PullRequestEvent, PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
-import { isBotLogin, receivePullRequest, type WantedReview } from '@code-whiskers/whiskers-service'
+import { receivePullRequest, type WantedReview } from '@code-whiskers/whiskers-service'
 import { REVIEWED_ACTIONS } from './constants'
 
 const logger = createLogger('whiskers-webhooks')
 
-function wantedReview({ action, changes, sender }: PullRequestEvent): WantedReview {
+function wantedReview({ action, changes }: PullRequestEvent): WantedReview {
   // The same commits against another base branch are another diff.
   if (action === 'edited') return changes?.base ? 'whole_diff' : 'none'
-  // A push of the bot's own answers a review thread on this PR; it needs no self-review.
-  const isOwnPush =
-    action === 'synchronize' && isBotLogin(sender?.login, whiskersEnvConfig.github.botHandle)
-  return REVIEWED_ACTIONS.has(action) && !isOwnPush ? 'push' : 'none'
+  return REVIEWED_ACTIONS.has(action) ? 'push' : 'none'
 }
 
 /**

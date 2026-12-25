@@ -2,11 +2,12 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { Spinner } from '@code-whiskers/ui/components/spinner'
 import { IconArrowUpRight, IconRefresh } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
+import { SetupLink } from '../../../shared/setup-checklist'
 import { pullRequestUrl } from '../../shared/review-model'
 import type { ReviewActionsProps } from '../lib'
 
 export function ReviewActions({ thread, steps, rerun }: ReviewActionsProps) {
-  const { github, isResumeOffered } = steps
+  const { github, isResumeOffered, remedy } = steps
   const { slug, target } = thread
 
   return (
@@ -19,6 +20,14 @@ export function ReviewActions({ thread, steps, rerun }: ReviewActionsProps) {
         >
           Turn on reviews
         </Link>
+      )}
+      {remedy && (
+        <SetupLink
+          link={remedy.link}
+          className={buttonVariants({ size: 'sm', variant: 'outline' })}
+        >
+          {remedy.action}
+        </SetupLink>
       )}
       {steps.rerun && (
         <Button

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { review } from '../../review-fixtures'
 import {
+  blobUrl,
   isInterrupted,
   isLeftToPerson,
-  pushCoverage,
   readingTime,
   summaryLines,
   unreadFilesOf,
@@ -13,9 +13,7 @@ const partial = (names: string) =>
   `Partial review — 2 of 9 sections could not be reviewed.\nNot read in full: ${names}.\n- one\n• two`
 
 describe('what a partial review left out', () => {
-  test('how much, and the summary without what it says of itself', () => {
-    expect(pushCoverage(partial('src/big.ts (too long)'))).toEqual({ skipped: 2, total: 9 })
-    expect(pushCoverage('fine')).toBeNull()
+  test('is not among what the change does', () => {
     expect(summaryLines(partial('src/big.ts (too long)'))).toEqual(['- one', '- two'])
     expect(summaryLines('Reads carts in cents.\n\nRounds once.')).toEqual([
       'Reads carts in cents.',
@@ -51,6 +49,12 @@ describe('what a partial review left out', () => {
     expect(isLeftToPerson([tooLong, unanswered])).toBe(false)
     expect(isLeftToPerson([])).toBe(false)
   })
+})
+
+test('a file is found on GitHub whatever its name holds', () => {
+  const root = 'https://github.com/Acme/web/blob/a1b2c3d'
+  expect(blobUrl('Acme/web', 'a1b2c3d', 'src/C#/why?.cs', 4)).toBe(`${root}/src/C%23/why%3F.cs#L4`)
+  expect(blobUrl('Acme/web', 'a1b2c3d', 'app/[id]/a b.tsx')).toBe(`${root}/app/%5Bid%5D/a%20b.tsx`)
 })
 
 test('a run takes as long as it was read, not as long as it waited', () => {

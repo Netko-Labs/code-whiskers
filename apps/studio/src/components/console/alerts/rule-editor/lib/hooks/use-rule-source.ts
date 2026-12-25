@@ -33,7 +33,7 @@ export function useRuleSource(
 
   // Asked for one project, the editor must not quietly open on all of them.
   if (project && !names.projects) return { status: 'error', missing: 'The project', retry }
-  const wanted = names.projects?.find(({ id }) => id === project)
+  const wanted = project ? (names.projects?.find(({ id }) => id === project) ?? null) : undefined
   const initial = newRuleDraft(template, wanted, orgs.data)
   return initial ? { status: 'ready', initial, rule: null } : { status: 'unconnected' }
 }

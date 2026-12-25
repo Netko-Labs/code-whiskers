@@ -1,4 +1,5 @@
 import { countOf, nounFor } from '@/components/shared/stats'
+import { workerSentence } from '../../../../shared/worker-words'
 import type { LoopFacts, LoopSentenceInput, UnreadFile } from '../types'
 import { INTERRUPTED_PATTERN, NUMBER_WORDS, ROUND_LIMIT } from '../values'
 import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime, shortSha } from './format'
@@ -18,12 +19,8 @@ export function inWords(count: number, noun: string): string {
 const commitOf = (sha: string | null | undefined) =>
   sha ? `\`${shortSha(sha)}\`` : 'the newest push'
 
-/** Ends whatever the worker wrote as a sentence of ours would. */
-function asSentence(text: string | null | undefined): string {
-  const line = text?.trim()
-  if (!line) return ''
-  return ` ${capital(line)}${/[.!?]$/.test(line) ? '' : '.'}`
-}
+const reasonIn = (text: string | null | undefined): string =>
+  text?.trim() ? ` ${workerSentence(text)}` : ''
 
 function roundIn({ round }: LoopFacts): string {
   if (round === null) return ''
@@ -55,13 +52,16 @@ function whoReadsRest(unread: UnreadFile[], isPaused: boolean): string {
 const alsoUnread = ({ unread }: LoopFacts): string =>
   unread.length > 0 ? `, and ${inWords(unread.length, 'file')} not read` : ''
 
+const isReadInFull = ({ unread, settled }: LoopFacts): boolean =>
+  unread.length === 0 && !isPartialReview(settled?.summary ?? null)
+
 function workLeft(facts: LoopFacts, isPaused: boolean): string {
-  const { toFix, unread, settled } = facts
+  const { toFix, unread } = facts
   if (toFix > 0) {
     const next = isPaused ? PAUSED : 'Whiskers reads the next push on its own'
     return `${roundIn(facts)}${capital(leftInWords(facts))}${alsoUnread(facts)}; ${next}.`
   }
-  if (!isPartialReview(settled?.summary ?? null)) {
+  if (isReadInFull(facts)) {
     return `${roundIn(facts)}Nothing left to fix; Whiskers updates its verdict on its own.`
   }
   const what = `${unreadInWords(unread)} ${unread.length > 1 ? 'were' : 'was'} not read`
@@ -108,7 +108,7 @@ function reading({ review }: LoopFacts, now: Date): string {
 
 function failed({ review }: LoopFacts, isPaused: boolean): string {
   const how = review && isInterrupted(review) ? 'was interrupted' : 'failed'
-  const why = asSentence(review?.summary?.replace(INTERRUPTED_PATTERN, ''))
+  const why = reasonIn(review?.summary?.replace(INTERRUPTED_PATTERN, ''))
   const next = isPaused ? 'Reviews are paused for this repository.' : 'Run it again, or push.'
   return `The review of ${commitOf(review?.headSha)} ${how}.${why} ${next}`
 }
@@ -116,7 +116,7 @@ function failed({ review }: LoopFacts, isPaused: boolean): string {
 function unread({ review, head }: LoopFacts, isPaused: boolean): string {
   const isDropped = review?.status === 'superseded' && (!head || review.headSha === head)
   if (isDropped && review.summary) {
-    return `${capital(commitOf(review.headSha))} was not reviewed.${asSentence(review.summary)}`
+    return `${capital(commitOf(review.headSha))} was not reviewed.${reasonIn(review.summary)}`
   }
   const what = head ? `Nobody has read ${commitOf(head)}, the newest push` : 'Nobody has read it'
   return isPaused
@@ -156,7 +156,10 @@ export function loopSentence({
   }
 }
 
-function filesNotRead({ unread }: LoopFacts): string {
+/** With every finding settled: what still holds it, if anything does. */
+function restInRow(facts: LoopFacts): string {
+  const { unread } = facts
+  if (isReadInFull(facts)) return 'Nothing to fix'
   if (unread.length === 0) return 'Not read in full'
   return unread.some(isReadNextTime)
     ? `${countOf(unread.length, 'file')} not read`
@@ -172,7 +175,7 @@ function toFixInRow({ toFix, critical }: LoopFacts): string {
 
 function handoverInRow(facts: LoopFacts): string {
   const reason = handoverReason(facts)
-  if (reason === 'unread') return filesNotRead(facts)
+  if (reason === 'unread') return restInRow(facts)
   return reason === 'round_limit'
     ? `${facts.toFix} left after ${countOf(facts.round ?? ROUND_LIMIT, 'round')}`
     : `${facts.toFix} left, no progress`
@@ -200,6 +203,6 @@ export function loopWords(facts: LoopFacts, pushes: number): string {
       if (isDraft) return 'Nothing to fix'
       return suggestions > 0 ? countOf(suggestions, 'suggestion') : ''
     default:
-      return toFix > 0 ? toFixInRow(facts) : filesNotRead(facts)
+      return toFix > 0 ? toFixInRow(facts) : restInRow(facts)
   }
 }
