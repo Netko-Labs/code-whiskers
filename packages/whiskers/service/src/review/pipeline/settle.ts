@@ -7,7 +7,7 @@ import { newSideLines } from '../grounding'
 import { closeRound, findingOfRow, rowsBeforeRound, rowsNewestFirst } from '../loop'
 import { openBlockers, recheckBlockers } from '../recheck'
 import { BLOCKING_SEVERITIES } from '../render'
-import { settleFindings, standingOf, suppressedFindings } from '../settle'
+import { settleFindings, standingOf, suppressedFindings, withdrawnSince } from '../settle'
 import type { Decisions, ReviewedFinding } from '../types'
 import type { PullRequestReading, SettledRound, SettleInput } from './types'
 
@@ -113,5 +113,9 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
     isTooLong: isOnlyTooLong(coverage),
   })
   const findings = [...loop.findings, ...suggestionsLeft(rows, round, input)]
-  return { loop: { ...loop, findings }, settledCount: settled.length }
+  const withdrawnFingerprints = [
+    ...loop.withdrawnFingerprints,
+    ...withdrawnSince(previous?.findings ?? [], threads),
+  ]
+  return { loop: { ...loop, findings, withdrawnFingerprints }, settledCount: settled.length }
 }

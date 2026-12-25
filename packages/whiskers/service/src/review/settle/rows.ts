@@ -22,6 +22,17 @@ export function isRowOf(row: Finding, thread: PriorThread): boolean {
     : isSameFinding(row, threadClaim(thread))
 }
 
+/**
+ * The ids of a review's findings that the bot has withdrawn on their conversation since. It does so
+ * for a coding agent's objection, between two reviews: none has named them yet.
+ */
+export function withdrawnSince(rows: Finding[], threads: PriorThread[]): string[] {
+  const withdrawn = threads.filter((thread) => thread.isWithdrawn)
+  return rows.flatMap((row) =>
+    row.fingerprint && withdrawn.some((thread) => isRowOf(row, thread)) ? [row.fingerprint] : [],
+  )
+}
+
 /** A stored finding as a thread nobody answered: it never got one, or GitHub did not list them. */
 export function threadOfRow(row: Finding): PriorThread {
   return {

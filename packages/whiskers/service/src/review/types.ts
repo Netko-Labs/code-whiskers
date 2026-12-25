@@ -84,6 +84,7 @@ export type PriorThread = {
   fingerprint?: string
   round?: number
   isFixed?: boolean
+  isWithdrawn?: boolean
   isExplained?: boolean
   isReopened?: boolean
   isDismissed?: boolean

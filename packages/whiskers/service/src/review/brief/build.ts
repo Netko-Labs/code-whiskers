@@ -7,6 +7,7 @@ import {
   HEADLINE,
   HOTSPOT_LIMIT,
   HUMAN_REASON,
+  LEFT_NO_TITLE,
   LIST_LIMIT,
   MEMORY_LIMIT,
 } from './constants'
@@ -67,13 +68,17 @@ function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   for (const [index, review] of read.entries()) {
     const round = review.round ?? index + 1
     const known = rounds.get(round)
-    const titlesOf = (ids: string[] = []) => ids.map((id) => titleOf.get(id) ?? id)
+    const titlesOf = (ids: string[] = [], untitled?: string) =>
+      ids.map((id) => titleOf.get(id) ?? untitled ?? id)
     rounds.set(round, {
       round,
       head: review.headSha,
       verdict: review.loopVerdict,
       fixed: [...(known?.fixed ?? []), ...titlesOf(review.fixedSinceLastRound)],
-      withdrawn: [...(known?.withdrawn ?? []), ...titlesOf(review.withdrawnSinceLastRound)],
+      withdrawn: [
+        ...(known?.withdrawn ?? []),
+        ...titlesOf(review.withdrawnSinceLastRound, LEFT_NO_TITLE),
+      ],
     })
   }
   return [...rounds.values()]
