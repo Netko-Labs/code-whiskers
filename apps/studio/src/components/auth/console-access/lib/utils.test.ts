@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
 import { type Viewer, viewerQuery } from '@/integrations/studio-api'
 import { withWindow } from '@/shared/open-window'
-import { accessOf, checkStateOf } from './utils'
+import { accessOf, checkStateOf, uncheckedReason } from './utils'
 
 const viewer: Viewer = {
   id: 'u1',
@@ -71,5 +71,14 @@ describe('checkStateOf', () => {
     expect(checkStateOf(undefined, null)).toBe('checking')
     expect(checkStateOf(asked, null)).toBe('refused')
     expect(checkStateOf(asked, new ResponseError('worker down', 502))).toBe('unanswered')
+  })
+
+  test('nor is a sign-in that GitHub cannot be asked with', () => {
+    const skipped = { ...asked, skipped: 'no-github-account' } as const
+    expect(checkStateOf(skipped, null)).toBe('unanswered')
+    expect(uncheckedReason(skipped, null)).toBe(
+      'Not checked: GitHub no longer knows this sign-in. Sign out and sign in again.',
+    )
+    expect(uncheckedReason(asked, null)).toBeNull()
   })
 })

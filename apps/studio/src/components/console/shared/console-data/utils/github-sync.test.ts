@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { GITHUB_AWAY } from '@code-whiskers/studio-domain'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { alertFiringsQuery, alertPreviewQuery, alertRulesQuery } from '@/integrations/alerts-api'
 import { ResponseError } from '@/integrations/observability'
@@ -132,4 +133,7 @@ test('a sync nobody asked for names what someone can mend, else what it leaves o
   expect(uncheckedNote(cut, true)).toBe(open)
   expect(uncheckedNote(refused, false)).toBeNull()
   expect(uncheckedNote(cut, false)).toBe(open)
+  const away = new ResponseError(`${GITHUB_AWAY}.`, 424)
+  expect(uncheckedNote(away, true)).toBe(open)
+  expect(uncheckedNote(away, false)).toBe(open)
 })

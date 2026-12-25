@@ -26,9 +26,8 @@ export function startFakeStudio() {
     fetch: async (request) => {
       const path = new URL(request.url).pathname.replace('/api/internal/', '')
       if (request.method === 'GET') return Response.json(studio.rules)
-      // Either can be from a test that ran before: a hint waits for up to a second, and a reopened
-      // issue is reported again and again for two minutes.
-      if (path === 'events' || path === 'issues/transition') return Response.json({})
+      // It can be from a test that ran before: a hint waits for up to a second.
+      if (path === 'events') return Response.json({})
       studio.posts.push({ path, body: (await request.json()) as Record<string, unknown> })
       return studio.refused.includes(path)
         ? new Response('down', { status: 503 })

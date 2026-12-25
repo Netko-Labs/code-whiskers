@@ -1,3 +1,4 @@
+import { GITHUB_AWAY } from '@code-whiskers/studio-domain'
 import type { Query, QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
 import { organizationsQuery, repositoriesQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
@@ -45,8 +46,9 @@ export async function refetchAfterSync(queryClient: QueryClient): Promise<void> 
  * leaves open. Nothing before the first account, where the setup already names the cause.
  */
 export function uncheckedNote(error: unknown, hasAccount: boolean): string | null {
-  const isMendable = error instanceof ResponseError && error.status < 500
+  const cause = failureReason(error)
+  const isMendable =
+    error instanceof ResponseError && error.status < 500 && !cause.startsWith(GITHUB_AWAY)
   if (isMendable && !hasAccount) return null
-  const reason = isMendable ? failureReason(error) : 'repositories and access may be out of date'
-  return `GitHub could not be checked: ${reason}`
+  return `GitHub could not be checked: ${isMendable ? cause : 'repositories and access may be out of date'}`
 }

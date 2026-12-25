@@ -7,7 +7,7 @@ import {
   type StudioLimits,
 } from '@code-whiskers/whiskers-domain'
 import { studioReviewer } from '../review/providers'
-import type { RetentionDays } from './types'
+import type { IngestLimits, RetentionDays } from './types'
 
 let lastAnswer: Partial<StudioLimits> | null = null
 
@@ -24,11 +24,13 @@ async function studioLimits(): Promise<Partial<StudioLimits> | null> {
 }
 
 function inheritedLimit(name: LimitName): number {
-  const { review, telemetry } = whiskersEnvConfig
+  const { review, telemetry, ingest } = whiskersEnvConfig
   return {
     maxConcurrentReviews: review.maxConcurrentReviews,
     errorRetentionDays: telemetry.errorEventRetentionDays,
     telemetryRetentionDays: telemetry.retentionDays,
+    ingestErrorsPerMinute: ingest.errorsPerMinute,
+    ingestTelemetryPerMinute: ingest.telemetryPerMinute,
   }[name]
 }
 
@@ -50,6 +52,16 @@ export async function retentionDays(): Promise<RetentionDays | null> {
   }
 }
 
+/** By what studio said last. Ingest waits for nobody, so somebody else has to ask from time to time. */
+export const ingestLimits = (): IngestLimits => ({
+  errors: lastAnswer?.ingestErrorsPerMinute ?? inheritedLimit('ingestErrorsPerMinute'),
+  telemetry: lastAnswer?.ingestTelemetryPerMinute ?? inheritedLimit('ingestTelemetryPerMinute'),
+})
+
+export const refreshLimits = async (): Promise<void> => {
+  await studioLimits()
+}
+
 /** Every limit in force, who said so and what it falls back to. */
 export async function limitsReport(env: NodeJS.ProcessEnv = process.env): Promise<LimitsReport> {
   const limits = await studioLimits()
@@ -64,5 +76,7 @@ export async function limitsReport(env: NodeJS.ProcessEnv = process.env): Promis
     maxConcurrentReviews: originOf('maxConcurrentReviews'),
     errorRetentionDays: originOf('errorRetentionDays'),
     telemetryRetentionDays: originOf('telemetryRetentionDays'),
+    ingestErrorsPerMinute: originOf('ingestErrorsPerMinute'),
+    ingestTelemetryPerMinute: originOf('ingestTelemetryPerMinute'),
   }
 }

@@ -1,11 +1,14 @@
 import type {
+  Event,
   ISSUE_BADGES,
   Issue,
   IssueListQuery,
+  IssueTransition,
   OverviewRange,
   Project,
   ProjectKey,
 } from '@code-whiskers/whiskers-domain'
+import type { RefusedToday } from '../usage'
 
 export interface EventFrame {
   file: string
@@ -203,6 +206,8 @@ export type ProjectSummary = Pick<
   issues: number
   /** Still unresolved. */
   openIssues: number
+  /** Null while nothing was turned away today. */
+  refusedToday: RefusedToday | null
 }
 
 export interface BucketWindow {
@@ -260,6 +265,11 @@ export interface Overview {
   deploys: OverviewDeploy[]
   totals: OverviewTotals
 }
+
+/** `at` is when the event arrived that it came back on. */
+export type Reopening = { issueId: string; kind: IssueTransition; at: Date }
+
+export type ReopeningCause = Omit<Event, 'eventId' | 'payload' | 'userKey'>
 
 export type RepositoryIssue = {
   id: string

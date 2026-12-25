@@ -1,15 +1,17 @@
-import { type Limits, LimitsSchema } from '@code-whiskers/studio-domain'
+import { type Limits, type LimitsPatch, LimitsSchema } from '@code-whiskers/studio-domain'
 import { countOf, formatInteger } from '@/components/shared/stats'
 import { numberOrNull } from '../../../lib'
 import type { LimitOrigins, LimitsDraft, ParsedLimits } from './types'
 import { LIMIT_SPECS } from './values'
 
-export function limitsDraftFrom(limits?: Limits): LimitsDraft {
+export function limitsDraftFrom(limits?: LimitsPatch): LimitsDraft {
   const textOf = (value: number | null | undefined) => value?.toString() ?? ''
   return {
     maxConcurrentReviews: textOf(limits?.maxConcurrentReviews),
     errorRetentionDays: textOf(limits?.errorRetentionDays),
     telemetryRetentionDays: textOf(limits?.telemetryRetentionDays),
+    ingestErrorsPerMinute: textOf(limits?.ingestErrorsPerMinute),
+    ingestTelemetryPerMinute: textOf(limits?.ingestTelemetryPerMinute),
   }
 }
 
@@ -18,6 +20,8 @@ export function parseLimits(draft: LimitsDraft): ParsedLimits {
     maxConcurrentReviews: numberOrNull(draft.maxConcurrentReviews),
     errorRetentionDays: numberOrNull(draft.errorRetentionDays),
     telemetryRetentionDays: numberOrNull(draft.telemetryRetentionDays),
+    ingestErrorsPerMinute: numberOrNull(draft.ingestErrorsPerMinute),
+    ingestTelemetryPerMinute: numberOrNull(draft.ingestTelemetryPerMinute),
   }
   const parsed = LimitsSchema.safeParse(values)
   if (parsed.success) return { limits: parsed.data, errors: {} }
@@ -35,7 +39,7 @@ export function parseLimits(draft: LimitsDraft): ParsedLimits {
  */
 export function lossOf(
   limits: Limits | null,
-  saved: Limits | undefined,
+  saved: LimitsPatch | undefined,
   origins: LimitOrigins,
 ): string | null {
   if (!limits) return null

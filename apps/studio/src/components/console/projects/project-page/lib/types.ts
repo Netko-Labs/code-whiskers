@@ -33,6 +33,10 @@ export type SignalRowProps = {
   row: SignalRow
 }
 
+export type ProjectRefusalProps = {
+  words: string
+}
+
 export type GeneralDraft = {
   name?: string
   repository?: string

@@ -1,9 +1,7 @@
 import type { ParsedBatch } from '@code-whiskers/whiskers-service'
+import type { Context } from 'elysia'
 
-export interface RouteContext {
-  request: Request
-  set: { status?: number | string }
-}
+export type RouteContext = Pick<Context, 'request' | 'set'>
 
 /** One OTLP signal: how its payload becomes rows, and what its partial success calls a drop. */
 export interface OtlpSignal<Payload, Row> {

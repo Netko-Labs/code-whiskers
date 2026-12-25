@@ -46,6 +46,10 @@ export const WhiskersConfigSchema = z.object({
     retentionDays: z.number().int().positive(),
     errorEventRetentionDays: z.number().int().positive(),
   }),
+  ingest: z.object({
+    errorsPerMinute: z.number().int().positive(),
+    telemetryPerMinute: z.number().int().positive(),
+  }),
   observability: z.object({
     serviceName: z.string(),
     release: z.string(),

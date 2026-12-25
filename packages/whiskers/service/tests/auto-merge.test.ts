@@ -64,11 +64,17 @@ afterAll(() => github.mockRestore())
 
 describe('a merge left to GitHub', () => {
   test('is bound to the commit that was checked, where the branch waits for our check', async () => {
-    for (const waits of [{ rules: [WAITS_FOR_US] }, { contexts: ['build', CHECK_NAME] }]) {
+    // With a merge queue GitHub adds it there, once the checks pass.
+    const queue = { type: 'merge_queue', parameters: {} }
+    for (const waits of [
+      { rules: [WAITS_FOR_US] },
+      { rules: [WAITS_FOR_US, queue] },
+      { contexts: ['build', CHECK_NAME] },
+    ]) {
       expect(await left(waits)).toEqual({ isAutoMerge: true, method: 'squash' })
     }
     const bound = { id: 'PR_1', mergeMethod: 'SQUASH', head: HEAD }
-    expect(switchedOn).toEqual([bound, bound])
+    expect(switchedOn).toEqual([bound, bound, bound])
   })
 
   test('is refused where GitHub would not wait for the review', async () => {

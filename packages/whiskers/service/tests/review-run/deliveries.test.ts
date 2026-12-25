@@ -56,11 +56,13 @@ describe('a lost event is asked for again', () => {
       attempt(5, { action: 'closed' }),
       attempt(5, { event: 'issue_comment', action: 'created' }),
       attempt(5, { event: 'check_run', action: 'rerequested' }),
+      attempt(5, { event: 'merge_group', action: 'checks_requested' }),
       attempt(5, { event: 'installation', action: 'created' }),
     ]
     const noise = [
       attempt(5, { action: 'labeled' }),
       attempt(5, { event: 'check_run', action: 'completed' }),
+      attempt(5, { event: 'merge_group', action: 'destroyed' }),
       attempt(5, { event: 'push', action: null }),
     ]
     expect(dueRedeliveries([...noise, ...worthIt], NOW)).toEqual(worthIt)

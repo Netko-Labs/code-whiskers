@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["."],
+  "exclude": [],
+  "compilerOptions": { "lib": ["ESNext", "DOM", "DOM.Iterable"] }
+}

@@ -25,6 +25,12 @@ const whiskers = Bun.serve({
     })
     if (!isStudioKnown) return new Response('Unauthorized', { status: 401 })
     const { pathname, searchParams } = new URL(request.url)
+    if (searchParams.get('sentry_key') === 'flooding') {
+      return Response.json(
+        { error: 'over its limit' },
+        { status: 429, headers: { 'retry-after': '9', 'x-sentry-rate-limits': '9:error:project' } },
+      )
+    }
     const isKnown = !pathname.startsWith('/api/') || searchParams.get('sentry_key') === 'live'
     return Response.json(isKnown ? [{ id: 'r1' }] : { error: 'bad sentry_key' }, {
       status: isKnown ? 200 : 401,
@@ -239,6 +245,21 @@ describe('browser SDKs on other origins', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*')
     expect(response.headers.has('access-control-allow-credentials')).toBe(false)
     expect(received[0]?.path).toBe('/api/42/envelope/')
+  })
+
+  test('the page of a project over its limit can read how long to wait', async () => {
+    const response = await call('/api/42/envelope/?sentry_key=flooding', {
+      method: 'POST',
+      body: '{}',
+    })
+    expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('9')
+    expect(response.headers.get('x-sentry-rate-limits')).toBe('9:error:project')
+    expect(response.headers.get('access-control-expose-headers')?.split(', ')).toEqual([
+      'retry-after',
+      'x-sentry-rate-limits',
+    ])
+    expect(await response.json()).toEqual({ error: 'over its limit' })
   })
 
   test('and still when the worker is away', async () => {

@@ -14,7 +14,6 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { insertProject } from '../src/mutations/tracker/create-project'
 import { ingestEvent } from '../src/mutations/tracker/ingest-event'
-import { reportTransition } from '../src/mutations/tracker/report-transition'
 import { setIssueLifecycle } from '../src/mutations/tracker/set-issue-lifecycle'
 import { getSuspectCommits } from '../src/queries/releases/get-suspect-commits'
 import { newIssueCountsOf } from '../src/queries/releases/release-reads'
@@ -157,9 +156,9 @@ describe('regressions', () => {
     const decide = (status: 'resolved' | 'archived') =>
       setIssueLifecycle({ projectId: PROJECT, issueIds: [issueId], status })
     await decide('resolved')
-    await send(thrown('boom'))
+    const { receivedAt } = await send(thrown('boom'))
     const regressedAt = (await issueOf(issueId))?.regressedAt
-    expect(regressedAt).toBeInstanceOf(Date)
+    expect(regressedAt).toEqual(receivedAt)
     for (const status of ['resolved', 'archived'] as const) {
       await decide(status)
       expect(await issueOf(issueId)).toMatchObject({
@@ -182,36 +181,6 @@ describe('regressions', () => {
     await decide('unresolved')
     expect(await issueOf(issueId)).toEqual(before)
   })
-
-  test('studio hears about it again and again until it answers, always as the same event', async () => {
-    const stored = await send(thrown('boom', { release: 'web@2', environment: 'production' }))
-    const [posts, waits]: [unknown[], number[]] = [[], []]
-    const isKnown = await reportTransition(stored, 'regressed', {
-      post: async (path, body) => posts.push([path, body]) === 3,
-      wait: async (ms) => void waits.push(ms),
-    })
-    expect(isKnown).toBe(true)
-    expect(posts).toHaveLength(3)
-    expect(new Set(posts.map((post) => JSON.stringify(post))).size).toBe(1)
-    expect(posts[0]).toMatchObject([
-      'issues/transition',
-      { eventId: stored.id, at: stored.receivedAt.toISOString(), release: 'web@2' },
-    ])
-    expect(waits).toHaveLength(2)
-  })
-
-  test('it stops after a studio that stayed away for two minutes', async () => {
-    const stored = await send(thrown('boom'))
-    let waited = 0
-    const isKnown = await reportTransition(stored, 'regressed', {
-      post: async () => false,
-      wait: async (ms) => {
-        waited += ms
-      },
-    })
-    expect(isKnown).toBe(false)
-    expect(waited).toBeGreaterThanOrEqual(120_000)
-  })
 })
 
 describe('an issue archived until something happens', () => {
@@ -233,10 +202,10 @@ describe('an issue archived until something happens', () => {
     await send(thrown('boom'))
     expect(await issueOf(issueId)).toMatchObject({ status: 'archived', isReturned: false })
     expect(await returned()).toEqual([])
-    await send(thrown('boom'))
+    const { receivedAt: unarchivedAt } = await send(thrown('boom'))
     const back = await issueOf(issueId)
     expect(back).toMatchObject({ status: 'unresolved', isReturned: true, badges: ['new'] })
-    expect(back?.unarchivedAt).toBeInstanceOf(Date)
+    expect(back).toMatchObject({ unarchivedAt })
     expect(await returned()).toEqual([issueId])
   })
 

@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import {
+  admit,
   ingestEvent,
   parseEnvelope,
   parseStoreEvent,
@@ -8,7 +9,7 @@ import {
   STORE_BODY_LIMITS,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
-import { clientKeyFrom, type RouteContext } from '../shared'
+import { clientKeyFrom, type RouteContext, turnAwayEvent } from '../shared'
 
 const logger = createLogger('whiskers-ingest')
 
@@ -28,9 +29,14 @@ export const ingestRoutes = new Elysia({ name: 'ingest', prefix: '/api' })
       set.status = 401
       return { error: 'unknown project or bad sentry_key' }
     }
+    const refusal = admit(project.id, 'errors')
+    if (refusal) return turnAwayEvent(set, refusal)
     const body = await readIngestBody(request)
     if (!body.ok) return refuse(set, path, body.status, body.error)
     const event = parseEnvelope(body.bytes)
+    // Others were let in while this one was read. An envelope without an event takes nothing.
+    const late = event && admit(project.id, 'errors', 1)
+    if (late) return turnAwayEvent(set, late)
     if (event) await ingestEvent(project.id, event)
     logger.info({ projectId: project.id, events: event ? 1 : 0 }, 'envelope ingested')
     return { id: event?.event_id ?? crypto.randomUUID().replaceAll('-', '') }
@@ -42,10 +48,14 @@ export const ingestRoutes = new Elysia({ name: 'ingest', prefix: '/api' })
       set.status = 401
       return { error: 'unknown project or bad sentry_key' }
     }
+    const refusal = admit(project.id, 'errors')
+    if (refusal) return turnAwayEvent(set, refusal)
     const body = await readIngestBody(request, STORE_BODY_LIMITS)
     if (!body.ok) return refuse(set, path, body.status, body.error)
     const event = parseStoreEvent(body.bytes)
     if (!event) return refuse(set, path, 400, 'malformed event')
+    const late = admit(project.id, 'errors', 1)
+    if (late) return turnAwayEvent(set, late)
     await ingestEvent(project.id, event)
     return { id: event.event_id ?? crypto.randomUUID().replaceAll('-', '') }
   })

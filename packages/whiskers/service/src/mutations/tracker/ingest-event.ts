@@ -161,14 +161,13 @@ export const ingestEvent = async (
         },
       )
       if (isNew || transition) {
-        const now = new Date()
         await tx
           .update(issueTable)
           .set({
             ...(isNew && { userCount: sql`${issueTable.userCount} + 1` }),
             ...(transition && REOPENED),
-            ...(transition === 'regressed' && { regressedAt: now }),
-            ...(transition === 'unarchived' && { unarchivedAt: now }),
+            ...(transition === 'regressed' && { regressedAt: stored.receivedAt }),
+            ...(transition === 'unarchived' && { unarchivedAt: stored.receivedAt }),
           })
           .where(eq(issueTable.id, issue.id))
       }
@@ -181,7 +180,8 @@ export const ingestEvent = async (
     const { stored, transition } = outcome
     if (release) touchRelease(projectId, release, stored.receivedAt)
     if (transition) {
-      void reportTransition(stored, transition).catch((error) =>
+      const reopening = { issueId: stored.issueId, kind: transition, at: stored.receivedAt }
+      void reportTransition(reopening, stored).catch((error) =>
         reportError(error, { tags: { task: 'issue-transition' } }),
       )
     }

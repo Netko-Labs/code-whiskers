@@ -5,7 +5,9 @@ import { assertProductionEnv, whiskersEnvConfig } from '@code-whiskers/whiskers-
 import { closeDb } from '@code-whiskers/whiskers-repository'
 import {
   reviewProvider,
+  saveRefusals,
   startAlertLoop,
+  startIntakeLoop,
   startReactionLoop,
   startRetentionLoop,
   startReviewLoops,
@@ -33,6 +35,7 @@ reviewProvider()
   })
   .catch((error: unknown) => logger.warn({ err: error }, 'reviewer status unavailable'))
 startAlertLoop()
+startIntakeLoop()
 startRetentionLoop()
 startUsageLoop()
 startReactionLoop()
@@ -44,6 +47,9 @@ const shutdown = async (signal: string) => {
     logger.warn({ err: error }, 'reviews not handed over; they count as lost in minutes')
   })
   await app.stop()
+  await saveRefusals().catch((error: unknown) => {
+    logger.warn({ err: error }, 'what was turned away in the last minute is not counted')
+  })
   await closeDb()
   await shutdownTelemetry()
   process.exit(0)

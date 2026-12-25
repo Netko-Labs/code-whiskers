@@ -200,6 +200,7 @@ may be several workers.
 | `INTERNAL_TOKEN` * | The same as studio's |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_B64`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_BOT_HANDLE` | From the GitHub App |
 | `MAX_CONCURRENT_REVIEWS`, `ERROR_EVENT_RETENTION_DAYS`, `TELEMETRY_RETENTION_DAYS` | 3 reviews at once, errors kept for 90 days, logs and traces for 7, unless Settings → General → Limits says otherwise |
+| `INGEST_ERRORS_PER_MINUTE`, `INGEST_TELEMETRY_PER_MINUTE` | What one project may send in a minute: 600 errors, 30,000 log lines and spans, unless the same page says otherwise |
 
 Both log from `info` up, unless `LOG_LEVEL` says otherwise. The reviewer's own variables are in
 [`docs/reviews.md`](docs/reviews.md), those for reporting the apps' own errors in

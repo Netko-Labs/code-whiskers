@@ -428,7 +428,7 @@ column stays until the next press outside `frame`; a finger that went on to scro
 | `open` | a ring with a gap | waiting on someone | an unresolved issue, one back from the archive, changes requested, a release whose new issues are open, a quiet project, a key nobody used yet |
 | `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
 | `closed` | a full ring and a check | finished and good | resolved, approved, armed, a project that receives, the deploy that runs now |
-| `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell, a release that brought issues back |
+| `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell, a release that brought issues back, what a limit turned away |
 | `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a rule that waits for its first destination, a replaced deploy, a revoked or disabled key, a project that never received anything or takes nothing any more, a setup step nobody could check |
 | `running` | a turning arc | in flight | a review reading a push, the wait for a project's first event |
 
@@ -761,9 +761,11 @@ about it, which leads to the review, and why it is a suspect.
 The list answers "is it alive": receiving (something in the last 24 hours), quiet, or nothing yet,
 and when each kind of thing last came. The page of one project goes from the answer to the danger:
 what arrives, the DSN, name and repository, client keys, deploys, delete. `#keys` and `#deploys`
-land on their sections. One that sends logs and traces and never an error works: nothing waits for
-its first event, and its setup opens on the OpenTelemetry steps. A project that is gone and a
-project that could not be read are two screens (`ProjectGate`).
+land on their sections. When a limit turned something away today, that stands under what arrives, in
+requests, because nobody read what was in them, and with the way to the limit. One that sends logs
+and traces and never an error works: nothing waits for its first event, and its setup opens on the
+OpenTelemetry steps. A project that is gone and a project that could not be read are two screens
+(`ProjectGate`).
 
 Setup is one column around one dark pane (`console/shared/project-setup`: `ProjectGuide`, also on an
 empty issue list as `ProjectInstallPanel`): pick a platform, copy the steps, and the ring at the

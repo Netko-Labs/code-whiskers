@@ -1,7 +1,7 @@
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   InstanceSettingsSchema,
-  LimitsSchema,
+  LimitsPatchSchema,
   ModelCatalogQuerySchema,
   ReviewerCredentialSchema,
   ReviewerSettingsSchema,
@@ -49,9 +49,9 @@ export const instanceRoutes = new Elysia({ name: 'instance', prefix: '/instance'
   .get('/health', { member: true }, () => probeWhiskers())
   // (￣ー￣) studio's side of the storage picture; whiskers answers /v1/instance for its own
   .get('/storage', { member: true }, () => getStudioStorage())
-  // (￣～￣) how many reviews at once, and how long errors, logs and traces are kept
+  // (￣～￣) how many reviews at once, how long things are kept, and what a project may send
   .get('/limits', { member: true }, () => getLimits())
-  .patch('/limits', { member: true, body: LimitsSchema }, ({ body, user }) =>
+  .patch('/limits', { member: true, body: LimitsPatchSchema }, ({ body, user }) =>
     updateLimits(user.id, body),
   )
   // (・ω・) which AI reviewer the worker runs; credentials as presence flags only

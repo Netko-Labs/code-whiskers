@@ -3,7 +3,13 @@ import type {
   TelemetryRangeQuery,
   TraceFilterQuery,
 } from '@code-whiskers/whiskers-domain'
-import type { LogFilter, TelemetryScope, TraceFilter } from '@code-whiskers/whiskers-service'
+import type {
+  LogFilter,
+  Refusal,
+  TelemetryScope,
+  TraceFilter,
+} from '@code-whiskers/whiskers-service'
+import type { RouteContext } from './types'
 
 export function projectIdsOf(value: string | undefined): string[] | undefined {
   const ids = value
@@ -25,6 +31,32 @@ export function clientKeyFrom(
   const dsn = request.headers.get('authorization')?.match(/^DSN\s+(\S+)$/i)?.[1]
   if (dsn) return dsn
   return request.headers.get('x-sentry-auth')?.match(/sentry_key=([^,\s]+)/)?.[1]
+}
+
+/** What a script sent, as JSON or as a form; null when it is neither. */
+export async function bodyOf(request: Request): Promise<unknown> {
+  const isForm = request.headers.get('content-type')?.includes('form')
+  try {
+    return isForm ? Object.fromEntries(await request.formData()) : await request.json()
+  } catch {
+    return null
+  }
+}
+
+/** The 429 to a project that sent too much; exporters and scripts go by `Retry-After`. */
+export function turnAway(set: RouteContext['set'], { waitSeconds, error }: Refusal) {
+  set.status = 429
+  set.headers['retry-after'] = String(waitSeconds)
+  return { error }
+}
+
+/**
+ * The same to a Sentry SDK. By `Retry-After` alone it would hold back sessions and everything else
+ * as well; with this one beside it, it reads this one and waits with errors only.
+ */
+export function turnAwayEvent(set: RouteContext['set'], refusal: Refusal) {
+  set.headers['x-sentry-rate-limits'] = `${refusal.waitSeconds}:error:project`
+  return turnAway(set, refusal)
 }
 
 export function telemetryScopeOf(query: TelemetryRangeQuery): TelemetryScope {

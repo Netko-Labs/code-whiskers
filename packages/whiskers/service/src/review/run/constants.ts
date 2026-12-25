@@ -38,7 +38,10 @@ export const DELIVERY_OVERLAP_MS = 5 * MINUTE_MS
 export const MAX_DELIVERY_PAGES = 20
 export const MAX_REDELIVERIES_PER_PASS = 20
 
-/** What is worth asking for again: pushes, a pull request's state, mentions, re-runs, installs. */
+/**
+ * What is worth asking for again: pushes, a pull request's state, mentions, re-runs, the commits of
+ * a merge queue, installs.
+ */
 export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   pull_request: [
     'opened',
@@ -54,5 +57,6 @@ export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = 
   pull_request_review_thread: ['resolved', 'unresolved'],
   check_run: ['rerequested'],
   check_suite: ['rerequested'],
+  merge_group: ['checks_requested'],
   installation: ['created', 'deleted'],
 }

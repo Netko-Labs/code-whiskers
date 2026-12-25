@@ -41,7 +41,7 @@ for the configuration, `./server`, `./client`).
 | studio's server routes and rendering | The middleware in `apps/studio/src/start.ts`, sign-in and server functions included. Not redirects, pages that do not exist and requests whose tab was closed |
 | studio in the browser | The route boundaries (`defaultOnCatch`), the global handlers, and a query or mutation the server never answered (`ResponseError` marks the ones it did). Not a page animation the next page cut short |
 | whiskers over HTTP | The error hook in `packages/whiskers/api/src/app.ts`: 5xx and what nobody expected |
-| whiskers in the background | A review, a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
+| whiskers in the background | A review, a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, intake, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
 | both servers | Uncaught exceptions and unhandled rejections, by the SDK's own handlers |
 
 `reportError` reports the innermost `cause`, once per error: a wrapper's own message may carry what
@@ -52,7 +52,8 @@ better-auth logs through ours.
 In both logs an `error` line is a fault on our side, with the stack of what was thrown; GitHub's
 refusal of a token or of the App is one. What a caller got wrong is a `warn` line, `request refused`,
 with the path, the status and the reason, never with what was sent: a value the schema does not take,
-a body that cannot be read or is over its limit, an address nothing answers.
+a body that cannot be read or is over its limit, an address nothing answers. A project past
+[what it may send](architecture.md#what-a-project-may-send) is one line a minute, however much comes.
 
 ## Nothing reports itself
 

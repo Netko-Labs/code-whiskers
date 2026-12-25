@@ -1,8 +1,9 @@
 import { z } from 'zod'
-import { MAX_CONCURRENT_REVIEWS_LIMIT, MAX_RETENTION_DAYS } from '../values'
+import { MAX_CONCURRENT_REVIEWS_LIMIT, MAX_INGEST_PER_MINUTE, MAX_RETENTION_DAYS } from '../values'
 import { SettingOriginSchema } from './setting'
 
 const RetentionDaysSchema = z.number().int().min(1).max(MAX_RETENTION_DAYS).nullable()
+const IngestPerMinuteSchema = z.number().int().min(1).max(MAX_INGEST_PER_MINUTE).nullable()
 
 /** Null inherits: the worker's env first, then its default. */
 export const LimitsSchema = z.object({
@@ -10,9 +11,16 @@ export const LimitsSchema = z.object({
   errorRetentionDays: RetentionDaysSchema,
   /** Log lines and spans; errors are fewer and are kept on their own clock. */
   telemetryRetentionDays: RetentionDaysSchema,
+  /** What each project may send; past it whiskers turns the rest away. */
+  ingestErrorsPerMinute: IngestPerMinuteSchema,
+  ingestTelemetryPerMinute: IngestPerMinuteSchema,
 })
 export type Limits = z.infer<typeof LimitsSchema>
 export type LimitName = keyof Limits
+
+/** What is left out stays as it was: a tab from before a limit cannot send it. */
+export const LimitsPatchSchema = LimitsSchema.partial()
+export type LimitsPatch = z.infer<typeof LimitsPatchSchema>
 
 const LimitOriginSchema = SettingOriginSchema.extend({
   value: z.number(),
@@ -21,9 +29,11 @@ const LimitOriginSchema = SettingOriginSchema.extend({
 })
 export type LimitOrigin = z.infer<typeof LimitOriginSchema>
 
-/** The limits whiskers runs with right now. */
+/** The limits whiskers runs with right now; an older one leaves out those it does not have. */
 export const WhiskersLimitsSchema = z.object({
   maxConcurrentReviews: LimitOriginSchema,
   errorRetentionDays: LimitOriginSchema,
   telemetryRetentionDays: LimitOriginSchema,
+  ingestErrorsPerMinute: LimitOriginSchema.optional(),
+  ingestTelemetryPerMinute: LimitOriginSchema.optional(),
 })

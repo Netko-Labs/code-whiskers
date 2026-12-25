@@ -190,7 +190,7 @@ export type ClosedRound = {
 }
 
 export type CheckCompletion = {
-  conclusion: 'success' | 'failure' | 'cancelled' | 'action_required'
+  conclusion: 'success' | 'failure' | 'neutral' | 'cancelled' | 'action_required'
   output: CheckOutput
   /** Where GitHub sends people for more; it asks for one with `action_required`. */
   detailsUrl?: string

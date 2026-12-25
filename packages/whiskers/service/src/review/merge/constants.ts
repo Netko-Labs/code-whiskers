@@ -13,6 +13,12 @@ export const BLOCKED_REASONS: Record<string, string> = {
   unknown: 'GitHub is still working out whether it can merge; call again in a few seconds',
 }
 
+/** GitHub refuses every other merge into such a branch, whatever its verdict and its checks say. */
+export const QUEUE_ONLY =
+  'the base branch only takes what GitHub\'s merge queue brings; add the pull request to it with `gh pr merge <number>`, or ask a person to press "Merge when ready"'
+/** In GitHub's refusal: "Changes must be made through the merge queue". */
+export const QUEUE_REFUSAL = /merge queue/i
+
 export const GRAPHQL_METHOD = { merge: 'MERGE', squash: 'SQUASH', rebase: 'REBASE' } as const
 
 /** How long a merge waits for decisions to be counted. Studio hangs up after thirty seconds. */

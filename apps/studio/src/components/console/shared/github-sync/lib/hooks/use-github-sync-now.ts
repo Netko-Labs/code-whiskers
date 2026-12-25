@@ -12,7 +12,8 @@ export function useGithubSyncNow(): GithubSyncNow {
   const mutation = useMutation({
     mutationFn: () => syncGithub({ isFresh: true }),
     onSuccess: (result) => {
-      flash(syncMessage(result))
+      const say = result.skipped ? flashFailure : flash
+      say(syncMessage(result))
       return refetchAfterSync(queryClient)
     },
     onError: (error) => flashFailure(`Not synced: ${failureReason(error)}`),

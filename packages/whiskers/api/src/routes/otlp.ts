@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import {
+  admit,
   ingestLogs,
   ingestSpans,
   type LogLineInput,
@@ -15,7 +16,7 @@ import {
   type SpanInput,
 } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
-import type { OtlpSignal, RouteContext } from '../shared'
+import { type OtlpSignal, type RouteContext, turnAway } from '../shared'
 
 const logger = createLogger('whiskers-otlp')
 
@@ -70,6 +71,8 @@ async function receive<Payload extends object, Row>(
     return refuse(415, NOT_JSON)
   const project = await projectForKey(keyFrom(request))
   if (!project) return refuse(401, 'unknown or missing project key')
+  const refusal = admit(project.id, 'telemetry')
+  if (refusal) return turnAway(set, refusal)
   const body = await readIngestBody(request, OTLP_BODY_LIMITS)
   if (!body.ok) {
     const advice = body.status === 413 ? "; lower the exporter's batch size" : ''
@@ -81,6 +84,9 @@ async function receive<Payload extends object, Row>(
   }
 
   const { rows, rejected, reason } = batch
+  // Others were let in while this one was read.
+  const late = admit(project.id, 'telemetry', rows.length)
+  if (late) return turnAway(set, late)
   await signal.ingest(project.id, rows)
   const about = { projectId: project.id, signal: signal.name, stored: rows.length }
   if (!rejected) {

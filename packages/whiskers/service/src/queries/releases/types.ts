@@ -3,6 +3,7 @@ import type {
   Release,
   ReleaseCommit,
   ReleaseListQuery,
+  Review,
 } from '@code-whiskers/whiskers-domain'
 import type { CommitStatus } from '../../releases'
 import type { Cursor } from '../shared/cursor'
@@ -128,11 +129,7 @@ export interface ReleasePage {
   environments: string[]
 }
 
-export interface ReviewVerdict {
-  id: string
-  status: string
-  verdict: string | null
-}
+export type ReviewVerdict = Pick<Review, 'id' | 'status' | 'verdict'>
 
 export type CommitView = Omit<ReleaseCommit, 'releaseId'> & {
   review: ReviewVerdict | null

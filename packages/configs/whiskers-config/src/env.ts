@@ -37,6 +37,13 @@ const whiskersConfig: WhiskersConfig = {
     errorEventRetentionDays:
       numeric(process.env, 'ERROR_EVENT_RETENTION_DAYS') ?? DEFAULT_LIMITS.errorRetentionDays,
   },
+  ingest: {
+    errorsPerMinute:
+      numeric(process.env, 'INGEST_ERRORS_PER_MINUTE') ?? DEFAULT_LIMITS.ingestErrorsPerMinute,
+    telemetryPerMinute:
+      numeric(process.env, 'INGEST_TELEMETRY_PER_MINUTE') ??
+      DEFAULT_LIMITS.ingestTelemetryPerMinute,
+  },
   observability: {
     serviceName: 'whiskers',
     release: releaseOf(process.env),

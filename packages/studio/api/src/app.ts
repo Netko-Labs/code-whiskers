@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
+import { GithubUnasked } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 import { alertRoutes } from './routes/alerts'
 import { githubRoutes } from './routes/github'
@@ -26,6 +27,7 @@ const logger = createLogger('api')
  */
 export const app = new Elysia({ prefix: '/api' })
   .error(({ request, path, error, status }) => {
+    if (error instanceof GithubUnasked) return status(424, error.message)
     const refusal = refusalOf(error)
     if (refusal) {
       logger.warn({ path, refusal }, 'a value was sent that no column holds')

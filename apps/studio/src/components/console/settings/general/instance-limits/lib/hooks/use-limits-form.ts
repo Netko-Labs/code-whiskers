@@ -47,7 +47,7 @@ export function useLimitsForm(): LimitsForm {
     draft,
     errors,
     origins,
-    isWorkerSilent: worker.isError,
+    isWorkerPending: worker.isPending,
     loss: lossOf(limits, query.data?.limits, origins),
     isEdited,
     isDirty,

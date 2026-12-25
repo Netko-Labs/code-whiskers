@@ -9,7 +9,13 @@ import {
   spanTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { limitsReport, maxConcurrentReviews, retentionDays } from '../src/limits'
+import {
+  ingestLimits,
+  limitsReport,
+  maxConcurrentReviews,
+  refreshLimits,
+  retentionDays,
+} from '../src/limits'
 import { forgetLimits } from '../src/limits/limits'
 import { dropStudioCache } from '../src/shared/studio/studio-client'
 import { expireTelemetry } from '../src/telemetry'
@@ -159,6 +165,25 @@ describe('how many reviews run at once', () => {
     expect(await maxConcurrentReviews()).toBe(8)
     answer({ maxConcurrentReviews: null })
     expect(await maxConcurrentReviews()).toBe(whiskersEnvConfig.review.maxConcurrentReviews)
+  })
+})
+
+describe('what a project may send in a minute', () => {
+  test('is studio’s last word, which no request waits for', async () => {
+    const { errorsPerMinute, telemetryPerMinute } = whiskersEnvConfig.ingest
+    const inherited = { errors: errorsPerMinute, telemetry: telemetryPerMinute }
+    forgetLimits()
+    answer({ ingestErrorsPerMinute: 50, ingestTelemetryPerMinute: null })
+    expect(ingestLimits()).toEqual(inherited)
+    await refreshLimits()
+    expect(ingestLimits()).toEqual({ ...inherited, errors: 50 })
+    fallSilent()
+    await refreshLimits()
+    expect(ingestLimits()).toEqual({ ...inherited, errors: 50 })
+    // A studio from before these two limits.
+    answer({ maxConcurrentReviews: 8 })
+    await refreshLimits()
+    expect(ingestLimits()).toEqual(inherited)
   })
 })
 
