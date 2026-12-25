@@ -121,6 +121,20 @@ describe('merge_readiness of a layer', () => {
   })
 })
 
+test('review_status of a mergeable layer sends on to what knows those below it', async () => {
+  const next = async (openLayersBelow?: number) => {
+    const done = { state: 'completed', reviewedHead: HEAD, verdict: 'mergeable' } as const
+    worker.answers('status', () => status({ ...done, openLayersBelow }))
+    return (await call('review_status')).json().next
+  }
+  expect(await next(1)).toEndWith(
+    'Call merge_readiness: merging it merges the open layers below it too, and each has to be ready.',
+  )
+  expect(await next(0)).toContain('Call merge_pr')
+  // A worker from before stacks leaves it out.
+  expect(await next()).toContain('Call merge_pr')
+})
+
 describe('merge_pr of a layer', () => {
   const merged = async () => {
     const { isError, json } = await call('merge_pr')

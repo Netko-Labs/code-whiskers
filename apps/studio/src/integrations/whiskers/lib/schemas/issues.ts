@@ -69,4 +69,19 @@ export const whiskersIssueDetailSchema = z.object({
   histogram: z.array(z.object({ bucket: z.coerce.date(), count: z.number() })).default([]),
 })
 
-export const whiskersEnvironmentsSchema = z.object({ environments: z.array(z.string()) })
+export const whiskersEnvironmentsSchema = z.object({
+  environments: z.array(z.string()),
+  /** What each project names, unless the worker is from before it said. */
+  projects: z
+    .array(
+      z.object({
+        projectId: z.string(),
+        environments: z.array(z.string()),
+        /** Without `test`, where only the console's own test event names it. */
+        appEnvironments: z.array(z.string()),
+        /** Some of its events name none. */
+        hasUnnamed: z.boolean(),
+      }),
+    )
+    .optional(),
+})

@@ -14,6 +14,8 @@ export type ProjectAlertsProps = {
 type WatchingRule = {
   rule: AlertRule
   sentence: SentencePart[]
+  /** That nothing it watches has reported the environment it waits for. */
+  environmentNote: string | null
 }
 
 export type ProjectAlertsModel =

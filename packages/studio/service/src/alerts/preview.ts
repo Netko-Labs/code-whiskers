@@ -6,13 +6,13 @@ import {
 import { db } from '@code-whiskers/studio-repository'
 import { eq } from 'drizzle-orm'
 import { isInstallationMember } from '../queries/github'
-import { previewInWhiskers } from '../whiskers'
+import { previewInWhiskers, type WhiskersRefusal } from '../whiskers'
 
 /** How often a draft would have fired over the last week; whiskers counts its own data. */
 export const previewAlertRule = async (
   userId: string,
   draft: AlertPreview,
-): Promise<AlertPreviewResult | 'forbidden' | 'unavailable'> => {
+): Promise<AlertPreviewResult | WhiskersRefusal | 'forbidden' | 'unavailable'> => {
   if (!(await isInstallationMember(userId, draft.installationId))) return 'forbidden'
   const [org] = await db
     .select({ login: organization.login })

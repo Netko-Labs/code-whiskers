@@ -1,4 +1,4 @@
-import { plural } from '../../shared/words'
+import { asCode, listed, plural } from '../../shared/words'
 import { named } from '../long-text'
 import { isSilent } from './settle'
 import type { PullRequestReading, ReadingGaps } from './types'
@@ -22,11 +22,8 @@ function partsOf(path: string, sections: string[]): string {
   return `${named(sections.map((title) => title.replace(MARKUP, '')))} in ${path}`
 }
 
-function outputRemark(files: string[]): string {
-  const names = files.slice(0, MAX_NAMED_FILES).map((file) => `\`${file.replaceAll('`', '')}\``)
-  const more = files.length - names.length
-  return `${TAKEN_FOR_OUTPUT}${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`
-}
+const outputRemark = (files: string[]) =>
+  `${TAKEN_FOR_OUTPUT}${listed(files.map(asCode), MAX_NAMED_FILES)}.`
 
 /** What the reviewer went without, one sentence each, for whoever reads the review. */
 export function remarksOf(gaps: ReadingGaps): string[] {

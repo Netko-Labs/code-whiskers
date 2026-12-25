@@ -9,6 +9,7 @@
     "status": "bun run repo status",
     "clean": "bun run repo clean",
     "test": "bun run repo test",
+    "test:alert-path": "bun apps/whiskers/tests/alert-path-e2e.ts",
     "test:sentry-sdk": "bun apps/whiskers/tests/sentry-sdk-e2e.ts",
     "rename": "bun run repo rename",
     "rename:preview": "bun run repo rename:preview",

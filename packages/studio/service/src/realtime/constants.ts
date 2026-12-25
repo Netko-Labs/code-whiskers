@@ -14,3 +14,6 @@ export const ISSUE_DELETION_TOPICS: RealtimeTopic[] = ['issues', 'triage', 'aler
  * changes what every list of it answers. A sync moves what was decided, learned and set up along.
  */
 export const SYNC_TOPICS: RealtimeTopic[] = ['repositories', 'triage', 'memory', 'alerts']
+
+/** The longest a socket outlives a session or a way in whose end nobody announced. */
+export const SOCKET_RECHECK_MS = 5 * 60_000

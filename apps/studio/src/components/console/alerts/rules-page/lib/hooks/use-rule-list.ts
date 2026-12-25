@@ -4,6 +4,7 @@ import { organizationsQuery } from '@/integrations/studio-api'
 import { ownerInView } from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import { destinationsIn, rulesIn, useAlertScope } from '../../../shared/alert-scope'
+import { useEnvironmentNote } from '../../../shared/rule-environment'
 import { useRuleNames } from '../../../shared/rule-names'
 import { useSteadyOrder } from '../../../shared/steady-order'
 import type { RuleListModel } from '../types'
@@ -14,12 +15,17 @@ export function useRuleList(): RuleListModel {
   const rules = useQuery({ ...alertRulesQuery(), retry: false })
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
+  const environmentNote = useEnvironmentNote()
   const ordered = useSteadyOrder(rules.data ?? [], byUrgency, newsOf)
   const installations = orgs.data?.length ?? 0
 
   return {
     scope,
-    entries: rulesIn(scope, ordered).map((rule) => ({ rule, names: names.namesOf(rule) })),
+    entries: rulesIn(scope, ordered).map((rule) => ({
+      rule,
+      names: names.namesOf(rule),
+      environmentNote: rule.state === 'muted' ? null : environmentNote(rule),
+    })),
     hasDestination: names.destinations && destinationsIn(scope, names.destinations).length > 0,
     isWorkerReached: names.projects !== undefined,
     hasInstallation: installations > 0,

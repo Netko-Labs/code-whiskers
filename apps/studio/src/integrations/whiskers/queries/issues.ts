@@ -10,6 +10,7 @@ import {
   mergeIssuePages,
   type ProjectScope,
   params,
+  REFRESH_ENVIRONMENTS_MS,
   scopeKey,
   WHISKERS_QUERY_KEY,
   type WhiskersIssuePage,
@@ -115,4 +116,15 @@ export const whiskersEnvironmentsQuery = (projectIds?: ProjectScope) =>
       )
       return environments
     },
+  })
+
+/** What the stored events of each project name, or null while the worker is from before it said. */
+export const whiskersProjectEnvironmentsQuery = () =>
+  queryOptions({
+    queryKey: [WHISKERS_QUERY_KEY, 'project-environments'],
+    queryFn: async () => {
+      const { projects } = await fetchWhiskers('/issues/environments', whiskersEnvironmentsSchema)
+      return projects ?? null
+    },
+    meta: { refreshEveryMs: REFRESH_ENVIRONMENTS_MS },
   })

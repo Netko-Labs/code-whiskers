@@ -29,21 +29,22 @@ export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryL
   )
   const entries = useMemo(() => repositoryEntries(data ?? [], reviewed.data), [data, reviewed.data])
   const shown = shownRepositories(entries, { tab, query })
+  const view = repositoryListView({
+    shown: shown.length,
+    total: data?.length,
+    isFailed: (repositories.data ? organizations : repositories).isError,
+    isSearched: query.trim() !== '',
+    isScopeEmpty: !!repositories.data?.length && data?.length === 0,
+    hasOrganization: organizations.data && organizations.data.length > 0,
+  })
+  const isUnread = view === 'loading' || view === 'failed'
 
   return {
-    view: repositoryListView({
-      shown: shown.length,
-      total: data?.length,
-      isFailed: repositories.isError,
-      isSearched: query.trim() !== '',
-      isScopeEmpty: !!repositories.data?.length && data?.length === 0,
-      hasOrganization:
-        organizations.isError || (organizations.data && organizations.data.length > 0),
-    }),
+    view,
     scope,
     groups: groupByOwner(shown),
     entries,
-    counts: data && tabCounts(data),
+    counts: data && !isUnread ? tabCounts(data) : undefined,
     isRefreshFailed: repositories.isRefetchError,
     reviews: reviewed.data ? 'ready' : reviewed.isError ? 'failed' : 'pending',
     retry: useRetryFailed(),

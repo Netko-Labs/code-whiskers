@@ -232,10 +232,10 @@ only look.
   requires the check `code-whiskers review`. GitHub then waits for the checks the branch requires
   and for no others, so require each one that should hold a merge.
 - **A stack** is merged from the bottom: `merge_pr` on a layer merges it with every open one below
-  it, all or none, and only when each of them is ready. `merge_readiness` says how they stand, and
-  the merge brief of a layer reminds a person of the others. Into a branch with a merge queue,
-  `merge_pr` puts the pull request, or that part of the stack, into the queue, and says that it is
-  not merged yet.
+  it, all or none, and only when each of them is ready. `merge_readiness` says how they stand, so
+  `review_status` of an approved layer sends there, and the merge brief of a layer reminds a person
+  of the others. Into a branch with a merge queue, `merge_pr` puts the pull request, or that part of
+  the stack, into the queue, and says that it is not merged yet.
 
 Without MCP, the same verdict is JSON at the end of the check's details, and at
 `GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,

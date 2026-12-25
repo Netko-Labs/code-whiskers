@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import {
   eventTable,
@@ -54,6 +54,14 @@ describe('deleting a project', () => {
     expect(await db.select().from(eventTable)).toMatchObject([{ projectId: API }])
     expect(await keysOf(API)).toMatchObject([{ isEnabled: true }])
     expect(await deleteProject(WEB)).toBe(false)
+  })
+
+  test('nothing waits for it: a large one takes seconds, on a connection of its own', async () => {
+    const shared = spyOn(db, 'delete')
+    await deleteProject(WEB)
+    expect(shared).not.toHaveBeenCalled()
+    expect(await projects()).toEqual([API])
+    shared.mockRestore()
   })
 
   test('an event still on its way is dropped with the project', async () => {

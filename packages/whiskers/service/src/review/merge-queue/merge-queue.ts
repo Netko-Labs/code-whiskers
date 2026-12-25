@@ -3,6 +3,7 @@ import type { MergeGroupEvent, Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { getLoopHistory, getNewestAttempt, getReview, getStandingReview } from '../../queries'
 import { dropStudioCache } from '../../shared/studio'
+import { asCode } from '../../shared/words'
 import { completionOf, sendCompletion } from '../check-run'
 import { GITHUB_ANSWER_MS } from '../constants'
 import { coverageOf, isWhole } from '../coverage'
@@ -82,7 +83,7 @@ export async function answerMergeQueue({
         betweenDecisions(pull, () => standingOf(pull)),
         GITHUB_ANSWER_MS,
       )
-    : nothingToGoBy('No pull request to go by', `\`${branch}\` names no pull request.`)
+    : nothingToGoBy('No pull request to go by', `${asCode(branch)} names no pull request.`)
   const ref = pull ?? { owner, repo, prNumber }
   await inTime(sendCompletion(ref, headSha, null, done), GITHUB_ANSWER_MS)
   logger.info({ ...ref, headSha, says: done.conclusion }, 'merge queue answered')

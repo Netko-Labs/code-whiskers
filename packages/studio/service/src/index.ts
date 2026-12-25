@@ -13,9 +13,11 @@ export * from './realtime'
 export * from './saved-queries'
 export * from './shared'
 export {
+  type FindingDecision,
   probeWhiskers,
   reviewerInWhiskers,
   testReviewerInWhiskers,
   WHISKERS_REFUSED_TOKEN,
   type WhiskersHealth,
+  WhiskersRefusal,
 } from './whiskers'

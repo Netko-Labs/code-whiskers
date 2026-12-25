@@ -92,9 +92,11 @@ describe('the run', () => {
   })
 
   test('says how much of a rebased change the model had to look at', () => {
-    const rebased = (summary: string) => run({ model: 'luna-5', diffScope: 'delta', summary })
+    const rebased = (summary: string, unreadFiles: string[] = []) =>
+      run({ model: 'luna-5', diffScope: 'delta', summary, unreadFiles })
     expect(rebased(READ_AGAIN)).toBe('`luna-5` read 1 file again.')
     expect(rebased(SAME)).toBe('`luna-5` checked the open findings again.')
+    expect(rebased(SAME, ['src/big.ts'])).toBe('`luna-5` checked the open findings again.')
     const missed = 'Partial review — 1 of 2 sections could not be reviewed.'
     const nothingWhole = 'The same change as in aaaaaaa. For the rest that review still stands.'
     expect(rebased(`${missed}\n${READ_AGAIN}`)).toBe('`luna-5` read 1 file again.')

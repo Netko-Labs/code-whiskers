@@ -114,6 +114,8 @@ export type PreviewState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'unavailable'; retry: () => void }
+  /** Asked again it would get the same answer: another condition is what helps. */
+  | { status: 'refused'; reason: string }
   | { status: 'ready'; preview: AlertPreview; isRecounting: boolean }
 
 export type StepProps = {

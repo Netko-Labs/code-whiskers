@@ -87,7 +87,6 @@ afterAll(() => app.stop())
 
 test.each([
   ['issues', '/issues?status=unresolved'],
-  ['the environments of issues', '/issues/environments?'],
   ['log lines', `/logs?${WINDOW}`],
   ['the log chart', `/logs/volume?${WINDOW}`],
   ['log patterns', `/log-patterns?${WINDOW}`],
@@ -108,3 +107,19 @@ test.each([
     expect(all.body).not.toEqual((await read(path)).body)
   },
 )
+
+test('each of an organization’s 500 projects says which environments it names, and nobody else', async () => {
+  const { body } = await read(`/issues/environments?projectId=${encodeURIComponent(IDS.join(','))}`)
+  const namedBy = (projectId: string) => (projectId === BUSY ? [`env-${BUSY}`] : [])
+  expect(body).toEqual({
+    environments: namedBy(BUSY),
+    projects: expect.arrayContaining(
+      IDS.map((projectId) => ({
+        projectId,
+        environments: namedBy(projectId),
+        appEnvironments: namedBy(projectId),
+        hasUnnamed: false,
+      })),
+    ),
+  })
+})

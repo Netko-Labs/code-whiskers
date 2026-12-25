@@ -20,10 +20,10 @@ async function turnKeysOff(projectId: string): Promise<string[]> {
 async function removeProject(id: string): Promise<boolean> {
   const keys = await turnKeysOff(id)
   try {
-    const removed = await db
-      .delete(projectTable)
-      .where(eq(projectTable.id, id))
-      .returning({ id: projectTable.id })
+    // It takes its time, and what shares its connection would wait for it: a transaction shares none.
+    const removed = await db.transaction((tx) =>
+      tx.delete(projectTable).where(eq(projectTable.id, id)).returning({ id: projectTable.id }),
+    )
     return removed.length > 0
   } catch (error) {
     await db

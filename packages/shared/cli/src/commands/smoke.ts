@@ -10,9 +10,11 @@ import {
   startContainer,
   stopContainer,
 } from '../utils/container'
+import { openOutside } from '../utils/outside'
+import { freePorts } from '../utils/ports'
 import { query } from '../utils/postgres'
 import { run, stopRequest } from '../utils/shell'
-import type { Container } from '../utils/types'
+import type { Container, Outside } from '../utils/types'
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* SMOKE COMMAND *:･ﾟ✧*:･ﾟ✧
@@ -25,15 +27,7 @@ const DEFAULT_SERVER = 'postgresql://postgres:postgres@localhost:5432/postgres'
 const NOBODY = 'http://127.0.0.1:9'
 
 const secret = () => randomBytes(32).toString('base64url')
-
-function freeUrls(apps: string[]): Record<string, string> {
-  const probes = apps.map(() =>
-    Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data() {} } }),
-  )
-  const urls = probes.map(({ port }) => `http://127.0.0.1:${port}`)
-  for (const probe of probes) probe.stop(true)
-  return Object.fromEntries(apps.map((name, index) => [name, urls[index] ?? NOBODY]))
-}
+const envPrefix = (appName: string) => appName.toUpperCase().replaceAll('-', '_')
 
 /** A page counts once it is rendered and the script that brings it to life is served too. */
 async function checkPage(container: Container): Promise<void> {
@@ -55,7 +49,9 @@ async function check(container: Container): Promise<void> {
  * Starts the built apps the way a deploy does and checks that they answer: only what the image
  * ships, its start command with the migration in it, made-up settings, and an empty database on
  * the server `DATABASE_URL` names. `--then "<command>"` runs against them before they stop, with
- * their addresses in `<APP>_URL` and the token they share in `INTERNAL_TOKEN`.
+ * their addresses in `<APP>_URL`, their databases in `<APP>_DATABASE_URL` and the secrets they have
+ * in `AUTH_SECRET` and `INTERNAL_TOKEN`. All they reach over HTTPS is `OUTSIDE_URL`, and
+ * `OUTBOX_URL` lists what they sent there.
  */
 export async function smoke(args: string[]) {
   const only = parseAppArg(args)
@@ -63,9 +59,12 @@ export async function smoke(args: string[]) {
   if (apps.length === 0) throw new Error('there is no app with a railpack.json to start')
   const then = args.includes('--then') ? args[args.indexOf('--then') + 1] : undefined
 
-  const urls = freeUrls(apps)
+  const ports = freePorts(apps.length)
+  const urls = Object.fromEntries(
+    apps.map((name, index) => [name, `http://127.0.0.1:${ports[index]}`]),
+  )
   const addresses = Object.fromEntries(
-    apps.map((name) => [`${name.toUpperCase().replaceAll('-', '_')}_URL`, urls[name] ?? NOBODY]),
+    apps.map((name) => [`${envPrefix(name)}_URL`, urls[name] ?? NOBODY]),
   )
   const settings = {
     NODE_ENV: 'production',
@@ -85,26 +84,39 @@ export async function smoke(args: string[]) {
   const databaseOf = (name: string) => `${path.basename(folder)}-${name}`.toLowerCase()
   const containers: Container[] = []
 
-  const checkAll = async () => {
+  const checkAll = async (outside: Outside) => {
     await Promise.all(containers.map(check))
-    if (then) {
-      const env = { ...addresses, INTERNAL_TOKEN: settings.INTERNAL_TOKEN }
-      await run(['sh', '-c', then], { env })
+    if (!then) return 0
+    const databases = containers.map(({ appName, databaseUrl }) => [
+      `${envPrefix(appName)}_DATABASE_URL`,
+      databaseUrl,
+    ])
+    const env = {
+      ...addresses,
+      ...Object.fromEntries(databases),
+      AUTH_SECRET: settings.AUTH_SECRET,
+      INTERNAL_TOKEN: settings.INTERNAL_TOKEN,
+      OUTSIDE_URL: outside.url,
+      OUTBOX_URL: outside.outboxUrl,
     }
+    await run(['sh', '-c', then], { env })
     return 0
   }
 
   const stopped = stopRequest()
+  let outside: Outside | undefined
   let exitCode: number
   try {
+    outside = await openOutside(folder)
+    const env = { ...settings, ...outside.env }
     for (const name of apps) {
       const url = urls[name] ?? NOBODY
       await query(server.href, `create database "${databaseOf(name)}"`)
       const database = new URL(server.href)
       database.pathname = `/${databaseOf(name)}`
-      containers.push(startContainer(name, path.join(folder, name), url, database.href, settings))
+      containers.push(startContainer(name, path.join(folder, name), url, database.href, env))
     }
-    exitCode = await Promise.race([stopped, checkAll()])
+    exitCode = await Promise.race([stopped, checkAll(outside)])
   } catch (error) {
     for (const { appName, logFile } of containers) {
       console.log(`\n── what ${appName} said ──\n${fs.readFileSync(logFile, 'utf8')}`)
@@ -112,6 +124,7 @@ export async function smoke(args: string[]) {
     throw error
   } finally {
     await Promise.all(containers.map(stopContainer))
+    await outside?.close()
     fs.rmSync(folder, { recursive: true, force: true })
     for (const name of apps) {
       await query(server.href, `drop database if exists "${databaseOf(name)}" with (force)`)

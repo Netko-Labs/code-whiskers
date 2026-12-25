@@ -37,11 +37,12 @@ export const destinationsOf = async (
     .orderBy(asc(integration.createdAt))
 }
 
-function openUrl(encrypted: string): string {
+/** Null for one stored under another ENCRYPTION_KEY. */
+export function urlIn(encrypted: string): string | null {
   try {
     return decrypt(encrypted)
   } catch {
-    throw new DeliveryError('has a URL this instance can no longer read: enter it again', {})
+    return null
   }
 }
 
@@ -53,7 +54,11 @@ async function sendOnce(integrationId: string, notice: Notice): Promise<void> {
     .where(eq(integration.id, integrationId))
     .limit(1)
   if (!row) throw new DeliveryError('was removed', {})
-  await postNotice(row.kind, openUrl(row.urlEncrypted), notice)
+  const url = urlIn(row.urlEncrypted)
+  if (url === null) {
+    throw new DeliveryError('has a URL this instance can no longer read: enter it again', {})
+  }
+  await postNotice(row.kind, url, notice)
 }
 
 /** Sends to one destination and leaves how that went on it. Never throws. */

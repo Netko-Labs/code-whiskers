@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type AlertRule, alertRuleQuery } from '@/integrations/alerts-api'
+import { type AlertRule, alertPreviewQuery, alertRuleQuery } from '@/integrations/alerts-api'
+import { ResponseError } from '@/integrations/observability'
 import {
   type InstanceReviewer,
   instanceReviewerQuery,
@@ -9,9 +10,10 @@ import {
 } from '@/integrations/studio-api'
 import { type WhiskersProject, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import { AT, ruleRow } from '../../shared/console-fixtures'
 import type { RuleEditorSearch } from './lib'
+import { draftFromRule, previewInputOf } from './lib/utils'
 import { RuleEditorPage } from './rule-editor-page'
 
 const ORGS = [
@@ -118,6 +120,24 @@ describe('a rule that waits for more errors than a project may send', () => {
     expect(await openAt(600, stored(3_601))).toContain('so this will never fire')
     expect(await openAt(600, stored(3_600))).not.toContain('never fire')
   })
+})
+
+test.each([
+  [422, 'Text cannot hold a NUL character', 'on what happened: Text cannot hold a NUL character.'],
+  [503, 'Whiskers is not answering', 'Whiskers is not answering, so this cannot be tried'],
+])('a preview answered with a %i says so', async (status, message, words) => {
+  const rule = ruleRow({ id: 'r1', environment: 'prod' })
+  const html = await renderPage(<RuleEditorPage ruleId="r1" />, {
+    seed: (queryClient) => {
+      queryClient.setQueryData(organizationsQuery().queryKey, ORGS)
+      queryClient.setQueryData(integrationsQuery().queryKey, [])
+      queryClient.setQueryData(whiskersProjectsQuery().queryKey, [])
+      queryClient.setQueryData(alertRuleQuery('r1').queryKey, rule)
+      const { queryKey } = alertPreviewQuery(previewInputOf(draftFromRule(rule)))
+      failRead(queryClient, queryKey, new ResponseError(message, status))
+    },
+  })
+  expect(proseOf(html)).toContain(words)
 })
 
 test('a saved rule is named where it is edited, not a second time under the trail that says it', async () => {

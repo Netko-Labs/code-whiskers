@@ -1,6 +1,7 @@
 import { type BotRequest, type PrRef, replyWhereAsked } from '../review'
 import { parseRemember } from '../shared/bot'
 import { writeToStudio } from '../shared/studio'
+import { asCode } from '../shared/words'
 import { MEMORY_BODY_MAX, NOT_DONE, NOT_SAVED } from './constants'
 import { whyNotKept } from './failure'
 import { rememberUsage } from './hints'
@@ -45,7 +46,7 @@ export async function rememberNote(ref: PrRef, request: BotRequest, text: string
     const outcome = status === null ? NOT_DONE.remember : NOT_SAVED
     return await reply(`${outcome}: ${whyNotKept('remember', status, repo)}`)
   }
-  const where = paths.length > 0 ? `\`${paths[0]}\` in \`${repo}\`` : `\`${repo}\``
+  const where = [...paths, repo].map(asCode).join(' in ')
   await reply(
     `Remembered as ${KIND_LABEL[kind]} for ${where}. Every review from now on reads it; edit or undo it in ${memoryLink()}.`,
   )

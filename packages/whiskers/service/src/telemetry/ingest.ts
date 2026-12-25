@@ -75,17 +75,21 @@ export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise
   return rows.length
 }
 
-/** Counted by Postgres: once the window is made shorter, there can be more rows than fit in memory. */
-async function removeFrom(table: PgTable, isExpired: SQL): Promise<number> {
-  const removed = db.$with('removed').as(
-    db
-      .delete(table)
-      .where(isExpired)
-      .returning({ row: sql`1`.as('row') }),
-  )
-  const [total] = await db.with(removed).select({ rows: count() }).from(removed)
-  return total?.rows ?? 0
-}
+/**
+ * Counted by Postgres: once the window is made shorter, there can be more rows than fit in memory.
+ * Such a deletion takes long, so it runs in a transaction, whose connection no other statement gets.
+ */
+const removeFrom = (table: PgTable, isExpired: SQL): Promise<number> =>
+  db.transaction(async (tx) => {
+    const removed = tx.$with('removed').as(
+      tx
+        .delete(table)
+        .where(isExpired)
+        .returning({ row: sql`1`.as('row') }),
+    )
+    const [total] = await tx.with(removed).select({ rows: count() }).from(removed)
+    return total?.rows ?? 0
+  })
 
 /**
  * Raw telemetry is kept for the days Settings → General or the env says, then deleted by time. Error

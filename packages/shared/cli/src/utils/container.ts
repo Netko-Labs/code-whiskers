@@ -5,7 +5,8 @@ import { isNotMigrated, query } from './postgres'
 import { getRootDir } from './shell'
 import type { Container, MigrationJournal, Railpack } from './types'
 
-const START_TIMEOUT_MS = 30_000
+/** What a starved machine may need. Only an app that hangs takes it all: a stop is seen at once. */
+const START_TIMEOUT_MS = 90_000
 const RETRY_MS = 500
 
 export function hasRailpack(appName: string): boolean {

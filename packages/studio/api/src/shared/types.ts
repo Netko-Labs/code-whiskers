@@ -1,5 +1,6 @@
-export type RealtimeCaller = { userId: string; expiresAt: Date }
-export type RealtimeRefusal = 'signed-out' | 'no-access'
+export type { RealtimeRefusal } from '@code-whiskers/studio-service'
+
+export type RealtimeCaller = { sessionId: string; userId: string; expiresAt: Date }
 
 /** What srvx, under Nitro, hangs on a request in the built server and in `vite dev`. */
 export type ServedRequest = Request & {

@@ -1,6 +1,6 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
-import type { Integration } from '@/integrations/studio-api'
+import { destinationTrouble, type Integration } from '@/integrations/studio-api'
 import {
   type IssueBadge,
   type IssueMarks,
@@ -186,9 +186,9 @@ export function firingRing({ status, isSending, deliveries = [] }: FiringOutcome
 }
 
 export function destinationRing(
-  destination: Pick<Integration, 'lastError' | 'lastDeliveredAt'>,
+  destination: Pick<Integration, 'isReadable' | 'lastError' | 'lastDeliveredAt'>,
 ): RingSpec {
-  if (destination.lastError) return { state: 'broken', tone: 'error', label: 'Failing' }
+  if (destinationTrouble(destination)) return { state: 'broken', tone: 'error', label: 'Failing' }
   if (destination.lastDeliveredAt) return { ...WORKING, label: 'Working' }
   return { state: 'open', tone: 'neutral', label: 'Not used yet' }
 }

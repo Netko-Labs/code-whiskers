@@ -1,3 +1,4 @@
+export { useDraftEnvironmentNote } from './hooks/use-draft-environment-note'
 export { useErrorLimit } from './hooks/use-error-limit'
 export { useFilterSuggestions } from './hooks/use-filter-suggestions'
 export { useRuleDelete } from './hooks/use-rule-delete'

@@ -12,7 +12,7 @@ import { isInstallationMember } from '../queries/github'
 import { realtimeBus } from '../realtime'
 import { encrypt } from '../shared'
 import { addressProblemOf } from './address-guard'
-import { sendTo } from './destinations'
+import { sendTo, urlIn } from './destinations'
 import type { AddressProblem, DeliveryResult, IntegrationRecord } from './types'
 
 const COLUMNS = {
@@ -22,13 +22,14 @@ const COLUMNS = {
   kind: integration.kind,
   name: integration.name,
   urlHost: integration.urlHost,
+  urlEncrypted: integration.urlEncrypted,
   lastDeliveredAt: integration.lastDeliveredAt,
   lastError: integration.lastError,
   createdAt: integration.createdAt,
 }
 
 export const getIntegrationsForUser = async (userId: string): Promise<IntegrationRecord[]> => {
-  return await db
+  const rows = await db
     .select(COLUMNS)
     .from(integration)
     .innerJoin(organization, eq(organization.installationId, integration.installationId))
@@ -40,6 +41,10 @@ export const getIntegrationsForUser = async (userId: string): Promise<Integratio
       ),
     )
     .orderBy(desc(integration.createdAt))
+  return rows.map(({ urlEncrypted, ...row }) => ({
+    ...row,
+    isReadable: urlIn(urlEncrypted) !== null,
+  }))
 }
 
 const storedUrl = (url: string) => ({ urlEncrypted: encrypt(url), urlHost: new URL(url).host })

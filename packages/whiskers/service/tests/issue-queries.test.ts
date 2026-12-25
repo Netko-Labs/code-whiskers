@@ -18,7 +18,7 @@ import { getIssue } from '../src/queries/tracker/get-issue'
 import { getIssueEvent } from '../src/queries/tracker/get-issue-event'
 import { getIssueEvents } from '../src/queries/tracker/get-issue-events'
 import { getIssues } from '../src/queries/tracker/get-issues'
-import { MAX_ISSUE_TITLE } from '../src/tracker'
+import { MAX_ISSUE_TITLE, testEventOf } from '../src/tracker'
 
 const [WEB, API, EMPTY] = ['41', '42', '43']
 const TRACE = 'df936989595d46369bb3ca964e706faf'
@@ -229,14 +229,17 @@ describe('getEventEnvironments', () => {
     await send(API, boom())
   })
 
+  const named = async (projectIds?: string[]) =>
+    (await getEventEnvironments(projectIds)).environments
+
   test('names each one once, with or without a release', async () => {
-    expect(await getEventEnvironments()).toEqual(['preview', 'production', 'staging'])
+    expect(await named()).toEqual(['preview', 'production', 'staging'])
   })
 
   test('stays inside the projects asked for', async () => {
-    expect(await getEventEnvironments([WEB])).toEqual(['production', 'staging'])
-    expect(await getEventEnvironments([API, EMPTY])).toEqual(['preview'])
-    expect(await getEventEnvironments([])).toEqual([])
+    expect(await named([WEB])).toEqual(['production', 'staging'])
+    expect(await named([API, EMPTY])).toEqual(['preview'])
+    expect(await getEventEnvironments([])).toEqual({ environments: [], projects: [] })
   })
 
   test('a project that makes names up without end leaves room for the others', async () => {
@@ -244,9 +247,40 @@ describe('getEventEnvironments', () => {
       insert into event (id, issue_id, project_id, message, payload, received_at, environment)
       select gen_random_uuid(), issue_id, project_id, message, payload, received_at, 'made-up-' || n
       from event, generate_series(1, ${ENVIRONMENT_LIMIT + 1}) n where environment = 'staging'`)
-    const names = await getEventEnvironments()
-    expect(names.length).toBeLessThanOrEqual(ENVIRONMENT_LIMIT)
-    expect(names).toContain('preview')
+    const { environments, projects } = await getEventEnvironments()
+    expect(environments.length).toBeLessThanOrEqual(ENVIRONMENT_LIMIT)
+    expect(environments).toContain('preview')
+    // Its own list would end somewhere in the middle: whoever compares with it is told nothing.
+    expect(projects.map(({ projectId }) => projectId).sort()).toEqual([API, EMPTY])
+  })
+
+  const byProject = async () => {
+    const { projects } = await getEventEnvironments()
+    return projects.sort((a, b) => a.projectId.localeCompare(b.projectId))
+  }
+
+  test('says of each project what its own events name, and whether some name nothing', async () => {
+    const reported = (environments: string[]) => ({ environments, appEnvironments: environments })
+    expect(await byProject()).toEqual([
+      { projectId: WEB, ...reported(['production', 'staging']), hasUnnamed: false },
+      { projectId: API, ...reported(['preview']), hasUnnamed: true },
+      { projectId: EMPTY, ...reported([]), hasUnnamed: false },
+    ])
+  })
+
+  test('an app is not said to report what only the console’s own test event names', async () => {
+    for (const id of [WEB, API, EMPTY]) await ingestEvent(id, testEventOf(new Date()))
+    await send(API, boom({ environment: 'test' }))
+    expect(await byProject()).toMatchObject([
+      {
+        environments: ['production', 'staging', 'test'],
+        appEnvironments: ['production', 'staging'],
+      },
+      { environments: ['preview', 'test'], appEnvironments: ['preview', 'test'] },
+      { environments: ['test'], appEnvironments: [] },
+    ])
+    // The list of issues still narrows to it: the test event is an issue like any other.
+    expect(await named([EMPTY])).toEqual(['test'])
   })
 })
 

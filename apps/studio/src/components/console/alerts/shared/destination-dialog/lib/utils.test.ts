@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Integration } from '@/integrations/studio-api'
-import { kindOf, patchOf, problemsOf } from './utils'
+import { keepHint, kindOf, patchOf, problemsOf } from './utils'
 
 const OPS: Integration = {
   id: 'ops',
@@ -34,6 +34,11 @@ describe('problemsOf', () => {
   test('a blank address is no problem while editing: the stored one stays', () => {
     expect(problemsOf({ name: '#ops', url: '' }, true)).toEqual({})
   })
+})
+
+test('a blank address keeps the stored one only while that can be read', () => {
+  expect(keepHint(OPS)).toBe('Leave it empty to keep hooks.slack.com.')
+  expect(keepHint({ ...OPS, isReadable: false })).toContain('paste it again')
 })
 
 test('a rename sends the name alone, and an untouched form sends nothing', () => {

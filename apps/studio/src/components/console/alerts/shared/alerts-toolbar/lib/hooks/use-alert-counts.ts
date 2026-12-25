@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
-import { integrationsQuery } from '@/integrations/studio-api'
+import { destinationTrouble, integrationsQuery } from '@/integrations/studio-api'
 import { isUnanswered } from '../../../../../shared/failed-reads'
 import { destinationsIn, rulesIn, useAlertScope } from '../../../alert-scope'
 import type { AlertCounts } from '../types'
@@ -19,7 +19,7 @@ export function useAlertCounts(): AlertCounts {
     rules: watching?.length,
     destinations: told?.length,
     firing: (watching ?? []).filter((rule) => rule.state === 'firing').length,
-    failing: (told ?? []).filter((destination) => destination.lastError).length,
+    failing: (told ?? []).filter(destinationTrouble).length,
     isBare: !scope.value && rules?.length === 0 && destinations?.length === 0,
   }
 }

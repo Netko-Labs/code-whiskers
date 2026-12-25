@@ -49,11 +49,12 @@ export type RepositoryListInput = {
   shown: number
   /** Missing until the repositories are read. */
   total: number | undefined
+  /** Whichever of the two is missing did not load. */
   isFailed: boolean
   isSearched: boolean
   /** There are repositories, and none in the organization picked. */
   isScopeEmpty: boolean
-  /** Missing until the organizations are read. */
+  /** Missing until the organizations are read: only they say why there is no repository. */
   hasOrganization: boolean | undefined
 }
 
@@ -63,7 +64,7 @@ export type RepositoryListState = {
   groups: RepositoryGroup[]
   /** Every repository, whatever the tab and the search leave of them. */
   entries: RepositoryEntry[]
-  /** By tab, before the search. Missing until the repositories are read. */
+  /** By tab, before the search. Missing while the page loads, and when it did not. */
   counts: Record<RepositoryTab, number> | undefined
   isRefreshFailed: boolean
   /** Whether the worker said when each was last reviewed. */

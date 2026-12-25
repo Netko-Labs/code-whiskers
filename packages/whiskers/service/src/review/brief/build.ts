@@ -1,4 +1,5 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import { asCode } from '../../shared/words'
 import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
 import { byWeight, MAX_ROUNDS, restsOn, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, inert, LOOP_HEADLINE } from '../render'
@@ -15,7 +16,7 @@ import {
 import type { BriefInput, BriefItem, BriefNote, BriefRound, MergeBrief, WaivedItem } from './types'
 
 const where = (item: Pick<BriefItem, 'file' | 'line'>) =>
-  `\`${item.file}${item.line ? `:${item.line}` : ''}\``
+  asCode(`${item.file}${item.line ? `:${item.line}` : ''}`)
 
 /** Two pushes later what the last check missed says more than what was asked for at first. */
 function whatIsLeft({ doneWhen, recheck, recheckReason }: BriefItem): string {
@@ -188,7 +189,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     ),
     list(
       'Not read in full',
-      unread.map((file) => `- \`${file}\``),
+      unread.map((file) => `- ${asCode(file)}`),
     ),
     list(
       'What the reviewer went without',
@@ -197,7 +198,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     list('Suggestions left (non-blocking)', suggestions.map(itemLine)),
     list(
       'Where to look',
-      hotspots.map((spot) => `- \`${spot.file}\` — ${spot.findings} findings across rounds`),
+      hotspots.map((spot) => `- ${asCode(spot.file)} — ${spot.findings} findings across rounds`),
     ),
     list(
       'Team memory applied',

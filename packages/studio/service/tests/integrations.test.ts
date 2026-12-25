@@ -59,8 +59,28 @@ describe('a destination', () => {
     expect((await stored(created.id)).url).toBe(ops.url)
     const [row] = await getIntegrationsForUser('juan')
     expect(row).toMatchObject({ name: '#ops', urlHost: '203.0.113.10' })
+    expect(row).not.toHaveProperty('urlEncrypted')
     expect(JSON.stringify(row)).not.toContain('/ops')
     expect(published).toEqual(['alerts'])
+  })
+
+  test('says whether its URL can still be read, until it is entered again', async () => {
+    const id = await addDestination('ops')
+    const isReadable = async () => (await getIntegrationsForUser('juan'))[0]?.isReadable
+    expect(await isReadable()).toBe(true)
+
+    await db
+      .update(integration)
+      .set({ urlEncrypted: [16, 16, 40].map((bytes) => 'a7'.repeat(bytes)).join(':') })
+      .where(eq(integration.id, id))
+    expect(await isReadable()).toBe(false)
+    expect(await testIntegration('juan', id)).toMatchObject({
+      failed: 1,
+      error: 'has a URL this instance can no longer read: enter it again',
+    })
+
+    await updateIntegration('juan', id, { url: hookUrl('ops') })
+    expect(await isReadable()).toBe(true)
   })
 
   test('inside the network, or on a host that does not exist, is refused by name', async () => {

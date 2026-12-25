@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { WhiskersProject } from '@/integrations/whiskers'
+import type { QuietRules } from '../../../alerts/shared/rule-environment'
 import type { ArrivalState } from '../../ring-state'
 import type { PLATFORM_IDS } from './constants'
 
@@ -47,6 +48,8 @@ export type Signal = {
   at: Date
   /** The issue an event was grouped into. */
   issue?: { id: string; title: string }
+  /** Where an error that landed came from: null when it does not say, undefined until it is read. */
+  environment?: string | null
 }
 
 /** Each is `undefined` until the first answer and `null` when there never was one. */
@@ -103,8 +106,12 @@ export type PlatformPickerProps = {
 }
 
 export type ArrivalRowProps = {
-  projectId: string
+  project: WhiskersProject
   isTelemetry: boolean
+}
+
+export type QuietNoteProps = {
+  quiet: QuietRules
 }
 
 export type SignalLinkProps = {

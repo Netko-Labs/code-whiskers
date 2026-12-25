@@ -5,7 +5,7 @@ import {
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, asc, desc, eq, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNotNull, lt, lte, ne, sql } from 'drizzle-orm'
 import {
   isPullRequest,
   isPullRequestOfReview,
@@ -62,6 +62,24 @@ export const getLayersBeside = async (pull: BandedPull): Promise<LayersBeside> =
   const layerAt = (place: number) =>
     layers.find(({ position }) => position === place)?.layer ?? null
   return { layerBelow: layerAt(stackPosition - 1), layerAbove: layerAt(stackPosition + 1) }
+}
+
+/** The open layers GitHub last told of below this one. */
+export const countOpenLayersBelow = async (pull: PullRequest | null): Promise<number> => {
+  if (!pull?.stackNumber || !pull.stackPosition) return 0
+  const [row] = await db
+    .select({ layers: count() })
+    .from(pullRequestTable)
+    .where(
+      and(
+        eq(pullRequestTable.owner, pull.owner),
+        eq(pullRequestTable.repo, pull.repo),
+        eq(pullRequestTable.stackNumber, pull.stackNumber),
+        lt(pullRequestTable.stackPosition, pull.stackPosition),
+        eq(pullRequestTable.state, 'open'),
+      ),
+    )
+  return row?.layers ?? 0
 }
 
 /**

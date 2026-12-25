@@ -493,8 +493,8 @@ number a page is about: findings fixed on a review, setup steps done. At most on
 (`console/shared/live-status`), the same dot while changes really arrive and nothing while they do
 not, never a fixed "Live": the socket is up, and studio heard the worker in the last half minute.
 The page asks for that (`useIsLive`), because a worker that is down looks like a quiet one.
-`SeverityDot` is that dot alone, and what stands before each error of a
-trace. A log line's level is a word in its color, a chart's key a small square in it. `Tone` is
+`SeverityDot` is that dot alone, and what stands before each error of a trace. A log line's level is
+a word in its color, a chart's key a small square in it. `Tone` is
 `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
 it to classes.
 
@@ -822,6 +822,11 @@ words.
   would have fired in the last seven days, day by day, and the last things it would have fired for.
   A count no project can reach is said under the numbers while they are typed, with the way to the
   limit (`unreachableReason`). It stops no save, because the limit can be raised later.
+- **An environment nobody reports** is a fact about the rule, not a mistake: under the field, in the
+  list and with the project it reads "No stored event came from production, only from prod."
+  (`console/alerts/shared/rule-environment`), and it goes with the first event from there. Nothing
+  is said while that is not known of every project the rule watches, or before an app among them
+  reported: the console's own test event is no word from one.
 - **An alert says whether it arrived**: who has it, then every service that did not take it, in that
   service's own words, and Send again only while someone still has not got it.
 - **The scope narrows all three pages**: Rules has what watches the place, Activity what was sent
@@ -862,7 +867,9 @@ Setup is one column around one dark pane (`console/shared/project-setup`: `Proje
 empty issue list as `ProjectInstallPanel`): pick a platform, copy the steps, and the ring at the
 foot of the pane turns until the first event closes it. A step's lines wrap, so what is copied is
 what is seen. The console's own test event closes the ring for whoever sent it and never counts as
-the app: it proves the way in. The way out has its own end of the page, **When it breaks**
+the app: it proves the way in. An error of the app says which environment it came from, and when
+the project's rules all wait for another one, that too, with one press that has its own rule watch
+any (`useQuietRules`). The way out has its own end of the page, **When it breaks**
 (`ProjectAlerts`, from `console/alerts`): the rules an error of this project can set off, each as
 its sentence with what became of its last alert under it, and everyone they tell with Send test
 beside them. A rule with nobody to tell gets its first destination right there, and that one is sent
@@ -1004,8 +1011,10 @@ last review. All of them are listed, by owner, the last pushed first; a switch t
 no row, is written at once, and its toast takes it back. What counts as docs is edited under its own
 column, a pattern on each line, and checked with the schema studio saves it with
 (`RepositoryWatchSchema`). Under 896px a row says its settings in one line and opens them in a
-sheet. The scope narrows nothing here, so there is no `ScopePicker`. The tabs and every other page
-name the switch as its row does: reviews are on, or paused. "Watched" is a word of the code alone.
+sheet. The scope narrows nothing here, so there is no `ScopePicker`. Why there is no repository is
+known from the organizations: while those are unread, the page did not load. The tabs and every
+other page name the switch as its row does: reviews are on, or paused. "Watched" is a word of the
+code alone.
 
 ### Codebase map (`/console/codebase-map`)
 

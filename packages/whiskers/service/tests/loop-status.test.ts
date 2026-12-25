@@ -89,7 +89,24 @@ describe('the state of the newest push', () => {
       blockers: 1,
       suggestions: 1,
       incomplete: null,
+      openLayersBelow: 0,
     })
+  })
+
+  test('a layer names how many open ones a merge of it takes along, of its own stack', async () => {
+    const layer = (
+      number: number,
+      stackPosition: number,
+      patch: Parameters<typeof addPull>[0] = {},
+    ) => addPull({ number, stackNumber: 119, stackPosition, ...patch })
+    await layer(37, 1, { state: 'merged' })
+    await layer(38, 2)
+    await layer(39, 3)
+    await layer(PR.prNumber, 4)
+    await layer(42, 5)
+    await layer(43, 1, { stackNumber: 120 })
+    await layer(44, 1, { repo: 'api' })
+    expect(await read()).toMatchObject({ openLayersBelow: 2 })
   })
 
   test('a push nothing was done for: none while watched, paused while not', async () => {

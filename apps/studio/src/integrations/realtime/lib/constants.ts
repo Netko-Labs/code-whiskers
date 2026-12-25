@@ -25,6 +25,7 @@ export const TOPIC_QUERY_KEYS: Record<RealtimeTopic, string[]> = {
     'projects',
     'project',
     'latest-issue',
+    'project-environments',
   ],
   logs: ['logs', 'log-patterns', 'services', 'latest-telemetry', 'project'],
   traces: ['traces', 'trace', 'services', 'latest-telemetry', 'project'],

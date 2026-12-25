@@ -1,4 +1,5 @@
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
+import { asCode } from '../../shared/words'
 import { buildCheckOutput } from '../check-run'
 import { unreadNextStep } from '../coverage'
 import type { PrRef } from '../github'
@@ -37,7 +38,7 @@ export function restatement({ round, blockers }: ReviewContract): string {
           `**Changes requested** · ${counted(blockers.length)} open.`,
           blockers
             .map(({ title, file, thread }) =>
-              thread ? `- [${title}](${thread})` : `- ${title} (\`${file}\`)`,
+              thread ? `- [${title}](${thread})` : `- ${title} (${asCode(file)})`,
             )
             .join('\n'),
         ]

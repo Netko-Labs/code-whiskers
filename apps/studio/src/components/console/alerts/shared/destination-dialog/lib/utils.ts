@@ -31,6 +31,15 @@ export function problemsOf(
   }
 }
 
+/** What a blank address means while editing. */
+export const keepHint = ({
+  isReadable,
+  urlHost,
+}: Pick<Integration, 'isReadable' | 'urlHost'>): string =>
+  isReadable === false
+    ? `The stored one, on ${urlHost}, can no longer be read: paste it again.`
+    : `Leave it empty to keep ${urlHost}.`
+
 /** Only what changed; null when nothing did. */
 export function patchOf(
   destination: Integration,

@@ -5,6 +5,8 @@ import type { RuleTemplate, SentenceNames } from '../../shared/rule-copy'
 type RuleEntry = {
   rule: AlertRule
   names: SentenceNames
+  /** That nothing it watches has reported the environment it waits for. */
+  environmentNote?: string | null
 }
 
 export type RuleListModel = {

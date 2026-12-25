@@ -87,7 +87,11 @@ describe('what there is to show', () => {
   test('unknown is not none: neither the repositories nor the installation', () => {
     expect(view({ total: undefined })).toBe('loading')
     expect(view({ total: undefined, isFailed: true })).toBe('failed')
-    expect(view({ hasOrganization: undefined })).toBe('loading')
+    for (const isScopeEmpty of [false, true]) {
+      const unread = { hasOrganization: undefined, isScopeEmpty }
+      expect(view(unread)).toBe('loading')
+      expect(view({ ...unread, isFailed: true })).toBe('failed')
+    }
   })
 
   test('an App without repositories is not an App that is missing, nor an organization without', () => {

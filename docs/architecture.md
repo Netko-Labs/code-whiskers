@@ -72,6 +72,9 @@ decided and taught, every review asks for afresh.
 topics for a second and posts them to `/api/internal/events`; studio's own go straight to the bus in
 its process. `/realtime`, a Nitro WebSocket bound to the session and checked for its `Origin`,
 passes them on at once, then at most once a second, and the console asks the matching queries again.
+A socket ends with what let it in: at once when that session is signed out, from whichever browser,
+or a GitHub sync or a member takes away the last account the person belonged to, and within five
+minutes when nobody announced it. While the database is away nobody is sent off (`recheckSockets`).
 
 | Topic | Says that this changed |
 | --- | --- |
@@ -136,7 +139,7 @@ The worker's `/v1`, the way studio and scripts read it:
 | `pull-requests`, `repositories`, `reviews`, `reviews/:id`, `reviews/:id/pull-request` | Reviews and their findings |
 | `reviews/pr/:owner/:repo/:number`, `…/brief`, `POST reviews/rerun` | The verdict contract, the merge brief, another review |
 | `hotspots`, `hotspots/findings` | Findings per directory |
-| `issues`, `issues/environments`, `issues/:id` with `/events`, `/events/:eventId`, `/latest-event`, `/suspect-commits` | Errors |
+| `issues`, `issues/environments` (of all, and by project), `issues/:id` with `/events`, `/events/:eventId`, `/latest-event`, `/suspect-commits` | Errors |
 | `releases`, `releases/detail`, `releases/issues`, `releases/deploys` | Releases |
 | `logs`, `logs/volume`, `log-patterns`, `traces`, `traces/stats`, `traces/:id`, `traces/:id/context`, `services`, `services/stats`, `telemetry/latest` | Logs and traces |
 | `projects`, `projects/:id` with `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
@@ -319,8 +322,9 @@ about a review names no project, and its `url`, the pull request, says the repos
 the next sync changes that address with the decisions; the words stay as they were sent.
 
 **`integration`** is a destination: Slack, Discord or a webhook. Its address is a credential, so it
-is stored encrypted and never read back; `url_host` is what the console shows. A name and a password
-in it are sent as `Authorization`. Deleting one takes it out of every rule.
+is stored encrypted and never read back; `url_host` is what the console shows. One that another
+`ENCRYPTION_KEY` encrypted counts as failing before anything is sent to it. A name and a password in
+it are sent as `Authorization`. Deleting one takes it out of every rule.
 
 ### Keys, views and settings
 
@@ -527,7 +531,9 @@ sequenceDiagram
 
 ## Alerts
 
-Studio keeps the rules and the secrets, the worker evaluates.
+Studio keeps the rules and the secrets, the worker evaluates. CI follows one error all the way, from
+an SDK through both builds to a webhook: `bun run repo smoke --then 'bun run test:alert-path'` names
+the part that breaks.
 
 **Every minute** the worker reads the rules and looks at what is new since `last_evaluated_at`:
 issues, finished reviews, and event counts for the rates. It posts one `fire` per subject and then
@@ -566,14 +572,15 @@ projects' repositories.
 once per issue in 30 minutes" on the account that owns it, or on every account when it has no
 repository. Linked to another repository, the rule moves to the new owner with its history. An
 account that comes in later gets the rules of the projects that were there before. A rule somebody
-deleted stays deleted.
+deleted stays deleted. An environment is matched letter by letter, so an app that says `prod` sets
+none of them off: the console says so of a rule whose environment no stored event names.
 
 **Waiting.** A rule on an account without a destination is `waiting`, whoever wrote it, and the
 first destination arms it. `/api/alerts` answers it as `muted` with `isWaiting`, for a console from
 before the state.
 
 **The preview** in the editor runs the same conditions and the same throttle over the last seven
-days.
+days. A value the worker refuses is a 422 with its reason, no answer from it a 503.
 
 ## The life of a review
 
@@ -786,8 +793,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   four seconds at most, and its answer serves for 15. `POST /internal/loop/review` starts another
   review after a failed one, or after one that left a part or a blocker without an answer. It
   refuses once three reviews of a push ended like that, and after `needs_human`. The status says
-  beforehand whether it would start one (`mayAskAgain`) and what the bot is called (`botHandle`), and
-  studio tells an agent by those what to do next.
+  beforehand whether it would start one (`mayAskAgain`), how many open layers a merge would take
+  along (`openLayersBelow`, of which its own verdict says nothing) and what the bot is called
+  (`botHandle`), and studio tells an agent by those what to do next.
 - **Merging.** `/internal/loop/readiness` adds what GitHub says of the current commit: every check
   run and commit status (`ci`), whether the App may read statuses, and the state of the pull
   request. For a commit without any `ci` is `pending` in the first minute of its review, because its
@@ -890,10 +898,10 @@ key. An envelope without one goes by the DSN in its first line, unless it is pac
 sends its errors through its own server, past an ad blocker, has nothing else to show. The rest is
 read once that key is known (`beginBody`). Of an envelope only the event is kept, and Sentry's
 protocol has no more than one in it. An event may have 1 MiB and 100,000 objects and lists; a larger
-one in an envelope is left out, with a line in the worker's log.
-A body may be gzip, deflate or br, twice at most. An envelope may have 20 MiB, as sent and unpacked,
-because phones and games put a screenshot beside the event; a body on `/store` is the event and may
-have 1 MiB, as may a deploy report. Past that the answer is a 413, and a 415 for any other packing.
+one in an envelope is left out, with a line in the worker's log. A body may be gzip, deflate or br,
+twice at most. An envelope may have 20 MiB, as sent and unpacked, because phones and games put a
+screenshot beside the event; a body on `/store` is the event and may have 1 MiB, as may a deploy
+report. Past that the answer is a 413, and a 415 for any other packing.
 
 **Grouping.** An event belongs to the issue with its fingerprint: the SDK's, where `{{ default }}`
 stands for the one the event has anyway; else the type and text of the error with the top frame of
@@ -921,7 +929,8 @@ takes the issue's words and its fingerprint, and after that the issue with its e
 decided, said and alerted about it goes last. From the worker's first step on, the same error opens a
 new issue. The sweep of issue decisions finishes what broke off, and a minute later takes what was
 written in the same second. The words stay in log lines and spans until those expire, in what a
-review or a memory note quotes, and in messages an alert has sent.
+review or a memory note quotes, in messages an alert has sent, and in the databases' backups until
+those are replaced.
 
 `GET /v1/overview?range=24h|7d|30d` counts events, new issues, what came back, deploys and finished
 reviews, by the hour, six hours or day. `projectId` narrows errors and deploys, `repository` or
@@ -1002,6 +1011,7 @@ processes, each safe to run in two containers at once.
 | Issue decisions | 30 s | Sends the worker what it did not take, finishes deletions, and tells the consoles |
 | Alert deliveries | 1 min | Takes up deliveries a restart cut off, and arms rules that wait beside a destination |
 | Memberships | 1 h | Asks GitHub again about every membership older than a day |
+| Open sockets | 5 min | Closes those whose session or access is gone, with one question for all of them |
 
 **GitHub's hour.** An installation may ask GitHub 5,000 things an hour, GraphQL counted apart, and
 Octokit does not fail after the last one: it sleeps until the hour is over. So what only looks

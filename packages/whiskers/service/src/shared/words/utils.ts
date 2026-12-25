@@ -8,6 +8,11 @@ export function listed(names: string[], max: number): string {
   return `${names.slice(0, max).join(', ')}${more > 0 ? ` and ${more} more` : ''}`
 }
 
+/** A name somebody else chose, as code: a backtick in it, or a blank line, would end the span. */
+export function asCode(name: string): string {
+  return `\`${name.replace(/[`\r\n]/g, '')}\``
+}
+
 /** Never ends on half of a character that takes two. */
 export function clip(text: string, max: number): string {
   if (text.length <= max) return text

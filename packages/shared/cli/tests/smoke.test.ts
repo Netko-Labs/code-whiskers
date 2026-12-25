@@ -65,6 +65,49 @@ describe('smoke', () => {
     expect(repo.calls()[0]).toMatch(/^hello from production, +44$/)
   })
 
+  test('gives the command what the app was started with', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write(
+      'apps/demo/dist/index.js',
+      `const { DATABASE_URL, AUTH_SECRET, INTERNAL_TOKEN } = process.env
+       const said = [DATABASE_URL, AUTH_SECRET, INTERNAL_TOKEN].join(' ')
+       Bun.serve({ port: process.env.PORT, fetch: () => new Response(said) })`,
+    )
+
+    const own = 'echo "$(curl -s $DEMO_URL)" >> "$CALLS"'
+    const given = 'echo "$DEMO_DATABASE_URL $AUTH_SECRET $INTERNAL_TOKEN" >> "$CALLS"'
+    await repo.runBeside('smoke', '--then', `${own}; ${given}`)
+
+    const [started, told] = repo.calls()
+    expect(started).toMatch(/\/smoke-\w+-demo\S* \S{43} \S{43}$/)
+    expect(told).toBe(started)
+  })
+
+  test('has one host outside, and lists for the command what the app sent there', async () => {
+    repo.write('apps/demo/dist/migrate.js', MIGRATE)
+    repo.write(
+      'apps/demo/dist/index.js',
+      `const send = async (url) => (await fetch(url, { method: 'POST', body: 'news' })).status
+       Bun.serve({
+         port: process.env.PORT,
+         fetch: async (request) => {
+           const to = new URL(request.url).searchParams.getAll('to')
+           return Response.json(await Promise.all(to.map(send)))
+         },
+       })`,
+    )
+
+    const send = 'curl -s "$DEMO_URL?to=$OUTSIDE_URL/hook&to=https://192.0.2.1/hook"'
+    const then = `echo "$(${send})" >> "$CALLS"; curl -s $OUTBOX_URL >> "$CALLS"`
+    await repo.runBeside('smoke', '--then', then)
+
+    const [answers = '', outbox = ''] = repo.calls()
+    expect(JSON.parse(answers)).toEqual([200, 502])
+    expect(JSON.parse(outbox)).toEqual([
+      { method: 'POST', url: 'https://203.0.113.10/hook', body: 'news' },
+    ])
+  })
+
   test('fails on a file the checkout has and the image does not, and shows what the app said', async () => {
     repo.write('apps/demo/dist/migrate.js', MIGRATE)
     repo.write('apps/demo/dist/index.js', `import '../lib/greeting.js'\n${SERVER}`)

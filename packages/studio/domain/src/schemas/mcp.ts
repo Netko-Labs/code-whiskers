@@ -144,6 +144,7 @@ export const LoopStatusSchema = z.object({
   blockers: z.number(),
   suggestions: z.number(),
   incomplete: LoopGapSchema.nullish(),
+  openLayersBelow: z.number().optional(),
   mayAskAgain: z.boolean().optional(),
   botHandle: z.string().optional(),
 })

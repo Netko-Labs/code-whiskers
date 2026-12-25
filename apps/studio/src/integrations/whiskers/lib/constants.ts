@@ -23,3 +23,5 @@ export const WINDOW_GRAINS = 60
 export const REFRESH_CHART_MAX_MS = 15_000
 /** Names in a menu, and windows that are over, change too rarely to follow every line. */
 export const REFRESH_MAX_MS = 60_000
+/** A new name is worth noticing soon, but an error rarely brings one. */
+export const REFRESH_ENVIRONMENTS_MS = 10_000

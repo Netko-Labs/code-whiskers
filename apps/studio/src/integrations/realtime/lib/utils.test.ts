@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
-import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
+import { WHISKERS_QUERY_KEY, whiskersProjectEnvironmentsQuery } from '@/integrations/whiskers'
 import { invalidateMissed, parseRealtimeMessage, topicKeys } from './utils'
 
 function clientHolding(...keys: string[][]): QueryClient {
@@ -59,6 +59,10 @@ describe('topicKeys', () => {
 
   test('a busy hour of errors does not read every decision again each second', () => {
     expect(topicKeys(['issues'])).not.toContainEqual([STUDIO_QUERY_KEY, 'triage'])
+  })
+
+  test('an error asks again where its project reports from, which may be somewhere new', () => {
+    expect(topicKeys(['issues'])).toContainEqual(whiskersProjectEnvironmentsQuery().queryKey)
   })
 
   test('a key two topics share is asked for once', () => {
