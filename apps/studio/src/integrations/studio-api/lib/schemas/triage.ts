@@ -4,11 +4,14 @@ export const TRIAGE_STATUSES = ['open', 'resolved', 'archived', 'snoozed', 'dism
 
 export const TRIAGE_ITEM_KINDS = ['issue', 'review', 'log', 'finding'] as const
 
+/** A word only a studio of another version knows is somebody done with the item. */
+const triageStatusSchema = z.enum(TRIAGE_STATUSES).catch('archived')
+
 export const triageRecordSchema = z.object({
   scope: z.string(),
   itemKind: z.enum(TRIAGE_ITEM_KINDS),
   itemRef: z.string(),
-  status: z.enum(TRIAGE_STATUSES),
+  status: triageStatusSchema,
   assigneeUserId: z.string().nullable(),
   snoozedUntil: z.coerce.date().nullable(),
   note: z.string().nullable(),

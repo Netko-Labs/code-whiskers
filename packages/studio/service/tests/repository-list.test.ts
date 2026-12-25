@@ -3,7 +3,7 @@ import { DEFAULT_DOCS_PATHS, repository, user } from '@code-whiskers/studio-doma
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { saveGithubSnapshot, setRepositoryWatched } from '../src/mutations'
-import { getRepositoriesForUser, getRepositoryWatch } from '../src/queries'
+import { findRepositoryBySlug, getRepositoriesForUser, getRepositoryWatch } from '../src/queries'
 
 const REPOSITORIES = 260
 
@@ -43,5 +43,15 @@ describe('the repositories of a person', () => {
     expect(await setRepositoryWatched('mina', 1, { docsPaths })).toBe(true)
     expect((await getRepositoryWatch('acme/service-1'))?.docsPaths).toEqual(docsPaths)
     expect(await db.$count(repository)).toBe(REPOSITORIES)
+  })
+
+  test('are found in whatever case somebody writes them, and keep the one GitHub has', async () => {
+    const known = { id: 999, installationId: 1, owner: 'Acme', name: 'Storefront' }
+    await db.insert(repository).values(known)
+    for (const slug of ['Acme/Storefront', 'acme/storefront', 'ACME/STOREFRONT']) {
+      expect(await findRepositoryBySlug(slug)).toEqual(known)
+      expect(await getRepositoryWatch(slug)).not.toBeNull()
+    }
+    expect(await findRepositoryBySlug('acme/store')).toBeNull()
   })
 })

@@ -8,7 +8,6 @@
 
   --animate-enter: enter-fade 180ms var(--ease-out-quart) both;
   --animate-enter-up: enter-up 220ms var(--ease-out-expo) both;
-  --animate-enter-down: enter-down 180ms var(--ease-out-expo) both;
   --animate-enter-scale: enter-scale 180ms var(--ease-out-expo) both;
   --animate-enter-right: enter-right 240ms var(--ease-out-expo) both;
   --animate-skeleton: skeleton-sweep 1.6s linear infinite;
@@ -26,12 +25,6 @@
     from {
       opacity: 0;
       transform: translateY(4px);
-    }
-  }
-  @keyframes enter-down {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
     }
   }
   @keyframes enter-scale {
@@ -204,7 +197,6 @@
     --default-transition-duration: 0ms;
     --animate-enter: none;
     --animate-enter-up: none;
-    --animate-enter-down: none;
     --animate-enter-scale: none;
     --animate-enter-right: none;
     --animate-skeleton: none;
@@ -235,7 +227,6 @@
   --default-transition-duration: 0ms;
   --animate-enter: none;
   --animate-enter-up: none;
-  --animate-enter-down: none;
   --animate-enter-scale: none;
   --animate-enter-right: none;
   --animate-skeleton: none;

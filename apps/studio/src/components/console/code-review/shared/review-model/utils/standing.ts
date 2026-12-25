@@ -9,11 +9,8 @@ import {
 import type { LoopStanding } from '../../../../shared/ring-state'
 import type { HandoverReason, LoopFacts, LoopReading, PullStanding } from '../types'
 import { NONE_OPEN, ROUND_LIMIT } from '../values'
-import { findingsAsOf, isBlocking } from './findings'
+import { findingsAsOf, isBlocking, newestFirst } from './findings'
 import { unreadFilesOf } from './format'
-
-const newestFirst = (reviews: WhiskersReview[]): WhiskersReview[] =>
-  [...reviews].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
 
 export const isUnderWay = ({ status }: Pick<WhiskersReview, 'status'>): boolean =>
   status === 'pending' || status === 'running'

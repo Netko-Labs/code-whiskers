@@ -65,6 +65,9 @@ function settlementOf(
     : { status: 'outdated', settledBy: next }
 }
 
+export const newestFirst = (reviews: WhiskersReview[]): WhiskersReview[] =>
+  [...reviews].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+
 /** The push whose findings a page shows: the chosen one once done, else the last done before it. */
 export function basisPush(
   pushes: WhiskersReview[],
@@ -73,9 +76,9 @@ export function basisPush(
   const selected = pushes.find((push) => push.id === selectedId)
   if (!selected) return undefined
   if (selected.status === 'completed') return selected
-  return pushes
-    .filter((push) => push.status === 'completed' && push.createdAt < selected.createdAt)
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
+  return newestFirst(
+    pushes.filter((push) => push.status === 'completed' && push.createdAt < selected.createdAt),
+  )[0]
 }
 
 /**
@@ -88,9 +91,9 @@ export function findingsAsOf(
   basis: WhiskersReview,
   isDismissed: (finding: WhiskersFinding) => boolean,
 ): ReviewedFinding[] {
-  const read = pushes
-    .filter((push) => push.status === 'completed' && push.createdAt <= basis.createdAt)
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  const read = newestFirst(
+    pushes.filter((push) => push.status === 'completed' && push.createdAt <= basis.createdAt),
+  )
   const result: Omit<ReviewedFinding, 'isDismissed'>[] = findings
     .filter((finding) => finding.reviewId === basis.id)
     .map((finding) => ({ finding, status: 'open', reportedBy: basis, settledBy: null }))

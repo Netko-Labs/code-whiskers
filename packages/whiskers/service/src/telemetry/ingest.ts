@@ -19,18 +19,15 @@ import type { LogLineInput, SpanInput } from './types'
 
 const logger = createLogger('whiskers-telemetry')
 
-export const enabledKeyLookup = (key: string) =>
-  db
+/** OTLP exporters send a header, not a DSN: one of the project's enabled keys identifies it. */
+export async function projectForKey(key: string | undefined): Promise<Project | undefined> {
+  if (!key) return undefined
+  const [row] = await db
     .select({ project: projectTable, keyId: projectKeyTable.id })
     .from(projectKeyTable)
     .innerJoin(projectTable, eq(projectTable.id, projectKeyTable.projectId))
     .where(and(eq(projectKeyTable.publicKey, key), eq(projectKeyTable.isEnabled, true)))
     .limit(1)
-
-/** OTLP exporters send a header, not a DSN: one of the project's enabled keys identifies it. */
-export async function projectForKey(key: string | undefined): Promise<Project | undefined> {
-  if (!key) return undefined
-  const [row] = await enabledKeyLookup(key)
   if (!row) return undefined
   touchKey(row.keyId)
   return row.project

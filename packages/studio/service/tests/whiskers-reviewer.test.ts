@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { reviewerInWhiskers, testReviewerInWhiskers } from '../src/whiskers'
 
@@ -20,10 +20,12 @@ const TEST = {
 
 const original = studioEnvConfig.whiskers.internalToken
 const worker = spyOn(globalThis, 'fetch')
-const answers = (body: object) =>
-  worker.mockImplementation((async () => Response.json(body)) as unknown as typeof fetch)
+const says = (respond: (url: URL, request: RequestInit) => Response | Promise<Response>) =>
+  worker.mockImplementation(respond as unknown as typeof fetch)
+const answers = (body: object) => says(() => Response.json(body))
 
-beforeAll(() => {
+beforeEach(() => {
+  worker.mockClear()
   studioEnvConfig.whiskers.internalToken = 'internal-token'
 })
 afterAll(() => {
@@ -57,5 +59,39 @@ describe('the reviewer as whiskers describes it', () => {
     expect(await reviewerInWhiskers()).toEqual(REVIEWER)
     answers(TEST)
     expect(await testReviewerInWhiskers()).toEqual(TEST)
+  })
+})
+
+describe('a whiskers that has no answer for studio', () => {
+  test.each([
+    ['is away', () => Promise.reject(new TypeError('Unable to connect'))],
+    ['refuses', () => Response.json(REVIEWER, { status: 401 })],
+    ['sends the page of a proxy', () => new Response('<html>bad gateway</html>')],
+    ['says something else', () => Response.json({ status: 'ok' })],
+  ])('is no failure of the console when it %s', async (_, respond) => {
+    says(respond)
+    expect(await reviewerInWhiskers()).toBeNull()
+  })
+
+  test('is not asked at all without the token both share', async () => {
+    studioEnvConfig.whiskers.internalToken = ''
+    answers(REVIEWER)
+    expect(await reviewerInWhiskers()).toBeNull()
+    expect(worker).not.toHaveBeenCalled()
+  })
+
+  test('is waited for so long and no longer, more patiently while it tries its models', async () => {
+    const patience: number[] = []
+    const timeout = spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      patience.push(ms)
+      return AbortSignal.abort()
+    })
+    says(async (_, { signal }) => {
+      signal?.throwIfAborted()
+      return Response.json(REVIEWER)
+    })
+    expect([await reviewerInWhiskers(), await testReviewerInWhiskers()]).toEqual([null, null])
+    expect(patience).toEqual([10_000, 120_000])
+    timeout.mockRestore()
   })
 })

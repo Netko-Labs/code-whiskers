@@ -1,4 +1,4 @@
-import { httpStatusOf } from '../../shared/errors'
+import { isNotFound } from '../../shared/errors'
 import { octokitFor } from './client'
 import type { Asked, PrRef } from './types'
 
@@ -25,12 +25,6 @@ export async function replyToReviewComment(
   return data.html_url
 }
 
-/** The thread's first comment is gone, and nothing can be attached to it any more. */
-function isThreadGone(error: unknown): boolean {
-  const status = httpStatusOf(error)
-  return status === 404 || status === 422
-}
-
 /**
  * Answers a request where it was made: on its thread, or in the conversation by name. There too when
  * the thread was deleted meanwhile, except for a coding agent, whose name is nobody's on GitHub.
@@ -45,7 +39,7 @@ export async function replyWhereAsked(
       await replyToReviewComment(ref, thread.id, body)
       return
     } catch (error) {
-      if (isAgent || !isThreadGone(error)) throw error
+      if (isAgent || !isNotFound(error)) throw error
     }
   }
   await postPrComment(ref, `@${author} ${body}`)

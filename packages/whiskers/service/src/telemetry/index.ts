@@ -1,12 +1,6 @@
 export { anyValue, attributesOf } from './attributes'
 export { OTLP_BODY_LIMITS } from './constants'
-export {
-  enabledKeyLookup,
-  expireTelemetry,
-  ingestLogs,
-  ingestSpans,
-  projectForKey,
-} from './ingest'
+export { expireTelemetry, ingestLogs, ingestSpans, projectForKey } from './ingest'
 export {
   durationMsOf,
   fromNanos,
