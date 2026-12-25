@@ -97,7 +97,9 @@ console asks. Each has its own Postgres, and both hold the same `INTERNAL_TOKEN`
    Gateway, OpenAI, or Claude as an agent that reads around in the repository. **Test** asks each
    model for one tiny answer.
 4. Open a pull request. The check appears within seconds and the review follows. To let it hold
-   merges, require `code-whiskers review` on the base branch.
+   merges, require `code-whiskers review` on the base branch. The bot's approval does not hold them:
+   one from an earlier push counts on GitHub until the next verdict, unless the branch's rules
+   dismiss stale approvals.
 
 **Setup** in the console's top bar lists what is still missing, until everything works.
 

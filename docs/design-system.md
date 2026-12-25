@@ -128,8 +128,9 @@ shell with `useStoredMotion`); read it with `usePrefersReducedMotion` from `@/sh
 
 `components/console/console-shell`: the sidebar sits on the canvas, the route renders inside an
 inset panel (`rounded-xl border shadow-panel`) with a 44px top bar. Below `lg` the icon rail is the
-nav; below `md` the page fills the screen and `ConsoleTabBar` sits under the thumb: the four places
-you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
+nav: a door into each surface (`RAIL_ITEMS`) and **More**, the whole sidebar in a sheet. Below `md`
+the page fills the screen and `ConsoleTabBar` sits under the thumb: the four places you act
+(`TAB_ITEMS`) and the same More.
 
 - **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when none;
   what it picks is `?org=` and goes along from page to page), search button (⌘K), `NAV_PRIMARY`
@@ -139,7 +140,7 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   folds it to the rail.
 - **Where you are** is lit in the sidebar, the rail and the phone's tabs alike (`isNavActive`): on
   the page itself, the pages under it, and what its item `covers` elsewhere (a review belongs to
-  Pull requests). On a phone More is lit when no tab is. The lit row is scrolled into view inside
+  Pull requests). More is lit when nothing beside it is. The lit row is scrolled into view inside
   the navigation alone (`revealIn`, `@/shared/dom-events`); `scrollIntoView` would take the page
   along.
 - **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
@@ -407,7 +408,8 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
 - **`NoMatches`**: a filter or a search left nothing. It makes the sentence from the `noun`, the
   `query` and whether something else narrows the list, and offers to clear them. A way to something
   that does match (`action`) comes before that, a wider place to look (`secondary`) after it. It is
-  a status: whoever is still typing hears it.
+  a status: whoever is still typing hears it. A menu says `nothingMatches(query)`. Both quote what
+  was typed with `quoteOf`, a pasted stack trace by its beginning.
 - **`NotFound`**: the page of one thing that is not there, with the way `back` to its list.
 - **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release
   did not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with
@@ -444,6 +446,9 @@ and `hourCycle: 'h23'`. A date and its clock are two formats with a comma betwee
 (`Dec 23, 14:02`), never one, because each browser joins them its own way. A span inside one day is
 closed (`Dec 23, 21:30–22:30`), one that names a second day is not
 (`Dec 22, 21:30 – Dec 23, 09:30`).
+
+Browsers are told not to translate the pages (`RootDocument`): that swaps the text nodes React
+holds, and the next change breaks the page.
 
 What the colors of a chart mean stands on the line above it, its peak at the right end of that line.
 A chart drawn on columns reads through `useChartCursor` (`console/shared/chart-cursor`): hover, a
@@ -1141,8 +1146,8 @@ a fake zero.
   nothing is fetched. `failReads` makes every read fail, and `passTime` (`@/shared/pass-time`) moves
   a fake clock.
 - Gotchas: `DataRow`'s `render` element receives `className`, `data-slot` and `children` by
-  `cloneElement`, so pass a bare `<Link …/>`; `SplitView` sizes are percent strings or pixel
-  numbers; `TopbarActions` renders nothing until the shell mounts; `CatExpression` in an
+  `cloneElement`, so pass a bare `<Link …/>`; `SplitView` sizes are pixel numbers or a share with
+  its sign (`42%`); `TopbarActions` renders nothing until the shell mounts; `CatExpression` in an
   `EmptyState` uses `--background` as its paper, so place it on the page background.
 - New token names (a `--text-*`, `--shadow-*` or `--spacing-*` key in `tokens.css`) must also be
   registered in `cn` (`packages/shared/ui/src/lib/utils.ts`): tailwind-merge otherwise reads

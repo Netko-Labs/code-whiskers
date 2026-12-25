@@ -76,7 +76,8 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
     rememberRead(news)
     set((state) => ({ readNews: new Set([...state.readNews, ...news]) }))
   },
-  restoreRead: () => set({ readNews: new Set(keptReadNews()) }),
+  restoreRead: () =>
+    set(({ readNews }) => ({ readNews: new Set([...keptReadNews(), ...readNews]) })),
 
   setDraft: (itemId, draft) => {
     const drafts = { ...get().drafts, [itemId]: draft }

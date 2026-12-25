@@ -1,13 +1,15 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
-import { fakeService } from './support/service'
+import { busInto, fakeService } from './support/service'
 
 // Config is parsed once per process; another test file may have loaded it first.
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
 
 const kept: unknown[] = []
+const told: string[][] = []
 
 await fakeService({
+  realtimeBus: busInto(told),
   dismissFinding: async ({ file }: { file: string }) => {
     kept.push(file)
     return { noteId: null }
@@ -36,6 +38,7 @@ const post = async (path: string, body: unknown) =>
 
 beforeEach(() => {
   kept.length = 0
+  told.length = 0
 })
 
 test('a dismissal on GitHub leaves its note however deep the file lies', async () => {
@@ -46,4 +49,6 @@ test('a dismissal on GitHub leaves its note however deep the file lies', async (
   const note = { repo, kind: 'dont_flag', body: title, source: 'review', actor: 'ana' }
   expect(await post('memory', { ...note, paths: [file] })).toBe(200)
   expect(kept).toEqual([file, [file]])
+  // The dismissal came without a note of its own, so only the one that was learned is news.
+  expect(told).toEqual([['memory']])
 })

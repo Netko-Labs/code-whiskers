@@ -22,7 +22,7 @@ export function TriageView({ bucket, search }: TriageViewProps) {
       <TriageTopbar model={model} />
       {!isMobile && toolbar}
       <SplitView
-        listDefaultSize="38"
+        listDefaultSize="38%"
         listMinSize={300}
         detailMinSize={420}
         backLabel={TRIAGE_TITLES[bucket]}

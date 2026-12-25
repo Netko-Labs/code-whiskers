@@ -19,6 +19,10 @@ export const RAIL_BUTTON =
 export const NAV_TAB =
   'focus-ring-inset flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap font-medium text-2xs text-muted-foreground transition-colors aria-[current=page]:text-foreground'
 export const NAV_TAB_ICON = 'size-5'
+export const NAV_SHEET = {
+  bottom: 'max-h-[85dvh] rounded-t-xl pb-[calc(12px+env(safe-area-inset-bottom))]',
+  left: 'data-[side=left]:w-72 pb-3',
+} as const
 export const MENU_ROW =
   'focus-ring flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-ui pointer-coarse:py-2.5 transition-colors hover:bg-surface-hover'
 

@@ -5,6 +5,8 @@ export {
   ErrorDescription,
   type ErrorReason,
   NO_ANSWER,
+  nothingMatches,
+  quoteOf,
   RETRY_LABEL,
   RETRYING_LABEL,
   useRetryState,

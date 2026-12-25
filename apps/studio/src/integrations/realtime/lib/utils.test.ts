@@ -44,6 +44,13 @@ describe('topicKeys', () => {
     ])
   })
 
+  test('a note somebody else wrote reads the notes again, and what changed about them lately', () => {
+    expect(topicKeys(['memory'])).toEqual([
+      [STUDIO_QUERY_KEY, 'memory'],
+      [STUDIO_QUERY_KEY, 'memory-activity'],
+    ])
+  })
+
   test('a pause or a sync somewhere else reads again what a sync writes, and nothing the worker holds', () => {
     expect(topicKeys(['repositories'])).toEqual(
       ['repositories', 'orgs', 'installations', 'members'].map((key) => [STUDIO_QUERY_KEY, key]),

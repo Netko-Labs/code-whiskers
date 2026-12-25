@@ -10,8 +10,8 @@ export type SplitViewProps = {
   backLabel?: string
   /** Stands at the end of the way back, such as the way to the next item. */
   backActions?: ReactNode
-  /** Percent as a string ("42") or pixels as a number, per react-resizable-panels. */
-  listDefaultSize?: number | string
+  /** Pixels, or a share with its sign: the server writes it into the page, where a bare one is void. */
+  listDefaultSize?: number | `${number}%`
   listMinSize?: number | string
   detailMinSize?: number | string
   className?: string

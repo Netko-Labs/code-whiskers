@@ -1,14 +1,19 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@code-whiskers/ui/components/tooltip'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconLayoutSidebarLeftExpand, IconSearch } from '@tabler/icons-react'
+import { IconLayoutSidebarLeftExpand, IconMenu2, IconSearch } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { RAIL_ITEMS } from '../shared/console-data'
 import { useConsoleStore } from '../use-console-store'
+import { ConsoleNavSheet } from './console-nav-sheet'
 import { ConsoleUserMenu } from './console-user-menu'
-import { type ClassNameProps, OWN_ADDRESS, RAIL_BUTTON, useIsCurrent } from './lib'
+import { type ClassNameProps, OWN_ADDRESS, RAIL_BUTTON, useIsCurrent, useMoreSheet } from './lib'
 
-/** The folded sidebar: one icon per surface, labels in tooltips. Between `md` and `lg` it is the nav. */
+/**
+ * The folded sidebar: one icon per surface, labels in tooltips. Between `md` and `lg` it is the nav,
+ * so a page without an icon of its own is under More, as on a phone.
+ */
 export function ConsoleRail({ className }: ClassNameProps) {
+  const more = useMoreSheet()
   const isCurrent = useIsCurrent()
 
   return (
@@ -55,6 +60,25 @@ export function ConsoleRail({ className }: ClassNameProps) {
           <TooltipContent side="right">{item.label}</TooltipContent>
         </Tooltip>
       ))}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              onClick={() => more.onOpenChange(true)}
+              aria-haspopup="dialog"
+              aria-expanded={more.isOpen}
+              aria-current={RAIL_ITEMS.some(isCurrent) ? undefined : 'page'}
+              aria-label="More"
+              className={RAIL_BUTTON}
+            />
+          }
+        >
+          <IconMenu2 className="size-[18px]" stroke={1.75} />
+        </TooltipTrigger>
+        <TooltipContent side="right">More</TooltipContent>
+      </Tooltip>
+      <ConsoleNavSheet {...more} side="left" />
       <div className="mt-auto">
         <ConsoleUserMenu isCompact />
       </div>

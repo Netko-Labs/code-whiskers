@@ -7,7 +7,7 @@ export {
   RulesPage,
 } from './alerts'
 export { ConsoleShell, PageFailed, PageNotFound } from './console-shell'
-export { titleFor } from './console-topbar'
+export { foundPath, titleFor } from './console-topbar'
 export { IntegrationsPage } from './integrations'
 export { IssuePage, parseIssueEventSearch } from './issue-detail'
 export { IssueListPage, parseIssueSearch } from './issues'

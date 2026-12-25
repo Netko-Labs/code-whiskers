@@ -39,7 +39,7 @@ export const TriageAssignSchema = TriageItemSchema.extend({
 export type TriageAssignBody = z.infer<typeof TriageAssignSchema>
 
 export const TriageCommentSchema = TriageItemSchema.extend({
-  body: z.string().trim().min(1).max(4_000),
+  body: z.string().trim().min(1).max(4_000, 'Keep it under 4,000 characters.'),
 })
 export type TriageCommentBody = z.infer<typeof TriageCommentSchema>
 

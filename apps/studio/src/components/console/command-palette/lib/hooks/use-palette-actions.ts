@@ -68,7 +68,7 @@ export function usePaletteActions(isOpen: boolean): PaletteCommand[] {
         id: 'action:sign-out',
         label: 'Sign out',
         icon: IconLogout,
-        keywords: ['log out', 'account', 'session'],
+        keywords: ['log out', 'logout', 'account', 'session'],
         target: { act: () => void signOutOrSay() },
       },
     ]

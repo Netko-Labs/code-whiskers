@@ -166,9 +166,12 @@ describe('toFeedEntries', () => {
     expect(about({})).toEqual(['snoozed', 'A log pattern', null])
   })
 
-  test('an issue whiskers no longer has keeps its short id', () => {
-    const [entry] = feed([activity('archived', 'u1', 1)], [], { titles: new Map() })
-    expect(entry?.subject).toBe('issue 6762076c')
+  test('an issue nobody can name is one of its project, never its id', () => {
+    const nameless = (known: Partial<FeedSources>) =>
+      feed([activity('archived', 'u1', 1)], [], { titles: new Map(), ...known })[0]?.subject
+    const projects = [{ id: '1', name: 'checkout-api' }] as FeedSources['projects']
+    expect(nameless({ projects })).toBe('An issue in checkout-api')
+    expect(nameless({})).toBe('An issue')
   })
 })
 

@@ -19,22 +19,22 @@ export function useGlobalShortcuts(): void {
         if (!event.repeat) store.setPaletteOpen(!store.isPaletteOpen)
         return
       }
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
-      if (store.isPaletteOpen || store.isShortcutsOpen) return
+      if (isTyping(event.target) || store.isPaletteOpen || store.isShortcutsOpen) return
+      if (isCombo(event, '[') && hasSidebar()) {
+        event.preventDefault()
+        if (!event.repeat) store.toggleNav()
+        return
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return
 
       if (event.key === '?') {
         event.preventDefault()
         store.setShortcutsOpen(true)
         return
       }
-      if (event.key === '[' && hasSidebar()) {
-        event.preventDefault()
-        if (!event.repeat) store.toggleNav()
-        return
-      }
       const target =
         jumpPartOf(event) === 'target' &&
-        GO_TARGETS.find((candidate) => candidate.key === event.key)
+        GO_TARGETS.find((candidate) => isCombo(event, candidate.key))
       if (!target) return
       event.preventDefault()
       if ('bucket' in target) {

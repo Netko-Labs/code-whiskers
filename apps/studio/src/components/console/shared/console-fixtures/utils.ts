@@ -254,7 +254,8 @@ export function seedConsole(
     heldIssueIds(records, VIEWER.id, now),
     issueIdsOf(doneRecords(records, now)),
   ]) {
-    queryClient.setQueryData(whiskersIssuesQuery(issuesById(ids)).queryKey, issuePages(rows.held))
+    const asked = rows.held.filter(({ id }) => ids.includes(id))
+    queryClient.setQueryData(whiskersIssuesQuery(issuesById(ids)).queryKey, issuePages(asked))
   }
   queryClient.setQueryData(whiskersOpenPullRequestsQuery().queryKey, {
     pulls: rows.pulls.filter(({ state }) => state === 'open'),

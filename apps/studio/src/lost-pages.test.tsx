@@ -26,6 +26,7 @@ async function documentAt(address: string) {
 }
 
 const headingsOf = (html: string) => html.match(/(?<=<h1[^>]*>)[^<]+/g)
+const tabOf = (html: string) => html.match(/<title>([^<]*)<\/title>/)?.[1]
 const INBOX_LINK = 'href="/console/triage/inbox"'
 
 beforeEach(() => {
@@ -46,9 +47,15 @@ describe('an address no page answers', () => {
     expect(html).toContain(INBOX_LINK)
   })
 
-  test('is not taken for the page it starts like', async () => {
-    expect(headingsOf(await documentAt('/console/issues/a1/b2'))).toEqual(['Page not found'])
-  })
+  test.each(['/console/issues/a1/b2', '/console/settings/nope', '/console/alerts/activity/nope'])(
+    '%s is not taken for the page it starts like',
+    async (address) => {
+      const html = await documentAt(address)
+      expect(headingsOf(html)).toEqual(['Page not found'])
+      expect(html).toContain(`>${address}<`)
+      expect(tabOf(html)).toBe('Console · CodeWhiskers')
+    },
+  )
 
   test('outside the console leads into it', async () => {
     const html = await documentAt('/nope')
@@ -68,9 +75,10 @@ describe('a page that throws', () => {
     expect(html).not.toContain('undefined is not an object')
   })
 
-  test('keeps its name in the top bar, and is not titled twice', async () => {
+  test('keeps its name in the top bar and on the tab, and is not titled twice', async () => {
     services.options.loader = broken
     const html = await documentAt('/console/services')
+    expect(tabOf(html)).toBe('Services · CodeWhiskers')
     expect(headingsOf(html)).toEqual(['Services'])
     expect(html).toContain('This page broke')
   })

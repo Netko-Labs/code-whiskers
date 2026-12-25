@@ -14,10 +14,11 @@ test.each(['studio', 'whiskers'])(
     expect(await migrate.exited).toBe(0)
 
     const database = new SQL(process.env.DATABASE_URL ?? '', { max: 1 })
+    // Plain: the one session still has what the script prepared, and Bun 1.5 numbers its statements.
     const [applied] = await database`
       select count(*) as migrations, count(distinct xmin::text) as transactions
       from drizzle.__drizzle_migrations
-    `
+    `.simple()
     await database.close()
     expect(Number(applied.migrations)).toBeGreaterThan(20)
     expect(applied.transactions).toBe(applied.migrations)

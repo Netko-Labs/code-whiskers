@@ -68,6 +68,18 @@ describe('reading', () => {
     expect(read(later).held).toBeNull()
   })
 
+  test('an empty list is not held: its first line is shown, not announced as waiting', () => {
+    const empty = read(startTail('a', LIVE), { lines: [], isAway: true })
+    expect(empty.held).toBeNull()
+    const first = read(empty, { lines: lines(12), isAway: true })
+    expect(waitingLines(first, lines(12))).toBe(0)
+  })
+
+  test('lines being read stay when the last hour has run out of them', () => {
+    const away = read(following, { isAway: true })
+    expect(read(away, { isAway: true, lines: [] }).held).toEqual(lines(9, 8))
+  })
+
   test('an open line holds the list too, even at the top', () => {
     const open = read(withToggled(following, 8))
     expect(open.held).not.toBeNull()

@@ -51,9 +51,10 @@ export function useActivityFeed(): ActivityFeed {
     { name: 'decisions', query: activity },
     { name: 'reviews', query: reviews },
   ].filter(({ query }) => query.isError && !query.data)
+  const isUnnamed = ids.length > 0 && issues.isPending
   return {
     entries,
-    isLoading: activity.isPending || reviews.isPending,
+    isLoading: activity.isPending || reviews.isPending || isUnnamed,
     missing: missing.map(({ name }) => name),
     retry: useRetryFailed(),
   }

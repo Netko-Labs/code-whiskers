@@ -869,8 +869,9 @@ An export is stored in one transaction, and while the worker or its database is 
 
 **Reading.** All of it groups raw rows inside the window that was asked for.
 
-- `/v1/logs` filters by level, text, trace, span, environment and `attrs` (`key:value`), in the
-  order of the lines' own time. `/v1/logs/volume` counts lines per bucket.
+- `/v1/logs` filters by level, text, trace, span, environment and `attrs`, up to 10 of them as one
+  JSON object (`{"http.status_code":"500"}`), in the order of the lines' own time.
+  `/v1/logs/volume` counts lines per bucket.
 - `/v1/log-patterns` groups lines by their shape, and `issueId` names the issue whose message they
   only repeat. The hash of a shape is what an inbox item of kind `log` refers to.
 - `/v1/traces` lists whole traces that began in the window, `before=<trace id>` pages on, and

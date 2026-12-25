@@ -34,18 +34,22 @@ function personVerb({ kind, data, actorUserId }: RecentTriageActivity): string {
 const nameOf = ({ repo, title }: WhiskersReview) =>
   title ? { place: repo, subject: title } : { place: null, subject: repo }
 
-function patternSubject(
-  { scope, itemRef }: RecentTriageActivity,
-  { patterns, projects }: FeedSources,
-): FeedSubject {
-  const projectId = scope.match(PROJECT_SCOPE)?.[1]
-  const pattern = patterns.find((one) => one.projectId === projectId && one.hash === itemRef)
+/** For what is gone, and for all of it while the worker is silent. */
+function unnamed(what: string, entry: RecentTriageActivity, { projects }: FeedSources): string {
+  const { projectId } = activitySubject(entry)
   const project = projects.find(({ id }) => id === projectId)
-  const unnamed = ['A log pattern', project?.name].filter(Boolean).join(' in ')
+  return project ? `${what} in ${project.name}` : what
+}
+
+function patternSubject(entry: RecentTriageActivity, sources: FeedSources): FeedSubject {
+  const { projectId } = activitySubject(entry)
+  const pattern = sources.patterns.find(
+    (one) => one.projectId === projectId && one.hash === entry.itemRef,
+  )
   return {
     reference: null,
     place: null,
-    subject: pattern ? patternWords(pattern.pattern) : unnamed,
+    subject: pattern ? patternWords(pattern.pattern) : unnamed('A log pattern', entry, sources),
     link: pattern ? { kind: 'logs', pattern } : null,
   }
 }
@@ -54,7 +58,7 @@ function subjectOf(entry: RecentTriageActivity, sources: FeedSources): FeedSubje
   const { itemKind, itemRef, scope } = entry
   if (itemKind === 'log') return patternSubject(entry, sources)
   if (itemKind === 'issue') {
-    const subject = sources.titles.get(itemRef) ?? `issue ${itemRef.slice(0, 8)}`
+    const subject = sources.titles.get(itemRef) ?? unnamed('An issue', entry, sources)
     return { reference: null, place: null, subject, link: { kind: 'issue', issueId: itemRef } }
   }
   const review = sources.reviews.find(

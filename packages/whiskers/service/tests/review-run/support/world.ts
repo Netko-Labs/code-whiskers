@@ -143,7 +143,7 @@ export async function withSlowRetries(run: () => Promise<void>): Promise<void> {
 /** For after a test: a review that hangs fails its own test, and not every test after it. */
 export async function endReviews(): Promise<void> {
   acceptReviews()
-  await allDone().finally(() => ownFlights().forEach(land))
+  await allQuiet().finally(() => ownFlights().forEach(land))
 }
 
 /** Until this many calls to the model were made, answered or not. */

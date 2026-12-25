@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useSyncOnVisible } from '@/shared/dom-events'
 import {
   countSources,
   cutNote,
@@ -13,6 +14,8 @@ import { useConsoleStore } from '../../../use-console-store'
 import type { NotificationsResult } from '../types'
 import { bellFrom, gapText } from '../utils'
 
+const restoreRead = () => useConsoleStore.getState().restoreRead()
+
 /**
  * The bell and the inbox go by the same rule; this adds what is yours and what you have seen. It
  * rings for the whole organization, whatever repository the page underneath has picked.
@@ -26,7 +29,9 @@ export function useNotifications(): NotificationsResult {
   const retry = useRetryFailed()
 
   // After mount: the server renders the bell without knowing what this browser has seen.
-  useEffect(() => useConsoleStore.getState().restoreRead(), [])
+  useEffect(restoreRead, [])
+  // Read in another tab of theirs, it is read here as well.
+  useSyncOnVisible(restoreRead)
 
   return useMemo(() => {
     const isScoped = scope.value !== null

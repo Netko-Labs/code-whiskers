@@ -21,6 +21,15 @@ beforeAll(async () => {
 const ITEM = { scope: 'acme/shop', itemKind: 'finding', itemRef: 'src/a.ts:a\0b' }
 const asked = `?${new URLSearchParams(ITEM)}`
 
+const send = (method: string, path: string, body?: object) =>
+  app.handle(
+    new Request(`http://studio.test/api${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      ...(body && { body: JSON.stringify(body) }),
+    }),
+  )
+
 const SNOOZED = { scope: 'acme/shop', itemKind: 'issue', itemRef: '1', status: 'snoozed' }
 
 test.each([
@@ -34,14 +43,15 @@ test.each([
 ])(
   'what Postgres cannot store is a bad request, not a fault of ours: %s %s',
   async (method, path, body, reason) => {
-    const answer = await app.handle(
-      new Request(`http://studio.test/api${path}`, {
-        method,
-        headers: { 'content-type': 'application/json' },
-        ...(body && { body: JSON.stringify(body) }),
-      }),
-    )
+    const answer = await send(method, path, body)
     expect(answer.status).toBe(422)
     expect(await answer.text()).toContain(reason)
   },
 )
+
+test('a comment that is too long is refused with how long it may be', async () => {
+  const comment = { ...ITEM, itemRef: 'src/a.ts:a', body: 'x'.repeat(4_001) }
+  const answer = await send('POST', '/triage/comments', comment)
+  expect(answer.status).toBe(422)
+  expect(await answer.json()).toMatchObject({ detail: 'Keep it under 4,000 characters.' })
+})

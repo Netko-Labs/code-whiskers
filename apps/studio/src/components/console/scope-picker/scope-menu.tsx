@@ -6,7 +6,7 @@ import {
   CommandList,
 } from '@code-whiskers/ui/components/command'
 import { useState } from 'react'
-import { LoadNote } from '@/components/shared/empty-state'
+import { LoadNote, nothingMatches } from '@/components/shared/empty-state'
 import { WayOn } from '@/components/shared/text-link'
 import { matchOf } from '@/shared/text-match'
 import { EVERYTHING, type ScopeChoice, type ScopeMenuProps } from './lib'
@@ -66,7 +66,7 @@ export function ScopeMenu({ choices, onClose }: ScopeMenuProps) {
         )}
       </CommandList>
       <div role="status">
-        <CommandEmpty className="py-6">{`Nothing matches “${query.trim()}”.`}</CommandEmpty>
+        <CommandEmpty className="py-6">{nothingMatches(query)}</CommandEmpty>
       </div>
       {state !== 'ready' && (
         <LoadNote

@@ -15,13 +15,13 @@ import type { RenderPageOptions } from './types'
  */
 export async function renderPage(
   page: ReactNode,
-  { search = '', seed }: RenderPageOptions = {},
+  { path = '/', search = '', seed }: RenderPageOptions = {},
 ): Promise<string> {
   const queryClient = new QueryClient()
   seed?.(queryClient)
   const router = createRouter({
     routeTree: createRootRoute({ component: () => page }),
-    history: createMemoryHistory({ initialEntries: [`/${search}`] }),
+    history: createMemoryHistory({ initialEntries: [`${path}${search}`] }),
   })
   await router.load()
   return renderToStaticMarkup(

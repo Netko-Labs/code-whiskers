@@ -35,4 +35,10 @@ describe('isCombo', () => {
     expect(isCombo(keydown('k', { metaKey: true, shiftKey: true }), 'mod+k')).toBe(false)
     expect(isCombo(keydown('?', { shiftKey: true }), 'shift+?')).toBe(true)
   })
+
+  test('a sign that takes Option to type is that sign, a letter with it is another combo', () => {
+    expect(isCombo(keydown('[', { altKey: true }), '[')).toBe(true)
+    expect(isCombo(keydown('[', { metaKey: true }), '[')).toBe(false)
+    expect(isCombo(keydown('k', { altKey: true }), 'k')).toBe(false)
+  })
 })

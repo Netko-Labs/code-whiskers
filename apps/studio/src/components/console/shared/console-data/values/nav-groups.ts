@@ -101,7 +101,7 @@ export const TAB_ITEMS: ConsoleNavItem[] = [
   },
 ]
 
-/** The collapsed rail keeps one door into each surface. */
+/** The collapsed rail keeps one door into each surface; every other page is under More. */
 export const RAIL_ITEMS: ConsoleNavItem[] = [
   ...NAV_PRIMARY.slice(0, 3),
   {
