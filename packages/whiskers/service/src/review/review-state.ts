@@ -1,6 +1,14 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { getStackPlace } from '../queries'
 import { isBotLogin } from '../shared/bot'
-import { fetchPrHead, octokitFor, type PrRef, postPrVerdict } from './github'
+import {
+  fetchPrHead,
+  joinedStackAt,
+  type OwnVerdict,
+  octokitFor,
+  type PrRef,
+  postPrVerdict,
+} from './github'
 import { renderReviewMarker, splitHidden } from './render'
 import type { PostedVerdict } from './types'
 
@@ -20,7 +28,7 @@ async function reviewsOf({ owner, repo, prNumber }: PrRef) {
   })
 }
 
-async function ownReviews(ref: PrRef): Promise<{ id: number; state: string }[]> {
+async function ownReviews(ref: PrRef) {
   return (await reviewsOf(ref)).filter(({ user }) =>
     isBotLogin(user?.login, whiskersEnvConfig.github.botHandle),
   )
@@ -70,17 +78,37 @@ export async function withdrawApprovals(ref: PrRef, headSha: string): Promise<nu
   return await dismissOwn(ref, 'APPROVED', message)
 }
 
-/** The bot's verdict among the states of its reviews. Replies post as COMMENTED ones and say nothing. */
+/** Replies post as COMMENTED reviews and say nothing. */
+const isVerdict = (state: string): boolean => state !== 'COMMENTED'
+
+/** The bot's verdict among the states of its reviews. */
 export function standingAmong(states: string[]): PostedVerdict | undefined {
-  return VERDICT_OF[states.findLast((state) => state !== 'COMMENTED') ?? '']
+  return VERDICT_OF[states.findLast(isVerdict) ?? '']
+}
+
+/** Times have whole seconds: what was said in the one it joined in may have come before. */
+async function isSaidInStack(ref: PrRef, at: string | undefined): Promise<boolean> {
+  if (!at || !(await getStackPlace(ref))) return true
+  const joinedAt = await joinedStackAt(ref)
+  return !joinedAt || Date.parse(at) > joinedAt.getTime()
 }
 
 /**
- * The verdict GitHub counts as the bot's, if any: a ruleset that dismisses stale approvals on push
- * leaves the last one DISMISSED.
+ * The bot's last verdict on GitHub, if any: a ruleset that dismisses stale approvals on push leaves
+ * the last one DISMISSED.
  */
+export async function ownVerdict(ref: PrRef): Promise<OwnVerdict | undefined> {
+  const reviews = await ownReviews(ref)
+  const verdict = standingAmong(reviews.map(({ state }) => state))
+  if (!verdict) return undefined
+  const said = reviews.findLast(({ state }) => isVerdict(state))
+  return { verdict, isCounted: await isSaidInStack(ref, said?.submitted_at) }
+}
+
+/** The verdict GitHub counts as the bot's, if any. */
 export async function standingVerdict(ref: PrRef): Promise<PostedVerdict | undefined> {
-  return standingAmong((await ownReviews(ref)).map(({ state }) => state))
+  const last = await ownVerdict(ref)
+  return last?.isCounted ? last.verdict : undefined
 }
 
 /**

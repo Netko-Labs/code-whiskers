@@ -4,7 +4,7 @@ import { isOpenBlocker } from '../src/review/settle'
 import { fetchBotThreads, type ThreadComment } from '../src/review/threads'
 import { fakeGithub } from './support/github'
 import { rewrite } from './support/rewrite'
-import { BOT, threadNode, threadsPage } from './support/threads'
+import { BOT, countAnew, threadNode, threadsPage } from './support/threads'
 
 const REF = { owner: 'acme', repo: 'shop', prNumber: 41 }
 
@@ -34,6 +34,14 @@ describe('a conversation is one of the bot’s findings', () => {
   test('not when the bot said something else there', async () => {
     expect(await listed(begunWith({ body: 'This file was too long to read.' }))).toEqual([])
   })
+})
+
+test('its line is told with the commit that has it, also where GitHub has lost it since', async () => {
+  const node = threadNode()
+  countAnew(node, 'bbbbbbb2', 4)
+  expect(await listed(node)).toMatchObject([{ line: 14, countedOn: 'bbbbbbb2' }])
+  node.line = null
+  expect(await listed(node)).toMatchObject([{ line: 10, countedOn: 'aaaaaaa1' }])
 })
 
 test('a withdrawn finding that is opened again is open, whatever was said before', async () => {

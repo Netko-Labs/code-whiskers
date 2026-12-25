@@ -12,7 +12,23 @@ The reviewer comments, suggests, and closes the conversations it began. It never
 
 **What is read.** The first push of a pull request is read whole, a draft's too. A later one is read
 for what it changes since the last reviewed commit, without what a merge from the base branch
-brought in. A force-push, a new base branch and `@code-whiskers review` have all of it read again.
+brought in. A force-push and a new base branch have all of it read again, unless it is the same
+change as before. `@code-whiskers review` and **Re-run** always read.
+
+**The same change is not read twice.** A rebase, or another base branch, often leaves a pull request
+as it was: the same lines of the same files, with the same lines around them. The verdict of the
+last review then goes over to the new commit, weighed again with what people decided since, and the
+check says *the same change as in* that commit. Only a file that the base branch changed as well is
+read again: its lines may stand somewhere else by now, or beside code that the change was not
+written for. Where there is none, no model reads anything. Findings move to their new lines, and an
+approval that GitHub took back is given again, once each such file was read to its end. Open
+blockers are checked again where the new base brought other code along, since that can settle them.
+So when the lower part of a stack is merged, the layers above it are not reviewed again, but for a
+file that somebody else changed in the meantime.
+
+In a file that the base branch left alone, the change has to begin on the same lines as before:
+equal lines further down are another change. That one is read whole, and so is one that the last
+review did not read to its end.
 
 **What the reviewer knows.** Beside the changes it gets
 
@@ -82,11 +98,12 @@ Over a file that is too long to read no decision turns the check green, only a s
 person reads the rest and, where the branch requires the check, somebody merges who may bypass that
 rule.
 
-A round is a push that brought something to read. When a verdict ends the loop, *Ready to merge* or
-*Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
-blocks and what it still misses, which blockers a person settled and the bot did not check for a
-fix, the suggestions, what the reviewer went without, the files it kept coming back to, and the team
-notes it applied. It is one comment, kept current from then on.
+A round is a push that brought something of the author's to read. A rebase stays in the round of the
+review before it, also when files are read again for it. When a verdict ends the loop, *Ready to
+merge* or *Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what
+still blocks and what it still misses, which blockers a person settled and the bot did not check for
+a fix, the suggestions, what the reviewer went without, the files it kept coming back to, and the
+team notes it applied. It is one comment, kept current from then on.
 
 Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
 while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
@@ -99,6 +116,9 @@ held it. A paused repository or a pull request nobody reviewed holds no queue: t
 `neutral`, which GitHub counts as passed. In the queue's settings keep *Only merge non-failing pull
 requests* on, since the check on a group speaks for the last pull request in it alone. The App needs
 the event [*Merge group*](github-app.md#events) for this.
+
+GitHub counts no approval from before a pull request joined a stack, though it goes on listing it.
+When one joins, the bot says the verdict that stands there once more, without another review.
 
 ## Answering a finding
 
@@ -203,14 +223,18 @@ only look.
 - **Merging** has to be allowed for the repository (Repositories → *Who merges*). `merge_pr` merges
   when the verdict on the current commit is `mergeable`, every other check and commit status on it
   is green and GitHub calls the pull request clean. A commit without any is given a minute for its
-  CI to begin. Where none does, as with `[skip ci]` or docs pushed alone, what failed or still runs
-  on the code before it holds the merge. It goes by the repository's merge settings and rulesets,
-  never around them. When GitHub breaks over the merge, nobody knows whether it went through:
-  `merge_pr` says so, and `merge_readiness` tells. `auto: true` turns on GitHub's auto-merge
-  instead, where the base branch requires the check `code-whiskers review`. GitHub then waits for
-  the checks the branch requires and for no others, so require each one that should hold a merge.
-  Into a branch with a merge queue only the queue merges: `merge_pr` says so, and how to add the
-  pull request to it.
+  CI to begin, and so is a rebased one, whose verdict can be there before most checks are. Where no
+  CI begins, as with `[skip ci]` or docs pushed alone, what failed or still runs on the code before
+  it holds the merge. It goes by the repository's merge settings and rulesets, never around them.
+  When GitHub breaks over the merge, nobody knows whether it went through: `merge_pr` says so, and
+  `merge_readiness` tells. `auto: true` turns on GitHub's auto-merge instead, where the base branch
+  requires the check `code-whiskers review`. GitHub then waits for the checks the branch requires
+  and for no others, so require each one that should hold a merge.
+- **A stack** is merged from the bottom: `merge_pr` on a layer merges it with every open one below
+  it, all or none, and only when each of them is ready. `merge_readiness` says how they stand, and
+  the merge brief of a layer reminds a person of the others. Into a branch with a merge queue,
+  `merge_pr` puts the pull request, or that part of the stack, into the queue, and says that it is
+  not merged yet.
 
 Without MCP, the same verdict is JSON at the end of the check's details, and at
 `GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,

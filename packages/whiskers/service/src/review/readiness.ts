@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import type { Review } from '@code-whiskers/whiskers-domain'
+import type { GithubStack, Review, ReviewContract } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
 import {
   getLoopHistory,
@@ -8,9 +8,17 @@ import {
   isReviewedBase,
 } from '../queries'
 import { httpStatusOf, messageOf } from '../shared/errors'
-import { CHECK_NAME, CI_BEGINS_WITHIN_MS, GITHUB_ANSWER_MS, MAX_CI_LOOK_BACK } from './constants'
-import { octokitFor, type PrRef } from './github'
+import {
+  CHECK_NAME,
+  CI_BEGINS_WITHIN_MS,
+  GITHUB_ANSWER_MS,
+  LAYERS_ANSWER_MS,
+  MAX_CI_LOOK_BACK,
+} from './constants'
+import { fetchLayersBelow, hasCommit, nameOfPull, octokitFor, type PrRef, stackOf } from './github'
 import { inTime } from './in-time'
+import { isPassedOn, restsOn } from './loop'
+import type { LayerReadiness, StackReadiness } from './merge'
 import type { CiReport, CommitStatuses, LoopReadiness, PullState } from './types'
 
 const logger = createLogger('whiskers-merge')
@@ -100,8 +108,9 @@ async function ciBefore(
 }
 
 /**
- * CI on the newest push, once it had the time to begin. Where nothing ran on it, or on docs alone
- * only a quick check, what failed or still runs on the code before it counts, named with that commit.
+ * CI on the newest push, once it had the time to begin. Where nothing ran on it, or only a quick check
+ * on one that brought nothing of the author's to read, what failed or still runs on the code before it
+ * counts, named with that commit.
  */
 async function ciOfPush(
   octokit: Octokit,
@@ -111,9 +120,9 @@ async function ciOfPush(
 ): Promise<CiReport> {
   const own = await ciOf(octokit, ref, head)
   const onHead = rounds.filter(({ headSha }) => headSha === head.sha)
-  const isDocs = onHead.some(({ diffScope }) => diffScope === 'docs')
-  if (own.state !== 'none' && !(isDocs && own.state === 'green')) return own
-  // Docs have their verdict at once, when only the quickest checks have begun on them.
+  const isSoon = onHead.some((review) => review.model === null || isPassedOn(rounds, review))
+  if (own.state !== 'none' && !(isSoon && own.state === 'green')) return own
+  // Such a one has its verdict at once or in seconds, when only the quickest checks have begun.
   const since = onHead[0]?.createdAt.getTime() ?? Date.now()
   if (Date.now() - since < CI_BEGINS_WITHIN_MS) return { ...own, state: 'pending' }
   const before = await ciBefore(octokit, ref, head.sha, rounds)
@@ -133,51 +142,38 @@ function pullStateOf(pull: { state: string; draft?: boolean; merged: boolean }):
   return pull.draft ? 'draft' : 'open'
 }
 
-async function seenOnGithub(ref: PrRef, rounds: Review[]) {
-  const octokit = await octokitFor(ref.owner, ref.repo)
-  const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
-    owner: ref.owner,
-    repo: ref.repo,
-    pull_number: ref.prNumber,
-  })
+async function seenOnGithub(ref: PrRef) {
+  const { owner, repo, prNumber } = ref
+  const octokit = await octokitFor(owner, repo)
+  const [{ data: pull }, { reviews }] = await Promise.all([
+    octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
+      owner,
+      repo,
+      pull_number: prNumber,
+    }),
+    getLoopHistory(owner, repo, prNumber),
+  ])
   const head = { sha: pull.head.sha, mergeableState: pull.mergeable_state }
-  return { pull, ci: await ciOfPush(octokit, ref, head, rounds) }
+  return { pull, reviews, ci: await ciOfPush(octokit, ref, head, reviews) }
 }
 
-/**
- * Can this pull request be merged right now, as far as the loop knows: whether the current head is
- * reviewed, the verdict, and CI on that head. Whether an agent may merge is studio's call. A verdict
- * that was to be replaced clears nothing, also when the review meant to replace it broke.
- * `null` before the first finished review; an `error` when GitHub does not say.
- */
-export async function loopReadiness(
+/** Where a pull request stands by itself. `contract`: our last word on it, or on its head. */
+async function standingOf(
   ref: PrRef,
-  waitMs = GITHUB_ANSWER_MS,
-): Promise<LoopReadiness | { error: string } | null> {
-  const { owner, repo, prNumber } = ref
-  const latest = await getPullRequestContract(owner, repo, prNumber)
-  if (!latest) return null
-  const { reviews: rounds } = await getLoopHistory(owner, repo, prNumber)
-  const seen = await inTime(seenOnGithub(ref, rounds), waitMs).catch((error: unknown) => {
-    logger.warn({ ...ref, err: error }, 'GitHub did not say whether a pull request can merge')
-    return { error: `GitHub did not say whether it can be merged (${messageOf(error)})` }
-  })
-  if ('error' in seen) return seen
-  const { pull, ci } = seen
-  const contract = (await getPullRequestContract(owner, repo, prNumber, pull.head.sha)) ?? latest
+  { pull, ci }: Awaited<ReturnType<typeof seenOnGithub>>,
+  contract: ReviewContract | undefined,
+) {
   const isCurrentHead =
-    pull.head.sha === contract.head &&
+    pull.head.sha === contract?.head &&
     (await hasStandingVerdict(ref, contract.head)) &&
     (await isReviewedBase(ref, contract.head, pull.base.ref))
   const pullState = pullStateOf(pull)
   return {
-    pr: contract.pr,
+    pr: contract?.pr ?? nameOfPull(ref),
     head: pull.head.sha,
-    reviewedHead: contract.head,
     isCurrentHead,
-    verdict: contract.verdict,
-    round: contract.round,
-    incomplete: contract.incomplete ?? null,
+    verdict: contract?.verdict ?? null,
+    incomplete: contract?.incomplete ?? null,
     ci: ci.state,
     failingChecks: ci.failing,
     pendingChecks: ci.pending,
@@ -186,8 +182,95 @@ export async function loopReadiness(
     isOpen: pullState === 'open',
     isReady:
       isCurrentHead &&
-      contract.verdict === 'mergeable' &&
+      contract?.verdict === 'mergeable' &&
       (ci.state === 'green' || ci.state === 'none') &&
       pullState === 'open',
+  }
+}
+
+/** The verdict on `head`, else the latest one. */
+async function contractOf({ owner, repo, prNumber }: PrRef, head: string) {
+  return (
+    (await getPullRequestContract(owner, repo, prNumber, head)) ??
+    (await getPullRequestContract(owner, repo, prNumber))
+  )
+}
+
+/** What a layer whose own head is `head` is merged with, and how each of those stands by itself. */
+export async function stackReadiness(
+  ref: PrRef,
+  stack: GithubStack,
+  head: string,
+): Promise<StackReadiness> {
+  const layers = await fetchLayersBelow(ref, stack)
+  const below = await Promise.all(
+    layers.map(async (layer, index): Promise<LayerReadiness> => {
+      const own = { ...ref, prNumber: layer.number }
+      const above = layers[index + 1]?.head ?? head
+      const [seen, isContained] = await Promise.all([
+        seenOnGithub(own),
+        hasCommit(ref, above, layer.head),
+      ])
+      const standing = await standingOf(own, seen, await contractOf(own, seen.pull.head.sha))
+      // It may have been pushed to since GitHub listed the stack.
+      const isInLayerAbove = isContained && standing.head === layer.head
+      return {
+        ...standing,
+        position: layer.position,
+        isInLayerAbove,
+        isReady: standing.isReady && isInLayerAbove,
+      }
+    }),
+  )
+  return {
+    number: stack.number,
+    position: stack.position ?? null,
+    base: stack.base.ref,
+    below: below.filter(({ pullState }) => pullState !== 'merged'),
+  }
+}
+
+async function seenInItsStack(ref: PrRef, waitMs: number, layersMs: number) {
+  const seen = await inTime(seenOnGithub(ref), waitMs)
+  const stack = seen.pull.state === 'open' ? stackOf(seen.pull) : null
+  if (!stack) return { ...seen, stack }
+  const layers = stackReadiness(ref, stack, seen.pull.head.sha)
+  const late = `no answer about the layers below it in ${layersMs / 1_000}s; merging a lower one first leaves fewer`
+  return { ...seen, stack: await inTime(layers, layersMs, late) }
+}
+
+/**
+ * Can this pull request be merged right now, as far as the loop knows: whether the current head is
+ * reviewed, the verdict, and CI on that head, and the same of every layer that a stack merges with
+ * it. Whether an agent may merge is studio's call. A verdict that was to be replaced clears nothing,
+ * also when the review meant to replace it broke. `null` before the first finished review; an
+ * `error` when GitHub does not say.
+ */
+export async function loopReadiness(
+  ref: PrRef,
+  waitMs = GITHUB_ANSWER_MS,
+  layersMs = LAYERS_ANSWER_MS,
+): Promise<LoopReadiness | { error: string } | null> {
+  const { owner, repo, prNumber } = ref
+  const latest = await getPullRequestContract(owner, repo, prNumber)
+  if (!latest) return null
+  const seen = await seenInItsStack(ref, waitMs, layersMs).catch((error: unknown) => {
+    logger.warn({ ...ref, err: error }, 'GitHub did not say whether a pull request can merge')
+    return { error: `GitHub did not say whether it can be merged (${messageOf(error)})` }
+  })
+  if ('error' in seen) return seen
+  const { pull, reviews, stack } = seen
+  const contract = (await getPullRequestContract(owner, repo, prNumber, pull.head.sha)) ?? latest
+  const standing = await standingOf(ref, seen, contract)
+  const review = reviews.findLast(({ headSha }) => headSha === contract.head)
+  const basis = review && restsOn(reviews, review)
+  return {
+    ...standing,
+    reviewedHead: contract.head,
+    verdict: contract.verdict,
+    round: contract.round,
+    ...(basis && { restsOn: basis }),
+    isReady: standing.isReady && (stack?.below ?? []).every(({ isReady }) => isReady),
+    ...(stack && { stack }),
   }
 }

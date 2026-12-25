@@ -6,9 +6,11 @@ import type {
   whiskersPullRequestSchema,
   whiskersPullRequestStandingSchema,
   whiskersPullSchema,
+  whiskersStackLayerSchema,
 } from '../schemas'
 
 export type WhiskersPull = z.infer<typeof whiskersPullSchema>
+export type StackLayer = z.infer<typeof whiskersStackLayerSchema>
 export type WhiskersPullRequest = z.infer<typeof whiskersPullRequestSchema>
 export type WhiskersPullRequestList = z.infer<typeof whiskersPullRequestListSchema>
 export type WhiskersPullRequestReviews = z.infer<typeof whiskersPullRequestReviewsSchema>

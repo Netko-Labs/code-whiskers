@@ -17,7 +17,8 @@ changes only docs is not read: the last round stands, with its blockers checked 
 At "mergeable" call merge_pr: it merges with the repository's own method only if merge_readiness
 says may_merge, and otherwise says why; hand over with get_merge_brief. Where the review check is
 required, merge_pr with auto: true right after opening the PR lets GitHub merge once every required
-check passes.
+check passes. Each layer of a stack is reviewed by itself; merge_pr on a layer merges it with every
+open one below it, so call it on the highest that may go in.
 Stop at "needs_human", at "paused" and when a review fails twice, and hand over the brief.`
 
 /**

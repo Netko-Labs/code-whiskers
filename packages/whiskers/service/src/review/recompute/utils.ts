@@ -3,8 +3,10 @@ import { buildCheckOutput } from '../check-run'
 import { unreadNextStep } from '../coverage'
 import type { PrRef } from '../github'
 import { BOT_NAME } from '../render'
-import type { CheckCompletion } from '../types'
+import type { CheckCompletion, PostedVerdict } from '../types'
 import type { Recomputed, WeighedRound } from './types'
+
+const FROM_NO_REVIEW = `<sub>${BOT_NAME} · no new review</sub>`
 
 function counted(blockers: number): string {
   return `${blockers} ${blockers === 1 ? 'blocker' : 'blockers'}`
@@ -39,7 +41,13 @@ export function restatement({ round, blockers }: ReviewContract): string {
             )
             .join('\n'),
         ]
-  return [...said, `<sub>${BOT_NAME} · no new review</sub>`].join('\n\n')
+  return [...said, FROM_NO_REVIEW].join('\n\n')
+}
+
+/** What the bot says beside a verdict it gives a second time, word for word the one GitHub ignores. */
+export function repetition(verdict: Exclude<PostedVerdict, 'comment'>): string {
+  const said = verdict === 'approve' ? 'Approved' : 'Changes requested'
+  return `**${said}** · the same verdict as above. GitHub does not count one from before a pull request joined its stack.\n\n${FROM_NO_REVIEW}`
 }
 
 /** What a decision left standing, for the person who made it; '' when that is not known. */

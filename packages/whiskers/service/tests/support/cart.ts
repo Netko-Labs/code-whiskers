@@ -7,6 +7,7 @@ export const CART_LINES = [
   'const tax = total * rate',
 ] as const
 export const CART_DIFF = `diff --git a/${CART} b/${CART}
+index 1a2b3c4d..5e6f7a8b 100644
 --- a/${CART}
 +++ b/${CART}
 @@ -10,2 +10,4 @@

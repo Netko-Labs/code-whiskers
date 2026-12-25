@@ -8,6 +8,7 @@ export const BOT = 'code-whiskers'
 /** Its login where a test gives the instance another App. */
 export const botLogin = () => whiskersEnvConfig.github.botHandle
 export const COMMENTED_AT = '2026-12-20T10:00:00Z'
+const COMMENTED_ON = 'aaaaaaa1'
 
 type Said = { by: string; association?: string; body: string; kind?: string; at?: string }
 
@@ -76,6 +77,14 @@ export const lastWordOn = (...which: Parameters<typeof threadOn>) =>
 export const resolveAs = (by: string | null, thread: ThreadNode | undefined): ThreadNode =>
   rewrite(thread, { isResolved: by !== null, resolvedBy: by === null ? null : { login: by } })
 
+/** GitHub finds the thread's line on another commit, so many lines further down. */
+export function countAnew(node: ThreadNode, oid: string, down: number): void {
+  const [root] = node.root.nodes
+  if (!root || node.line === null) throw new Error('no line to count anew')
+  root.commit = { oid }
+  node.line += down
+}
+
 /** A finding's thread as GitHub's GraphQL answers it. */
 export function threadNode(spec: ThreadSpec = {}): ThreadNode {
   const id = spec.comment ?? 1
@@ -113,6 +122,8 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
       nodes: [
         {
           ...root,
+          commit: { oid: COMMENTED_ON },
+          originalCommit: { oid: COMMENTED_ON },
           reactions: {
             nodes: (spec.downvotedBy ?? []).map((login) => ({
               createdAt: COMMENTED_AT,
@@ -128,8 +139,8 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
   }
 }
 
-/** The thread a posted inline comment opens. */
-export function threadOf(comment: PostedComment, id: number): ThreadNode {
+/** The thread a posted inline comment opens, on that commit. */
+export function threadOf(comment: PostedComment, id: number, oid: string): ThreadNode {
   const root = {
     author: { kind: 'Bot', login: botLogin() },
     authorAssociation: 'NONE',
@@ -145,7 +156,9 @@ export function threadOf(comment: PostedComment, id: number): ThreadNode {
     line: comment.line,
     originalLine: comment.line,
     resolvedBy: null,
-    root: { nodes: [{ ...root, reactions: { nodes: [] } }] },
+    root: {
+      nodes: [{ ...root, commit: { oid }, originalCommit: { oid }, reactions: { nodes: [] } }],
+    },
     latest: { nodes: [root] },
   }
 }

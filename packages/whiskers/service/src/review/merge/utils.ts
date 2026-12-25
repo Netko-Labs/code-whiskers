@@ -1,4 +1,5 @@
 import { MERGE_METHODS } from '@code-whiskers/whiskers-domain'
+import { isTransient } from '../retry'
 import { BLOCKED_REASONS, MERGEABLE_STATES } from './constants'
 import type { MergeablePull, MergeHistory, MethodChoice, MethodInput } from './types'
 
@@ -45,6 +46,16 @@ export function pickMergeMethod(input: MethodInput): MethodChoice {
   }
 }
 
+/**
+ * Asks for a merge, and again when GitHub broke. Octokit repeats what GitHub refuses as well, for
+ * fourteen seconds that no caller has, so its own repeats have to be off in what is asked here.
+ */
+export const askTwice = <T>(ask: () => Promise<T>): Promise<T> =>
+  ask().catch((error: unknown) => {
+    if (!isTransient(error)) throw error
+    return ask()
+  })
+
 /** Why GitHub would not merge this pull request now, or null when it would. */
 export function blockedReason(pull: MergeablePull, expectedHead?: string): string | null {
   if (pull.state !== 'open') return 'the pull request is not open'
@@ -53,5 +64,6 @@ export function blockedReason(pull: MergeablePull, expectedHead?: string): strin
     return 'a newer commit was pushed after the review; wait for its review'
   if (pull.mergeable === null) return BLOCKED_REASONS.unknown ?? 'unknown'
   if (MERGEABLE_STATES.has(pull.mergeableState) && pull.mergeable) return null
+  if (pull.hasQueue && pull.mergeableState === 'blocked') return null
   return BLOCKED_REASONS[pull.mergeableState] ?? `GitHub says ${pull.mergeableState}`
 }

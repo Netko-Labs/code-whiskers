@@ -1,6 +1,6 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
-import { byWeight, MAX_ROUNDS, verdictOf } from '../loop'
+import { byWeight, MAX_ROUNDS, restsOn, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, inert, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
 import {
@@ -57,8 +57,9 @@ function hotspotsOf(findings: Finding[]) {
 }
 
 /**
- * A docs-only pass repeats the round before it and is none of its own; a push that left nothing to
- * read shares its number. Either is where that round stands now.
+ * A docs-only pass repeats the round before it and is none of its own; a push that brought nothing
+ * of the author's shares its number. Either is where that round stands now, so what is open again by
+ * then was not settled in it.
  */
 function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   const titleOf = new Map(
@@ -68,20 +69,25 @@ function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   for (const review of reviews) {
     const round = review.round ?? rounds.size + (review.diffScope === 'docs' ? 0 : 1)
     const known = rounds.get(round)
-    const titlesOf = (ids: string[] = [], untitled?: string) =>
-      ids.map((id) => titleOf.get(id) ?? untitled ?? id)
+    const isOpen = (id: string) =>
+      findings.some((f) => f.reviewId === review.id && f.fingerprint === id)
     rounds.set(round, {
       round,
       head: review.headSha,
       verdict: review.loopVerdict,
-      fixed: [...(known?.fixed ?? []), ...titlesOf(review.fixedSinceLastRound)],
-      withdrawn: [
-        ...(known?.withdrawn ?? []),
-        ...titlesOf(review.withdrawnSinceLastRound, LEFT_NO_TITLE),
-      ],
+      fixed: [...(known?.fixed ?? []), ...(review.fixedSinceLastRound ?? [])].filter(
+        (id) => !isOpen(id),
+      ),
+      withdrawn: [...(known?.withdrawn ?? []), ...(review.withdrawnSinceLastRound ?? [])].filter(
+        (id) => !isOpen(id),
+      ),
     })
   }
-  return [...rounds.values()]
+  return [...rounds.values()].map((round) => ({
+    ...round,
+    fixed: round.fixed.map((id) => titleOf.get(id) ?? id),
+    withdrawn: round.withdrawn.map((id) => titleOf.get(id) ?? LEFT_NO_TITLE),
+  }))
 }
 
 /** Blockers no round has any more, and none names as fixed or withdrawn: a person settled them. */
@@ -122,6 +128,14 @@ function handedOver(latest: Review, reason: HumanReason): string {
   return `\n\nHanded over because ${HUMAN_REASON[reason]}${next}.`
 }
 
+/** Said without a count: the comment stays while the layers below are merged one after the other. */
+function stackLine(place: BriefInput['place']): string {
+  if (!place || place.layer === 1) return ''
+  const { stack, layer } = place
+  const where = layer ? `layer ${layer} of stack #${stack}` : `in stack #${stack}`
+  return `\n\nThis is ${where}: merging it also merges every open layer below it.`
+}
+
 /**
  * The one card a person reads before merging: where the loop ended and why, what it fixed on the
  * way, what is still open, and which team notes shaped it. Built from stored rounds, no model.
@@ -149,6 +163,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const verdict = verdictOf(latest, current)
   const humanReason = humanReasonOf(verdict, round, open.length)
   const reason = humanReason ? handedOver(latest, humanReason) : ''
+  const basis = restsOn(input.reviews, latest)
   const isReplaced = input.isReplaced ?? false
   const word = LOOP_HEADLINE[verdict].toLowerCase()
   const doubt = isReplaced
@@ -156,7 +171,8 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     : ''
   const markdown = [
     `## Merge brief — ${isReplaced ? 'Out of date' : LOOP_HEADLINE[verdict]}${doubt}`,
-    `\n\n\`${latest.headSha.slice(0, 7)}\` · round ${round} · ${fixedCount} fixed along the way · ${open.length} blocker${open.length === 1 ? '' : 's'} open${reason}`,
+    `\n\n\`${latest.headSha.slice(0, 7)}\` · round ${round} · ${fixedCount} fixed along the way · ${open.length} blocker${open.length === 1 ? '' : 's'} open${reason}${stackLine(input.place)}`,
+    basis ? `\n\n${basis}` : '',
     list(
       'What the loop fixed',
       rounds.flatMap((r) => r.fixed.map((title) => `- round ${r.round}: ${title}`)),

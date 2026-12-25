@@ -4,10 +4,18 @@ export { acknowledge, postPrComment, replyToReviewComment, replyWhereAsked } fro
 export { askIfChanged } from './conditional'
 export { fetchPrConversation } from './conversation'
 export { askInsider, insidersAmong, isInsider } from './insiders'
-export { fetchFileAtRef, fetchPrDiff, fetchPrHead, fetchPrHeadSha } from './pull-request'
+export {
+  fetchDiffBetween,
+  fetchFileAtRef,
+  fetchPrDiff,
+  fetchPrHead,
+  fetchPrHeadSha,
+  isSameTree,
+} from './pull-request'
 export { isQuotaSpent, pausedUntil } from './quota'
 export { keyOfPull, nameOfPull } from './ref'
 export { postPrReview, postPrVerdict } from './reviews'
+export { fetchLayers, fetchLayersBelow, hasCommit, joinedStackAt, stackOf } from './stack'
 export { fetchThreadRoot, threadOfComment, threadRootOf } from './thread-root'
 export { answerThread, changeThread, resolveThreadForComment } from './threads'
 export type {
@@ -16,6 +24,7 @@ export type {
   BotRequest,
   CheckOutput,
   GithubActor,
+  OwnVerdict,
   PrConversation,
   PrHead,
   PrRef,

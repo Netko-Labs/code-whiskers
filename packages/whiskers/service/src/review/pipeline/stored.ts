@@ -67,5 +67,6 @@ export async function storedRound(ref: PrRef, review: Review): Promise<PipelineR
     previous,
     settledCount: 0,
     diff: null,
+    readChange: review.readChange,
   }
 }

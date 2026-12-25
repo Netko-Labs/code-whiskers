@@ -12,6 +12,7 @@ import { sayOn, threadOn } from './support/threads'
 
 const UNREAD_MEMORY = 'Team memory was not read: the CodeWhiskers console did not answer'
 const TAKEN_FOR_OUTPUT = 'Taken for build output and not read: '
+const TOO_LONG = '## Why\n\nTotals were off by one item. '.repeat(400)
 
 let pull: PullRequest
 
@@ -50,6 +51,18 @@ describe('a review the console gave no notes for', () => {
   })
 })
 
+test('a change that is read again in part rests on what neither reviewer was told', async () => {
+  Object.assign(pull, { deltaSince: { base000: CART_DIFF }, unanswered: ['memory'] })
+  await reviewPush(pull)
+  const diff = CART_DIFF.replace('1a2b3c4d..', '9c8d7e6f..')
+  Object.assign(pull, { head: 'aaaaaaa2', isRewritten: true, diff, deltaSince: { base000: diff } })
+  Object.assign(pull, { unanswered: [], body: TOO_LONG })
+  expect((await reviewPush(pull)).review.remarks).toEqual([
+    expect.stringContaining(UNREAD_MEMORY),
+    expect.stringContaining('part of the pull request’s description'),
+  ])
+})
+
 describe('a review says on the pull request', () => {
   const told = async (remark: string) => {
     const { review } = await reviewPush(pull)
@@ -66,7 +79,7 @@ describe('a review says on the pull request', () => {
   })
 
   test('that the description was too long', async () => {
-    pull.body = '## Why\n\nTotals were off by one item. '.repeat(400)
+    pull.body = TOO_LONG
     await told('Left out of what the reviewer was told: part of the pull request’s description.')
   })
 

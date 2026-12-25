@@ -1,5 +1,5 @@
 import { isDeletion, oldPathOf, pathOf, readHunk, readSection, sectionsOf } from '../chunk'
-import type { Place } from './types'
+import type { Delta, Place } from './types'
 
 /** Where a line of the last reviewed commit, or a file, is once `delta` is on top of it. */
 export function placeAfter(delta: string, file: string, line: number | null): Place {
@@ -22,6 +22,14 @@ export function placeAfter(delta: string, file: string, line: number | null): Pl
     }
   }
   return { file: now, line: line + shift }
+}
+
+/** The same for all a review can go on from. In a change that is the same a line went with its hunk. */
+export function placeSince(delta: Delta, file: string, line: number | null): Place {
+  if (delta.raw !== null) return placeAfter(delta.raw, file, line)
+  if (line === null) return { file, line }
+  const hunk = delta.moves.get(file)?.findLast(({ from }) => from <= line)
+  return { file, line: hunk ? line - hunk.from + hunk.to : line }
 }
 
 /** Whether `delta` wrote this line, by the number and the file name it has since. */

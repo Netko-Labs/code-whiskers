@@ -9,8 +9,15 @@ import {
 
 export const PULL_REQUEST_BANDS = ['needs_you', 'in_loop', 'ready', 'unread'] as const
 
+export const whiskersStackLayerSchema = z.object({
+  number: z.number(),
+  title: z.string().nullable(),
+  /** Its newest review; null when it never had one. */
+  reviewId: z.string().nullable(),
+})
+
 /** GitHub's last word on one pull request, and what it waits for. */
-export const whiskersPullSchema = whiskersPullRequestStandingSchema.extend({
+const whiskersKnownPullSchema = whiskersPullRequestStandingSchema.extend({
   id: z.string(),
   owner: z.string(),
   repo: z.string(),
@@ -23,6 +30,15 @@ export const whiskersPullSchema = whiskersPullRequestStandingSchema.extend({
   openedAt: z.coerce.date().nullable(),
   updatedAt: z.coerce.date(),
   band: z.enum(PULL_REQUEST_BANDS).nullish().catch(null),
+  stackNumber: z.number().nullish(),
+  /** 1 at the bottom. */
+  stackPosition: z.number().nullish(),
+})
+
+/** On its own page, with the layers of its stack right below and above it. */
+export const whiskersPullSchema = whiskersKnownPullSchema.extend({
+  layerBelow: whiskersStackLayerSchema.nullish(),
+  layerAbove: whiskersStackLayerSchema.nullish(),
 })
 
 const whiskersRoundSchema = z.object({
@@ -31,7 +47,7 @@ const whiskersRoundSchema = z.object({
   verdict: whiskersLoopVerdictSchema,
 })
 
-export const whiskersPullRequestSchema = whiskersPullSchema.extend({
+export const whiskersPullRequestSchema = whiskersKnownPullSchema.extend({
   latest: whiskersReviewSchema.nullable(),
   settled: whiskersReviewSchema.nullable(),
   rounds: z.array(whiskersRoundSchema).default([]),

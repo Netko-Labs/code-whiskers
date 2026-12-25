@@ -1,6 +1,7 @@
 import type { App } from '@code-whiskers/whiskers-api'
+import type { PullRequestListParams } from '../src/integrations/whiskers/lib'
 import type * as Console from '../src/integrations/whiskers/lib/schemas'
-import type { Answer, Reads } from './types'
+import type { Answer, Knows, Reads } from './types'
 
 type C = typeof Console
 type V1 = App['~Routes']['v1']
@@ -57,4 +58,9 @@ export type ConsoleReads = [
   Reads<C['whiskersTraceContextSchema'], Answer<Trace['context']['get']>>,
   Reads<C['whiskersServiceListSchema'], Answer<V1['services']['get']>>,
   Reads<C['whiskersServiceStatsPageSchema'], Answer<V1['services']['stats']['get']>>,
+]
+
+/** What the console asks a list for. */
+export type ConsoleAsks = [
+  Knows<keyof PullRequestListParams | 'status' | 'cursor' | 'limit', V1['pull-requests']['get']>,
 ]

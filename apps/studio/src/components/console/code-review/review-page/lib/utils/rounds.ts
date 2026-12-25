@@ -3,6 +3,7 @@ import type { WhiskersReview } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
 import { shortSha } from '@/shared/github-url'
 import {
+  filesReadAgain,
   isPartialReview,
   type RoundLine,
   readingTime,
@@ -31,7 +32,10 @@ export function olderReviewNotice(
 /** What one review did, and what it left unread: "2 fixed, 1 raised, 3 files not read". */
 export function roundFacts({ review, fixed, withdrawn, raised }: RoundLine): string {
   const unread = unreadFilesOf(review).length
+  const again = filesReadAgain(review)
   return [
+    again === 0 && 'same change',
+    again && `${countOf(again, 'file')} read again`,
     fixed > 0 && `${fixed} fixed`,
     withdrawn > 0 && `${withdrawn} withdrawn`,
     raised > 0 && `${raised} raised`,
@@ -41,10 +45,16 @@ export function roundFacts({ review, fixed, withdrawn, raised }: RoundLine): str
     .join(', ')
 }
 
-function whatWasRead(review: WhiskersReview): string {
+/** Of a change that was read before, a model sees what is read again, or what was left to fix. */
+function workOf(review: WhiskersReview): string {
   const isInPart = isPartialReview(review.summary) || unreadFilesOf(review).length > 0
-  if (review.diffScope === 'delta') return `${isInPart ? 'part of ' : ''}what the push changed`
-  return isInPart ? 'part of the change' : 'the whole change'
+  const again = filesReadAgain(review)
+  if (again) return `read ${countOf(again, 'file')} again`
+  if (again === 0) {
+    return isInPart ? 'read part of the change again' : 'checked the open findings again'
+  }
+  if (review.diffScope === 'delta') return `read ${isInPart ? 'part of ' : ''}what the push changed`
+  return isInPart ? 'read part of the change' : 'read the whole change'
 }
 
 /** What the run took, in one sentence; cost and turns only where the provider said them. */
@@ -54,5 +64,5 @@ export function runSentence(review: WhiskersReview): string | null {
   const time = readingTime(review)
   const effort = [time, turns ? countOf(turns, 'turn') : null].filter(Boolean).join(' and ')
   const cost = typeof costUsd === 'number' ? `, for ${formatCost(costUsd)}` : ''
-  return `\`${model}\` read ${whatWasRead(review)}${effort && ` in ${effort}`}${cost}.`
+  return `\`${model}\` ${workOf(review)}${effort && ` in ${effort}`}${cost}.`
 }

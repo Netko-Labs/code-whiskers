@@ -81,6 +81,7 @@ export const restartReview = async (lost: Review, maxRestarts: number): Promise<
       status: 'pending',
       heartbeatAt: new Date(),
       diffScope: lost.diffScope,
+      isAsked: lost.isAsked,
     })
     return 'restarted'
   })

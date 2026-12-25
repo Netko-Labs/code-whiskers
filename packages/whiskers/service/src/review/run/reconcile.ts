@@ -3,8 +3,9 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { PullRequest } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { addReviewedPullRequests, closeMissingPullRequest } from '../../mutations'
-import { getUnconfirmedPullRequests } from '../../queries'
+import { getDueStackLooks, getUnconfirmedPullRequests } from '../../queries'
 import { httpStatusOf } from '../../shared/errors'
+import { applyDecision } from '../recompute'
 import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
 import { askGithub } from './pull-request'
@@ -55,4 +56,8 @@ export async function reconcilePullRequests(now = Date.now()): Promise<void> {
     RECONCILE_BATCH,
   )
   for (const row of unconfirmed) await confirm(row, now)
+  // Heard by a worker that was gone before it could look, or said again and worth a second look.
+  for (const row of await getDueStackLooks(new Date(now), RECONCILE_BATCH)) {
+    await applyDecision(refOfPull(row))
+  }
 }

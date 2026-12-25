@@ -6,7 +6,7 @@ import { linkPostedThreads, withThreadUrls } from '../loop'
 import {
   dismissStaleBlocks,
   findPostedReview,
-  standingVerdict,
+  ownVerdict,
   withdrawApprovals,
 } from '../review-state'
 import type { ClosedRound } from '../types'
@@ -24,11 +24,11 @@ async function isNews(ref: PrRef, { report, loop, previous }: PipelineResult): P
   if (loop.fresh.length > 0) return true
   const { verdict } = report.review
   const isRepeated = previous?.review.verdict === verdict
-  const standing = await standingVerdict(ref).catch(
-    warnWithout('standing verdict', isRepeated ? verdict : undefined),
+  const standing = await ownVerdict(ref).catch(
+    warnWithout('standing verdict', isRepeated ? { verdict, isCounted: true } : undefined),
   )
-  if (standing === verdict) return false
-  return !isRepeated || verdict === 'approve' || standing === 'approve'
+  if (standing?.verdict === verdict) return !standing.isCounted
+  return !isRepeated || verdict === 'approve' || standing?.verdict === 'approve'
 }
 
 /** GitHub's id of the review posted, or null for a round that has nothing new to say. */

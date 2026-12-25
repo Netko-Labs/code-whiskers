@@ -5,7 +5,7 @@ import { commentableLines, isTakenForOutput } from '../chunk'
 import { buildPrContext } from '../context'
 import { buildConventionsContext, fetchConventions } from '../conventions'
 import { readDecisions } from '../decisions'
-import { buildDeltaNote, buildDescriptionContext } from '../delta'
+import { buildDeltaNote, buildDescriptionContext, buildRereadNote } from '../delta'
 import { fetchPrConversation, fetchPrDiff } from '../github'
 import { buildFileManifest } from '../grounding'
 import { historyUntil, rowsOf } from '../loop'
@@ -14,10 +14,18 @@ import { buildProductionContext, productionSignals } from '../production'
 import { standingOf, suppressedFindings } from '../settle'
 import { planReading } from './plan'
 import { remarksOf } from './remarks'
-import type { PullRequestReading, ReadInput } from './types'
-import { warnWithout } from './utils'
+import type { PullRequestReading, ReadInput, ReadingPlan } from './types'
+import { shownFiles, threadsNow, warnWithout } from './utils'
 
 const logger = createLogger('whiskers-review')
+
+/** Why the reviewer is not shown all of the pull request. */
+function noteOn({ delta, plan }: ReadingPlan): string {
+  if (!delta?.own) return ''
+  return delta.raw === null
+    ? buildRereadNote(delta.from, shownFiles(plan))
+    : buildDeltaNote(delta.from)
+}
 
 /** Gathers what the pull request, the team and production say, and plans what to read of it. */
 export async function readPullRequest(input: ReadInput): Promise<PullRequestReading> {
@@ -37,7 +45,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
   const previous = last && { review: last, findings: rowsOf(history, last.id) }
   const reading = await planReading({
     ref,
-    headSha: head.sha,
+    head,
     diff,
     previous,
     options,
@@ -74,8 +82,11 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     },
     conversation,
     suppressions,
-    threads: decisions.threads ? standing.threads : [],
+    threads: decisions.threads
+      ? threadsNow(standing.threads, { ...reading, diff, history, previous })
+      : [],
     changedFiles,
+    isReread: delta?.raw === null,
     botHandle: whiskersEnvConfig.github.botHandle,
   })
   const context = [
@@ -84,7 +95,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     buildProductionContext(production),
     description.text,
     buildFileManifest(diff),
-    delta?.own ? buildDeltaNote(delta.from) : '',
+    noteOn(reading),
     progress.text,
   ]
     .filter(Boolean)

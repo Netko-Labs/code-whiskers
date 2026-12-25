@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { githubProblems } from '../../src/github-access'
 import {
@@ -6,7 +6,12 @@ import {
   MAX_REDELIVERIES_PER_PASS,
   REDELIVERY_BACKOFF_MS,
 } from '../../src/review/run/constants'
-import { dueRedeliveries, lostEvents, redeliverLostWebhooks } from '../../src/review/run/deliveries'
+import {
+  dueRedeliveries,
+  forgetDeliveries,
+  lostEvents,
+  redeliverLostWebhooks,
+} from '../../src/review/run/deliveries'
 import type { WebhookDelivery } from '../../src/review/run/types'
 import { github, refuse, useFakeWorld } from './support'
 
@@ -56,6 +61,7 @@ describe('a lost event is asked for again', () => {
   test('only if something would come of it', () => {
     const worthIt = [
       attempt(5, { action: 'closed' }),
+      attempt(5, { action: 'stacked' }),
       attempt(5, { event: 'issue_comment', action: 'created' }),
       attempt(5, { event: 'check_run', action: 'rerequested' }),
       attempt(5, { event: 'merge_group', action: 'checks_requested' }),
@@ -80,6 +86,7 @@ describe('a lost event is asked for again', () => {
 
 describe('the loop', () => {
   useFakeWorld()
+  beforeEach(forgetDeliveries)
 
   test('asks GitHub for what never arrived, and for nothing else', async () => {
     const lost = attempt(5)
@@ -102,10 +109,10 @@ describe('the loop', () => {
   })
 
   test('outlasts an outage, though every pass reads only what is new', async () => {
-    const start = 300
-    const { guid } = attempt(-start)
-    github.deliveries = [attempt(-start, { guid })]
-    for (let minute = start; minute < start + 130; minute += 2) {
+    const first = attempt(0)
+    const { guid } = first
+    github.deliveries = [first]
+    for (let minute = 0; minute < 130; minute += 2) {
       const asked = github.redelivered.length
       await redeliverLostWebhooks(NOW + minute * MINUTE)
       if (github.redelivered.length === asked) continue
@@ -114,29 +121,29 @@ describe('the loop', () => {
     // After 2, 4, 8, 16, 32, 64 and 128 minutes.
     expect(github.redelivered).toHaveLength(7)
 
-    github.deliveries = [attempt(-start - 130, { guid, statusCode: 200 }), ...github.deliveries]
-    await redeliverLostWebhooks(NOW + (start + 280) * MINUTE)
+    github.deliveries = [attempt(-130, { guid, statusCode: 200 }), ...github.deliveries]
+    await redeliverLostWebhooks(NOW + 280 * MINUTE)
     expect(github.redelivered).toHaveLength(7)
   })
 
   test('outlives an attempt GitHub refuses to repeat', async () => {
-    const [first, second] = [attempt(-590), attempt(-591)]
+    const [first, second] = [attempt(30), attempt(29)]
     github.deliveries = [second, first]
     refuse(new RegExp(`POST .*/${first.id}/attempts$`), 422)
-    await redeliverLostWebhooks(NOW + 620 * MINUTE)
+    await redeliverLostWebhooks(NOW)
     expect(github.redelivered).toEqual([Number(second.id)])
   })
 
   test('finds what is lost behind pages of what arrived', async () => {
-    const lost = attempt(-700)
-    const arrived = Array.from({ length: 250 }, () => attempt(-701, { statusCode: 200 }))
+    const lost = attempt(20)
+    const arrived = Array.from({ length: 250 }, () => attempt(19, { statusCode: 200 }))
     github.deliveries = [...arrived, lost]
     const pages = () => github.calls.filter((call) => call.endsWith('/app/hook/deliveries')).length
-    await redeliverLostWebhooks(NOW + 720 * MINUTE)
+    await redeliverLostWebhooks(NOW)
     expect(github.redelivered).toContain(Number(lost.id))
     expect(pages()).toBe(3)
     // All of them are known now.
-    await redeliverLostWebhooks(NOW + 722 * MINUTE)
+    await redeliverLostWebhooks(NOW + 2 * MINUTE)
     expect(pages()).toBe(4)
   })
 
@@ -144,12 +151,12 @@ describe('the loop', () => {
     const ping = { event: 'ping', action: null }
     const { webhookSecret } = whiskersEnvConfig.github
     whiskersEnvConfig.github.webhookSecret = 'another'
-    github.deliveries = [attempt(-740, { ...ping, statusCode: 401 })]
-    await redeliverLostWebhooks(NOW + 741 * MINUTE)
+    github.deliveries = [attempt(-1, { ...ping, statusCode: 401 })]
+    await redeliverLostWebhooks(NOW + 2 * MINUTE)
     expect(githubProblems().webhooks).toContain('GITHUB_WEBHOOK_SECRET')
 
-    github.deliveries = [attempt(-742, { ...ping, statusCode: 200 }), ...github.deliveries]
-    await redeliverLostWebhooks(NOW + 743 * MINUTE)
+    github.deliveries = [attempt(-3, { ...ping, statusCode: 200 }), ...github.deliveries]
+    await redeliverLostWebhooks(NOW + 4 * MINUTE)
     expect(githubProblems().webhooks).toBeNull()
     whiskersEnvConfig.github.webhookSecret = webhookSecret
   })

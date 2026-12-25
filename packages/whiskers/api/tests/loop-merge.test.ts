@@ -23,8 +23,32 @@ afterEach(() => mock.restore())
 describe('POST /internal/loop/merge', () => {
   const merge = () => askLoop('POST', 'merge', { pr: PR, head: HEAD })
 
-  test('merges the commit studio checked, and says how', async () => {
-    const outcome = { merged: true, method: 'squash', sha: 'fedcba9' } as const
+  test.each<[string, service.MergeOutcome]>([
+    [
+      'merges the commit studio checked, and says how',
+      {
+        merged: true,
+        method: 'squash',
+        sha: 'fedcba9',
+      },
+    ],
+    [
+      'names every layer of a stack that went in',
+      {
+        merged: true,
+        sha: 'fedcba9',
+        pullRequests: ['acme/shop.js#40', PR],
+      },
+    ],
+    [
+      'one that GitHub has not done yet is no refusal',
+      {
+        merged: false,
+        isInQueue: true,
+        note: 'it is in the merge queue',
+      },
+    ],
+  ])('%s', async (_, outcome) => {
     const merging = spyOn(service, 'mergePullRequest').mockResolvedValue(outcome)
     const response = await merge()
     expect(response.status).toBe(200)

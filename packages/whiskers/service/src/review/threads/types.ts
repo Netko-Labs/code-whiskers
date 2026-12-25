@@ -9,6 +9,8 @@ export type ThreadComment = {
 }
 
 type RootComment = ThreadComment & {
+  commit: { oid: string } | null
+  originalCommit: { oid: string } | null
   reactions: { nodes: Array<{ createdAt: string; user: { login: string } | null }> }
 }
 

@@ -2,7 +2,7 @@ import { httpStatusOf } from '../../shared/errors'
 import { withPlainPaths } from '../chunk'
 import { diffFromFiles } from '../files-diff'
 import { octokitFor } from './client'
-import type { PrHead, PrRef } from './types'
+import type { PrHead, PrRef, Repository } from './types'
 
 export async function fetchPrHead({ owner, repo, prNumber }: PrRef): Promise<PrHead> {
   const octokit = await octokitFor(owner, repo)
@@ -61,6 +61,41 @@ export async function fetchPrDiff({ owner, repo, prNumber }: PrRef): Promise<str
       })),
     )
   }
+}
+
+/** What a pull request changes between these two commits. No later push has a part in it. */
+export async function fetchDiffBetween(
+  { owner, repo }: Repository,
+  baseSha: string,
+  headSha: string,
+): Promise<string> {
+  const octokit = await octokitFor(owner, repo)
+  const { data } = await octokit.request('GET /repos/{owner}/{repo}/compare/{basehead}', {
+    owner,
+    repo,
+    basehead: `${baseSha}...${headSha}`,
+    mediaType: { format: 'diff' },
+  })
+  return withPlainPaths(data as unknown as string)
+}
+
+/** Whether two commits hold the same files, whatever each of them is built on. */
+export async function isSameTree(
+  { owner, repo }: Repository,
+  oneSha: string,
+  otherSha: string,
+): Promise<boolean> {
+  const octokit = await octokitFor(owner, repo)
+  const treeOf = async (commit: string): Promise<string> => {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/git/commits/{commit_sha}', {
+      owner,
+      repo,
+      commit_sha: commit,
+    })
+    return data.tree.sha
+  }
+  const [one, other] = await Promise.all([treeOf(oneSha), treeOf(otherSha)])
+  return one === other
 }
 
 export async function fetchFileAtRef(

@@ -269,7 +269,7 @@ export function renderReviewBody(
       : '',
     highlights(report.review.summary),
   ]
-  const footer = `<sub>${BOT_NAME} · ${report.model}</sub>`
+  const footer = `<sub>${BOT_NAME} · ${report.model ?? 'no model'}</sub>`
   return fitted(unanchored.length, (shown) =>
     [...parts, outsideDiff(unanchored, shown, target), footer].filter(Boolean).join('\n\n'),
   )

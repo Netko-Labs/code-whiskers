@@ -1,14 +1,21 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  addition,
   allDone,
   allReviews,
+  BASE,
+  change,
   during,
   type FakePull,
+  filesShown,
   github,
   model,
   modelAsked,
+  movedDown,
   openAndReview,
   pushed,
+  readWith,
+  rebased,
   sha,
   statuses,
   useFakeWorld,
@@ -43,7 +50,10 @@ describe('a docs-only push', () => {
     model.release()
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'c:superseded', 'b:completed'])
-    const pairs = github.calls.slice(compared).flatMap((call) => call.split('/compare/')[1] ?? [])
+    const pairs = github.calls
+      .slice(compared)
+      .flatMap((call) => call.split('/compare/')[1] ?? [])
+      .filter((pair) => !pair.startsWith(BASE))
     expect(new Set(pairs)).toEqual(new Set([`${sha('a')}...${sha('b')}`]))
     expect((await allReviews()).at(-1)).toMatchObject({ round: 2, diffScope: 'delta' })
   })
@@ -64,6 +74,19 @@ describe('a docs-only push', () => {
     )
     expect(model.prompts).toHaveLength(2)
     expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'full' })
+  })
+
+  test('that merges a document moved and changed has it read once that is rebased', async () => {
+    const withGuide = (name: string, at: number) =>
+      addition('one', 10) + addition('guide', at).replaceAll('src/guide.ts', name)
+    const [before, now] = ['docs/guide.md', 'docs/start/guide.md']
+    const pull = await readWith({ diff: withGuide(before, 10) })
+    change(pull, { diff: withGuide(now, 14), push: movedDown(before, now) })
+    await docsPushed(pull, [before, now])
+    expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'docs' })
+    await rebased(pull, 'c')
+    await allDone()
+    expect(filesShown()).toEqual([['src/one.ts', before], [now]])
   })
 
   test('is not done before its check is: the next worker would leave it open', async () => {

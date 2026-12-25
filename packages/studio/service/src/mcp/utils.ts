@@ -8,6 +8,7 @@ import { isInstallationMember } from '../queries/github'
 import { findRepositoryBySlug } from '../queries/memory'
 import { howToFill, personMayAsk, whatIsUnread } from './gap'
 import { redCi, whyShut } from './merge-reasons'
+import { whatBarsIt } from './stack'
 import type { AccessiblePr, MergeVerdict, PrRef, ToolResult, WorkerFailure } from './types'
 import { RECHECK_IF_FIXED } from './values'
 
@@ -205,7 +206,7 @@ export function reviewAnswer(
 /**
  * Why merge_pr stops before GitHub, or null. Auto-merge may start before the review lands (GitHub
  * then waits for the required checks, and for no other), but never where agents may not merge, a
- * person must look or CI is already red.
+ * person must look or CI is already red, here or in a layer that goes in with it.
  */
 export function mergeRefusal(verdict: MergeVerdict, isAuto: boolean): string | null {
   const { readiness } = verdict
@@ -214,5 +215,5 @@ export function mergeRefusal(verdict: MergeVerdict, isAuto: boolean): string | n
   if (!isAuto) return verdict.reason
   if (readiness?.verdict === 'needs_human') return 'the review handed this pull request to a person'
   if (readiness && !readiness.isOpen) return whyShut(readiness)
-  return readiness?.ci === 'failing' ? redCi(readiness) : null
+  return readiness?.ci === 'failing' ? redCi(readiness) : whatBarsIt(readiness?.stack)
 }

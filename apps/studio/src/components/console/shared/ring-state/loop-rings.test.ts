@@ -95,5 +95,5 @@ test('a finding is loud only while it is open', () => {
     tone: 'neutral',
   })
   expect(findingRing({ severity: 'high', status: 'answered' }).state).toBe('dashed')
-  expect(findingRing({ severity: 'high', status: 'outdated' }).label).toBe('Not read again')
+  expect(findingRing({ severity: 'high', status: 'outdated' }).label).toBe('Not raised again')
 })

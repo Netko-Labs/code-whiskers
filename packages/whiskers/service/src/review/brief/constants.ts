@@ -13,7 +13,7 @@ export const ANSWERS_UNKNOWN =
   'GitHub did not say what people answered there, so a blocker they settled may be missing here.'
 
 export const HUMAN_REASON = {
-  round_limit: `the coding agent used all ${MAX_ROUNDS} rounds without clearing every blocker`,
+  round_limit: `all ${MAX_ROUNDS} rounds are used up and not every blocker is cleared`,
   stalled:
     'two pushes in a row left the same blockers standing: they were checked again and still hold',
   unread: 'the reviewer could not read all of it',

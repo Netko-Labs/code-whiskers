@@ -3,7 +3,7 @@ import type { LlmFinding, LlmReview } from '@code-whiskers/whiskers-domain'
 import { APICallError, NoObjectGeneratedError, RetryError } from 'ai'
 import { planChunks } from '../src/review/chunk'
 import * as llm from '../src/review/llm'
-import { resolveOutcome, reviewChunkWithRetry } from '../src/review/outcome'
+import { resolveOutcome, reviewChunkWithRetry, sameChangeAs } from '../src/review/outcome'
 import { AgentRunError, ReviewProviderError, type ReviewSession } from '../src/review/providers'
 import { retryDelayFor } from '../src/review/retry'
 import { createTokenTally } from '../src/shared/llm'
@@ -242,5 +242,40 @@ describe('when every section fails, the review says why', () => {
 
   test('but does when a section got no answer', async () => {
     expect(retryDelayFor(await failureOf(unreadable, timeout), 0)).toBeDefined()
+  })
+})
+
+describe('a change that was read before is said to be', () => {
+  const files = ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts']
+  const said = (again: string[], isWhole = true, settled = 0) =>
+    sameChangeAs('in 0123456', { again, isWhole, settled })
+
+  test('not read again, only while that is so', () => {
+    expect(said([])).toBe(
+      'The same change as in 0123456, so it was not read again; that review still stands.',
+    )
+    expect(said([], false)).toBe(
+      'The same change as in 0123456. For the rest that review still stands.',
+    )
+  })
+
+  test('read again in part, with the first of these files by name', () => {
+    const start = 'The same change as in 0123456, with'
+    const end = 'For the rest that review still stands.'
+    expect(said(['a.ts'])).toBe(
+      `${start} 1 file read again that the base branch changed as well: \`a.ts\`. ${end}`,
+    )
+    expect(said(files)).toBe(
+      `${start} 7 files read again that the base branch changed as well: \`a.ts\`, \`b.ts\`, \`c.ts\`, \`d.ts\`, \`e.ts\` and 2 more. ${end}`,
+    )
+  })
+
+  test('with names that can neither mark up nor ping', () => {
+    expect(said(['src/`@acme/team`.ts'])).toContain(' as well: `src/@acme/team.ts`. For the rest')
+  })
+
+  test('settled in what the base branch brought a fix for', () => {
+    expect(said([], true, 1)).toEndWith('still stands, but one blocker of it is settled.')
+    expect(said(['a.ts'], true, 2)).toEndWith('still stands, but 2 blockers of it are settled.')
   })
 })

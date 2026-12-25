@@ -69,6 +69,8 @@ const facts = {
   headRef: 'cents',
   headSha: HEAD,
   baseRef: 'main',
+  stackNumber: null,
+  stackPosition: null,
   openedAt: at(0),
   closedAt: null,
   mergedAt: null,

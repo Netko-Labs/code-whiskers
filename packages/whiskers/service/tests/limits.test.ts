@@ -62,6 +62,7 @@ const kept = async () => ({
 })
 
 beforeEach(async () => {
+  forgetLimits()
   Object.assign(whiskersEnvConfig.app, {
     internalToken: 'internal-test-token',
     webBaseUrl: server.url.origin,
@@ -99,7 +100,6 @@ const EVERYTHING = ['day 1', 'day 120', 'day 20']
 
 describe('how long errors, logs and traces are kept', () => {
   test('nothing is deleted while a studio that never answered may want it kept longer', async () => {
-    forgetLimits()
     fallSilent()
     expect(await retentionDays()).toBeNull()
     expect(await expireTelemetry(NOW)).toEqual({ logs: 0, spans: 0, events: 0 })
@@ -172,7 +172,6 @@ describe('what a project may send in a minute', () => {
   test('is studio’s last word, which no request waits for', async () => {
     const { errorsPerMinute, telemetryPerMinute } = whiskersEnvConfig.ingest
     const inherited = { errors: errorsPerMinute, telemetry: telemetryPerMinute }
-    forgetLimits()
     answer({ ingestErrorsPerMinute: 50, ingestTelemetryPerMinute: null })
     expect(ingestLimits()).toEqual(inherited)
     await refreshLimits()

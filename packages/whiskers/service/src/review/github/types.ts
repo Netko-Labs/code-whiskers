@@ -1,5 +1,6 @@
 import type { Octokit } from 'octokit'
 import type { HttpFailure } from '../../shared/errors'
+import type { PostedVerdict } from '../types'
 
 export interface PrRef {
   owner: string
@@ -19,6 +20,15 @@ export interface PrHead {
   author: string | null
   additions: number
   deletions: number
+}
+
+/**
+ * The bot's last verdict on a pull request. One from before that joined its stack is listed like any
+ * other, and not counted.
+ */
+export type OwnVerdict = {
+  verdict: PostedVerdict
+  isCounted: boolean
 }
 
 /** One page of a list, with GitHub's links to the others. */
@@ -152,6 +162,13 @@ export type BotRequest = Asked & {
   thread: ThreadRoot | null
   body: string
   saidAt?: string
+}
+
+/** A layer that is merged with one above it; `position` counts the merged ones too, 1 at the bottom. */
+export type LayerBelow = { number: number; position: number; head: string }
+
+export type StackEventsPage = {
+  repository: { pullRequest: { timelineItems: { nodes: { createdAt: string }[] } } }
 }
 
 export type ReviewThreadsPage = {

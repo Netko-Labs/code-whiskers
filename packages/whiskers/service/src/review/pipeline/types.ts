@@ -4,7 +4,7 @@ import type { TokenTally } from '../../shared/llm'
 import type { ChunkPlan } from '../chunk'
 import type { PrContext } from '../context'
 import type { LeftOut } from '../conventions'
-import type { Delta } from '../delta'
+import type { Delta, ReadChange } from '../delta'
 import type { PrHead, PrRef } from '../github'
 import type { Asking } from '../recheck'
 import type { ReviewCoverage, ReviewReport } from '../render'
@@ -20,11 +20,18 @@ export type PipelineAttempt = {
   isAnswered: boolean
   /** Ends the review here if it lost its point: asked before money is spent and before posting. */
   checkpoint: (next: 'model' | 'post') => Promise<void>
+  /** Gives GitHub the time to push what it is about to rebase, which ends the review too. */
+  waitForRebase: () => Promise<void>
 }
 
-/** `isDocsOnly`: the push is not read, and only the blockers left open are checked again. */
+/**
+ * `force`: the last review is no base to read only what was pushed since. `isAsked`: somebody asked
+ * for this reading, so it is one also when nothing changed. `isDocsOnly`: the push is not read, and
+ * only the blockers left open are checked again.
+ */
 export type RunReviewOptions = {
   force?: boolean
+  isAsked?: boolean
   isDocsOnly?: boolean
 }
 
@@ -43,6 +50,8 @@ export type PipelineResult = {
   previous: ReviewWithFindings | undefined
   settledCount: number
   diff: string | null
+  /** The change the verdict is about, as its row keeps it. */
+  readChange: Review['readChange']
 }
 
 export type ReadInput = {
@@ -53,20 +62,21 @@ export type ReadInput = {
   chunkChars: number | undefined
 }
 
-export type PlanInput = Pick<ReadInput, 'ref' | 'options' | 'chunkChars'> & {
-  headSha: string
+export type PlanInput = Pick<ReadInput, 'ref' | 'head' | 'options' | 'chunkChars'> & {
   diff: string
   previous: ReviewWithFindings | undefined
 }
 
 /**
  * `delta` is null when the whole pull request is read. `leftUnread` are files an earlier review
- * could not read whole and this push gives no reason to try again.
+ * could not read whole and this push gives no reason to try again. `change` knows the pull request's
+ * change again; null when GitHub did not say for sure what it is.
  */
 export type ReadingPlan = {
   delta: Delta | null
   plan: ChunkPlan
   leftUnread: string[]
+  change: ReadChange | null
 }
 
 /** Everything a review knows before a model is asked. */

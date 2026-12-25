@@ -100,7 +100,7 @@ export function basisPush(
 
 /**
  * Every finding as of `basis`, once: its own are open, and one of an earlier push that it lacks was
- * settled on the way, or nobody looked at it again. What was dismissed here is answered.
+ * settled on the way, or just not raised again. What was dismissed here is answered.
  */
 export function findingsAsOf(
   pushes: WhiskersReview[],

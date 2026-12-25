@@ -7,6 +7,7 @@ import { isTransient } from '../retry'
 import { restateVerdict } from '../review-state'
 import { commentIdOf } from '../settle'
 import type { PriorThread } from '../types'
+import { repeatInStack } from './stack'
 import type { WeighedRound } from './types'
 import { restatement, weighedCompletion } from './utils'
 
@@ -52,6 +53,7 @@ export async function tellVerdict(
     return true
   })
   await followVerdict(ref, review, weighed)
+  await say(ref, 'verdict in its stack', () => repeatInStack(ref, weighed))
   return isPosted ?? false
 }
 

@@ -21,6 +21,10 @@ export const UNREAD_PREFIX = 'Not read in full: '
 export const UNREAD_NAME = /([^,]+?) \((too long|no answer from the model)\)/g
 export const UNANSWERED = 'no answer from the model'
 
+/** How the worker opens the summary of a rebased change that it had read before. */
+export const SAME_CHANGE_PATTERN =
+  /^The same change as (?:in [0-9a-f]{7}|on the old base branch)(?:, with ([\d,]+) files? read again)?/
+
 /** How the summary of a review starts when its worker stopped before the review was done. */
 export const INTERRUPTED_PATTERN = /^Interrupted:?\s*/
 

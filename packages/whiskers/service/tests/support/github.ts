@@ -68,6 +68,14 @@ export async function holdCall(isHeld: (call: string) => boolean) {
   return { release, isOnItsWay: () => isOnItsWay }
 }
 
+/** GraphQL gives the fields it was asked for and no others. */
+const askedFor = (query: string, data: unknown): unknown =>
+  JSON.parse(
+    JSON.stringify(data, (field, value) =>
+      /^\d*$/.test(field) || new RegExp(`\\b${field}\\b`).test(query) ? value : undefined,
+    ) ?? 'null',
+  )
+
 /**
  * Stands in for every octokit the review uses: `routes` answers REST calls by route and GraphQL
  * by the name of the field asked for. A route with no answer fails the test that reached it.
@@ -100,7 +108,7 @@ export function fakeGithub(routes: Record<string, Answer>): FakeGithub {
     },
     graphql: async (query: string, variables: Params) => {
       const field = Object.keys(routes).find((name) => /^\w+$/.test(name) && query.includes(name))
-      return await answer(field ?? query, variables)
+      return askedFor(query, await answer(field ?? query, variables))
     },
   }
   spyOn(client, 'octokitFor').mockResolvedValue(octokit as never)

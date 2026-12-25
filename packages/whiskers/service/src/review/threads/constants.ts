@@ -16,6 +16,7 @@ export const THREADS_QUERY = `query($owner: String!, $repo: String!, $pr: Int!, 
           root: comments(first: 1) {
             nodes {
               author { kind: __typename login } authorAssociation body url createdAt
+              commit { oid } originalCommit { oid }
               reactions(content: THUMBS_DOWN, first: 20) { nodes { createdAt user { login } } }
             }
           }

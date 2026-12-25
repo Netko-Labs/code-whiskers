@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { reviewTable } from '@code-whiskers/whiskers-domain'
+import { type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { loopReadiness } from '../src/review'
@@ -12,6 +12,7 @@ import { respond, signInAnswer } from './support/signed-in-github'
 const HEAD = 'a'.repeat(40)
 const CODE = 'c'.repeat(40)
 const PR = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
+const MODEL = 'openai/gpt-6-luna'
 
 type Run = { name: string; status?: string; conclusion?: string | null }
 type Commit = {
@@ -69,6 +70,7 @@ beforeEach(async () => {
     status: 'completed',
     loopVerdict: 'mergeable',
     round: 1,
+    model: MODEL,
     createdAt: new Date(Date.now() - 3_600_000),
   })
 })
@@ -111,7 +113,10 @@ describe('loopReadiness', () => {
     const green = { statuses: [{ context: 'ci/legacy', state: 'success' }], combined: 'success' }
     expect(await ready(green)).toMatchObject({ isReady: true, ci: 'green' })
     expect(await ready({ runs: [{ name: 'build' }] })).toMatchObject({ isReady: true, ci: 'green' })
-    expect(await ready({})).toMatchObject({ isReady: true, ci: 'none', canReadStatuses: true })
+    const none = await ready({})
+    expect(none).toMatchObject({ isReady: true, ci: 'none', canReadStatuses: true })
+    // One that stands alone is described as it always was.
+    expect(none).not.toHaveProperty('stack')
   })
 
   test('a commit without any CI is given a minute for it to begin', async () => {
@@ -124,10 +129,21 @@ describe('loopReadiness', () => {
     const bot = { name: 'license/cla' }
     const failed = { name: 'e2e', conclusion: 'failure' }
     const red = { isReady: false, ci: 'failing', failingChecks: ['e2e on ccccccc'] }
-    const round = { ...PR, status: 'completed', loopVerdict: 'mergeable' } as const
-    const passAsDocs = async () => {
-      await db.update(reviewTable).set({ diffScope: 'docs' }).where(eq(reviewTable.headSha, HEAD))
+    const round = {
+      ...PR,
+      status: 'completed',
+      loopVerdict: 'mergeable',
+      model: MODEL,
+      round: 1,
+    } as const
+    const passOn = async (row: Partial<Review>) => {
+      await db.update(reviewTable).set(row).where(eq(reviewTable.headSha, HEAD))
     }
+    const soon = [
+      ['of docs alone', { diffScope: 'docs', model: null }],
+      ['that only rebased the change', { diffScope: 'delta', model: null }],
+      ['that rebased it, with one file read again', { diffScope: 'delta', deltaFrom: CODE }],
+    ] as const
     beforeEach(async () => {
       await db.insert(reviewTable).values({ ...round, headSha: CODE, createdAt: new Date(0) })
     })
@@ -151,10 +167,10 @@ describe('loopReadiness', () => {
       expect(await ready({})).toMatchObject(clear)
     })
 
-    test('needs more than a quick check of its own when it brought only docs', async () => {
+    test.each(soon)('%s needs more than a quick check of its own', async (_, row) => {
       const own = { runs: [bot], runsBefore: [bot, failed] }
       expect(await ready(own)).toMatchObject({ isReady: true, ci: 'green' })
-      await passAsDocs()
+      await passOn(row)
       expect(await ready(own)).toMatchObject(red)
       expect(await ready({ ...own, runs: [{ name: 'e2e' }] })).toMatchObject({ isReady: true })
       // Read whole since, because somebody asked.
@@ -162,11 +178,17 @@ describe('loopReadiness', () => {
       expect(await ready(own)).toMatchObject(red)
     })
 
-    test('of docs alone is not cleared by the first check that ends', async () => {
-      await passAsDocs()
-      const now = { createdAt: new Date() }
-      await db.update(reviewTable).set(now).where(eq(reviewTable.headSha, HEAD))
+    test.each(soon)('%s is not cleared by the first check that ends', async (_, row) => {
+      await passOn({ ...row, createdAt: new Date() })
       expect(await ready({ runs: [bot] })).toMatchObject({ isReady: false, ci: 'pending' })
+    })
+
+    test('says what its verdict rests on, when that is an earlier review', async () => {
+      const summary = 'The same change as in ccccccc, so it was not read again.'
+      await passOn({ diffScope: 'delta', deltaFrom: CODE, summary })
+      expect(await ready({})).toMatchObject({ round: 1, restsOn: summary })
+      await passOn({ round: 2 })
+      expect(await ready({})).not.toHaveProperty('restsOn')
     })
   })
 

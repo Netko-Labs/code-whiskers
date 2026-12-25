@@ -55,6 +55,11 @@ describe('buildPrContext', () => {
     expect(text).toContain('- src/a.ts:12 [high] Unbounded retry')
   })
 
+  test('asks for what is new alone, but not of a change that is read once more', () => {
+    expect(about({}).text).toEndWith('Raise only what is new in this diff.')
+    expect(about({ isReread: true }).text).toEndWith('it never waives\nwhat the code proves.')
+  })
+
   test('keeps human comments and drops the bot its own', () => {
     const { text } = about({
       conversation: {

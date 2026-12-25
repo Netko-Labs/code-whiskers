@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildDescriptionContext } from './delta'
+import { buildDescriptionContext, buildRereadNote } from './delta'
 
 describe('buildDescriptionContext', () => {
   test('drops template comments, and an empty body leaves the title', () => {
@@ -30,6 +30,26 @@ describe('buildDescriptionContext', () => {
     expect(text).toContain('\nLag\n\n')
     expect(text).toContain('Totals in cart.ts may lag.')
     expect(text).toContain('\n[…]\n## Cart\n')
+  })
+})
+
+describe('buildRereadNote', () => {
+  const From = '0123456789abcdef'
+
+  test('says which files are shown and why, and asks for every problem that is left in them', () => {
+    const note = buildRereadNote(From, ['src/cart.ts', 'src/tax.ts'])
+    expect(note).toContain('This change was read at 0123456 and is the same here.')
+    expect(note).toContain(
+      'the base branch has changed as well since then: src/cart.ts, src/tax.ts.',
+    )
+    expect(note).toContain('Judge every shown line as it stands in its file now')
+    expect(note).toContain('that still holds is to be raised again')
+    expect(note).not.toContain('only\nproblems these lines introduce')
+  })
+
+  test('names no more files than anybody reads', () => {
+    const files = Array.from({ length: 60 }, (_, at) => `src/${at}.ts`)
+    expect(buildRereadNote(From, files)).toContain('src/49.ts and 10 more.')
   })
 })
 

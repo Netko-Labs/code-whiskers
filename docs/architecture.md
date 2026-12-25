@@ -365,14 +365,20 @@ and drops the decisions under `project:<id>`, the firings, and the rules that wa
 **`pull_request`** is GitHub's latest word on one, unique by `owner`, `repo` and `number`.
 `updated_at` is GitHub's clock, so an older word that comes late changes nothing. `synced_at` is
 null while `state` is a guess: the row was made from old reviews, or GitHub does not show the pull
-request. A repository heard of under a new name has its rows here and in `review` renamed.
+request. `stack_number` and `stack_position` name its stack and its layer there, 1 at the bottom,
+and `stack_due_at` asks for a look at whether GitHub still counts the verdict. GitHub has no event
+for a pull request that leaves its stack, so these are right again with the next word about it,
+which is asked for after a day of silence. The size of a stack is kept nowhere, because it grows
+without a word about the other layers. A repository heard of under a new name has its rows here and
+in `review` renamed.
 
 **`review`** is one review of one commit.
 
 | Column | |
 | --- | --- |
 | `status` | `pending`, `running`, `completed`, `failed`, or `superseded` when something newer took its place |
-| `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`, `delta` since the sha in `delta_from`, or `docs`, which asked no model |
+| `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`, `delta` since the sha in `delta_from`, or `docs`, which asked no model. Where the change is the one that was read on that sha, a `delta` is the files the base branch changed as well |
+| `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, and the line each hunk begins at. Null when the change was not read whole, or nobody can tell |
 | `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
 | `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
 | `summary`, `unread_files`, `remarks` | A summary that starts with `Partial review` when parts were skipped; the files no model read; what else the reviewer did not know |
@@ -640,12 +646,20 @@ stateDiagram-v2
   silent, the event is a failed delivery and asked for again.
 - **A new base branch is another diff**, whichever webhook names it first; the one about it
   (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
-  one transaction. A verdict stands only for the branch it was about (`base_ref`).
+  one transaction. A verdict stands only for the branch it was about (`base_ref`), and its review
+  passes it on when the change turns out to be the same.
 - **The last word on a commit is its newest review.** While a second reading waits or runs, and also
   when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead`). A whole
   reading that was asked for stays owed until a review finishes: if a push comes first, its review
-  reads everything. A push back to an older commit is reviewed again when another one was reviewed
-  in between, because the newest round alone holds the decisions made since.
+  reads everything, also what was read before (`is_asked`). A push back to an older commit is
+  reviewed again when another one was reviewed in between, because the newest round alone holds the
+  decisions made since.
+- **A stack counts only what was said in it.** GitHub lists a review from before a pull request
+  joined its stack and does not count it, so `standingVerdict` compares the bot's last word with the
+  moment GitHub names (`ADDED_TO_STACK_EVENT`). The joining is heard by `stacked`, or by a stack the
+  row does not know, whatever names it first, and sets `stack_due_at` with it. A recompute then says
+  the same verdict again, if it stands and came too early. One worker at a time has that look, for
+  five minutes, and it is done once GitHub shows a verdict that counts.
 
 ## The fix loop
 
@@ -668,8 +682,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   a review that skipped a part is `needs_changes`, else `mergeable`. A finding the model rates lower
   the second time keeps the severity of its open conversation. `needs_human` replaces the first two
   at round 5 (`MAX_ROUNDS`), and when two pushes in a row left the same blockers though each was
-  looked at both times; and it is the verdict when nothing blocks and all that was missed is too
-  long to read. `mergeable` is exactly when the bot approves.
+  looked at both times and none was settled in between; and it is the verdict when nothing blocks
+  and all that was missed is too long to read. `mergeable` is exactly when the bot approves.
 - **Coverage.** `planChunks` cuts a file longer than the provider's chunk at its hunks, and inside a
   hunk when it has to, repeating the file header. Unread are the parts past the eighth, a line
   longer than a chunk, a file GitHub reports changed lines for but sends no patch, files past the
@@ -688,7 +702,31 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 - **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
   branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
   shows. When nothing is left, nothing is read and it is no round. Open blockers are checked all the
-  same, since a merge can bring the fix in.
+  same, since a merge can bring the fix in. They go with their lines, and so do their conversations:
+  such a review is done before GitHub has counted them anew.
+- **The same change** (`sameChange` in `review/delta`). GitHub compares a rebased commit with
+  nothing, so a review that read everything keeps what to know its change by: a fingerprint of each
+  file's path, its mode and the lines of its hunks with those around them, and beside it the git ids
+  of each file before and after it and the line each hunk begins at. If the next commit or base
+  branch has the same change, only what was made from another version of its file is read, and the
+  round keeps its number. Findings go with their hunk, and so do their conversations: GitHub names
+  the commit on which it last counted a line, which may be that of an earlier round. An open blocker
+  keeps what was said of it when both commits hold the same files, and is checked again otherwise. A
+  suggestion stays, unless its file was read again and the reviewer does not raise it any more.
+- **The same place.** Equal lines can stand twice in a file, as in a list of roles, so the
+  fingerprint alone does not do. In the same version of a file the same beginnings are the same
+  place (`rebasedFiles`). Where the base branch brought another version, nobody looks for the place:
+  that file's part of the change is read again, as it stands there now. The reviewer is told that
+  it was read before and why it is shown once more, and judges it as if nobody had.
+- **What counts as read** (`knownAfter`). A push is read for what it brings alone. A file that a
+  merge of the base branch changed in it keeps the version it was read on, also under another name,
+  so the next rebase has it read. One that such a merge made part of the change, without a line of it
+  in the push, is not known at all, and the next rebase reads everything. So it does after a review
+  that could not tell what its commit changes: no push and no docs-only pass makes up for that.
+- **Not before GitHub is done.** GitHub's diff of a pull request can be behind its commit, so it
+  counts only when the diff between the two commits says the same, down to the line. GitHub names
+  the new base branch of a layer some seconds before it pushes the rebased commit, and until then
+  the diff holds what was merged from below. Such a review waits for that push, a minute at most.
 - **Checked again** (`review/recheck`). After every push one question goes over all open blockers of
   earlier rounds that nobody answered, 12 at most: does what `done_when` asks for hold in the code
   now? It gets each claim with what was said on it, the code around its place and around the places
@@ -724,12 +762,12 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   the answer. `fixed` always gets that one, and it is no ruling on an objection: an agent whose fix it
   overlooked can still disagree in the same round, and name the line.
 - **Recompute** (`review/recompute`). A decision made later counts without a push or a model. It is
-  asked for by `ignore`, a 👎, a conversation resolved or opened again, and studio after a finding is
-  dismissed or brought back. It weighs the last completed round again and corrects the check, the
-  bot's review, the stored findings, the conversations and the merge brief. While a review waits or
-  runs, it waits for that. It does nothing once the pull request is closed, GitHub shows it no more,
-  or its head has moved: the next review counts the decision. A docs-only push weighs the last round
-  the same way, and so does `merge_pr` before it merges.
+  asked for by `ignore`, a 👎, a conversation resolved or opened again, a stack that was joined, and
+  studio after a finding is dismissed or brought back. It weighs the last completed round again and
+  corrects the check, the bot's review, the stored findings, the conversations and the merge brief.
+  While a review waits or runs, it waits for that. It does nothing once the pull request is closed,
+  GitHub shows it no more, or its head has moved: the next review counts the decision. A docs-only
+  push weighs the last round the same way, and so does `merge_pr` before it merges.
 - **Status.** `/internal/loop/status` says where the newest push stands: `queued`, `running`,
   `completed`, `failed`, `none`, `paused`, `closed` or `superseded`, beside what the last finished
   review said. GitHub is asked only when its webhooks have not named the commit in question, for
@@ -742,11 +780,23 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   run and commit status (`ci`), whether the App may read statuses, and the state of the pull
   request. For a commit without any `ci` is `pending` in the first minute of its review, because its
   CI may not have begun. Where none comes (`[skip ci]`, a path filter), what failed or still runs on
-  the last reviewed commit with any CI counts, named `build on 1a2b3c4`. A docs-only head has its
-  verdict before most checks begin, and may run only a quick one: its own green counts after that
-  minute, and for each check it did not run, what the commit before it says. Studio adds whether the
-  repository lets agents merge. `/internal/loop/merge` weighs the verdict again, checks all of it
-  once more and merges with the commit it checked, so GitHub refuses when a newer one has landed.
+  the last reviewed commit with any CI counts, named `build on 1a2b3c4`. A push that brought nothing
+  of the author's to read, as docs, a rebase or a merge of the base branch do, has its verdict at
+  once or in seconds, before most checks begin, and may run only a quick one: its own green counts
+  after that minute, and for each check it did not run, what the commit before it says. What such a
+  verdict rests on is in `restsOn`. Studio adds whether the repository lets agents merge.
+  `/internal/loop/merge` weighs the verdict again, checks all of it once more and merges with the
+  commit it checked, so GitHub refuses when a newer one has landed.
+- **Merging a stack** (`review/merge/together.ts`). GitHub merges a layer with every open one below
+  it, only through `merge-async`, and that is also the way into a merge queue. `stack.below` in the
+  readiness says how each stands, and the method follows the rules and the history of the branch the
+  stack goes to. The request names the commit of one layer, which speaks for the others: each is
+  checked and has to be in the one above it. If one is pushed to after that, the stack is no longer
+  linear, and GitHub merges none of it. To count what people decided takes a second a layer, and
+  GitHub's merge about as long. The readiness waits eight seconds for GitHub to speak of the pull
+  request, and 15 more for the layers below it; a merge has 35 in all. When they are over before
+  GitHub was asked to merge, nothing is merged, and the answer says that a lower layer can go first.
+  After that the merge goes on, and the next call finds it instead of starting another.
 - **Contract.** `ReviewContractSchema` in `whiskers-domain`, built by `getPullRequestContract`: the
   same JSON at `/v1/reviews/pr/:owner/:repo/:number` (with `?sha=` for one commit) and at the end of
   the check's details.
@@ -906,7 +956,7 @@ processes, each safe to run in two containers at once.
 | --- | --- | --- |
 | Heartbeat | 30 s | Touches the reviews this process runs, and all that wait |
 | Sweep | 30 s, and at the start | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the checks it did not take |
-| Pull request state | 5 min | Asks GitHub about 25 at most whose state is a guess or that were silent for a day. Corrects rows, never starts a review |
+| Pull request state | 5 min | Asks GitHub about 25 at most whose state is a guess or that were silent for a day, and looks at the verdicts of those that joined a stack while no worker got to it. Corrects rows, never starts a review |
 | Open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub |
 | Lost webhooks | 2 min | Reads the App's delivery log, which GitHub keeps for three days, and asks again for events that never arrived. The only way a push nobody heard of gets reviewed |
 | Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and which conversations were resolved until GitHub sends their events. [How long](reviews.md#answering-a-finding) |

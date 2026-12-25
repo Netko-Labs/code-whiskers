@@ -1,4 +1,6 @@
-import type { MERGE_METHODS } from '@code-whiskers/whiskers-domain'
+import type { GithubStack, LoopVerdict, MERGE_METHODS } from '@code-whiskers/whiskers-domain'
+import type { PrRef } from '../github'
+import type { LoopReadiness } from '../types'
 
 export type MergeMethod = (typeof MERGE_METHODS)[number]
 
@@ -17,8 +19,46 @@ export type MethodChoice = { method: MergeMethod } | { error: string }
 
 export type MergeOutcome =
   | { merged: true; method: MergeMethod; sha: string }
-  | { isAutoMerge: true; method: MergeMethod }
+  | { isAutoMerge: true; method: MergeMethod; note?: string }
+  /** Through a stack or a queue: `pullRequests` are all that went in, the lowest first. */
+  | { merged: true; sha: string | null; pullRequests: string[]; note?: string }
+  /** GitHub is still at it, or it waits in the merge queue; the note says what to do. */
+  | { merged: false; isInQueue: boolean; note: string }
   | { error: string }
+
+/**
+ * A merge GitHub does in the background: `head` is the commit that was checked, and whoever asked
+ * waits `until` then. Without a method GitHub takes the one of the merge queue.
+ */
+export type MergeOrder = { head: string; method?: MergeMethod; until: number }
+
+/** With all that goes in at once: every open layer below it in its `stack`. */
+export type JointOrder = MergeOrder & { stack: GithubStack | null; hasQueue: boolean }
+
+export type CheckedPull = { ref: PrRef; head: string }
+
+/** A pull request that is merged with the one above it. `verdict`: null before its first review. */
+export type LayerReadiness = Omit<
+  LoopReadiness,
+  'reviewedHead' | 'verdict' | 'round' | 'restsOn' | 'stack'
+> & {
+  position: number
+  verdict: LoopVerdict | null
+  /** The layer above has its newest commit. GitHub merges no stack where one lacks it. */
+  isInLayerAbove: boolean
+}
+
+export type StackReadiness = {
+  number: number
+  position: number | null
+  /** The branch the whole stack goes to. */
+  base: string
+  /** What is merged with this layer, the lowest first. */
+  below: LayerReadiness[]
+}
+
+/** `isLayer`: every open layer below it is to be merged with it. */
+export type AutoMerge = { nodeId: string; method: MergeMethod; head: string; isLayer: boolean }
 
 /** What GitHub says about the pull request, as far as merging it goes. */
 export type MergeablePull = {
@@ -27,6 +67,8 @@ export type MergeablePull = {
   mergeable: boolean | null
   mergeableState: string
   headSha: string
+  /** The branch takes no direct merge, so that GitHub calls this one blocked says nothing. */
+  hasQueue?: boolean
 }
 
 export type BaseRules = {

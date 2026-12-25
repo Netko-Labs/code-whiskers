@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { getLoopHistory, hasStandingVerdict } from '../queries'
+import { getLoopHistory, getStackPlace, hasStandingVerdict } from '../queries'
 import { createTurns } from '../shared/turns'
 import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
 import { dismissedAmong } from './dismissed'
@@ -19,6 +19,7 @@ export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
   return buildMergeBrief({
     pr: nameOfPull(ref),
     isReplaced: latest && !(await hasStandingVerdict(ref, latest.headSha)),
+    place: await getStackPlace(ref),
     reviews,
     findings: standing,
     dismissed,

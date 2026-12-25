@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
+  filesReadAgain,
   isInterrupted,
   isPartialReview,
   ROUND_LIMIT,
@@ -22,6 +23,20 @@ test('a verdict has the same name on GitHub, in an alert and in the console', as
   ])
   const worker: unknown = await import(`${WORKER}/service/src/review/render/constants.ts`)
   expect(worker).toMatchObject({ LOOP_HEADLINE: Object.fromEntries(names) })
+})
+
+test('a summary that says how much of the same change was read again is understood', async () => {
+  const worker: {
+    sameChangeAs: (where: string, look: object) => string
+    nothingNewSince: (sha: string) => string
+  } = await import(`${WORKER}/service/src/review/outcome.ts`)
+  const said = (where: string, files: number) =>
+    worker.sameChangeAs(where, { again: Array(files).fill('a.ts'), isWhole: true, settled: 0 })
+  for (const where of ['in aaaaaaa', 'on the old base branch']) {
+    const counts = [0, 1, 1_234].map((files) => filesReadAgain({ summary: said(where, files) }))
+    expect(counts).toEqual([0, 1, 1_234])
+  }
+  expect(filesReadAgain({ summary: worker.nothingNewSince('aaaaaaa') })).toBeNull()
 })
 
 test('a summary that says it was cut short, or what it left out, is understood', async () => {

@@ -101,6 +101,7 @@ describe('a pull_request webhook', () => {
     ['ready_for_review', 'push', {}],
     ['closed', 'none', {}],
     ['converted_to_draft', 'none', {}],
+    ['stacked', 'none', {}],
     ['labeled', 'none', {}],
     ['edited', 'none', { changes: { title: { from: 'Old' } } }],
     ['edited', 'whole_diff', { changes: { base: { ref: { from: 'main' } } } }],

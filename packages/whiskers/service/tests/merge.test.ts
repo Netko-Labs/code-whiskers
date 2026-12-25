@@ -12,16 +12,12 @@ const REPO = '/repos/acme-labs/checkout'
 const PULL = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
 const ORDER = { pr: PULL, isAuto: false, head: HEAD }
 const REFUSAL = 'Pull Request is not mergeable'
-const QUEUE_REFUSAL = 'Changes must be made through the merge queue'
 /** Octokit leaves three seconds between two merges. */
 const TWO_MERGES_MS = 20_000
 
 /** Whether GitHub took the merge although it answers with a refusal. */
 let isTaken = false
 let isMerged = false
-let refusal = REFUSAL
-let rules: { type: string }[] = []
-let merges = 0
 /** Whether GitHub breaks at the merge, and answers nothing from then on. */
 let isBreaking = false
 let isDown = false
@@ -33,9 +29,7 @@ function answer(url: URL, method: string): Response {
   if (isDown) return new Response('<!DOCTYPE html>', { status: 502 })
   if (method === 'PUT') {
     isMerged = isTaken
-    merges += 1
-    // GitHub says 405, which Octokit repeats for fourteen seconds before it passes it on.
-    return respond(url, { message: refusal }, 422)
+    return respond(url, { message: REFUSAL }, 405)
   }
   if (url.pathname === '/graphql') return respond(url, { data: threadsPage([]) })
   if (url.pathname.endsWith('/check-runs')) return respond(url, { check_runs: [] })
@@ -51,7 +45,6 @@ function answer(url: URL, method: string): Response {
       base: { ref: 'main', repo: { full_name: 'acme-labs/checkout' } },
     })
   }
-  if (url.pathname === `${REPO}/rules/branches/main`) return respond(url, rules)
   return respond(url, url.pathname === `${REPO}/branches/main` ? {} : [])
 }
 
@@ -69,9 +62,6 @@ beforeEach(async () => {
   })
   isTaken = false
   isMerged = false
-  refusal = REFUSAL
-  rules = []
-  merges = 0
   isBreaking = false
   isDown = false
   github.mockImplementation((async (input: Request | URL | string, init?: RequestInit) =>
@@ -87,19 +77,6 @@ describe('mergePullRequest', () => {
     expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual({
       error: `GitHub refused the merge: ${REFUSAL}`,
     })
-  })
-
-  test('a base that only takes what a merge queue brings: says so, and what to do instead', async () => {
-    const instead = { error: expect.stringMatching(/merge queue brings; .*`gh pr merge <number>`/) }
-    rules = [{ type: 'deletion' }, { type: 'merge_queue' }]
-    // Without a method too: the queue has one of its own.
-    expect(await mergePullRequest(ORDER)).toEqual(instead)
-    expect(merges).toBe(0)
-    // The older branch protection only says so when it refuses.
-    rules = []
-    refusal = QUEUE_REFUSAL
-    expect(await mergePullRequest({ ...ORDER, method: 'squash' })).toEqual(instead)
-    expect(merges).toBe(1)
   })
 
   test(

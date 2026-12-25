@@ -6,7 +6,8 @@ import { publishMergeBrief } from '../brief-publish'
 import { postCompletedCheckRun } from '../check-run'
 import { COMPARE_FILE_LIMIT } from '../constants'
 import { isPartialSummary } from '../coverage'
-import { octokitFor, type PrHead, type PrRef } from '../github'
+import { changeIn, knownAfter } from '../delta'
+import { fetchDiffBetween, octokitFor, type PrHead, type PrRef } from '../github'
 import { findingRows, historyUntil } from '../loop'
 import { followVerdict, weighNow } from '../recompute'
 import { standingVerdict } from '../review-state'
@@ -57,7 +58,11 @@ export async function passDocsOnly(
   }
 
   const { review: last, findings } = previous
-  const stored = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
+  const [stored, diff, push] = await Promise.all([
+    getLoopHistory(ref.owner, ref.repo, ref.prNumber),
+    fetchDiffBetween(ref, head.baseSha, head.sha).catch(() => ''),
+    fetchDiffBetween(ref, last.headSha, head.sha).catch(() => ''),
+  ])
   // Whoever answered a finding since, or opened it again, was told that the next review counts it.
   const weighed = await weighNow(ref, last, historyUntil(stored, review.createdAt))
   if (!weighed) return 'reviewable'
@@ -91,6 +96,7 @@ export async function passDocsOnly(
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
     remarks: last.remarks,
+    readChange: knownAfter(last, changeIn(diff), push),
   } satisfies Partial<Review>
   await followVerdict(ref, last, { ...weighed, contract })
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.

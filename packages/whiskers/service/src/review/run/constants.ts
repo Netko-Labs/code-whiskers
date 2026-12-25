@@ -11,6 +11,11 @@ export const SWEEP_INTERVAL_MS = 30 * SECOND_MS
 export const POSTING_PATIENCE_MS = 20 * SECOND_MS
 /** And then to tell those whose request it leaves unanswered. */
 export const CUT_OFF_PATIENCE_MS = 5 * SECOND_MS
+/**
+ * When the lowest layer of a stack is merged, GitHub gives the next one its new base branch at once
+ * and pushes it, rebased, four to six seconds later. Not at all, if that leaves conflicts.
+ */
+export const REBASE_PATIENCE_MS = MINUTE_MS
 /** A push whose review stopped its worker this often is not tried again. */
 export const MAX_RESTARTS = 2
 
@@ -51,6 +56,7 @@ export const REDELIVERED_ACTIONS: Readonly<Record<string, readonly string[]>> = 
     'closed',
     'converted_to_draft',
     'edited',
+    'stacked',
   ],
   issue_comment: ['created'],
   pull_request_review_comment: ['created'],

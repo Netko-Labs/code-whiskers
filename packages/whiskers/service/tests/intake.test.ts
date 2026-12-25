@@ -17,6 +17,7 @@ const before = { ...ingest }
 
 beforeEach(async () => {
   forgetLimits()
+  forgetFullBudgets(Number.POSITIVE_INFINITY)
   Object.assign(ingest, { errorsPerMinute: 60, telemetryPerMinute: 1_000 })
   await saveRefusals()
   await emptyTestDatabase(db)
@@ -80,15 +81,13 @@ describe('what a project may send', () => {
   })
 
   test('is remembered for no longer than somebody owes', () => {
-    const far = 1_000 * MINUTE
-    forgetFullBudgets(far)
-    letIn(newProject(), 1, far)
-    letIn(newProject(), 60, far)
-    admit(newProject(), 'telemetry', 5_000, far)
-    expect(forgetFullBudgets(far)).toBe(3)
-    expect(forgetFullBudgets(far + SECOND)).toBe(2)
-    expect(forgetFullBudgets(far + MINUTE)).toBe(1)
-    expect(forgetFullBudgets(far + 5 * MINUTE)).toBe(0)
+    letIn(newProject(), 1, 0)
+    letIn(newProject(), 60, 0)
+    admit(newProject(), 'telemetry', 5_000, 0)
+    expect(forgetFullBudgets(0)).toBe(3)
+    expect(forgetFullBudgets(SECOND)).toBe(2)
+    expect(forgetFullBudgets(MINUTE)).toBe(1)
+    expect(forgetFullBudgets(5 * MINUTE)).toBe(0)
   })
 })
 

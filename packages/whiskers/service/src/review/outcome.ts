@@ -1,6 +1,8 @@
 import { createLogger } from '@code-whiskers/logger'
 import { mapWithConcurrency, type TokenTally } from '../shared/llm'
+import { listed, plural } from '../shared/words'
 import { pathOf, sectionsOf, splitChunk, type UnreadPart } from './chunk'
+import type { SecondLook } from './delta'
 import { failureReasonOf, isUselessAnswer } from './failures'
 import { mergeReviews, reviewChunk } from './llm'
 import { ReviewProviderError, type ReviewSession, type SessionOnDemand } from './providers'
@@ -14,14 +16,30 @@ const MAX_SPLIT_DEPTH = 2
 const NOTHING_REVIEWABLE =
   'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, build output, generated or vendored code, binaries).'
 const NOTHING_READ = 'Everything reviewable in this change is too long to read.'
+const MAX_NAMED = 5
 
-/**
- * Said of a push that only merged the base branch, or touched only what no review reads. A merge can
- * bring the fix of a blocker all the same.
- */
+/** What else the code brought can settle a blocker of a review that stands. */
+function exceptSettled(settled: number): string {
+  if (settled === 0) return ''
+  return `, but ${settled === 1 ? 'one blocker of it is' : `${settled} blockers of it are`} settled`
+}
+
+/** Said of a push that only merged the base branch, or touched only what no review reads. */
 export function nothingNewSince(sha: string, settled = 0): string {
-  const what = settled === 1 ? 'one blocker of it is' : `${settled} blockers of it are`
-  return `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}; the last review still stands${settled > 0 ? `, but ${what} settled` : ''}.`
+  return `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}; the last review still stands${exceptSettled(settled)}.`
+}
+
+/** Said of a rebase or a new base branch that left the change as it was read `where`. */
+export function sameChangeAs(where: string, { again, isWhole, settled }: SecondLook): string {
+  const same = `The same change as ${where}`
+  const stands = `that review still stands${exceptSettled(settled)}.`
+  if (again.length > 0) {
+    const names = again.map((file) => `\`${file.replaceAll('`', '')}\``)
+    return `${same}, with ${plural(again.length, 'file')} read again that the base branch changed as well: ${listed(names, MAX_NAMED)}. For the rest ${stands}`
+  }
+  return isWhole
+    ? `${same}, so it was not read again; ${stands}`
+    : `${same}. For the rest ${stands}`
 }
 
 function combineOutcomes(outcomes: ChunkOutcome[]): ChunkOutcome {

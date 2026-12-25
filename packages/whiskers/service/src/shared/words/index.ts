@@ -1,1 +1,1 @@
-export { clip, plural } from './utils'
+export { clip, listed, plural } from './utils'

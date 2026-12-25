@@ -1,4 +1,5 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import type { StackPlace } from '../../queries'
 import type { HumanReason } from '../types'
 
 export type BriefNote = { kind: string; body: string }
@@ -12,6 +13,7 @@ export type BriefNote = { kind: string; body: string }
 export type BriefInput = {
   pr: string
   isReplaced?: boolean
+  place?: StackPlace | null
   reviews: Review[]
   findings: Finding[]
   dismissed?: Finding[]

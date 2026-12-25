@@ -1,20 +1,47 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
+import { isRebaseDue } from '../../queries'
 import type { TokenTally } from '../../shared/llm'
 import { withoutDisprovedCompileClaims } from '../ci'
 import { isWhole, partialSummary } from '../coverage'
 import type { PrHead, PrRef } from '../github'
-import { nothingNewSince, resolveOutcome, reviewChunks } from '../outcome'
+import { nothingNewSince, resolveOutcome, reviewChunks, sameChangeAs } from '../outcome'
 import { type ReviewProvider, reviewProvider, sessionOnDemand } from '../providers'
 import { uncheckedReasons } from '../recheck'
-import type { ReviewReport } from '../render'
+import type { ReviewCoverage, ReviewReport } from '../render'
 import { reviewVerdict } from '../settle'
 import { readPullRequest } from './read'
 import { remarksOn } from './remarks'
 import { isSilent, settleRound } from './settle'
-import type { AskInput, PipelineAttempt, PipelineResult, RunReviewOptions, Weighed } from './types'
+import type {
+  AskInput,
+  PipelineAttempt,
+  PipelineResult,
+  PullRequestReading,
+  RunReviewOptions,
+  Weighed,
+} from './types'
+import { readAgain, readBefore } from './utils'
 
 const logger = createLogger('whiskers-review')
+
+/** What a round says of itself that goes on with the one before it; null when a push was read. */
+function summaryOf(
+  read: PullRequestReading,
+  review: Review,
+  coverage: ReviewCoverage,
+  settled: number,
+): string | null {
+  const where = readBefore(read, review)
+  if (where) {
+    return sameChangeAs(where, {
+      again: readAgain(read, coverage),
+      isWhole: isWhole(coverage),
+      settled,
+    })
+  }
+  return isSilent(read) && read.delta ? nothingNewSince(read.delta.from, settled) : null
+}
 
 /**
  * All that models are asked in one review, through one session: what the change gets wrong, and
@@ -35,8 +62,7 @@ async function askModels(provider: ReviewProvider, input: AskInput): Promise<Wei
     const settled = await settleRound({ ref, headSha, review, read, raised, coverage, asking })
     const { fixedFingerprints, withdrawnFingerprints } = settled.loop
     const letGo = fixedFingerprints.length + withdrawnFingerprints.length
-    const summary =
-      isSilent(read) && read.delta ? nothingNewSince(read.delta.from, letGo) : raw.summary
+    const summary = summaryOf(read, review, coverage, letGo) ?? raw.summary
     return { ...settled, raw: { ...raw, summary }, coverage }
   } finally {
     await session.close()
@@ -64,6 +90,8 @@ export async function runPipeline(
     options,
     chunkChars: provider.chunkChars,
   })
+  // Until GitHub has rebased a layer, its diff holds what was merged from below it as well.
+  if (!read.delta && !options.isAsked && (await isRebaseDue(review))) await attempt.waitForRebase()
   await attempt.checkpoint('model')
   const asked = await askModels(provider, { ref, headSha, review, read, tokens, attempt })
   const { raw, coverage, loop, settledCount } = asked
@@ -71,12 +99,17 @@ export async function runPipeline(
   const verdict = reviewVerdict(loop.findings, isComplete)
   const summary = isComplete ? raw.summary : partialSummary(raw.summary, coverage)
   const merged = { ...raw, summary, findings: loop.findings, verdict }
+  // Whoever waits for CI has to know: a verdict that no model gave is there before most checks are.
+  const isUnread = read.plan.chunks.length === 0 && tokens.calls === 0
+  const sameAs = readBefore(read, review)
   const report: ReviewReport = {
     review: merged,
-    model: review.model ?? provider.model,
+    model: isUnread ? null : (review.model ?? provider.model),
     coverage,
+    sameAs,
+    again: readAgain(read, coverage).length,
     skippedNotes: read.memory.skipped,
-    remarks: remarksOn(read),
+    remarks: remarksOn(read, sameAs),
     unchecked: uncheckedReasons(loop.findings),
   }
 
@@ -108,5 +141,6 @@ export async function runPipeline(
     previous: read.previous,
     settledCount,
     diff: read.diff,
+    readChange: isComplete ? read.change : null,
   }
 }
