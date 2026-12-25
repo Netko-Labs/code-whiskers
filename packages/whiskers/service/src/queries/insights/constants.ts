@@ -23,14 +23,24 @@ export const LOG_PATTERN_CHARS = 160
 /** Masks shorten a line, so more of it is read than is kept. */
 export const LOG_PATTERN_READ_CHARS = 1_000
 
+/** Open issues first, then the newest: an error that is still being logged is among them. */
+export const KNOWN_ISSUE_LIMIT = 1_000
+/** What a handler puts before the error it caught: `Uncaught (in promise)`, `[error] unhandled`. */
+export const HANDLER_WORDS =
+  /^\s*(?:\[?(?:error|fatal)\]?[:\s]+)?(?:(?:unhandled|uncaught)(?:[\s_-]*(?:promise|exception|rejection|error|\(in promise\)))*[:\s]+)?/i
+export const ERROR_TYPE = /^[\w$.]*(?:Error|Exception|Fault|Failure|Rejection|Timeout)\w*: /
+// `[^\S\n]`, not `\s`: a run over several lines is tried again from each blank one.
+export const STACK_START = /\n[^\S\n]*at\s/
+
 const HEX = '(?=[a-f]*\\d)(?=\\d*[a-f])[0-9a-f]{7,}'
+const QUOTED: [RegExp, string] = [/(?<!\w)(?:"[^"]*"|'[^']*')(?!\w)/g, '<str>']
 /** What varies between two lines of one kind, in the order it is masked. `_` ends a word here. */
 export const LOG_MASKS: [RegExp, string][] = [
   [/\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?(?:Z|[+-]\d\d:?\d\d)?/g, '<time>'],
   [/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, '<uuid>'],
   [/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/g, '<email>'],
   // An apostrophe inside a word opens nothing: "can't reach the user's bank".
-  [/(?<!\w)(?:"[^"]*"|'[^']*')(?!\w)/g, '<str>'],
+  QUOTED,
   [new RegExp(`(?<![0-9a-z])(?:0x[0-9a-f]+|${HEX})(?![0-9a-z])`, 'gi'), '<hex>'],
   // `cus_NffrFeUfNV2Hib`: the prefix says what kind of thing it is, so it stays.
   [
@@ -41,3 +51,6 @@ export const LOG_MASKS: [RegExp, string][] = [
   [/(?<![\w-])(?=(?:[\w-]*?[A-Za-z]\d){3})[\w-]{16,}(?![\w-])/g, '<id>'],
   [/(?<![0-9A-Za-z])\d+(?:\.\d+)?/g, '<n>'],
 ]
+
+/** Two errors about two different names are two errors, though their lines read as one pattern. */
+export const TELLING_MASKS = LOG_MASKS.filter((mask) => mask !== QUOTED)

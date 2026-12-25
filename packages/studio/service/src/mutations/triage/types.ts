@@ -1,4 +1,8 @@
-import type { IssueLifecycle, WhiskersLifecycleBody } from '@code-whiskers/studio-domain'
+import type {
+  IssueLifecycle,
+  triageActivity,
+  WhiskersLifecycleBody,
+} from '@code-whiskers/studio-domain'
 
 export type LifecycleDecision = Omit<WhiskersLifecycleBody, 'issueIds' | 'projectId' | 'restore'>
 
@@ -8,6 +12,9 @@ export interface IssueDecision {
   archiveMode: string | null
   archiveValue: string | null
 }
+
+/** An entry of an item's history, before it is known whose item it is. */
+export type HistoryEntry = Pick<typeof triageActivity.$inferInsert, 'kind' | 'data'>
 
 export interface MirrorGroup {
   projectId: string

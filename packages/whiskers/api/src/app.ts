@@ -2,9 +2,9 @@ import { createLogger } from '@code-whiskers/logger'
 import { isServerFault } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { pingDatabase } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { deployRoutes } from './routes/deploys'
+import { healthRoutes } from './routes/health'
 import { ingestRoutes } from './routes/ingest'
 import { insightRoutes } from './routes/insights'
 import { internalRoutes, studioOnly } from './routes/internal'
@@ -49,18 +49,7 @@ export const app = new Elysia()
     // Ingest paths are dropped in beforeSend: whiskers is the sink it would report to.
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })
   })
-  // ٩(◕‿◕)۶ health check — is the cat awake? Coolify reads the status code.
-  .get('/health', async ({ set }) => {
-    const isHealthy = await pingDatabase()
-    set.status = isHealthy ? 200 : 503
-    const { release, environment } = whiskersEnvConfig.observability
-    return {
-      status: isHealthy ? 'ok' : 'degraded',
-      release,
-      environment,
-      checks: { database: isHealthy },
-    }
-  })
+  .use(healthRoutes)
   // (¬_¬) /v1 answers studio alone
   .use(studioOnly)
   .use(webhookRoutes)

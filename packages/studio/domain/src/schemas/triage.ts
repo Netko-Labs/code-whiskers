@@ -19,6 +19,9 @@ export const TRIAGE_ACTIVITY_KINDS = [
   'unarchived',
   'assigned',
   'commented',
+  'done',
+  'snoozed',
+  'moved_back',
 ] as const
 export const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
 export const ISSUE_TRANSITIONS = ['regressed', 'unarchived'] as const

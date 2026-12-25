@@ -27,6 +27,10 @@ export interface TriageRecord {
   archiveValue: string | null
   note: string | null
   updatedAt: Date
+  /** Whoever made the decision, not whoever it was handed to; null is CodeWhiskers itself. */
+  decidedByUserId: string | null
+  decidedByName: string | null
+  decidedByImage: string | null
 }
 
 export interface TriageCommentRecord {

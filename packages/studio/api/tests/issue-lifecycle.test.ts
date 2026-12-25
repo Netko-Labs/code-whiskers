@@ -120,7 +120,7 @@ describe('POST /triage/issues/lifecycle', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ issues: [], mirrored: false })
     expect(lifecycles.at(-1)).toEqual(body)
-    expect(published.at(-1)).toEqual(['issues'])
+    expect(published.at(-1)).toEqual(['issues', 'triage'])
   })
 
   test('a scope the caller cannot triage is forbidden', async () => {

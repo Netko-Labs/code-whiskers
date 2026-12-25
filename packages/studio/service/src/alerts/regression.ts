@@ -72,7 +72,7 @@ export const acceptIssueTransition = async (body: IssueTransitionBody): Promise<
     (await recordIssueTransition(tx, body)) ? await recordAlerts(tx, body) : null,
   )
   if (!firings) return false
-  realtimeBus.publish(['issues'])
+  realtimeBus.publish(['issues', 'triage'])
   if (firings.length > 0) realtimeBus.publish(['alerts'])
   for (const id of firings) void deliverFiring(id)
   return true

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { SentryEvent } from '@code-whiskers/whiskers-domain'
+import { type SentryEvent, TEST_EVENT_FINGERPRINT } from '@code-whiskers/whiskers-domain'
 import { badgesOf, decodeCursor, encodeCursor, uuidsOf } from '../src/queries/tracker'
 import { denseSeries, trendStartOf } from '../src/queries/tracker/utils'
 import {
@@ -97,6 +97,7 @@ describe('ingestTransitionOf — archived', () => {
 
 describe('badgesOf', () => {
   const base = {
+    fingerprint: 'boom',
     firstSeen: ago(30 * 24 * HOUR),
     status: 'unresolved',
     regressedAt: null,
@@ -121,6 +122,11 @@ describe('badgesOf', () => {
     const busyWeek = { ...base, previousWeekEvents: 168 * 5 }
     expect(badgesOf({ ...busyWeek, lastHourEvents: 50 }, NOW)).toEqual([])
     expect(badgesOf({ ...busyWeek, lastHourEvents: 51 }, NOW)).toEqual(['spiking'])
+  })
+
+  test('the test event of the console is no news, however new and loud', () => {
+    const tested = { ...base, fingerprint: TEST_EVENT_FINGERPRINT, firstSeen: ago(HOUR) }
+    expect(badgesOf({ ...tested, lastHourEvents: 40 }, NOW)).toEqual([])
   })
 })
 

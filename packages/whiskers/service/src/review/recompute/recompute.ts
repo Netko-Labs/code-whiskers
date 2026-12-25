@@ -3,6 +3,7 @@ import type { Review } from '@code-whiskers/whiskers-domain'
 import { alertOnRevisedReview } from '../../alerts'
 import { reviseReview } from '../../mutations'
 import { getLoopHistory, getStandingReview, isReviewRunning } from '../../queries'
+import { announce } from '../../realtime'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
 import { fetchPrHead, type PrRef } from '../github'
@@ -74,6 +75,9 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
       added: findingRows(review.id, reopened),
     })
     if (contract.verdict !== review.loopVerdict) void busyWith(alertOnRevisedReview(review.id))
+  } else if (isNews) {
+    // One blocker of several was dismissed: the review stays as it is, the lists count one less.
+    announce('reviews')
   }
   await followConsole(ref, weighed.threads)
   await publishMergeBrief(ref)

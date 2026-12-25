@@ -3,6 +3,7 @@ import {
   type Event,
   eventTable,
   issueTable,
+  projectTable,
   releaseTable,
   type SentryEvent,
 } from '@code-whiskers/whiskers-domain'
@@ -39,6 +40,19 @@ async function issueKeyOf(tx: Transaction, projectId: string, event: SentryEvent
     .where(and(eq(issueTable.projectId, projectId), eq(issueTable.fingerprint, legacy)))
     .limit(1)
   return known ? legacy : fingerprint
+}
+
+/**
+ * Deleting a project locks its row and then its issues. An event that began with the issue would
+ * hold what the deletion waits for, and wait for what it holds. False once the project is gone.
+ */
+async function holdsProject(tx: Transaction, projectId: string): Promise<boolean> {
+  const held = await tx
+    .select({ id: projectTable.id })
+    .from(projectTable)
+    .where(eq(projectTable.id, projectId))
+    .for('key share')
+  return held.length > 0
 }
 
 async function isNewUser(tx: Transaction, stored: Event): Promise<boolean> {
@@ -87,6 +101,7 @@ export const ingestEvent = async (
 
   try {
     const outcome = await db.transaction(async (tx): Promise<IngestOutcome | undefined> => {
+      if (!(await holdsProject(tx, projectId))) return undefined
       const issue = await tx
         .insert(issueTable)
         .values({

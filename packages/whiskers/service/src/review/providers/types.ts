@@ -9,8 +9,6 @@ import type {
 import type { generateObject, LanguageModel } from 'ai'
 import type { TokenTally } from '../../shared/llm'
 
-export type ReviewConfig = WhiskersConfig['review']
-
 /** The commit a review reads; an agentic provider checks it out, a single-shot one ignores it. */
 export type ReviewCommit = {
   owner: string

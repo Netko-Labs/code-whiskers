@@ -1,6 +1,7 @@
 import type {
   Finding,
   HotspotPlace,
+  Issue,
   LOG_PATTERN_SORTS,
   PullRequest,
   Review,
@@ -95,7 +96,19 @@ export interface LogPattern {
   lastSeen: Date
   hourly: number[]
   samples: { timestamp: Date; level: string; message: string }[]
+  /** The issue these lines only repeat; null when the log is the one place that tells of it. */
+  issueId: string | null
 }
+
+/** A pattern while its lines are read, with everything they said, newest first. */
+export interface LogGroup extends Omit<LogPattern, 'issueId'> {
+  messages: Set<string>
+}
+
+export type KnownIssue = Pick<
+  Issue,
+  'id' | 'projectId' | 'title' | 'status' | 'resolvedAt' | 'resolvedInRelease'
+>
 
 export interface OwnerRule {
   pattern: string

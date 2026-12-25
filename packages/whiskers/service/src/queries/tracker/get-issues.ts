@@ -13,6 +13,7 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm'
+import { needsAttention } from './attention'
 import { REGRESSED_WINDOW_MS, RETURNED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
 import type { Cursor, IssueFilter, IssuePage } from './types'
@@ -43,12 +44,12 @@ function textWhere(text: string): SQL | undefined {
   return or(ilike(issueTable.title, pattern), ilike(issueTable.culprit, pattern))
 }
 
-function openSince(column: AnyColumn, windowMs: number): SQL | undefined {
-  const start = new Date(Date.now() - windowMs)
+function openSince(column: AnyColumn, windowMs: number, now: Date): SQL | undefined {
+  const start = new Date(now.getTime() - windowMs)
   return and(eq(issueTable.status, 'unresolved'), gt(column, start))
 }
 
-function filtersOf(filter: IssueFilter): SQL[] {
+function filtersOf(filter: IssueFilter, now: Date): SQL[] {
   const { query } = filter
   return [
     filter.projectIds && inArray(issueTable.projectId, filter.projectIds),
@@ -57,8 +58,9 @@ function filtersOf(filter: IssueFilter): SQL[] {
     query.environment && hasEventWhere('environment', query.environment),
     query.release && hasEventWhere('release', query.release),
     query.q?.trim() && textWhere(query.q.trim()),
-    query.regressed === 'true' && openSince(issueTable.regressedAt, REGRESSED_WINDOW_MS),
-    query.returned === 'true' && openSince(issueTable.unarchivedAt, RETURNED_WINDOW_MS),
+    query.regressed === 'true' && openSince(issueTable.regressedAt, REGRESSED_WINDOW_MS, now),
+    query.returned === 'true' && openSince(issueTable.unarchivedAt, RETURNED_WINDOW_MS, now),
+    query.attention === 'true' && needsAttention(now),
   ].filter((condition): condition is SQL => Boolean(condition))
 }
 
@@ -82,7 +84,9 @@ export const getIssues = async (filter: IssueFilter): Promise<IssuePage | null> 
   const after = decoded ? afterCursor(query.sort, decoded) : undefined
   if (after === null) return null
 
-  const filters = filtersOf(filter)
+  // One clock for the filter and the badges, so a row never arrives without the badge it is here for.
+  const now = new Date()
+  const filters = filtersOf(filter, now)
   const { column, field } = SORTS[query.sort]
   const [rows, [total]] = await Promise.all([
     db
@@ -101,7 +105,7 @@ export const getIssues = async (filter: IssueFilter): Promise<IssuePage | null> 
   const last = page.at(-1)?.issue
   const lastValue = last?.[field]
   return {
-    issues: await toIssueRows(page, new Date()),
+    issues: await toIssueRows(page, now),
     nextCursor:
       rows.length > query.limit && last && lastValue !== undefined
         ? encodeCursor(lastValue instanceof Date ? lastValue.toISOString() : lastValue, last.id)

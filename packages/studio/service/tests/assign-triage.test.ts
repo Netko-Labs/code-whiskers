@@ -52,6 +52,19 @@ describe('handing an item to someone', () => {
     expect(await assignees()).toEqual(['bruno', 'bruno'])
   })
 
+  test('leaves when and by whom it was put away', async () => {
+    const decided = {
+      status: 'archived',
+      updatedBy: 'bruno',
+      updatedAt: new Date('2026-01-05'),
+    } as const
+    await db.insert(triageState).values({ ...FINDING, installationId: NETKO, ...decided })
+    expect(await assignTriageItem('ana', { ...FINDING, assigneeUserId: 'ana' })).toBe(true)
+    expect(await db.select().from(triageState)).toMatchObject([
+      { ...decided, assigneeUserId: 'ana' },
+    ])
+  })
+
   test('is refused for a finding on a repository they cannot see', async () => {
     const onNotes = { ...FINDING, scope: 'ana/notes', assigneeUserId: 'bruno' }
     expect(await assignTriageItem('ana', onNotes)).toBe(false)

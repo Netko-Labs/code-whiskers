@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_SCOPED_PROJECTS } from '../values'
 
 /** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
 export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
@@ -43,8 +44,18 @@ export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
 
 export const ProjectRepositorySchema = z.object({ repository: RepositorySlugSchema.nullable() })
 
-/** Comma-separated project ids: a repository scope can span more than one project. */
-export const ProjectScopeSchema = z.object({ projectId: QueryTextSchema.max(400).optional() })
+/**
+ * Comma-separated project ids: a repository or an organization can span more than one project. Too
+ * many are refused, never cut: an answer about some of them would read as one about all.
+ */
+export const ProjectScopeSchema = z.object({
+  projectId: QueryTextSchema.max(8_000)
+    .refine(
+      (ids) => ids.split(',').length <= MAX_SCOPED_PROJECTS,
+      `at most ${MAX_SCOPED_PROJECTS} projects at once`,
+    )
+    .optional(),
+})
 
 export const ReviewRerunSchema = z.object({
   owner: z.string().min(1).max(100),

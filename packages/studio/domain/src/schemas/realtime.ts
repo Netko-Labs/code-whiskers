@@ -1,6 +1,15 @@
 import { z } from 'zod'
 
-export const REALTIME_TOPICS = ['reviews', 'issues', 'logs', 'traces', 'alerts', 'memory'] as const
+// `triage` is what people decide: decisions, assignees and comments.
+export const REALTIME_TOPICS = [
+  'reviews',
+  'issues',
+  'logs',
+  'traces',
+  'alerts',
+  'memory',
+  'triage',
+] as const
 
 export const RealtimeTopicSchema = z.enum(REALTIME_TOPICS)
 export type RealtimeTopic = z.infer<typeof RealtimeTopicSchema>

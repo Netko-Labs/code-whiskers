@@ -66,6 +66,8 @@ export const IssueListQuerySchema = ProjectScopeSchema.extend({
   q: QueryTextSchema.max(200).optional(),
   /** Only issues that came back from resolved within the badge window. */
   regressed: z.enum(['true', 'false']).optional(),
+  /** Only what waits for a person: open and new, regressed or spiking. */
+  attention: z.enum(['true', 'false']).optional(),
   /** Only issues an archive that ran out brought back, within the same window. */
   returned: z.enum(['true', 'false']).optional(),
   sort: z.enum(ISSUE_SORTS).default('last_seen'),

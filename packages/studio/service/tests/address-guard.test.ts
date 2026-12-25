@@ -36,6 +36,18 @@ describe('isPrivateAddress', () => {
     }
   })
 
+  test('an address that wraps another is judged by the one inside', () => {
+    for (const inside of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '224.0.0.1']) {
+      expect(isPrivateAddress(`64:ff9b::${inside}`)).toBe(true)
+    }
+    for (const ip of ['2002:7f00:1::1', '2002:a9fe:a9fe::', '2002:c0a8:101::8', '64:ff9b:1::1']) {
+      expect(isPrivateAddress(ip)).toBe(true)
+    }
+    for (const ip of ['64:ff9b::8.8.8.8', '64:ff9b::ac20:1', '2002:808:808::1']) {
+      expect(isPrivateAddress(ip)).toBe(false)
+    }
+  })
+
   test('what is not an address is not taken for a public one', () => {
     expect(isPrivateAddress('nowhere')).toBe(true)
   })

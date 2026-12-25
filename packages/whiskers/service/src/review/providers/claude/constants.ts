@@ -35,7 +35,6 @@ export const CLAUDE_FIXED_ENV = {
   DISABLE_AUTOUPDATER: '1',
   CLAUDE_AGENT_SDK_CLIENT_APP: 'code-whiskers',
 } as const
-export const CLAUDE_API_HOST = 'api.anthropic.com'
 export const BUNDLED_CLAUDE_PATH = 'claude/claude'
 export const SDK_PACKAGE = '@anthropic-ai/claude-agent-sdk'
 

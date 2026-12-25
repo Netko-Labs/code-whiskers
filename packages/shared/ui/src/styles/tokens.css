@@ -105,8 +105,8 @@
   --tracking-label: 0.12em;
 
   /* Density: Linear-like rows, a slim top bar, a sidebar that folds to a rail. */
-  --spacing-row: 36px;
-  --spacing-row-compact: 30px;
+  --spacing-row: var(--row);
+  --spacing-row-compact: var(--row-compact);
   --spacing-topbar: 44px;
   --spacing-sidebar: 240px;
   --spacing-rail: 52px;
@@ -120,6 +120,8 @@
 :root {
   --radius: 0.5rem;
   --gutter: 24px;
+  --row: 36px;
+  --row-compact: 30px;
   --control-xs: 24px;
   --control-sm: 28px;
   --control: 32px;
@@ -253,19 +255,29 @@
 
 @media (pointer: coarse) {
   :root {
+    --row: 40px;
+    --row-compact: 40px;
     --control-xs: 32px;
     --control-sm: 36px;
     --control: 40px;
   }
 }
 
-/* A link or an icon as small as its line answers a finger above and below it too. */
+/*
+ * What is drawn smaller than a fingertip answers one on 40px at least, in both directions, and nothing
+ * moves. The area lies behind what the element holds, so a field or a button inside is still hit, and
+ * an element placed by a class of its own keeps its place.
+ */
 @utility tap-area {
   @media (pointer: coarse) {
-    position: relative;
+    isolation: isolate;
+    :where(&) {
+      position: relative;
+    }
     &::after {
       position: absolute;
-      inset: -10px -8px;
+      inset: min(0px, calc((100% - 40px) / 2));
+      z-index: -1;
       content: "";
     }
   }
@@ -274,7 +286,7 @@
 /* A line that truncates cuts that area off with the text, unless it has room for it inside. */
 @utility tap-room {
   @media (pointer: coarse) {
-    padding-block: 10px;
-    margin-block: -10px;
+    padding-block: 12px;
+    margin-block: -12px;
   }
 }

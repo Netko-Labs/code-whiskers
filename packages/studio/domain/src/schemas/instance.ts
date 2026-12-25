@@ -18,7 +18,9 @@ export const WhiskersHealthBodySchema = z.object({
   status: z.string(),
   release: z.string().nullish(),
   environment: z.string().nullish(),
+  checks: z.object({ token: z.boolean().nullish() }).nullish(),
 })
+export type WhiskersHealthBody = z.infer<typeof WhiskersHealthBodySchema>
 
 /** How whiskers says no: what is wrong, in words for whoever runs the instance. */
 export const WhiskersRefusalSchema = z.object({ error: z.string().min(1) })

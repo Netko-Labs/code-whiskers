@@ -90,6 +90,8 @@ export const PullRequestCursorSchema = z.codec(
 export const PullRequestListQuerySchema = z.object({
   state: z.preprocess(blankAsUnset, z.enum([...PULL_REQUEST_STATES, 'all']).default('open')),
   repository: z.preprocess(blankAsUnset, RepositorySlugSchema.optional()),
+  /** All of an organization's; its `repository` is narrower and wins. */
+  owner: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(100).optional()),
   /** Part of the title, the author, the branch or `owner/repo#number`. */
   q: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(200).optional()),
   author: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(100).optional()),

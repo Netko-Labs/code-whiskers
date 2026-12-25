@@ -113,7 +113,7 @@ describe('an open console reads decisions again', () => {
   test('after one made in another console', async () => {
     whiskers(200)
     await recordTriageDecision('juan', { ...FINDING, status: 'dismissed' })
-    expect(topics).toEqual(['reviews'])
+    expect(topics).toEqual(['triage'])
   })
 
   test('after one made on GitHub, not after one that was not kept', async () => {
@@ -121,7 +121,7 @@ describe('an open console reads decisions again', () => {
     expect(await dismissFinding({ ...dismissal, repo: 'other/repo' })).toBe(false)
     expect(topics).toEqual([])
     expect(await dismissFinding(dismissal)).toBe(true)
-    expect(topics).toEqual(['reviews'])
+    expect(topics).toEqual(['triage'])
   })
 })
 

@@ -36,6 +36,6 @@ export const dismissFinding = async (body: FindingDismissBody): Promise<boolean>
     installationId: repo.installationId,
     updatedBy: null,
   })
-  realtimeBus.publish(['reviews'])
+  realtimeBus.publish(['triage'])
   return true
 }
