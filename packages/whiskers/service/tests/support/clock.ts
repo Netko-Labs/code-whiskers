@@ -1,4 +1,6 @@
 import { afterAll, afterEach, beforeEach, expect, setSystemTime, spyOn } from 'bun:test'
+import { forgetDecisions } from '../../src/review/recompute/queue'
+import { isBusy } from '../../src/shared/busy'
 import { eventually } from './eventually'
 
 /** The waits of tests themselves are far shorter, those of the background retries far longer. */
@@ -24,6 +26,14 @@ export function holdLongWaits() {
   }
 }
 
+/** What a call left to go on without it would find the rows of the next test, and move its clock. */
+async function allSettled(): Promise<void> {
+  do {
+    forgetDecisions()
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  } while (isBusy())
+}
+
 /** Each wait is over at once, and the clock has moved on by as much. */
 export function skipWaits(): void {
   const sleeping = spyOn(Bun, 'sleep')
@@ -32,7 +42,8 @@ export function skipWaits(): void {
       setSystemTime(new Date(Date.now() + Number(ms)))
     })
   })
-  afterEach(() => {
+  afterEach(async () => {
+    await allSettled()
     setSystemTime()
   })
   afterAll(() => sleeping.mockRestore())
