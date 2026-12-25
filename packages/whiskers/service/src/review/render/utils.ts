@@ -47,6 +47,11 @@ function shortPath(file: string): string {
   return file.split('/').slice(-2).join('/')
 }
 
+/** `encodeURI` leaves `#` and `?` as they are, and either would end the path: `src/C#/app.cs`. */
+function pathInUrl(path: string): string {
+  return encodeURI(path).replace(/[#?]/g, encodeURIComponent)
+}
+
 /** A place in the code at one commit, as short as it can be told apart by. */
 export function locationLink(
   finding: Pick<LlmFinding, 'file' | 'line'>,
@@ -55,7 +60,7 @@ export function locationLink(
   const anchor = finding.line === null ? '' : `#L${finding.line}`
   const label =
     finding.line === null ? shortPath(finding.file) : `${shortPath(finding.file)}:${finding.line}`
-  const url = `https://github.com/${target.owner}/${target.repo}/blob/${target.headSha}/${encodeURI(finding.file)}${anchor}`
+  const url = `https://github.com/${target.owner}/${target.repo}/blob/${target.headSha}/${pathInUrl(finding.file)}${anchor}`
   return `[\`${label}\`](${url} "${finding.file}")`
 }
 

@@ -155,6 +155,14 @@ test('the where column shows the last two path segments, the link keeps the full
   )
 })
 
+test('a # or a ? in a path does not end the link early', () => {
+  const body = renderReviewBody(
+    report({ findings: [finding({ file: 'src/C#/what?.cs', line: 7 })] }),
+    TARGET,
+  )
+  expect(body).toContain('/blob/deadbeef/src/C%23/what%3F.cs#L7 "src/C#/what?.cs")')
+})
+
 describe('renderFinding', () => {
   test('severity and category lead, fix is its own line', () => {
     expect(renderFinding(finding({ suggestion: 'Use a parameter.' }))).toBe(

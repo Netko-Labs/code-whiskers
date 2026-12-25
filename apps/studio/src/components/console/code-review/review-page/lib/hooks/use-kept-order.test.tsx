@@ -27,3 +27,10 @@ test('a decision about one file leaves the others where they stood', () => {
 test('a file brought back that the first look did not have comes last', () => {
   expect(lastOf(['relay.ts'], ['cart.ts', 'relay.ts'])).toBe('relay.ts cart.ts')
 })
+
+test('files brought back to a list that began empty keep the order they came in', () => {
+  expect(lastOf([], ['relay.ts'], ['cart.ts', 'relay.ts'], ['cart.ts', 'relay.ts'])).toBe(
+    'relay.ts cart.ts',
+  )
+  expect(lastOf([], ['cart.ts', 'relay.ts'], ['relay.ts', 'cart.ts'])).toBe('cart.ts relay.ts')
+})
