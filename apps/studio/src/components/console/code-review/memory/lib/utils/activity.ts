@@ -1,4 +1,4 @@
-import type { MemoryActivity, Repository } from '@/integrations/studio-api'
+import type { MemoryActivity, MovedFindings, Repository } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import type { FieldChange, MemoryFilter, NoteChange, RepositoryNamer } from '../types'
 import { ACTION_VERB, KIND_META } from '../values'
@@ -87,7 +87,20 @@ const FAILED: Record<NoteChange['kind'], string> = {
   delete: 'Not deleted',
 }
 
-export const changeWords = ({ kind }: NoteChange): string => DONE[kind]
+/** A finding ignored on GitHub is dismissed while the note it left stands, and open without it. */
+function andFindings(said: string, findings: MovedFindings): string {
+  if (!findings) return said
+  const { status, count } = findings
+  const which =
+    count === 1 ? 'The finding it came from is' : `The ${count} findings it came from are`
+  return `${said.replace(/\.?$/, '.')} ${which} ${status} again.`
+}
+
+export const changeWords = ({ kind }: NoteChange, findings: MovedFindings): string =>
+  andFindings(DONE[kind], findings)
+
+export const undoneWords = (findings: MovedFindings): string =>
+  andFindings('Change undone', findings)
 
 export const changeFailureWords = ({ kind }: NoteChange, error: unknown): string =>
   `${FAILED[kind]}: ${failureReason(error)}`

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { triageState, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { dismissFinding, recordTriageDecision, saveGithubSnapshot } from '../src/mutations'
 import { realtimeBus } from '../src/realtime'
+import { connectWhiskers } from './support'
 
 const FINDING = {
   scope: 'netko/api',
@@ -49,8 +49,8 @@ function whiskers(...answers: (number | 'silent' | 'down')[]) {
   return told
 }
 
+connectWhiskers()
 beforeEach(async () => {
-  studioEnvConfig.whiskers.internalToken = 'internal-test-token'
   await emptyTestDatabase(db)
   await db
     .insert(user)

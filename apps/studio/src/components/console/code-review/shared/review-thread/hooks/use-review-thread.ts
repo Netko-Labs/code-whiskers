@@ -20,10 +20,9 @@ export function useReviewThread(reviewId: string, isAsOfNow = false): ReviewThre
   const decisions = useQuery({ ...triageQuery(), retry: false })
   const records = useTriageRecords()
   const retry = useRetryFailed()
-  const { data, error, isError, isPlaceholderData } = useQuery({
-    ...whiskersPullRequestReviewsQuery(reviewId),
-    retry: false,
-  })
+  const { data, error, isError, isPlaceholderData } = useQuery(
+    whiskersPullRequestReviewsQuery(reviewId),
+  )
 
   const thread = useMemo(() => {
     // The one on screen before stays up for another of its own reviews, not for another pull request.

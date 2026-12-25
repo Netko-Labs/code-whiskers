@@ -4,6 +4,7 @@ const NOTE_ID = '0b9d2b64-5b53-4a3f-9d3c-2a4f2f0e6a11'
 const ACTIVITY_ID = '5f0a7c1e-3f0b-4f0f-8a55-6d1f0e9b2c33'
 let isAllowed = true
 let undoOutcome = 'done'
+const REOPENED = { status: 'open', count: 1 }
 
 // Bun keeps a module mock for the rest of the process: spread the real module so later test
 // files importing it still find every export.
@@ -18,9 +19,13 @@ mock.module('@code-whiskers/studio-service', () => ({
       }),
     },
   },
-  deleteMemoryNote: async () => (isAllowed ? { activityId: ACTIVITY_ID } : null),
-  updateMemoryNote: async () => (isAllowed ? { activityId: ACTIVITY_ID } : null),
-  undoMemoryActivity: async () => undoOutcome,
+  deleteMemoryNote: async () =>
+    isAllowed ? { activityId: ACTIVITY_ID, findings: REOPENED } : null,
+  updateMemoryNote: async () => (isAllowed ? { activityId: ACTIVITY_ID, findings: null } : null),
+  undoMemoryActivity: async () => ({
+    outcome: undoOutcome,
+    findings: undoOutcome === 'done' ? REOPENED : null,
+  }),
 }))
 
 const { memoryRoutes } = await import('../src/routes/memory')
@@ -39,10 +44,11 @@ describe('changing a memory note', () => {
     isAllowed = true
   })
 
-  test('a delete and a retire answer with the change that undoes them', async () => {
-    expect(await (await send('DELETE')).json()).toEqual({ ok: true, activityId: ACTIVITY_ID })
+  test('answers with what undoes it, and what became of the finding it came from', async () => {
+    const answer = { ok: true, activityId: ACTIVITY_ID }
+    expect(await (await send('DELETE')).json()).toEqual({ ...answer, findings: REOPENED })
     const retired = await send('PATCH', { status: 'retired' })
-    expect(await retired.json()).toEqual({ ok: true, activityId: ACTIVITY_ID })
+    expect(await retired.json()).toEqual({ ...answer, findings: null })
   })
 
   test('a note out of reach is refused', async () => {
@@ -63,7 +69,7 @@ describe('undoing a change', () => {
   }
 
   test('a refusal says why, so nobody is told to try again for nothing', async () => {
-    expect(await undo('done')).toEqual([200, { ok: true }])
+    expect(await undo('done')).toEqual([200, { ok: true, findings: REOPENED }])
     const refusals = {
       'already-undone': [409, { message: 'that change was already taken back' }],
       'note-gone': [409, { message: 'the note was deleted since' }],

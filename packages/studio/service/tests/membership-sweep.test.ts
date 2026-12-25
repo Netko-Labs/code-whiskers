@@ -1,11 +1,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { account, organizationMember, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { recheckStaleMembers } from '../src/membership-sweep'
 import { saveGithubSnapshot } from '../src/mutations'
 import { hasInstanceAccess } from '../src/queries'
+import { connectWhiskers } from './support'
 
 const NETKO = {
   installationId: 1,
@@ -37,8 +37,8 @@ const FORMER = 102
 
 const YESTERDAY = new Date(Date.now() - 25 * 60 * 60_000)
 
+connectWhiskers()
 beforeEach(async () => {
-  studioEnvConfig.whiskers.internalToken = 'test-token'
   await emptyTestDatabase(db)
   for (const [id, githubId] of [
     ['juan', JUAN],

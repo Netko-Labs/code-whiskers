@@ -6,7 +6,7 @@ import { FINDING_DECISION_TOPICS, realtimeBus } from '../../realtime'
 import { announceFindingDecision } from '../../whiskers'
 import type { Transaction } from '../github'
 import { lockNote, recordActivity, snapshotOf } from './snapshot'
-import type { Actor, Lesson, Note } from './types'
+import type { Actor, Lesson, MovedFindings, Note } from './types'
 
 /** What a later reason changes about a note. One that a person has reworded in Memory stays. */
 function retold(note: Note, { title, body, sourceUrl }: Lesson) {
@@ -46,10 +46,9 @@ export async function noteFollowsFinding(
 async function findingsFollowNote(
   tx: Transaction,
   noteId: string,
-  isStanding: boolean,
+  status: MovedFindings['status'],
   userId: string,
 ) {
-  const status = isStanding ? 'dismissed' : 'open'
   return await tx
     .update(triageState)
     .set({ status, updatedBy: userId })
@@ -65,8 +64,8 @@ export async function changeNote<T>(
   noteId: string,
   userId: string,
   change: (tx: Transaction) => Promise<T>,
-): Promise<T> {
-  const { result, findings } = await db.transaction(async (tx) => {
+): Promise<{ result: T; findings: MovedFindings | null }> {
+  const { result, status, moved } = await db.transaction(async (tx) => {
     const isStanding = async () => (await lockNote(noteId, tx))?.status === 'active'
     await tx
       .select({ id: triageState.id })
@@ -76,10 +75,12 @@ export async function changeNote<T>(
     const before = await isStanding()
     const result = await change(tx)
     const after = await isStanding()
-    if (before === after) return { result, findings: [] }
-    return { result, findings: await findingsFollowNote(tx, noteId, after, userId) }
+    const status: MovedFindings['status'] = after ? 'dismissed' : 'open'
+    const moved = before === after ? [] : await findingsFollowNote(tx, noteId, status, userId)
+    return { result, status, moved }
   })
-  if (findings.length > 0) realtimeBus.publish(FINDING_DECISION_TOPICS)
-  for (const { scope, itemRef } of findings) announceFindingDecision(scope, itemRef)
-  return result
+  if (moved.length === 0) return { result, findings: null }
+  realtimeBus.publish(FINDING_DECISION_TOPICS)
+  for (const { scope, itemRef } of moved) announceFindingDecision(scope, itemRef)
+  return { result, findings: { status, count: moved.length } }
 }

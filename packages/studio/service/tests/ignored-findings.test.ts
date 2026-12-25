@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   type FindingDismissBody,
   memoryActivity,
@@ -21,6 +20,7 @@ import {
   updateMemoryNote,
 } from '../src/mutations'
 import { realtimeBus } from '../src/realtime'
+import { connectWhiskers } from './support'
 
 const FILE = 'src/cart.ts'
 const TITLE = 'Totals: the last item is skipped'
@@ -71,8 +71,8 @@ const history = async () => {
   return rows.map(({ action, actorUserId, actorLabel }) => [action, actorUserId ?? actorLabel])
 }
 
+connectWhiskers()
 beforeEach(async () => {
-  studioEnvConfig.whiskers.internalToken = 'internal-test-token'
   told = []
   spyOn(globalThis, 'fetch').mockImplementation((async (_url: URL, init: RequestInit) => {
     told.push(JSON.parse(String(init.body)))
@@ -198,7 +198,7 @@ describe('a reason somebody gives later', () => {
     await because('it is a header', 'ana')
     await because('the sum has its own test')
     const [edit] = await db.select().from(memoryActivity).where(eq(memoryActivity.action, 'edited'))
-    expect(await undoMemoryActivity('juan', edit?.id ?? '')).toBe('done')
+    expect(await undoMemoryActivity('juan', edit?.id ?? '')).toMatchObject({ outcome: 'done' })
     expect(await kept()).toEqual([[`${TITLE} — it is a header`, 'active', 'discussion_r14']])
     expect((await standing()).finding).toBe('dismissed')
   })
@@ -213,19 +213,28 @@ describe('taking the note out of memory', () => {
 
   test.each(['retired', 'deleted'] as const)('%s, it brings the finding back', async (how) => {
     const id = await ignore()
-    if (how === 'retired') await updateMemoryNote('juan', id, { status: 'retired' })
-    else await deleteMemoryNote('juan', id)
+    const change =
+      how === 'retired'
+        ? await updateMemoryNote('juan', id, { status: 'retired' })
+        : await deleteMemoryNote('juan', id)
+    expect(change?.findings).toEqual({ status: 'open', count: 1 })
     expect((await standing()).finding).toBe('open')
     expect(await heard()).toEqual([OpenAgain])
 
-    expect(await undoOf(how)).toBe('done')
+    expect(await undoOf(how)).toEqual({
+      outcome: 'done',
+      findings: { status: 'dismissed', count: 1 },
+    })
     expect(await standing()).toEqual({ finding: 'dismissed', notes: ['active'] })
     expect(await heard()).toEqual([OpenAgain])
   })
 
   test('by undoing that it was learned, it does too', async () => {
     await ignore()
-    expect(await undoOf('created')).toBe('done')
+    expect(await undoOf('created')).toEqual({
+      outcome: 'done',
+      findings: { status: 'open', count: 1 },
+    })
     expect((await standing()).finding).toBe('open')
     expect(await heard()).toEqual([OpenAgain])
   })
@@ -242,7 +251,8 @@ describe('taking the note out of memory', () => {
 
   test('is not what an edit does', async () => {
     const id = await ignore()
-    await updateMemoryNote('juan', id, { body: 'The first item is the header.' })
+    const edit = await updateMemoryNote('juan', id, { body: 'The first item is the header.' })
+    expect(edit?.findings).toBeNull()
     expect(await standing()).toEqual({ finding: 'dismissed', notes: ['active'] })
     expect(await heard()).toEqual([])
   })
@@ -255,7 +265,10 @@ describe('taking the note out of memory', () => {
     const edit = await updateMemoryNote('juan', id, { body: 'The first item is the header.' })
     if (how === 'deleted') await deleteMemoryNote('juan', id)
     else await decide('open')
-    expect(await undoMemoryActivity('juan', edit?.activityId ?? '')).toBe(undo)
+    expect(await undoMemoryActivity('juan', edit?.activityId ?? '')).toEqual({
+      outcome: undo,
+      findings: null,
+    })
     expect(await standing()).toEqual({ finding: 'open', notes: [...notes] })
   })
 

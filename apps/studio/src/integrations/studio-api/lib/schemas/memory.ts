@@ -23,10 +23,16 @@ export const memoryNoteSchema = z.object({
 
 export const memoryNoteListSchema = z.array(memoryNoteSchema)
 
+/** What became of the findings a note came from: they are dismissed while it stands. */
+export const movedFindingsSchema = z
+  .object({ status: z.enum(['open', 'dismissed']), count: z.number() })
+  .nullish()
+
 /** A change to a note, and the activity entry that takes it back. */
 export const memoryChangeSchema = z.object({
   ok: z.boolean(),
   activityId: z.string().nullish(),
+  findings: movedFindingsSchema,
 })
 
 const noteSnapshotSchema = z

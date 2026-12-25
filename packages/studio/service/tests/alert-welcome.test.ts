@@ -1,12 +1,18 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { alertRule, type RuleProject } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { createDefaultRules, unseenInstallations, welcomeInstallations } from '../src/alerts'
 import { decideAndWelcome, saveAndWelcome } from '../src/github/save'
 import { seeInstallation } from '../src/mutations'
-import { addOrganizations, allRules, defaultRuleFor, eventually, NETKO } from './support'
+import {
+  addOrganizations,
+  allRules,
+  connectWhiskers,
+  defaultRuleFor,
+  eventually,
+  NETKO,
+} from './support'
 
 const fetched = spyOn(globalThis, 'fetch')
 const whiskersKnows = (...answers: (RuleProject[] | number)[]) => {
@@ -19,8 +25,8 @@ const whiskersKnows = (...answers: (RuleProject[] | number)[]) => {
   }) as unknown as typeof fetch)
 }
 
+connectWhiskers()
 beforeEach(async () => {
-  studioEnvConfig.whiskers.internalToken = 'test-token'
   fetched.mockClear()
   await emptyTestDatabase(db)
   await addOrganizations()

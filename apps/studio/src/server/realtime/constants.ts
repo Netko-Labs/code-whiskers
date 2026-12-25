@@ -19,4 +19,4 @@ export const CLOSE_TOO_BIG = 1009
 export const MAX_CLIENT_MESSAGE_CHARS = 256
 // Tabs of a console that did not pass over unknown topics drop a whole message that names one, so
 // these travel alone. Nothing has to once no such tab can be open.
-export const LATE_TOPICS: ReadonlySet<RealtimeTopic> = new Set(['triage'])
+export const LATE_TOPICS: ReadonlySet<RealtimeTopic> = new Set(['triage', 'repositories'])

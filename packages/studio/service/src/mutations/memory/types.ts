@@ -33,12 +33,19 @@ export type NoteSnapshot = NoteContent & {
   createdAt?: string
 }
 
+/** What became of the findings a note came from: they are dismissed while it stands. */
+export type MovedFindings = { status: 'open' | 'dismissed'; count: number }
+
+/** `findings` is null when the change left them as they were, or the note came from none. */
 export interface MemoryChange {
   /** What `undoMemoryActivity` takes to put the note back; null when nothing changed. */
   activityId: string | null
+  findings: MovedFindings | null
 }
 
 export type UndoOutcome = 'done' | 'missing' | 'already-undone' | 'note-gone' | 'repository-gone'
+
+export type MemoryUndo = Pick<MemoryChange, 'findings'> & { outcome: UndoOutcome }
 
 export interface Actor {
   userId?: string

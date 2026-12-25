@@ -45,6 +45,10 @@ describe('topicKeys', () => {
     ])
   })
 
+  test('a pause somewhere else reads the repositories again, and nothing the worker holds', () => {
+    expect(topicKeys(['repositories'])).toEqual([[STUDIO_QUERY_KEY, 'repositories']])
+  })
+
   test('a busy hour of errors does not read every decision again each second', () => {
     expect(topicKeys(['issues'])).not.toContainEqual([STUDIO_QUERY_KEY, 'triage'])
   })

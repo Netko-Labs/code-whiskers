@@ -47,7 +47,7 @@ export const updateMemoryNote = async (
   if (patch.repositoryId !== undefined) {
     if (!(await repositoryBelongs(patch.repositoryId, note.installationId))) return null
   }
-  return await changeNote(id, userId, async (tx) => {
+  const { result, findings } = await changeNote(id, userId, async (tx) => {
     const before = await lockNote(id, tx)
     if (!before) return null
     if (isDeepStrictEqual({ ...before, ...patch }, before)) return { activityId: null }
@@ -56,6 +56,7 @@ export const updateMemoryNote = async (
     const change = [snapshotOf(before), snapshotOf(after)] as const
     return { activityId: await recordActivity(tx, actionOf(before, patch), { userId }, ...change) }
   })
+  return result && { ...result, findings }
 }
 
 export const deleteMemoryNote = async (
@@ -64,11 +65,12 @@ export const deleteMemoryNote = async (
 ): Promise<MemoryChange | null> => {
   const note = await loadNote(id)
   if (!note || !(await isInstallationMember(userId, note.installationId))) return null
-  return await changeNote(id, userId, async (tx) => {
+  const { result, findings } = await changeNote(id, userId, async (tx) => {
     const [deleted] = await tx.delete(memoryNote).where(eq(memoryNote.id, id)).returning()
     if (!deleted) return null
     return {
       activityId: await recordActivity(tx, 'deleted', { userId }, snapshotOf(deleted), null),
     }
   })
+  return result && { ...result, findings }
 }

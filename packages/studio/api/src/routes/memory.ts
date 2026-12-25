@@ -58,11 +58,11 @@ export const memoryRoutes = new Elysia({ name: 'memory', prefix: '/memory' })
     '/activity/:id/undo',
     { auth: true, params: IdParamSchema },
     async ({ params, user, status }) => {
-      const outcome = await undoMemoryActivity(user.id, params.id)
+      const { outcome, findings } = await undoMemoryActivity(user.id, params.id)
       if (outcome !== 'done') {
         return status(outcome === 'missing' ? 404 : 409, NOT_UNDONE[outcome])
       }
       changed()
-      return { ok: true }
+      return { ok: true, findings }
     },
   )

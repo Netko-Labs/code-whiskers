@@ -8,6 +8,7 @@ import {
   assignTriageItem,
   recordTriageDecision,
   saveGithubSnapshot,
+  setRepositoryWatched,
 } from '../src/mutations'
 import { realtimeBus } from '../src/realtime'
 
@@ -52,6 +53,13 @@ describe('what a person decides reaches every other open console, once', () => {
     expect(await write({ ...REVIEW, scope: 'other/secret' })).toBeFalsy()
     expect(told).toEqual([])
   })
+})
+
+test('a repository that is paused says so in every other open console, if it was theirs to pause', async () => {
+  expect(await setRepositoryWatched('juan', 10, { isWatched: false })).toBe(true)
+  expect(told).toEqual([['repositories']])
+  expect(await setRepositoryWatched('somebody', 10, { isWatched: true })).toBe(false)
+  expect(told).toEqual([['repositories']])
 })
 
 test('an issue that reopened by itself is news for its page and for the inbox', async () => {
