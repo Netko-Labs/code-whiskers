@@ -1,4 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
+import { repeat } from '../shared'
 import { DELIVERY_DRAIN_MS, DELIVERY_SWEEP_INTERVAL_MS } from './constants'
 import { armRulesAwaitingDestination } from './defaults'
 import { resumeDeliveries, settleDeliveries } from './delivery'
@@ -14,22 +15,12 @@ export async function sweepAlerts(): Promise<void> {
 
 /** Returns a stop function that lets requests under way finish, within reason. */
 export function startAlertDeliverySweep(): () => Promise<void> {
-  let isRunning = false
-  const sweep = async () => {
-    if (isRunning) return
-    isRunning = true
-    try {
-      await sweepAlerts()
-    } catch (error) {
-      logger.warn({ err: error }, 'alert sweep failed')
-    } finally {
-      isRunning = false
-    }
-  }
-  const every = setInterval(() => void sweep(), DELIVERY_SWEEP_INTERVAL_MS)
-  every.unref()
+  const stop = repeat('alert-delivery', sweepAlerts, {
+    firstAfterMs: DELIVERY_SWEEP_INTERVAL_MS,
+    everyMs: DELIVERY_SWEEP_INTERVAL_MS,
+  })
   return async () => {
-    clearInterval(every)
+    stop()
     await Promise.race([settleDeliveries(), Bun.sleep(DELIVERY_DRAIN_MS)])
   }
 }

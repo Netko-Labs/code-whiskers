@@ -1,6 +1,6 @@
+import { httpStatusOf } from '../../shared/errors'
 import { withPlainPaths } from '../chunk'
 import { diffFromFiles } from '../files-diff'
-import type { HttpFailure } from '../types'
 import { octokitFor } from './client'
 import type { PrHead, PrRef } from './types'
 
@@ -44,7 +44,7 @@ export async function fetchPrDiff({ owner, repo, prNumber }: PrRef): Promise<str
     })
     return withPlainPaths(data as unknown as string)
   } catch (error) {
-    if ((error as HttpFailure | null)?.status !== 406) throw error
+    if (httpStatusOf(error) !== 406) throw error
     const files = await octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/files', {
       owner,
       repo,

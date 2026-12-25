@@ -1,16 +1,7 @@
-import { createLogger } from '@code-whiskers/logger'
-import { reportError } from '@code-whiskers/observability/server'
 import { rollUpUsage } from '../mutations/usage'
+import { repeat } from '../shared/repeat'
 import { USAGE_INTERVAL_MS } from './constants'
 
-const logger = createLogger('whiskers-usage')
-
 export function startUsageLoop(): void {
-  const run = () =>
-    rollUpUsage().catch((error) => {
-      logger.warn({ err: error }, 'usage pass failed')
-      reportError(error, { tags: { task: 'usage' } })
-    })
-  void run()
-  setInterval(() => void run(), USAGE_INTERVAL_MS)
+  repeat('usage', rollUpUsage, { firstAfterMs: 0, everyMs: USAGE_INTERVAL_MS })
 }

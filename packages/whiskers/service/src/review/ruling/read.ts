@@ -1,7 +1,7 @@
+import { httpStatusOf } from '../../shared/errors'
 import { pathOf, sectionsOf } from '../chunk'
 import { fetchFileAtRef, fetchPrDiff, type PrRef } from '../github'
 import { isTransient } from '../retry'
-import type { HttpFailure } from '../types'
 import { MAX_CHANGE_CHARS, MAX_NAMED_FILES } from './constants'
 import { excerptOf } from './excerpt'
 import { namedPlaces, pathsOf } from './places'
@@ -16,8 +16,7 @@ export async function readAtHead(
   try {
     return await fetchFileAtRef(ref, path, headSha)
   } catch (error) {
-    const { status } = (error ?? {}) as HttpFailure
-    if (status !== undefined && isTransient(error)) throw error
+    if (httpStatusOf(error) !== undefined && isTransient(error)) throw error
     return null
   }
 }

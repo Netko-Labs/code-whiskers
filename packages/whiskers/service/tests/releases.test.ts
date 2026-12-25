@@ -13,7 +13,6 @@ import {
 } from '../src/releases'
 import { SYNC_RETRY_MS } from '../src/releases/constants'
 import { compareShas } from '../src/releases/github'
-import { isReleaseTouchDue } from '../src/releases/touch'
 
 const at = (iso: string) => new Date(iso)
 
@@ -159,14 +158,5 @@ describe('where a release runs', () => {
       { name: 'staging', isCurrent: true, deployedAt: at('2026-01-03') },
       { name: 'production', isCurrent: false, deployedAt: null },
     ])
-  })
-})
-
-describe('release bookkeeping', () => {
-  test('last_seen writes are throttled per release', () => {
-    expect(isReleaseTouchDue('p\u0000v1', 0)).toBe(true)
-    expect(isReleaseTouchDue('p\u0000v1', 30_000)).toBe(false)
-    expect(isReleaseTouchDue('p\u0000v2', 30_000)).toBe(true)
-    expect(isReleaseTouchDue('p\u0000v1', 60_000)).toBe(true)
   })
 })

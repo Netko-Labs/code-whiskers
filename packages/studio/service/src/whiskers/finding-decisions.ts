@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { fetchWhiskers } from './ask'
 import { DECISION_RETRY_DELAYS_MS, DECISION_TIMEOUT_MS } from './constants'
 import type { FindingDecision } from './types'
 
@@ -7,13 +8,10 @@ const logger = createLogger('studio-whiskers')
 
 /** Why whiskers does not know of it yet, or `null` once it does. */
 async function tell(decision: FindingDecision): Promise<string | null> {
-  const { url, internalToken } = studioEnvConfig.whiskers
   try {
-    const response = await fetch(new URL('/internal/reviews/recompute', url), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${internalToken}`, 'content-type': 'application/json' },
-      body: JSON.stringify(decision),
-      signal: AbortSignal.timeout(DECISION_TIMEOUT_MS),
+    const response = await fetchWhiskers('/internal/reviews/recompute', {
+      body: decision,
+      timeoutMs: DECISION_TIMEOUT_MS,
     })
     return response.ok ? null : `HTTP ${response.status}`
   } catch (error) {

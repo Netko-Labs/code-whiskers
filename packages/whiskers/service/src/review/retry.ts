@@ -1,5 +1,5 @@
+import { httpStatusOf } from '../shared/errors'
 import { ReviewProviderError } from './providers'
-import type { HttpFailure } from './types'
 
 // Provider stalls and GitHub 5xx clear within minutes; a third failure is worth a human's look.
 export const RETRY_DELAYS_MS = [30_000, 120_000]
@@ -29,10 +29,9 @@ export function backoffMs(attempt: number): number {
  */
 export function isTransient(error: unknown): boolean {
   if (error instanceof ReviewProviderError) return error.isTransient
-  const { status, statusCode } = (error ?? {}) as HttpFailure
-  const code = status ?? statusCode
-  if (code === undefined) return true
-  return code === 408 || code === 429 || code >= 500
+  const status = httpStatusOf(error)
+  if (status === undefined) return true
+  return status === 408 || status === 429 || status >= 500
 }
 
 /** How long to wait before attempt `attempt + 1`, or undefined when the review should fail now. */

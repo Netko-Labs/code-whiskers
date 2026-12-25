@@ -1,8 +1,9 @@
 import { organization, organizationMember, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
-import type { RepositoryScope } from '../../shared'
+import { parseRepositoryScope, type RepositoryScope } from '../../shared'
 import { isApprovedInstallation, isInstanceClaimed } from '../installation'
+import { isRepositoryNamed } from './repository-named'
 
 type Organization = typeof organization.$inferSelect
 type Repository = typeof repository.$inferSelect
@@ -40,7 +41,6 @@ export const getRepositoriesForUser = async (userId: string): Promise<Repository
     .orderBy(desc(repository.pushedAt))
 }
 
-/** GitHub names are case-insensitive; the row carries the canonical casing. */
 export const getRepositoryForUser = async (
   userId: string,
   scope: RepositoryScope,
@@ -49,13 +49,7 @@ export const getRepositoryForUser = async (
     .select({ repository })
     .from(repository)
     .innerJoin(organizationMember, eq(organizationMember.installationId, repository.installationId))
-    .where(
-      and(
-        eq(organizationMember.userId, userId),
-        eq(sql`lower(${repository.owner})`, scope.owner.toLowerCase()),
-        eq(sql`lower(${repository.name})`, scope.name.toLowerCase()),
-      ),
-    )
+    .where(and(eq(organizationMember.userId, userId), isRepositoryNamed(scope)))
     .limit(1)
   return row?.repository ?? null
 }
@@ -85,8 +79,8 @@ export const isInstallationMember = async (
 export const getRepositoryWatch = async (
   slug: string,
 ): Promise<RepositoryReviewSettings | null> => {
-  const [owner, name] = slug.split('/')
-  if (!owner || !name) return null
+  const scope = parseRepositoryScope(slug)
+  if (!scope) return null
   const [row] = await db
     .select({
       isWatched: sql<boolean>`${repository.isWatched} AND ${isApprovedInstallation(repository.installationId)}`,
@@ -94,12 +88,7 @@ export const getRepositoryWatch = async (
       docsPaths: repository.docsPaths,
     })
     .from(repository)
-    .where(
-      and(
-        eq(sql`lower(${repository.owner})`, owner.toLowerCase()),
-        eq(sql`lower(${repository.name})`, name.toLowerCase()),
-      ),
-    )
+    .where(isRepositoryNamed(scope))
     .limit(1)
   return row ?? null
 }

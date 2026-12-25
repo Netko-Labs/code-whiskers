@@ -195,11 +195,6 @@ export type CheckResult =
   | { error: string; detailsUrl?: string }
   | { stopped: string }
 
-export type HttpFailure = {
-  status?: number
-  statusCode?: number
-}
-
 export type GroundedFindings = {
   kept: LlmFinding[]
   outsideSlice: number

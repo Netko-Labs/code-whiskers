@@ -1,4 +1,9 @@
-import { type LoopReview, type McpWaitInput, PR_REF_PATTERN } from '@code-whiskers/studio-domain'
+import {
+  clip,
+  type LoopReview,
+  type McpWaitInput,
+  PR_REF_PATTERN,
+} from '@code-whiskers/studio-domain'
 import { isInstallationMember } from '../queries/github'
 import { findRepositoryBySlug } from '../queries/memory'
 import { howToFill, whatIsUnread } from './gap'
@@ -102,10 +107,8 @@ export function globMatches(patterns: string[], files: string[]): boolean {
 
 const CLAIM_CHARS = 160
 
-function oneLine(value: unknown): string {
-  const text = typeof value === 'string' ? (value.split('\n')[0]?.trim() ?? '') : ''
-  return text.length > CLAIM_CHARS ? `${text.slice(0, CLAIM_CHARS - 1)}…` : text
-}
+const oneLine = (value: unknown): string =>
+  typeof value === 'string' ? clip(value.split('\n')[0] ?? '', CLAIM_CHARS) : ''
 
 function findingLine(finding: Record<string, unknown>, isBlocker: boolean): string {
   const where =

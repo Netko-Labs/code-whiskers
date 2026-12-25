@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
-import { reportError } from '@code-whiskers/observability/server'
 import { releaseReview } from '../../mutations'
 import { isBusy, tellCutOff } from '../../shared/busy'
+import { repeat } from '../../shared/repeat'
 import { inTime } from '../in-time'
 import {
   CUT_OFF_PATIENCE_MS,
@@ -20,40 +20,11 @@ import { acceptReviews, ownFlights, refuseReviews } from './flights'
 import { serveQueue } from './queue'
 import { reconcilePullRequests } from './reconcile'
 import { beat, sweepReviews } from './sweep'
-import type { Flight, LoopTiming } from './types'
+import type { Flight } from './types'
 import { usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 let stopLoops: (() => void)[] = []
-
-/** Runs `run` over and over, each time after the last one is done. Returns what ends it. */
-function repeat(
-  task: string,
-  run: () => Promise<void>,
-  { firstAfterMs, everyMs }: LoopTiming,
-): () => void {
-  let isStopped = false
-  let isFailing = false
-  let timer = setTimeout(tick, firstAfterMs)
-  async function tick(): Promise<void> {
-    try {
-      await run()
-      isFailing = false
-    } catch (error) {
-      // The database closes under the last pass of a process that stops.
-      if (isStopped) return
-      logger.warn({ task, err: error }, 'a pass failed; the next one tries again')
-      // An outage is one problem, however many passes it lasts.
-      if (!isFailing) reportError(error, { tags: { task } })
-      isFailing = true
-    }
-    if (!isStopped) timer = setTimeout(tick, everyMs)
-  }
-  return () => {
-    isStopped = true
-    clearTimeout(timer)
-  }
-}
 
 /** The background work that keeps reviews alive, finished, and about pushes that still count. */
 export function startReviewLoops(): void {

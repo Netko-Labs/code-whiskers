@@ -1,7 +1,5 @@
 /** `last_seen` is written at most this often per release; the first sighting is never delayed. */
 export const RELEASE_TOUCH_INTERVAL_MS = 60_000
-/** Past this many tracked releases the touch memo starts over rather than growing. */
-export const MAX_TOUCHED_RELEASES = 10_000
 /** Newest commits kept per release; each one is a GitHub call for its files. */
 export const MAX_RELEASE_COMMITS = 50
 export const COMMIT_FETCH_CONCURRENCY = 5

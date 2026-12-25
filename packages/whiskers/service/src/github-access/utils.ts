@@ -1,3 +1,4 @@
+import { httpStatusOf, messageOf } from '../shared/errors'
 import {
   ACCESS_CACHE_MS,
   ACCESS_FRESH_MS,
@@ -22,6 +23,6 @@ export function maxAgeOf(
 
 /** GitHub's answers to an id no App has and to a key that is not that App's. */
 export function isAppRefusal(error: unknown): boolean {
-  const { status, message } = error as { status?: number; message?: string }
-  return status === 401 || (status === 404 && /integration not found/i.test(message ?? ''))
+  const status = httpStatusOf(error)
+  return status === 401 || (status === 404 && /integration not found/i.test(messageOf(error)))
 }

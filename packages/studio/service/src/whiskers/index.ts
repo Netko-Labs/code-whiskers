@@ -1,5 +1,6 @@
+export { fetchWhiskers } from './ask'
 export * from './client'
-export { WHISKERS_REFUSED_TOKEN } from './constants'
+export { WHISKERS_GITHUB_TIMEOUT_MS, WHISKERS_REFUSED_TOKEN } from './constants'
 export * from './finding-decisions'
 export * from './health'
 export * from './reviewer'

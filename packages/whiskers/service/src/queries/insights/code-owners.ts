@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { announce } from '../../realtime'
 import { fetchFileAtRef } from '../../review/github'
-import type { HttpFailure } from '../../review/types'
+import { httpStatusOf } from '../../shared/errors'
 import { CODEOWNERS_KEPT_MS, CODEOWNERS_PATHS, CODEOWNERS_RETRY_MS } from './constants'
 import type { KnownOwners, OwnerRule } from './types'
 
@@ -46,7 +46,7 @@ async function readCodeOwners(repository: string): Promise<OwnerRule[]> {
     try {
       return parseCodeOwners(await fetchFileAtRef({ owner, repo }, path, 'HEAD'))
     } catch (error) {
-      if ((error as HttpFailure | null)?.status !== 404) throw error
+      if (httpStatusOf(error) !== 404) throw error
     }
   }
   logger.info({ repository }, 'no CODEOWNERS')

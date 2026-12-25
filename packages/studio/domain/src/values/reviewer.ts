@@ -1,3 +1,5 @@
+import type { ReviewerSettings } from '../schemas'
+
 /** Mirrors whiskers' providers; whiskers validates what it reads and falls back to env on a mismatch. */
 export const REVIEWER_PROVIDERS = ['openrouter', 'ai-gateway', 'openai', 'claude'] as const
 export const REVIEWER_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
@@ -8,6 +10,18 @@ export const REVIEWER_CREDENTIALS = [
   'OPENAI_API_KEY',
   'ANTHROPIC_API_KEY',
 ] as const
+
+/** Nobody set anything, so the worker's environment decides. */
+export const INHERITED_REVIEWER_SETTINGS: ReviewerSettings = {
+  provider: null,
+  model: null,
+  verifyModel: null,
+  mentionProvider: null,
+  mentionModel: null,
+  effort: null,
+  maxTurns: null,
+  maxBudgetUsd: null,
+}
 
 export const REVIEWER_MODEL_MAX = 200
 export const REVIEWER_CREDENTIAL_MAX = 8_000

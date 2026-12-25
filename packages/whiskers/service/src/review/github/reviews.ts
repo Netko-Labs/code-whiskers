@@ -1,4 +1,5 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
+import { httpStatusOf, messageOf } from '../../shared/errors'
 import {
   REACTION_HINT,
   type ReviewReport,
@@ -13,8 +14,7 @@ import type { PrRef } from './types'
 
 /** GitHub rejects APPROVE and REQUEST_CHANGES on your own pull request (422). */
 function isOwnPullRequest(error: unknown): boolean {
-  const { status, message } = error as { status?: number; message?: string }
-  return status === 422 && /your own pull request/i.test(message ?? '')
+  return httpStatusOf(error) === 422 && /your own pull request/i.test(messageOf(error))
 }
 
 /** The bot's word on a pull request without a finding in it; none where the bot may have no say. */

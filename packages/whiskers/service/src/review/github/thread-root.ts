@@ -1,7 +1,7 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { isBotLogin } from '../../shared/bot'
+import { httpStatusOf } from '../../shared/errors'
 import { findingTitleOf } from '../render'
-import type { HttpFailure } from '../types'
 import { octokitFor } from './client'
 import type { PrRef, ReviewComment, ThreadRoot } from './types'
 
@@ -38,7 +38,7 @@ export async function threadOfComment(ref: PrRef, comment: ReviewComment): Promi
   try {
     return await fetchThreadRoot(ref, Number(comment.in_reply_to_id))
   } catch (error) {
-    if ((error as HttpFailure | null)?.status !== 404) throw error
+    if (httpStatusOf(error) !== 404) throw error
     return threadRootOf(comment)
   }
 }

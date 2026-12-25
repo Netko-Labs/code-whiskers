@@ -1,4 +1,4 @@
-import type { HttpFailure } from '../types'
+import { httpStatusOf } from '../../shared/errors'
 import { MAX_KEPT_ANSWERS } from './constants'
 import type { ConditionalHeaders, KeptAnswer, TaggedAnswer } from './types'
 
@@ -31,7 +31,7 @@ export async function askIfChanged<Data, Value>(
     keep(question, headers?.etag, value)
     return value
   } catch (error) {
-    if (!known || (error as HttpFailure | null)?.status !== 304) throw error
+    if (!known || httpStatusOf(error) !== 304) throw error
     keep(question, known.etag, known.value)
     // SAFETY: a question is always read the same way, so what was kept for it is a Value.
     return known.value as Value

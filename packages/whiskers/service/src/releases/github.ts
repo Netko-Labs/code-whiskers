@@ -1,10 +1,12 @@
+import { httpStatusOf } from '../shared/errors'
 import { MAX_COMMIT_FILES } from './constants'
 import type { FetchedCommit, RepoRef } from './types'
 import { prNumberFromMessage } from './utils'
 
-const isNotFound = (error: unknown): boolean =>
-  (error as { status?: number } | null)?.status === 404 ||
-  (error as { status?: number } | null)?.status === 422
+function isNotFound(error: unknown): boolean {
+  const status = httpStatusOf(error)
+  return status === 404 || status === 422
+}
 
 /**
  * Shas in `base...head`, oldest first; a sha GitHub does not know answers null. No paging

@@ -52,8 +52,3 @@ export type LostEvent = {
   attempts: WebhookDelivery[]
   last: WebhookDelivery
 }
-
-export type LoopTiming = {
-  firstAfterMs: number
-  everyMs: number
-}

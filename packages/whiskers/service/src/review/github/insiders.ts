@@ -1,5 +1,5 @@
+import { httpStatusOf } from '../../shared/errors'
 import { isTransient } from '../retry'
-import type { HttpFailure } from '../types'
 import { octokitFor } from './client'
 import {
   INSIDER_ASSOCIATIONS,
@@ -24,7 +24,7 @@ async function canWrite({ owner, repo }: Repository, login: string): Promise<boo
     )
     return remember(key, WRITE_PERMISSIONS.has(data.permission))
   } catch (error) {
-    if ((error as HttpFailure | null)?.status === 404) return remember(key, false)
+    if (httpStatusOf(error) === 404) return remember(key, false)
     if (isTransient(error) || isQuotaSpent(error)) throw error
     return false
   }

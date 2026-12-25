@@ -1,21 +1,15 @@
 import { createLogger } from '@code-whiskers/logger'
-import { reportError } from '@code-whiskers/observability/server'
+import { repeat } from '../shared/repeat'
 import { RETENTION_INTERVAL_MS } from './constants'
 import { expireTelemetry } from './ingest'
 
 const logger = createLogger('whiskers-retention')
 
+async function expire(): Promise<void> {
+  const removed = await expireTelemetry()
+  if (removed.logs || removed.spans || removed.events) logger.info(removed, 'expired telemetry')
+}
+
 export function startRetentionLoop(): void {
-  const run = () =>
-    expireTelemetry()
-      .then((removed) => {
-        if (removed.logs || removed.spans || removed.events)
-          logger.info(removed, 'expired telemetry')
-      })
-      .catch((error) => {
-        logger.warn({ err: error }, 'retention pass failed')
-        reportError(error, { tags: { task: 'retention' } })
-      })
-  void run()
-  setInterval(() => void run(), RETENTION_INTERVAL_MS)
+  repeat('retention', expire, { firstAfterMs: 0, everyMs: RETENTION_INTERVAL_MS })
 }

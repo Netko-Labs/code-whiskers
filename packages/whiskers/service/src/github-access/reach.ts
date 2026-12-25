@@ -1,4 +1,5 @@
 import type { Octokit } from 'octokit'
+import { httpStatusOf } from '../shared/errors'
 import type { InstalledRepository, Reach } from './types'
 
 /**
@@ -22,6 +23,6 @@ export async function reachOf(
     await octokit.request('GET /repos/{owner}/{repo}/collaborators/{username}', target)
     return 'reached'
   } catch (error) {
-    return (error as { status?: number }).status === 404 ? 'none' : 'unknown'
+    return httpStatusOf(error) === 404 ? 'none' : 'unknown'
   }
 }

@@ -1,4 +1,5 @@
 import {
+  INHERITED_REVIEWER_SETTINGS,
   type ReviewerCredentialName,
   ReviewerCredentialNameSchema,
   type ReviewerSettings,
@@ -7,11 +8,7 @@ import {
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { like } from 'drizzle-orm'
-import {
-  INHERITED_REVIEWER_SETTINGS,
-  REVIEWER_CREDENTIAL_PREFIX,
-  REVIEWER_KEY_PREFIX,
-} from './constants'
+import { REVIEWER_CREDENTIAL_PREFIX, REVIEWER_KEY_PREFIX } from './constants'
 import type { ReviewerSettingRow } from './types'
 
 export const readReviewerRows = (): Promise<ReviewerSettingRow[]> =>

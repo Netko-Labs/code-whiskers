@@ -9,7 +9,7 @@ import {
   type WhiskersAlertPreviewBody,
   type WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
-import { WHISKERS_TIMEOUT_MS } from './constants'
+import { askWhiskers, fetchWhiskers } from './ask'
 import type { MirrorAnswer } from './types'
 
 const logger = createLogger('studio-whiskers')
@@ -19,19 +19,9 @@ const logger = createLogger('studio-whiskers')
  * it did not land: studio's own write already stands, and the mirror sweep tries again.
  */
 export async function mirrorIssueLifecycle(body: WhiskersLifecycleBody): Promise<MirrorAnswer> {
-  const { url, internalToken } = studioEnvConfig.whiskers
-  if (!internalToken) return { issues: null, isAway: true }
+  if (!studioEnvConfig.whiskers.internalToken) return { issues: null, isAway: true }
   try {
-    const response = await fetch(new URL('/internal/issues/lifecycle', url), {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${internalToken}`,
-        accept: 'application/json',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(WHISKERS_TIMEOUT_MS),
-    })
+    const response = await fetchWhiskers('/internal/issues/lifecycle', { body })
     if (!response.ok) {
       logger.warn({ status: response.status }, 'whiskers refused an issue lifecycle write')
       // A token that does not match says nothing about this decision: no other would land either.
@@ -46,52 +36,12 @@ export async function mirrorIssueLifecycle(body: WhiskersLifecycleBody): Promise
   }
 }
 
-/** `null` when whiskers is unreachable or unconfigured; the editor then hides the preview line. */
-export async function previewInWhiskers(
+/** Without an answer the editor hides the preview line. */
+export const previewInWhiskers = (
   body: WhiskersAlertPreviewBody,
-): Promise<AlertPreviewResult | null> {
-  const { url, internalToken } = studioEnvConfig.whiskers
-  if (!internalToken) return null
-  try {
-    const response = await fetch(new URL('/internal/alerts/preview', url), {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${internalToken}`,
-        accept: 'application/json',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(WHISKERS_TIMEOUT_MS),
-    })
-    if (!response.ok) {
-      logger.warn({ status: response.status }, 'whiskers refused an alert preview')
-      return null
-    }
-    const parsed = AlertPreviewResultSchema.safeParse(await response.json())
-    return parsed.success ? parsed.data : null
-  } catch (error) {
-    logger.warn({ err: error }, 'whiskers unreachable for an alert preview')
-    return null
-  }
-}
+): Promise<AlertPreviewResult | null> =>
+  askWhiskers(AlertPreviewResultSchema, '/internal/alerts/preview', { body })
 
-/** Every project whiskers knows, with the repository it is linked to; `null` when it is away. */
-export async function projectsInWhiskers(): Promise<RuleProject[] | null> {
-  const { url, internalToken } = studioEnvConfig.whiskers
-  if (!internalToken) return null
-  try {
-    const response = await fetch(new URL('/internal/alerts/projects', url), {
-      headers: { authorization: `Bearer ${internalToken}`, accept: 'application/json' },
-      signal: AbortSignal.timeout(WHISKERS_TIMEOUT_MS),
-    })
-    if (!response.ok) {
-      logger.warn({ status: response.status }, 'whiskers refused to list its projects')
-      return null
-    }
-    const parsed = RuleProjectListSchema.safeParse(await response.json())
-    return parsed.success ? parsed.data : null
-  } catch (error) {
-    logger.warn({ err: error }, 'whiskers unreachable for its projects')
-    return null
-  }
-}
+/** Every project whiskers knows, with the repository it is linked to. */
+export const projectsInWhiskers = (): Promise<RuleProject[] | null> =>
+  askWhiskers(RuleProjectListSchema, '/internal/alerts/projects')
