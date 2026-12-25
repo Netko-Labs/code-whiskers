@@ -29,7 +29,8 @@ const STATE = {
 } as unknown as ServicesState
 
 const PAGE = { from: new Date(0), to: new Date(2_000), stepMs: 1_000, services: SERVICES }
-const render = () => renderPage(<ServicesTable state={STATE} page={PAGE} services={SERVICES} />)
+const render = (services = SERVICES) =>
+  renderPage(<ServicesTable state={STATE} page={PAGE} services={services} />)
 
 test('the keys find each service, and its first link opens what it did', async () => {
   const html = await render()
@@ -62,4 +63,17 @@ test('a press opens the service anywhere in its row but on what says or does som
   for (const chart of charts) expect(chart).toContain('tap-area')
   expect(repository).toMatch(/z-\[2\] .*pointer-coarse:pb-6/)
   expect(repository).not.toContain('tap-room')
+})
+
+test('a row says who answers for the service, and which version runs where', async () => {
+  const run = (environment: string, version: string) => ({
+    environment,
+    version,
+    lastSeen: new Date(),
+  })
+  const runs = [run('staging', '2.4.0-rc.1'), run('production', '2.3.1')]
+  const html = await render([service('refunds', { owner: 'payments', runs })])
+  const [, row = ''] = html.split('<tr data-slot="data-row"')
+  const said = row.replace(/<[^>]*>/g, '|').replace(/\|+/g, '|')
+  expect(said).toContain('refunds|payments, |acme/checkout|production|2.3.1|staging|2.4.0-rc.1|')
 })

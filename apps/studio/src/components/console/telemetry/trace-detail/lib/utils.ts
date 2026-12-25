@@ -42,6 +42,13 @@ function isUnder(node: SpanNode, ancestor: SpanNode): boolean {
   return false
 }
 
+/** When something ran under the span; from `unreadMs` on nobody knows, so that time counts as taken. */
+function busyUnder({ children }: SpanNode, unreadMs = Number.POSITIVE_INFINITY): Interval[] {
+  const known = children.filter(({ time }) => time.from < unreadMs).map(({ time }) => time)
+  const isCutOff = children.length > 0 && unreadMs < Number.POSITIVE_INFINITY
+  return isCutOff ? [...known, { from: unreadMs, to: Number.POSITIVE_INFINITY }] : known
+}
+
 /**
  * The spans as a tree on one clock. A span whose parent never arrived stands at the top instead of
  * being dropped, and one that was delivered twice counts once.
@@ -75,11 +82,9 @@ export function buildTrace(spans: WhiskersSpan[]): Trace | undefined {
   for (const node of failed) {
     for (let at = node.parent; at && !at.hasFailure; at = at.parent) at.hasFailure = true
   }
-  const isPartial = spans.length >= MAX_SPANS
-  const unread = { from: ordered.at(-1)?.time.from ?? 0, to: Number.POSITIVE_INFINITY }
+  const last = nodes.get(spans[MAX_SPANS - 1]?.spanId ?? '')
   for (const node of ordered) {
-    const busy = node.children.map((child) => child.time)
-    node.own = idleWithin(node.time, isPartial && busy.length > 0 ? [...busy, unread] : busy)
+    node.own = idleWithin(node.time, busyUnder(node, last?.time.from))
     node.ownMs = lengthOf(node.own)
   }
 
@@ -94,15 +99,18 @@ export function buildTrace(spans: WhiskersSpan[]): Trace | undefined {
     services: [...new Set(ordered.map((node) => node.span.service))],
     failed,
     isCutOff: root.span.parentSpanId !== null,
-    isPartial,
+    isPartial: last !== undefined,
+    lateFailures: Math.max(0, spans.length - MAX_SPANS),
   }
 }
 
-export function sizeNote({ nodes, services, isPartial }: Trace, stored?: number): string {
+export function sizeNote(trace: Trace, stored?: number): string {
+  const { nodes, services, isPartial, lateFailures } = trace
   const where = countOf(services.length, 'service')
   if (!isPartial) return `${countOf(nodes.size, 'span')} in ${where}`
-  const first = `The first ${formatInteger(nodes.size)}`
-  return `${first} ${stored ? `of ${countOf(stored, 'span')}` : 'spans'} in ${where}`
+  const first = `The first ${formatInteger(nodes.size - lateFailures)}`
+  const failures = lateFailures > 0 ? `, and ${formatInteger(lateFailures)} that failed later` : ''
+  return `${first} ${stored ? `of ${countOf(stored, 'span')}` : 'spans'} in ${where}${failures}`
 }
 
 /** Where to look first: the failure that did not come from further down, else the request itself. */

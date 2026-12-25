@@ -127,6 +127,13 @@ describe('query text', () => {
     })
   })
 
+  test('a phrase in quotes is searched for without them, a quoted word inside a message with', () => {
+    expect(parseQueryText('"card declined"').text).toBe('card declined')
+    expect(parseQueryText('level:error "card declined"').text).toBe('card declined')
+    expect(parseQueryText('user "ada" signed in').text).toBe('user "ada" signed in')
+    expect(parseQueryText('"level":"info"').text).toBe('"level":"info"')
+  })
+
   test('URLs and unknown levels stay as text or attributes, never lost', () => {
     expect(parseQueryText('https://x.io/a level:loud trace_id:abc')).toEqual({
       tokens: [

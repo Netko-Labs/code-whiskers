@@ -117,7 +117,10 @@ export function tokenOf(key: string, value: string): QueryToken {
   return { kind: 'attr', key, value }
 }
 
-/** `key:value` words become filters; everything else is the free-text search. URLs stay text. */
+/**
+ * `key:value` words become filters; everything else is the free-text search. URLs stay text. It is
+ * one phrase anyway, so quotes around all of it say nothing, and no line has them.
+ */
 export function parseQueryText(input: string): ParsedQuery {
   const tokens: QueryToken[] = []
   const words: string[] = []
@@ -127,7 +130,8 @@ export function parseQueryText(input: string): ParsedQuery {
     if (match?.[1] && value) tokens.push(tokenOf(match[1], value))
     else words.push(word)
   }
-  return { tokens, text: words.join(' ').trim() }
+  const text = words.join(' ').trim()
+  return { tokens, text: text.replace(/^"([^"]*)"$/, '$1') }
 }
 
 /**

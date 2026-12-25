@@ -74,6 +74,20 @@ describe('POST /api/:projectId/deploys', () => {
     expect(recorded.at(-1)?.deployedAt).toBeNull()
   })
 
+  test('a time in seconds, as `date +%s` prints it, is not one in 1970 either', async () => {
+    const auth = { authorization: `DSN ${KEY}` }
+    const deployed = (deployedAt: unknown) =>
+      post('/api/7/deploys', { ...DEPLOY, deployedAt }, auth)
+    const at = new Date('2026-12-25T14:00:00Z')
+    for (const said of [at.getTime() / 1000, at.getTime(), at.toISOString()]) {
+      expect((await deployed(said)).status).toBe(201)
+      expect(recorded.at(-1)?.deployedAt).toEqual(at)
+    }
+    const refused = await deployed('yesterday')
+    expect(refused.status).toBe(422)
+    expect(await refused.json()).toEqual({ error: 'deployedAt: a time like 2026-12-25T14:00:00Z' })
+  })
+
   test('its link is a web address, whatever else parses as a URL', async () => {
     const auth = { authorization: `DSN ${KEY}` }
     const linked = (url: string) => post('/api/7/deploys', { ...DEPLOY, url }, auth)

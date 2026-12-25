@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
-import { Elysia } from 'elysia'
+import { Elysia, problem, ValidationError } from 'elysia'
 import { deployRoutes } from './routes/deploys'
 import { healthRoutes } from './routes/health'
 import { ingestRoutes } from './routes/ingest'
@@ -31,7 +31,9 @@ export const app = new Elysia()
     const refused = refusedRequestOf(error)
     if (refused) {
       logger.warn({ method: request.method, path, ...refused }, 'request refused')
-      return
+      if (!(error instanceof ValidationError)) return
+      // In production Elysia names the field and keeps what is wrong with it to itself.
+      return problem({ ...error.payload, detail: error.message })
     }
     logger.error({ path, err: error }, 'whiskers error')
     // Ingest paths are dropped in beforeSend: whiskers is the sink it would report to.

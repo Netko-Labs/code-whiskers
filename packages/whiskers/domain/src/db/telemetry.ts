@@ -40,7 +40,7 @@ export const logLineTable = pgTable(
     ...identity,
   },
   (t) => [
-    index('log_line_timestamp_brin').using('brin', t.timestamp),
+    index('log_line_timestamp_brin').using('brin', t.timestamp).with({ autosummarize: true }),
     index('log_line_service').on(t.service),
   ],
 )
@@ -68,7 +68,7 @@ export const spanTable = pgTable(
     ...identity,
   },
   (t) => [
-    index('span_start_time_brin').using('brin', t.startTime),
+    index('span_start_time_brin').using('brin', t.startTime).with({ autosummarize: true }),
     index('span_trace').on(t.traceId),
     index('span_service').on(t.service),
   ],

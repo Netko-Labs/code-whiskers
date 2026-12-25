@@ -93,15 +93,22 @@ export function withoutStop(text: string): string {
   return text.replace(/[\s.]+$/, '')
 }
 
-/** A path is a glob, and also the name of a file or folder as spelled: `app/[slug]/**`. */
+/**
+ * A path is a glob, and also the name of a file or folder as spelled: `app/[slug]` is that folder
+ * and all in it. The same as the reviewer's `memoryForFiles`.
+ */
 export function globMatches(patterns: string[], files: string[]): boolean {
   const scoped = patterns.filter((path) => path !== '**' && path !== '*')
   if (scoped.length === 0 || files.length === 0) return true
+  const fromRoot = (path: string) => path.replace(/^(?:\.?\/)+|\/+$/g, '')
+  const asked = files.map(fromRoot)
   return scoped.some((path) => {
-    const globs = [path, path.replace(/[[\]]/g, '\\$&'), path.replace(/[[\]{}]/g, '\\$&')].map(
-      (pattern) => new Bun.Glob(pattern),
-    )
-    return files.some((file) => file === path || globs.some((glob) => glob.match(file)))
+    const name = fromRoot(path)
+    const isWildcard = /\*[^/]*$/.test(name)
+    const globs = [name, name.replace(/[[\]]/g, '\\$&'), name.replace(/[[\]{}]/g, '\\$&')]
+      .flatMap((pattern) => (isWildcard ? [pattern] : [pattern, `${pattern}/**`]))
+      .map((pattern) => new Bun.Glob(pattern))
+    return asked.some((file) => globs.some((glob) => glob.match(file)))
   })
 }
 

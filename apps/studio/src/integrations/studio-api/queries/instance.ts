@@ -1,5 +1,6 @@
 import { WhiskersReviewerSchema, WhiskersReviewerTestSchema } from '@code-whiskers/studio-domain'
 import { queryOptions } from '@tanstack/react-query'
+import { ResponseError } from '@/integrations/observability'
 import { fetchStudio, STUDIO_QUERY_KEY } from '../client'
 import {
   type InstanceSettingsInput,
@@ -28,6 +29,18 @@ export const instanceHealthQuery = () =>
     queryKey: [STUDIO_QUERY_KEY, 'instance', 'health'],
     queryFn: readInstanceHealth,
     refetchInterval: 30_000,
+  })
+
+/** Fails while the worker is silent, so whoever follows reads that get no answer hears of it. */
+export const workerPulseQuery = () =>
+  queryOptions({
+    queryKey: [STUDIO_QUERY_KEY, 'instance', 'pulse'],
+    queryFn: async () => {
+      const { status } = await readInstanceHealth()
+      if (status !== 'ok') throw new ResponseError('whiskers is not answering', 503)
+      return status
+    },
+    retry: false,
   })
 
 export const updateInstanceSettings = (input: InstanceSettingsInput) =>

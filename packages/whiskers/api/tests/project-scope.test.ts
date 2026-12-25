@@ -33,7 +33,9 @@ test('more than one read covers is refused, never answered for some of them', as
   const longIds = ids(600, 4_510_000_000_000).join(',')
   expect(longIds.length).toBeGreaterThan(MAX_SCOPE_LENGTH)
   for (const list of [ids(MAX_SCOPED_PROJECTS + 1).join(','), longIds]) {
-    expect((await get(`projectId=${list}`)).status).toBe(422)
+    const answer = await get(`projectId=${list}`)
+    expect(answer.status).toBe(422)
+    expect(await answer.json()).toMatchObject({ detail: 'at most 1000 projects at once' })
   }
   expect(asked).toHaveLength(before)
 })

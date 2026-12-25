@@ -62,5 +62,7 @@ export const RESOURCE_ATTRIBUTES: Record<string, string[]> = {
   [VERSION_ATTRIBUTE]: [VERSION_ATTRIBUTE],
   [OWNER_ATTRIBUTE]: [OWNER_ATTRIBUTE, 'owner', 'team'],
 }
+/** Where exporters put an event's name before OTLP had a field for it. */
+export const EVENT_NAME_ATTRIBUTE = 'event.name'
 export const RETENTION_INTERVAL_MS = HOUR_MS
 export const USAGE_INTERVAL_MS = HOUR_MS

@@ -4,8 +4,8 @@ import type { Asked } from './setup/types'
 const TOKEN = 'internal-test-token'
 const SECRET = 's3cret'
 
-/** What studio prints in production while its database is away. */
-async function printedFor(asked: Asked[]): Promise<string> {
+/** What studio prints and answers in production while its database is away. */
+async function inProduction(asked: Asked[]): Promise<[printed: string, answers: string[]]> {
   const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }
   const studio = Bun.spawn([process.execPath, `${import.meta.dir}/setup/ask-app.ts`], {
     env: {
@@ -17,15 +17,18 @@ async function printedFor(asked: Asked[]): Promise<string> {
     },
     stdin: new Blob([JSON.stringify(asked.map((request) => ({ headers, ...request })))]),
     stdout: 'pipe',
-    stderr: 'inherit',
+    stderr: 'pipe',
   })
-  return new Response(studio.stdout).text()
+  const [printed = '', answered = ''] = await Promise.all(
+    [studio.stdout, studio.stderr].map((written) => new Response(written).text()),
+  )
+  return [printed, answered.trim().split('\n')]
 }
 
 test("a caller's mistake is a short warning, and only a fault of ours an error with its stack", async () => {
   const topics = JSON.stringify({ topics: SECRET })
   const large = JSON.stringify({ topics: [SECRET.repeat(200_000)] })
-  const printed = await printedFor([
+  const [printed] = await inProduction([
     { path: '/internal/installation?id=none' },
     { path: '/internal/events', method: 'POST', body: topics },
     { path: '/internal/events', method: 'POST', body: `{"topics": ${SECRET}}` },
@@ -62,6 +65,23 @@ test("a caller's mistake is a short warning, and only a fault of ours an error w
       path: '/api/internal/installation',
       err: expect.stringContaining('Failed to connect'),
       stack: expect.stringMatching(/^\s+at /),
+    },
+  ])
+})
+
+test('and whoever made it hears which field it is and what is wrong with it, not what they sent', async () => {
+  const topics = JSON.stringify({ topics: SECRET })
+  const [, answers] = await inProduction([
+    { path: '/internal/events', method: 'POST', body: topics },
+  ])
+  expect(answers.map((answer) => JSON.parse(answer))).toEqual([
+    {
+      type: 'validation',
+      title: 'Validation Error',
+      status: 422,
+      on: 'body',
+      property: '/topics',
+      detail: 'Invalid input: expected array, received string',
     },
   ])
 })

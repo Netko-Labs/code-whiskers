@@ -18,6 +18,9 @@ import type {
   VolumeRow,
 } from './types'
 
+/** An id as it was asked for, and in the small letters ids are stored in. */
+export const spellingsOf = (id: string): string[] => [...new Set([id, id.toLowerCase()])]
+
 /** An open end falls back to `fallbackMs` before the other; a reversed pair is swapped. */
 export function windowOf(
   from: Date | undefined,

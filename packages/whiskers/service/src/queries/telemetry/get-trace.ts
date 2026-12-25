@@ -1,10 +1,16 @@
-import { spanTable } from '@code-whiskers/whiskers-domain'
+import { logLineTable, spanTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
 import { asDate, inProjects, type Row } from '../shared/sql'
-import { MAX_TRACE_SPANS, TRACE_CONTEXT_ERRORS, TRACE_SLACK_MS } from './constants'
+import {
+  MAX_TRACE_FAILURES,
+  MAX_TRACE_SPANS,
+  TRACE_CONTEXT_ERRORS,
+  TRACE_SLACK_MS,
+} from './constants'
 import type { TraceContext, TraceSpan } from './types'
+import { spellingsOf } from './utils'
 
 const ORDER = [asc(spanTable.startTime), asc(spanTable.id)]
 
@@ -12,16 +18,23 @@ const ORDER = [asc(spanTable.startTime), asc(spanTable.id)]
 const OFFSET_MS = sql<number>`(extract(epoch from ${spanTable.startTime} - min(${spanTable.startTime}) over ()) * 1000)::double precision`
 
 export const getTrace = async (traceId: string): Promise<TraceSpan[]> => {
+  const isOfIt = inArray(spanTable.traceId, spellingsOf(traceId))
   const first = db
     .select({ id: spanTable.id })
     .from(spanTable)
-    .where(eq(spanTable.traceId, traceId))
+    .where(isOfIt)
     .orderBy(...ORDER)
     .limit(MAX_TRACE_SPANS)
+  const failed = db
+    .select({ id: spanTable.id })
+    .from(spanTable)
+    .where(sql`${isOfIt} and ${eq(spanTable.status, 'error')}`)
+    .orderBy(...ORDER)
+    .limit(MAX_TRACE_FAILURES)
   return await db
     .select({ ...getTableColumns(spanTable), offsetMs: OFFSET_MS.mapWith(Number) })
     .from(spanTable)
-    .where(inArray(spanTable.id, first))
+    .where(inArray(spanTable.id, first.union(failed)))
     .orderBy(...ORDER)
 }
 
@@ -31,11 +44,13 @@ export const getTrace = async (traceId: string): Promise<TraceSpan[]> => {
  * opened only when the id is somewhere in its text: opening all of an error storm takes seconds.
  */
 export const getTraceContext = async (traceId: string): Promise<TraceContext> => {
+  const spellings = spellingsOf(traceId)
+  const sentId = traceId.toLowerCase()
   const [bounds] = (await db.execute(sql`
     select count(*)::int as spans, min(start_time) as started_at,
            max(start_time + duration_ms * interval '1 millisecond') as ended_at,
            array_agg(distinct project_id) as project_ids
-    from span where trace_id = ${traceId}`)) as Row[]
+    from span where ${inArray(spanTable.traceId, spellings)}`)) as Row[]
   if (!bounds?.started_at) return { spans: 0, logs: 0, errors: [], issues: 0 }
 
   const from = new Date(asDate(bounds.started_at).getTime() - TRACE_SLACK_MS).toISOString()
@@ -45,7 +60,7 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
   const [logRows, errorRows] = await Promise.all([
     db.execute(sql`
       select count(*)::int as logs from log_line
-      where trace_id = ${traceId}
+      where ${inArray(logLineTable.traceId, spellings)}
         and timestamp between ${from}::timestamp and ${to}::timestamp`),
     db.execute(sql`
       select (array_agg(e.id order by e.received_at))[1] as event_id,
@@ -55,8 +70,8 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
       from event e join issue i on i.id = e.issue_id
       where e.received_at between ${from}::timestamp and ${to}::timestamp
         ${inProjects('e.project_id', projectIds)}
-        and strpos(e.payload #>> '{}', ${traceId}) > 0
-        and ${unwrappedJsonb(sql.raw('e.payload'))} -> 'contexts' -> 'trace' ->> 'trace_id' = ${traceId}
+        and strpos(e.payload #>> '{}', ${sentId}) > 0
+        and ${unwrappedJsonb(sql.raw('e.payload'))} -> 'contexts' -> 'trace' ->> 'trace_id' = ${sentId}
       group by e.issue_id, i.title
       order by min(e.received_at), count(*) desc, e.issue_id
       limit ${TRACE_CONTEXT_ERRORS}`),

@@ -180,9 +180,9 @@ you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   back while the page says so itself, as every `ErrorState` does; a page with words of its own for
   it puts them in `SaysWhy` (`@/components/shared/empty-state`). The shell asks studio's health
   check only once a read got no answer (`watchOutages`), then ever more slowly until it is over, and
-  reads again whatever failed on the page that is open. While everything works nothing is asked. No
-  page reconnects or polls for this by itself. The code of every page is fetched two seconds after
-  the first (`usePagesAtHand`), so a page never opened before opens without studio too.
+  reads again whatever failed on the page that is open. While everything works only a page that says
+  "Live" asks. No page reconnects or polls for this by itself. The code of every page is fetched two
+  seconds after the first (`usePagesAtHand`), so a page never opened before opens without studio too.
 - **A page that throws** is replaced in its place (`PageFailed`, the router's default); the console
   around it goes on, and "Try again" loads it anew. What threw around the pages is `AppFailed`
   (`components/core/root`). **An address no page answers** says so inside the console when it starts
@@ -479,7 +479,9 @@ number a page is about: findings fixed on a review, setup steps done. At most on
 
 `LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes itself shows `LiveStatus`
 (`console/shared/live-status`), the same dot while changes really arrive and nothing while they do
-not, never a fixed "Live". `SeverityDot` is that dot alone, and what stands before each error of a
+not, never a fixed "Live": the socket is up, and studio heard the worker in the last half minute.
+The page asks for that (`useIsLive`), because a worker that is down looks like a quiet one.
+`SeverityDot` is that dot alone, and what stands before each error of a
 trace. A log line's level is a word in its color, a chart's key a small square in it. `Tone` is
 `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
 it to classes.
@@ -1032,8 +1034,8 @@ Shared by all four, in `telemetry/shared`:
   or ←→ reads a column, dragging or Enter makes it the window, and `describe` says the numbers to a
   screen reader. A tapped column stays until the next press beside the plots. Where one outlier
   would flatten the rest the scale is cut, and says so.
-- **`window-status`**: "Live" while the socket is up and the worker answered in the last half
-  minute, which these pages ask, because a worker that is down looks like a quiet one.
+- **`window-status`**: "Live" as `LiveStatus` says it for a window that slides, "Paused" for an
+  exact one.
 - **`quiet-window`**: "Quiet is not empty" under *Empty, loading and error*.
 
 ## Empty, loading and error

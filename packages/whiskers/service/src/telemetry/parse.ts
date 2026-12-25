@@ -11,6 +11,7 @@ import {
   serviceOf,
 } from './attributes'
 import {
+  EVENT_NAME_ATTRIBUTE,
   LEVEL_WORDS,
   MAX_ATTRIBUTES_CHARS,
   MAX_CLOCK_LEAD_MS,
@@ -35,6 +36,8 @@ import type {
 
 const NANOS_PER_MS = 1_000_000
 const NANOS = /^[1-9]\d{0,19}$/
+const HEX = /^[0-9a-f]+$/i
+const ZEROS = /^0+$/
 
 /**
  * OTLP carries nanoseconds as the decimal text of a 64-bit integer; zero means the exporter did not
@@ -82,7 +85,7 @@ export function logLevelOf(severity: number | undefined, severityText: string | 
     const match = SEVERITY_LEVELS.find((band) => severity <= band.upTo)
     if (match) return match.level
   }
-  const word = identityText(severityText)?.toUpperCase() ?? 'INFO'
+  const word = Bun.stripANSI(identityText(severityText) ?? '').toUpperCase() || 'INFO'
   return LEVEL_WORDS[word] ?? word
 }
 
@@ -103,13 +106,18 @@ function overCapReason(count: number, noun: string): string {
   return `${plural(count, noun)} over the ${cap} one request may carry; lower the exporter's batch size`
 }
 
-function messageOf(body: OtlpValue | undefined): string {
-  const value = anyValue(body)
-  return cutText(typeof value === 'string' ? value : JSON.stringify(value ?? ''), MAX_MESSAGE_CHARS)
+/** An event may be nothing but its name. */
+function messageOf(body: OtlpValue | undefined, eventName: unknown): string {
+  const value = anyValue(body) ?? eventName
+  const text = typeof value === 'string' ? Bun.stripANSI(value) : JSON.stringify(value ?? '')
+  return cutText(text, MAX_MESSAGE_CHARS)
 }
 
-const isId = (id: unknown): id is string =>
-  typeof id === 'string' && id.length > 0 && id.length <= MAX_ID_CHARS
+/** OTLP takes hex in either case for the same id, and one of zeros for none. */
+function idOf(id: unknown): string | null {
+  if (typeof id !== 'string' || !id || id.length > MAX_ID_CHARS || ZEROS.test(id)) return null
+  return HEX.test(id) ? id.toLowerCase() : id
+}
 
 export function parseLogs(payload: OtlpLogs, now = new Date()): ParsedBatch<LogLineInput> {
   const rows: LogLineInput[] = []
@@ -124,16 +132,21 @@ export function parseLogs(payload: OtlpLogs, now = new Date()): ParsedBatch<LogL
           continue
         }
         const severity = severityOf(record.severityNumber)
-        const attributes = fitted({ ...identity, ...attributesOf(record.attributes) })
+        const eventName = identityText(record.eventName)
+        const attributes = fitted({
+          ...identity,
+          ...(eventName && { [EVENT_NAME_ATTRIBUTE]: eventName }),
+          ...attributesOf(record.attributes),
+        })
         rows.push({
           service,
           level: logLevelOf(severity, record.severityText),
           severity,
-          message: messageOf(record.body),
+          message: messageOf(record.body, attributes[EVENT_NAME_ATTRIBUTE]),
           attributes,
           ...identityColumns(attributes),
-          traceId: isId(record.traceId) ? record.traceId : null,
-          spanId: isId(record.spanId) ? record.spanId : null,
+          traceId: idOf(record.traceId),
+          spanId: idOf(record.spanId),
           timestamp:
             fromNanos(record.timeUnixNano, now) ??
             fromNanos(record.observedTimeUnixNano, now) ??
@@ -180,7 +193,9 @@ export function parseTraces(payload: OtlpTraces, now = new Date()): ParsedBatch<
     const identity = identityOf(resourceSpans.resource?.attributes)
     for (const scope of resourceSpans.scopeSpans ?? []) {
       for (const span of scope.spans ?? []) {
-        if (!isId(span.traceId) || !isId(span.spanId)) {
+        const traceId = idOf(span.traceId)
+        const spanId = idOf(span.spanId)
+        if (!traceId || !spanId) {
           withoutId += 1
           continue
         }
@@ -191,9 +206,9 @@ export function parseTraces(payload: OtlpTraces, now = new Date()): ParsedBatch<
         const startTime = fromNanos(span.startTimeUnixNano, now) ?? now
         const attributes = spanAttributesOf(span, identity)
         rows.push({
-          traceId: span.traceId,
-          spanId: span.spanId,
-          parentSpanId: isId(span.parentSpanId) ? span.parentSpanId : null,
+          traceId,
+          spanId,
+          parentSpanId: idOf(span.parentSpanId),
           service,
           name: nameOf(span.name),
           kind: spanKindOf(span.kind),

@@ -19,6 +19,7 @@ export type OtlpLogRecord = {
   severityNumber?: number | string
   severityText?: string
   body?: OtlpValue
+  eventName?: string
   attributes?: OtlpAttribute[]
   traceId?: string
   spanId?: string

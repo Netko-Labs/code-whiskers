@@ -22,6 +22,12 @@ test('a refusal keeps the sentence whiskers gave', async () => {
   expect(await refusedWith(404, '{"error":"no such key"}')).toBe('no such key')
 })
 
+test('a value that was refused is told with what is wrong with it', async () => {
+  const detail = 'at most 1000 projects at once'
+  const invalid = { type: 'validation', title: 'Validation Error', status: 422, detail }
+  expect(await refusedWith(422, JSON.stringify(invalid))).toBe(detail)
+})
+
 test('one without a sentence never shows the route or the status', async () => {
   const invalid = '{"type":"validation","title":"Validation Error","status":422}'
   expect(await refusedWith(422, invalid)).toBe('the server refused it')

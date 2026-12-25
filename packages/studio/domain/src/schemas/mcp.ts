@@ -76,13 +76,21 @@ export const McpMemorySearchInputSchema = z.object({
     .array(z.string().max(300))
     .max(50)
     .default([])
-    .describe('Files you are about to touch; keeps notes scoped to them plus repo-wide ones'),
+    .describe(
+      'Files you are about to touch, from the root of the repository (src/cart/total.ts); keeps notes scoped to them plus repo-wide ones',
+    ),
 })
 
 export const McpMemoryWriteInputSchema = z.object({
   repo,
   body: z.string().trim().min(3).max(600).describe('One to three plain sentences'),
-  paths: z.array(z.string().trim().min(1).max(200)).max(10).default([]),
+  paths: z
+    .array(z.string().trim().min(1).max(200))
+    .max(10)
+    .default([])
+    .describe(
+      'Files or folders it is about, from the root of the repository (src/cart, src/**/*.sql); none when it holds everywhere',
+    ),
 })
 
 /** What a review could not read, and whether it was `no_answer` from the model or `too_long`. */
