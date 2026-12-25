@@ -118,9 +118,9 @@ describe('an open console reads decisions again', () => {
 
   test('after one made on GitHub, not after one that was not kept', async () => {
     const dismissal = { ...TOLD, note: 'ignored on GitHub by @ana: reacted 👎' }
-    expect(await dismissFinding({ ...dismissal, repo: 'other/repo' })).toBe(false)
+    expect(await dismissFinding({ ...dismissal, repo: 'other/repo' })).toBeNull()
     expect(topics).toEqual([])
-    expect(await dismissFinding(dismissal)).toBe(true)
+    expect(await dismissFinding(dismissal)).toEqual({ noteId: null })
     expect(topics).toEqual(['reviews', 'triage'])
   })
 })

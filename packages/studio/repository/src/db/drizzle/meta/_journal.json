@@ -176,6 +176,13 @@
       "when": 1798124426868,
       "tag": "0024_narrow_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798158618836,
+      "tag": "0025_bitter_joystick",
+      "breakpoints": true
     }
   ]
 }

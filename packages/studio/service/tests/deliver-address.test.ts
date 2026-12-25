@@ -38,6 +38,8 @@ const send = spyOn(globalThis, 'fetch').mockImplementation((async (
   init?: BunFetchRequestInit,
 ) => {
   const url = new URL(input instanceof Request ? input.url : input)
+  // Studio may still be asking the worker about an installation that another test file saved.
+  if (url.port !== String(service.port)) throw new Error(`not from this file: ${url.host}`)
   sentTo.push(url.hostname)
   if (!net.isIP(url.hostname.replace(/^\[|\]$/g, ''))) throw new Error(`by name: ${url.host}`)
   url.hostname = '127.0.0.1'

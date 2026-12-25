@@ -75,6 +75,10 @@ export function isSameCommit(a: string, b: string): boolean {
   return short.length > 0 && long.startsWith(short)
 }
 
+export function commitIn(words: string): string | undefined {
+  return /\b[0-9a-f]{7,40}\b/i.exec(words)?.[0]
+}
+
 export function shortSha(sha: string): string {
   return sha.slice(0, 7)
 }

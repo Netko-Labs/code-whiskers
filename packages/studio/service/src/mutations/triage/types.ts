@@ -4,6 +4,17 @@ import type {
   WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
 
+/** `memoryNoteId`: the don't-flag note that came with a finding ignored on GitHub. */
+export interface RecordedDecision {
+  id: string
+  memoryNoteId: string | null
+}
+
+/** `noteId`: the don't-flag note that stands with the dismissal, when it left one. */
+export interface Dismissal {
+  noteId: string | null
+}
+
 export type LifecycleDecision = Omit<WhiskersLifecycleBody, 'issueIds' | 'projectId' | 'restore'>
 
 export interface IssueDecision {

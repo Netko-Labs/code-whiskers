@@ -3,6 +3,7 @@ import { db } from '@code-whiskers/studio-repository'
 import { eq } from 'drizzle-orm'
 import { isInstallationMember } from '../../queries/github'
 import type { Transaction } from '../github'
+import { changeNote } from './finding'
 import { lockNote, recordActivity, repositoryBelongs, snapshotOf } from './snapshot'
 import type { Action, Note, NoteSnapshot, UndoOutcome } from './types'
 
@@ -22,27 +23,34 @@ function revivedRowOf(before: NoteSnapshot, installationId: number) {
   }
 }
 
-async function isWithinReach(userId: string, activityId: string): Promise<boolean> {
+/** The note a change was about, for who may see it. */
+async function noteWithinReach(userId: string, activityId: string): Promise<string | null> {
   const [entry] = await db
-    .select({ installationId: memoryActivity.installationId })
+    .select({ installationId: memoryActivity.installationId, noteId: memoryActivity.noteId })
     .from(memoryActivity)
     .where(eq(memoryActivity.id, activityId))
     .limit(1)
-  return Boolean(entry && (await isInstallationMember(userId, entry.installationId)))
+  return entry && (await isInstallationMember(userId, entry.installationId)) ? entry.noteId : null
 }
 
-/** A deleted note comes back under its old id; one that is there gets its old content. */
+/**
+ * A deleted note comes back under its old id; one that is there gets its old content. Retiring it
+ * was a decision of its own, and the finding it came from went along, so it stays retired unless
+ * that is the change taken back.
+ */
 async function putBack(
   tx: Transaction,
   before: NoteSnapshot,
+  changedTo: NoteSnapshot | null,
   installationId: number,
   current: Note | null,
 ): Promise<Note | undefined> {
-  const { repositoryId, kind, body, paths, status } = before
+  const { repositoryId, kind, body, paths, sourceUrl, status } = before
+  const turned = status !== changedTo?.status && { status }
   const [note] = current
     ? await tx
         .update(memoryNote)
-        .set({ repositoryId, kind, body, paths, status })
+        .set({ repositoryId, kind, body, paths, sourceUrl, ...turned })
         .where(eq(memoryNote.id, current.id))
         .returning()
     : await tx.insert(memoryNote).values(revivedRowOf(before, installationId)).returning()
@@ -59,9 +67,10 @@ export const undoMemoryActivity = async (
   userId: string,
   activityId: string,
 ): Promise<UndoOutcome> => {
-  if (!(await isWithinReach(userId, activityId))) return 'missing'
+  const noteId = await noteWithinReach(userId, activityId)
+  if (!noteId) return 'missing'
 
-  return await db.transaction(async (tx) => {
+  return await changeNote(noteId, userId, async (tx) => {
     const [entry] = await tx
       .select()
       .from(memoryActivity)
@@ -70,14 +79,15 @@ export const undoMemoryActivity = async (
     if (!entry || entry.undoneAt) return 'already-undone'
     const { installationId } = entry
     const before = entry.before as NoteSnapshot | null
+    const changedTo = entry.after as NoteSnapshot | null
     const current = await lockNote(entry.noteId, tx)
     if (before && !(await repositoryBelongs(before.repositoryId, installationId, tx))) {
       return 'repository-gone'
     }
-    if (entry.after && !current) return 'note-gone'
+    if (changedTo && !current) return 'note-gone'
     let after: Note | undefined
     if (before) {
-      after = await putBack(tx, before, installationId, current)
+      after = await putBack(tx, before, changedTo, installationId, current)
     } else if (current && MAKES_A_NOTE.includes(entry.action)) {
       await tx.delete(memoryNote).where(eq(memoryNote.id, current.id))
     } else {

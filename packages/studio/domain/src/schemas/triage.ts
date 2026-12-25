@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MEMORY_PATH_MAX } from './memory'
+import { MEMORY_PATH_MAX, MemoryLearnSchema } from './memory'
 
 export const TRIAGE_ITEM_KINDS = ['issue', 'review', 'log', 'finding'] as const
 export const TRIAGE_STATUSES = [
@@ -63,14 +63,26 @@ export const TriageCommentSchema = TriageItemSchema.extend({
 })
 export type TriageCommentBody = z.infer<typeof TriageCommentSchema>
 
-/** Whiskers relays an `@code-whiskers ignore` from a repo insider on one of its own threads. */
+/**
+ * Whiskers relays an `@code-whiskers ignore` from a repo insider on one of its own threads. `learn`
+ * is the don't-flag note that comes with it, which older workers send on their own. GitHub may
+ * deliver the word days after `saidAt`.
+ */
 export const FindingDismissSchema = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
   file: z.string().min(1).max(MEMORY_PATH_MAX),
   title: z.string().min(1).max(300),
   note: z.string().max(500),
+  learn: MemoryLearnSchema.pick({ body: true, sourceUrl: true, actor: true }).optional(),
+  saidAt: z.coerce.date().optional(),
 })
 export type FindingDismissBody = z.infer<typeof FindingDismissSchema>
+
+/** Whiskers asking what not to raise again; `after` is what the last answer named as `next`. */
+export const SuppressionsQuerySchema = z.object({
+  scope: z.string().min(1),
+  after: z.uuid().optional(),
+})
 
 export const IssueResolveSchema = z.object({ mode: z.enum(['now', 'next_release']) })
 export type IssueResolve = z.infer<typeof IssueResolveSchema>

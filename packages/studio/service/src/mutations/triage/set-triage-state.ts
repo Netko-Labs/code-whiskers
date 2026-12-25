@@ -1,6 +1,7 @@
 import { triageState } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import type { Transaction } from '../github'
+import type { RecordedDecision } from './types'
 
 export type TriageInput = typeof triageState.$inferInsert
 
@@ -11,8 +12,8 @@ export type TriageInput = typeof triageState.$inferInsert
 export const setTriageState = async (
   input: TriageInput,
   executor: Pick<Transaction, 'insert'> = db,
-): Promise<void> => {
-  await executor
+): Promise<RecordedDecision | undefined> => {
+  const [row] = await executor
     .insert(triageState)
     .values(input)
     .onConflictDoUpdate({
@@ -31,4 +32,6 @@ export const setTriageState = async (
         ...(input.assigneeUserId !== undefined && { assigneeUserId: input.assigneeUserId }),
       },
     })
+    .returning({ id: triageState.id, memoryNoteId: triageState.memoryNoteId })
+  return row
 }

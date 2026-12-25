@@ -3,6 +3,7 @@ import type { ToolFaultListener } from '@code-whiskers/studio-service'
 
 const fault = new Error('relation "repository" does not exist')
 const reported: unknown[][] = []
+const keysLookedUp: string[] = []
 
 // Bun keeps a module mock for the rest of the process: spread the real module so later test
 // files importing it still find every export.
@@ -14,8 +15,10 @@ mock.module('@code-whiskers/observability/server', () => ({
 const realService = await import('@code-whiskers/studio-service')
 mock.module('@code-whiskers/studio-service', () => ({
   ...realService,
-  resolveApiKey: async (key: string) =>
-    key === 'cw_live' ? { keyId: 'k', name: 'laptop', userId: 'u1', scope: 'loop' } : null,
+  resolveApiKey: async (key: string) => {
+    keysLookedUp.push(key)
+    return key === 'cw_live' ? { keyId: 'k', name: 'laptop', userId: 'u1', scope: 'loop' } : null
+  },
   hasInstanceAccess: async () => true,
   handleMcpRequest: async (_request: Request, _caller: unknown, onFault: ToolFaultListener) => {
     onFault(fault, 'get_pr_context')
@@ -25,13 +28,14 @@ mock.module('@code-whiskers/studio-service', () => ({
 
 const { app } = await import('../src/app')
 
-const post = (key: string) =>
+const send = (method: string, key: string) =>
   app.handle(
     new Request('http://localhost/api/mcp', {
-      method: 'POST',
+      method,
       headers: { authorization: `Bearer ${key}` },
     }),
   )
+const post = (key: string) => send('POST', key)
 
 test('a tool that breaks is reported with its name and the key holder', async () => {
   expect((await post('cw_revoked')).status).toBe(401)
@@ -41,3 +45,14 @@ test('a tool that breaks is reported with its name and the key holder', async ()
     [fault, { path: '/api/mcp', userId: 'u1', tags: { transport: 'mcp', tool: 'get_pr_context' } }],
   ])
 })
+
+test.each(['GET', 'DELETE'])(
+  '%s opens no stream and ends no session, and says so',
+  async (method) => {
+    keysLookedUp.length = 0
+    const answer = await send(method, 'cw_live')
+    expect(answer.status).toBe(405)
+    expect(answer.headers.get('allow')).toBe('POST')
+    expect(keysLookedUp).toEqual([])
+  },
+)

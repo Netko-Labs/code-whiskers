@@ -13,9 +13,18 @@ import {
   postLoopReply,
   postLoopReviewRequest,
 } from './loop-client'
-import { nextStep, noteOn, statusReport } from './standing'
+import { nextAfterFixed, nextStep, noteOn, statusReport } from './standing'
 import type { McpCaller, PrRef, ToolRegistry, ToolResult } from './types'
-import { accessiblePr, fail, failWith, nameOf, ok, reviewAnswer, withoutStop } from './utils'
+import {
+  accessiblePr,
+  commitIn,
+  fail,
+  failWith,
+  nameOf,
+  ok,
+  reviewAnswer,
+  withoutStop,
+} from './utils'
 import { waitForReview } from './wait'
 
 async function withPr(
@@ -25,6 +34,12 @@ async function withPr(
 ): Promise<ToolResult> {
   const found = await accessiblePr(caller.userId, value)
   return 'error' in found ? fail(found.error) : run(found.ref)
+}
+
+/** Whiskers may not have heard yet of the push an agent names. */
+async function whatClosesIt(pr: PrRef, message: string): Promise<string> {
+  const status = await fetchLoopStatus(pr, commitIn(message))
+  return nextAfterFixed('value' in status ? status.value : null)
 }
 
 export function registerReviewTools(server: ToolRegistry, caller: McpCaller): void {
@@ -101,7 +116,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Reply to a finding',
       description:
-        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
+        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, and is told what is left until the finding closes. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
       inputSchema: McpReplyInputSchema,
     },
     ({ pr, id, kind, message }) =>
@@ -109,7 +124,10 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
         if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
         const reply = { pr: nameOf(ref), id, kind, message, agent: caller.name }
         const posted = await postLoopReply(reply)
-        if ('value' in posted) return ok({ posted: posted.value.url })
+        if ('value' in posted) {
+          const next = kind === 'fixed' ? await whatClosesIt(ref, message) : undefined
+          return ok({ posted: posted.value.url, next })
+        }
         return fail(
           posted.isPassing
             ? `${posted.error}, so the reply may or may not be on the thread: look there before you send it again.`

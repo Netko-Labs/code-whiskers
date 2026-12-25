@@ -15,6 +15,7 @@ import {
   ProjectCreatedBodySchema,
   ProjectDeletedBodySchema,
   RealtimeEventsSchema,
+  SuppressionsQuerySchema,
 } from '@code-whiskers/studio-domain'
 import {
   acceptIssueTransition,
@@ -112,19 +113,28 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     },
   )
   // ʕ·ᴥ·ʔ what has a human already argued with on this repo?
-  .get('/suppressions', async ({ headers, query, set, status }) => {
-    if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    const scope = typeof query.scope === 'string' ? query.scope : ''
-    if (!scope) return status(400, 'scope is required')
-    const { suppressions, isTruncated } = await getSuppressions(scope)
-    // A header, not a wrapper object, so a whiskers still reading a bare array keeps working.
-    if (isTruncated) set.headers['x-suppressions-truncated'] = 'true'
-    return suppressions
-  })
+  .get(
+    '/suppressions',
+    { query: SuppressionsQuerySchema },
+    async ({ headers, query, set, status }) => {
+      if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+      const { suppressions, next } = await getSuppressions(query.scope, query.after)
+      // Headers, not a wrapper object: an older whiskers reads a bare array, and does not read on.
+      if (next) {
+        set.headers['x-suppressions-next'] = next
+        set.headers['x-suppressions-truncated'] = 'true'
+      }
+      return suppressions
+    },
+  )
   // (￣ー￣)ゞ an insider said `@code-whiskers ignore` on one of the reviewer's threads
   .post('/findings/dismiss', { body: FindingDismissSchema }, async ({ headers, body, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    return (await dismissFinding(body)) ? { ok: true } : status(404, 'Not found')
+    const dismissal = await dismissFinding(body)
+    if (!dismissal) return status(404, 'Not found')
+    if (dismissal === 'brought-back') return status(409, 'Brought back since')
+    if (dismissal.noteId) realtimeBus.publish(['memory'])
+    return { ok: true, ...dismissal }
   })
   // (｀・ω・´) what the reviewer should know about this repo, best match for the PR first
   .get('/memory', { query: MemoryContextQuerySchema }, ({ headers, query, status }) => {

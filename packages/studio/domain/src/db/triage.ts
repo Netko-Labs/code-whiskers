@@ -41,6 +41,11 @@ export const triageState = pgTable(
     mirroredAt: timestamp('mirrored_at'),
     /** Why a human disagreed — the reviewer is told this, not just the verdict. */
     note: text('note'),
+    /**
+     * Findings only: the don't-flag note that came with the dismissal and stands while it does. No
+     * foreign key, since a deleted note that comes back has its old id.
+     */
+    memoryNoteId: uuid('memory_note_id'),
     updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
     updatedAt: timestamp('updated_at')
       .defaultNow()
