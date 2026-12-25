@@ -10,7 +10,7 @@ import {
   RETRY_DELAYS_MS,
 } from './constants'
 import { DeliveryError } from './delivery-error'
-import { firstToConnect, hostOf, urlAt } from './dial'
+import { authorizationOf, firstToConnect, hostOf, urlAt } from './dial'
 import { payloadFor } from './payload'
 import type { Notice, SendOptions, SendOutcome } from './types'
 
@@ -72,7 +72,11 @@ export async function postNotice(kind: string, url: string, notice: Notice): Pro
   const address = await firstToConnect(url, addresses)
   const response = await fetch(urlAt(url, address), {
     method: 'POST',
-    headers: { 'content-type': 'application/json', host: new URL(url).host },
+    headers: {
+      'content-type': 'application/json',
+      host: new URL(url).host,
+      ...authorizationOf(url),
+    },
     // For the certificate: the URL holds an address, and from Bun 1.5 on `Host` does not count.
     tls: { serverName: hostOf(url) },
     body: JSON.stringify(payloadFor(kind, notice)),

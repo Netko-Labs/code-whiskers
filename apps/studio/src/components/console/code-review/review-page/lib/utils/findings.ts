@@ -1,13 +1,7 @@
 import { isPartialReview, type ReviewedFinding, type RoundLine } from '../../../shared/review-model'
 import { type ReviewThread, roundName } from '../../../shared/review-thread'
 import type { SettledGroup } from '../types'
-import {
-  NOTHING_KNOWN,
-  NOTHING_RAISED,
-  NOTHING_RAISED_IN_PART,
-  NOTHING_READ,
-  SETTLED,
-} from '../values'
+import { NOTHING_KNOWN, NOTHING_OPEN, NOTHING_OPEN_IN_PART, NOTHING_READ, SETTLED } from '../values'
 
 const isWithdrawn = ({ finding, settledBy }: ReviewedFinding): boolean =>
   !!finding.fingerprint && !!settledBy?.withdrawnSinceLastRound?.includes(finding.fingerprint)
@@ -32,5 +26,5 @@ export function settledGroups(entries: ReviewedFinding[]): SettledGroup[] {
 /** In the place of the findings while there are none: nobody looked yet, or all is well. */
 export function noFindingsWords({ basis, facts }: Pick<ReviewThread, 'basis' | 'facts'>): string {
   if (!basis) return NOTHING_READ[facts.standing] ?? NOTHING_KNOWN
-  return isPartialReview(basis.summary) ? NOTHING_RAISED_IN_PART : NOTHING_RAISED
+  return isPartialReview(basis.summary) ? NOTHING_OPEN_IN_PART : NOTHING_OPEN
 }

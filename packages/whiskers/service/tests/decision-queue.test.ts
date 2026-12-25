@@ -14,7 +14,7 @@ import { holdCall, refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { insertReview, storedReview } from './support/reviews'
-import { resolveAs, threadOn } from './support/threads'
+import { lastWordOn, resolveAs, threadOn } from './support/threads'
 
 let pull: PullRequest
 let reviewId: string
@@ -146,6 +146,24 @@ describe('a decision that comes at a bad moment', () => {
     expect((await stored()).review.verdict).toBe('approve')
     expect(states()).toEqual(['DISMISSED', 'APPROVED'])
   })
+})
+
+test('a decision that only the next review counts is told on its conversation after that', async () => {
+  await reviewed(SKIPS)
+  const tellAfterNext = async (head: string, dismissed: string[], word: string) => {
+    pull.head = head
+    pull.dismissed = dismissed
+    expect(await applyDecision(REF)).toEqual({ state: 'moved' })
+    await reviewed()
+    expect(lastWordOn(pull, 11)).not.toContain(word)
+    tryAgainNow(REF)
+    await eventually(() => expect(lastWordOn(pull, 11)).toContain(word))
+  }
+  await tellAfterNext('bbbbbbb1', [nameOf(SKIPS)], 'Dismissed in CodeWhiskers.')
+  expect(threadOn(pull, 11).isResolved).toBe(true)
+
+  await tellAfterNext('ccccccc1', [], 'Open again')
+  expect(threadOn(pull, 11).isResolved).toBe(false)
 })
 
 test('decisions made while one is told are weighed after it, all of them together', async () => {

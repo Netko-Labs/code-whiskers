@@ -100,7 +100,7 @@ describe('a pull request with something left to fix', () => {
         finding('bbbbbbb', 'A second attempt takes the money again', { ...RACE, line: 77 }),
       ],
     })
-    expect(words).toContain('luna-5 read the whole change in 4m and 14 turns, for $0.27.')
+    expect(words).toContain('luna-5 read part of the change in 4m and 14 turns, for $0.27.')
     expect(words).toContain('terra-5 checked what it found.')
     expect(words).toContain('Team notes it went by 1 note Money is counted in cents.')
     expect(words).toMatch(/Nobody read this file .* legacy\.ts/)
@@ -279,16 +279,18 @@ describe('what can go wrong around it', () => {
     expect(words).toContain('Fixed 1 finding')
   })
 
-  test('nothing to raise is one quiet sentence, the brief’s own when it is ready', async () => {
+  // The worker takes one that was answered on GitHub off its round, so none here may have been one.
+  test('no finding is one quiet sentence, which does not claim that none was raised', async () => {
     const clean = review('fffffff', 1, { loopVerdict: 'mergeable', verdict: 'approve' })
     const ready = await open({ pushes: [clean], findings: [], brief: {} })
-    expect(ready.words).toContain('every file was read, and nothing was raised')
-    expect(ready.words).not.toContain('Whiskers found nothing to raise.')
+    expect(ready.words).toContain('every reviewable file was read, and no finding holds the merge')
+    expect(ready.words).not.toContain('No finding is open.')
     const merged = await open({
       pushes: [clean],
       findings: [],
       pullRequest: { state: 'merged' },
     })
-    expect(merged.words).toContain('Whiskers found nothing to raise.')
+    expect(merged.words).toContain('No finding is open.')
+    for (const { words } of [ready, merged]) expect(words).not.toMatch(/raised|to raise/)
   })
 })

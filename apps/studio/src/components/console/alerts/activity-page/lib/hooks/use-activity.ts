@@ -3,7 +3,7 @@ import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
 import { groupByDay } from '@/shared/day-bands'
 import { firingsIn } from '../../../../shared/console-scope'
-import { useRetryFailed } from '../../../../shared/failed-reads'
+import { isUnanswered, useRetryFailed } from '../../../../shared/failed-reads'
 import { rulesIn, useAlertScope } from '../../../shared/alert-scope'
 import { isMissed } from '../../../shared/firing-list'
 import type { ActivityModel, ActivitySearch } from '../types'
@@ -33,7 +33,7 @@ export function useActivity({ rule, missed }: ActivitySearch): ActivityModel {
     hasRules: rules.data && rulesIn(scope, rules.data).length > 0,
     isFirstRun: rules.data?.length === 0,
     // Alerts show as soon as they are here; only an empty page depends on who is connected.
-    isLoading: (firings.isPending && !isScopeUnread) || (all.length === 0 && orgs.isPending),
+    isLoading: (firings.isPending && !isScopeUnread) || (all.length === 0 && isUnanswered(orgs)),
     failed: isScopeUnread ? 'Projects' : firings.isLoadingError ? 'Activity' : null,
     retry: useRetryFailed(),
   }

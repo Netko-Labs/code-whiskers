@@ -14,9 +14,10 @@ export const NOTHING_READ: Partial<Record<LoopStanding, string>> = {
 
 export const NOTHING_KNOWN = 'No push was read to the end, so nobody knows yet what is in it.'
 
-export const NOTHING_RAISED = 'Whiskers found nothing to raise.'
+/** Not that none was raised: one that somebody answered on GitHub has left its round. */
+export const NOTHING_OPEN = 'No finding is open.'
 
-export const NOTHING_RAISED_IN_PART = 'Whiskers found nothing to raise in what it read.'
+export const NOTHING_OPEN_IN_PART = 'No finding is open in what Whiskers read.'
 
 /** A docs-only push keeps the verdict of the one before it. */
 export const DOCS_NOT_READ = 'The last push only changed docs, so nobody read it.'

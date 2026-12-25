@@ -98,6 +98,21 @@ describe('a docs-only push with blockers left', () => {
 })
 
 describe('a docs-only push', () => {
+  test('is one by the patterns its repository has in the console', async () => {
+    pull.raises = () => []
+    await pushed()
+    pull.settings = { isDocsOnlySkipped: true, docsPaths: ['website/**'] }
+    for (const [file, head, diffScope] of [
+      ['website/pricing.tsx', 'bbbbbbb1', 'docs'],
+      ['README.md', 'ccccccc1', 'delta'],
+    ] as const) {
+      pull.changedSince = [file]
+      pull.head = head
+      await pushed()
+      expect(await newest()).toMatchObject({ headSha: head, diffScope })
+    }
+  })
+
   test('is mergeable once the last blocker was answered on GitHub, also without a model', async () => {
     await pushed()
     answered('ana')

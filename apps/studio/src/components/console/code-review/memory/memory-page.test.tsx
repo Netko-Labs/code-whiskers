@@ -60,6 +60,14 @@ describe("notes in a project's scope", () => {
     expect(await render('acme/checkout', {}, false)).toContain('Money is integer cents')
   })
 
+  test('are listed and counted without those of another repository', async () => {
+    const elsewhere = noteWith({ id: 'n2', body: 'Pages are public', repository: 'acme/site' })
+    const words = proseOf(await render('acme/checkout', {}, true, [...NOTES, elsewhere]))
+    expect(words).toContain('Money is integer cents')
+    expect(words).not.toContain('Pages are public')
+    expect(words).toMatch(/In use 1 Retired 0/)
+  })
+
   test('a project without a repository says that is why, and how to link one', async () => {
     const html = await render('project:8')
     expect(html).toContain('No notes for mail-gateway')
@@ -91,6 +99,18 @@ test('a tab with no notes has its tabs and nothing to filter them by', async () 
     expect(some).toContain(control)
     expect(none).not.toContain(control)
   }
+})
+
+test('a search that finds its note under the other tab says so and leads there', async () => {
+  const notes = [...NOTES, noteWith({ id: 'n2', body: 'Pages are public', status: 'retired' })]
+  const inUse = await render('', { q: 'pages are' }, true, notes)
+  expect(proseOf(inUse)).toContain('Nothing here, but 1 note under Retired matches.')
+  expect(inUse).toContain('Look in Retired')
+  const retired = await render('', { tab: 'retired', q: 'integer' }, true, notes)
+  expect(proseOf(retired)).toContain('Nothing here, but 1 note under In use matches.')
+  const nowhere = await render('', { q: 'semicolons' }, true, notes)
+  expect(nowhere).toContain('No note matches “semicolons”.')
+  expect(nowhere).not.toContain('Look in')
 })
 
 test('after the last note is deleted, Activity still leads to the way to take it back', async () => {

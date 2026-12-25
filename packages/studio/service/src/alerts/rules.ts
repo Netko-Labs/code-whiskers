@@ -189,6 +189,8 @@ export const updateAlertRule = async (
   if (refusal) return refusal
   const { isMuted: _, destinationIds, ...fields } = patch
   const state = await stateAfter(rule, patch)
+  const now = new Date()
+  const isUnmuted = rule.state === 'muted' && state !== undefined && state !== 'muted'
   await db
     .update(alertRule)
     .set({
@@ -197,7 +199,9 @@ export const updateAlertRule = async (
         destinationIds: await ownDestinations(rule.installationId, destinationIds),
       }),
       ...(state && { state }),
-      updatedAt: new Date(),
+      // The worker would go back over what happened while nobody wanted to hear of it.
+      ...(isUnmuted && { lastEvaluatedAt: now }),
+      updatedAt: now,
     })
     .where(eq(alertRule.id, id))
   realtimeBus.publish(['alerts'])

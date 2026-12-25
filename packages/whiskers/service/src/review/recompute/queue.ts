@@ -7,6 +7,8 @@ import { recomputeReview } from './recompute'
 import type { Recomputed } from './types'
 
 const logger = createLogger('whiskers-review')
+/** Pull requests with a decision that only their next review can count. */
+const leftToNext = new Set<string>()
 const running = new Map<string, Promise<Recomputed>>()
 const waiting = new Map<string, Promise<Recomputed>>()
 /** Decisions that are tried again, each with what ends the wait for that. */
@@ -64,7 +66,7 @@ async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
       // Renewed before looking: the review may end while this looks.
       woken = Promise.withResolvers()
       waited += delay
-      const latest = await inTurn(ref)
+      const latest = await count(ref)
       if (!isWorthAsking(latest)) return
       state = latest.state
       delay = Math.min(delay * 2, MAX_RETRY_DELAY_MS)
@@ -79,7 +81,15 @@ async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
 export function forgetDecisions(): void {
   const wakes = [...retrying.values()]
   retrying.clear()
+  leftToNext.clear()
   for (const wake of wakes) wake()
+}
+
+/** A review counts what was decided before it, and leaves the conversations as they are. */
+async function count(ref: PrRef): Promise<Recomputed> {
+  const outcome = await inTurn(ref)
+  if (outcome.state === 'moved' || outcome.state === 'replaced') leftToNext.add(keyOfPull(ref))
+  return outcome
 }
 
 /**
@@ -87,7 +97,9 @@ export function forgetDecisions(): void {
  * just went out stands, and an agent merges on it within seconds.
  */
 export function tryAgainNow(ref: PrRef): void {
-  retrying.get(keyOfPull(ref))?.()
+  const key = keyOfPull(ref)
+  retrying.get(key)?.()
+  if (leftToNext.delete(key)) void applyDecision(ref)
 }
 
 /**
@@ -95,7 +107,7 @@ export function tryAgainNow(ref: PrRef): void {
  * review is running or GitHub is silent it is tried again on its own. Never throws.
  */
 export async function applyDecision(ref: PrRef): Promise<Recomputed> {
-  const outcome = await inTurn(ref)
+  const outcome = await count(ref)
   if (isWorthAsking(outcome)) void keepTrying(ref, outcome)
   return outcome
 }

@@ -10,7 +10,7 @@ import {
 import type { MemoryKind } from '@/integrations/studio-api'
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../../scope-picker'
-import { KIND_META, KIND_ORDER, type MemoryToolbarProps, toggleKind } from './lib'
+import { KIND_META, KIND_ORDER, type MemoryToolbarProps, TAB_LABEL, toggleKind } from './lib'
 
 export function MemoryToolbar({ view }: MemoryToolbarProps) {
   const { search, update, tab, filter, inScope } = view
@@ -33,14 +33,14 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
         items={[
           {
             key: 'active',
-            label: 'In use',
+            label: TAB_LABEL.active,
             count: isCounted ? inScope.active.length : undefined,
             isActive: tab === 'active',
             onSelect: () => update({ tab: undefined }),
           },
           {
             key: 'retired',
-            label: 'Retired',
+            label: TAB_LABEL.retired,
             count: isCounted ? inScope.retired.length : undefined,
             isActive: tab === 'retired',
             onSelect: () => update({ tab: 'retired' }),

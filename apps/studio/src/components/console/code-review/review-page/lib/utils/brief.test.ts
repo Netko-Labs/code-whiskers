@@ -25,9 +25,11 @@ describe('before a merge', () => {
       nothingOutWords({
         entries: findingsAsOf([review('a', 1)], found, review('a', 1), never),
       })
-    expect(of()).toBe('Nothing stands out: every file was read, and nothing was raised.')
-    expect(of(finding('a', 'Slow', { severity: 'low' }))).toContain('held the merge.')
-    expect(of(finding('a', 'Races'))).toContain('what held the merge is fixed.')
+    const clean =
+      'Nothing stands out: every reviewable file was read, and no finding holds the merge.'
+    expect(of()).toBe(clean)
+    expect(of(finding('a', 'Slow', { severity: 'low' }))).toBe(clean)
+    expect(of(finding('a', 'Races'))).toContain('what held the merge is settled.')
   })
 })
 

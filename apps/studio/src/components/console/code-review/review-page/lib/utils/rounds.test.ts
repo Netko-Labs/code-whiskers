@@ -66,4 +66,14 @@ describe('the run', () => {
     )
     expect(run({ model: null })).toBeNull()
   })
+
+  test('that left files out read a part, not the whole', () => {
+    const unreadFiles = ['src/rates.ts']
+    expect(run({ model: 'luna-5', unreadFiles })).toBe('`luna-5` read part of the change.')
+    expect(run({ model: 'luna-5', diffScope: 'delta', unreadFiles })).toBe(
+      '`luna-5` read part of what the push changed.',
+    )
+    const summary = 'Partial review — 1 of 4 sections could not be reviewed.'
+    expect(run({ model: 'luna-5', summary })).toBe('`luna-5` read part of the change.')
+  })
 })

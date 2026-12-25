@@ -124,6 +124,19 @@ describe('a firing', () => {
     expect(blank).toMatchObject({ title: 'Alert', text: '', status: 'delivered' })
   })
 
+  test('is gone after 90 days, also when its rule has been quiet since', async () => {
+    const daysAgo = (days: number) => ({ now: new Date(Date.now() - days * 86_400_000) })
+    const quiet = await addRule()
+    const theirs = await addRule({ installationId: MEOW })
+    await fire(quiet, alertAbout('i1'), daysAgo(91))
+    await fire(quiet, alertAbout('i2'), daysAgo(89))
+    await fire(theirs, alertAbout('i3'), daysAgo(91))
+
+    await fire(await addRule(), alertAbout('i4'))
+    expect(await firingsOf(quiet)).toMatchObject([{ subjectRef: 'i2' }])
+    expect(await firingsOf(theirs)).toHaveLength(1)
+  })
+
   test('of a muted or deleted rule is nothing', async () => {
     const muted = await addRule({ state: 'muted' })
     expect(await fire(muted, alertAbout('i1'))).toBeNull()

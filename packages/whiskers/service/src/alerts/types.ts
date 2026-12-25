@@ -26,7 +26,7 @@ export interface AlertCondition {
 export interface AlertRule extends AlertCondition {
   id: string
   name: string
-  state: 'armed' | 'firing' | 'muted'
+  state: 'armed' | 'firing' | 'muted' | 'waiting'
   lastEvaluatedAt: string | null
 }
 

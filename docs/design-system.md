@@ -778,7 +778,8 @@ words.
   does an issue's (`historyOf`), so the thread says who was done with it. A decision is a button
   with its key: `e` resolves, marks done, mutes or moves back, `s` snoozes or ends the snooze, `i`
   assigns. `enter` opens the item's page and is drawn on the link that does the same. `j` / `k` walk
-  the list from anywhere.
+  the list from anywhere. A pull request that was merged or closed has nothing left to decide, also
+  while it is still open here: its review says so before the list does (`useItemNow`).
 - **Not all there is**: what is known is shown, what is not is said. A list that failed is named
   above the rows with a retry (`gaps`), and until everything a count leans on has answered
   (`countSources`) there is no count here nor in the sidebar (`navCountsOf`), and both say the same
@@ -914,7 +915,8 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   what it no longer reports; after a delta or a partial read nobody looked again (`outdated`), and
   it may still stand. The page does not call that outdated, which on GitHub means that the lines
   changed. Dismissed in the console is answered, and can be brought back. Two are the same by
-  `fingerprint`; only without one do the file and the title decide.
+  `fingerprint`; only without one do the file and the title decide. One answered on GitHub before
+  the next push leaves its round, so a page says that none is open, never that none was raised.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
@@ -955,7 +957,7 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   it. **Suggestions** and the **Earlier findings** follow as rows that open in place. The arrow keys
   walk each of the three. Nothing is said to be open before the console knows what was dismissed.
   While the newest push was not read to its end, what is open says once which review it is of
-  (`basisNote`), and so does "nothing to raise".
+  (`basisNote`), and so does "No finding is open".
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
   landing, what went away without a fix, what the review went without, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once

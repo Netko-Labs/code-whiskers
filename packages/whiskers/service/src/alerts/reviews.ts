@@ -184,7 +184,7 @@ const unreadOf = ({ unreadFiles }: ReviewRow) =>
 function loopFiring(review: ReviewRow, trigger: LoopTrigger): AlertFiring {
   const round = review.round ? `Round ${review.round}` : null
   if (trigger === 'mergeable') {
-    const how = `${round ?? 'Reviewed'} · nothing open`
+    const how = `${round ?? 'Reviewed'} · nothing blocks`
     return firingOf(review, trigger, LOOP_HEADLINE.mergeable, how)
   }
   const state = [round, blockersOf(review), unreadOf(review)].filter(Boolean).join(' · ')

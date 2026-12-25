@@ -9,7 +9,7 @@ import {
   suggestedName,
   toggleTrigger,
 } from './utils'
-import { RULE_NAME_MAX, TRIGGER_COPY } from './values'
+import { RULE_NAME_MAX, TRIGGER_COPY, TRIGGER_GROUPS } from './values'
 
 const rule = (overrides: Partial<RuleShape> = {}): RuleShape => ({
   triggers: ['new_issue'],
@@ -117,6 +117,11 @@ test.each([
 ] as const)('a rule about %s calls the verdict what its pull request does', (trigger, verdict) => {
   const ring = roundRing({ status: 'completed', verdict: null, loopVerdict: verdict })
   expect(TRIGGER_COPY[trigger].label.toLowerCase()).toContain(ring.label.toLowerCase())
+})
+
+test('the editor offers every trigger there is, once', () => {
+  const offered = TRIGGER_GROUPS.flatMap(({ triggers }) => triggers)
+  expect(offered.map(String).sort()).toEqual(Object.keys(TRIGGER_COPY).sort())
 })
 
 test('conditionText is the sentence without who hears it', () => {

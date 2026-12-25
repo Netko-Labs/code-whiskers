@@ -92,8 +92,9 @@ message of its own (`LATE_TOPICS`): an older tab drops that one and still hears 
 
 **A field that is read is a field that is sent.** `apps/studio/contract` puts the worker's routes
 next to the schemas the console and studio read them with, and `check-types` fails when a schema
-names what no route sends, or in another form. It is types alone, so nothing of the worker gets into
-studio's build. A new read gets its line there; a test names the one that is missing.
+names what no route sends, or in another form. An alert is held both ways: the rules the worker is
+given, and what it says fired. It is types alone, so nothing of the worker gets into studio's build.
+A new read gets its line there; a test names the one that is missing.
 
 ## Routes
 
@@ -310,8 +311,8 @@ about a review names no project, and its `url`, the pull request, says the repos
 the next sync changes that address with the decisions; the words stay as they were sent.
 
 **`integration`** is a destination: Slack, Discord or a webhook. Its address is a credential, so it
-is stored encrypted and never read back; `url_host` is what the console shows. Deleting one takes it
-out of every rule.
+is stored encrypted and never read back; `url_host` is what the console shows. A name and a password
+in it are sent as `Authorization`. Deleting one takes it out of every rule.
 
 ### Keys, views and settings
 
@@ -487,7 +488,7 @@ sequenceDiagram
   S->>S: triage_state, triage_activity
   Note over W: an event of a resolved issue, or an archive that ran out
   W->>S: POST /api/internal/issues/transition
-  S->>S: open again, timeline, matching alerts
+  S->>S: open again, timeline, the alerts of a regression
 ```
 
 - **Only that project's ids count**, on both sides.
@@ -513,11 +514,14 @@ Studio keeps the rules and the secrets, the worker evaluates.
 issues, finished reviews, and event counts for the rates. It posts one `fire` per subject and then
 `evaluated`. A pass sends 20 per rule at most and the next goes on from there, never more than 15
 minutes back: of more than about 300 errors at once the rest shows in the console only. Regressions
-do not wait for the loop: they fire with the transition above.
+do not wait for the loop: they fire with the transition above. An archive that ran out alerts
+nobody: the issue is back in the inbox.
 
 - `new_issue` means the first event that passes the rule's filters, so a bug known in staging still
   alerts the day production sees it. It and `issue_frequency` look at unresolved issues;
   `error_rate` counts every event of the project.
+- A muted rule misses what happens meanwhile, and nobody is told of it later: armed again, it goes
+  on from that moment.
 - `needs_human` and `mergeable` fire on the review that brought an open pull request there, and
   `review_failed` and `blocking_review` once per push. A decision can move a finished verdict, so
   the recompute asks too (`alertOnRevisedReview`).

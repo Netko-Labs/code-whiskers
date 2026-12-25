@@ -1,7 +1,16 @@
 import { expect, test } from 'bun:test'
+import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { failReads } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
+import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import {
+  integrationsQuery,
+  memoryQuery,
+  organizationsQuery,
+  repositoriesQuery,
+} from '@/integrations/studio-api'
+import { whiskersProjectsQuery } from '@/integrations/whiskers'
+import { failRead, failReads } from '@/shared/fail-read'
+import { renderPage, wordsOf } from '@/shared/render-page'
 import { ActivityPage, DestinationsPage, RuleEditorPage, RulesPage } from './alerts'
 import {
   CodebaseMapPage,
@@ -82,5 +91,38 @@ test.each(PAGES.filter(([name]) => !WITHOUT_TOOLBAR.includes(name)))(
   '%s, nothing answers: its toolbar stays where it was',
   async (_, page) => {
     expect(await renderPage(page, { seed: failReads })).toContain('role="toolbar"')
+  },
+)
+
+/** What only an organization can have, so that without one they ask for GitHub. */
+const OF_AN_ORGANIZATION = [
+  'alert rules',
+  'a new rule',
+  'alert activity',
+  'destinations',
+  'integrations',
+  'repositories',
+  'memory',
+]
+
+test.each(PAGES.filter(([name]) => OF_AN_ORGANIZATION.includes(name)))(
+  '%s: organizations that did not load are not taken for none connected',
+  async (_, page) => {
+    const onlyOrganizationsFail = (queryClient: QueryClient) => {
+      const reads = [
+        alertRulesQuery(),
+        alertFiringsQuery({}),
+        integrationsQuery(),
+        memoryQuery(),
+        repositoriesQuery(),
+        whiskersProjectsQuery(),
+      ]
+      for (const { queryKey } of reads) {
+        queryClient.setQueryData(queryKey as readonly unknown[], [])
+      }
+      failRead(queryClient, organizationsQuery().queryKey)
+    }
+    const words = wordsOf(await renderPage(page, { seed: onlyOrganizationsFail }))
+    expect(words).not.toContain('Connect GitHub')
   },
 )

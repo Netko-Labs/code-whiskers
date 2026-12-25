@@ -2,7 +2,12 @@ import { countOf } from '@/components/shared/stats'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
 import { shortSha } from '@/shared/github-url'
-import { type RoundLine, readingTime, unreadFilesOf } from '../../../shared/review-model'
+import {
+  isPartialReview,
+  type RoundLine,
+  readingTime,
+  unreadFilesOf,
+} from '../../../shared/review-model'
 import type { OlderReviewNotice } from '../types'
 
 /** A commit can have several reviews: one that was run again, or one that lost its worker. */
@@ -36,13 +41,18 @@ export function roundFacts({ review, fixed, withdrawn, raised }: RoundLine): str
     .join(', ')
 }
 
+function whatWasRead(review: WhiskersReview): string {
+  const isInPart = isPartialReview(review.summary) || unreadFilesOf(review).length > 0
+  if (review.diffScope === 'delta') return `${isInPart ? 'part of ' : ''}what the push changed`
+  return isInPart ? 'part of the change' : 'the whole change'
+}
+
 /** What the run took, in one sentence; cost and turns only where the provider said them. */
 export function runSentence(review: WhiskersReview): string | null {
-  const { model, turns, costUsd, diffScope } = review
+  const { model, turns, costUsd } = review
   if (!model) return null
   const time = readingTime(review)
-  const what = diffScope === 'delta' ? 'what the push changed' : 'the whole change'
   const effort = [time, turns ? countOf(turns, 'turn') : null].filter(Boolean).join(' and ')
   const cost = typeof costUsd === 'number' ? `, for ${formatCost(costUsd)}` : ''
-  return `\`${model}\` read ${what}${effort && ` in ${effort}`}${cost}.`
+  return `\`${model}\` read ${whatWasRead(review)}${effort && ` in ${effort}`}${cost}.`
 }

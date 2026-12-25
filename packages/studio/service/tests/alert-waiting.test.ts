@@ -146,6 +146,28 @@ describe('a rule left waiting beside a destination', () => {
   })
 })
 
+describe('a rule that is armed again', () => {
+  const anHourAgo = new Date(Date.now() - 60 * 60_000)
+
+  test('watches from then on: what came while it was muted is not told late', async () => {
+    await addDestination('ops')
+    const id = await addRule({ state: 'muted', lastEvaluatedAt: anHourAgo })
+    const pressedAt = Date.now()
+    await updateAlertRule('juan', id, { isMuted: false })
+    const rule = await ruleOf(id)
+    expect(rule.state).toBe('armed')
+    expect(rule.lastEvaluatedAt?.getTime()).toBeGreaterThanOrEqual(pressedAt)
+  })
+
+  test('without having been muted goes on where it was', async () => {
+    await addDestination('ops')
+    const id = await addRule({ state: 'firing', lastEvaluatedAt: anHourAgo })
+    await updateAlertRule('juan', id, { isMuted: false })
+    await updateAlertRule('juan', id, { name: 'Another name' })
+    expect((await ruleOf(id)).lastEvaluatedAt).toEqual(anHourAgo)
+  })
+})
+
 describe('rules saved muted, before waiting had a name', () => {
   test('the untouched ones still wait, and an edit does not end that', async () => {
     const createdAt = new Date('2026-12-01T09:00:00Z')
