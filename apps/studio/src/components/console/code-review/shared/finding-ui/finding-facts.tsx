@@ -1,5 +1,5 @@
 import { ExternalLink } from '@/components/shared/text-link'
-import { blobUrl } from '../review-model'
+import { blobUrl } from '@/shared/github-url'
 import { type FindingProps, factWords } from './lib'
 
 /** How bad, of what kind and since when, then the two places it is on GitHub. */

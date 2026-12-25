@@ -9,16 +9,12 @@ import {
 import { failureReason } from '@/shared/failure-reason'
 import { patchTriageCache, restoreTriageCache } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
+import { flash, flashFailure } from '../../../shared/flash'
 import { formatUntil } from '../../../shared/issue-lifecycle'
-import { useConsoleStore } from '../../../use-console-store'
 import type { Decision, Decisions } from '../types'
 import { backMessage, returnsWhen } from '../utils'
 
-const flash = (message: string, onUndo?: () => void) =>
-  useConsoleStore.getState().flash(message, onUndo)
-
-const sayWhyNot = (error: unknown) =>
-  useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
+const sayWhyNot = (error: unknown) => flashFailure(`Not saved: ${failureReason(error)}`)
 
 /** The pane's own history, also while nothing arrives over realtime. */
 const refreshActivity = (queryClient: QueryClient) =>

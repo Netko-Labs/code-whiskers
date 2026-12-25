@@ -1,16 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { ResponseError } from '@/integrations/observability'
+import { isNotFound } from '@/integrations/observability'
 import { triageQuery } from '@/integrations/studio-api'
 import { whiskersPullRequestReviewsQuery } from '@/integrations/whiskers'
 import { useTriageRecords } from '../../../../shared/console-data'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { ReviewThreadState } from '../types'
 import { readThread } from '../utils'
-
-/** No review has this id, or it is no id at all. */
-const isGone = (error: unknown): boolean =>
-  error instanceof ResponseError && (error.status === 404 || error.status === 422)
 
 /**
  * The pull request a review belongs to, with what was dismissed here taken off its findings. They
@@ -32,7 +28,7 @@ export function useReviewThread(reviewId: string, isAsOfNow = false): ReviewThre
     return readThread(data, isAsOfNow ? null : reviewId, records)
   }, [data, isPlaceholderData, reviewId, isAsOfNow, records, decisions.isPending])
 
-  const isMissing = isError && isGone(error)
+  const isMissing = isNotFound(error)
   return {
     thread: isMissing ? null : thread,
     status: isMissing ? 'missing' : thread ? 'ready' : isError ? 'failed' : 'loading',

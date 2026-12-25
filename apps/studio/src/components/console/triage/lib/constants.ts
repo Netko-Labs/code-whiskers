@@ -1,6 +1,5 @@
+import { DAY_MS } from '@/shared/format-date'
 import { DONE_WINDOW_MS } from '../../shared/console-data'
-
-export const DAY_MS = 24 * 60 * 60 * 1000
 
 /** As far back as "Show done" goes. */
 export const DONE_DAYS = DONE_WINDOW_MS / DAY_MS

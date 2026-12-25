@@ -8,7 +8,7 @@ import {
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import { changeNotice, stateOnceArmed } from '../utils'
 
 function showState(queryClient: QueryClient, id: string, state: AlertRule['state']) {
@@ -30,14 +30,12 @@ export function useRuleMute(): (rule: AlertRule, isMuted: boolean) => void {
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
       } catch (error) {
         showState(queryClient, rule.id, before)
-        useConsoleStore
-          .getState()
-          .flashFailure(`${rule.name} was not changed: ${failureReason(error)}`)
+        flashFailure(`${rule.name} was not changed: ${failureReason(error)}`)
       }
     }
     const armed = stateOnceArmed(rule)
     const [next, back] = isMuted ? (['muted', armed] as const) : ([armed, 'muted'] as const)
     void write(next, rule.state)
-    useConsoleStore.getState().flash(changeNotice(rule.name, next), () => void write(back, next))
+    flash(changeNotice(rule.name, next), () => void write(back, next))
   }
 }

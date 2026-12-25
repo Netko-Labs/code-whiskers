@@ -3,13 +3,13 @@ import { Page, PageTabs } from '@/components/shared/page'
 import { Toolbar, ToolbarSearch, ToolbarSpacer } from '@/components/shared/toolbar'
 import { instanceQuery } from '@/integrations/studio-api'
 import { TopbarActions } from '../../console-topbar'
+import { GithubActions } from '../../shared/github-sync'
 import {
   REPOSITORY_TABS,
   type RepositoriesPageProps,
   useRepositoryFilter,
   useRepositoryList,
 } from './lib'
-import { RepositoriesActions } from './repositories-actions'
 import { RepositoriesBody } from './repositories-body'
 
 /** Where Whiskers works, and what it may do there. */
@@ -25,7 +25,10 @@ export function RepositoriesPage({ search }: RepositoriesPageProps) {
       {!isUnused && (
         <>
           <TopbarActions>
-            <RepositoriesActions
+            <GithubActions
+              syncTitle="Ask GitHub which repositories the App can see now"
+              addLabel="Add repositories"
+              addTitle="Choose on GitHub which repositories the App can see"
               installUrl={installUrl}
               isLoading={list.view === 'loading' || instance.isPending}
             />

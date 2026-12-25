@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { HOUR_MS } from '../constants'
+import { HOUR_MS } from '@/shared/format-date'
 import { ARCHIVE_GROUPS, SNOOZE_OPTIONS } from '../values'
 import {
   applyAction,

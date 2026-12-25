@@ -1,27 +1,16 @@
 import { countOf, nounFor } from '@/components/shared/stats'
 import type { UsageDay } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
+import { formatDay, formatFullDay } from '@/shared/format-date'
 import { TICK_EVERY_DAYS } from '../constants'
 import type { UsageLaneSpec, UsageTick } from '../types'
 import { USAGE_LANES } from '../values'
 
-/** The worker counts UTC days, so they are named in UTC wherever the reader sits. */
-const SHORT = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
-const FULL = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
-
 const dateOf = (day: string): Date => new Date(`${day}T00:00:00Z`)
 
-const shortDay = (day: string): string => SHORT.format(dateOf(day))
-export const fullDay = (day: string): string => FULL.format(dateOf(day))
+/** The worker counts UTC days, so they are named in UTC wherever the reader sits. */
+const shortDay = (day: string): string => formatDay(dateOf(day), 'UTC')
+export const fullDay = (day: string): string => formatFullDay(dateOf(day), 'UTC')
 
 export function ticksOf(days: Pick<UsageDay, 'day'>[]): UsageTick[] {
   return days.flatMap(({ day }, index) =>

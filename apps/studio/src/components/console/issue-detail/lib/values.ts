@@ -1,5 +1,6 @@
 import type { SegmentOption } from '@/components/shared/toolbar'
 import type { IssuePeriod } from '@/integrations/whiskers'
+import { DAY_MS, HOUR_MS } from '@/shared/format-date'
 import type { FoldReason, SpreadShade } from './types'
 
 export const PERIODS: SegmentOption<IssuePeriod>[] = [
@@ -14,8 +15,8 @@ export const PERIOD_NAMES: Record<IssuePeriod, string> = {
 
 /** Bucket width, and every how many buckets the axis names one. */
 export const PERIOD_STEPS: Record<IssuePeriod, { stepMs: number; tickEvery: number }> = {
-  '24h': { stepMs: 60 * 60 * 1_000, tickEvery: 6 },
-  '14d': { stepMs: 24 * 60 * 60 * 1_000, tickEvery: 3 },
+  '24h': { stepMs: HOUR_MS, tickEvery: 6 },
+  '14d': { stepMs: DAY_MS, tickEvery: 3 },
 }
 
 /** The overview's grey for what is known; where it began or came back has the color of its level. */

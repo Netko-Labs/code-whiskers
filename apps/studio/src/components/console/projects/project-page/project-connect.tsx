@@ -1,15 +1,15 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { Section } from '@/components/shared/page'
+import { flash } from '../../shared/flash'
 import { CodeBlock, consoleOrigin, projectDsn, useSendTestEvent } from '../../shared/project-setup'
 import { lastSignalAt } from '../../shared/ring-state'
-import { useConsoleStore } from '../../use-console-store'
 import { dsnLabelOf, type ProjectSectionProps, TEST_LANDED } from './lib'
 
 /** Where its app sends to, and the way back to the steps. */
 export function ProjectConnect({ project }: ProjectSectionProps) {
   const dsn = projectDsn(consoleOrigin(), project)
-  const test = useSendTestEvent(project.id, () => useConsoleStore.getState().flash(TEST_LANDED))
+  const test = useSendTestEvent(project.id, () => flash(TEST_LANDED))
 
   return (
     <Section

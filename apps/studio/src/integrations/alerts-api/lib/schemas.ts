@@ -127,4 +127,3 @@ export const alertCreatedSchema = z
     isWaiting: z.boolean().optional(),
   })
   .transform(({ id, state, isWaiting }) => ({ id, state: stateOf(state, isWaiting) }))
-export const alertOkSchema = z.object({ ok: z.boolean() })

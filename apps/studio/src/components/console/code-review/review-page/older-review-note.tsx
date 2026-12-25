@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { CodeText } from '@/components/shared/prose'
 import { StateRing } from '@/components/shared/status'
 import { INLINE_LINK } from '@/components/shared/text-link'
-import { shortSha } from '../shared/review-model'
+import { shortSha } from '@/shared/github-url'
 import { olderReviewNotice, type ReviewThreadProps } from './lib'
 
 /** The header is about now; what is under it is not, and this says so. */

@@ -5,9 +5,10 @@ import type {
   WhiskersSeverityCounts,
 } from '@/integrations/whiskers'
 import { FACT_DOT } from '@/shared/facts'
+import { pathInUrl } from '@/shared/github-url'
 import { searchText } from '../../../shared/console-routing'
 import { repositoryName } from '../../../shared/console-scope'
-import { pathInUrl, SEVERITY_ORDER, SEVERITY_RANK } from '../../shared/review-model'
+import { SEVERITY_ORDER, SEVERITY_RANK } from '../../shared/review-model'
 import type {
   CodebaseMapFacts,
   CodebaseMapSearch,

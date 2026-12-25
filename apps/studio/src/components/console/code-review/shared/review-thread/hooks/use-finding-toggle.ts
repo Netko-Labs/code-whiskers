@@ -3,12 +3,9 @@ import { useCallback } from 'react'
 import { recordTriage, type TriageItemRef } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { findingRef, patchTriageCache, restoreTriageCache } from '../../../../shared/console-data'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import { DISMISS_NOTE } from '../constants'
 import type { FindingToggle } from '../types'
-
-const flash = (message: string, onUndo?: () => void) =>
-  useConsoleStore.getState().flash(message, onUndo)
 
 /** The cache moves first; a failed write puts it back and says so. Returns the note it replaced. */
 function saveDecision(
@@ -21,7 +18,7 @@ function saveDecision(
   const previous = patchTriageCache(queryClient, target, { status, note })
   recordTriage({ ...target, status, note: note ?? undefined }).catch((error: unknown) => {
     restoreTriageCache(queryClient, target, previous)
-    useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
+    flashFailure(`Not saved: ${failureReason(error)}`)
   })
   return previous?.note ?? undefined
 }

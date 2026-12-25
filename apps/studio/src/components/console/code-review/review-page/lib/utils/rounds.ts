@@ -1,7 +1,8 @@
 import { countOf } from '@/components/shared/stats'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import { formatCost } from '@/shared/format-cost'
-import { type RoundLine, readingTime, shortSha, unreadFilesOf } from '../../../shared/review-model'
+import { shortSha } from '@/shared/github-url'
+import { type RoundLine, readingTime, unreadFilesOf } from '../../../shared/review-model'
 import type { ReviewThread } from '../../../shared/review-thread'
 import type { OlderReviewNotice } from '../types'
 

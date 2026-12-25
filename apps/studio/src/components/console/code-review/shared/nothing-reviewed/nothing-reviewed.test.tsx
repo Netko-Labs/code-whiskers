@@ -2,12 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
 import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
-import { repository, wordsOf } from '../review-fixtures'
+import { proseOf, renderPage } from '@/shared/render-page'
+import { repository } from '../review-fixtures'
 import { NothingReviewed } from './nothing-reviewed'
 
 const read = async (seed?: (queryClient: QueryClient) => void) =>
-  wordsOf(
+  proseOf(
     await renderPage(
       <NothingReviewed
         title="Nothing yet"

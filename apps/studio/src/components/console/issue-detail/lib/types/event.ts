@@ -54,11 +54,6 @@ export type IssueEventProps = {
   state: IssueEventState
 }
 
-export type EventBarProps = {
-  issue: WhiskersIssue
-  state: IssueEventState
-}
-
 export type EventStepsProps = {
   state: IssueEventState
 }

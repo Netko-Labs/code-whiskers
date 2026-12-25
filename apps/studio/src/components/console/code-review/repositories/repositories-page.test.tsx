@@ -12,8 +12,8 @@ import {
   whiskersReviewedRepositoryListSchema,
 } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
-import { repository, review, wordsOf } from '../shared/review-fixtures'
+import { proseOf, renderPage } from '@/shared/render-page'
+import { repository, review } from '../shared/review-fixtures'
 import type { RepositorySearch } from './lib'
 import { RepositoriesPage } from './repositories-page'
 
@@ -41,7 +41,7 @@ const read = async (
   address = '',
 ) => {
   const html = await renderPage(<RepositoriesPage search={search} />, { search: address, seed })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 describe('where Whiskers works', () => {

@@ -2,7 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { IconGitCommit } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
-import { type EventBarProps, eventNameOf, isOnlyEvent } from '../lib'
+import { eventNameOf, type IssueEventProps, isOnlyEvent } from '../lib'
 import { ReleaseLink } from '../shared/release-link'
 import { EventPicker } from './event-picker'
 import { EventSteps } from './event-steps'
@@ -10,7 +10,7 @@ import { EventSteps } from './event-steps'
 const DOT = <span className="text-faint"> · </span>
 
 /** Which event is on screen and the ways to another one; it stays in reach while they scroll. */
-export function EventBar({ issue, state }: EventBarProps) {
+export function EventBar({ issue, state }: IssueEventProps) {
   const { event } = state
 
   return (

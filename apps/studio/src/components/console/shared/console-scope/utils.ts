@@ -1,4 +1,5 @@
 import type { WhiskersProject } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import { ORGANIZATION_SCOPE_PREFIX, PROJECT_SCOPE_PREFIX } from './constants'
 import type {
   ConnectedPlaces,
@@ -116,7 +117,7 @@ export function isUnknownScope(
 ): boolean {
   if (!repositories || !organizations || projectIds?.length) return false
   if (repository) {
-    return !repositories.some(({ owner, name }) => isSameName(`${owner}/${name}`, repository))
+    return !repositories.some((one) => isSameName(slugOf(one), repository))
   }
   return !!organization && !organizations.some(({ login }) => isSameName(login, organization))
 }

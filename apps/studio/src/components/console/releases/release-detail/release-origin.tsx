@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { KeyValue, KeyValueList, Section } from '@/components/shared/page'
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { commitUrl, shortSha } from '@/shared/github-url'
 import { shortRelease } from '../../shared/issue-lifecycle'
-import { commitUrl, shortSha } from '../../shared/release-ui'
 import type { ReleaseSectionProps } from './lib'
 
 /** The code it was built from, and the version it replaced. */

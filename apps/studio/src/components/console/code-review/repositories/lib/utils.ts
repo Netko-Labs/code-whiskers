@@ -2,6 +2,8 @@ import { DEFAULT_DOCS_PATHS, RepositoryWatchSchema } from '@code-whiskers/studio
 import type { Repository, RepositoryChange } from '@/integrations/studio-api'
 import type { WhiskersReviewedRepository } from '@/integrations/whiskers'
 import { formatAgo } from '@/shared/format-date'
+import { slugOf } from '@/shared/github-url'
+import { upperFirst } from '@/shared/letter-case'
 import { searchText } from '../../../shared/console-routing'
 import type {
   RepositoryEntry,
@@ -27,11 +29,9 @@ export function repositoryEntries(
   repositories: Repository[],
   reviewed: WhiskersReviewedRepository[] | undefined,
 ): RepositoryEntry[] {
-  const last = new Map(
-    reviewed?.map(({ owner, repo, lastReview }) => [`${owner}/${repo}`.toLowerCase(), lastReview]),
-  )
+  const last = new Map(reviewed?.map((place) => [slugOf(place).toLowerCase(), place.lastReview]))
   return repositories.map((repository) => {
-    const slug = `${repository.owner}/${repository.name}`
+    const slug = slugOf(repository)
     return {
       repository,
       slug,
@@ -103,7 +103,7 @@ export function placeWords({ isPrivate, language, pushedAt }: Repository): strin
   const words = [isPrivate && 'private', language, pushedAt && `pushed ${formatAgo(pushedAt)}`]
     .filter(Boolean)
     .join(', ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  return upperFirst(words)
 }
 
 /** The settings in one line, for a row without room for the switches. */

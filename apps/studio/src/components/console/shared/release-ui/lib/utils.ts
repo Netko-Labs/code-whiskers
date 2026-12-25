@@ -21,20 +21,12 @@ export function deployCurl(
   ].join(' ')
 }
 
-export const shortSha = (sha: string): string => sha.slice(0, 7)
-
 /** The first line, less the `(#421)` a squash merge ends it with when that number is shown beside it. */
 export function commitSubject(message: string, prNumber: number | null = null): string {
   const subject = message.split('\n', 1)[0] ?? message
   const suffix = ` (#${prNumber})`
   return prNumber !== null && subject.endsWith(suffix) ? subject.slice(0, -suffix.length) : subject
 }
-
-export const commitUrl = (repository: string, sha: string): string =>
-  `https://github.com/${repository}/commit/${sha}`
-
-export const pullUrl = (repository: string, prNumber: number): string =>
-  `https://github.com/${repository}/pull/${prNumber}`
 
 /** Beside a commit "Failed" would be the commit's own fate. */
 export function verdictRing(review: WhiskersReviewVerdict): RingSpec {

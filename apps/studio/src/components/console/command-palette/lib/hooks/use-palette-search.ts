@@ -6,12 +6,12 @@ import {
   whiskersPullRequestsQuery,
 } from '@/integrations/whiskers'
 import { useDebouncedValue } from '@/shared/debounced-text'
+import { isUuid } from '@/shared/uuid'
 import { ISSUE_RESULTS, MIN_SEARCH, PULL_REQUEST_RESULTS, SEARCH_DEBOUNCE_MS } from '../constants'
 import type { PaletteSearch } from '../types'
 import {
   issueCommand,
   issueIdCommand,
-  looksLikeIssueId,
   needleOf,
   projectCommands,
   pullRequestCommand,
@@ -44,7 +44,7 @@ export function usePaletteSearch(query: string): PaletteSearch {
     const foundIssues = enabled ? (issues.data?.pages[0]?.issues ?? []) : []
     const foundPulls = enabled ? (pulls.data?.pages[0]?.pullRequests ?? []) : []
     return [
-      ...(looksLikeIssueId(typed) ? [issueIdCommand(typed)] : []),
+      ...(isUuid(typed) ? [issueIdCommand(typed)] : []),
       ...foundIssues.map((issue) => issueCommand(issue, names.get(issue.projectId), issuesFoundBy)),
       ...foundPulls
         .slice(0, PULL_REQUEST_RESULTS)

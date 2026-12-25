@@ -1,7 +1,4 @@
-export const SECOND_MS = 1_000
-export const MINUTE_MS = 60 * SECOND_MS
-const HOUR_MS = 60 * MINUTE_MS
-export const DAY_MS = 24 * HOUR_MS
+import { DAY_MS, MINUTE_MS } from '@/shared/format-date'
 
 /** What whiskers calls the newest event it has stored. */
 export const LATEST_EVENT = 'latest'

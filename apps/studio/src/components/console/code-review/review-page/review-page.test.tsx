@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { triageQuery, triageRecordListSchema } from '@/integrations/studio-api'
 import { whiskersMergeBriefQuery, whiskersPullRequestReviewsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import {
   FIRST,
   FOUND,
@@ -14,7 +14,6 @@ import {
   SECOND,
   seedPullRequest,
   withRepository,
-  wordsOf,
 } from '../shared/review-fixtures'
 import { ReviewPage } from '.'
 
@@ -24,7 +23,7 @@ async function open(seed: PullRequestSeed = {}) {
   const html = await renderPage(<ReviewPage reviewId={openedOn(seed)} />, {
     seed: seedPullRequest(seed),
   })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 describe('a pull request with something left to fix', () => {

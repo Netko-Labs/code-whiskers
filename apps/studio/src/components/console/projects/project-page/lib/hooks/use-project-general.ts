@@ -6,8 +6,8 @@ import {
   type WhiskersProject,
 } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
+import { flash, flashFailure } from '../../../../shared/flash'
 import { useRepositoryChoice } from '../../../../shared/project-setup'
-import { useConsoleStore } from '../../../../use-console-store'
 import type { GeneralDraft, GeneralForm } from '../types'
 import { NAME_MISSING } from '../values'
 
@@ -27,10 +27,9 @@ export function useProjectGeneral(project: WhiskersProject): GeneralForm {
       await queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY, 'project', project.id] })
       setDraft(UNCHANGED)
       void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
-      useConsoleStore.getState().flash(`${saved.name} saved`)
+      flash(`${saved.name} saved`)
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

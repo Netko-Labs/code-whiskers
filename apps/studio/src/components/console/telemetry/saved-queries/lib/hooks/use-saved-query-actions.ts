@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { deleteSavedQuery, savedQueriesQuery, updateSavedQuery } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { SavedQueryActions } from '../types'
-
-const say = (message: string) => useConsoleStore.getState().flash(message)
 
 export function useSavedQueryActions(): SavedQueryActions {
   const queryClient = useQueryClient()
@@ -16,17 +14,15 @@ export function useSavedQueryActions(): SavedQueryActions {
     update: async (saved, patch) => {
       await updateSavedQuery(saved.id, patch)
       await refresh()
-      say(`${patch.name ?? saved.name} updated`)
+      flash(`${patch.name ?? saved.name} updated`)
     },
     remove: async (saved) => {
       try {
         await deleting.mutateAsync(saved.id)
-        say(`${saved.name} deleted`)
+        flash(`${saved.name} deleted`)
         return true
       } catch (error) {
-        useConsoleStore
-          .getState()
-          .flashFailure(`${saved.name} was not deleted: ${failureReason(error)}`)
+        flashFailure(`${saved.name} was not deleted: ${failureReason(error)}`)
         return false
       }
     },

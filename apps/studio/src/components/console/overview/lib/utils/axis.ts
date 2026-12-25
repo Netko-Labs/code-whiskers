@@ -1,26 +1,19 @@
 import { countOf } from '@/components/shared/stats'
+import {
+  DAY_MS,
+  formatDay,
+  formatFullDay,
+  formatMessageTime,
+  formatWeekday,
+  HOUR_MS,
+} from '@/shared/format-date'
 import type { TimelineBucket, TimelineTick } from '../types'
 import { TOOLTIP_ROWS } from '../values'
 
-const HOUR_MS = 60 * 60 * 1000
-const DAY_MS = 24 * HOUR_MS
 const DAY_TICK_EVERY = 5
 const HOUR_TICK_EVERY = 6
 /** On a phone a date is about three columns wide, so a later tick keeps its guide and no words. */
 const LABEL_COLUMNS = 3
-
-const HOUR = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
-const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const FULL_DAY = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-})
 
 /**
  * Buckets are whole steps back from now, so past a clock change they start an hour off midnight.
@@ -38,8 +31,8 @@ export function axisTicksOf(buckets: Pick<TimelineBucket, 'at'>[], stepMs: numbe
   const lastLabel = buckets.length - LABEL_COLUMNS
   const labelOf = (at: Date) => {
     const middle = middleOf(at, stepMs)
-    if (stepMs >= DAY_MS) return DATE.format(middle)
-    return stepMs > HOUR_MS ? `${WEEKDAY.format(middle)} ${middle.getDate()}` : HOUR.format(at)
+    if (stepMs >= DAY_MS) return formatDay(middle)
+    return stepMs > HOUR_MS ? `${formatWeekday(middle)} ${middle.getDate()}` : formatMessageTime(at)
   }
   const isTick = (at: Date, index: number) => {
     if (stepMs >= DAY_MS) return index <= lastLabel && (lastLabel - index) % DAY_TICK_EVERY === 0
@@ -51,9 +44,9 @@ export function axisTicksOf(buckets: Pick<TimelineBucket, 'at'>[], stepMs: numbe
 }
 
 export function bucketSpan({ at }: Pick<TimelineBucket, 'at'>, stepMs: number): string {
-  if (stepMs >= DAY_MS) return FULL_DAY.format(middleOf(at, stepMs))
+  if (stepMs >= DAY_MS) return formatFullDay(middleOf(at, stepMs))
   const end = new Date(at.getTime() + stepMs)
-  return `${FULL_DAY.format(at)}, ${HOUR.format(at)}–${HOUR.format(end)}`
+  return `${formatFullDay(at)}, ${formatMessageTime(at)}–${formatMessageTime(end)}`
 }
 
 /** The whole column in a sentence, for the slider's value text. */

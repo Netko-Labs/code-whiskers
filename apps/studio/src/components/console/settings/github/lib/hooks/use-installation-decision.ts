@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { decideInstallation, installationsQuery, syncGithub } from '@/integrations/studio-api'
 import { refetchAfterSync } from '../../../../shared/console-data'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { DecisionInput, InstallationDecision } from '../types'
 import { decisionFailure, decisionMessage, withDecision } from '../utils'
 
@@ -26,10 +26,10 @@ export function useInstallationDecision(): InstallationDecision {
     },
     onError: (error, input, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
-      useConsoleStore.getState().flashFailure(decisionFailure(input, error))
+      flashFailure(decisionFailure(input, error))
     },
     onSuccess: async (_result, input) => {
-      useConsoleStore.getState().flash(decisionMessage(input))
+      flash(decisionMessage(input))
       // Its repositories belong in the lists right away when the person who approved is in it too.
       if (input.isApproved) await syncGithub({ isFresh: true }).catch(() => null)
       await refetchAfterSync(queryClient)

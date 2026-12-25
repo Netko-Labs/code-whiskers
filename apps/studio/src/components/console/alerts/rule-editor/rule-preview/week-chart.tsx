@@ -1,7 +1,6 @@
-import type { PointerEvent } from 'react'
 import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
-import { columnUnder, useChartCursor } from '../../../shared/chart-cursor'
+import { columnTrack, useChartCursor } from '../../../shared/chart-cursor'
 import {
   dayTicks,
   describeColumn,
@@ -21,7 +20,6 @@ export function WeekChart({ history }: WeekChartProps) {
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.volume))
   const fired = buckets.filter((bucket) => bucket.firings > 0)
   const shown = active === null ? undefined : buckets[active]
-  const track = (event: PointerEvent<HTMLDivElement>) => move(columnUnder(event, buckets.length))
 
   return (
     <div className="flex flex-col">
@@ -55,9 +53,7 @@ export function WeekChart({ history }: WeekChartProps) {
           `${countOf(volume, UNIT_NOUN[unit])} over 7 days.`,
           ...fired.map((bucket) => describeColumn(bucket, history)),
         ].join(' ')}
-        onPointerMove={track}
-        onPointerDown={track}
-        style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}
+        {...columnTrack(buckets.length, move)}
         className="grid h-28 touch-pan-y border-rule-soft border-b"
       >
         {buckets.map((bucket, index) => (

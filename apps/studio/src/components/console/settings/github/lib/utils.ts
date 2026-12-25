@@ -2,8 +2,9 @@ import { countOf, formatInteger } from '@/components/shared/stats'
 import type { Installation } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { formatAge, formatAgo } from '@/shared/format-date'
+import type { StateWords } from '../../../shared/settings-ui'
 import { STALE_AFTER_MS } from './constants'
-import type { DecisionInput, InstallationState } from './types'
+import type { DecisionInput } from './types'
 
 /** The list as it will read once studio has the decision. */
 export function withDecision(
@@ -45,7 +46,7 @@ export function canDisconnect(installation: Installation, approved: Installation
   )
 }
 
-export function connectedState(installation: Installation, now = new Date()): InstallationState {
+export function connectedState(installation: Installation, now = new Date()): StateWords {
   const { syncedAt, uninstalledAt, members, repositories, watched } = installation
   if (uninstalledAt) {
     return {
@@ -75,7 +76,7 @@ export function connectedState(installation: Installation, now = new Date()): In
   }
 }
 
-export function waitingState(installation: Installation, now = new Date()): InstallationState {
+export function waitingState(installation: Installation, now = new Date()): StateWords {
   const { installedBy, requestedAt } = installation
   const since = requestedAt ? ` ${formatAge(requestedAt, now)}` : ''
   const who = installedBy ? ` · installed by @${installedBy}` : ''

@@ -1,10 +1,8 @@
-import type { MemoryNote, MemoryNoteInput, Repository } from '@/integrations/studio-api'
+import type { MemoryNote, MemoryNoteInput } from '@/integrations/studio-api'
+import { slugOf } from '@/shared/github-url'
 import { type ConsoleScope, organizationOf } from '../../../../shared/console-scope'
 import { BODY_MAX, BODY_MIN, PATH_MAX, PATHS_MAX, WHOLE_INSTALLATION } from '../constants'
 import type { MemoryState, NoteDraft, NoteProblems, NoteSeed } from '../types'
-
-export const slugOf = ({ owner, name }: Pick<Repository, 'owner' | 'name'>): string =>
-  `${owner}/${name}`
 
 /** A new note starts where the console is looking: that repository, or at least its organization. */
 export function newDraft(

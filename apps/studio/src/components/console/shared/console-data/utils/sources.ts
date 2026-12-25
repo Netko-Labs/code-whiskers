@@ -1,4 +1,6 @@
 import { ResponseError } from '@/integrations/observability'
+import { formatList } from '@/shared/format-names'
+import { upperFirst } from '@/shared/letter-case'
 import type {
   CountReach,
   CountSource,
@@ -8,8 +10,6 @@ import type {
   Unanswered,
 } from '../types'
 import { BUCKET_SOURCES, CUT_NOTES, SOURCE_NAMES, WORKER_SILENT } from '../values'
-
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 function statusOfEmpty(error: unknown): SourceStatus {
   if (!error) return 'pending'
@@ -83,8 +83,7 @@ export function isWorkerSilent(missing: string[]): boolean {
 
 /** "Issues and log patterns did not load" */
 export function listSentence(names: string[], verb: string): string {
-  const list = LIST.format(names)
-  return `${list.charAt(0).toUpperCase()}${list.slice(1)} ${verb}`
+  return `${upperFirst(formatList(names))} ${verb}`
 }
 
 /** All of the worker's lists missing at once is one problem, not three. */

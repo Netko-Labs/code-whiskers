@@ -9,13 +9,13 @@ import {
   setIssueLifecycle,
 } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { useConsoleStore } from '../../../use-console-store'
 import {
   issueTriageRef,
   patchTriageCache,
   readTriage,
   restoreTriageCache,
 } from '../../console-data'
+import { flash, flashFailure } from '../../flash'
 import type { Assignment, IssueCacheSnapshot, IssueLifecycleApi, LifecycleAction } from '../types'
 import {
   applyAction,
@@ -34,11 +34,6 @@ import {
   rollbackIssues,
 } from '../utils'
 import { LIFECYCLE_UNMIRRORED_NOTE } from '../values'
-
-const flash = (message: string, onUndo?: () => void) =>
-  useConsoleStore.getState().flash(message, onUndo)
-
-const flashFailure = (message: string) => useConsoleStore.getState().flashFailure(message)
 
 /** Sends every request; whatever failed goes back as it was at once, the rest stands. */
 async function send(

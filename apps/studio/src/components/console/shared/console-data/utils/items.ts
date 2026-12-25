@@ -6,6 +6,7 @@ import type {
   WhiskersPullRequest,
   WhiskersReview,
 } from '@/integrations/whiskers'
+import { pullRequestUrl, slugOf } from '@/shared/github-url'
 import { listedFacts, needsYou } from '../../../code-review/shared/review-model'
 import type { ConsoleItem } from '../../console-model'
 import { patternWords } from '../../log-pattern'
@@ -38,11 +39,11 @@ export function issueToConsoleItem(
 
 /** What the head of its pane says about it. */
 function reviewFacts(review: WhiskersReview) {
-  const { owner, repo, prNumber, additions, deletions } = review
+  const { owner, prNumber, additions, deletions } = review
   const hasSize = additions !== null || deletions !== null
   return {
     sourceId: review.id,
-    url: `https://github.com/${owner}/${repo}/pull/${prNumber}`,
+    url: pullRequestUrl(slugOf(review), prNumber),
     diff: hasSize ? `+${formatInteger(additions ?? 0)} −${formatInteger(deletions ?? 0)}` : '—',
     author: review.author ?? owner,
   }
@@ -53,7 +54,7 @@ export function pullToConsoleItem(pull: WhiskersPullRequest): ConsoleItem | null
   const loop = listedFacts(pull)
   const review = loop.review ?? pull.latest
   if (!review) return null
-  const slug = `${pull.owner}/${pull.repo}`
+  const slug = slugOf(pull)
   const handle = `#${pull.number}`
   const at = review.completedAt ?? review.createdAt
   return {

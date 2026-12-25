@@ -16,8 +16,8 @@ import {
   whiskersPullRequestsQuery,
 } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage } from '@/shared/render-page'
-import { pull, review, wordsOf } from '../shared/review-fixtures'
+import { proseOf, renderPage } from '@/shared/render-page'
+import { pull, review } from '../shared/review-fixtures'
 import type { PullRequestSearch } from './lib'
 import { PullRequestsPage } from './pull-requests-page'
 
@@ -88,7 +88,7 @@ const read = async (
   address = '',
 ) => {
   const html = await renderPage(<PullRequestsPage search={search} />, { search: address, seed })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 describe('open pull requests', () => {

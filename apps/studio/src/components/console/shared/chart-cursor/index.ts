@@ -1,3 +1,6 @@
+export { ColumnAxis } from './column-axis'
+export { ColumnGuides } from './column-guides'
 export { useChartCursor } from './hooks/use-chart-cursor'
-export type * from './types'
-export { columnAfter, columnUnder } from './utils'
+export type { ChartCursor } from './types'
+export { besideColumn, columnAfter, columnTrack, columnUnder } from './utils'
+export { AXIS_TICK } from './values'

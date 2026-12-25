@@ -1,5 +1,5 @@
-import type { RingState, Tone } from '@/components/shared/status'
 import type { InstanceHealth } from '@/integrations/studio-api'
+import type { StateWords } from '../../../../shared/settings-ui'
 
 export type InstanceNameForm = {
   name: string
@@ -9,12 +9,6 @@ export type InstanceNameForm = {
   setName: (name: string) => void
   reset: () => void
   save: () => void
-}
-
-export type WorkerState = {
-  state: RingState
-  tone: Tone
-  text: string
 }
 
 export type Versions = {
@@ -28,7 +22,7 @@ export type InstanceDetails = {
   baseUrl: string | undefined
   environment: string | undefined
   /** Undefined while the worker is being asked. */
-  worker: WorkerState | undefined
+  worker: StateWords | undefined
   checkedAt: Date | undefined
   versions: Versions
   isLoading: boolean

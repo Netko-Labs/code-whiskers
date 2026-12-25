@@ -3,12 +3,12 @@ import { ErrorState } from '@/components/shared/empty-state'
 import { ExternalLink } from '@/components/shared/text-link'
 import { instanceQuery } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
-import { TopbarNote } from '../../console-topbar'
+import { TopbarActions, TopbarNote } from '../../console-topbar'
+import { GithubActions } from '../../shared/github-sync'
 import { SettingsPage } from '../../shared/settings-ui'
 import { useInstallations } from '../shared/installations'
 import { InstanceProblems } from '../shared/instance-problems'
 import { ConnectedInstallations } from './connected-installations'
-import { GithubActions } from './github-actions'
 import { IgnoredInstallations } from './ignored-installations'
 import { InstallationsSkeleton } from './installations-skeleton'
 import { lastCheckOf, useInstallationDecision } from './lib'
@@ -25,10 +25,15 @@ export function SettingsGithub() {
 
   return (
     <SettingsPage>
-      <GithubActions
-        installUrl={isEmpty ? undefined : app?.installUrl}
-        isLoading={isLoading || instance.isPending}
-      />
+      <TopbarActions>
+        <GithubActions
+          syncTitle="Ask GitHub what the App can see now"
+          addLabel="Add an account"
+          addTitle="Install the GitHub App on another account or organization"
+          installUrl={isEmpty ? undefined : app?.installUrl}
+          isLoading={isLoading || instance.isPending}
+        />
+      </TopbarActions>
       {checkedAt && <TopbarNote>Synced {formatAgo(checkedAt)}</TopbarNote>}
       <InstanceProblems about="github" />
       {isError ? (

@@ -2,6 +2,7 @@ import { formatInteger, nounFor } from '@/components/shared/stats'
 import type { AlertFiring } from '@/integrations/alerts-api'
 import type { Organization } from '@/integrations/studio-api'
 import { loudestBadge, type WhiskersOverview } from '@/integrations/whiskers'
+import { HOUR_MS } from '@/shared/format-date'
 import type { ConsoleItem } from '../../../shared/console-model'
 import type { ConsoleScope } from '../../../shared/console-scope'
 import { itemRing } from '../../../shared/ring-state'
@@ -16,8 +17,6 @@ import type {
   TimelineSources,
 } from '../types'
 import { DOT_SIZES, FIRINGS_READ, LANE_ITEM_KIND } from '../values'
-
-const HOUR_MS = 60 * 60 * 1000
 
 /** When it started needing someone: one that came back by its return, a new one by its first event. */
 function openedAt({ issue, at }: ConsoleItem): Date | null | undefined {

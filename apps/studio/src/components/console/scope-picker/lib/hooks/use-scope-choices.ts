@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { repositoriesQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import {
   countSources,
   cutNote,
@@ -50,7 +51,7 @@ export function useScopeChoices(): ScopeChoices {
     }
 
     const slugs = [
-      ...(synced.data ?? []).map(({ owner, name }) => `${owner}/${name}`),
+      ...(synced.data ?? []).map(slugOf),
       ...items.flatMap(({ repository }) => repository ?? []),
     ].filter((repository) => isInScope(wide, { repository }))
     const repositories = repositoryChoices(slugs, countIn)

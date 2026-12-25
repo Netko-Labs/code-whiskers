@@ -8,11 +8,9 @@ import {
 } from '@/integrations/alerts-api'
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { RuleSave, RuleSaving } from '../types'
 import { patchOf } from '../utils'
-
-const flash = (message: string) => useConsoleStore.getState().flash(message)
 
 /** A new rule goes on to its own page; what it is called there is what studio stored. */
 export function useRuleSave(rule: AlertRule | null): RuleSave {
@@ -42,8 +40,7 @@ export function useRuleSave(rule: AlertRule | null): RuleSave {
         ignoreBlocker: true,
       })
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not saved: ${failureReason(error)}`),
   })
   return { isSaving: isPending, save: mutate }
 }

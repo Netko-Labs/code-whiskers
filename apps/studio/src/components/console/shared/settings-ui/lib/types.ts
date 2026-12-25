@@ -77,6 +77,13 @@ export type SettingsRowRingProps = {
   ring: RingSpec
 }
 
+/** How a thing stands, for a `StateText`. */
+export type StateWords = {
+  state: RingState
+  tone: Tone
+  text: string
+}
+
 export type StateTextProps = {
   state: RingState
   tone?: Tone

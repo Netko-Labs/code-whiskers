@@ -13,6 +13,7 @@ import {
 } from '@/integrations/whiskers'
 import { searchText } from '../../shared/console-routing'
 import { shortRelease } from '../../shared/issue-lifecycle'
+import { STATUS_WORDS } from '../../shared/saved-view'
 import { DEFAULT_SORT, DEFAULT_STATUS, EXACT_COUNT_LIMIT, VIEW_NAME_LIMIT } from './constants'
 import type {
   BulkTargets,
@@ -24,7 +25,7 @@ import type {
   SavedIssueView,
   SharedAssignee,
 } from './types'
-import { ISSUE_TABS, SORT_OPTIONS, STATUS_WORDS, UNSET_SEARCH } from './values'
+import { ISSUE_TABS, SORT_OPTIONS, UNSET_SEARCH } from './values'
 
 /** Drops what is empty or the default, so a plain list has a plain address. */
 export function cleanIssueSearch(search: IssueSearch): IssueSearch {

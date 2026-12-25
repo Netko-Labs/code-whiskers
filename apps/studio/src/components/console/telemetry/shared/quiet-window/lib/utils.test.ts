@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { DAY_MS } from '../../telemetry-time'
+import { DAY_MS } from '@/shared/format-date'
 import { lastHeardOf, quietDescription, quietReasonOf, quietTitle, widerPreset } from './utils'
 
 const NOW = new Date('2026-12-23T12:00:00Z').getTime()

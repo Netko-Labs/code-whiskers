@@ -6,15 +6,13 @@ import {
   repositoriesQuery,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { RepositoryChanger } from '../types'
 import { changeWords, settingsBefore } from '../utils'
 
 /** Shown at once and undone from its toast; a refused change goes back by itself. */
 export function repositoryChanger(queryClient: QueryClient): RepositoryChanger {
   const { queryKey } = repositoriesQuery()
-  const flash = (message: string, onUndo?: () => void) =>
-    useConsoleStore.getState().flash(message, onUndo)
 
   return async (repository, change) => {
     const show = (fields: RepositoryChange) =>
@@ -31,7 +29,7 @@ export function repositoryChanger(queryClient: QueryClient): RepositoryChanger {
         return true
       } catch (error) {
         show(before)
-        useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
+        flashFailure(`Not saved: ${failureReason(error)}`)
         return false
       }
     }

@@ -1,8 +1,9 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertPreview } from '@/integrations/alerts-api'
+import { formatMessageTime, formatWeekday, HOUR_MS } from '@/shared/format-date'
 import { spellMinutes } from '../../../shared/rule-copy'
 import type { DayTick, PreviewCount, PreviewedRule, WeekBucket, WeekHistory } from './types'
-import { DAY_NAME, HOUR, HOUR_MS, TICK_ROOM, UNIT_NOUN } from './values'
+import { TICK_ROOM, UNIT_NOUN } from './values'
 
 const totalText = ({ count: total, isCapped }: PreviewCount) =>
   `${isCapped ? 'at least ' : ''}${formatInteger(total)}`
@@ -62,7 +63,7 @@ export function dayTicks({ buckets, stepMs }: WeekHistory): DayTick[] {
   day.setHours(24, 0, 0, 0)
   for (; day.getTime() < start + span; day.setDate(day.getDate() + 1)) {
     const offset = (day.getTime() - start) / span
-    if (offset <= 1 - TICK_ROOM) ticks.push({ offset, label: DAY_NAME.format(day) })
+    if (offset <= 1 - TICK_ROOM) ticks.push({ offset, label: formatWeekday(day) })
   }
   return ticks
 }
@@ -71,7 +72,7 @@ export function dayTicks({ buckets, stepMs }: WeekHistory): DayTick[] {
 export function describeColumn(bucket: WeekBucket, { stepMs, unit }: WeekHistory): string {
   const end = new Date(bucket.at.getTime() + stepMs)
   const parts = [
-    `${DAY_NAME.format(bucket.at)} ${HOUR.format(bucket.at)}–${HOUR.format(end)}`,
+    `${formatWeekday(bucket.at)} ${formatMessageTime(bucket.at)}–${formatMessageTime(end)}`,
     countOf(bucket.volume, UNIT_NOUN[unit]),
     bucket.firings > 0 && `fires ${timesText({ count: bucket.firings, isCapped: false })}`,
   ]

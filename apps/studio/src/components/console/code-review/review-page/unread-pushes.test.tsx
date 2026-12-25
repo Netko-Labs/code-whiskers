@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import {
   FIRST,
   finding,
@@ -10,7 +10,6 @@ import {
   SECOND,
   seedPullRequest,
   withRepository,
-  wordsOf,
 } from '../shared/review-fixtures'
 import { ReviewPage } from '.'
 
@@ -18,7 +17,7 @@ async function open(seed: PullRequestSeed = {}) {
   const html = await renderPage(<ReviewPage reviewId={openedOn(seed)} />, {
     seed: seedPullRequest(seed),
   })
-  return { html, words: wordsOf(html) }
+  return { html, words: proseOf(html) }
 }
 
 describe('a push that was not read', () => {

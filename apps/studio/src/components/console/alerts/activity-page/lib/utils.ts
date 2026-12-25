@@ -1,14 +1,16 @@
 import type { AlertFiring } from '@/integrations/alerts-api'
+import { isUuid } from '@/shared/uuid'
 import type { ActivityBand, ActivitySearch, ActivitySearchInput } from './types'
-import { ACTIVITY_LIMIT, DAY_BANDS, RULE_ACTIVITY_LIMIT, RULE_ID } from './values'
+import { ACTIVITY_LIMIT, DAY_BANDS, RULE_ACTIVITY_LIMIT } from './values'
 
 /**
  * The router parses `missed=1` into a number, and lays what this returns over the address as it was
- * typed: a filter left out here would come back unread.
+ * typed: a filter left out here would come back unread. The API would only refuse a rule that is no
+ * id.
  */
 export function parseActivitySearch(search: ActivitySearchInput): ActivitySearch {
   return {
-    rule: typeof search.rule === 'string' && RULE_ID.test(search.rule) ? search.rule : undefined,
+    rule: typeof search.rule === 'string' && isUuid(search.rule) ? search.rule : undefined,
     missed: String(search.missed ?? '') === '1' ? '1' : undefined,
   }
 }

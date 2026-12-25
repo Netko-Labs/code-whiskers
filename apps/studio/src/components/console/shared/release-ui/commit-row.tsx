@@ -10,8 +10,9 @@ import {
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { FACT_DOT } from '@/shared/facts'
 import { formatAge, formatDateTime } from '@/shared/format-date'
+import { commitUrl, pullRequestUrl, shortSha } from '@/shared/github-url'
 import { PersonAvatar } from '../console-ui'
-import { type CommitRowProps, commitSubject, commitUrl, pullUrl, shortSha } from './lib'
+import { type CommitRowProps, commitSubject } from './lib'
 import { ReviewVerdict } from './review-verdict'
 
 /** Room above, so the link's own box is 24px and keeps clear of the pull request's below. */
@@ -56,7 +57,7 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
               <>
                 {FACT_DOT}
                 <a
-                  href={pullUrl(repository, prNumber)}
+                  href={pullRequestUrl(repository, prNumber)}
                   target="_blank"
                   rel="noreferrer"
                   className={cn(ROW_CONTROL, QUIET_LINK)}

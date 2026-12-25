@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { createMemoryNote, updateMemoryNote } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash } from '../../../../shared/flash'
 import type { NoteFormProps, NoteFormState } from '../types'
 import { inputOf, problemsOf } from '../utils'
 import { useRefreshMemory } from './use-refresh-memory'
@@ -27,12 +27,10 @@ export function useNoteForm({
       return change?.activityId
     },
     onSuccess: (activityId) => {
-      useConsoleStore
-        .getState()
-        .flash(
-          `Note ${draft.id ? 'saved' : 'added'}. The next review reads it.`,
-          activityId ? () => undo(activityId) : undefined,
-        )
+      flash(
+        `Note ${draft.id ? 'saved' : 'added'}. The next review reads it.`,
+        activityId ? () => undo(activityId) : undefined,
+      )
       onDone()
     },
   })

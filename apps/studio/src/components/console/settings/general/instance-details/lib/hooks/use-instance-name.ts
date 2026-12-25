@@ -1,7 +1,6 @@
 import { InstanceSettingsSchema } from '@code-whiskers/studio-domain'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   type Instance,
   type InstanceSettingsInput,
@@ -9,6 +8,7 @@ import {
   updateInstanceSettings,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { flash, flashFailure } from '../../../../../shared/flash'
 import { formError } from '../../../../lib'
 import type { InstanceNameForm } from '../types'
 
@@ -32,11 +32,11 @@ export function useInstanceName(instance: Instance | undefined): InstanceNameFor
     onError: (error, input, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
       setDraft(input.name)
-      useConsoleStore.getState().flashFailure(`Not renamed: ${failureReason(error)}`)
+      flashFailure(`Not renamed: ${failureReason(error)}`)
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(key, (current) => current && { ...current, ...settings })
-      useConsoleStore.getState().flash(`Renamed to ${settings.name}`)
+      flash(`Renamed to ${settings.name}`)
     },
   })
 

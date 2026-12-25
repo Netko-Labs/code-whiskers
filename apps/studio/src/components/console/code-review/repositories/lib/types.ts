@@ -88,11 +88,6 @@ export type RepositoriesBodyProps = RepositoryFilter & {
   onClear: () => void
 }
 
-export type RepositoriesActionsProps = {
-  installUrl: string | undefined
-  isLoading: boolean
-}
-
 export type RepositoryListProps = {
   list: RepositoryListState
 }

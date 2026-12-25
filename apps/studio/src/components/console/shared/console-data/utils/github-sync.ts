@@ -3,6 +3,7 @@ import { ResponseError } from '@/integrations/observability'
 import { organizationsQuery, repositoriesQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
+import { slugOf } from '@/shared/github-url'
 import { READS_BY_ACCESS } from '../values'
 
 const hasFailed = (query: Query) => query.state.status === 'error'
@@ -14,7 +15,7 @@ function accessOf(queryClient: QueryClient): string {
   const repositories = queryClient.getQueryData(repositoriesQuery().queryKey)
   return JSON.stringify([
     organizations?.map((org) => `${org.installationId} ${org.login}`).sort(),
-    repositories?.map((repo) => `${repo.installationId} ${repo.owner}/${repo.name}`).sort(),
+    repositories?.map((repo) => `${repo.installationId} ${slugOf(repo)}`).sort(),
   ])
 }
 

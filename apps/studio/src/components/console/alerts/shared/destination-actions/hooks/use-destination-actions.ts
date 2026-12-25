@@ -1,12 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { deleteIntegration, testIntegration } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { DestinationActions, DestinationTarget } from '../types'
 import { useRefreshDestinations } from './use-refresh-destinations'
-
-const flash = (message: string) => useConsoleStore.getState().flash(message)
-const flashFailure = (message: string) => useConsoleStore.getState().flashFailure(message)
 
 export function useDestinationActions(): DestinationActions {
   const refresh = useRefreshDestinations()

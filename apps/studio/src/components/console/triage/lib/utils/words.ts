@@ -1,14 +1,13 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { WhiskersLogPattern, WhiskersOverview } from '@/integrations/whiskers'
 import { formatAgo } from '@/shared/format-date'
+import { formatList } from '@/shared/format-names'
 import { loggedThisHour, placeOf, reasonAndPlace } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { formatUntil } from '../../../shared/issue-lifecycle'
 import { DONE_DAYS } from '../constants'
 import type { HourColumn, TriageEntry, TriageModel } from '../types'
 import { RETURNS_WHEN } from '../values'
-
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 const verbOf = ({ issue }: ConsoleItem): string => {
   if (!issue) return 'Done'
@@ -89,7 +88,7 @@ export function dayNote(totals: WhiskersOverview['totals'] | undefined): string 
     !!totals.deployCount && countOf(totals.deployCount, 'deploy'),
   ].filter((part) => part !== false)
   if (parts.length === 0) return 'Nothing came in since yesterday.'
-  return `Since yesterday: ${LIST.format(parts)}.`
+  return `Since yesterday: ${formatList(parts)}.`
 }
 
 /** How often a log pattern repeats, as the first thing its pane says. */

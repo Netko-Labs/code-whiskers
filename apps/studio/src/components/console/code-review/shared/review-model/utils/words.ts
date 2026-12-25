@@ -1,15 +1,15 @@
 import { countOf, nounFor } from '@/components/shared/stats'
+import { MINUTE_MS } from '@/shared/format-date'
+import { shortSha } from '@/shared/github-url'
+import { upperFirst } from '@/shared/letter-case'
 import { workerSentence } from '../../../../shared/worker-words'
 import type { LoopFacts, LoopSentenceInput, UnreadFile } from '../types'
 import { INTERRUPTED_PATTERN, NUMBER_WORDS, ROUND_LIMIT } from '../values'
-import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime, shortSha } from './format'
+import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime } from './format'
 import { handoverReason, isOfOtherBase } from './standing'
 
 const PERSON_DECIDES = 'A person decides from here.'
 const PAUSED = 'reviews are paused, so nobody reads the next push'
-const MINUTE_MS = 60_000
-
-export const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
 /** A sentence starts with a word: "two findings", "14 findings". */
 export function inWords(count: number, noun: string): string {
@@ -59,7 +59,7 @@ function workLeft(facts: LoopFacts, isPaused: boolean): string {
   const { toFix, unread } = facts
   if (toFix > 0) {
     const next = isPaused ? PAUSED : 'Whiskers reads the next push on its own'
-    return `${roundIn(facts)}${capital(leftInWords(facts))}${alsoUnread(facts)}; ${next}.`
+    return `${roundIn(facts)}${upperFirst(leftInWords(facts))}${alsoUnread(facts)}; ${next}.`
   }
   if (isReadInFull(facts)) {
     return `${roundIn(facts)}Nothing left to fix; Whiskers updates its verdict on its own.`
@@ -95,7 +95,7 @@ function merged({ toFix, settled, head, round }: LoopFacts): string {
 
 function closed({ toFix }: LoopFacts): string {
   if (toFix === 0) return 'Closed without merging.'
-  return `Closed without merging. ${capital(inWords(toFix, 'finding'))} ${toFix > 1 ? 'were' : 'was'} never fixed.`
+  return `Closed without merging. ${upperFirst(inWords(toFix, 'finding'))} ${toFix > 1 ? 'were' : 'was'} never fixed.`
 }
 
 function reading({ review }: LoopFacts, now: Date): string {
@@ -132,7 +132,7 @@ function unread(facts: LoopFacts, isPaused: boolean): string {
   const { review, head } = facts
   const isDropped = review?.status === 'superseded' && (!head || review.headSha === head)
   if (isDropped && review.summary) {
-    return `${capital(commitOf(review.headSha))} was not reviewed.${reasonIn(review.summary)}`
+    return `${upperFirst(commitOf(review.headSha))} was not reviewed.${reasonIn(review.summary)}`
   }
   const what = whatIsUnread(facts)
   return isPaused
@@ -152,7 +152,7 @@ export function loopSentence({
     case 'closed':
       return closed(facts)
     case 'queued':
-      return `${capital(commitOf(facts.review?.headSha))} is waiting for its turn; Whiskers starts on its own.`
+      return `${upperFirst(commitOf(facts.review?.headSha))} is waiting for its turn; Whiskers starts on its own.`
     case 'reading':
       return reading(facts, now)
     case 'failed':
@@ -165,7 +165,7 @@ export function loopSentence({
       if (facts.isDraft) return 'Nothing left to fix. It is still a draft.'
       if (facts.suggestions === 0) return 'Ready to merge.'
       const verb = facts.suggestions > 1 ? 'are' : 'is'
-      return `Ready to merge. ${capital(inWords(facts.suggestions, 'suggestion'))} ${verb} still open.`
+      return `Ready to merge. ${upperFirst(inWords(facts.suggestions, 'suggestion'))} ${verb} still open.`
     }
     default:
       return workLeft(facts, isPaused)

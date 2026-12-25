@@ -6,10 +6,10 @@ import {
   whiskersLatestTelemetryQuery,
   whiskersProjectsQuery,
 } from '@/integrations/whiskers'
+import { DAY_MS } from '@/shared/format-date'
 import { renderPage } from '@/shared/render-page'
 import { LogsExplorer } from './logs-explorer'
 import { ServicesPage } from './services'
-import { DAY_MS } from './shared/telemetry-time'
 import { TracesPage } from './traces'
 
 const PAGES: [string, ReactNode][] = [

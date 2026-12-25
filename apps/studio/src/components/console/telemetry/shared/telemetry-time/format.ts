@@ -1,6 +1,5 @@
-import { formatMessageTime, formatTimeOfDay } from '@/shared/format-date'
+import { formatDay, formatMessageTime, formatTimeOfDay, MINUTE_MS } from '@/shared/format-date'
 
-const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
 /** `h23`, not `hour12: false`: that can write the hour after midnight as 24. */
 const LINE_FORMAT: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
@@ -26,13 +25,8 @@ export function formatDuration(ms: number): string {
 
 /** A limit somebody chose, the way they would say it: `1s`, not the `1.00s` that lines up below others. */
 export function formatLimit(ms: number): string {
-  if (ms >= 60_000) return formatDuration(ms)
+  if (ms >= MINUTE_MS) return formatDuration(ms)
   return ms < 1000 ? `${Number(ms.toFixed(2))}ms` : `${Number((ms / 1000).toFixed(2))}s`
-}
-
-/** Pass `UTC` for a day the worker counted, which begins at its own midnight. */
-export function formatDay(date: Date, timeZone?: string): string {
-  return date.toLocaleDateString('en-US', { ...DAY_FORMAT, timeZone })
 }
 
 /** The day a list groups by, the way people say it. */
@@ -57,12 +51,13 @@ export function formatMoment(date: Date, now = new Date()): string {
 
 /** `Dec 23, 2026, 14:02:07.381`. */
 export function formatStamp(date: Date): string {
-  return `${date.toLocaleDateString('en-US', { year: 'numeric', ...DAY_FORMAT })}, ${formatClock(date)}`
+  const day = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  return `${day}, ${formatClock(date)}`
 }
 
 /** `Dec 23, 21:40–22:10`, naming the second day only when it is another one. */
 export function formatWindow(from: Date, to: Date): string {
-  const isShort = to.getTime() - from.getTime() < 60_000
+  const isShort = to.getTime() - from.getTime() < MINUTE_MS
   const time = isShort ? formatTimeOfDay : formatMessageTime
   const start = `${formatDay(from)}, ${time(from)}`
   if (from.toDateString() === to.toDateString()) return `${start}–${time(to)}`

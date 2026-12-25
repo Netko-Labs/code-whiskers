@@ -1,3 +1,5 @@
+import { upperFirst } from '@/shared/letter-case'
+
 /** One that already stands in backticks is left alone. */
 const VARIABLE_NAME = /(?<!`)\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g
 
@@ -5,5 +7,5 @@ const VARIABLE_NAME = /(?<!`)\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g
 export function workerSentence(text: string): string {
   const said = text.trim()
   const ended = /[.!?…]$/.test(said) ? said : `${said}.`
-  return `${ended.charAt(0).toUpperCase()}${ended.slice(1)}`.replace(VARIABLE_NAME, '`$&`')
+  return upperFirst(ended).replace(VARIABLE_NAME, '`$&`')
 }

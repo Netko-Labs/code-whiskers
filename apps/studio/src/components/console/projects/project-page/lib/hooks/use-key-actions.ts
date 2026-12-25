@@ -6,7 +6,7 @@ import {
   WHISKERS_QUERY_KEY,
   type WhiskersProject,
 } from '@/integrations/whiskers'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { KeyActions, KeyChange } from '../types'
 import { keyChangeWords, keyFailureWords } from '../utils'
 
@@ -28,11 +28,10 @@ export function useKeyActions(project: WhiskersProject): KeyActions {
         change.kind === 'enable' && !change.isEnabled
           ? () => mutation.mutate({ ...change, isEnabled: true })
           : undefined
-      useConsoleStore.getState().flash(keyChangeWords(change, enabled === 1), undo)
+      flash(keyChangeWords(change, enabled === 1), undo)
       return queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
     },
-    onError: (error, change) =>
-      useConsoleStore.getState().flashFailure(keyFailureWords(change, error)),
+    onError: (error, change) => flashFailure(keyFailureWords(change, error)),
   })
 
   return {

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useRetryFailed } from '@/components/console/shared/failed-reads'
-import { useConsoleStore } from '@/components/console/use-console-store'
 import {
   instanceReviewerQuery,
   type ReviewerSettings,
@@ -9,6 +8,7 @@ import {
   updateReviewerSettings,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { flash, flashFailure } from '../../../../../shared/flash'
 import type { ReviewerEdits, ReviewerField, ReviewerSettingsForm } from '../types'
 import { activeProviders, draftFrom, parseDraft, withEdit } from '../utils'
 import { MODEL_PROVIDER } from '../values'
@@ -37,10 +37,9 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
         exact: true,
       })
       setEdits({})
-      useConsoleStore.getState().flash('Reviewer saved')
+      flash('Reviewer saved')
     },
-    onError: (error) =>
-      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
+    onError: (error) => flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

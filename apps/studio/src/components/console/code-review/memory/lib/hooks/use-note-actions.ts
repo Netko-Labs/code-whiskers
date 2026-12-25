@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { deleteMemoryNote, updateMemoryNote } from '@/integrations/studio-api'
-import { useConsoleStore } from '../../../../use-console-store'
+import { flash, flashFailure } from '../../../../shared/flash'
 import type { NoteActions, NoteChange } from '../types'
 import { changeFailureWords, changeWords } from '../utils'
 import { useRefreshMemory } from './use-refresh-memory'
@@ -18,12 +18,9 @@ export function useNoteActions(): NoteActions {
   const mutation = useMutation({
     mutationFn: apply,
     onSuccess: ({ activityId, findings }, change) => {
-      useConsoleStore
-        .getState()
-        .flash(changeWords(change, findings), activityId ? () => undo(activityId) : undefined)
+      flash(changeWords(change, findings), activityId ? () => undo(activityId) : undefined)
     },
-    onError: (error, change) =>
-      useConsoleStore.getState().flashFailure(changeFailureWords(change, error)),
+    onError: (error, change) => flashFailure(changeFailureWords(change, error)),
     onSettled: refresh,
   })
   return { isPending: mutation.isPending, run: (change) => mutation.mutate(change) }

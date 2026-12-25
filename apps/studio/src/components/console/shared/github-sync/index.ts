@@ -1,1 +1,1 @@
-export { SyncNow } from './sync-now'
+export { GithubActions } from './github-actions'

@@ -87,7 +87,9 @@ test('only what it did to the issues has a list; the rest is one line under them
   expect(quiet).not.toContain('What it broke')
   const broke = await show({
     stats: { ...DETAIL.stats, newIssues: 1 },
-    newIssues: [{ id: 'a', title: 'TypeError: boom', badges: [], lastSeen: new Date() }],
+    newIssues: [
+      { id: 'a', title: 'TypeError: boom', level: 'error', badges: [], lastSeen: new Date() },
+    ],
   } as unknown as Partial<WhiskersReleaseDetail>)
   expect(broke).toContain('What it broke')
   expect(broke).toContain('No issue came back in it and none was resolved with it.')

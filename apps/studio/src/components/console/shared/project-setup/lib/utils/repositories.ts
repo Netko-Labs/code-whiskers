@@ -1,3 +1,4 @@
+import { slugOf } from '@/shared/github-url'
 import type { RepositoryListState, RepositoryOption } from '../types'
 
 const NO_REPOSITORY = ''
@@ -7,7 +8,7 @@ export function repositoryOptionsOf(
   repos: { owner: string; name: string }[],
   linked: string | null = null,
 ): RepositoryOption[] {
-  const slugs = new Set(repos.map((repo) => `${repo.owner}/${repo.name}`))
+  const slugs = new Set(repos.map(slugOf))
   if (linked) slugs.add(linked)
   return [
     { value: NO_REPOSITORY, label: 'No repository' },

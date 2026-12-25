@@ -1,5 +1,6 @@
 import type { TriageItemKind, TriageRecord } from '@/integrations/studio-api'
 import type { WhiskersPullRequest } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
 import type { ConsoleItem } from '../../console-model'
 import { type ConsoleScope, isInScope, PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import type { DoneItemsResult } from '../types'
@@ -21,7 +22,7 @@ export function doneRecords(records: TriageRecord[], now: Date): TriageRecord[] 
 export function mergePulls(...lists: WhiskersPullRequest[][]): WhiskersPullRequest[] {
   const byRef = new Map<string, WhiskersPullRequest>()
   for (const pull of lists.flat()) {
-    const ref = `${pull.owner}/${pull.repo}#${pull.number}`.toLowerCase()
+    const ref = `${slugOf(pull)}#${pull.number}`.toLowerCase()
     if (!byRef.has(ref)) byRef.set(ref, pull)
   }
   return [...byRef.values()]

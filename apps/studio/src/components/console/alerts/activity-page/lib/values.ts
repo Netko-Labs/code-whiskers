@@ -7,5 +7,3 @@ export const DAY_BANDS = [
 /** As many as one request brings. */
 export const ACTIVITY_LIMIT = 100
 export const RULE_ACTIVITY_LIMIT = 50
-/** Anything else in the URL would only be refused by the API. */
-export const RULE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
