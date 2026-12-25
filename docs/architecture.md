@@ -138,11 +138,12 @@ The worker's `/v1`, the way studio and scripts read it:
 | `projects`, `projects/:id` with `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
 
 `projectId` takes up to 1,000 ids and 8,000 characters on every read (`MAX_SCOPED_PROJECTS`,
-`MAX_SCOPE_LENGTH`), because an address has to fit with its headers into the 16 KB Bun reads. More
-are refused with a 422 rather than answered in part. `pull-requests?refs=` asks for up to 100 by
-name, `owner/name#number` between commas: which ones are assigned or snoozed only studio knows, and
-the console finds them this way however many are open. A text with a NUL in it, or a date outside
-what Postgres knows, gets a 422 with the reason from either app.
+`MAX_SCOPE_LENGTH`), because an address has to fit with its headers into the 16 KB Bun reads. Ids
+count up from 1, so a thousand of seven digits still fit. More are refused with a 422 rather than
+answered in part. `pull-requests?refs=` asks for up to 100 by name, `owner/name#number` between
+commas: which ones are assigned or snoozed only studio knows, and the console finds them this way
+however many are open. A text with a NUL in it, or a date outside what Postgres knows, gets a 422
+with the reason from either app.
 
 Between the apps:
 

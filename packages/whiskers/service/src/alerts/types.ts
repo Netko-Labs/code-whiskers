@@ -1,4 +1,4 @@
-import type { ALERT_LEVELS, ALERT_TRIGGERS } from '@code-whiskers/whiskers-domain'
+import type { ALERT_LEVELS, ALERT_TRIGGERS, LoopVerdict } from '@code-whiskers/whiskers-domain'
 
 export type AlertTrigger = (typeof ALERT_TRIGGERS)[number]
 export type AlertLevel = (typeof ALERT_LEVELS)[number]
@@ -62,6 +62,7 @@ export interface ReviewRow {
   title: string | null
   summary: string | null
   round: number | null
+  loopVerdict: LoopVerdict | null
   /** Open findings that block a merge. */
   blockers: number
   unreadFiles: string[]
