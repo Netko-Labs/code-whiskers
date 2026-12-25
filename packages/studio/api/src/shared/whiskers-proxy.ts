@@ -6,6 +6,7 @@ import {
   WHISKERS_REFUSED_TOKEN,
 } from '@code-whiskers/studio-service'
 import { noAccessResponse } from './no-access'
+import { FORBIDDEN_ORIGIN, isForeignWrite } from './origin-guard'
 import { signedInCaller } from './session'
 import { allowSlowAnswer } from './slow-answer'
 
@@ -65,6 +66,7 @@ async function callerOf(request: Request): Promise<string | null> {
  * here; the worker gets the token that says studio let them in.
  */
 export async function forwardSignedInToWhiskers(request: Request): Promise<Response> {
+  if (isForeignWrite(request)) return Response.json({ error: FORBIDDEN_ORIGIN }, { status: 403 })
   const userId = await callerOf(request)
   if (!userId) return Response.json({ error: 'unauthorized' }, { status: 401 })
   if (!(await hasInstanceAccess(userId))) return noAccessResponse()

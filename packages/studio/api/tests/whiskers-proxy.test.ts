@@ -127,6 +127,25 @@ describe('forwardSignedInToWhiskers', () => {
     expect(received).toHaveLength(0)
   })
 
+  test('a write is taken from the pages of studio, not from those of another origin', async () => {
+    sessionUser = { id: 'u1' }
+    const { baseUrl } = studioEnvConfig.app
+    const answerTo = async (method: string, origin?: string) => {
+      const headers = { cookie: 'better-auth.session_token=secret', ...(origin && { origin }) }
+      const asked = new Request('https://whiskers.netko.dev/v1/projects', { method, headers })
+      return (await forwardSignedInToWhiskers(asked)).status
+    }
+
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+      expect(await answerTo(method, 'https://elsewhere.example')).toBe(403)
+      expect(await answerTo(method, 'null')).toBe(403)
+    }
+    expect(received).toHaveLength(0)
+    expect(await answerTo('POST', new URL(baseUrl).origin)).toBe(200)
+    expect(await answerTo('POST')).toBe(200)
+    expect(await answerTo('GET', 'https://elsewhere.example')).toBe(200)
+  })
+
   test('a revoked or unknown key is refused', async () => {
     const response = await forwardSignedInToWhiskers(bearer('cw_dead'))
     expect(response.status).toBe(401)

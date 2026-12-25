@@ -26,14 +26,19 @@ function trustedOrigins(): Set<string> {
 
 export const isTrustedOrigin = (origin: string): boolean => trustedOrigins().has(origin)
 
+export const FORBIDDEN_ORIGIN = 'Forbidden origin'
+
 /**
  * Cookie-authenticated writes only from our own pages. A request with no Origin carries no
  * ambient browser cookie worth forging, so it passes to the route's own auth.
  */
+export function isForeignWrite({ method, headers }: Request): boolean {
+  if (SAFE_METHODS.has(method)) return false
+  const origin = headers.get('origin')
+  return Boolean(origin && !isTrustedOrigin(origin))
+}
+
 export const originGuard = new Elysia({ name: 'origin-guard' }).request(({ request, status }) => {
-  if (SAFE_METHODS.has(request.method)) return
-  const origin = request.headers.get('origin')
-  if (!origin || isTrustedOrigin(origin)) return
-  if (OPEN_PATHS.test(new URL(request.url).pathname)) return
-  return status(403, 'Forbidden origin')
+  if (!isForeignWrite(request) || OPEN_PATHS.test(new URL(request.url).pathname)) return
+  return status(403, FORBIDDEN_ORIGIN)
 })
