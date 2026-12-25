@@ -1,3 +1,5 @@
-export { useHotspotMap } from './hooks/use-hotspot-map'
+export { useCodebaseMap } from './hooks/use-codebase-map'
+export { useMapFilter } from './hooks/use-map-filter'
 export type * from './types'
 export * from './utils'
+export * from './values'

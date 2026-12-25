@@ -1,0 +1,205 @@
+import { countOf, nounFor } from '@/components/shared/stats'
+import type { LoopFacts, LoopSentenceInput, UnreadFile } from '../types'
+import { INTERRUPTED_PATTERN, NUMBER_WORDS, ROUND_LIMIT } from '../values'
+import { isInterrupted, isLeftToPerson, isPartialReview, isReadNextTime, shortSha } from './format'
+import { handoverReason } from './standing'
+
+const PERSON_DECIDES = 'A person decides from here.'
+const PAUSED = 'reviews are paused, so nobody reads the next push'
+const MINUTE_MS = 60_000
+
+export const capital = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+
+/** A sentence starts with a word: "two findings", "14 findings". */
+export function inWords(count: number, noun: string): string {
+  return `${NUMBER_WORDS[count] ?? count} ${nounFor(count, noun)}`
+}
+
+const commitOf = (sha: string | null | undefined) =>
+  sha ? `\`${shortSha(sha)}\`` : 'the newest push'
+
+/** Ends whatever the worker wrote as a sentence of ours would. */
+function asSentence(text: string | null | undefined): string {
+  const line = text?.trim()
+  if (!line) return ''
+  return ` ${capital(line)}${/[.!?]$/.test(line) ? '' : '.'}`
+}
+
+function roundIn({ round }: LoopFacts): string {
+  if (round === null) return ''
+  return round > ROUND_LIMIT ? `Round ${round}. ` : `Round ${round} of ${ROUND_LIMIT}. `
+}
+
+function leftInWords({ toFix, critical }: LoopFacts): string {
+  if (critical === toFix) return `${inWords(toFix, 'critical finding')} left`
+  const among = critical > 0 ? `, ${NUMBER_WORDS[critical] ?? critical} of them critical` : ''
+  return `${inWords(toFix, 'finding')} left${among}`
+}
+
+function unreadInWords(files: UnreadFile[]): string {
+  if (files.length === 0) return 'part of the change'
+  return inWords(files.length, 'file')
+}
+
+/** What reads the rest: a file that is too long is left out of the next review as well. */
+function whoReadsRest(unread: UnreadFile[], isPaused: boolean): string {
+  const them = unread.length > 1 ? 'them' : 'it'
+  if (isLeftToPerson(unread)) return `a person reads ${them} before this merges`
+  if (isPaused) return PAUSED
+  const again = unread.filter(({ reason }) => reason !== 'too_long').length
+  const which = again < unread.length ? `${NUMBER_WORDS[again] ?? again} of them` : them
+  return `the next review tries ${which} again`
+}
+
+/** Files hold the merge as well, however many findings are fixed. */
+const alsoUnread = ({ unread }: LoopFacts): string =>
+  unread.length > 0 ? `, and ${inWords(unread.length, 'file')} not read` : ''
+
+function workLeft(facts: LoopFacts, isPaused: boolean): string {
+  const { toFix, unread, settled } = facts
+  if (toFix > 0) {
+    const next = isPaused ? PAUSED : 'Whiskers reads the next push on its own'
+    return `${roundIn(facts)}${capital(leftInWords(facts))}${alsoUnread(facts)}; ${next}.`
+  }
+  if (!isPartialReview(settled?.summary ?? null)) {
+    return `${roundIn(facts)}Nothing left to fix; Whiskers updates its verdict on its own.`
+  }
+  const what = `${unreadInWords(unread)} ${unread.length > 1 ? 'were' : 'was'} not read`
+  return `${roundIn(facts)}Nothing left to fix, but ${what}; ${whoReadsRest(unread, isPaused)}.`
+}
+
+function handover(facts: LoopFacts): string {
+  const { toFix, unread, round } = facts
+  const reason = handoverReason(facts)
+  if (reason === 'round_limit') {
+    const after = inWords(round ?? ROUND_LIMIT, 'round')
+    return `Whiskers stopped after ${after} with ${inWords(toFix, 'finding')} left${alsoUnread(facts)}. ${PERSON_DECIDES}`
+  }
+  if (reason === 'stalled') {
+    const same = toFix === 1 ? 'the same finding' : `the same ${inWords(toFix, 'finding')}`
+    return `Whiskers stopped: two pushes in a row left ${same} open${alsoUnread(facts)}. ${PERSON_DECIDES}`
+  }
+  if (unread.length === 0) return `Nothing left to fix. ${PERSON_DECIDES}`
+  const them = unread.length > 1 ? 'them' : 'it'
+  return `Nothing left to fix, but Whiskers could not read ${unreadInWords(unread)}. A person reads ${them} and decides from here.`
+}
+
+function merged({ toFix, settled, head, round }: LoopFacts): string {
+  if (!settled) return 'Merged before Whiskers read it.'
+  if (toFix > 0) return `Merged with ${inWords(toFix, 'finding')} left to fix.`
+  const after = round === null ? '' : ` after ${inWords(round, 'round')}`
+  return head !== null && settled.headSha !== head
+    ? `Merged${after}. Nobody read its last push, ${commitOf(head)}.`
+    : `Merged${after} with nothing left to fix.`
+}
+
+function closed({ toFix }: LoopFacts): string {
+  if (toFix === 0) return 'Closed without merging.'
+  return `Closed without merging. ${capital(inWords(toFix, 'finding'))} ${toFix > 1 ? 'were' : 'was'} never fixed.`
+}
+
+function reading({ review }: LoopFacts, now: Date): string {
+  const what = `Reading ${commitOf(review?.headSha)}`
+  if (!review?.startedAt) return `${what}.`
+  const minutes = Math.floor((now.getTime() - review.startedAt.getTime()) / MINUTE_MS)
+  if (minutes < 1) return `${what}, just started.`
+  return `${what}, ${minutes < 60 ? inWords(minutes, 'minute') : 'over an hour'} in.`
+}
+
+function failed({ review }: LoopFacts, isPaused: boolean): string {
+  const how = review && isInterrupted(review) ? 'was interrupted' : 'failed'
+  const why = asSentence(review?.summary?.replace(INTERRUPTED_PATTERN, ''))
+  const next = isPaused ? 'Reviews are paused for this repository.' : 'Run it again, or push.'
+  return `The review of ${commitOf(review?.headSha)} ${how}.${why} ${next}`
+}
+
+function unread({ review, head }: LoopFacts, isPaused: boolean): string {
+  const isDropped = review?.status === 'superseded' && (!head || review.headSha === head)
+  if (isDropped && review.summary) {
+    return `${capital(commitOf(review.headSha))} was not reviewed.${asSentence(review.summary)}`
+  }
+  const what = head ? `Nobody has read ${commitOf(head)}, the newest push` : 'Nobody has read it'
+  return isPaused
+    ? `${what}: reviews are paused for this repository.`
+    : `${what}. Run a review, or push again.`
+}
+
+/** Where the loop stands and who moves next. Commits are in backticks, for `CodeText`. */
+export function loopSentence({
+  facts,
+  isPaused = false,
+  now = new Date(),
+}: LoopSentenceInput): string {
+  switch (facts.standing) {
+    case 'merged':
+      return merged(facts)
+    case 'closed':
+      return closed(facts)
+    case 'queued':
+      return `${capital(commitOf(facts.review?.headSha))} is waiting for its turn; Whiskers starts on its own.`
+    case 'reading':
+      return reading(facts, now)
+    case 'failed':
+      return failed(facts, isPaused)
+    case 'unread':
+      return unread(facts, isPaused)
+    case 'needs_human':
+      return handover(facts)
+    case 'mergeable': {
+      if (facts.isDraft) return 'Nothing left to fix. It is still a draft.'
+      if (facts.suggestions === 0) return 'Ready to merge.'
+      const verb = facts.suggestions > 1 ? 'are' : 'is'
+      return `Ready to merge. ${capital(inWords(facts.suggestions, 'suggestion'))} ${verb} still open.`
+    }
+    default:
+      return workLeft(facts, isPaused)
+  }
+}
+
+function filesNotRead({ unread }: LoopFacts): string {
+  if (unread.length === 0) return 'Not read in full'
+  return unread.some(isReadNextTime)
+    ? `${countOf(unread.length, 'file')} not read`
+    : `${countOf(unread.length, 'file')} nobody read`
+}
+
+function toFixInRow({ toFix, critical }: LoopFacts): string {
+  if (critical === 0) return `${toFix} to fix`
+  return critical === toFix
+    ? `${critical} critical to fix`
+    : `${toFix} to fix, ${critical} critical`
+}
+
+function handoverInRow(facts: LoopFacts): string {
+  const reason = handoverReason(facts)
+  if (reason === 'unread') return filesNotRead(facts)
+  return reason === 'round_limit'
+    ? `${facts.toFix} left after ${countOf(facts.round ?? ROUND_LIMIT, 'round')}`
+    : `${facts.toFix} left, no progress`
+}
+
+/** The same for one row of a list, without what its band has said: that it is ready, or unread. */
+export function loopWords(facts: LoopFacts, pushes: number): string {
+  const { standing, toFix, suggestions, isDraft, round } = facts
+  switch (standing) {
+    case 'merged':
+      return toFix > 0 ? `Merged with ${toFix} to fix` : ''
+    case 'closed':
+      return toFix > 0 ? `${toFix} never fixed` : ''
+    case 'queued':
+      return `Push ${pushes} waits its turn`
+    case 'reading':
+      return `Reading push ${pushes}`
+    case 'failed':
+      return 'Review failed'
+    case 'unread':
+      return round === null ? '' : `Read up to round ${round}`
+    case 'needs_human':
+      return handoverInRow(facts)
+    case 'mergeable':
+      if (isDraft) return 'Nothing to fix'
+      return suggestions > 0 ? countOf(suggestions, 'suggestion') : ''
+    default:
+      return toFix > 0 ? toFixInRow(facts) : filesNotRead(facts)
+  }
+}

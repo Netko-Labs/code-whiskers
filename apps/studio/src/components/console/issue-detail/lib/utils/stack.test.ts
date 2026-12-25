@@ -9,7 +9,6 @@ import {
   positionOf,
   rootCauseOf,
   sourceLinesOf,
-  splitPath,
   stackDepth,
   stackNoteOf,
   stackText,
@@ -155,16 +154,6 @@ describe('sourceLinesOf', () => {
 })
 
 describe('where a frame is', () => {
-  test('folders apart from the file, for paths, URLs and Windows', () => {
-    expect(splitPath('/app/src/orders.mjs')).toEqual({
-      directory: '/app/src/',
-      name: 'orders.mjs',
-    })
-    expect(splitPath('https://shop.dev/assets/index-Bk.js').name).toBe('index-Bk.js')
-    expect(splitPath('C:\\app\\Orders.cs').name).toBe('Orders.cs')
-    expect(splitPath('worker.py')).toEqual({ directory: '', name: 'worker.py' })
-  })
-
   test('the column shows only where the source did not come along', () => {
     expect(positionOf(frame('Rn', { line: 2, column: 47_021 }))).toBe(':2:47021')
     expect(positionOf(frame('createOrder', { line: 22, column: 11, context: 'x' }))).toBe(':22')

@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ArrivalEntry } from '../types'
+import type { ArrivalMemory } from '../types'
+import { arrivalsSince } from '../utils'
 
-const NONE = new Set<string>()
+const NONE: ReadonlyMap<string, string> = new Map()
 
-/** Keys whose stamp changed since the previous answer; the first answer marks nothing. */
-export function useArrivals(entries: ArrivalEntry[]): Set<string> {
-  const seen = useRef<Map<string, string> | null>(null)
+/** Rows that changed while the page was open. `null` while there is no answer to compare with. */
+export function useArrivals(answer: ArrivalMemory | null): ReadonlyMap<string, string> {
+  const last = useRef<ArrivalMemory | null>(null)
   const [arrivals, setArrivals] = useState(NONE)
 
   useEffect(() => {
-    const previous = seen.current
-    seen.current = new Map(entries.map((entry) => [entry.key, entry.stamp]))
-    if (!previous) return
-    const fresh = entries.filter((entry) => previous.get(entry.key) !== entry.stamp)
-    if (fresh.length > 0) setArrivals(new Set(fresh.map((entry) => entry.key)))
-  }, [entries])
+    if (!answer) return
+    const moved = arrivalsSince(last.current, answer)
+    last.current = answer
+    setArrivals((current) => (moved.size > 0 || current.size > 0 ? moved : current))
+  }, [answer])
 
   return arrivals
 }

@@ -29,4 +29,7 @@ export const whiskersTestEventSchema = z.object({ issueId: z.string(), eventId: 
 
 export const whiskersDeletedSchema = z.object({ deleted: z.boolean() })
 
-export const whiskersErrorBodySchema = z.object({ error: z.string() })
+export const whiskersErrorBodySchema = z.object({
+  error: z.string(),
+  state: z.string().optional(),
+})

@@ -5,6 +5,8 @@ export { DataListSkeleton } from './data-list-skeleton'
 export { DataRow } from './data-row'
 export {
   DataRowActions,
+  DataRowChevron,
+  DataRowDetail,
   DataRowLead,
   DataRowMeta,
   DataRowNote,
@@ -17,6 +19,7 @@ export type {
   DataListFooterProps,
   DataListProps,
   DataListSkeletonProps,
+  DataRowChevronProps,
   DataRowMetaProps,
   DataRowPartProps,
   DataRowProps,

@@ -1,5 +1,5 @@
 import type { WhiskersFinding, WhiskersReview } from '@/integrations/whiskers'
-import type { FileGroup, FindingClaim, ReviewedFinding } from '../types'
+import type { FileGroup, FindingClaim, FindingSeverity, ReviewedFinding } from '../types'
 import { LINE_WINDOW, NEARBY_TITLE, SAME_TITLE, SEVERITY_RANK, TITLE_STOPWORDS } from '../values'
 import { isPartialReview } from './format'
 
@@ -33,14 +33,35 @@ export function isSameFinding(a: FindingClaim, b: FindingClaim): boolean {
   return isNearby && score >= NEARBY_TITLE
 }
 
+/** What holds a merge. The rest are suggestions. */
+export function isBlocking(severity: FindingSeverity): boolean {
+  return severity === 'critical' || severity === 'high'
+}
+
 /** A complete full read vouches for what it no longer reports; a delta or partial one does not. */
 function isFullRead(push: WhiskersReview): boolean {
   return push.diffScope === 'full' && !isPartialReview(push.summary)
 }
 
-/** The worker carries an open blocker from push to push: one the next push lacks is settled. */
-function isCarried({ fingerprint, severity }: WhiskersFinding): boolean {
-  return !!fingerprint && (severity === 'critical' || severity === 'high')
+/** `later` are the pushes read after the one that raised it, oldest first. */
+function settlementOf(
+  { fingerprint, severity }: WhiskersFinding,
+  later: WhiskersReview[],
+): Pick<ReviewedFinding, 'status' | 'settledBy'> {
+  const isNamed = (ids: string[] | undefined) => !!fingerprint && !!ids?.includes(fingerprint)
+  for (const push of later) {
+    if (isNamed(push.fixedSinceLastRound)) return { status: 'fixed', settledBy: push }
+    if (isNamed(push.withdrawnSinceLastRound)) return { status: 'answered', settledBy: push }
+  }
+  const next = later[0] ?? null
+  // A worker that names nothing still carries an open blocker along: one the next push lacks is gone.
+  if (next && !next.fixedSinceLastRound && fingerprint && isBlocking(severity)) {
+    return { status: 'fixed', settledBy: next }
+  }
+  const fullRead = later.find(isFullRead)
+  return fullRead
+    ? { status: 'fixed', settledBy: fullRead }
+    : { status: 'outdated', settledBy: next }
 }
 
 /** The push whose findings a page shows: the chosen one once done, else the last done before it. */
@@ -57,9 +78,8 @@ export function basisPush(
 }
 
 /**
- * Every finding as of `basis`: its own are open. An earlier push's finding nobody re-reported is
- * resolved when it was a blocker or a complete full read came after it, outdated when only deltas
- * did.
+ * Every finding as of `basis`, once: its own are open, and one of an earlier push that it lacks was
+ * settled on the way, or nobody looked at it again. What was dismissed here is answered.
  */
 export function findingsAsOf(
   pushes: WhiskersReview[],
@@ -67,33 +87,31 @@ export function findingsAsOf(
   basis: WhiskersReview,
   isDismissed: (finding: WhiskersFinding) => boolean,
 ): ReviewedFinding[] {
-  const done = pushes
+  const read = pushes
     .filter((push) => push.status === 'completed' && push.createdAt <= basis.createdAt)
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-  const result: ReviewedFinding[] = findings
+  const result: Omit<ReviewedFinding, 'isDismissed'>[] = findings
     .filter((finding) => finding.reviewId === basis.id)
     .map((finding) => ({ finding, status: 'open', reportedBy: basis, settledBy: null }))
 
-  done.forEach((push, index) => {
-    if (push.id === basis.id) return
-    const later = done.slice(0, index).reverse()
-    const next = later[0] ?? null
-    const fullRead = later.find(isFullRead)
+  for (const [index, push] of read.entries()) {
+    if (push.id === basis.id) continue
+    const later = read.slice(0, index).reverse()
     for (const finding of findings) {
       if (finding.reviewId !== push.id) continue
       if (result.some((known) => isSameFinding(known.finding, finding))) continue
-      const settledBy = isCarried(finding) ? next : (fullRead ?? next)
-      const status = isCarried(finding) || fullRead ? 'resolved' : 'outdated'
-      result.push({ finding, status, reportedBy: push, settledBy })
+      result.push({ finding, reportedBy: push, ...settlementOf(finding, later) })
     }
-  })
+  }
 
   return result.map((entry) =>
-    isDismissed(entry.finding) ? { ...entry, status: 'dismissed' } : entry,
+    isDismissed(entry.finding)
+      ? { ...entry, status: 'answered', isDismissed: true }
+      : { ...entry, isDismissed: false },
   )
 }
 
-/** Findings a push raised that the done push before it did not. */
+/** Findings a push raised that the one read before it did not. */
 export function newFindingCount(
   push: WhiskersReview,
   previous: WhiskersReview | undefined,
@@ -105,20 +123,25 @@ export function newFindingCount(
   return own.filter((finding) => !before.some((prior) => isSameFinding(prior, finding))).length
 }
 
-/** Files ordered by their worst finding, then by how many; findings by severity, then line. */
+/** The worst first, then by place. */
+export function bySeverity(a: ReviewedFinding, b: ReviewedFinding): number {
+  return (
+    SEVERITY_RANK[a.finding.severity] - SEVERITY_RANK[b.finding.severity] ||
+    a.finding.file.localeCompare(b.finding.file) ||
+    (a.finding.line ?? 0) - (b.finding.line ?? 0)
+  )
+}
+
+/** Files ordered by their worst finding, then by how many. */
 export function groupByFile(entries: ReviewedFinding[]): FileGroup[] {
   const byFile = new Map<string, ReviewedFinding[]>()
   for (const entry of entries) {
     byFile.set(entry.finding.file, [...(byFile.get(entry.finding.file) ?? []), entry])
   }
-  return [...byFile.entries()]
-    .map(([file, list]) => {
-      const sorted = [...list].sort(
-        (a, b) =>
-          SEVERITY_RANK[a.finding.severity] - SEVERITY_RANK[b.finding.severity] ||
-          (a.finding.line ?? 0) - (b.finding.line ?? 0),
-      )
-      return { file, findings: sorted, worst: sorted[0]?.finding.severity ?? 'low' }
+  return [...byFile]
+    .map(([file, own]) => {
+      const findings = own.sort(bySeverity)
+      return { file, findings, worst: findings[0]?.finding.severity ?? 'low' }
     })
     .sort(
       (a, b) =>

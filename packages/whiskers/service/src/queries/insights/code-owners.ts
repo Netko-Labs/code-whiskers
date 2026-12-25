@@ -1,11 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
+import { announce } from '../../realtime'
 import { fetchFileAtRef } from '../../review/github'
-import type { OwnerRule } from './types'
+import type { HttpFailure } from '../../review/types'
+import { CODEOWNERS_KEPT_MS, CODEOWNERS_PATHS, CODEOWNERS_RETRY_MS } from './constants'
+import type { KnownOwners, OwnerRule } from './types'
 
 const logger = createLogger('whiskers-codeowners')
-const CODEOWNERS_PATHS = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']
-const CACHE_MS = 60 * 60_000
-const cache = new Map<string, { at: number; rules: OwnerRule[] }>()
+const cache = new Map<string, KnownOwners>()
+const asking = new Set<string>()
 
 export function parseCodeOwners(text: string): OwnerRule[] {
   return text
@@ -37,19 +39,43 @@ export function ownersOf(path: string, rules: OwnerRule[]): string[] {
   return owners
 }
 
-export async function codeOwnersFor(repository: string): Promise<OwnerRule[]> {
-  const hit = cache.get(repository)
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.rules
+/** The first CODEOWNERS file GitHub knows, or no rules at all. Throws while it does not say. */
+async function readCodeOwners(repository: string): Promise<OwnerRule[]> {
   const [owner = '', repo = ''] = repository.split('/')
-  let rules: OwnerRule[] = []
   for (const path of CODEOWNERS_PATHS) {
-    const text = await fetchFileAtRef({ owner, repo }, path, 'HEAD').catch(() => null)
-    if (text) {
-      rules = parseCodeOwners(text)
-      break
+    try {
+      return parseCodeOwners(await fetchFileAtRef({ owner, repo }, path, 'HEAD'))
+    } catch (error) {
+      if ((error as HttpFailure | null)?.status !== 404) throw error
     }
   }
-  if (rules.length === 0) logger.info({ repository }, 'no CODEOWNERS')
-  cache.set(repository, { at: Date.now(), rules })
-  return rules
+  logger.info({ repository }, 'no CODEOWNERS')
+  return []
+}
+
+async function learnOwners(repository: string): Promise<void> {
+  if (asking.has(repository)) return
+  asking.add(repository)
+  const before = cache.get(repository)?.rules ?? null
+  try {
+    const rules = await readCodeOwners(repository)
+    cache.set(repository, { rules, askAgainAt: Date.now() + CODEOWNERS_KEPT_MS })
+    if (JSON.stringify(rules) !== JSON.stringify(before)) announce('reviews')
+  } catch (error) {
+    cache.set(repository, { rules: before, askAgainAt: Date.now() + CODEOWNERS_RETRY_MS })
+    logger.warn({ repository, err: String(error) }, 'CODEOWNERS not read')
+  } finally {
+    asking.delete(repository)
+  }
+}
+
+/**
+ * Who owns what in a repository, as far as we have heard: null until GitHub has said it once. It is
+ * asked behind the reader's back, because with its quota used up an answer can take an hour, and
+ * open consoles are told when there is one.
+ */
+export function knownOwners(repository: string): OwnerRule[] | null {
+  const known = cache.get(repository)
+  if (!known || Date.now() >= known.askAgainAt) void learnOwners(repository)
+  return known?.rules ?? null
 }

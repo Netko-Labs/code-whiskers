@@ -1,5 +1,9 @@
 export const HOTSPOT_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
 export const HOTSPOT_DIRECTORY_DEPTH = 3
+export const CODEOWNERS_PATHS = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS']
+export const CODEOWNERS_KEPT_MS = 60 * 60_000
+/** How long a GitHub that did not say who owns what is left alone. */
+export const CODEOWNERS_RETRY_MS = 5 * 60_000
 // Counting an unbounded telemetry table exactly would scan it; past this, the planner's estimate.
 export const EXACT_COUNT_LIMIT = 100_000
 export const STORES = [

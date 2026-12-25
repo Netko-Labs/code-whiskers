@@ -1,110 +1,113 @@
-import type { MenuOption } from '@/components/shared/toolbar'
-import type { PullRequestState } from '@/integrations/whiskers'
-import {
-  blockerCount,
-  type PullRequestSummary,
-  type PullRequestVerdict,
-  VERDICT_META,
-  VERDICT_ORDER,
-} from '../../shared/review-model'
 import type {
-  PullRequestFilter,
+  PullRequestState,
+  WhiskersPullRequest,
+  WhiskersPullRequestList,
+} from '@/integrations/whiskers'
+import { searchText } from '../../../shared/console-routing'
+import type {
+  ArrivalEntry,
+  ArrivalMemory,
+  PullRequestGroup,
+  PullRequestListFacts,
+  PullRequestListView,
   PullRequestSearch,
-  PullRequestSearchInput,
-  PullRequestSort,
 } from './types'
-import { LIST_SEPARATOR, SORT_VALUES, STATE_LABEL, STATE_ORDER } from './values'
+import { BANDS, UNSET_SEARCH } from './values'
 
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 400) : undefined
-}
-
-export function parsePullRequestSearch(search: PullRequestSearchInput): PullRequestSearch {
+export function parsePullRequestSearch(input: Record<string, unknown>): PullRequestSearch {
   return {
-    repo: text(search.repo),
-    state: text(search.state),
-    verdict: text(search.verdict),
-    mine: search.mine === '1' ? '1' : undefined,
-    sort: SORT_VALUES.find((sort) => sort === search.sort),
+    ...UNSET_SEARCH,
+    state: (['merged', 'closed'] as const).find((state) => state === input.state),
+    q: searchText(input.q),
+    mine: searchText(input.mine) === '1' ? '1' : undefined,
   }
 }
 
-export function listOf(value: string | undefined): string[] {
-  return value ? value.split(LIST_SEPARATOR).filter(Boolean) : []
+/** The next address, from what was read of this one. Keys that are not this page's own stay. */
+export function nextPullRequestSearch(
+  previous: Record<string, unknown>,
+  patch: Partial<PullRequestSearch>,
+): PullRequestSearch {
+  return { ...previous, ...parsePullRequestSearch({ ...previous, ...patch }) }
 }
 
-/** The URL keeps a facet as one comma list; an emptied facet drops out of the URL. */
-export function toggledList(value: string | undefined, item: string): string | undefined {
-  const list = listOf(value)
-  const next = list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item]
-  return next.length ? next.join(LIST_SEPARATOR) : undefined
+/** The state is a tab, not a filter: an empty tab is news, a filter that hides rows is not. */
+export function isFiltered({ q, mine }: PullRequestSearch): boolean {
+  return !!(q || mine)
 }
 
-export function verdictsOf(value: string | undefined): PullRequestVerdict[] {
-  return listOf(value).filter((entry): entry is PullRequestVerdict =>
-    VERDICT_ORDER.includes(entry as PullRequestVerdict),
+export function pullRequestListView({
+  rowCount,
+  counts,
+  isPending,
+  isFailed,
+  hasRepository,
+  isScoped,
+  isFiltered,
+}: PullRequestListFacts): PullRequestListView {
+  if (!hasRepository) return 'no-repository'
+  if (rowCount > 0) return 'rows'
+  if (isFailed) return 'failed'
+  if (isPending) return 'loading'
+  if (isFiltered) return 'no-matches'
+  if (counts && counts.open + counts.merged + counts.closed > 0) return 'empty-tab'
+  return isScoped ? 'empty-scope' : 'unused'
+}
+
+/** A page is read by position in time, so one that moved in between can come twice. */
+export function rowsOf(pages: WhiskersPullRequestList[] | undefined): WhiskersPullRequest[] {
+  const rows = new Map<string, WhiskersPullRequest>()
+  for (const page of pages ?? [])
+    for (const pull of page.pullRequests) if (!rows.has(pull.id)) rows.set(pull.id, pull)
+  return [...rows.values()]
+}
+
+/** By what each waits for. An empty band is left out; `null` when the worker names none. */
+export function groupsOf(
+  rows: WhiskersPullRequest[],
+  bands: WhiskersPullRequestList['bands'],
+): PullRequestGroup[] | null {
+  if (!bands) return null
+  return BANDS.map(({ key, label }) => {
+    const own = rows.filter(({ band }) => (band ?? 'unread') === key)
+    return { key, label, count: Math.max(bands[key], own.length), rows: own }
+  }).filter((group) => group.rows.length > 0)
+}
+
+/** The repository's own name; with its owner where two could be called the same. */
+export function arrivalEntry({ id, state, latest, updatedAt }: WhiskersPullRequest): ArrivalEntry {
+  return {
+    key: id,
+    stamp: `${state}:${latest?.id}:${latest?.status}:${latest?.loopVerdict}`,
+    at: updatedAt.getTime(),
+  }
+}
+
+/**
+ * What moved since the last answer to the same question. A row that was not there is news only when
+ * it is newer than all that were: an older one just took a free place.
+ */
+export function arrivalsSince(
+  previous: ArrivalMemory | null,
+  { question, entries }: ArrivalMemory,
+): Map<string, string> {
+  if (previous?.question !== question) return new Map()
+  const known = new Map(previous.entries.map(({ key, stamp }) => [key, stamp]))
+  const newest = Math.max(0, ...previous.entries.map(({ at }) => at))
+  return new Map(
+    entries
+      .filter(({ key, stamp, at }) => (known.has(key) ? known.get(key) !== stamp : at > newest))
+      .map(({ key, stamp }) => [key, stamp]),
   )
 }
 
-export function statesOf(value: string | undefined): PullRequestState[] {
-  const chosen = listOf(value)
-  return STATE_ORDER.filter((state) => chosen.includes(state))
-}
-
-export function filterPullRequests(
-  rows: PullRequestSummary[],
-  filter: PullRequestFilter,
-): PullRequestSummary[] {
-  const needle = filter.query.trim().toLowerCase()
-  const repos = filter.repos.map((repo) => repo.toLowerCase())
-  return rows.filter(
-    (row) =>
-      (repos.length === 0 || repos.includes(row.slug.toLowerCase())) &&
-      (filter.states.length === 0 || filter.states.includes(row.state)) &&
-      (filter.verdicts.length === 0 || filter.verdicts.includes(row.verdict)) &&
-      (!filter.author || row.author?.toLowerCase() === filter.author.toLowerCase()) &&
-      (!needle ||
-        `${row.slug}#${row.prNumber} ${row.title ?? ''} ${row.author ?? ''} ${row.latest.headRef ?? ''}`
-          .toLowerCase()
-          .includes(needle)),
-  )
-}
-
-const SORTERS: Record<PullRequestSort, (a: PullRequestSummary, b: PullRequestSummary) => number> = {
-  activity: (a, b) => b.lastActivity.getTime() - a.lastActivity.getTime(),
-  blockers: (a, b) => blockerCount(b) - blockerCount(a),
-  findings: (a, b) => b.findingCount - a.findingCount,
-  pushes: (a, b) => b.pushes - a.pushes,
-}
-
-/** Ties fall back to recency, so equal rows never shuffle between renders. */
-export function sortPullRequests(
-  rows: PullRequestSummary[],
-  sort: PullRequestSort,
-): PullRequestSummary[] {
-  return [...rows].sort((a, b) => SORTERS[sort](a, b) || SORTERS.activity(a, b))
-}
-
-export function repoOptions(rows: PullRequestSummary[]): MenuOption[] {
-  const counts = new Map<string, number>()
-  for (const row of rows) counts.set(row.slug, (counts.get(row.slug) ?? 0) + 1)
-  return [...counts.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([slug, count]) => ({ value: slug, label: slug, count }))
-}
-
-export function stateOptions(rows: PullRequestSummary[]): MenuOption[] {
-  return STATE_ORDER.map((state) => ({
-    value: state,
-    label: STATE_LABEL[state],
-    count: rows.filter((row) => row.state === state).length,
-  }))
-}
-
-export function verdictOptions(rows: PullRequestSummary[]): MenuOption[] {
-  return VERDICT_ORDER.map((verdict) => ({
-    value: verdict,
-    label: VERDICT_META[verdict].label,
-    count: rows.filter((row) => row.verdict === verdict).length,
-  }))
+/** The other tabs' matches in words, to say where to look: "2 merged and 1 closed". */
+export function elsewhere(
+  counts: WhiskersPullRequestList['counts'] | undefined,
+  state: PullRequestState,
+): { state: PullRequestState; count: number }[] {
+  if (!counts) return []
+  return (['open', 'merged', 'closed'] as const)
+    .filter((other) => other !== state && counts[other] > 0)
+    .map((other) => ({ state: other, count: counts[other] }))
 }

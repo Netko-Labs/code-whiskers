@@ -1,6 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { RepositoriesPage } from '@/components/console/code-review'
+import { parseRepositorySearch, RepositoriesPage } from '@/components/console/code-review'
+
+function RepositoriesRoute() {
+  return <RepositoriesPage search={Route.useSearch()} />
+}
 
 export const Route = createFileRoute('/console/repositories')({
-  component: RepositoriesPage,
+  validateSearch: parseRepositorySearch,
+  component: RepositoriesRoute,
 })

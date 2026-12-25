@@ -31,15 +31,23 @@ test('the console asks for every status it can show, a replaced push included', 
 
 test('asking for a review again says what came of it, in the words of the worker', async () => {
   const target = { owner: 'acme', repo: 'web', prNumber: 7 }
+  const silent = 'GitHub is not answering, so nothing was started.'
   const answers = [
     Response.json({ queued: true, state: 'started', message: 'abc1234 is waiting for its turn.' }),
     Response.json({ queued: true }),
+    Response.json({ error: silent, state: 'unreachable', message: silent }, { status: 503 }),
     Response.json({ error: 'This pull request is closed.' }, { status: 409 }),
+    new Response('Bad gateway', { status: 502 }),
   ]
   spyOn(globalThis, 'fetch').mockImplementation((async () =>
     answers.shift()) as unknown as typeof fetch)
 
-  expect((await rerunReview(target)).message).toBe('abc1234 is waiting for its turn.')
-  expect((await rerunReview(target)).message).toBeUndefined()
+  expect(await rerunReview(target)).toEqual({
+    state: 'started',
+    message: 'abc1234 is waiting for its turn.',
+  })
+  expect(await rerunReview(target)).toEqual({ state: 'started' })
+  expect(await rerunReview(target)).toEqual({ state: 'unreachable', message: silent })
   await expect(rerunReview(target)).rejects.toThrow('This pull request is closed.')
+  await expect(rerunReview(target)).rejects.toThrow('the server did not answer')
 })

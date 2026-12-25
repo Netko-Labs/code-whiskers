@@ -127,6 +127,13 @@
       "when": 1798124426635,
       "tag": "0017_pale_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798140067286,
+      "tag": "0018_perfect_thunderbird",
+      "breakpoints": true
     }
   ]
 }

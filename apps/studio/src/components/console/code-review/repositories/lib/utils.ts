@@ -1,56 +1,164 @@
-import type { Repository } from '@/integrations/studio-api'
-import type { WhiskersReview } from '@/integrations/whiskers'
-import { blockerCount, summarizePullRequests } from '../../shared/review-model'
-import type { RepositoryGroup, RepositoryRow, RepositoryTab } from './types'
+import { DEFAULT_DOCS_PATHS, RepositoryWatchSchema } from '@code-whiskers/studio-domain'
+import type { Repository, RepositoryChange } from '@/integrations/studio-api'
+import type { WhiskersReviewedRepository } from '@/integrations/whiskers'
+import { formatAgo } from '@/shared/format-date'
+import { searchText } from '../../../shared/console-routing'
+import type {
+  RepositoryEntry,
+  RepositoryFilter,
+  RepositoryGroup,
+  RepositoryListInput,
+  RepositoryListView,
+  RepositorySearch,
+  RepositoryTab,
+} from './types'
+import { PATHS_SHOWN, UNSET_SEARCH } from './values'
 
-/** Joined in the browser: the repositories are studio's, the reviews whiskers', on purpose. */
-export function repositoryRows(
+export function parseRepositorySearch(input: Record<string, unknown>): RepositorySearch {
+  return {
+    ...UNSET_SEARCH,
+    reviews: (['on', 'paused'] as const).find((tab) => tab === input.reviews),
+    q: searchText(input.q),
+  }
+}
+
+/** Joined in the browser: the repositories are studio's, the reviews the worker's. */
+export function repositoryEntries(
   repositories: Repository[],
-  reviews: WhiskersReview[],
-): RepositoryRow[] {
-  const pullRequests = summarizePullRequests(reviews)
+  reviewed: WhiskersReviewedRepository[] | undefined,
+): RepositoryEntry[] {
+  const last = new Map(
+    reviewed?.map(({ owner, repo, lastReview }) => [`${owner}/${repo}`.toLowerCase(), lastReview]),
+  )
   return repositories.map((repository) => {
     const slug = `${repository.owner}/${repository.name}`
-    const own = pullRequests.filter((pr) => pr.slug.toLowerCase() === slug.toLowerCase())
     return {
       repository,
       slug,
-      reviews: reviews.filter(
-        (review) => `${review.owner}/${review.repo}`.toLowerCase() === slug.toLowerCase(),
-      ).length,
-      pullRequests: own.length,
-      lastPullRequest: own[0],
-      openBlockers: own.reduce((sum, pullRequest) => sum + blockerCount(pullRequest), 0),
+      lastReview: reviewed && (last.get(slug.toLowerCase()) ?? null),
     }
   })
 }
 
-export function isOnTab(row: RepositoryRow, tab: RepositoryTab): boolean {
-  if (tab === 'watched') return row.repository.isWatched
-  if (tab === 'paused') return !row.repository.isWatched
-  return true
+export function isOnTab({ isWatched }: Repository, tab: RepositoryTab): boolean {
+  return tab === 'all' || isWatched === (tab === 'on')
 }
 
-/** Watched first, then by last review, then by name; grouped under their owner. */
-export function groupByOwner(rows: RepositoryRow[]): RepositoryGroup[] {
-  const sorted = [...rows].sort(
-    (a, b) =>
-      Number(b.repository.isWatched) - Number(a.repository.isWatched) ||
-      (b.lastPullRequest?.lastActivity.getTime() ?? 0) -
-        (a.lastPullRequest?.lastActivity.getTime() ?? 0) ||
-      a.slug.localeCompare(b.slug),
-  )
-  const byOwner = new Map<string, RepositoryRow[]>()
-  for (const row of sorted) {
-    const owner = row.repository.owner
-    byOwner.set(owner, [...(byOwner.get(owner) ?? []), row])
-  }
-  return [...byOwner.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([owner, list]) => ({ owner, rows: list }))
-}
-
-export function matchesRepository(row: RepositoryRow, query: string): boolean {
+export function matchesRepository({ slug, repository }: RepositoryEntry, query: string): boolean {
   const needle = query.trim().toLowerCase()
-  return !needle || `${row.slug} ${row.repository.language ?? ''}`.toLowerCase().includes(needle)
+  return !needle || `${slug} ${repository.language ?? ''}`.toLowerCase().includes(needle)
+}
+
+/** The last pushed first, as on GitHub; a switch that is flipped moves no row. */
+function byLastPush(a: RepositoryEntry, b: RepositoryEntry): number {
+  return (
+    (b.repository.pushedAt?.getTime() ?? 0) - (a.repository.pushedAt?.getTime() ?? 0) ||
+    a.slug.localeCompare(b.slug)
+  )
+}
+
+export function shownRepositories(
+  entries: RepositoryEntry[],
+  { tab, query }: RepositoryFilter,
+): RepositoryEntry[] {
+  return entries.filter(
+    (entry) => isOnTab(entry.repository, tab) && matchesRepository(entry, query),
+  )
+}
+
+export function tabCounts(repositories: Repository[]): Record<RepositoryTab, number> {
+  const on = repositories.filter(({ isWatched }) => isWatched).length
+  return { all: repositories.length, on, paused: repositories.length - on }
+}
+
+export function groupByOwner(entries: RepositoryEntry[]): RepositoryGroup[] {
+  const byOwner = new Map<string, RepositoryEntry[]>()
+  for (const entry of [...entries].sort(byLastPush)) {
+    const { owner } = entry.repository
+    byOwner.set(owner, [...(byOwner.get(owner) ?? []), entry])
+  }
+  return [...byOwner]
+    .map(([owner, own]) => ({ owner, entries: own }))
+    .sort((a, b) => a.owner.localeCompare(b.owner))
+}
+
+export function repositoryListView({
+  shown,
+  total,
+  isFailed,
+  isSearched,
+  hasOrganization,
+}: RepositoryListInput): RepositoryListView {
+  if (shown > 0) return 'rows'
+  if (total === undefined) return isFailed ? 'failed' : 'loading'
+  if (total > 0) return isSearched ? 'no-matches' : 'empty-tab'
+  if (hasOrganization === undefined) return 'loading'
+  return hasOrganization ? 'none-given' : 'no-organization'
+}
+
+/** What GitHub says of it: "Private, TypeScript, pushed 2h ago". */
+export function placeWords({ isPrivate, language, pushedAt }: Repository): string {
+  const words = [isPrivate && 'private', language, pushedAt && `pushed ${formatAgo(pushedAt)}`]
+    .filter(Boolean)
+    .join(', ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** The settings in one line, for a row without room for the switches. */
+export function settingWords(repository: Repository): string {
+  const { isWatched, isDocsOnlySkipped, isAgentMergeAllowed } = repository
+  return [
+    isWatched ? 'Reviews on' : 'Reviews paused',
+    isWatched && (isDocsOnlySkipped ? 'docs skipped' : 'docs too'),
+    isAgentMergeAllowed ? 'agents may merge' : isWatched && 'only people merge',
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** What a change came to, for the toast that can take it back. */
+export function changeWords({ name }: Repository, change: RepositoryChange): string {
+  if (change.docsPaths) return `What counts as docs in ${name} is saved`
+  if (change.isWatched !== undefined) {
+    return change.isWatched
+      ? `Reviews are on for ${name}: its next push is read`
+      : `Reviews are paused for ${name}`
+  }
+  if (change.isDocsOnlySkipped !== undefined) {
+    return `Docs-only pushes to ${name} are ${change.isDocsOnlySkipped ? 'skipped' : 'read too'}`
+  }
+  return change.isAgentMergeAllowed ? `Agents may merge in ${name}` : `Only people merge in ${name}`
+}
+
+/** The settings a change touches, as they were: what Undo writes back. */
+export function settingsBefore(repository: Repository, change: RepositoryChange): RepositoryChange {
+  const { isWatched, isAgentMergeAllowed, isDocsOnlySkipped, docsPaths } = repository
+  const settings = { isWatched, isAgentMergeAllowed, isDocsOnlySkipped, docsPaths }
+  return Object.fromEntries(Object.entries(settings).filter(([key]) => key in change))
+}
+
+/** Each once, where it was typed last: the last pattern that matches a file decides. */
+export function parseDocsPaths(text: string): string[] {
+  const lines = text.split('\n').map((line) => line.trim())
+  return lines.filter((line, index) => line && lines.lastIndexOf(line) === index)
+}
+
+/** The first thing studio would refuse, in its own words. */
+export function docsPathsProblem(docsPaths: string[]): string | undefined {
+  const { error } = RepositoryWatchSchema.safeParse({ docsPaths })
+  return error?.issues[0]?.message
+}
+
+/** In the same order too, which decides what a pattern with `!` takes out. */
+export const isSamePaths = (paths: readonly string[], others: readonly string[]): boolean =>
+  paths.length === others.length && others.every((path, index) => path === paths[index])
+
+export const isDefaultPaths = (paths: string[]): boolean => isSamePaths(paths, DEFAULT_DOCS_PATHS)
+
+/** "*.md, docs/**", or the first two and how many more. */
+export function pathsLabel(paths: string[]): string {
+  if (paths.length === 0) return 'no pattern'
+  const more = paths.length - PATHS_SHOWN
+  const shown = paths.slice(0, PATHS_SHOWN).join(', ')
+  return more > 0 ? `${shown} +${more}` : shown
 }

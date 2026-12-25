@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { type FramePlaceProps, functionOf, positionOf, splitPath } from '../../lib'
+import { splitPath } from '../../../shared/file-path'
+import { type FramePlaceProps, functionOf, positionOf } from '../../lib'
 
 /** The function, then the file: short of room the folders give way before either. */
 export function FramePlace({ frame, className }: FramePlaceProps) {

@@ -1,6 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { CodebaseMapPage } from '@/components/console/code-review'
+import { CodebaseMapPage, parseCodebaseMapSearch } from '@/components/console/code-review'
+
+function CodebaseMapRoute() {
+  return <CodebaseMapPage search={Route.useSearch()} />
+}
 
 export const Route = createFileRoute('/console/codebase-map')({
-  component: CodebaseMapPage,
+  validateSearch: parseCodebaseMapSearch,
+  component: CodebaseMapRoute,
 })

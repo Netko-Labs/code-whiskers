@@ -2,6 +2,17 @@ import type { ZodType } from 'zod'
 import { ResponseError } from '@/integrations/observability'
 import { WHISKERS_BASE_PATH, type WhiskersMethod, whiskersErrorBodySchema } from './lib'
 
+/** A no that names what is in the way, such as a review that already runs. */
+export class RefusalError extends ResponseError {
+  constructor(
+    message: string,
+    status: number,
+    readonly state: string,
+  ) {
+    super(message, status)
+  }
+}
+
 /**
  * Studio fronts whiskers, so `/v1` is same-origin. These queries are browser-only: on the server
  * the deployed origin is not knowable from client-bundled code, and guessing one silently fetches
@@ -19,7 +30,11 @@ async function failureOf(response: Response): Promise<ResponseError> {
   const body = await response.json().catch(() => null)
   const parsed = whiskersErrorBodySchema.safeParse(body)
   const unexplained = response.status < 500 ? 'the server refused it' : 'the server did not answer'
-  return new ResponseError(parsed.success ? parsed.data.error : unexplained, response.status)
+  if (!parsed.success) return new ResponseError(unexplained, response.status)
+  const { error, state } = parsed.data
+  return state
+    ? new RefusalError(error, response.status, state)
+    : new ResponseError(error, response.status)
 }
 
 export async function fetchWhiskers<T>(path: string, schema: ZodType<T>): Promise<T> {

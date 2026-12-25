@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { renderPage } from '@/shared/render-page'
-import { MemoryPage } from './code-review'
+import { CodebaseMapPage, MemoryPage, PullRequestsPage, RepositoriesPage } from './code-review'
 import { IssueListPage } from './issues'
 import { ProjectList } from './projects'
 import { ReleaseList } from './releases'
@@ -33,6 +33,12 @@ const FILTERED: [string, ReactNode, string[]][] = [
   ],
   ['services', <ServicesPage key="services" search={{ environment: 'staging' }} />, ['staging']],
   ['memory', <MemoryPage key="memory" search={{ kind: 'lesson' }} />, ['Lessons']],
+  ['pull requests', <PullRequestsPage key="prs" search={{ mine: '1' }} />, ['Mine']],
+  [
+    'the codebase map',
+    <CodebaseMapPage key="map" search={{ blocking: '1' }} />,
+    ['Critical and high'],
+  ],
 ]
 
 const UNFILTERED: [string, ReactNode][] = [
@@ -42,6 +48,8 @@ const UNFILTERED: [string, ReactNode][] = [
   ['traces', <TracesPage key="traces" search={{}} />],
   ['services', <ServicesPage key="services" search={{}} />],
   ['memory', <MemoryPage key="memory" search={{}} />],
+  ['pull requests', <PullRequestsPage key="prs" search={{}} />],
+  ['the codebase map', <CodebaseMapPage key="map" search={{}} />],
 ]
 
 const SEARCHED: [string, ReactNode][] = [
@@ -53,6 +61,9 @@ const SEARCHED: [string, ReactNode][] = [
   ['services', <ServicesPage key="services" search={{}} />],
   ['saved queries', <SavedQueriesPage key="saved" />],
   ['projects', <ProjectList key="projects" />],
+  ['pull requests', <PullRequestsPage key="prs" search={{ q: 'tax' }} />],
+  ['repositories', <RepositoriesPage key="repositories" search={{ q: 'tax' }} />],
+  ['the codebase map', <CodebaseMapPage key="map" search={{ q: 'tax' }} />],
 ]
 
 const EVERY: [string, ReactNode][] = [

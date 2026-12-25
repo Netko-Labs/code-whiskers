@@ -47,7 +47,8 @@ export const COLUMN_LABELS = 'border-border border-b font-medium text-2xs text-m
 export const EDGE_LIST = 'border-rule-soft border-b divide-y divide-rule-soft'
 
 /** Rows pad by the gutter token, so narrowing it here keeps every part of the list in line. */
-export const INSET_LIST = '-mx-2 [--gutter:8px] [&_[data-slot=data-row]]:rounded-md'
+export const INSET_LIST =
+  '-mx-2 [--gutter:8px] [&>[role=listitem]]:rounded-md [&_[data-slot=data-row]]:rounded-md'
 
 /** Below 672px of the list's own width a row is two lines: what it is, then the quieter one. */
 export const ROW_TEXT =

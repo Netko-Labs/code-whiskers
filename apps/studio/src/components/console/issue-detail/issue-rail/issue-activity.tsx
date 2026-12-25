@@ -1,14 +1,8 @@
 import { useState } from 'react'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
-import {
-  activityView,
-  firstShown,
-  type IssueActivityProps,
-  RECENT_ACTIVITY,
-  useIssueActivity,
-} from '../lib'
-import { ShowMore } from '../shared/show-more'
+import { firstShown, ShowMore } from '../../shared/show-more'
+import { activityView, type IssueActivityProps, RECENT_ACTIVITY, useIssueActivity } from '../lib'
 import { ActivitySkeleton } from './activity-skeleton'
 import { IssueActivityEntry } from './issue-activity-entry'
 import { IssueCommentBox } from './issue-comment-box'

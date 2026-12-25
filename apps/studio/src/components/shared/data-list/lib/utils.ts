@@ -21,10 +21,14 @@ const itemOf = (row: HTMLElement) => row.closest<HTMLElement>('[role="listitem"]
 
 export const rowsIn = (container: HTMLElement): HTMLElement[] => allRowsIn(container).filter(isLink)
 
+/** A row may hold a link for a wide list and a button for a narrow one: only one of them is drawn. */
+const firstControlIn = (row: HTMLElement) =>
+  [...row.querySelectorAll<HTMLElement>(FOCUSABLE_ROW)].find((control) => control.checkVisibility())
+
 /** Where the keys land, row by row: on its link, else on its first control, else on its text. */
 export function stopsIn(container: HTMLElement): HTMLElement[] {
   return allRowsIn(container).map((row) =>
-    isLink(row) ? row : (row.querySelector<HTMLElement>(FOCUSABLE_ROW) ?? itemOf(row)),
+    isLink(row) ? row : (firstControlIn(row) ?? itemOf(row)),
   )
 }
 

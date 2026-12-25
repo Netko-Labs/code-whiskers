@@ -1,73 +1,22 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
-import { IconAlertTriangle, IconTopologyStar3 } from '@tabler/icons-react'
-import { useState } from 'react'
-import { Page, PageHeader } from '@/components/shared/page'
-import {
-  TOOLBAR_BUTTON,
-  TOOLBAR_BUTTON_ACTIVE,
-  Toolbar,
-  ToolbarSearch,
-  ToolbarSpacer,
-} from '@/components/shared/toolbar'
-import { ScopePicker } from '../../scope-picker'
+import { Page } from '@/components/shared/page'
+import { formatInteger } from '@/components/shared/stats'
+import { TopbarMeta } from '../../console-topbar'
 import { ScopeOnlyToolbar } from '../../shared/scope-gate'
 import { CodebaseMapBody } from './codebase-map-body'
-import { useHotspotMap } from './lib'
+import { CodebaseMapToolbar } from './codebase-map-toolbar'
+import { type CodebaseMapPageProps, useCodebaseMap, useMapFilter } from './lib'
 
-export function CodebaseMapPage() {
-  const [isBlockingOnly, setBlockingOnly] = useState(false)
-  const [query, setQuery] = useState('')
-  const state = useHotspotMap(isBlockingOnly, query)
+/** Which parts of the code keep getting findings, and who looks after them. */
+export function CodebaseMapPage({ search }: CodebaseMapPageProps) {
+  const filter = useMapFilter(search)
+  const map = useCodebaseMap(filter)
+  const hasNothingToFilter = ['unused', 'no-repository', 'empty-scope'].includes(map.view)
 
   return (
     <Page>
-      <PageHeader
-        icon={<IconTopologyStar3 stroke={1.75} />}
-        title="Codebase map"
-        titleAs="h2"
-        description={
-          state.total === 0 ? 'Where review findings land across your repositories' : undefined
-        }
-        meta={
-          state.total > 0 && (
-            <>
-              <span className="animate-enter">
-                <span className="font-medium font-mono text-foreground">{state.total}</span>{' '}
-                {state.total === 1 ? 'directory' : 'directories'} in {state.repositories}{' '}
-                {state.repositories === 1 ? 'repository' : 'repositories'}
-              </span>
-              <span className="text-faint">·</span>
-              <span className="animate-enter">
-                <span className="font-medium font-mono text-foreground">{state.blocking}</span>{' '}
-                blocking
-              </span>
-              <span className="text-faint">·</span>
-              <span className="animate-enter">
-                <span className="font-medium font-mono text-foreground">{state.unowned}</span>{' '}
-                without an owner
-              </span>
-            </>
-          )
-        }
-      />
-      {state.total === 0 && <ScopeOnlyToolbar />}
-      {state.total > 0 && (
-        <Toolbar>
-          <ScopePicker />
-          <button
-            type="button"
-            aria-pressed={isBlockingOnly}
-            onClick={() => setBlockingOnly(!isBlockingOnly)}
-            className={cn(TOOLBAR_BUTTON, isBlockingOnly && TOOLBAR_BUTTON_ACTIVE)}
-          >
-            <IconAlertTriangle className="size-3.5" stroke={1.75} />
-            Blocking only
-          </button>
-          <ToolbarSpacer />
-          <ToolbarSearch value={query} onValueChange={setQuery} placeholder="Directory or owner…" />
-        </Toolbar>
-      )}
-      <CodebaseMapBody state={state} isFiltered={isBlockingOnly || !!query.trim()} />
+      {!!map.total && <TopbarMeta>{formatInteger(map.total)}</TopbarMeta>}
+      {hasNothingToFilter ? <ScopeOnlyToolbar /> : <CodebaseMapToolbar filter={filter} />}
+      <CodebaseMapBody map={map} filter={filter} />
     </Page>
   )
 }

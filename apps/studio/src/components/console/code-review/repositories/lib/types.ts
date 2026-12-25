@@ -1,52 +1,162 @@
-import type { Repository } from '@/integrations/studio-api'
-import type { PullRequestSummary } from '../../shared/review-model'
+import type { RefObject } from 'react'
+import type { Repository, RepositoryChange } from '@/integrations/studio-api'
+import type { WhiskersReview } from '@/integrations/whiskers'
+import type { DialogSubject } from '../../../shared/form-dialog'
 
-export type RepositoryTab = 'all' | 'watched' | 'paused'
+export type RepositoryTab = 'all' | 'on' | 'paused'
 
-/** Studio's repository joined with what whiskers reviewed there. */
-export type RepositoryRow = {
+export type RepositorySearch = {
+  /** The tab, when it is not All. */
+  reviews?: Exclude<RepositoryTab, 'all'>
+  q?: string
+}
+
+/** Studio's repository with the newest review the worker has of it. */
+export type RepositoryEntry = {
   repository: Repository
   slug: string
-  reviews: number
-  pullRequests: number
-  lastPullRequest: PullRequestSummary | undefined
-  openBlockers: number
+  /** `null` when it was never reviewed; missing while nobody could say. */
+  lastReview?: WhiskersReview | null
 }
 
 export type RepositoryGroup = {
   owner: string
-  rows: RepositoryRow[]
+  entries: RepositoryEntry[]
+}
+
+export type RepositoryFilter = {
+  tab: RepositoryTab
+  query: string
+}
+
+export type RepositoryFilterState = RepositoryFilter & {
+  openTab: (tab: RepositoryTab) => void
+  setQuery: (query: string) => void
+}
+
+export type RepositoryListView =
+  | 'loading'
+  | 'failed'
+  | 'no-organization'
+  | 'none-given'
+  | 'no-matches'
+  | 'empty-tab'
+  | 'rows'
+
+export type RepositoryListInput = {
+  shown: number
+  /** Missing until the repositories are read. */
+  total: number | undefined
+  isFailed: boolean
+  isSearched: boolean
+  /** Missing until the organizations are read. */
+  hasOrganization: boolean | undefined
 }
 
 export type RepositoryListState = {
+  view: RepositoryListView
   groups: RepositoryGroup[]
-  counts: Record<RepositoryTab, number>
-  total: number
-  isTruncated: boolean
-  installUrl: string | undefined
-  isLoading: boolean
-  isError: boolean
+  /** Every repository, whatever the tab and the search leave of them. */
+  entries: RepositoryEntry[]
+  /** By tab, before the search. Missing until the repositories are read. */
+  counts: Record<RepositoryTab, number> | undefined
+  isRefreshFailed: boolean
+  /** Whether the worker said when each was last reviewed. */
+  reviews: 'pending' | 'failed' | 'ready'
   retry: () => void
 }
 
-export type RepositoryActions = {
-  setWatched: (repository: Repository, isWatched: boolean) => void
-  setAgentMerge: (repository: Repository, isAllowed: boolean) => void
-  setDocsOnly: (repository: Repository, isSkipped: boolean) => void
+/** Whether it was saved. A refused change is taken back and said on its own. */
+export type RepositoryChanger = (
+  repository: Repository,
+  change: RepositoryChange,
+) => Promise<boolean>
+
+export type RepositoriesPageProps = {
+  search: RepositorySearch
 }
 
-export type RepositoryRowProps = {
-  row: RepositoryRow
-  isTruncated: boolean
-}
-
-export type RepositoriesBodyProps = {
-  state: RepositoryListState
-  isFiltered: boolean
+export type RepositoriesBodyProps = RepositoryFilter & {
+  list: RepositoryListState
+  installUrl: string | undefined
+  onTab: (tab: RepositoryTab) => void
+  onClear: () => void
 }
 
 export type RepositoriesActionsProps = {
   installUrl: string | undefined
+  isLoading: boolean
+}
+
+export type RepositoryListProps = {
+  list: RepositoryListState
+}
+
+export type RepositoryRowProps = {
+  entry: RepositoryEntry
+  isReviewPending: boolean
+  onChange: RepositoryChanger
+  /** Opens the settings where a row has no room for them. */
+  onOpen: () => void
+}
+
+export type RepositorySheetProps = Pick<DialogSubject<number>, 'isOpen' | 'close'> & {
+  entry: RepositoryEntry | undefined
+  onChange: RepositoryChanger
+}
+
+export type SheetSettingsProps = {
+  entry: RepositoryEntry
+  onChange: RepositoryChanger
+}
+
+export type LastReviewProps = {
+  lastReview: RepositoryEntry['lastReview']
+  isPending: boolean
+}
+
+export type SettingSwitchProps = {
+  /** What it switches and where, for whoever does not see the column. */
+  label: string
+  /** What it does right now. */
+  words: string
+  isOn: boolean
+  onSwitch: (isOn: boolean) => void
+}
+
+export type DocsPathsEditor = {
+  opener: RefObject<HTMLButtonElement | null>
+  isEditing: boolean
+  toggle: () => void
+  close: () => void
+}
+
+export type DocsPathsProps = {
+  repository: Repository
+  editor: DocsPathsEditor
+  className?: string
+}
+
+export type DocsPathsDraftInput = {
+  repository: Repository
+  onChange: RepositoryChanger
+  onClose: () => void
+}
+
+export type DocsPathsFormProps = DocsPathsDraftInput & {
+  /** The line it opens under has said it. */
+  isLabelHidden?: boolean
+}
+
+export type DocsPathsDraft = {
+  text: string
+  setText: (text: string) => void
+  /** What studio would refuse, once somebody tried to save it. */
+  problem: string | undefined
+  isSaving: boolean
+  isDefault: boolean
+  reset: () => void
+  save: () => Promise<void>
 }
 
 export type GithubSyncState = {

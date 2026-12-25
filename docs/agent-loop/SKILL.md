@@ -8,7 +8,7 @@ description: Drive a pull request to mergeable with CodeWhiskers reviewing every
 CodeWhiskers reviews every push and answers with a verdict. Needs the `code-whiskers` MCP server
 and a "Review loop and merge" API key (Settings → API keys). That key acts for the person who made
 it: it replies on threads, asks for another review, adds context notes, and merges pull requests in
-the repositories where a person let agents merge (Repositories, the robot button).
+the repositories where a person let agents merge (Repositories, **Who merges**).
 A read-only key can look at everything here and is refused when it acts.
 
 1. `get_pr_context` for the PR before changing code. Follow every rule; never touch what a

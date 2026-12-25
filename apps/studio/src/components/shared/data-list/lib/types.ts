@@ -43,6 +43,8 @@ export type DataRowProps = {
    * it, a second control is invalid. `group-hover/item` tells it the row is hovered.
    */
   control?: ReactNode
+  /** What the row opens in place, a `DataRowDetail`: pass it only while the row is open. */
+  detail?: ReactNode
   isSelected?: boolean
   /** A 1px severity rule on the left edge; never a filled row. */
   tone?: Tone
@@ -67,6 +69,10 @@ export type DataRowTextProps = {
 export type DataRowMetaProps = DataRowPartProps & {
   /** The first thing to go when the list is narrow. */
   isOptional?: boolean
+}
+
+export type DataRowChevronProps = {
+  isOpen: boolean
 }
 
 export type DataGroupHeaderProps = {

@@ -40,10 +40,14 @@ describe('crumbsFor', () => {
     expect(crumbs[2]).toEqual({ label: '01234567', isMono: true })
   })
 
-  test('a review links back to pull requests', () => {
+  test('a review links back to pull requests, and is one by its number, never by its id', () => {
     const crumbs = crumbsFor('/console/reviews/0123456789abcdef', names)
     expect(crumbs[1]).toEqual({ label: 'Pull requests', to: '/console/pull-requests' })
-    expect(crumbs[2]).toEqual({ label: '01234567', isMono: true })
+    expect(crumbs[2]).toEqual({ label: 'Pull request' })
+    expect(crumbsFor('/console/reviews/r1', () => '#426')[2]).toEqual({
+      label: '#426',
+      isMono: true,
+    })
   })
 
   test('a release reads as its version, decoded and short when it is a sha', () => {
@@ -130,7 +134,7 @@ describe('titleFor', () => {
       'Inbox · CodeWhiskers',
       'Issues · CodeWhiskers',
       '01234567 · Issues · CodeWhiskers',
-      '01234567 · Pull requests · CodeWhiskers',
+      'Pull request · Pull requests · CodeWhiskers',
       'API keys · Settings · CodeWhiskers',
       'web@1.4.0 · Releases · CodeWhiskers',
       'Alerts · CodeWhiskers',

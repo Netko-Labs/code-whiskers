@@ -1,6 +1,11 @@
 import type { RingState, Tone } from '@/components/shared/status'
 import type { AlertDelivery, AlertFiringStatus } from '@/integrations/alerts-api'
-import type { WhiskersProject } from '@/integrations/whiskers'
+import type {
+  PullRequestState,
+  WhiskersFinding,
+  WhiskersProject,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 
 /** Everything `StateRing` needs; `label` is the state in words, for the reader who can't see it. */
 export type RingSpec = {
@@ -10,6 +15,36 @@ export type RingSpec = {
   value?: number
   isNew?: boolean
 }
+
+/**
+ * What a pull request waits for. unread: nobody read its newest push, and nobody is about to ·
+ * needs_human: Whiskers stopped, and a person decides.
+ */
+export type LoopStanding =
+  | Exclude<PullRequestState, 'open'>
+  | 'queued'
+  | 'reading'
+  | 'unread'
+  | 'failed'
+  | 'needs_human'
+  | 'blocked'
+  | 'needs_changes'
+  | 'mergeable'
+
+export type LoopProgress = {
+  standing: LoopStanding
+  isDraft: boolean
+  /** Findings that hold a merge: how many are open, of how many over all rounds. */
+  toFix: number
+  raised: number
+}
+
+export type RoundOutcome = Pick<WhiskersReview, 'status' | 'verdict' | 'loopVerdict'>
+
+/** fixed: a later push settled it · answered: a person put it away · outdated: nobody looked again. */
+export type FindingStatus = 'open' | 'fixed' | 'answered' | 'outdated'
+
+export type FindingOutcome = Pick<WhiskersFinding, 'severity'> & { status: FindingStatus }
 
 export type FiringOutcome = {
   status: AlertFiringStatus

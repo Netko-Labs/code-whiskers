@@ -9,13 +9,14 @@ const realService = await import('@code-whiskers/whiskers-service')
 mock.module('@code-whiskers/whiskers-service', () => ({
   ...realService,
   getReviews: async () => REVIEWS,
+  getLastReviews: async (statuses: string[]) => statuses.map((status) => ({ status })),
   getPullRequestReviews: async () => ({ pushes: REVIEWS, findings: [] }),
 }))
 
 const { reviewRoutes } = await import('../src/routes/reviews')
 
-const statusesIn = async (path: string) => {
-  const response = await reviewRoutes.handle(new Request(`http://whiskers.test/v1/reviews${path}`))
+const statusesIn = async (path: string, list = 'reviews') => {
+  const response = await reviewRoutes.handle(new Request(`http://whiskers.test/v1/${list}${path}`))
   const body = await response.json()
   return (body.pushes ?? body).map(({ status }: { status: string }) => status)
 }
@@ -34,4 +35,14 @@ describe.each([
       'superseded',
     ])
   })
+})
+
+test('the last review of a repository is one the reader can take too', async () => {
+  expect(await statusesIn('', 'repositories')).toEqual([
+    'pending',
+    'running',
+    'completed',
+    'failed',
+  ])
+  expect(await statusesIn('?status=completed', 'repositories')).toEqual(['completed'])
 })

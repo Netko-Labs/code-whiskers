@@ -11,12 +11,16 @@ import type { ConsoleItem, TriageStatus } from '../console-model'
 import { RECEIVING_WINDOW_MS } from './constants'
 import type {
   ArrivalState,
+  FindingOutcome,
   FiringOutcome,
   KeyUse,
+  LoopProgress,
+  LoopStanding,
   ProjectSignals,
   ProjectState,
   ReleaseCounts,
   RingSpec,
+  RoundOutcome,
 } from './types'
 
 const LEVEL_TONE = new Map<string, Tone>([
@@ -30,9 +34,41 @@ const VERDICT_FREE = ['pending', 'running', 'superseded'] as const
 const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
 const FINISHED = { state: 'closed', tone: 'resolved' } as const
 
+const FINDING_TONE: Record<FindingOutcome['severity'], Tone> = {
+  critical: 'error',
+  high: 'error',
+  medium: 'warning',
+  low: 'neutral',
+}
+
+const LOOP_RING = {
+  merged: { state: 'closed', tone: 'neutral', label: 'Merged' },
+  closed: { ...PUT_AWAY, label: 'Closed' },
+  unread: { ...PUT_AWAY, label: 'Not reviewed' },
+  queued: { state: 'progress', tone: 'info', value: 0, label: 'Queued' },
+  reading: { state: 'running', tone: 'info', label: 'Reviewing' },
+  failed: { state: 'broken', tone: 'warning', label: 'Review failed' },
+} as const satisfies Partial<Record<LoopStanding, RingSpec>>
+
+/** Some are still open: grey while the loop looks after itself, amber once it takes a person. */
+const LEFT_RING = {
+  needs_changes: { tone: 'neutral', label: 'Findings left' },
+  needs_human: { tone: 'warning', label: 'Needs a person' },
+  blocked: { tone: 'error', label: 'Blocked' },
+} as const satisfies Partial<Record<LoopStanding, Pick<RingSpec, 'tone' | 'label'>>>
+
+const ROUND_RING = {
+  mergeable: { ...FINISHED, label: 'Ready to merge' },
+  needs_changes: { ...LEFT_RING.needs_changes, state: 'open', label: 'Changes needed' },
+  blocked: { ...LEFT_RING.blocked, state: 'open' },
+  needs_human: { ...LEFT_RING.needs_human, state: 'open' },
+} as const satisfies Record<NonNullable<RoundOutcome['loopVerdict']>, RingSpec>
+
 export function levelTone(level: string): Tone {
   return LEVEL_TONE.get(level) ?? 'info'
 }
+
+export const severityTone = (severity: FindingOutcome['severity']): Tone => FINDING_TONE[severity]
 
 /** Color is for what just changed: a known open issue waits in grey. */
 export function issueRing(issue: Pick<WhiskersIssue, 'status' | 'level' | 'badges'>): RingSpec {
@@ -67,6 +103,37 @@ export function reviewRing(review: Pick<WhiskersReview, 'status' | 'verdict'>): 
     return { state: 'open', tone: 'error', label: 'Changes requested' }
   }
   return { state: 'open', tone: 'warning', label: 'Commented' }
+}
+
+/** A pull request on its way round: the arc is what is dealt with, of all that held the merge. */
+export function loopRing({ standing, isDraft, toFix, raised }: LoopProgress): RingSpec {
+  if (standing === 'mergeable') {
+    return isDraft
+      ? { state: 'closed', tone: 'neutral', label: 'Nothing left to fix' }
+      : { ...FINISHED, label: 'Ready to merge' }
+  }
+  if (standing !== 'needs_changes' && standing !== 'needs_human' && standing !== 'blocked') {
+    return LOOP_RING[standing]
+  }
+  const left = LEFT_RING[standing]
+  return toFix > 0 && toFix < raised
+    ? { ...left, state: 'progress', value: (raised - toFix) / raised }
+    : { ...left, state: 'open' }
+}
+
+/** One round on its own; the ones behind the newest are history and go grey. */
+export function roundRing(round: RoundOutcome, isPast = false): RingSpec {
+  const { status, loopVerdict } = round
+  const ring = status === 'completed' && loopVerdict ? ROUND_RING[loopVerdict] : reviewRing(round)
+  return isPast ? { ...ring, tone: 'neutral' } : ring
+}
+
+/** Severity is a finding's color only while it is open. */
+export function findingRing({ severity, status }: FindingOutcome): RingSpec {
+  if (status === 'fixed') return { state: 'closed', tone: 'neutral', label: 'Fixed' }
+  if (status === 'answered') return { ...PUT_AWAY, label: 'Answered' }
+  if (status === 'outdated') return { ...PUT_AWAY, label: 'Outdated' }
+  return { state: 'open', tone: severityTone(severity), label: 'Open' }
 }
 
 /** An armed rule that reaches nobody is broken, however calm its state reads. */

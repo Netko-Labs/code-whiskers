@@ -1,5 +1,19 @@
 import { z } from 'zod'
 
+const LOOP_VERDICTS = ['mergeable', 'needs_changes', 'blocked', 'needs_human'] as const
+
+/** One this bundle does not know leaves the review with the verdict GitHub was given. */
+export const whiskersLoopVerdictSchema = z.enum(LOOP_VERDICTS).nullish().catch(null)
+
+export const whiskersSeverityCountsSchema = z.object({
+  critical: z.number(),
+  high: z.number(),
+  medium: z.number(),
+  low: z.number(),
+})
+
+export const whiskersNoteSchema = z.object({ kind: z.string(), body: z.string() })
+
 export const whiskersPullRequestStandingSchema = z.object({
   state: z.enum(['open', 'merged', 'closed']),
   isDraft: z.boolean(),
@@ -20,6 +34,14 @@ export const whiskersReviewSchema = z.object({
   deletions: z.number().nullable().default(null),
   status: z.enum(['pending', 'running', 'completed', 'failed', 'superseded']),
   verdict: z.enum(['approve', 'request_changes', 'comment']).nullable(),
+  loopVerdict: whiskersLoopVerdictSchema,
+  round: z.number().nullish(),
+  fixedSinceLastRound: z.array(z.string()).optional(),
+  withdrawnSinceLastRound: z.array(z.string()).optional(),
+  memoryApplied: z.array(whiskersNoteSchema).optional(),
+  memorySkipped: z.array(whiskersNoteSchema).optional(),
+  unreadFiles: z.array(z.string()).optional(),
+  remarks: z.array(z.string()).optional(),
   summary: z.string().nullable(),
   model: z.string().nullable(),
   diffScope: z.enum(['full', 'delta', 'docs']).nullable().default(null),
@@ -31,13 +53,20 @@ export const whiskersReviewSchema = z.object({
   turns: z.number().nullish(),
   verifyModel: z.string().nullish(),
   createdAt: z.coerce.date(),
+  startedAt: z.coerce.date().nullish(),
   completedAt: z.coerce.date().nullable(),
   findingCount: z.number().default(0),
-  findingsBySeverity: z
-    .object({ critical: z.number(), high: z.number(), medium: z.number(), low: z.number() })
-    .default({ critical: 0, high: 0, medium: 0, low: 0 }),
+  findingsBySeverity: whiskersSeverityCountsSchema.default({
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+  }),
   pullRequest: whiskersPullRequestStandingSchema.nullish(),
 })
+
+/** The worker leaves out what this bundle cannot parse, such as a status added after the tab opened. */
+export const KNOWN_REVIEW_STATUSES = whiskersReviewSchema.shape.status.options.join(',')
 
 export const whiskersFindingSchema = z.object({
   id: z.string(),
@@ -50,48 +79,30 @@ export const whiskersFindingSchema = z.object({
   body: z.string(),
   suggestion: z.string().nullable(),
   fingerprint: z.string().nullish(),
+  doneWhen: z.string().nullish(),
+  evidence: z.string().nullish(),
+  sinceRound: z.number().nullish(),
+  threadUrl: z.string().nullish(),
+  recheck: z.string().nullish(),
+  recheckReason: z.string().nullish(),
   createdAt: z.coerce.date(),
-})
-
-export const whiskersReviewDetailSchema = z.object({
-  review: whiskersReviewSchema,
-  findings: z.array(whiskersFindingSchema),
 })
 
 export const whiskersReviewListSchema = z.array(whiskersReviewSchema)
 
-export const whiskersPullRequestReviewsSchema = z.object({
-  pushes: z.array(whiskersReviewSchema),
-  findings: z.array(whiskersFindingSchema),
-  total: z.number().optional(),
-})
+const RERUN_STATES = ['started', 'running', 'paused', 'closed', 'unreachable'] as const
 
-export const whiskersReviewRerunSchema = z.object({
-  queued: z.boolean(),
+/** What came of asking for a review again. Older workers sent no message, or no state with a no. */
+export const whiskersRerunAnswerSchema = z.object({
+  state: z.enum(RERUN_STATES).default('started'),
   message: z.string().optional(),
 })
 
-export const whiskersPullRequestSchema = whiskersPullRequestStandingSchema.extend({
-  id: z.string(),
+/** One row of `GET /v1/repositories`: a repository that was reviewed, and its newest review. */
+export const whiskersReviewedRepositorySchema = z.object({
   owner: z.string(),
   repo: z.string(),
-  number: z.number(),
-  title: z.string().nullable(),
-  author: z.string().nullable(),
-  baseRef: z.string().nullable(),
-  headRef: z.string().nullable(),
-  headSha: z.string().nullable(),
-  openedAt: z.coerce.date().nullable(),
-  updatedAt: z.coerce.date(),
-  latest: whiskersReviewSchema.nullable(),
-  settled: whiskersReviewSchema.nullable(),
-  pushes: z.number(),
+  lastReview: whiskersReviewSchema,
 })
 
-/** A page of `GET /v1/pull-requests`. Without `?status=`, `latest` can be in one unknown here. */
-export const whiskersPullRequestListSchema = z.object({
-  pullRequests: z.array(whiskersPullRequestSchema),
-  nextCursor: z.string().nullable(),
-  total: z.number(),
-  counts: z.object({ open: z.number(), merged: z.number(), closed: z.number() }),
-})
+export const whiskersReviewedRepositoryListSchema = z.array(whiskersReviewedRepositorySchema)

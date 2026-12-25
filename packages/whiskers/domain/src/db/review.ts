@@ -103,6 +103,8 @@ export const reviewTable = pgTable(
     createdAt: timestamp('created_at')
       .$defaultFn(() => new Date())
       .notNull(),
+    /** When it left the queue; null while it waits, and on reviews from before it was kept. */
+    startedAt: timestamp('started_at'),
     completedAt: timestamp('completed_at'),
   },
   (t) => [

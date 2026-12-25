@@ -120,14 +120,14 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   none), search button (⌘K), `NAV_PRIMARY` (Overview, then the inbox buckets), collapsible `NAV_GROUPS`, a live
   Projects group, account menu (theme, shortcuts, sign out). `[` folds it to the rail.
 - **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
-  (`crumbsFor`); on a list page the last crumb is the `h1` (`isHeading`). `<TopbarMeta>` puts a
-  count or a live dot beside the name, `<TopbarNote>` words ("Synced 6m ago", with `isTrouble` "1
-  failing"), `<TopbarActions>` the page's buttons on the right (one primary, icon-only below `md`
-  when there are two). On a phone the earlier crumbs become a back chevron. The bell lists what is
-  assigned to you, then what the inbox gained in the last week. Yours take at most half of its ten
-  lines while there is other news, so what just broke always rings. Each line opens that issue,
-  review or rule, what was read stays read in this browser, and what did not fit is counted at the
-  foot.
+  (`crumbsFor`), a pull request's last one from its number; on a list page the last crumb is the `h1`
+  (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name, `<TopbarNote>` words
+  ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's buttons on the right
+  (one primary, icon-only below `md` when there are two). On a phone the earlier crumbs become a back
+  chevron. The bell lists what is assigned to you, then what the inbox gained in the last week. Yours
+  take at most half of its ten lines while there is other news, so what just broke always rings. Each
+  line opens that issue, review or rule, what was read stays read in this browser, and what did not fit
+  is counted at the foot.
 
   ```tsx
   <TopbarMeta>{formatInteger(total)}</TopbarMeta>
@@ -266,6 +266,8 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
   hovers.
 - **A row's menu** is a `RowMenu` (`console/shared/row-menu`): its verbs in plain words, no dots after
   the one that opens a dialog, and `RowMenuDelete` last, under a line.
+- **Opening in place**: the row is a button with `aria-expanded` that ends in a `DataRowChevron`, and
+  what it opens is its `detail`, a `DataRowDetail` under it and on the same ground.
 
 `DataListFooter` is the end of every list. While there is more than is on screen it says how much of
 it is there ("100 of 214 issues") and takes `more` (`noun`, `isLoading`, `isError`, `onMore`, and a
@@ -381,10 +383,10 @@ column stays until the next press outside `frame`; a finger that went on to scro
 only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
 the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows), `lg` (page
 headers). Never pick a state in a component: the mapping from a real thing lives in
-`console/shared/ring-state` (`issueRing`, `reviewRing`, `alertRing`, `firingRing`,
-`destinationRing`, `releaseRing`, `deployRing`, `projectRing`, `signalRing`, `keyRing`, `arrivalRing`,
-`traceRing`, `itemRing`) with tests, and gives the `label` too. The words beside a ring always say
-the state; without them pass `label`.
+`console/shared/ring-state` (`issueRing`, `loopRing`, `roundRing`, `findingRing`, `reviewRing`,
+`alertRing`, `firingRing`, `destinationRing`, `releaseRing`, `deployRing`, `projectRing`,
+`signalRing`, `keyRing`, `arrivalRing`, `traceRing`, `itemRing`) with tests, and gives the `label`
+too. The words beside a ring always say the state; without them pass `label`.
 
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
@@ -719,27 +721,95 @@ absent; blank beats a fake zero.
 
 ## Code review
 
-`components/console/code-review/` owns the Code review group:
+`components/console/code-review/` owns the Code review group. Whiskers reviews in a loop: it reads a
+push, an agent or a person fixes what it raised, it reads the next one, until nothing holds the merge
+or a person has to decide. Every page of the group answers for that loop, in the same words.
 
-- `/console/pull-requests` — one row per pull request, read from its newest push. `repo`, `state`,
-  `verdict` (comma lists), `mine` and `sort` live in the URL; the search box filters as you type.
-  Rows re-key when a push lands over realtime and play `animate-highlight` once. Only an open pull
-  request has blockers (`blockerCount`). This page and Repositories read the newest 500 reviews
-  (`REVIEW_LIST_LIMIT`) and say so once there are that many.
-- `/console/reviews/$reviewId` — any push's review id; the page shows the whole pull request as of
-  that push (`GET /v1/reviews/:id/pull-request`), with the push timeline on the right.
-- `/console/repositories`, `/console/codebase-map`, `/console/memory`.
+### The loop
 
-A push in line reads **Queued**; one that was replaced, closed or paused before anybody read it
-reads **Not reviewed**, in grey, with the reason on its page. It is no failure and no verdict: the
-inbox and the overview go by the one before it.
+- **Where it stands** is pure logic in `shared/review-model`: `listedFacts` tells it from a row of the
+  list, `threadFacts` from a pull request with all its reviews, and both end in `LoopFacts`. The review
+  it is told from is picked by the rule the worker makes its bands with (`standingReview`), so the list
+  and the page never disagree.
+- **What holds a merge** is a critical or high finding, or a file no model read. The rest are
+  suggestions: a line each until one is opened, and never part of what has to reach zero.
+- **Words**: `loopSentence` says where it stands and who moves next ("Round 2 of 5. Two findings left;
+  Whiskers reads the next push on its own."), `loopWords` the same for a row, without what the ring and
+  the band have said. A push in line reads **Queued**. One that was replaced, closed or paused before
+  anybody read it reads **Not reviewed**, in grey, with the reason on its page: it is no failure and no
+  verdict, so the inbox and the overview go by the one before it.
+- **Rings**: `loopRing` is a pull request, its arc what is settled of all that held the merge. It is
+  grey while the loop looks after itself, amber once it takes a person, red for a critical finding.
+  `roundRing` is one push: only the one the pull request stands on has a color, the others are history.
+  `findingRing` is one finding, in the color of its severity while it is open.
+- **A finding is open, fixed, answered or outdated**, told as of the push on screen and never stored
+  (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
+  `withdrawnSinceLastRound`); without a name, a complete full read vouches for what it no longer reports.
+  After a delta or a partial read nobody looked again, and the finding is outdated. Dismissed in the
+  console is answered, and can be brought back. Two are the same by `fingerprint`; only without one do
+  the file and the title decide.
+- **Whiskers never pushes and never merges on its own**. `FIX_HINT` and `MERGE_HINT`
+  (`console/shared/console-ui`) say so, and no page has words of its own for it.
+- **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
+  GitHub, choose repositories, or open a pull request in one of those that are on.
+- **A row names its repository** (`repositoryLabels` in `shared/repository-scope`), with the owner where
+  the list has several, or a fork would read like the original. Once the scope has said it, no row does.
 
-Finding status on the review page is derived, never stored: **open** (reported by the push the
-page reads), **dismissed** (studio triage), **resolved** (an earlier push's finding that a later
-complete full read no longer reports, or a blocker that the next push lacks: whiskers carries one
-from push to push while it is open), **outdated** (not re-reported, but only delta or partial reads
-came after). A finding keeps its `fingerprint` under every title. Whiskers drops findings a human
-answered on GitHub before saving, so "answered" is not shown. Shared pieces: `shared/review-model` (pure logic), `VerdictBadge`, `SeverityCounts`.
+### Pull requests (`/console/pull-requests`)
+
+- **Tabs** are the states, with the worker's totals. `state`, `q` and `mine` are the address; the worker
+  looks, so a search reaches every pull request and not only those on screen.
+- **Open comes in bands**, by what each waits for: Needs you, In the loop, Ready to merge, Not reviewed.
+  They come from the worker; one too old to send them leaves a list without headers.
+- **Row**: the ring, the title, where and whose; then what is left in words, a small grey ring for each
+  of the last five rounds, the age. The repository goes once the scope has said it. An open row says
+  "Reviews paused" where nobody will read its next push.
+- One that moved while the page was open plays `animate-highlight` once (`useArrivals`).
+- "Mine" goes by the GitHub login kept at sign-in, so it holds while GitHub is away.
+
+### One pull request (`/console/reviews/$reviewId`, and the inbox's pane)
+
+The id can be that of any of its reviews. The header is about now, what is under it is as of that push,
+and a line between them says so and leads to the newest (`OlderReviewNote`).
+
+- **Header**: the gauge, the title, the sentence, which pull request it is. The gauge says how much is
+  settled of what held the merge and closes with the verdict; while nothing ever held it, the plain ring
+  stands in its place. At most one button is filled, the step somebody should take: Merge on GitHub once
+  it is ready, Run again after a review that failed.
+- **To fix**: by file under its whole path, the worst first. A finding says why it is one, shows the
+  lines, what it is done when, and the suggestion, all without a press; Dismiss and its thread on GitHub
+  are beside its title. On an older push the heading is "Open after this push", after a merge "Left
+  open", and neither says how to fix it. **Suggestions** and what is **No longer open** follow as rows
+  that open in place.
+- **Before you merge** comes first once it is ready: what the change does, where findings kept
+  landing, what went away without a fix, what the review went without, and who merges here.
+- **Files no model read** are said in the sentence and named in the rail, and lead the page once they
+  are all that is left.
+- **Rail**: the rounds, newest first, each with what it fixed, withdrew, raised and left unread, and
+  each a link to the page as it was then. Then what the change does, the team notes the review went by
+  and those that did not fit, and which model read it, for how long and for how much.
+- The inbox shows `review-pane`: the same gauge, sentence and findings in short, and the way here.
+- A path is shown whole (`FilePath isWhole` of `console/shared/file-path`), or loses folders from its
+  middle; never the name of the file.
+
+### Repositories (`/console/repositories`)
+
+What Whiskers may do in each: whether it reviews, what it does with a push of docs alone, and who
+merges. Each is a switch with its state in words ("Paused", "Read too", "Agents too"), beside the last
+review. All of them are listed, by owner, the last pushed first; a switch that is flipped moves no row,
+is written at once, and its toast takes it back. What counts as docs is edited under its own column, a
+pattern on each line, and checked with the schema studio saves it with (`RepositoryWatchSchema`).
+Under 896px a row says its settings in one line and opens them in a sheet. The scope narrows nothing
+here, so there is no `ScopePicker`.
+
+### Codebase map (`/console/codebase-map`)
+
+Where findings land, by directory, over the last 90 days: one tick is one finding, the worst first.
+Critical and high share a color, so the height of a tick says the severity too. Every row is on one
+scale, that of the busiest directory in the scope, whatever the filter hides: a longer row is more
+findings. One that came back on every push counts once. A row opens in place to the pull requests behind
+its number, those with something open first. Owners come from CODEOWNERS when the worker has read it,
+and the list never waits for them.
 
 ## Telemetry
 

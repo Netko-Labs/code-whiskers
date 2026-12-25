@@ -1,0 +1,51 @@
+import type { TriageRecord } from '@/integrations/studio-api'
+import type { WhiskersFinding, WhiskersPullRequestReviews } from '@/integrations/whiskers'
+import { findingRef, triageKey } from '../../../shared/console-data'
+import { basisPush, findingsAsOf, roundLines, slugOf, threadFacts } from '../review-model'
+import { DISMISS_NOTE } from './constants'
+import type { ReviewThread } from './types'
+
+/** The note this console leaves by itself says nothing that the fold does not. */
+const saidWith = (record: TriageRecord | undefined): string | null =>
+  record?.note && record.note !== DISMISS_NOTE ? record.note : null
+
+/**
+ * The standing is always the newest one; the findings are read as of `reviewId`, or as of now for
+ * null and for a review too old to come along with the rest.
+ */
+export function readThread(
+  data: WhiskersPullRequestReviews,
+  reviewId: string | null,
+  records: ReadonlyMap<string, TriageRecord>,
+): ReviewThread | null {
+  const { pushes, findings } = data
+  const [latest] = pushes
+  if (!latest) return null
+
+  const slug = slugOf(latest)
+  const recordOf = (finding: WhiskersFinding) => records.get(triageKey(findingRef(slug, finding)))
+  const isDismissed = (finding: WhiskersFinding) => recordOf(finding)?.status === 'dismissed'
+  const facts = threadFacts(data, isDismissed)
+  if (!facts) return null
+
+  const selected = pushes.find(({ id }) => id === reviewId) ?? latest
+  const basis = basisPush(pushes, selected.id) ?? null
+  const { owner, repo, prNumber } = latest
+  return {
+    slug,
+    target: { owner, repo, prNumber },
+    title: data.pull?.title ?? latest.title ?? `Pull request #${prNumber}`,
+    pull: data.pull ?? null,
+    latest,
+    selected,
+    basis,
+    facts,
+    entries: basis
+      ? findingsAsOf(pushes, findings, basis, isDismissed).map((entry) =>
+          entry.isDismissed ? { ...entry, dismissal: saidWith(recordOf(entry.finding)) } : entry,
+        )
+      : [],
+    rounds: roundLines(pushes, findings),
+    total: data.total ?? pushes.length,
+  }
+}

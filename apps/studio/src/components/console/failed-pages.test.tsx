@@ -3,7 +3,13 @@ import type { ReactNode } from 'react'
 import { failReads } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
 import { ActivityPage, DestinationsPage, RuleEditorPage, RulesPage } from './alerts'
-import { MemoryPage } from './code-review'
+import {
+  CodebaseMapPage,
+  MemoryPage,
+  PullRequestsPage,
+  RepositoriesPage,
+  ReviewPage,
+} from './code-review'
 import { IntegrationsPage } from './integrations'
 import { IssuePage } from './issue-detail'
 import { IssueListPage } from './issues'
@@ -36,6 +42,10 @@ const PAGES: [string, ReactNode, string][] = [
   ['one release', <ReleasePage key="release" version="1.0" projectId="7" />, 'The release'],
   ['projects', <ProjectList key="projects" />, 'Projects'],
   ['one project', <ProjectPage key="project" projectId="7" />, 'The project'],
+  ['pull requests', <PullRequestsPage key="prs" search={{}} />, 'Pull requests'],
+  ['one pull request', <ReviewPage key="review" reviewId="r1" />, 'The pull request'],
+  ['repositories', <RepositoriesPage key="repositories" search={{}} />, 'Repositories'],
+  ['the codebase map', <CodebaseMapPage key="map" search={{}} />, 'The codebase map'],
   ['memory', <MemoryPage key="memory" search={{}} />, 'Memory'],
   ['saved queries', <SavedQueriesPage key="views" />, 'Saved queries'],
   ['live logs', <LogsExplorer key="logs" search={{}} />, 'Log lines'],
@@ -53,6 +63,7 @@ const WITHOUT_TOOLBAR = [
   'integrations',
   'one release',
   'one project',
+  'one pull request',
   'one trace',
 ]
 

@@ -1,3 +1,4 @@
+export * from './get-last-reviews'
 export * from './get-loop-history'
 export * from './get-newest-attempt'
 export * from './get-previous-review'

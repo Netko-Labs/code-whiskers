@@ -1,3 +1,4 @@
+import { DEFAULT_DOCS_PATHS } from '@code-whiskers/studio-domain'
 import { z } from 'zod'
 
 export const organizationSchema = z.object({
@@ -18,7 +19,7 @@ export const repositorySchema = z.object({
   isWatched: z.boolean(),
   isAgentMergeAllowed: z.boolean().default(false),
   isDocsOnlySkipped: z.boolean().default(true),
-  docsPaths: z.array(z.string()).default(['*.md', 'docs/**']),
+  docsPaths: z.array(z.string()).default([...DEFAULT_DOCS_PATHS]),
   language: z.string().nullable(),
   defaultBranch: z.string().nullable(),
   pushedAt: z.coerce.date().nullable(),

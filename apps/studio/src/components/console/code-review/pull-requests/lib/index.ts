@@ -1,4 +1,5 @@
 export { usePullRequestList } from './hooks/use-pull-request-list'
+export { usePullRequestSearch } from './hooks/use-pull-request-search'
 export type * from './types'
 export * from './utils'
 export * from './values'

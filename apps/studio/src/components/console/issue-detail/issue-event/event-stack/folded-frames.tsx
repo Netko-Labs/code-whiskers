@@ -2,9 +2,9 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
 import { useState } from 'react'
 import { countOf } from '@/components/shared/stats'
-import { FIRST_FRAMES, FOLD_LABEL, type FoldedFramesProps, firstShown } from '../../lib'
+import { firstShown, ShowMore } from '../../../shared/show-more'
+import { FIRST_FRAMES, FOLD_LABEL, type FoldedFramesProps } from '../../lib'
 import { FramePlace } from '../../shared/frame-place'
-import { ShowMore } from '../../shared/show-more'
 
 /** Frames nobody here can fix, or that the error above already shows. */
 export function FoldedFrames({ frames, reason, isOpenAtFirst }: FoldedFramesProps) {

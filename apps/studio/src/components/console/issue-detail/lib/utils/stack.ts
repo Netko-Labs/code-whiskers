@@ -3,10 +3,10 @@ import type {
   WhiskersEventException,
   WhiskersEventFrame,
 } from '@/integrations/whiskers'
+import { firstShown } from '../../../shared/show-more'
 import { MINIFIED_COLUMN } from '../constants'
-import type { FrameGroup, PathParts, RootCause, SourceLine, StackDepth } from '../types'
+import type { FrameGroup, RootCause, SourceLine, StackDepth } from '../types'
 import { CAUSED_BY, MINIFIED_NOTE, NO_STACK_NOTE, SCRIPT_ERROR, SCRIPT_ERROR_NOTE } from '../values'
-import { firstShown } from './folds'
 
 /** An answer from before the chain was read carries one stack and the message. */
 export function errorsOf(event: WhiskersEventDetail): WhiskersEventException[] {
@@ -77,11 +77,6 @@ export function stackDepth(groups: FrameGroup[], limit: number): StackDepth {
     .slice(shown)
     .reduce((sum, group) => sum + (group.kind === 'app' ? 1 : group.frames.length), 0)
   return { shown, deeper }
-}
-
-export function splitPath(file: string): PathParts {
-  const start = Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1
-  return { directory: file.slice(0, start), name: file.slice(start) }
 }
 
 /** SDKs write `?` or `<anonymous>` for a function they cannot name. */

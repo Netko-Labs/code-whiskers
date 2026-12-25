@@ -1,18 +1,53 @@
-import type { WhiskersReview } from '@/integrations/whiskers'
-import type { FindingStatus } from '../../shared/review-model'
-
-export const STATUS_TABS: FindingStatus[] = ['open', 'dismissed', 'resolved', 'outdated']
-
-/** What the time of a review stands for; one under way only has the time it was asked for. */
-export const WHEN_LABEL: Record<WhiskersReview['status'], string> = {
-  pending: 'Queued',
-  running: 'Queued',
-  completed: 'Reviewed',
-  failed: 'Failed',
-  superseded: 'Stopped',
-}
-
-export const DISMISS_NOTE = 'dismissed in the CodeWhiskers console'
+import type { LoopStanding } from '../../../shared/ring-state'
+import type { SettledGroup } from './types'
 
 export const MISSING_REVIEW =
-  'Whiskers has no review with this id. It may belong to a pull request that was deleted.'
+  'Whiskers has no review with this id. It may belong to a repository that is no longer connected.'
+
+/** In the place of the findings while no push was read to its end. */
+export const NOTHING_READ: Partial<Record<LoopStanding, string>> = {
+  queued: 'The first review is on its way. What it finds shows up here.',
+  reading: 'The first review is on its way. What it finds shows up here.',
+  merged: 'No push of it was read before it merged.',
+  closed: 'No push of it was read before it closed.',
+}
+
+export const NOTHING_KNOWN = 'No push was read to the end, so nobody knows yet what is in it.'
+
+export const NOTHING_RAISED = 'Whiskers found nothing to raise.'
+
+export const NOTHING_RAISED_IN_PART = 'Whiskers found nothing to raise in what it read.'
+
+/** A docs-only push keeps the verdict of the one before it. */
+export const DOCS_NOT_READ = 'The last push only changed docs, so nobody read it.'
+
+/** The folds under what is open, in this order. */
+export const SETTLED: Omit<SettledGroup, 'entries'>[] = [
+  { status: 'fixed', label: 'Fixed', hint: 'A later push settled them.' },
+  {
+    status: 'answered',
+    label: 'Answered',
+    hint: 'Dismissed by a person, or withdrawn after a second look at the code.',
+  },
+  {
+    status: 'outdated',
+    label: 'Outdated',
+    hint: 'Raised by an earlier push. Later ones were read only where they changed something else.',
+  },
+]
+
+export const WHO_MERGES = {
+  agents: 'A person, or an agent: agents may merge in this repository.',
+  people: 'A person: agents may not merge in this repository.',
+}
+
+/** Enough to know what a review went by; the rest is one press away. */
+export const NOTES_SHOWN = 4
+
+/** A big change is told in a sentence per part of it. */
+export const WORDS_SHOWN = 4
+
+export const ROUNDS_SHOWN = 8
+
+/** Memory finds a note by its words; the first few of them tell it from any other. */
+export const NOTE_QUERY_WORDS = 8
