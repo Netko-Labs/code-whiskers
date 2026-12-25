@@ -129,6 +129,27 @@ describe('a list without rows', () => {
     expect(missing.words).not.toContain('The App sees no repository')
   })
 
+  test.each([
+    ['nowhere', [], ''],
+    ['in the organization picked', [WEB], '?org=quiet'],
+  ])(
+    'while the organizations are unread, none %s is not an App that was given none',
+    async (_, seen, address) => {
+      const unread = await read(
+        listed(seen, (queryClient) => {
+          const { queryKey } = organizationsQuery()
+          queryClient.removeQueries({ queryKey })
+          failRead(queryClient, queryKey)
+        }),
+        {},
+        address,
+      )
+      expect(unread.words).toContain('Repositories did not load')
+      expect(unread.words).toContain('All Reviews on Paused')
+      expect(unread.words).not.toContain('was given none')
+    },
+  )
+
   test('an organization without repositories is not an App without any, nor one nobody knows', async () => {
     const elsewhere = listed([WEB], (queryClient) => {
       const organizations = [{ login: 'acme' }, { login: 'quiet' }]

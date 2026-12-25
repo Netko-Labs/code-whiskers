@@ -3,7 +3,7 @@ import {
   RealtimeClientMessageSchema,
   type RealtimeServerMessage,
 } from '@code-whiskers/studio-domain'
-import { realtimeBus } from '@code-whiskers/studio-service'
+import { holdSocket, realtimeBus } from '@code-whiskers/studio-service'
 import { defineWebSocketHandler } from 'nitro'
 import {
   ANNOUNCE_PAUSE_MS,
@@ -51,6 +51,7 @@ export default defineWebSocketHandler({
       ANNOUNCE_PAUSE_MS,
     )
     const unsubscribe = realtimeBus.subscribe(announce)
+    const letGo = holdSocket({ ...caller, end: (why) => peer.close(CLOSE_REFUSED[why], why) })
     const expiry = setTimeout(
       () => peer.close(CLOSE_SESSION_EXPIRED, 'session expired'),
       Math.max(0, caller.expiresAt.getTime() - Date.now()),
@@ -64,6 +65,7 @@ export default defineWebSocketHandler({
     trackPeer(peer.id, {
       close: (code, reason) => peer.close(code, reason),
       release: () => {
+        letGo()
         unsubscribe()
         stop()
         clearTimeout(expiry)

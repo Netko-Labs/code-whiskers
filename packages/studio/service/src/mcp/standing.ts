@@ -5,6 +5,7 @@ import {
   FAILED_TOO_OFTEN,
   FIXED_UNCHECKED,
   NEXT_IN_STATE,
+  NEXT_ON_LAYER,
   NEXT_ON_VERDICT,
   STANDING,
 } from './values'
@@ -17,7 +18,9 @@ export function standingOf({ head, state, error, verdict }: LoopStatus): string 
 }
 
 /** "0 blockers" is not "nothing left" while part of the change got no answer. */
-function nextOnVerdict({ verdict, blockers, incomplete, mayAskAgain }: LoopStatus): string {
+function nextOnVerdict(status: LoopStatus): string {
+  const { verdict, blockers, incomplete, mayAskAgain, openLayersBelow = 0 } = status
+  if (verdict === 'mergeable' && openLayersBelow > 0) return NEXT_ON_LAYER
   const next = NEXT_ON_VERDICT[verdict ?? ''] ?? 'Read get_findings.'
   if (verdict === 'needs_human') return next
   // Where everything was read, only a blocker nobody could check is worth asking about again.

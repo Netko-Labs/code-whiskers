@@ -22,8 +22,10 @@ export const WhiskersHealthBodySchema = z.object({
 })
 export type WhiskersHealthBody = z.infer<typeof WhiskersHealthBodySchema>
 
-/** How whiskers says no: what is wrong, in words for whoever runs the instance. */
-export const WhiskersRefusalSchema = z.object({ error: z.string().min(1) })
+/** How whiskers says no: a route in words of its own, the check in front of it in `detail`. */
+export const WhiskersRefusalSchema = z
+  .object({ error: z.string().min(1) })
+  .or(z.object({ detail: z.string().min(1) }).transform(({ detail }) => ({ error: detail })))
 
 const HeldCredentialsSchema = z.array(z.object({ name: z.string(), isSet: z.boolean() }))
 

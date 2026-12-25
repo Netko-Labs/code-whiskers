@@ -12,7 +12,7 @@ import type { RuleRowProps } from './lib'
 
 /** The switch sits beside the row link, never inside it: one interactive element per target. */
 export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
-  const { rule, names } = entry
+  const { rule, names, environmentNote } = entry
   const isMuted = rule.state === 'muted'
 
   return (
@@ -32,6 +32,11 @@ export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
           <bdi>{rule.name}</bdi>
           {isOwnerShown && `${FACT_DOT}${rule.organization}`}
         </span>
+        {environmentNote && (
+          <span className="wrap-anywhere text-pretty text-2xs text-severity-warning-ink">
+            {environmentNote}
+          </span>
+        )}
         <RuleOutcome rule={rule} className="@min-2xl/list:hidden" />
       </span>
       <RuleOutcome

@@ -29,6 +29,10 @@ export const ownersOf = (repository: string | null | undefined, installations: O
 export const armedOrWaiting = async (installationId: number): Promise<AlertRuleState> =>
   (await hasDestination(installationId)) ? 'armed' : 'waiting'
 
+const NAME_END = `: new or regressed in ${DEFAULT_RULE_ENVIRONMENT}`
+/** A long project's name gives way: the end says what its rule watches. */
+const defaultNameOf = (project: string) => project.slice(0, 80 - NAME_END.length) + NAME_END
+
 /** "New or regressed issue in production → all destinations, once per issue per 30 min". */
 export const giveDefaultRules = async (
   { projectId, name }: Pick<RuleProject, 'projectId' | 'name'>,
@@ -40,7 +44,7 @@ export const giveDefaultRules = async (
       .insert(alertRule)
       .values({
         installationId,
-        name: `${name}: new or regressed in ${DEFAULT_RULE_ENVIRONMENT}`.slice(0, 80),
+        name: defaultNameOf(name),
         triggers: ['new_issue', 'issue_regressed'],
         projectIds: [projectId],
         environment: DEFAULT_RULE_ENVIRONMENT,

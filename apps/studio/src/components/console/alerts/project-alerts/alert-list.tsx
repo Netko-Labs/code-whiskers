@@ -21,7 +21,7 @@ export function AlertList({ model }: AlertListProps) {
   return (
     <>
       <SettingsRows ref={list} label="Alerts of this project">
-        {rules.map(({ rule, sentence }) => (
+        {rules.map(({ rule, sentence, environmentNote }) => (
           <SettingsRow key={rule.id}>
             <SettingsRowRing ring={alertRing(rule)} />
             <span className="flex min-w-0 flex-1 flex-col text-ui">
@@ -29,7 +29,14 @@ export function AlertList({ model }: AlertListProps) {
               {rule.state === 'muted' ? (
                 <span className="text-2xs text-muted-foreground">Muted</span>
               ) : (
-                rule.lastFiredAt && <RuleOutcome rule={rule} />
+                <>
+                  {environmentNote && (
+                    <span className="wrap-anywhere text-pretty text-2xs text-severity-warning-ink">
+                      {environmentNote}
+                    </span>
+                  )}
+                  {rule.lastFiredAt && <RuleOutcome rule={rule} />}
+                </>
               )}
             </span>
             <WayOn

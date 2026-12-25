@@ -12,6 +12,7 @@ let isSignedIn = true
 let resent = 'sending'
 let saved: unknown = { id: ID }
 let refused = 'missing'
+let previewed: unknown = 'unavailable'
 
 await fakeService({
   realtimeBus: busInto(published),
@@ -19,12 +20,14 @@ await fakeService({
   armRulesAwaitingDestination: async () => undefined,
   createAlertRule: async () => refused,
   updateAlertRule: async () => refused,
+  previewAlertRule: async () => previewed,
   createIntegration: async () => saved,
   updateIntegration: async () => saved,
   resendAlertFiring: async () => resent,
   forgetProject: async () => undefined,
 })
 
+const { WhiskersRefusal } = await import('@code-whiskers/studio-service')
 const { alertRoutes } = await import('../src/routes/alerts')
 const { integrationRoutes } = await import('../src/routes/integrations')
 const { internalRoutes } = await import('../src/routes/internal')
@@ -141,6 +144,18 @@ test('a rule that was not saved says what is in the way', async () => {
     422,
     expect.stringContaining('another organization'),
   ])
+})
+
+test('a draft the worker will not count is refused with its reason, not called an outage', async () => {
+  const preview = async (outcome: unknown) => {
+    previewed = outcome
+    const draft = { installationId: 1, triggers: ['new_issue'], environment: 'prod\0' }
+    const answer = await send(alertRoutes, 'POST', '/alerts/preview', draft)
+    return [answer.status, await answer.text()]
+  }
+  const reason = 'Text cannot hold a NUL character'
+  expect(await preview(new WhiskersRefusal(reason))).toEqual([422, reason])
+  expect(await preview('unavailable')).toEqual([503, 'Whiskers is not answering'])
 })
 
 test('sending a firing again answers with why it cannot be sent', async () => {

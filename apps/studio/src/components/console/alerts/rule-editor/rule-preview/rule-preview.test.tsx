@@ -26,6 +26,15 @@ test('only a rule for any project is promised a save while whiskers is silent', 
   expect(html).not.toContain('can still be saved')
 })
 
+test('a condition the worker refuses says why, and promises neither another try nor a save', () => {
+  const reason = 'Text cannot hold a NUL character.'
+  const html = renderToStaticMarkup(
+    <RulePreview preview={{ status: 'refused', reason }} rule={RULE} />,
+  )
+  expect(html).toContain(reason)
+  expect(html).not.toMatch(/not answering|<button|can still be saved/)
+})
+
 test('an issue that was new and came back is two rows that can be told apart', async () => {
   const row = (at: string, isReturn?: boolean): RecentMatch => ({
     at: new Date(at),

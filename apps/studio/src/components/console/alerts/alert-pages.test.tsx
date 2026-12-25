@@ -1,20 +1,24 @@
 import { describe, expect, test } from 'bun:test'
+import { Dialog } from '@code-whiskers/ui/components/dialog'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   type AlertFiring,
   type AlertFiringsFilter,
   alertFiringsQuery,
+  alertRuleQuery,
   alertRulesQuery,
 } from '@/integrations/alerts-api'
 import { type Integration, integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { renderPage, wordsOf } from '@/shared/render-page'
-import { ruleRow } from '../shared/console-fixtures'
+import { AT, ruleRow } from '../shared/console-fixtures'
 import { ActivityPage } from './activity-page'
 import { DestinationsPage } from './destinations-page'
+import { RuleEditorPage } from './rule-editor'
 import { RulesPage } from './rules-page'
 import { useAlertCounts } from './shared/alerts-toolbar/lib'
+import { DestinationForm } from './shared/destination-dialog/destination-form'
 
 const ORGANIZATIONS = ['acme', 'umbrella', 'initech'].map((login, index) => ({
   login,
@@ -150,13 +154,13 @@ describe('with an organization picked', () => {
   })
 })
 
-describe('the tabs count what their pages list', () => {
-  const countsIn = async (search: string) => {
-    const Counts = () => JSON.stringify(useAlertCounts())
-    const html = await renderPage(<Counts />, { search, seed })
-    return JSON.parse(html.replaceAll('&quot;', '"'))
-  }
+const countsIn = async (search: string, world = seed) => {
+  const Counts = () => JSON.stringify(useAlertCounts())
+  const html = await renderPage(<Counts />, { search, seed: world })
+  return JSON.parse(html.replaceAll('&quot;', '"'))
+}
 
+describe('the tabs count what their pages list', () => {
   test('in an organization, a repository and a project', async () => {
     expect(await countsIn('')).toMatchObject({ rules: 3, destinations: 2, firing: 2, failing: 1 })
     expect(await countsIn('?org=acme')).toMatchObject({
@@ -174,6 +178,29 @@ describe('the tabs count what their pages list', () => {
     expect(await countsIn('?scope=project:5')).toMatchObject({ rules: 2, destinations: 2 })
     expect(await countsIn('?scope=project:5&org=acme')).toMatchObject({ rules: 1, destinations: 1 })
   })
+})
+
+test('a destination whose URL can no longer be read says so before an alert is lost', async () => {
+  const lost = destination('#acme-ops', { isReadable: false, lastDeliveredAt: AT })
+  const seedLost = (queryClient: QueryClient) => {
+    seed(queryClient)
+    queryClient.setQueryData(integrationsQuery().queryKey, [lost])
+    queryClient.setQueryData(alertRuleQuery('all').queryKey, RULES[0])
+  }
+  const picked = <RuleEditorPage ruleId="all" />
+  for (const page of [PAGES.destinations, picked]) {
+    const words = wordsOf(await renderPage(page, { seed: seedLost }))
+    expect(words).toContain('was stored under another ENCRYPTION_KEY: paste its URL again')
+    expect(words).not.toContain('delivered')
+  }
+  expect(await countsIn('', seedLost)).toMatchObject({ destinations: 1, failing: 1 })
+
+  const dialog = (
+    <Dialog open>
+      <DestinationForm destination={lost} installations={[]} onSaved={() => {}} />
+    </Dialog>
+  )
+  expect(wordsOf(await renderPage(dialog))).toContain('can no longer be read: paste it again')
 })
 
 test('one project has the rules that watch it, by name or with all of its organization', async () => {

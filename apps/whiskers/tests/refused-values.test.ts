@@ -16,8 +16,21 @@ const archivedUntil = (until: string) => ({
   archive: { mode: 'until', until },
 })
 
+const inEnvironment = (environment: string) => ({
+  triggers: ['new_issue'],
+  projectIds: ['7'],
+  environment,
+  minLevel: null,
+  release: null,
+  threshold: 1,
+  windowMinutes: 5,
+  actionIntervalMinutes: 30,
+  owner: 'acme',
+})
+
 test.each([
   ['POST', '/v1/projects', { name: 'a\0b' }, NUL],
+  ['POST', '/internal/alerts/preview', inEnvironment('prod\0'), NUL],
   ['GET', '/v1/reviews/pr/acme/shop%00/7', undefined, NUL],
   ['GET', `/v1/issues?cursor=${cursorAt('0000-01-01T00:00:00.000Z')}`, undefined, DATE],
   ['GET', `/v1/releases?cursor=${cursorAt('+275760-09-13T00:00:00.000Z')}`, undefined, DATE],

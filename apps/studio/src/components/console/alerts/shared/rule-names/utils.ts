@@ -1,7 +1,7 @@
 import type { Integration } from '@/integrations/studio-api'
 import type { WhiskersProject } from '@/integrations/whiskers'
 import type { SentenceNames } from '../rule-copy'
-import type { RuleReferences } from './types'
+import type { RuleReferences, RuleWatch } from './types'
 
 /** A project without a repository belongs to nobody, and every organization may watch it. */
 export function isProjectOf(
@@ -9,6 +9,16 @@ export function isProjectOf(
   { repository }: Pick<WhiskersProject, 'repository'>,
 ): boolean {
   return !repository || repository.split('/')[0]?.toLowerCase() === login?.toLowerCase()
+}
+
+/** A rule watches the projects it names, or every one its organization may. */
+export function isWatching(
+  { projectIds, organization }: RuleWatch,
+  project: Pick<WhiskersProject, 'id' | 'repository'>,
+): boolean {
+  return projectIds.length > 0
+    ? projectIds.includes(project.id)
+    : isProjectOf(organization, project)
 }
 
 /** One order wherever destinations are read out or picked, whatever order they were added in. */

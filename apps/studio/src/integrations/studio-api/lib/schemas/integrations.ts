@@ -9,6 +9,7 @@ export const integrationSchema = z.object({
   kind: z.enum(INTEGRATION_KINDS),
   name: z.string(),
   urlHost: z.string(),
+  isReadable: z.boolean().optional(),
   lastDeliveredAt: z.coerce.date().nullable(),
   lastError: z.string().nullable(),
   createdAt: z.coerce.date(),

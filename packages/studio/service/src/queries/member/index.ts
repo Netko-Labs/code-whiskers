@@ -1,4 +1,5 @@
 export * from './get-members'
 export * from './get-stale-members'
+export * from './get-stored-sessions'
 export * from './get-viewer-standing'
 export type * from './types'

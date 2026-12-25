@@ -1,12 +1,13 @@
 import type { AlertRule } from '@/integrations/alerts-api'
-import type { Integration } from '@/integrations/studio-api'
+import { destinationTrouble, type Integration } from '@/integrations/studio-api'
 import { ruleDestinations } from '../../shared/rule-names'
 import type { Aftermath, DestinationEntry } from './types'
 import { NAMES_SHOWN } from './values'
 
 /** The failing ones first, then by name: a list of places is looked up, not read. */
 export const byTrouble = (a: Integration, b: Integration): number =>
-  Number(Boolean(b.lastError)) - Number(Boolean(a.lastError)) || a.name.localeCompare(b.name)
+  Number(Boolean(destinationTrouble(b))) - Number(Boolean(destinationTrouble(a))) ||
+  a.name.localeCompare(b.name)
 
 export function entriesOf(
   destinations: Integration[],

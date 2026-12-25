@@ -1,10 +1,11 @@
 import { countOf } from '@/components/shared/stats'
-import type {
-  ApiKey,
-  InstanceReviewer,
-  Integration,
-  Organization,
-  Repository,
+import {
+  type ApiKey,
+  destinationTrouble,
+  type InstanceReviewer,
+  type Integration,
+  type Organization,
+  type Repository,
 } from '@/integrations/studio-api'
 import type {
   WhiskersLatestTelemetry,
@@ -239,7 +240,7 @@ export function destinationsConnection(
       link: { ...page, label: 'Add a destination', isStep: true },
     }
   }
-  const failing = destinations.filter((destination) => destination.lastError)
+  const failing = destinations.filter(destinationTrouble)
   const [first] = failing
   const base = {
     isConnected: failing.length < destinations.length,
@@ -257,7 +258,7 @@ export function destinationsConnection(
     ...base,
     ring: destinationRing(first),
     state: destinations.length > 1 ? `${failing.length} of ${destinations.length} failing` : null,
-    trouble: answerOf(first.name, first.lastError),
+    trouble: answerOf(first.name, destinationTrouble(first)),
   }
 }
 

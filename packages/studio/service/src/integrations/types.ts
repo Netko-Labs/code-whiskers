@@ -5,6 +5,8 @@ export interface IntegrationRecord {
   kind: string
   name: string
   urlHost: string
+  /** False once ENCRYPTION_KEY is another one than it was stored under: only its URL again helps. */
+  isReadable: boolean
   lastDeliveredAt: Date | null
   lastError: string | null
   createdAt: Date

@@ -14,6 +14,7 @@ import {
   previewAlertRule,
   resendAlertFiring,
   updateAlertRule,
+  WhiskersRefusal,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
@@ -59,6 +60,7 @@ export const alertRoutes = new Elysia({ name: 'alerts', prefix: '/alerts' })
     const result = await previewAlertRule(user.id, body)
     if (result === 'forbidden') return status(403, 'Forbidden')
     if (result === 'unavailable') return status(503, 'Whiskers is not answering')
+    if (result instanceof WhiskersRefusal) return status(422, result.reason)
     return result
   })
   .get('/:id', { auth: true, params: IdParamSchema }, async ({ params, user, status }) => {

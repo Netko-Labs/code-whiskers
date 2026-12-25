@@ -69,8 +69,13 @@ bun run gen:lib      # Create a shared library
 `smoke` is what CI runs after the builds. It copies only what each `railpack.json` ships into an
 empty folder, runs its start command with made-up settings, and gives each app an empty database on
 the server `DATABASE_URL` names (`postgresql://postgres:postgres@localhost:5432/postgres` unless
-set), which it drops again. The command after `--then` finds the apps in `STUDIO_URL` and
-`WHISKERS_URL`, and the token they share in `INTERNAL_TOKEN`.
+set), which it drops again. What the apps send over HTTPS stays on this machine: they reach one
+host, made for the run with `openssl`, and it keeps what it is told.
+
+The command after `--then` finds each app in `<APP>_URL` and its database in `<APP>_DATABASE_URL`,
+their secrets in `AUTH_SECRET` and `INTERNAL_TOKEN`, that host in `OUTSIDE_URL` and a list of what it
+was told in `OUTBOX_URL`. CI gives it `bun run test:alert-path`, which follows an error from a Sentry
+SDK to the alert about it and names the part that breaks, and `bun run test:sentry-sdk`.
 
 ### Utilities
 

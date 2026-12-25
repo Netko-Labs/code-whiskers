@@ -1,7 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { alertPreviewQuery } from '@/integrations/alerts-api'
+import { isRefusal } from '@/integrations/observability'
 import { useDebouncedValue } from '@/shared/debounced-text'
+import { failureReason } from '@/shared/failure-reason'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { PreviewState, RuleDraft } from '../types'
 import { previewInputOf } from '../utils'
@@ -19,6 +21,9 @@ export function useRulePreview(draft: RuleDraft): PreviewState {
   const retry = useRetryFailed()
 
   if (!input || !settled) return { status: 'idle' }
+  if (isRefusal(preview.error)) {
+    return { status: 'refused', reason: failureReason(preview.error) }
+  }
   if (preview.isError) return { status: 'unavailable', retry }
   if (!preview.data) return { status: 'loading' }
   return {

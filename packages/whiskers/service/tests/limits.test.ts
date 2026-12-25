@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   eventTable,
@@ -9,6 +9,7 @@ import {
   spanTable,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import type { TransactionSQL } from 'bun'
 import {
   ingestLimits,
   limitsReport,
@@ -98,6 +99,22 @@ beforeEach(async () => {
 
 const EVERYTHING = ['day 1', 'day 120', 'day 20']
 
+/** How many rows each statement that runs in a transaction reads back. */
+function watchTransactions(): number[] {
+  const sizes: number[] = []
+  const begin = db.$client.begin.bind(db.$client)
+  const watched = (run: (client: TransactionSQL) => Promise<unknown>) =>
+    begin(async (client) => {
+      const asked = spyOn(client, 'unsafe')
+      const result = await run(client)
+      const answers = asked.mock.results.map(({ value }) => value as Promise<unknown[]>)
+      for (const rows of await Promise.all(answers)) sizes.push(rows.length)
+      return result
+    })
+  spyOn(db.$client, 'begin').mockImplementation(watched as typeof begin)
+  return sizes
+}
+
 describe('how long errors, logs and traces are kept', () => {
   test('nothing is deleted while a studio that never answered may want it kept longer', async () => {
     fallSilent()
@@ -116,17 +133,15 @@ describe('how long errors, logs and traces are kept', () => {
     })
   })
 
-  test('a shorter window can remove millions of rows, and none of them is read back', async () => {
+  test('a shorter window can remove millions of rows: none is read back, and nobody waits', async () => {
     answer({ errorRetentionDays: 10, telemetryRetentionDays: 10 })
-    const asked = spyOn(db.$client, 'unsafe')
+    const sizes = watchTransactions()
+    const shared = spyOn(db.$client, 'unsafe')
 
     expect(await expireTelemetry(NOW)).toEqual({ logs: 2, spans: 2, events: 2 })
-    const answers = await Promise.all(
-      asked.mock.results.flatMap((sent) => (sent.type === 'return' ? [sent.value] : [])),
-    )
-    asked.mockRestore()
-    expect(answers).toHaveLength(3)
-    for (const rows of answers) expect(rows).toHaveLength(1)
+    expect(shared).not.toHaveBeenCalled()
+    expect(sizes).toEqual([1, 1, 1])
+    mock.restore()
   })
 
   test('a studio that stops answering is held to its last word', async () => {

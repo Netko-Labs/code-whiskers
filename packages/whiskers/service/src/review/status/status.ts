@@ -1,5 +1,6 @@
 import type { LoopState, LoopStatus, Review } from '@code-whiskers/whiskers-domain'
 import {
+  countOpenLayersBelow,
   getNewestAttempt,
   getPullRequestContract,
   getStandingReview,
@@ -80,9 +81,10 @@ export async function readLoop(
   const ref: PrRef = { owner, repo, prNumber: asked.prNumber }
   const push = await newestPush(ref, known, sha, source)
   const newest = push?.sha ?? sha
-  const [current, contract] = await Promise.all([
+  const [current, contract, openLayersBelow] = await Promise.all([
     reviewOf(ref, known, newest),
     getPullRequestContract(owner, repo, asked.prNumber, newest),
+    countOpenLayersBelow(pull),
   ])
   const state = await stateOf(ref, push, current, source)
   return {
@@ -102,6 +104,7 @@ export async function readLoop(
       blockers: contract?.blockers.length ?? 0,
       suggestions: contract?.suggestions.length ?? 0,
       incomplete: contract?.incomplete ?? null,
+      openLayersBelow,
     },
   }
 }

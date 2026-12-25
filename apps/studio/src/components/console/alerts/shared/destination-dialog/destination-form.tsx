@@ -4,7 +4,13 @@ import { useRef } from 'react'
 import { Segmented } from '@/components/shared/toolbar'
 import { FormDialogFooter } from '../../../shared/form-dialog'
 import { EVIDENCE_FIELD, FormField, focusFirstProblem } from '../../../shared/form-field'
-import { DESTINATION_KINDS, type DestinationFormProps, NAME_MAX, useDestinationForm } from './lib'
+import {
+  DESTINATION_KINDS,
+  type DestinationFormProps,
+  keepHint,
+  NAME_MAX,
+  useDestinationForm,
+} from './lib'
 
 export function DestinationForm(props: DestinationFormProps) {
   const { destination, installations } = props
@@ -30,7 +36,7 @@ export function DestinationForm(props: DestinationFormProps) {
         id="destination-url"
         label={destination ? 'New webhook URL' : 'Webhook URL'}
         problem={form.problems.url}
-        hint={destination ? `Leave it empty to keep ${destination.urlHost}.` : option?.hint}
+        hint={destination ? keepHint(destination) : option?.hint}
       >
         <Input
           type="url"

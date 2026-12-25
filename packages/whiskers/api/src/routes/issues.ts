@@ -26,10 +26,10 @@ export const issueRoutes = new Elysia({ name: 'issues', prefix: '/v1/issues' })
     })
     return page ?? status(400, { error: 'unknown cursor' })
   })
-  // (o･ω･o) every environment its events can be narrowed to
-  .get('/environments', { query: ProjectScopeSchema }, async ({ query }) => ({
-    environments: await getEventEnvironments(projectIdsOf(query.projectId)),
-  }))
+  // (o･ω･o) every environment its events can be narrowed to, and what each project names
+  .get('/environments', { query: ProjectScopeSchema }, ({ query }) =>
+    getEventEnvironments(projectIdsOf(query.projectId)),
+  )
   // (・∀・) one issue with where, when and on what it happens
   .get('/:issueId', { query: IssueDetailQuerySchema }, async ({ params, query, status }) => {
     const detail = await getIssue(params.issueId, query.period, query.offset)

@@ -1,3 +1,4 @@
+import { asCode } from '../../shared/words'
 import { MAX_CHECKED } from './constants'
 
 /** Why nobody could tell, as the end of a sentence. */
@@ -16,5 +17,5 @@ export const FOR_A_PERSON =
   'A person has to settle this: the check sees no problem, but somebody opened the conversation again after it was closed.'
 
 export const leftReason = (file: string): string =>
-  `This pull request no longer changes \`${file}\`.`
-export const deletedReason = (file: string): string => `This pull request deletes \`${file}\`.`
+  `This pull request no longer changes ${asCode(file)}.`
+export const deletedReason = (file: string): string => `This pull request deletes ${asCode(file)}.`

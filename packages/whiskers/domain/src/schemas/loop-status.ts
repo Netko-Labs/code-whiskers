@@ -36,5 +36,7 @@ const LoopStatusSchema = z.object({
   blockers: z.number().int().nonnegative(),
   suggestions: z.number().int().nonnegative(),
   incomplete: IncompleteReviewSchema.nullable(),
+  /** Of its stack: a merge of this one merges them too. */
+  openLayersBelow: z.number().int().nonnegative(),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>

@@ -34,6 +34,10 @@ export const NEXT_ON_VERDICT: Record<string, string> = {
   needs_human: 'Stop and hand over with get_merge_brief.',
 }
 
+/** The same of a layer with open ones below it, whose verdict says nothing of those. */
+export const NEXT_ON_LAYER =
+  'Call merge_readiness: merging it merges the open layers below it too, and each has to be ready.'
+
 /** After a reply that whiskers answers by itself. */
 export const NEXT_AFTER_REPLY = {
   disagree:

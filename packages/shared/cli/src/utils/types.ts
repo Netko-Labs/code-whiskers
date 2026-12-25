@@ -21,3 +21,16 @@ export type Container = {
   logFile: string
   process: Subprocess
 }
+
+/** One request an app made to the outside. */
+export type Sent = { method: string; url: string; body: string }
+
+export type Outside = {
+  /** What an app has to be started with to find it, and to trust it. */
+  env: { HTTPS_PROXY: string; NODE_EXTRA_CA_CERTS: string }
+  /** Where the apps can send to. */
+  url: string
+  /** On this machine: lists what they sent there, oldest first. */
+  outboxUrl: string
+  close: () => Promise<void>
+}

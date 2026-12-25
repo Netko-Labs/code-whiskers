@@ -21,11 +21,12 @@ const rule = (name: string, overrides: Partial<AlertRule>) =>
 
 test('what fails is listed first, the rest by name', () => {
   const all = [
-    destination('web'),
+    destination('web', { isReadable: true }),
     destination('ops'),
     destination('pager', { lastError: 'answered 503' }),
+    destination('siren', { isReadable: false }),
   ]
-  expect(all.sort(byTrouble).map(({ id }) => id)).toEqual(['pager', 'ops', 'web'])
+  expect(all.sort(byTrouble).map(({ id }) => id)).toEqual(['pager', 'siren', 'ops', 'web'])
 })
 
 test('each comes with the rules that tell it', () => {

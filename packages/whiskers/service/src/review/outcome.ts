@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { mapWithConcurrency, type TokenTally } from '../shared/llm'
-import { listed, plural } from '../shared/words'
+import { asCode, listed, plural } from '../shared/words'
 import { pathOf, sectionsOf, splitChunk, type UnreadPart } from './chunk'
 import type { SecondLook } from './delta'
 import { failureReasonOf, isUselessAnswer } from './failures'
@@ -34,8 +34,7 @@ export function sameChangeAs(where: string, { again, isWhole, settled }: SecondL
   const same = `The same change as ${where}`
   const stands = `that review still stands${exceptSettled(settled)}.`
   if (again.length > 0) {
-    const names = again.map((file) => `\`${file.replaceAll('`', '')}\``)
-    return `${same}, with ${plural(again.length, 'file')} read again that the base branch changed as well: ${listed(names, MAX_NAMED)}. For the rest ${stands}`
+    return `${same}, with ${plural(again.length, 'file')} read again that the base branch changed as well: ${listed(again.map(asCode), MAX_NAMED)}. For the rest ${stands}`
   }
   return isWhole
     ? `${same}, so it was not read again; ${stands}`

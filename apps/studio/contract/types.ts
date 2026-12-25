@@ -17,7 +17,7 @@ type Named<T> = T extends readonly (infer Item)[]
     : T
 
 /** `any` and `never` would fit every schema. */
-type Known<T> = 0 extends 1 & T ? 'untyped' : [T] extends [never] ? 'no answer' : T
+export type Known<T> = 0 extends 1 & T ? 'untyped' : [T] extends [never] ? 'no answer' : T
 
 /** Without the refusals, which hold an `error` and nothing else: guarded routes type them as a 200. */
 type Taken<T> = T extends { error: unknown }

@@ -1,5 +1,5 @@
 import type { LlmFinding, ReviewContract } from '@code-whiskers/whiskers-domain'
-import { plural } from '../../shared/words'
+import { asCode, plural } from '../../shared/words'
 import { incompleteOf, unreadList, unreadNextStep, withoutCoverage } from '../coverage'
 import type { ReviewCommit } from '../types'
 import {
@@ -53,8 +53,8 @@ export function locationLink(
   const label =
     finding.line === null ? shortPath(finding.file) : `${shortPath(finding.file)}:${finding.line}`
   const url = `https://github.com/${target.owner}/${target.repo}/blob/${target.headSha}/${pathInUrl(finding.file)}${anchor}`
-  const title = finding.file.replace(/["\\]/g, '\\$&')
-  return `[\`${label}\`](${url} "${title}")`
+  const title = finding.file.replaceAll('`', '').replace(/["\\]/g, '\\$&')
+  return `[${asCode(label)}](${url} "${title}")`
 }
 
 /** One sentence per reviewed section; exact repeats collapse, list markers are ours to add. */
@@ -90,7 +90,7 @@ function coverageNote(coverage: ReviewCoverage): string {
   const incomplete = incompleteOf(coverage)
   if (!incomplete) return ''
   const { skipped, total, reason } = incomplete
-  const names = unreadList(coverage, (file) => `\`${file}\``)
+  const names = unreadList(coverage, asCode)
   // Into how many sections a long file would have gone tells the reader nothing.
   const count =
     reason === 'too_long' ? '' : `${skipped} of ${plural(total, 'section')} could not be reviewed.`

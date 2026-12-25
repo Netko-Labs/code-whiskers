@@ -5,6 +5,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { jwt, lastLoginMethod } from 'better-auth/plugins'
 import type { GithubProfile } from 'better-auth/social-providers'
+import { endSocketsOf } from '../realtime'
 import { AUTH_RATE_LIMIT } from './constants'
 import { logger } from './log'
 
@@ -46,6 +47,9 @@ export const auth = betterAuth({
     errorURL: new URL('/sign-in', studioEnvConfig.app.baseUrl).toString(),
     // Its router would print a fault whole and tell nobody: start.ts logs and reports it like ours.
     throw: true,
+  },
+  databaseHooks: {
+    session: { delete: { after: async ({ id }) => endSocketsOf(id) } },
   },
   account: {
     encryptOAuthTokens: true,

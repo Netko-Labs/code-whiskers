@@ -2,9 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { handleSentryTunnel } from '../src/server'
 import { createIngestSink } from './ingest-sink'
 
-const SINK_PORT = 4796
-const DSN = `http://pub@127.0.0.1:${SINK_PORT}/7`
-const sink = createIngestSink(SINK_PORT)
+const sink = createIngestSink()
+const DSN = `http://pub@127.0.0.1:${sink.port}/7`
 afterAll(sink.stop)
 
 const envelope = (dsn: string) =>
@@ -16,7 +15,7 @@ const post = (body: RequestInit['body'], headers: Record<string, string> = {}) =
 describe('sentry tunnel', () => {
   test('an allowed DSN is forwarded to its envelope endpoint, matched after normalization', async () => {
     const res = await handleSentryTunnel(post(envelope(DSN)), {
-      allowedDsns: [` http://pub:@127.0.0.1:${SINK_PORT}/7 `],
+      allowedDsns: [` http://pub:@127.0.0.1:${sink.port}/7 `],
     })
     expect(res.status).toBe(200)
     expect(sink.hits).toHaveLength(1)
@@ -25,7 +24,7 @@ describe('sentry tunnel', () => {
   })
 
   test('a foreign DSN is refused', async () => {
-    const foreign = `http://other@127.0.0.1:${SINK_PORT}/9`
+    const foreign = `http://other@127.0.0.1:${sink.port}/9`
     const res = await handleSentryTunnel(post(envelope(foreign)), { allowedDsns: [DSN] })
     expect(res.status).toBe(403)
   })

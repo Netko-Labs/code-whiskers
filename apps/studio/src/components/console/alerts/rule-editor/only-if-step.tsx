@@ -8,6 +8,7 @@ import {
   MAX_RELEASE,
   type StepProps,
   type SuggestionsProps,
+  useDraftEnvironmentNote,
   useFilterSuggestions,
 } from './lib'
 import { ProjectPick } from './project-pick'
@@ -26,6 +27,7 @@ function Suggestions({ id, values }: SuggestionsProps) {
 export function OnlyIfStep({ model }: StepProps) {
   const { draft, dispatch } = model
   const suggestions = useFilterSuggestions(draft)
+  const environmentNote = useDraftEnvironmentNote(model)
   const isReview = subjectOf(draft.triggers) === 'review'
 
   return (
@@ -37,7 +39,15 @@ export function OnlyIfStep({ model }: StepProps) {
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormField id="rule-environment" label="Environment">
+          <FormField
+            id="rule-environment"
+            label="Environment"
+            hint={
+              environmentNote && (
+                <span className="wrap-anywhere text-severity-warning-ink">{environmentNote}</span>
+              )
+            }
+          >
             <Input
               list="rule-environments"
               placeholder="Any"

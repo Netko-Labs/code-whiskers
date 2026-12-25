@@ -62,6 +62,7 @@ describe('realtimeCallerOf', () => {
   test('a member with a session may open the socket, until the session expires', async () => {
     sessionUser = { id: 'u1' }
     expect(await realtimeCallerOf(new Headers())).toEqual({
+      sessionId: 'of-u1',
       userId: 'u1',
       expiresAt: new Date('2030-01-01T00:00:00.000Z'),
     })

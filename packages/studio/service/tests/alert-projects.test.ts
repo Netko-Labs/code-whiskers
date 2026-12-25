@@ -37,6 +37,13 @@ describe('a new project', () => {
     })
   })
 
+  test('a long name of its own leaves room for what the rule watches', async () => {
+    await createDefaultRules({ ...SHOP, name: 'x'.repeat(80) })
+    const [rule] = await db.select().from(alertRule)
+    expect(rule?.name).toBe(`${'x'.repeat(48)}: new or regressed in production`)
+    expect(rule?.name).toHaveLength(80)
+  })
+
   test('without a repository it belongs to every organization', async () => {
     await createDefaultRules({ ...SHOP, repository: null })
     expect(await allRules()).toEqual([defaultRuleFor('p1', NETKO), defaultRuleFor('p1', MEOW)])

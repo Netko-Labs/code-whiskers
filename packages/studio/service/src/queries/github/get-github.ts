@@ -1,8 +1,8 @@
-import { organization, organizationMember, repository } from '@code-whiskers/studio-domain'
+import { organization, organizationMember, repository, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, exists, getTableColumns, inArray, notExists, or, sql } from 'drizzle-orm'
 import { parseRepositoryScope, type RepositoryScope } from '../../shared'
-import { isApprovedInstallation, isInstanceClaimed } from '../installation'
+import { isApprovedInstallation } from '../installation'
 import { isRepositoryNamed } from './repository-named'
 import type { Organization, Repository, RepositoryReviewSettings } from './types'
 
@@ -108,17 +108,27 @@ export const getRepositoryWatch = async (
  * Anyone with a GitHub account can sign in, and anyone can install a public App, so neither is
  * access. A user reads the worker's data once they belong to an installation a member approved —
  * except on a fresh instance with none connected, where the first operator has to get in to do it.
+ * One statement: between two, the account they connect could land and shut them out.
  */
-export const hasInstanceAccess = async (userId: string): Promise<boolean> => {
-  const [member] = await db
+export const whoHasInstanceAccess = async (userIds: string[]): Promise<Set<string>> => {
+  const memberships = db
     .select({ userId: organizationMember.userId })
     .from(organizationMember)
     .where(
       and(
-        eq(organizationMember.userId, userId),
+        eq(organizationMember.userId, user.id),
         isApprovedInstallation(organizationMember.installationId),
       ),
     )
-    .limit(1)
-  return !!member || !(await isInstanceClaimed())
+  const connected = db.select({ id: organization.installationId }).from(organization)
+  const rows = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(
+      and(inArray(user.id, [...new Set(userIds)]), or(exists(memberships), notExists(connected))),
+    )
+  return new Set(rows.map(({ id }) => id))
 }
+
+export const hasInstanceAccess = async (userId: string): Promise<boolean> =>
+  (await whoHasInstanceAccess([userId])).has(userId)

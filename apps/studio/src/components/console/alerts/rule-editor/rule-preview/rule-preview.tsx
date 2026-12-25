@@ -41,6 +41,13 @@ export function RulePreview({ preview, rule }: RulePreviewProps) {
       </Section>
     )
   }
+  if (preview.status === 'refused') {
+    return (
+      <Section title="The last 7 days">
+        <LoadNote>This cannot be tried on what happened: {preview.reason}</LoadNote>
+      </Section>
+    )
+  }
   if (preview.status === 'unavailable') {
     return (
       <Section title="The last 7 days">

@@ -250,6 +250,12 @@ describe('alert destinations', () => {
     })
   })
 
+  test('one whose URL can no longer be read is not connected', () => {
+    const lost = destinationsConnection([destination('#ops', { isReadable: false })], true)
+    expect(lost).toMatchObject({ isConnected: false, ring: { state: 'broken' } })
+    expect(lost.trouble).toBe('#ops was stored under another ENCRYPTION_KEY: paste its URL again')
+  })
+
   test('one nothing was sent to yet does not claim to work', () => {
     const fresh = destination('#ops', { lastDeliveredAt: null })
     expect(destinationsConnection([fresh], true).ring.label).toBe('Not used yet')

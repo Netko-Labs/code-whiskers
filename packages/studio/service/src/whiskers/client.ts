@@ -10,9 +10,10 @@ import {
   type WhiskersAlertPreviewBody,
   type WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
-import { askWhiskers, fetchWhiskers } from './ask'
+import { askOrHearWhy, askWhiskers, fetchWhiskers } from './ask'
 import { ISSUE_DELETION_TIMEOUT_MS } from './constants'
 import type { MirrorAnswer } from './types'
+import type { WhiskersRefusal } from './whiskers-refusal'
 
 const logger = createLogger('studio-whiskers')
 
@@ -48,11 +49,10 @@ export const deleteIssueInWhiskers = async (projectId: string, issueId: string):
     timeoutMs: ISSUE_DELETION_TIMEOUT_MS,
   })) !== null
 
-/** Without an answer the editor hides the preview line. */
 export const previewInWhiskers = (
   body: WhiskersAlertPreviewBody,
-): Promise<AlertPreviewResult | null> =>
-  askWhiskers(AlertPreviewResultSchema, '/internal/alerts/preview', { body })
+): Promise<AlertPreviewResult | WhiskersRefusal | null> =>
+  askOrHearWhy(AlertPreviewResultSchema, '/internal/alerts/preview', { body })
 
 /** Every project whiskers knows, with the repository it is linked to. */
 export const projectsInWhiskers = (): Promise<RuleProject[] | null> =>

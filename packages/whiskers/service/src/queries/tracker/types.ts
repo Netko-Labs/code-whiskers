@@ -196,6 +196,22 @@ export interface IssueEventPage {
   total: number
 }
 
+interface ProjectEnvironments {
+  projectId: string
+  environments: string[]
+  /** Without `test`, where only the console's own test event names it. */
+  appEnvironments: string[]
+  /** Some of its events name none. */
+  hasUnnamed: boolean
+}
+
+export interface EventEnvironments {
+  /** Of all the projects together, each once. */
+  environments: string[]
+  /** Without a project that names more than are looked up: its list would be cut short. */
+  projects: ProjectEnvironments[]
+}
+
 export interface IssueFilter {
   query: IssueListQuery
   projectIds?: string[]

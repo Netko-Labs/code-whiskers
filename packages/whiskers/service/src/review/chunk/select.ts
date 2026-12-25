@@ -1,3 +1,4 @@
+import { asCode } from '../../shared/words'
 import { hasUnsentLines } from '../files-diff'
 import {
   COMMON_WORDS,
@@ -124,7 +125,7 @@ function listed(files: ChangedFile[], maxChars: number): Set<ChangedFile> {
 function namesOf(title: string, files: ChangedFile[]): string {
   if (files.length === 0) return ''
   const sorted = files.toSorted((one, other) => Number(other.isReviewed) - Number(one.isReviewed))
-  const some = sorted.slice(0, MAX_LEFT_OUT_NAMES).map(({ path }) => `\`${path}\``)
+  const some = sorted.slice(0, MAX_LEFT_OUT_NAMES).map(({ path }) => asCode(path))
   const more = files.length - some.length
   return `${title}: ${some.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`
 }

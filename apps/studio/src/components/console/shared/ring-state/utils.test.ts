@@ -201,6 +201,9 @@ test('a destination is judged by its last answer, not by having worked once', ()
   expect(destinationRing({ lastError: 'answered 503', lastDeliveredAt }).label).toBe('Failing')
   expect(destinationRing({ lastError: null, lastDeliveredAt }).label).toBe('Working')
   expect(destinationRing({ lastError: null, lastDeliveredAt: null }).state).toBe('open')
+  expect(destinationRing({ isReadable: false, lastError: null, lastDeliveredAt }).label).toBe(
+    'Failing',
+  )
 })
 
 describe('releaseRing', () => {

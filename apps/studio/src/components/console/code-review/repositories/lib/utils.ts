@@ -91,10 +91,11 @@ export function repositoryListView({
   hasOrganization,
 }: RepositoryListInput): RepositoryListView {
   if (shown > 0) return 'rows'
-  if (total === undefined) return isFailed ? 'failed' : 'loading'
+  const unread = isFailed ? 'failed' : 'loading'
+  if (total === undefined) return unread
   if (total > 0) return isSearched ? 'no-matches' : 'empty-tab'
+  if (hasOrganization === undefined) return unread
   if (isScopeEmpty) return 'empty-scope'
-  if (hasOrganization === undefined) return 'loading'
   return hasOrganization ? 'none-given' : 'no-organization'
 }
 

@@ -3,6 +3,7 @@ import { alertRulesQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import { ruleSentence } from '../../../shared/rule-copy'
+import { useEnvironmentNote } from '../../../shared/rule-environment'
 import { useRuleNames } from '../../../shared/rule-names'
 import type { ProjectAlertsModel, WatchedProject } from '../types'
 import { rulesWatching, toldBy } from '../utils'
@@ -12,6 +13,7 @@ export function useProjectAlerts(project: WatchedProject): ProjectAlertsModel {
   const rules = useQuery({ ...alertRulesQuery(), retry: false })
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
+  const environmentNote = useEnvironmentNote()
   const retry = useRetryFailed()
 
   if (rules.isLoadingError || orgs.isLoadingError) return { status: 'failed', retry }
@@ -22,7 +24,11 @@ export function useProjectAlerts(project: WatchedProject): ProjectAlertsModel {
   const waiting = watching.filter(({ state }) => state === 'waiting')
   return {
     status: 'ready',
-    rules: watching.map((rule) => ({ rule, sentence: ruleSentence(rule, names.namesOf(rule)) })),
+    rules: watching.map((rule) => ({
+      rule,
+      sentence: ruleSentence(rule, names.namesOf(rule)),
+      environmentNote: environmentNote(rule),
+    })),
     destinations: names.destinations && toldBy(watching, names.destinations),
     unheard: orgs.data.filter((org) =>
       waiting.some(({ installationId }) => installationId === org.installationId),

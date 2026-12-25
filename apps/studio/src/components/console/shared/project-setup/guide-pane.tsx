@@ -45,7 +45,7 @@ export function GuidePane({ project, platform }: GuidePaneProps) {
           </List>
           <ArrivalRow
             key={isTelemetry ? 'telemetry' : 'errors'}
-            projectId={project.id}
+            project={project}
             isTelemetry={isTelemetry}
           />
         </>

@@ -47,11 +47,12 @@ export function roundFacts({ review, fixed, withdrawn, raised }: RoundLine): str
 
 /** Of a change that was read before, a model sees what is read again, or what was left to fix. */
 function workOf(review: WhiskersReview): string {
-  const isInPart = isPartialReview(review.summary) || unreadFilesOf(review).length > 0
+  const isCutShort = isPartialReview(review.summary)
+  const isInPart = isCutShort || unreadFilesOf(review).length > 0
   const again = filesReadAgain(review)
   if (again) return `read ${countOf(again, 'file')} again`
   if (again === 0) {
-    return isInPart ? 'read part of the change again' : 'checked the open findings again'
+    return isCutShort ? 'read part of the change again' : 'checked the open findings again'
   }
   if (review.diffScope === 'delta') return `read ${isInPart ? 'part of ' : ''}what the push changed`
   return isInPart ? 'read part of the change' : 'read the whole change'

@@ -46,9 +46,16 @@ export function arrivalOf(
   return { state: isReceiving(heard.at, now) ? 'receiving' : 'quiet', signal: heard }
 }
 
+/** The issue of an error the app itself sent while the page was open. */
+export function landedIssueOf({ state, signal }: Arrival): string | undefined {
+  const isApp = state === 'arrived' && signal?.issue?.title !== TEST_EVENT_TITLE
+  return isApp ? signal?.issue?.id : undefined
+}
+
+/** Whatever this project's rules watch: one that watches any environment does tell of it. */
 const TEST_LANDED: ArrivalWords = {
   title: 'The test event landed',
-  note: 'It proves the way in, not the way out: it is tagged test, and a new project’s alert rule watches production.',
+  note: 'It proves the way in. It is tagged test, so alert rules for production stay quiet about it.',
 }
 
 /** What the wait says. `arrived` names the thing itself: an error by its title. */
@@ -62,7 +69,9 @@ export function arrivalWords(
   if (state === 'arrived' && signal) {
     if (signal.issue?.title === TEST_EVENT_TITLE) return TEST_LANDED
     const title = signal.issue?.title ?? `A ${signal.kind} landed`
-    return { title, note: `Received at ${formatMessageTime(signal.at)}.` }
+    const from = signal.environment ? ` from ${signal.environment}` : ''
+    const without = signal.environment === null ? ', without an environment' : ''
+    return { title, note: `Received${from} at ${formatMessageTime(signal.at)}${without}.` }
   }
   if (state === 'receiving' && signal) {
     return { title: 'Receiving', note: `The last ${signal.kind} came ${ago}.` }
