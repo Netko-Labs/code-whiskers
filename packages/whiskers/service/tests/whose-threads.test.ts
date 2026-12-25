@@ -3,6 +3,7 @@ import { renderRulingMarker } from '../src/review/render'
 import { isOpenBlocker } from '../src/review/settle'
 import { fetchBotThreads, type ThreadComment } from '../src/review/threads'
 import { fakeGithub } from './support/github'
+import { rewrite } from './support/rewrite'
 import { BOT, threadNode, threadsPage } from './support/threads'
 
 const REF = { owner: 'acme', repo: 'shop', prNumber: 41 }
@@ -14,7 +15,7 @@ async function listed(node = threadNode()) {
 /** The thread as if its first comment had been another one. */
 function begunWith(over: Partial<ThreadComment>) {
   const node = threadNode()
-  Object.assign(node.root.nodes[0] ?? {}, over)
+  rewrite(node.root.nodes[0], over)
   return node
 }
 

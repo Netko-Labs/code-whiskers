@@ -1,5 +1,6 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { fakeService } from './support/service'
 
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
 
@@ -11,14 +12,12 @@ const dismissal = (title: string) => ({
   note: null,
 })
 
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
+await fakeService({
   getSuppressions: async (_scope: string, after?: string) =>
     after === LAST
       ? { suppressions: [dismissal('Older')], next: null }
       : { suppressions: [dismissal('Newest')], next: LAST },
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 

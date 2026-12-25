@@ -1,15 +1,13 @@
-import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test'
+import { afterAll, expect, spyOn, test } from 'bun:test'
 import { z } from 'zod'
+import { withWindow } from '@/shared/open-window'
 import { fetchWhiskers, postWhiskers } from './client'
 
 const answer = spyOn(globalThis, 'fetch')
 
-beforeAll(() => {
-  Object.assign(globalThis, { window: { location: { origin: 'https://studio.test' } } })
-})
+withWindow()
 afterAll(() => {
   answer.mockRestore()
-  Reflect.deleteProperty(globalThis, 'window')
 })
 
 async function refusedWith(status: number, body: string): Promise<string> {

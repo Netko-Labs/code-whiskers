@@ -4,10 +4,11 @@ import type { AgentReplyBody } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { postAgentReply } from '../../src/agent-replies'
 import * as answering from '../../src/agent-replies/after-review'
-import { getPullRequestContract } from '../../src/queries'
-import { CART, CART_DIFF, CART_LINES, cartChange, SKIPS, SUMS_ALL } from './cart'
+import { CART, CART_DIFF, CART_LINES, cartChange, cartFile, SKIPS, SUMS_ALL } from './cart'
+import { contract } from './contract'
 import { openPullRequest, type PullRequest, REF } from './pull-request'
 import { reviewPush } from './review-push'
+import { lastWordOn, threadOn } from './threads'
 
 const AGENT_MARK = '<!-- whiskers-agent-reply'
 
@@ -26,16 +27,6 @@ export const withdrawn = (over = {}) =>
     evidence: CART_LINES[1],
     ...over,
   })
-
-export const cartFile = (...above: string[]) =>
-  [
-    ...above,
-    ...Array.from({ length: 9 }, (_, at) => `// line ${at + 1}`),
-    'export function totalOf(items: Item[]) {',
-    `  ${CART_LINES[0]}`,
-    `  ${CART_LINES[1]}`,
-    '}',
-  ].join('\n')
 
 /** A pull request with one open blocker, and a coding agent that answers on its thread. */
 export function useOpenBlocker() {
@@ -62,12 +53,7 @@ export function useOpenBlocker() {
     mock.restore()
   })
 
-  const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
-  const thread = () => {
-    const node = pull.threads.find(({ line }) => line === 11)
-    if (!node) throw new Error('no thread')
-    return node
-  }
+  const thread = () => threadOn(pull, 11)
 
   async function post(kind: AgentReplyBody['kind'], message: string) {
     const { blockers = [], suggestions = [] } = (await contract()) ?? {}
@@ -100,7 +86,7 @@ export function useOpenBlocker() {
     opened: () => pull,
     contract,
     thread,
-    lastWord: () => thread().latest.nodes.at(-1)?.body ?? '',
+    lastWord: () => lastWordOn(pull, 11) ?? '',
     post,
     reply,
     answerTo,

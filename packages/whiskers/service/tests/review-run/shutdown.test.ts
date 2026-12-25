@@ -3,33 +3,30 @@ import type { Review } from '@code-whiskers/whiskers-domain'
 import { claimLostReviews } from '../../src/mutations'
 import * as claims from '../../src/mutations/reviews/claim-review'
 import * as statusQuery from '../../src/queries/reviews/get-review-status'
-import { receivePullRequest, stopReviews } from '../../src/review'
+import { stopReviews } from '../../src/review'
 import { LOST_AFTER_MS, POSTING_PATIENCE_MS } from '../../src/review/run/constants'
 import { acceptReviews } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
   allDone,
   allReviews,
-  change,
   checkOf,
   during,
-  eventOf,
-  type FakePull,
   failureComments,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   sha,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
-
-const VERDICT_GOES_OUT = /POST .*\/pulls\/1\/reviews$/
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
 
 /** What the next container finds and does, a moment later: only then is a handed-over review lost. */
 async function nextWorker(): Promise<void> {
@@ -140,17 +137,15 @@ describe('SIGTERM', () => {
   test('lets out that a dropped push is not reviewed: nobody else would finish its check', async () => {
     const checkWhenItStopped = Promise.withResolvers<string | undefined>()
     const pull = openPull()
-    const pushed = (headSha: string) =>
-      receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
     model.hold()
     await opened(pull)
     await modelAsked(1)
-    await pushed(sha('b'))
+    await pushed(pull, sha('b'))
     during(/PATCH .*\/check-runs\/2$/, async () => {
       void stopReviews().then(() => checkWhenItStopped.resolve(checkOf(sha('b'))?.status))
       await Bun.sleep(100)
     })
-    await pushed(sha('c'))
+    await pushed(pull, sha('c'))
     expect(await checkWhenItStopped.promise).toBe('completed')
   })
 

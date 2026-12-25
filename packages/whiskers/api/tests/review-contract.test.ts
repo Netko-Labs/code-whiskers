@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '@code-whiskers/whiskers-service'
+import { fakeService } from './support/service'
 
 const CONTRACT: ReviewContract = {
   pr: 'acme/shop#41',
@@ -14,10 +15,7 @@ const CONTRACT: ReviewContract = {
 const asked: unknown[][] = []
 let isStanding = true
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   getPullRequestContract: async (owner: string, repo: string, prNumber: number, sha?: string) => {
     asked.push([owner, repo, prNumber, sha])
     return prNumber === 41 ? CONTRACT : undefined
@@ -26,7 +24,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
     asked.push([pull, sha])
     return isStanding
   },
-}))
+})
 
 const { reviewRoutes } = await import('../src/routes/reviews')
 

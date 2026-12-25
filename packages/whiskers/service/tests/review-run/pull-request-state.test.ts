@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { loopReadiness, loopStatus, receivePullRequest, requestReview } from '../../src/review'
+import { loopStatus, receivePullRequest, requestReview } from '../../src/review'
 import {
   allDone,
   allPulls,
@@ -7,13 +7,18 @@ import {
   change,
   checkOf,
   eventOf,
-  type FakePull,
   finishedCheckOf,
   github,
+  heard,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
+  readinessOf,
   refuse,
+  reopened,
+  retargeted,
   sha,
   statuses,
   studio,
@@ -23,20 +28,13 @@ import {
 
 useFakeWorld()
 
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const pushed = (pull: FakePull, headSha: string) =>
-  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
-const heard = (pull: FakePull, action: string) => receivePullRequest(eventOf(pull, action), 'none')
-const readinessOf = ({ owner, repo, number }: FakePull) =>
-  loopReadiness({ owner, repo, prNumber: number })
-
 describe('closing a pull request', () => {
   test('stops its running review and drops the one that waits', async () => {
     const pull = openPull()
     model.hold()
     await opened(pull)
     await modelAsked(1)
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await heard(change(pull, { state: 'closed', isMerged: true }), 'closed')
     expect(await statuses()).toEqual(['a:running', 'b:superseded'])
     expect(await allPulls()).toMatchObject([{ state: 'merged', mergedAt: expect.any(Date) }])
@@ -76,7 +74,7 @@ describe('closing a pull request', () => {
     model.release()
     await allDone()
 
-    await receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+    await reopened(pull)
     await allDone()
     expect(await statuses()).toEqual(['a:superseded', 'a:completed'])
     expect(await allPulls()).toMatchObject([{ state: 'open', closedAt: null }])
@@ -98,7 +96,7 @@ describe('what GitHub says of a pull request', () => {
   test('does not go back in time when a webhook comes late', async () => {
     const pull = openPull()
     const late = eventOf(pull, 'opened')
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     expect(await receivePullRequest(late, 'push')).toBeUndefined()
     await allDone()
     expect(await statuses()).toEqual(['b:completed'])
@@ -158,7 +156,7 @@ describe('a commit that comes back', () => {
     await pushed(pull, sha('b'))
     await allDone()
     // Read again against the new base branch, which the first verdict never heard of.
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     await allDone()
     model.hold()
     expect(await pushed(pull, sha('a'))).toBeDefined()

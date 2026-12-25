@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { PullRequestCursorSchema } from '@code-whiskers/whiskers-domain'
+import { fakeService } from './support/service'
 
 const asked: unknown[] = []
 const EMPTY = {
@@ -10,15 +11,12 @@ const EMPTY = {
   bands: { needs_you: 0, in_loop: 0, ready: 0, unread: 0 },
 }
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   getPullRequests: async (query: unknown) => {
     asked.push(query)
     return EMPTY
   },
-}))
+})
 
 const { reviewRoutes } = await import('../src/routes/reviews')
 

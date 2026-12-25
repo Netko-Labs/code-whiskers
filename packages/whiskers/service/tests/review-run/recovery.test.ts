@@ -3,7 +3,7 @@ import { type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { claimLostReviews, completeReview, restartReview, touchReviews } from '../../src/mutations'
-import { receivePullRequest, stopReviews } from '../../src/review'
+import { stopReviews } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
 import { LOST_AFTER_MS, MAX_RESTARTS } from '../../src/review/run/constants'
 import { acceptReviews, ownReviewIds } from '../../src/review/run/flights'
@@ -11,33 +11,36 @@ import { beat, sweepReviews } from '../../src/review/run/sweep'
 import {
   allDone,
   allReviews,
-  change,
   checkOf,
+  closed,
   during,
-  eventOf,
   type FakePull,
   failureComments,
   finishedCheckOf,
   github,
+  heard,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   refuse,
+  retargeted,
   sha,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
 
 const LONG_AGO = new Date(Date.now() - 2 * LOST_AFTER_MS)
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
 
 /** A pull request whose review was left `running` by a worker that is gone, with its open check. */
 async function abandoned(patch: Partial<Review> = {}): Promise<FakePull> {
   const pull = openPull()
-  await receivePullRequest(eventOf(pull, 'opened'), 'none')
+  await heard(pull, 'opened')
   await db.insert(reviewTable).values({
     owner: 'acme',
     repo: 'shop',
@@ -114,14 +117,14 @@ describe('a review whose worker stopped', () => {
 
     // A new push starts from zero.
     model.release()
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     await allDone()
     expect((await statuses()).at(-1)).toBe('b:completed')
   })
 
   test('is left alone when the pull request closed or moved on meanwhile', async () => {
     const pull = await abandoned()
-    await receivePullRequest(eventOf(change(pull, { state: 'closed' }), 'closed'), 'none')
+    await closed(pull)
     await sweepReviews()
     expect(await statuses()).toEqual(['a:superseded'])
     expect(await finishedCheckOf(sha('a'))).toMatchObject({ conclusion: 'cancelled' })
@@ -131,7 +134,7 @@ describe('a review whose worker stopped', () => {
   test('is done again once, also when the push was to be read again anyway', async () => {
     const pull = await abandoned()
     model.hold()
-    await receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
+    await retargeted(pull)
     await until('the model', () => model.prompts.length === 1)
     expect(await statuses()).toEqual(['a:running', 'a:running'])
     await sweepReviews()
@@ -143,9 +146,9 @@ describe('a review whose worker stopped', () => {
 
   test('does not wait until GitHub has heard of another one that was dropped', async () => {
     const dropped = await abandoned()
-    await receivePullRequest(eventOf(change(dropped, { state: 'closed' }), 'closed'), 'none')
+    await closed(dropped)
     const lost = { number: 2, head: sha('b') }
-    await receivePullRequest(eventOf(openPull(lost), 'opened'), 'none')
+    await heard(openPull(lost), 'opened')
     await db.insert(reviewTable).values({
       owner: 'acme',
       repo: 'shop',
@@ -237,7 +240,7 @@ describe('a review under way', () => {
   })
 
   test('does not become a verdict again when it was taken over while it posted', async () => {
-    during(/POST .*\/pulls\/1\/reviews$/, takenOver)
+    during(VERDICT_GOES_OUT, takenOver)
     await opened(openPull())
     await allDone()
     expect(await allReviews()).toMatchObject([

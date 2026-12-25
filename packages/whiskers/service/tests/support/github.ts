@@ -1,5 +1,6 @@
 import { spyOn } from 'bun:test'
 import * as client from '../../src/review/github/client'
+import { rewrite } from './rewrite'
 
 type Params = Record<string, unknown>
 type Answer = ((params: Params) => unknown) | object | string
@@ -84,7 +85,10 @@ export function fakeGithub(routes: Record<string, Answer>): FakeGithub {
     const etag = `"${Bun.hash(JSON.stringify(data) ?? '')}"`
     const { 'if-none-match': known } = (params?.headers ?? {}) as Record<string, string>
     if (known !== etag) return { data, headers: { etag } }
-    Object.assign(calls.findLast((call) => call.params === params) ?? {}, { isUnchanged: true })
+    rewrite(
+      calls.findLast((call) => call.params === params),
+      { isUnchanged: true },
+    )
     throw httpError(304)
   }
   const octokit = {

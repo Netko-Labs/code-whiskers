@@ -1,12 +1,11 @@
 import { expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allReviews,
-  eventOf,
   model,
   modelAsked,
+  opened,
   openPull,
   sha,
   useFakeWorld,
@@ -19,7 +18,7 @@ test('the time in the queue is not the time a review took', async () => {
   model.hold()
   for (let number = 1; number <= maxConcurrentReviews + 1; number += 1) {
     const pull = openPull({ number, head: sha(`${number}`) })
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
   }
   await modelAsked(maxConcurrentReviews)
 

@@ -1,13 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
-
-const COMPONENTS = `${import.meta.dir}/../..`
-
-/** The inbox folds a row to nothing when it is done with; an open finding is a card, not a line. */
-const OWN_HEIGHT = [
-  'console/triage/triage-list/triage-row.tsx',
-  'console/code-review/shared/finding-ui/finding-card.tsx',
-]
+import { pathsWhere } from '@/shared/read-sources'
 
 const HEIGHT_OR_PADDING = /(?<![\w-])(?:min-h|h|p|py|pt|pb)-[\w./[\]-]+/
 
@@ -27,23 +19,20 @@ function openingTags(source: string): string[] {
 }
 
 test('a row is as tall as the list makes it, on every page', async () => {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.tsx').scan(COMPONENTS)) {
-    const tags = openingTags(await Bun.file(`${COMPONENTS}/${path}`).text())
-    if (tags.some((tag) => HEIGHT_OR_PADDING.test(tag))) found.push(path)
-  }
-  expect(found.filter((path) => !OWN_HEIGHT.includes(path))).toEqual([])
+  const found = await pathsWhere('components', (text) =>
+    openingTags(text).some((tag) => HEIGHT_OR_PADDING.test(tag)),
+  )
+  expect(found).toEqual([])
 })
 
 const HAS_ROOM = /density="(?:columns|auto)"/
 
 test('columns of its own never squeeze the name of a row: its words stack first', async () => {
-  const found: string[] = []
-  for await (const path of new Glob('**/*-row.tsx').scan(COMPONENTS)) {
-    const source = await Bun.file(`${COMPONENTS}/${path}`).text()
-    if (!source.includes('COLUMN.')) continue
-    if (openingTags(source).some((tag) => !HAS_ROOM.test(tag))) found.push(path)
-  }
+  const found = await pathsWhere(
+    'components',
+    (text) => text.includes('COLUMN.') && openingTags(text).some((tag) => !HAS_ROOM.test(tag)),
+    { files: '**/*-row.tsx' },
+  )
   expect(found).toEqual([])
 })
 
@@ -51,13 +40,12 @@ test('columns of its own never squeeze the name of a row: its words stack first'
 const OWN_LABELS =
   /(['"])(?=[^'"]*\bborder-border border-b\b)(?=[^'"]*\btext-2xs\b)(?=[^'"]*\btext-muted-foreground\b)[^'"]*\1/
 
-/** An axis of times, not the names of columns. */
-const AXIS = ['console/telemetry/trace-detail/waterfall/time-pane.tsx']
+/** An axis of times, not the names of columns, and that one look. */
+const LABELS = [
+  'console/telemetry/trace-detail/waterfall/time-pane.tsx',
+  'shared/data-list/lib/values.ts',
+]
 
 test('columns are named in one look, also over a table that draws its own rows', async () => {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.tsx').scan(COMPONENTS)) {
-    if (OWN_LABELS.test(await Bun.file(`${COMPONENTS}/${path}`).text())) found.push(path)
-  }
-  expect(found.filter((path) => !AXIS.includes(path))).toEqual([])
+  expect(await pathsWhere('components', (text) => OWN_LABELS.test(text))).toEqual(LABELS)
 })

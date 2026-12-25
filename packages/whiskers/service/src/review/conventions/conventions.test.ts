@@ -29,7 +29,7 @@ describe('importsOf', () => {
   })
 
   test('ignores emails, handles and paths that climb out of the repo', () => {
-    expect(importsOf('mail juan@netko.dev or ping @juan', 'CLAUDE.md')).toEqual([])
+    expect(importsOf('mail juan@example.com or ping @juan', 'CLAUDE.md')).toEqual([])
     expect(importsOf('@../../outside.md', 'CLAUDE.md')).toEqual([])
   })
 })

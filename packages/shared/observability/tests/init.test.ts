@@ -74,12 +74,13 @@ describe('server telemetry', () => {
 })
 
 describe('a cyclic cause chain', () => {
-  test('is reported without hanging', async () => {
-    initServerTelemetry({ ...BASE, dsn: `http://pub@127.0.0.1:${DEAD_PORT}/7` })
+  test('is reported once, without hanging', async () => {
+    hits.length = 0
+    initServerTelemetry({ ...BASE, dsn: `http://pub@127.0.0.1:${SINK_PORT}/7` })
     const outer = new Error('outer')
     outer.cause = new Error('inner', { cause: outer })
     reportError(outer)
     await shutdownTelemetry()
-    expect(true).toBe(true)
+    expect(sentEvents()).toEqual(['outer'])
   })
 })

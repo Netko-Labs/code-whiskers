@@ -17,33 +17,31 @@ import {
   change,
   checkOf,
   eventOf,
-  type FakePull,
   failureComments,
   finishedCheckOf,
   github,
   loseAnswer,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
+  REF,
   refuse,
   sha,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
 afterEach(() => mock.restore())
 
-const REF = { owner: 'acme', repo: 'shop', prNumber: 1 }
-const VERDICT_GOES_OUT = /POST .*\/pulls\/1\/reviews$/
 /** The first thing asked once GitHub has the verdict. */
 const VERDICT_IS_OUT = /GET .*\/pulls\/1\/reviews\/\d+\/comments$/
 /** The last thing asked before it gets the verdict. */
 const LAST_LOOK = /GET .*\/pulls\/1$/
-
-const heard = (pull: FakePull, action: string) => receivePullRequest(eventOf(pull, action), 'push')
-const pushed = (pull: FakePull, head: string) => heard(change(pull, { head }), 'synchronize')
 
 /**
  * The worker is gone while it waits for GitHub: it says nothing more, and its row stays as it was.
@@ -71,7 +69,7 @@ describe('a worker that dies with its verdict out', () => {
   test('leaves the rest to the next one, which asks no model and posts nothing again', async () => {
     model.findings = [blocker('Money in floats')]
     model.hold()
-    await heard(openPull(), 'opened')
+    await opened(openPull())
     await modelAsked(1)
     await dies(VERDICT_IS_OUT)
     expect(checkOf(sha('a'))).toMatchObject({ status: 'in_progress' })
@@ -104,12 +102,12 @@ describe('a worker that dies with its verdict out', () => {
   test('has said it for good, also when there was a push since', async () => {
     const pull = openPull()
     model.hold()
-    await heard(pull, 'opened')
+    await opened(pull)
     await modelAsked(1)
     await dies(VERDICT_IS_OUT)
     change(pull, { head: sha('b') })
     await nextWorker()
-    await heard(pull, 'synchronize')
+    await receivePullRequest(eventOf(pull, 'synchronize'), 'push')
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'b:completed'])
     expect(await finishedCheckOf(sha('a'))).toMatchObject({ conclusion: 'success' })
@@ -124,7 +122,7 @@ describe('two workers in a row that die with an approval out', () => {
   beforeEach(async () => {
     const pull = openPull()
     model.findings = [{ ...floats, file, line, evidence }]
-    await heard(pull, 'opened')
+    await opened(pull)
     await allDone()
     model.findings = []
     model.rules = ruleOn(floats.title, { ruling: 'fixed', file, line, evidence })
@@ -154,7 +152,7 @@ describe('a worker that dies with its verdict stored', () => {
   test('has it posted by the next one, which asks no model', async () => {
     model.findings = [blocker('Money in floats')]
     model.hold()
-    await heard(openPull(), 'opened')
+    await opened(openPull())
     await modelAsked(1)
     await dies(LAST_LOOK)
     expect(github.reviews).toEqual([])
@@ -170,7 +168,7 @@ describe('a worker that dies with its verdict stored', () => {
   test('says nothing of a push that is no longer the last', async () => {
     const pull = openPull()
     model.hold()
-    await heard(pull, 'opened')
+    await opened(pull)
     await modelAsked(1)
     await dies(LAST_LOOK)
     change(pull, { head: sha('b') })
@@ -185,7 +183,7 @@ describe('a worker that dies with its verdict stored', () => {
   test('has nothing posted where nothing is new', async () => {
     const pull = openPull()
     model.findings = [blocker('Money in floats')]
-    await heard(pull, 'opened')
+    await opened(pull)
     await allDone()
     model.hold()
     await pushed(pull, sha('b'))
@@ -202,7 +200,7 @@ describe('a worker that dies with its verdict stored', () => {
 
   test('is read again when that stops the next one too: the push may be what does it', async () => {
     model.hold()
-    await heard(openPull(), 'opened')
+    await opened(openPull())
     await modelAsked(1)
     await dies(LAST_LOOK)
     await dies(LAST_LOOK, sweepReviews)
@@ -218,7 +216,7 @@ describe('a worker that dies with its verdict stored', () => {
 
 test('a verdict the database does not take at once is not paid for again', async () => {
   spyOn(storing, 'storeRound').mockRejectedValueOnce(new Error('the database is away'))
-  await heard(openPull(), 'opened')
+  await opened(openPull())
   await allDone()
   expect(model.prompts).toHaveLength(1)
   expect(await statuses()).toEqual(['a:completed'])
@@ -227,7 +225,7 @@ test('a verdict the database does not take at once is not paid for again', async
 describe('a verdict GitHub does not take at once', () => {
   test('is offered again, and nobody pays for it twice', async () => {
     refuse(VERDICT_GOES_OUT, 502, 1)
-    await heard(openPull(), 'opened')
+    await opened(openPull())
     await allDone()
     expect(model.prompts).toHaveLength(1)
     expect(github.reviews).toHaveLength(1)
@@ -238,7 +236,7 @@ describe('a verdict GitHub does not take at once', () => {
     refuse(VERDICT_GOES_OUT, 503, 2)
     const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
     try {
-      await heard(openPull(), 'opened')
+      await opened(openPull())
       // The second worker is given the verdict, hears the same, and is told to stop as well.
       for (const left of [1, 0]) {
         await until('GitHub to refuse', () => github.refusals.every(({ times }) => times <= left))
@@ -259,7 +257,7 @@ describe('a verdict GitHub does not take at once', () => {
 
   test('is not said twice when only the answer got lost', async () => {
     loseAnswer(VERDICT_GOES_OUT)
-    await heard(openPull(), 'opened')
+    await opened(openPull())
     await allDone()
     expect(model.prompts).toHaveLength(1)
     expect(github.reviews).toHaveLength(1)

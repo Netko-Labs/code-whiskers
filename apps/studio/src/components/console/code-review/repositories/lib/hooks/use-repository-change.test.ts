@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
 import { repositoriesQuery } from '@/integrations/studio-api'
+import { withWindow } from '@/shared/open-window'
 import { useConsoleStore } from '../../../../use-console-store'
 import { repository } from '../../../shared/review-fixtures'
 import { repositoryChanger } from './use-repository-change'
@@ -9,9 +10,7 @@ const answer = spyOn(globalThis, 'fetch')
 const { queryKey } = repositoriesQuery()
 const web = repository()
 
-beforeAll(() => {
-  Object.assign(globalThis, { window: { location: { origin: 'https://studio.test' } } })
-})
+withWindow()
 beforeEach(() => {
   answer.mockReset()
   useConsoleStore.getState().clearToast()
@@ -19,7 +18,6 @@ beforeEach(() => {
 afterAll(() => {
   answer.mockRestore()
   useConsoleStore.getState().clearToast()
-  Reflect.deleteProperty(globalThis, 'window')
 })
 
 /** What is on screen when each request goes out, and what studio answers to it. */

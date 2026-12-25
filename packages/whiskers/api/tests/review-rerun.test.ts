@@ -1,14 +1,12 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import type { ReviewRequest } from '@code-whiskers/whiskers-service'
+import { fakeService } from './support/service'
 
 let request: ReviewRequest
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   requestReview: async () => request,
-}))
+})
 
 const { reviewRoutes } = await import('../src/routes/reviews')
 

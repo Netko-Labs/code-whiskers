@@ -2,9 +2,8 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { fakeWorker, HEAD } from './shared/fake-worker'
-import { callTool, LOOP_KEY, seedCheckout } from './shared/mcp-client'
+import { call, LOOP_KEY, PR, seedCheckout } from './shared/mcp-client'
 
-const PR = 'acme-labs/checkout#418'
 const READY = {
   head: HEAD,
   isReady: true,
@@ -16,8 +15,6 @@ const READY = {
 
 const worker = fakeWorker()
 
-const call = (name: string, args: Record<string, unknown> = {}, caller = LOOP_KEY) =>
-  callTool(name, { pr: PR, ...args }, caller)
 const letAgentsMerge = (isAgentMergeAllowed: boolean) =>
   db.update(repository).set({ isAgentMergeAllowed })
 const asked = () => worker.calls.map(({ route }) => route)

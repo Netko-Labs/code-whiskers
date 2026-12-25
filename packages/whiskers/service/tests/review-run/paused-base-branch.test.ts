@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import { loopReadiness, loopStatus, receivePullRequest } from '../../src/review'
+import { loopStatus } from '../../src/review'
 import {
   allDone,
   allPulls,
   allReviews,
-  change,
-  eventOf,
-  type FakePull,
   finishedCheckOf,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
+  REF,
+  readinessOf,
+  retargeted,
   sha,
   statuses,
   studio,
@@ -19,16 +21,6 @@ import {
 } from './support'
 
 useFakeWorld()
-
-const REF = { owner: 'acme', repo: 'shop', prNumber: 1 }
-
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const pushed = (pull: FakePull, headSha: string) =>
-  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
-const retargeted = (pull: FakePull) =>
-  receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
-const readinessOf = ({ owner, repo, number }: FakePull) =>
-  loopReadiness({ owner, repo, prNumber: number })
 
 describe('a new base branch while reviews are paused', () => {
   test('has nothing read, and still ends what the old verdict allowed', async () => {

@@ -4,6 +4,7 @@ import { applyDecision, receivePullRequest, requestReview } from '../../src/revi
 import {
   allQuiet,
   change,
+  EVERY_ATTEMPT,
   eventOf,
   type FakeCheck,
   type FakePull,
@@ -11,6 +12,7 @@ import {
   model,
   openPull,
   readPull,
+  refOf,
   sha,
   shownAmong,
   studio,
@@ -19,8 +21,6 @@ import {
 
 const WALKS = 24
 const STEPS = 10
-/** Enough for a review and its two retries. */
-const EVERY_ATTEMPT = 3
 const BLOCKERS = ['Rounds twice', 'Skips the last item', 'Loses the currency']
 
 useFakeWorld()
@@ -34,7 +34,6 @@ function diceOf(seed: number) {
   }
 }
 
-const refOf = ({ owner, repo, number }: FakePull) => ({ owner, repo, prNumber: number })
 const isOpen = ({ state }: FakePull) => state === 'open'
 const placeOf = ({ head, state }: FakePull) => `${state} at ${head}`
 const send = (pull: FakePull, patch: Partial<FakePull>, action: string) =>
@@ -70,7 +69,9 @@ async function expectTruth(pulls: FakePull[], story: string): Promise<void> {
     const verdicts = await Promise.all(here.map((pull) => getStandingReview(refOf(pull), head)))
     const isClear = verdicts.every((review) => review?.loopVerdict === 'mergeable')
     const words = here.map((pull) => said(lastAbout(pull, runs)))
-    for (const run of shownAmong(runs)) {
+    const shown = shownAmong(runs)
+    expect(shown, story).not.toEqual([])
+    for (const run of shown) {
       expect(words, story).toContain(said(run))
       expect(run.conclusion === 'success', story).toBe(isClear)
     }

@@ -1,13 +1,11 @@
-import { afterAll, beforeAll, expect, mock, spyOn, test } from 'bun:test'
+import { afterAll, expect, mock, spyOn, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { withWindow } from '@/shared/open-window'
 import { rerunReview, whiskersPullRequestReviewsQuery, whiskersReviewsQuery } from './reviews'
 
-beforeAll(() => {
-  Object.assign(globalThis, { window: { location: { origin: 'https://studio.test' } } })
-})
+withWindow()
 afterAll(() => {
   mock.restore()
-  Reflect.deleteProperty(globalThis, 'window')
 })
 
 test('the console asks for every status it can show, a replaced push included', async () => {

@@ -3,7 +3,6 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview } from '../src/mutations'
-import { getReview } from '../src/queries'
 import { applyConsoleDecision, applyDecision } from '../src/review'
 import { tryAgainNow } from '../src/review/recompute'
 import * as recompute from '../src/review/recompute/recompute'
@@ -14,7 +13,8 @@ import { eventually } from './support/eventually'
 import { holdCall, refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { insertReview } from './support/reviews'
+import { insertReview, storedReview } from './support/reviews'
+import { resolveAs, threadOn } from './support/threads'
 
 let pull: PullRequest
 let reviewId: string
@@ -25,17 +25,9 @@ async function reviewed(...findings: LlmFinding[]) {
   reviewId = (await reviewPush(pull)).review.id
 }
 
-const stored = async () => {
-  const found = await getReview(reviewId)
-  if (!found) throw new Error('review gone')
-  return found
-}
+const stored = () => storedReview(reviewId)
 const states = () => pull.reviews.map(({ state }) => state)
-const resolve = (line: number, by = 'ana') =>
-  Object.assign(pull.threads.find((thread) => thread.line === line) ?? {}, {
-    isResolved: true,
-    resolvedBy: { login: by },
-  })
+const resolve = (line: number, by = 'ana') => resolveAs(by, threadOn(pull, line))
 const verdictBecomes = (verdict: string) =>
   eventually(async () => expect((await stored()).review).toMatchObject({ verdict }))
 

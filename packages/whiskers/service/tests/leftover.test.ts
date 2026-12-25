@@ -1,26 +1,25 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
 import { loopStatus, requestAnotherReview, requestReview } from '../src/review'
 import { allDone, allReviews, endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, cartFinding, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliverAndWait } from './support/deliver'
 import { newFile, tooLong } from './support/diff'
+import { timedOut } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { skipsFixed } from './support/rulings'
 
 const breaks = () => {
-  throw Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' })
+  throw timedOut()
 }
 
 let pull: PullRequest
 
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
 async function pushed(head: string) {
   pull.head = head
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
 }
 /** A coding agent asks for another review over MCP, and waits for it. */
 async function askAgain() {

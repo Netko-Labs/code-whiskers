@@ -4,22 +4,15 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { LoadAPIKeyError } from 'ai'
 import { applyDecision } from '../src/review'
 import * as factory from '../src/review/providers/factory'
-import { CART, CART_DIFF, CART_LINES, SKIPS, SUMS_ALL } from './support/cart'
+import { CART, CART_DIFF, CART_LINES, cartFile, SKIPS, SUMS_ALL } from './support/cart'
 import { eventually } from './support/eventually'
 import { refuseCalls } from './support/github'
 import { fakeMentionModel } from './support/model'
-import {
-  cartFile,
-  EYES,
-  OBJECTION,
-  ruling,
-  useOpenBlocker,
-  withdrawn,
-} from './support/open-blocker'
+import { EYES, OBJECTION, ruling, useOpenBlocker, withdrawn } from './support/open-blocker'
 import { type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { skipsFixed } from './support/rulings'
-import { commentIdOf, sayOn } from './support/threads'
+import { commentIdOf, resolveAs, sayOn } from './support/threads'
 
 let pull: PullRequest
 const { opened, contract, thread, lastWord, post, reply, answerTo, disagree, push } =
@@ -114,7 +107,7 @@ describe('a coding agent that disagrees', () => {
     const asked = fakeMentionModel(() => withdrawn())
     await disagree()
     expect(await contract()).toMatchObject({ blockers: [] })
-    Object.assign(thread(), { isResolved: false, resolvedBy: null })
+    resolveAs(null, thread())
     pull.head = 'bbbbbbb2'
     pull.delta = CART_DIFF
     await reviewPush(pull)
@@ -129,7 +122,7 @@ describe('a coding agent that disagrees', () => {
     pull.rules = skipsFixed
     await push(SUMS_ALL)
     expect(thread().isResolved).toBe(true)
-    Object.assign(thread(), { isResolved: false, resolvedBy: null })
+    resolveAs(null, thread())
     await applyDecision(REF)
     expect(await contract()).toMatchObject({ blockers: [{ title: SKIPS.title }] })
     expect(await disagree()).toContain('somebody opened it again')

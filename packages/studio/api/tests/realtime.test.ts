@@ -1,5 +1,6 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { busInto, fakeService, signedInAs } from './support/service'
 
 // Config is parsed once per process; another test file may have loaded it first.
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
@@ -7,20 +8,11 @@ studioEnvConfig.whiskers.internalToken = 'internal-test-token'
 const published: string[][] = []
 let sessionUser: { id: string } | null = null
 
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
-  realtimeBus: { publish: (topics: string[]) => published.push(topics), subscribe: () => () => {} },
-  auth: {
-    api: {
-      getSession: async () =>
-        sessionUser
-          ? { user: sessionUser, session: { expiresAt: '2030-01-01T00:00:00.000Z' } }
-          : null,
-    },
-  },
+await fakeService({
+  realtimeBus: busInto(published),
+  auth: signedInAs(() => sessionUser),
   hasInstanceAccess: async (userId: string) => userId !== 'outsider',
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 const { realtimeCallerOf } = await import('../src/shared')

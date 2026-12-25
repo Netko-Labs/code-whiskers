@@ -8,6 +8,7 @@ import { newFile, tooLong } from './support/diff'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { skipsFixed } from './support/rulings'
+import { resolveAs } from './support/threads'
 
 let pull: PullRequest
 const states = () => pull.reviews.map(({ state }) => state)
@@ -89,7 +90,7 @@ describe('a file too long to read', () => {
     pull.diff = CART_DIFF + tooLong()
     pull.raises = (slice) => (slice.includes(CART_LINES[0]) ? [SKIPS] : [])
     const { review } = await reviewPush(pull)
-    Object.assign(pull.threads[0] ?? {}, { isResolved: true, resolvedBy: { login: 'ana' } })
+    resolveAs('ana', pull.threads[0])
     expect(await applyDecision(REF)).toMatchObject({ contract: { verdict: 'needs_human' } })
     expect((await getReview(review.id))?.review).toMatchObject({
       verdict: 'comment',

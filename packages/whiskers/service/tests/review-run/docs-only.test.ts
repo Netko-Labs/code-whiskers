@@ -1,16 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allReviews,
-  change,
   during,
-  eventOf,
   type FakePull,
   github,
   model,
   modelAsked,
-  openPull,
+  openAndReview,
+  pushed,
   sha,
   statuses,
   useFakeWorld,
@@ -18,23 +16,16 @@ import {
 
 useFakeWorld()
 
-const opened = async (): Promise<FakePull> => {
-  const pull = openPull()
-  await receivePullRequest(eventOf(pull, 'opened'), 'push')
-  await allDone()
-  return pull
-}
-
 /** Nothing but docs changed since the commit that was read. */
 async function docsPushed(pull: FakePull, files = ['README.md']): Promise<void> {
   github.changedFiles = files
-  await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+  await pushed(pull, sha('b'))
   await allDone()
 }
 
 describe('a docs-only push', () => {
   test('is read when GitHub took our approval back, or the pull request stays gated', async () => {
-    const pull = await opened()
+    const pull = await openAndReview()
     for (const review of github.reviews) review.state = 'DISMISSED'
     await docsPushed(pull)
     expect(model.prompts).toHaveLength(2)
@@ -42,13 +33,13 @@ describe('a docs-only push', () => {
   })
 
   test('is compared with the last push that was read, not with one nobody finished', async () => {
-    const pull = await opened()
+    const pull = await openAndReview()
     model.hold()
-    await receivePullRequest(eventOf(change(pull, { head: sha('c') }), 'synchronize'), 'push')
+    await pushed(pull, sha('c'))
     await modelAsked(2)
     const compared = github.calls.length
     github.changedFiles = ['src/a.ts', 'README.md']
-    await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+    await pushed(pull, sha('b'))
     model.release()
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'c:superseded', 'b:completed'])
@@ -58,7 +49,7 @@ describe('a docs-only push', () => {
   })
 
   test('is read whole when the branch was rewritten: what was wrong once may be back', async () => {
-    const pull = await opened()
+    const pull = await openAndReview()
     github.isRewritten = true
     await docsPushed(pull)
     expect(model.prompts).toHaveLength(2)
@@ -66,7 +57,7 @@ describe('a docs-only push', () => {
   })
 
   test('is read whole when it is so large that GitHub may not name every file', async () => {
-    const pull = await opened()
+    const pull = await openAndReview()
     await docsPushed(
       pull,
       Array.from({ length: 300 }, (_, at) => `docs/${at}.md`),
@@ -76,7 +67,7 @@ describe('a docs-only push', () => {
   })
 
   test('is not done before its check is: the next worker would leave it open', async () => {
-    const pull = await opened()
+    const pull = await openAndReview()
     const beginsOrEnds = /PATCH .*\/check-runs\/\d$/
     const whileItEnds: string[] = []
     during(beginsOrEnds, async () =>

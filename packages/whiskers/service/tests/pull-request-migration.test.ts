@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test'
-import { startTestDatabase } from '@code-whiskers/test-db'
-import { SQL } from 'bun'
+import { databaseOfItsOwn } from '@code-whiskers/test-db'
+import type { SQL } from 'bun'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { REVIEW_STATE_LOCK } from '../src/shared/review-state/constants'
 
@@ -17,16 +17,6 @@ const START_TIMEOUT_MS = 60_000
 let steps: Step[] = []
 let stepsOfRecheck: Step[] = []
 let database: SQL
-
-/** The helper points the whole process at the database it starts; this one is for this file only. */
-async function databaseOfItsOwn(): Promise<SQL> {
-  const shared = process.env.DATABASE_URL
-  await startTestDatabase()
-  const own = new SQL(process.env.DATABASE_URL ?? '', { max: 1 })
-  if (shared === undefined) delete process.env.DATABASE_URL
-  else process.env.DATABASE_URL = shared
-  return own
-}
 
 /** Runs one migration as a deploy does, in a transaction, and notes the locks after each statement. */
 async function run(statements: string[]): Promise<Step[]> {

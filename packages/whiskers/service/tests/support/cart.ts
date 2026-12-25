@@ -16,6 +16,17 @@ export const CART_DIFF = `diff --git a/${CART} b/${CART}
  }
 `
 
+/** The file those lines are in, whole. */
+export const cartFile = (...above: string[]) =>
+  [
+    ...above,
+    ...Array.from({ length: 9 }, (_, at) => `// line ${at + 1}`),
+    'export function totalOf(items: Item[]) {',
+    `  ${CART_LINES[0]}`,
+    `  ${CART_LINES[1]}`,
+    '}',
+  ].join('\n')
+
 /** The first line, once nothing drops the first item any more. */
 export const SUMS_ALL = CART_LINES[0].replace('.slice(1)', '')
 /** What a push says that changes one of the cart's lines. */

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
+import { closeWindow, openWindow } from '@/shared/open-window'
 import type { IssueListParams, IssueSort } from '../lib'
 import { whiskersIssuesQuery, whiskersIssueTotalQuery } from './issues'
 
@@ -65,12 +66,12 @@ const query = (count: number, sort: IssueSort = 'last_seen', limit = 50): IssueL
 
 beforeEach(() => {
   requests = []
-  Reflect.set(globalThis, 'window', { location: { origin: 'https://studio.test' } })
+  openWindow()
   Reflect.set(globalThis, 'fetch', whiskers)
 })
 
 afterEach(() => {
-  Reflect.deleteProperty(globalThis, 'window')
+  closeWindow()
   Reflect.set(globalThis, 'fetch', realFetch)
 })
 

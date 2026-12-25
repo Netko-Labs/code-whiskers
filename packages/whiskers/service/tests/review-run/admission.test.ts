@@ -14,28 +14,27 @@ import {
   blocker,
   change,
   checkOf,
+  conclusions,
   during,
   eventOf,
-  type FakePull,
   failureComments,
   finishedCheckOf,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   refuse,
   sha,
   statuses,
   studio,
   useFakeWorld,
+  VERDICT_GOES_OUT,
   withSlowRetries,
 } from './support'
 
 useFakeWorld()
-
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const pushed = (pull: FakePull, headSha: string) =>
-  receivePullRequest(eventOf(change(pull, { head: headSha }), 'synchronize'), 'push')
 
 describe('a push', () => {
   test('is reviewed once, under one check that ends with the verdict', async () => {
@@ -167,7 +166,7 @@ describe('a push', () => {
       { status: 'completed', round: 1 },
       { status: 'completed', round: 2, diffScope: 'delta', deltaFrom: sha('a') },
     ])
-    expect(github.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'success'])
+    expect(conclusions()).toEqual(['success', 'success'])
   })
 
   test('is read for all that changed since the last one that was read to the end', async () => {
@@ -189,7 +188,7 @@ describe('a push', () => {
 
   test('that GitHub takes at the second attempt has its findings once', async () => {
     model.findings = [blocker('Money as floats')]
-    refuse(/POST .*\/pulls\/1\/reviews$/, 502, 1)
+    refuse(VERDICT_GOES_OUT, 502, 1)
     await opened(openPull())
     await allDone()
     expect(model.prompts).toHaveLength(1)

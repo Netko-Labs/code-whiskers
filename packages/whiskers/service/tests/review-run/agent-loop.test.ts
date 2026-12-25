@@ -4,7 +4,6 @@ import { db } from '@code-whiskers/whiskers-repository'
 import {
   loopReadiness,
   loopStatus,
-  receivePullRequest,
   requestAnotherReview,
   requestReview,
   stopReviews,
@@ -14,13 +13,14 @@ import { acceptReviews } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
   allDone,
-  change,
-  eventOf,
-  type FakePull,
+  EVERY_ATTEMPT,
   model,
   modelAsked,
+  opened,
   openPull,
+  REF,
   refuse,
+  retargeted,
   sha,
   statuses,
   studio,
@@ -29,13 +29,8 @@ import {
 
 useFakeWorld()
 
-const EVERY_ATTEMPT = 3
-const REF = { owner: 'acme', repo: 'shop', prNumber: 1 }
 const TYPED = { owner: 'ACME', repo: 'Shop', prNumber: 1 }
 
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const retargeted = (pull: FakePull) =>
-  receivePullRequest(eventOf(change(pull, { base: 'release' }), 'edited'), 'whole_diff')
 const askAgain = () => requestAnotherReview(REF, requestReview)
 
 /** This worker stops before the model has answered, and says nothing more. */

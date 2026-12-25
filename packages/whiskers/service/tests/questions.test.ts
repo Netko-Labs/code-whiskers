@@ -7,6 +7,7 @@ import { typeInConversation, typeOnThread } from './support/mention'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { lastWordOn, threadOn } from './support/threads'
 
 const FIX = JSON.stringify({ explanation: 'Drop the slice.', suggestion: null })
 
@@ -31,11 +32,6 @@ beforeEach(async () => {
 afterEach(() => mock.restore())
 
 const lastComment = () => pull.comments.at(-1)?.body ?? ''
-const thread = () => {
-  const [node] = pull.threads
-  if (!node) throw new Error('no thread')
-  return node
-}
 
 describe('a question about a pull request', () => {
   test('too large to show whole reads what it is about, and says what it did not', async () => {
@@ -85,8 +81,8 @@ describe('a fix told in prose', () => {
     pull.diff = LARGE + CART_DIFF
     delete pull.files[CART]
     const asked = fakeMentionModel(() => FIX)
-    await typeOnThread(REF, thread(), 'fix')
+    await typeOnThread(REF, threadOn(pull), 'fix')
     expect(asked[0]).toContain('items.slice(1)')
-    expect(thread().latest.nodes.at(-1)?.body).toBe('Drop the slice.')
+    expect(lastWordOn(pull)).toBe('Drop the slice.')
   })
 })

@@ -1,7 +1,8 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
+import { fakeService } from './support/service'
 
 const SECRET = 'webhook-test-secret'
 
@@ -39,11 +40,7 @@ const server = Bun.serve({
 const reviewed: string[] = []
 const mentioned: string[] = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   receivePullRequest: async ({ repository }: PullRequestEvent) => {
     reviewed.push(`${repository.owner.login}/${repository.name}`)
     return null
@@ -51,7 +48,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
   runMention: async ({ owner, repo }: { owner: string; repo: string }) => {
     mentioned.push(`${owner}/${repo}`)
   },
-}))
+})
 const { webhookRoutes } = await import('../src/routes/webhooks')
 
 const before = {

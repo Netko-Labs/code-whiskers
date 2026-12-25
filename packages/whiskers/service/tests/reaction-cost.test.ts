@@ -9,7 +9,7 @@ import { fakeGithub } from './support/github'
 import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { commentIdOf } from './support/threads'
+import { commentIdOf, threadOn } from './support/threads'
 
 const COMMENTS = 'GET /repos/{owner}/{repo}/pulls/{pull_number}/comments'
 const PERMISSION = 'GET /repos/{owner}/{repo}/collaborators/{username}/permission'
@@ -29,14 +29,9 @@ afterEach(() => {
   mock.restore()
 })
 
-const finding = () => {
-  const node = pull.threads[0]
-  if (!node) throw new Error('no thread')
-  return node
-}
 const reactAs = (by: string) =>
   pull.reacted.push({
-    on: commentIdOf(finding().root.nodes[0]?.url ?? ''),
+    on: commentIdOf(threadOn(pull).root.nodes[0]?.url ?? ''),
     content: 'confused',
     by,
   })
@@ -77,7 +72,7 @@ describe('a reaction that asks for nothing', () => {
 
   test('because the console overruled it is not looked into every minute', async () => {
     const downvote = { createdAt: '2026-12-20T09:30:00Z', user: { login: 'ana' } }
-    finding().root.nodes[0]?.reactions.nodes.push(downvote)
+    threadOn(pull).root.nodes[0]?.reactions.nodes.push(downvote)
     await scanPullRequest(REF)
     expect(pull.toStudio.map(({ path }) => path)).toContain('findings/dismiss')
     pull.dismissed = [nameOf(SKIPS)]

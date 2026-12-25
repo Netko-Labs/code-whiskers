@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'bun:test'
 import type { ToolFaultListener } from '@code-whiskers/studio-service'
+import { fakeService } from './support/service'
 
 const fault = new Error('relation "repository" does not exist')
 const reported: unknown[][] = []
@@ -12,9 +13,7 @@ mock.module('@code-whiskers/observability/server', () => ({
   ...realObservability,
   reportError: (...args: unknown[]) => reported.push(args),
 }))
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
+await fakeService({
   resolveApiKey: async (key: string) => {
     keysLookedUp.push(key)
     return key === 'cw_live' ? { name: 'laptop', userId: 'u1', scope: 'loop' } : null
@@ -24,7 +23,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     onFault(fault, 'get_pr_context')
     return Response.json({ ok: true })
   },
-}))
+})
 
 const { app } = await import('../src/app')
 

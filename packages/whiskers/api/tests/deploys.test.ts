@@ -1,14 +1,12 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import type { DeployBody } from '@code-whiskers/whiskers-domain'
+import { fakeService } from './support/service'
 
 const KEY = 'k'.repeat(32)
 const PROJECT = { id: '7', name: 'web', repository: 'acme/web', legacyPublicKey: null }
 const recorded: DeployBody[] = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   resolveProject: async (projectId: string, key: string | undefined) =>
     projectId === PROJECT.id && key === KEY ? { ...PROJECT, createdAt: new Date() } : undefined,
   recordDeploy: async (_project: unknown, body: DeployBody) => {
@@ -21,7 +19,7 @@ mock.module('@code-whiskers/whiskers-service', () => ({
       environment: body.environment,
     }
   },
-}))
+})
 
 const { deployRoutes } = await import('../src/routes/deploys')
 

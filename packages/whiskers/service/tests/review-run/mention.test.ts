@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { runMention } from '../../src/mentions'
-import { receivePullRequest } from '../../src/review'
 import {
   allDone,
   allReviews,
   change,
-  eventOf,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
   statuses,
   studio,
@@ -39,7 +38,7 @@ const replies = () => github.comments.filter(({ body }) => !body.includes('Merge
 describe('@code-whiskers review', () => {
   test('reads the whole diff of a push that was already reviewed', async () => {
     const pull = openPull()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await allDone()
     await ask(5, false)
     await allDone()
@@ -50,7 +49,7 @@ describe('@code-whiskers review', () => {
 
   test('says nothing while that push is being reviewed: its check shows it', async () => {
     model.hold()
-    await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
+    await opened(openPull())
     await modelAsked(1)
     await ask(5, false)
     model.release()

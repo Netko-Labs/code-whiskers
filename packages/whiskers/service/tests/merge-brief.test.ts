@@ -4,9 +4,9 @@ import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
-import { allDone, endReviews } from './review-run/support'
+import { endReviews } from './review-run/support'
 import { CART_DIFF, CART_LINES, cartChange, nameOf, SKIPS, SUMS_ALL } from './support/cart'
-import { deliver } from './support/deliver'
+import { deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
 import { holdCall, httpError } from './support/github'
 import { tooManyRules } from './support/memory'
@@ -33,15 +33,13 @@ const briefs = () => pull.comments.filter(({ body }) => body.includes(BRIEF_MARK
 async function push(head: string, raised: LlmFinding[], ...texts: string[]) {
   pull.head = head
   pull.raises = () => raised
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
   for (const text of texts) expect(briefs()[0]?.body).toContain(text)
 }
 /** Has the reviewed commit read once more, as for a new base branch. */
 async function readAgain(raises: PullRequest['raises']) {
   pull.raises = raises
-  await deliver(pull, 'edited', 'whole_diff')
-  await allDone()
+  await deliverAndWait(pull, 'edited', 'whole_diff')
 }
 const outOfCredits = () => {
   throw new ReviewProviderError('no credits left', { kind: 'permanent' })
@@ -119,8 +117,7 @@ describe('the merge brief on the pull request', () => {
     const before = briefs()[0]?.body
     pull.raises = outOfCredits
     pull.head = 'bbbbbbb1'
-    await deliver(pull)
-    await allDone()
+    await deliverAndWait(pull)
     expect(briefs().map(({ body }) => body)).toEqual([before ?? ''])
   })
 

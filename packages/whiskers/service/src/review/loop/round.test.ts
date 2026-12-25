@@ -145,8 +145,7 @@ describe('closeRound — finding ids', () => {
     const loop = closeRound(
       input({ fresh: [finding(OTP), finding(OTP.toUpperCase(), { line: 120 })] }),
     )
-    const [first, second] = loop.fresh
-    expect(first?.fingerprint).not.toBe(second?.fingerprint)
+    expect(new Set(loop.fresh.map(({ fingerprint }) => fingerprint)).size).toBe(2)
   })
 
   test('raised again after the bot closed it as fixed, it keeps its id on a new thread', () => {

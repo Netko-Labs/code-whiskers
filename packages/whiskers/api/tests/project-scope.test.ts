@@ -1,17 +1,15 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { MAX_SCOPED_PROJECTS } from '@code-whiskers/whiskers-domain'
+import { fakeService } from './support/service'
 
 const asked: Array<{ projectIds?: string[]; owner?: string }> = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   getOverview: async (scope: (typeof asked)[number]) => {
     asked.push(scope)
     return {}
   },
-}))
+})
 
 const { insightRoutes } = await import('../src/routes/insights')
 

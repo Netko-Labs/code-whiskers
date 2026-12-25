@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, mock, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { fakeService } from './support/service'
 
 const { internalToken } = whiskersEnvConfig.app
 whiskersEnvConfig.app.internalToken = 'internal-test-token'
@@ -8,11 +9,9 @@ afterAll(() => {
 })
 
 let isDatabaseUp = true
-const realService = await import('@code-whiskers/whiskers-service')
-mock.module('@code-whiskers/whiskers-service', () => ({
-  ...realService,
+await fakeService({
   pingDatabase: async () => isDatabaseUp,
-}))
+})
 
 const { healthRoutes } = await import('../src/routes/health')
 

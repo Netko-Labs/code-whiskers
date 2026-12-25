@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { getPullRequestContract } from '../src/queries'
 import { requestAnotherReview, requestReview } from '../src/review'
 import { allDone, endReviews } from './review-run/support'
 import { CART, CART_DIFF, CART_LINES, cartChange, cartFinding, nameOf, SKIPS } from './support/cart'
-import { deliver } from './support/deliver'
+import { contract } from './support/contract'
+import { deliverAndWait } from './support/deliver'
 import { inFile } from './support/diff'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { allOpen } from './support/rulings'
@@ -35,10 +35,8 @@ async function pushed(head: string, raises: LlmFinding[] = []) {
   pull.head = head
   pull.raises = () => raises
   pull.slices.length = 0
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
 }
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
 const left = async () => {
   const { round, blockers, suggestions } = (await contract()) ?? {}
   return {

@@ -1,25 +1,22 @@
-import { beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { fakeService } from './support/service'
 
 // Config is parsed once per process; another test file may have loaded it first.
 studioEnvConfig.whiskers.internalToken = 'internal-test-token'
 
 const kept: unknown[] = []
 
-// Bun keeps a module mock for the rest of the process: spread the real module so later test
-// files importing it still find every export.
-const realService = await import('@code-whiskers/studio-service')
-mock.module('@code-whiskers/studio-service', () => ({
-  ...realService,
+await fakeService({
   dismissFinding: async ({ file }: { file: string }) => {
     kept.push(file)
-    return true
+    return { noteId: null }
   },
   learnMemoryNote: async ({ paths }: { paths: string[] }) => {
     kept.push(paths)
     return { id: 'note' }
   },
-}))
+})
 
 const { internalRoutes } = await import('../src/routes/internal')
 

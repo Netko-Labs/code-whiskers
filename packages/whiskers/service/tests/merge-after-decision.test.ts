@@ -3,13 +3,14 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, loopReadiness, mergePullRequest } from '../src/review'
 import * as client from '../src/review/github/client'
-import { allDone, endReviews } from './review-run/support'
+import { endReviews } from './review-run/support'
 import { CART_DIFF, SKIPS } from './support/cart'
 import { holdLongWaits } from './support/clock'
-import { deliver } from './support/deliver'
+import { deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
 import { holdCall, refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
+import { resolveAs } from './support/threads'
 
 const MERGE = 'PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge'
 /** What only a merge asks GitHub. */
@@ -39,11 +40,7 @@ async function acceptMerges(): Promise<void> {
 }
 
 const merge = () => mergePullRequest({ pr: REF, method: 'squash', isAuto: false, head: pull.head })
-const resolve = (by: string | null) =>
-  Object.assign(pull.threads[0] ?? {}, {
-    isResolved: by !== null,
-    resolvedBy: by === null ? null : { login: by },
-  })
+const resolve = (by: string | null) => resolveAs(by, pull.threads[0])
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
@@ -52,8 +49,7 @@ beforeEach(async () => {
   pull.diff = CART_DIFF
   pull.raises = () => [SKIPS]
   await acceptMerges()
-  await deliver(pull)
-  await allDone()
+  await deliverAndWait(pull)
   resolve('ana')
   await applyDecision(REF)
   expect(await loopReadiness(REF)).toMatchObject({ isReady: true })

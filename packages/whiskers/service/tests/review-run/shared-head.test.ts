@@ -1,36 +1,36 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { CheckRerunEventSchema, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { applyDecision, receivePullRequest, requestReview, rerunCheck } from '../../src/review'
+import { applyDecision, requestReview, rerunCheck } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
 import { serveQueue } from '../../src/review/run/queue'
+import { rewrite } from '../support/rewrite'
 import {
+  A_LIST_READ_MS,
   allDone,
   allReviews,
   blocker,
   checkOf,
+  conclusions,
   during,
-  eventOf,
+  EVERY_ATTEMPT,
   type FakeCheck,
   type FakePull,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
   readPull,
-  rewriteCheck,
   sha,
   shownOn,
   statuses,
   until,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
-/** Enough for a review and its two retries. */
-const EVERY_ATTEMPT = 3
 const ABOUT_2 = 'This is about #2.'
-/** Longer than it takes to ask which checks are open. */
-const A_LIST_READ_MS = 50
 /** By then the end of a run is another second, unless GitHub was told when it was. */
 const LONGER_THAN_A_SECOND_MS = 1_100
 const LONG_AGO = Math.floor(Date.now() / 1_000) - 3_600
@@ -50,8 +50,6 @@ beforeEach(() => {
   two = openPull({ number: 2, base: 'release' })
 })
 
-const opened = (pull: FakePull) => receivePullRequest(eventOf(pull, 'opened'), 'push')
-const conclusions = () => github.checks.map(({ conclusion }) => conclusion)
 const asked = (call: RegExp) => github.calls.filter((made) => call.test(made)).length
 const weighed = (prNumber: number) => applyDecision({ ...REPO, prNumber })
 const shown = () => checkOf(sha('a'))
@@ -60,7 +58,7 @@ const isEnded = async (number: number) =>
 
 describe('a commit that is the head of two pull requests', () => {
   test('is not green while one of them is unread, whose check is the newer one', async () => {
-    during(/POST .*\/pulls\/1\/reviews$/, async () => {
+    during(VERDICT_GOES_OUT, async () => {
       model.hold()
       await opened(two)
       await modelAsked(2)
@@ -171,7 +169,7 @@ describe('a commit that is the head of two pull requests', () => {
   test('has an older check of one finished, that was left open, while the other is read', async () => {
     await readPull(one)
     github.checks.push({ ...structuredClone(shown() as FakeCheck), id: 2 })
-    rewriteCheck(github.checks[0], { status: 'queued', conclusion: null, endedAt: null })
+    rewrite(github.checks[0], { status: 'queued', conclusion: null, endedAt: null })
     model.hold()
     await opened(two)
     await modelAsked(2)
@@ -182,7 +180,7 @@ describe('a commit that is the head of two pull requests', () => {
 
   test('is blocked also for whoever goes by the check that started or ended last', async () => {
     await readPull(two, 'Rounds twice')
-    rewriteCheck(shown(), { startedAt: LONG_AGO, endedAt: LONG_AGO })
+    rewrite(shown(), { startedAt: LONG_AGO, endedAt: LONG_AGO })
     during(/PATCH .*\/check-runs\/\d+$/, async () => undefined)
     during(/PATCH .*\/check-runs\/\d+$/, () => Bun.sleep(LONGER_THAN_A_SECOND_MS))
     await readPull(one)
@@ -196,7 +194,7 @@ describe('a commit that is the head of two pull requests', () => {
 
   test('keeps within what GitHub takes when a long review is said again', async () => {
     await readPull(two, 'Rounds twice')
-    rewriteCheck(shown(), { output: { title: 'Long', summary: 'x'.repeat(LONGEST_SUMMARY) } })
+    rewrite(shown(), { output: { title: 'Long', summary: 'x'.repeat(LONGEST_SUMMARY) } })
     await readPull(one)
     expect(shown()).toMatchObject({ about: '2', conclusion: 'failure' })
     expect(shown()?.output?.summary).toHaveLength(LONGEST_SUMMARY)
@@ -213,16 +211,16 @@ describe('a commit that is the head of two pull requests', () => {
     await requestReview({ ...REPO, prNumber: 2 })
     await allDone()
     expect(shown()).toMatchObject({ about: '2', conclusion: 'success' })
-    const opened = github.checks.length
+    const before = github.checks.length
     await requestReview({ ...REPO, prNumber: 1 })
     await allDone()
-    expect(github.checks).toHaveLength(opened + 1)
+    expect(github.checks).toHaveLength(before + 1)
     expect(shown()).toMatchObject({ about: '1', conclusion: 'success' })
   })
 
   test('waits for one whose check GitHub gave up on, as it does after two weeks', async () => {
     await readPull(two)
-    rewriteCheck(shown(), { conclusion: 'stale' })
+    rewrite(shown(), { conclusion: 'stale' })
     await readPull(one)
     expect(shown()).toMatchObject({ about: '2', status: 'queued', conclusion: null })
   })

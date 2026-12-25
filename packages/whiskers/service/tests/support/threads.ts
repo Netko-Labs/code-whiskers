@@ -1,6 +1,7 @@
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { renderFinding, renderFindingMarker } from '../../src/review/render'
 import type { ThreadComment, ThreadNode } from '../../src/review/threads'
+import { rewrite } from './rewrite'
 
 export const BOT = 'code-whiskers'
 export const COMMENTED_AT = '2026-12-20T10:00:00Z'
@@ -52,6 +53,25 @@ export function sayOn(node: ThreadNode, said: Said): ThreadComment {
   node.latest.nodes.push(comment)
   return comment
 }
+
+/** The bot's thread on a line, or its first one; a test that finds none proves nothing. */
+export function threadOn({ threads }: { threads: ThreadNode[] }, line?: number): ThreadNode {
+  const node = threads.find((thread) => line === undefined || thread.line === line)
+  if (!node) throw new Error(line === undefined ? 'no thread' : `no thread on line ${line}`)
+  return node
+}
+
+/** What was said on that thread since the bot opened it. */
+export const repliesOn = (...which: Parameters<typeof threadOn>): string[] =>
+  threadOn(...which)
+    .latest.nodes.slice(1)
+    .map(({ body }) => body)
+export const lastWordOn = (...which: Parameters<typeof threadOn>) =>
+  threadOn(...which).latest.nodes.at(-1)?.body
+
+/** Somebody resolves a conversation, or opens it again when `by` is null. */
+export const resolveAs = (by: string | null, thread: ThreadNode | undefined): ThreadNode =>
+  rewrite(thread, { isResolved: by !== null, resolvedBy: by === null ? null : { login: by } })
 
 /** A finding's thread as GitHub's GraphQL answers it. */
 export function threadNode(spec: ThreadSpec = {}): ThreadNode {

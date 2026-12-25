@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { fakeWorker, HEAD, NEWER, status } from './shared/fake-worker'
-import { callTool, LOOP_KEY, seedCheckout } from './shared/mcp-client'
+import { call, seedCheckout } from './shared/mcp-client'
 
 const POSTED = 'https://github.test/r1'
 
@@ -12,13 +12,7 @@ beforeEach(async () => {
 })
 
 const reply = async (kind: string, message: string) =>
-  (
-    await callTool(
-      'reply_to_finding',
-      { pr: 'acme-labs/checkout#418', id: 'wf_7c1e', kind, message },
-      LOOP_KEY,
-    )
-  ).json()
+  (await call('reply_to_finding', { id: 'wf_7c1e', kind, message })).json()
 
 describe('an agent that says a finding is fixed', () => {
   test('hears where the push it names stands', async () => {

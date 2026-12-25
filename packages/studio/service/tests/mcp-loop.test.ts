@@ -2,15 +2,11 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { memoryNote, repository } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { fakeWorker, HEAD, NEWER, review, status } from './shared/fake-worker'
-import { callTool, LOOP_KEY, seedCheckout } from './shared/mcp-client'
+import { call, LOOP_KEY, PR, seedCheckout } from './shared/mcp-client'
 
-const PR = 'acme-labs/checkout#418'
 const READY = { head: HEAD, isReady: true, isOpen: true, verdict: 'mergeable', ci: 'green' }
 
 const worker = fakeWorker()
-
-const call = (name: string, args: Record<string, unknown> = {}, caller = LOOP_KEY) =>
-  callTool(name, { pr: PR, ...args }, caller)
 
 beforeEach(async () => {
   await seedCheckout()

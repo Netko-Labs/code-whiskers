@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } fr
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
 import { postAgentReply } from '../src/agent-replies'
-import { getPullRequestContract } from '../src/queries'
 import { applyDecision, stopReviews } from '../src/review'
 import { POSTING_PATIENCE_MS } from '../src/review/run/constants'
 import { acceptReviews } from '../src/review/run/flights'
 import { isBusy } from '../src/shared/busy'
 import { CART_DIFF, SKIPS } from './support/cart'
+import { contract } from './support/contract'
 import { eventually } from './support/eventually'
 import { holdCall } from './support/github'
 import { typeInConversation, typeOnThread } from './support/mention'
@@ -15,7 +15,7 @@ import { fakeMentionModel } from './support/model'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
 import { scan } from './support/scan'
-import { commentIdOf } from './support/threads'
+import { commentIdOf, lastWordOn, resolveAs, threadOn } from './support/threads'
 
 let pull: PullRequest
 /** Lets every model answer that has not yet. */
@@ -38,13 +38,7 @@ afterEach(async () => {
   mock.restore()
 })
 
-const contract = () => getPullRequestContract(REF.owner, REF.repo, REF.prNumber)
-const thread = () => {
-  const [node] = pull.threads
-  if (!node) throw new Error('no thread')
-  return node
-}
-const lastWord = () => thread().latest.nodes.at(-1)?.body
+const lastWord = () => lastWordOn(pull)
 const FIX = '{"explanation":"Sums all.","suggestion":"total()"}'
 
 /** A model that takes its time, until told to answer. */
@@ -60,7 +54,7 @@ function slowModel(answer: string) {
 
 /** Somebody reacts to the finding. */
 function react(content: 'rocket' | 'confused') {
-  const on = commentIdOf(thread().root.nodes[0]?.url ?? '')
+  const on = commentIdOf(threadOn(pull).root.nodes[0]?.url ?? '')
   pull.reacted.push({ on, content, by: 'ana' })
 }
 
@@ -73,7 +67,7 @@ async function stopTooEarly() {
 
 describe('a worker that stops', () => {
   test('first counts the decision it has begun to count', async () => {
-    Object.assign(thread(), { isResolved: true, resolvedBy: { login: 'ana' } })
+    resolveAs('ana', threadOn(pull))
     void applyDecision(REF)
     await stopReviews()
     expect((await contract())?.verdict).toBe('mergeable')
@@ -116,10 +110,10 @@ describe('a worker that stops', () => {
   test('leaves a reaction it has not acted on to the next one', async () => {
     const asked = fakeMentionModel(() => FIX)
     react('rocket')
-    const said = thread().latest.nodes.length
+    const said = threadOn(pull).latest.nodes.length
     await stopReviews()
     await scan()
-    expect(thread().latest.nodes).toHaveLength(said)
+    expect(threadOn(pull).latest.nodes).toHaveLength(said)
 
     acceptReviews()
     await scan()
@@ -134,7 +128,7 @@ describe('a worker that stops before the model has answered', () => {
 
   test('says so where a command was typed, and how to ask again', async () => {
     const model = slowModel('too late')
-    ignoring(typeOnThread(REF, thread(), 'fix'))
+    ignoring(typeOnThread(REF, threadOn(pull), 'fix'))
     await model.isAsked()
     await stopTooEarly()
     expect(lastWord()).toBe(`No fix was written: ${CutShort} with \`@code-whiskers fix\`.`)
@@ -162,10 +156,10 @@ describe('a worker that stops before the model has answered', () => {
   test('does not say that a finding stands which the console has as dismissed', async () => {
     const answer = await holdCall((route) => route.endsWith('/replies'))
     hurry = answer.release
-    ignoring(typeOnThread(REF, thread(), 'ignore'))
+    ignoring(typeOnThread(REF, threadOn(pull), 'ignore'))
     await eventually(() => expect(answer.isOnItsWay()).toBe(true))
     await stopTooEarly()
-    expect(thread().isResolved).toBe(true)
+    expect(threadOn(pull).isResolved).toBe(true)
     expect(lastWord()).toBe(
       `The finding may not have been dismissed: ${CutShort} with \`@code-whiskers ignore\`.`,
     )
@@ -183,10 +177,10 @@ describe('a worker that stops before the model has answered', () => {
   test('says nothing of a 😕, which the next worker answers', async () => {
     const model = slowModel('too late')
     react('confused')
-    const said = thread().latest.nodes.length
+    const said = threadOn(pull).latest.nodes.length
     ignoring(scan())
     await model.isAsked()
     await stopTooEarly()
-    expect(thread().latest.nodes).toHaveLength(said)
+    expect(threadOn(pull).latest.nodes).toHaveLength(said)
   })
 })

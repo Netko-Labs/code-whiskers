@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Glob } from 'bun'
+import { pathsWhere } from '@/shared/read-sources'
 
 /** A formatter told no language, or `undefined` or `[]`, takes the one of whoever runs it. */
 const READERS_LOCALE = /(\.toLocale(Date|Time)?String|\bIntl\.\w+)\(\s*(\)|\[\]|undefined)/
@@ -9,13 +9,8 @@ const JOINED_BY_THE_BROWSER =
 /** Reads "0s ago" for what just happened; `formatAgo` says "just now". */
 const AGE_BY_HAND = /formatAge\([^\n]*\)\} ago/
 
-async function filesWith(pattern: RegExp): Promise<string[]> {
-  const found: string[] = []
-  for await (const path of new Glob('**/*.{ts,tsx}').scan(import.meta.dir)) {
-    if (pattern.test(await Bun.file(`${import.meta.dir}/${path}`).text())) found.push(path)
-  }
-  return found
-}
+const filesWith = (pattern: RegExp) =>
+  pathsWhere('', (text) => pattern.test(text), { hasTests: true })
 
 test('numbers and dates are written in one language, or the server and the browser disagree', async () => {
   expect(await filesWith(READERS_LOCALE)).toEqual([])

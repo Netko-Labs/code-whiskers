@@ -1,17 +1,15 @@
 import { expect, test } from 'bun:test'
-import { renderToStaticMarkup } from 'react-dom/server'
 import type { RepositoryChange } from '@/integrations/studio-api'
+import { walkHook } from '@/shared/walk-hook'
 import { repository } from '../../../shared/review-fixtures'
-import type { DocsPathsDraft } from '../types'
 import { useDocsPathsDraft } from './use-docs-paths-draft'
 
 /** Types over what the repository has and saves it: what was sent, and whether the editor closed. */
 async function save(typed: string, isAccepted = true) {
   const sent: RepositoryChange[] = []
   let isClosed = false
-  let draft: DocsPathsDraft | undefined
-  const Form = () => {
-    draft = useDocsPathsDraft({
+  const useDraft = () =>
+    useDocsPathsDraft({
       repository: repository(),
       onChange: async (_, change) => {
         sent.push(change)
@@ -21,11 +19,7 @@ async function save(typed: string, isAccepted = true) {
         isClosed = true
       },
     })
-    if (draft.text !== typed) draft.setText(typed)
-    return null
-  }
-  renderToStaticMarkup(<Form />)
-  await draft?.save()
+  await walkHook(useDraft, (draft) => draft.setText(typed)).save()
   return { sent, isClosed }
 }
 

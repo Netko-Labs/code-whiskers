@@ -1,23 +1,29 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { receivePullRequest, requestReview } from '../../src/review'
+import { requestReview } from '../../src/review'
 import { completeCheckRun } from '../../src/review/check-run'
 import { CHECK_NAME } from '../../src/review/constants'
 import { closeLeftOpen } from '../../src/review/run/failure'
 import { reconcilePullRequests } from '../../src/review/run/reconcile'
 import {
+  A_LIST_READ_MS,
   allQuiet,
   allReviews,
   blocker,
   change,
+  closed,
+  conclusions,
   during,
-  eventOf,
+  EVERY_ATTEMPT,
   type FakePull,
   github,
+  heard,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   readPull,
   sha,
   shownOn,
@@ -25,12 +31,8 @@ import {
   useFakeWorld,
 } from './support'
 
-/** Enough for a review and its two retries. */
-const EVERY_ATTEMPT = 3
 const A_DAY_AND_MORE_MS = 25 * 60 * 60_000
 const TWO_MINUTES_MS = 2 * 60_000
-/** Longer than it takes to ask which checks are open. */
-const A_LIST_READ_MS = 50
 
 useFakeWorld()
 
@@ -45,7 +47,6 @@ beforeEach(() => {
 
 /** Whichever check of the commit GitHub takes for the latest. */
 const shown = () => shownOn(sha('a'))
-const conclusions = () => github.checks.map(({ conclusion }) => conclusion)
 
 /** Another worker took this pull request off the commit, and was gone before it finished the check. */
 async function dropElsewhere(prNumber: number): Promise<void> {
@@ -57,12 +58,12 @@ async function dropElsewhere(prNumber: number): Promise<void> {
 }
 
 async function close(pull: FakePull): Promise<void> {
-  await receivePullRequest(eventOf(change(pull, { state: 'closed' }), 'closed'), 'none')
+  await closed(pull)
   await allQuiet()
 }
 
 async function push(pull: FakePull): Promise<void> {
-  await receivePullRequest(eventOf(change(pull, { head: sha('b') }), 'synchronize'), 'push')
+  await pushed(pull, sha('b'))
   await allQuiet()
 }
 
@@ -111,13 +112,13 @@ describe('the check two pull requests share, once one of them has left the commi
   test('is not "Not reviewed" because the other one was closed before it was read', async () => {
     await readPull(one)
     model.hold()
-    await receivePullRequest(eventOf(two, 'opened'), 'push')
+    await opened(two)
     await modelAsked(2)
     expect(shown()).toEqual(['#2 null'])
-    await receivePullRequest(eventOf(change(two, { state: 'closed' }), 'closed'), 'none')
+    await closed(two)
     model.release()
     await allQuiet()
-    expect(github.checks.map(({ conclusion }) => conclusion)).toContain('cancelled')
+    expect(conclusions()).toContain('cancelled')
     expect(shown()).toEqual(['#1 success'])
   })
 
@@ -139,7 +140,7 @@ describe('the check two pull requests share, once one of them has left the commi
 
   test('is finished though the one that stayed is read at the same moment', async () => {
     model.hold()
-    await receivePullRequest(eventOf(one, 'opened'), 'push')
+    await opened(one)
     await modelAsked(1)
     await dropElsewhere(2)
     during(/POST .*\/check-runs$/, async () => {
@@ -157,12 +158,12 @@ describe('the check two pull requests share, once one of them has left the commi
   test('says why the one that stayed is blocked, though the other had the newer check', async () => {
     const readOne = model.hold()
     model.findings = [blocker('Skips the last item')]
-    await receivePullRequest(eventOf(one, 'opened'), 'push')
+    await opened(one)
     await modelAsked(1)
     model.hold()()
-    await receivePullRequest(eventOf(two, 'opened'), 'push')
+    await opened(two)
     await until('the verdict on #2', () => conclusions().includes('failure'))
-    await receivePullRequest(eventOf(change(two, { state: 'closed' }), 'closed'), 'none')
+    await closed(two)
     readOne()
     await allQuiet()
     expect(shown()).toEqual(['#1 failure'])
@@ -192,7 +193,7 @@ describe('GitHub is asked nothing', () => {
     await readPull(two)
     await close(two)
     const before = github.calls.length
-    await receivePullRequest(eventOf(change(two, { title: 'Money' }), 'edited'), 'none')
+    await heard(change(two, { title: 'Money' }), 'edited')
     await allQuiet()
     expect(github.calls.slice(before)).toEqual([])
   })

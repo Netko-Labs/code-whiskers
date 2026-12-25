@@ -2,7 +2,6 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { type PullRequest, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import * as access from '../../src/github-access'
-import { receivePullRequest } from '../../src/review'
 import {
   RECONCILE_BACKOFF_MS,
   RECONCILE_BATCH,
@@ -14,9 +13,9 @@ import {
   allPulls,
   allReviews,
   change,
-  eventOf,
   finishedCheckOf,
   github,
+  heard,
   model,
   openPull,
   refuse,
@@ -134,7 +133,7 @@ describe('a pull request only the release before this one heard of', () => {
     const pull = openPull()
     await believe(1)
     await db.insert(reviewTable).values(reviewed(1, sha('a')))
-    await receivePullRequest(eventOf(pull, 'labeled'), 'none')
+    await heard(pull, 'labeled')
     await allDone()
     expect(await allPulls()).toMatchObject([{ baseRef: 'main' }])
     expect(await statuses()).toEqual(['a:completed'])

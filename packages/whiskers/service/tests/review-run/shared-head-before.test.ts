@@ -1,16 +1,18 @@
 import { expect, test } from 'bun:test'
 import { applyDecision } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
+import { rewrite } from '../support/rewrite'
 import {
+  conclusions,
   during,
   type FakeCheck,
   github,
   openPull,
   readPull,
-  rewriteCheck,
   sha,
   shownOn,
   useFakeWorld,
+  VERDICT_GOES_OUT,
 } from './support'
 
 useFakeWorld()
@@ -26,12 +28,12 @@ async function readBoth(): Promise<FakeCheck[]> {
 
 /** Has the second check, the green one, end a second after the third. */
 const endGreenLast = ([, clear, said]: FakeCheck[]) =>
-  rewriteCheck(clear, { endedAt: Number(said?.endedAt) + 1 })
+  rewrite(clear, { endedAt: Number(said?.endedAt) + 1 })
 /** Leaves the third one out, and has the first, the red one, end last. */
 const makeGreenLast = (checks: FakeCheck[]) => {
   checks.pop()
   const [said, clear] = checks
-  rewriteCheck(said, { endedAt: Number(clear?.endedAt) + 1 })
+  rewrite(said, { endedAt: Number(clear?.endedAt) + 1 })
 }
 
 test.each([
@@ -48,10 +50,10 @@ test.each([
 )
 
 test('a check of an older release, which names no pull request, is finished with the others', async () => {
-  during(/POST .*\/pulls\/1\/reviews$/, async () => {
+  during(VERDICT_GOES_OUT, async () => {
     const unnamed = { name: CHECK_NAME, headSha: sha('a'), detailsUrl: null, output: null }
     github.checks.push({ id: 90, status: 'queued', conclusion: null, ...unnamed })
   })
   await readPull(openPull())
-  expect(github.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'success'])
+  expect(conclusions()).toEqual(['success', 'success'])
 })

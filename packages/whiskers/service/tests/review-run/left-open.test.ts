@@ -1,21 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { receivePullRequest } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
 import { closeLeftOpen } from '../../src/review/run/failure'
+import { rewrite } from '../support/rewrite'
 import {
   allDone,
-  change,
   checkOf,
-  eventOf,
   finishedCheckOf,
   github,
   model,
   modelAsked,
+  opened,
   openPull,
+  pushed,
   refuse,
-  rewriteCheck,
   sha,
   useFakeWorld,
 } from './support'
@@ -99,7 +98,7 @@ describe('the check of a push that a worker dropped as it stopped', () => {
 
   test('leaves the check of another pull request with that commit alone', async () => {
     await leftOpen()
-    rewriteCheck(github.checks[0], { about: '2' })
+    rewrite(github.checks[0], { about: '2' })
     await closeLeftOpen(later(2))
     expect(checkOf(OLDER)?.status).toBe('queued')
   })
@@ -113,13 +112,11 @@ describe('the check of a push that a worker dropped as it stopped', () => {
 
   test('is not looked for after a push this worker dropped and told GitHub about', async () => {
     const pull = openPull()
-    const pushed = (head: string) =>
-      receivePullRequest(eventOf(change(pull, { head }), 'synchronize'), 'push')
     model.hold()
-    await receivePullRequest(eventOf(pull, 'opened'), 'push')
+    await opened(pull)
     await modelAsked(1)
-    await pushed(sha('b'))
-    await pushed(sha('c'))
+    await pushed(pull, sha('b'))
+    await pushed(pull, sha('c'))
     model.release()
     await allDone()
     expect(await finishedCheckOf(sha('b'))).toMatchObject({ conclusion: 'cancelled' })
