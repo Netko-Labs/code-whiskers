@@ -1,3 +1,4 @@
+import { DEFAULT_BOT_HANDLE } from '@code-whiskers/studio-domain'
 import { Button } from '@code-whiskers/ui/components/button'
 import {
   FieldsSkeleton,
@@ -24,6 +25,7 @@ import { TestResult } from './test-result'
 export function AiReviewer() {
   const form = useReviewerSettingsForm()
   const test = useReviewerTest()
+  const handle = form.reviewer?.botHandle ?? DEFAULT_BOT_HANDLE
 
   return (
     <SettingsSection
@@ -78,7 +80,7 @@ export function AiReviewer() {
           )}
           <SettingsGroup
             title="Mentions and fixes"
-            description="One model answers both: a question to @code-whiskers, and @code-whiskers fix, which replies with a suggested change."
+            description={`One model answers both: a question to @${handle}, and @${handle} fix, which replies with a suggested change.`}
           >
             <ProviderField
               form={form}

@@ -78,6 +78,7 @@ export function createKawaiiPrettyStream() {
         const name = pino.levels.labels[Number(level)] || 'info'
         return `${LEVEL_COLORS[name] ?? ''}${name.toUpperCase().padEnd(5)}${RESET}`
       },
+      stack: (frames) => `\n${frames}`,
     },
   })
 }

@@ -29,5 +29,3 @@ export const ALREADY_FIXING =
   'A fix is already being written for this pull request. Ask again once it is posted.'
 export const AT_CAPACITY = 'Other fixes are being written right now. Ask again in a few minutes.'
 export const NOT_OPEN = 'This pull request is no longer open, so there is nothing to fix here.'
-export const NOTHING_TO_FIX =
-  'No finding is open on this pull request. Say what to change after `fix`, or reply `fix` on a review comment.'

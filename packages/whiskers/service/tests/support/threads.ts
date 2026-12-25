@@ -1,9 +1,12 @@
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { renderFinding, renderFindingMarker } from '../../src/review/render'
 import type { ThreadComment, ThreadNode } from '../../src/review/threads'
 import { rewrite } from './rewrite'
 
 export const BOT = 'code-whiskers'
+/** Its login where a test gives the instance another App. */
+export const botLogin = () => whiskersEnvConfig.github.botHandle
 export const COMMENTED_AT = '2026-12-20T10:00:00Z'
 
 type Said = { by: string; association?: string; body: string; kind?: string; at?: string }
@@ -91,7 +94,7 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
   }
   const root = commentOf(
     {
-      by: BOT,
+      by: botLogin(),
       kind: 'Bot',
       body: `${renderFinding(finding)}${renderFindingMarker(finding)}`,
       at: '2026-12-19T09:00:00Z',
@@ -128,7 +131,7 @@ export function threadNode(spec: ThreadSpec = {}): ThreadNode {
 /** The thread a posted inline comment opens. */
 export function threadOf(comment: PostedComment, id: number): ThreadNode {
   const root = {
-    author: { kind: 'Bot', login: BOT },
+    author: { kind: 'Bot', login: botLogin() },
     authorAssociation: 'NONE',
     body: comment.body,
     url: threadUrl(id),

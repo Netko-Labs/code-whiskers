@@ -5,7 +5,7 @@ import { projectTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { alertOnRevisedReview, getRuleProjects, runAlertPass } from '../src/alerts'
-import { createProject, setProjectRepository, updateProject } from '../src/mutations'
+import { createProject, updateProject } from '../src/mutations'
 import { getProjects } from '../src/queries'
 import {
   addEvent,
@@ -133,23 +133,21 @@ describe('what studio hears about projects', () => {
       { path: 'projects/created', body: { projectId: id, name: 'Payments', repository: null } },
     ])
 
-    await setProjectRepository(id, 'acme/payments')
+    await updateProject(id, { repository: 'acme/payments' })
     await updateProject(id, { repository: 'netko/payments' })
-    expect((await told(3)).slice(1).map(({ body }) => body)).toEqual([
-      { projectId: id, name: 'Payments', repository: 'acme/payments', previousRepository: null },
-      {
-        projectId: id,
-        name: 'Payments',
-        repository: 'netko/payments',
-        previousRepository: 'acme/payments',
-      },
+    await updateProject(id, { repository: null })
+    const payments = { projectId: id, name: 'Payments' }
+    expect((await told(4)).slice(1).map(({ body }) => body)).toEqual([
+      { ...payments, repository: 'acme/payments', previousRepository: null },
+      { ...payments, repository: 'netko/payments', previousRepository: 'acme/payments' },
+      { ...payments, repository: null, previousRepository: 'netko/payments' },
     ])
   })
 
   test('nothing when the link stays the same', async () => {
     await updateProject('1', { name: 'Shop' })
-    await setProjectRepository('1', 'acme/shop')
-    await setProjectRepository('1', 'acme/till')
+    await updateProject('1', { repository: 'acme/shop' })
+    await updateProject('1', { repository: 'acme/till' })
     const moved = { repository: 'acme/till', previousRepository: 'acme/shop' }
     expect(await told(1)).toEqual([
       { path: 'projects/created', body: { projectId: '1', name: 'Shop', ...moved } },
@@ -189,7 +187,7 @@ describe('what studio hears about projects', () => {
     await updateProject('1', { name: 'Shop', repository: 'acme/shop' })
     expect(await getRuleProjects()).toMatchObject([{ name: 'Shop', linkedAt: null }])
     const before = Date.now()
-    await setProjectRepository('1', 'netko/shop')
+    await updateProject('1', { repository: 'netko/shop' })
     const [moved] = await getRuleProjects()
     expect(moved?.linkedAt?.getTime()).toBeGreaterThanOrEqual(before)
 

@@ -1,7 +1,15 @@
-import { describe, expect, test } from 'bun:test'
-import { isBotLogin, isBotMention, parseMention, parseRemember } from './utils'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { callBot } from './call'
+import { isBotMention, parseMention, parseRemember } from './utils'
 
 const HANDLE = 'code-whiskers'
+const { github } = whiskersEnvConfig
+const { botHandle } = github
+
+afterEach(() => {
+  github.botHandle = botHandle
+})
 
 describe('isBotMention', () => {
   test('matches the handle word-bounded and case-insensitive', () => {
@@ -46,30 +54,6 @@ describe('a mention that only repeats one', () => {
   test('leaves the code in what a command says', () => {
     const { text } = parseMention('@code-whiskers ignore: `items[0]` is the header', HANDLE)
     expect(text).toBe('`items[0]` is the header')
-  })
-})
-
-describe('isBotLogin', () => {
-  test('matches the bare slug and the [bot] account, case-insensitively', () => {
-    expect(isBotLogin('code-whiskers[bot]', 'code-whiskers')).toBe(true)
-    expect(isBotLogin('Code-Whiskers[bot]', 'code-whiskers')).toBe(true)
-    expect(isBotLogin('code-whiskers', 'code-whiskers')).toBe(true)
-  })
-
-  test('tolerates a handle configured with the [bot] suffix', () => {
-    expect(isBotLogin('code-whiskers[bot]', 'code-whiskers[bot]')).toBe(true)
-  })
-
-  test('an empty or [bot]-only handle never matches', () => {
-    expect(isBotLogin('[bot]', '')).toBe(false)
-    expect(isBotLogin('', '')).toBe(false)
-    expect(isBotLogin('[bot]', '[bot]')).toBe(false)
-  })
-
-  test('rejects other users and missing logins', () => {
-    expect(isBotLogin('peje', 'code-whiskers')).toBe(false)
-    expect(isBotLogin('code-whiskers-dev[bot]', 'code-whiskers')).toBe(false)
-    expect(isBotLogin(undefined, 'code-whiskers')).toBe(false)
   })
 })
 
@@ -130,6 +114,17 @@ describe('parseMention', () => {
 })
 
 describe('parseMention commands', () => {
+  test.each(['code-whiskers', 'acme-cat', 'Acme-Cat[bot]'])(
+    'what a hint of %s says to type is what it takes',
+    (handle) => {
+      github.botHandle = handle
+      for (const command of ['fix', 'review', 'ignore', 'remember'] as const) {
+        expect(callBot(command)).toBe(`@${handle} ${command}`)
+        expect(parseMention(callBot(command), handle)).toEqual({ command, text: '' })
+      }
+    },
+  )
+
   test('remember and learn save a note', () => {
     expect(parseMention('@code-whiskers remember rule: cents only', HANDLE)).toEqual({
       command: 'remember',

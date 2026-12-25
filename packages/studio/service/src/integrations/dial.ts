@@ -1,6 +1,9 @@
 import net from 'node:net'
 import { CONNECT_TIMEOUT_MS, CONNECTS_MAX } from './constants'
 
+/** What a certificate is made out to: a name or an address, an IPv6 one without its brackets. */
+export const hostOf = (url: string) => new URL(url).hostname.replace(/^\[|\]$/g, '')
+
 /** The URL with an address in the place of its name. */
 export function urlAt(url: string, address: string): URL {
   const target = new URL(url)

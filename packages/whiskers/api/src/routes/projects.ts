@@ -4,7 +4,6 @@ import {
   ProjectKeyParamsSchema,
   ProjectKeyUpdateSchema,
   ProjectParamsSchema,
-  ProjectRepositorySchema,
   ProjectUpdateSchema,
 } from '@code-whiskers/whiskers-domain'
 import {
@@ -16,7 +15,6 @@ import {
   getProjectSummary,
   getProjects,
   sendTestEvent,
-  setProjectRepository,
   updateProject,
   updateProjectKey,
 } from '@code-whiskers/whiskers-service'
@@ -40,14 +38,6 @@ export const projectRoutes = new Elysia({ name: 'projects', prefix: '/v1/project
     { params: ProjectParamsSchema, body: ProjectUpdateSchema },
     async ({ params, body, status }) => {
       const project = await updateProject(params.projectId, body)
-      return (project && (await getProjectSummary(project.id))) ?? status(404, NO_PROJECT)
-    },
-  )
-  .post(
-    '/:projectId/repository',
-    { params: ProjectParamsSchema, body: ProjectRepositorySchema },
-    async ({ params, body, status }) => {
-      const project = await setProjectRepository(params.projectId, body.repository)
       return (project && (await getProjectSummary(project.id))) ?? status(404, NO_PROJECT)
     },
   )

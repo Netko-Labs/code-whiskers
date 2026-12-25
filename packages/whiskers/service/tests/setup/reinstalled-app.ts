@@ -2,6 +2,7 @@
 let installation: number | null = 1
 let token = 'first'
 let events = ['pull_request']
+let slug = 'acme-reviewer'
 let isRefusing = false
 let leftOfTheHour = 5_000
 const asked: string[] = []
@@ -28,7 +29,8 @@ function github({ pathname }: URL, headers: Headers): Response {
   asked.push(pathname)
   if (isRefusing) seconds(10)
   if (pathname.endsWith('/installation')) {
-    return installation ? Response.json({ id: installation, events }) : missing()
+    if (!installation) return missing()
+    return Response.json({ id: installation, app_slug: slug, events })
   }
   if (pathname.endsWith('/access_tokens')) {
     if (pathname !== `/app/installations/${installation}/access_tokens`) return missing()
@@ -39,6 +41,13 @@ function github({ pathname }: URL, headers: Headers): Response {
   }
   if (pathname === '/graphql') return Response.json({ data: { viewer: { login: token } } })
   if (pathname.endsWith('/pulls/404')) return missing()
+  if (pathname.endsWith('/check-runs')) return Response.json({ id: 1, app: { slug } })
+  if (pathname.endsWith('/comments')) {
+    return Response.json({ id: 1, user: { login: `${slug}[bot]`, type: 'Bot' } })
+  }
+  if (pathname.endsWith('/assignees')) {
+    return Response.json({ id: 1, user: { login: 'ana', type: 'User' } })
+  }
   const side = { sha: token, ref: 'feature', repo: { full_name: 'acme/shop' } }
   return Response.json({ head: side, base: side, state: 'open', title: 'A pull request' })
 }
@@ -59,6 +68,7 @@ globalThis.fetch = Object.assign(
 const { fetchPrHead, octokitFor } = await import('../../src')
 const { installationIdOf } = await import('../../src/review')
 const { isSubscribed, pausedUntil } = await import('../../src/review/github')
+const { isBotLogin } = await import('../../src/shared/bot')
 const read = (owner = 'acme', prNumber = 1) =>
   fetchPrHead({ owner, repo: 'shop', prNumber }).then(
     ({ sha }) => sha,
@@ -68,7 +78,10 @@ const lookups = () => asked.filter((path) => path.endsWith('/installation')).len
 const tokens = () => asked.filter((path) => path.endsWith('/access_tokens')).length
 const told: Record<string, unknown> = {}
 
+const isOwnName = () => isBotLogin(`${slug}[bot]`, 'code-whiskers')
+const ownNames = [isOwnName()]
 told.before = await read()
+ownNames.push(isOwnName())
 told.otherSpelling = [await read('ACME'), lookups()]
 told.nothingThere = [await read('acme', 404), await read('acme', 404), lookups()]
 
@@ -106,9 +119,22 @@ const hearsOfThreads = async () => {
   return isSubscribed({ owner: 'acme', repo: 'shop' }, 'pull_request_review_thread')
 }
 events = ['pull_request', 'pull_request_review_thread']
+slug = 'acme-cat'
 told.events = [await hearsOfThreads()]
 seconds(60 * 60)
 told.events = [told.events, await hearsOfThreads()].flat()
+told.ownNames = [...ownNames, isOwnName()]
+
+const writes = async (path: string) => {
+  const hour = await octokitFor('acme', 'shop')
+  await hour.request(`POST /repos/acme/shop/${path}`)
+  return isOwnName()
+}
+slug = 'acme-owl'
+told.ownNamesWritten = [isOwnName(), await writes('check-runs')]
+slug = 'acme-fox'
+told.ownNamesWritten = [told.ownNamesWritten, isOwnName(), await writes('issues/1/comments')].flat()
+told.authorOfAPull = [await writes('issues/1/assignees'), isBotLogin('ana', 'code-whiskers')]
 
 isRefusing = true
 const before = tokens()

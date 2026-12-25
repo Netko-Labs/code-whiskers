@@ -61,4 +61,5 @@ export const whiskersPullRequestReviewsSchema = z.object({
   pushes: z.array(whiskersReviewSchema),
   findings: z.array(whiskersFindingSchema),
   total: z.number().optional(),
+  botHandle: z.string().optional(),
 })

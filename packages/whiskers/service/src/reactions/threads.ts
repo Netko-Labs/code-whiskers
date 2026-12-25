@@ -10,6 +10,7 @@ import {
   type PrRef,
   type SeenThread,
 } from '../review'
+import { appName } from '../shared/bot'
 import { MAX_WATCHED_THREADS, PULLS_PER_QUESTION } from './constants'
 import type { ResolvedThreads, ThreadWatch } from './types'
 
@@ -79,7 +80,7 @@ export function createThreadWatch(): ThreadWatch {
   let hasEvents = false
 
   async function compare(ref: PrRef, threads: SeenThread[] | undefined): Promise<void> {
-    const key = keyOfPull(ref)
+    const key = `${keyOfPull(ref)} ${appName()}`
     const before = lastSeen.get(key)
     const now = threads ? resolvedAmong(threads) : (before ?? '')
     if (before === now && !isCountOutdated(ref, threads ?? [])) return

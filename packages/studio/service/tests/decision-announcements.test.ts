@@ -10,9 +10,27 @@ import {
   saveGithubSnapshot,
   setRepositoryWatched,
 } from '../src/mutations'
+import type { GithubSnapshot } from '../src/mutations/github/types'
 import { realtimeBus } from '../src/realtime'
 
 const REVIEW = { scope: 'netko/api', itemKind: 'review', itemRef: '#7' } as const
+const NETKO = {
+  installationId: 1,
+  accountId: 900,
+  login: 'netko',
+  accountType: 'Organization' as const,
+}
+const ACME = { ...NETKO, installationId: 2, accountId: 901, login: 'acme' }
+const API = { id: 10, installationId: 1, owner: 'netko', name: 'api' }
+const WEB = { ...API, id: 11, name: 'web' }
+const holding = (...repositoryIds: number[]) => [{ installationId: 1, repositoryIds }]
+const KNOWN: GithubSnapshot = {
+  organizations: [NETKO],
+  repositories: [API],
+  installed: holding(API.id),
+  unreadInstallationIds: [],
+}
+const EVERYTHING_READ_BY_REPOSITORY = ['repositories', 'triage', 'memory', 'alerts']
 const told: string[][] = []
 let stop = () => {}
 
@@ -24,14 +42,7 @@ afterAll(() => stop())
 beforeEach(async () => {
   await emptyTestDatabase(db)
   await db.insert(user).values({ id: 'juan', name: 'juan', email: 'juan@netko.test' })
-  await saveGithubSnapshot('juan', {
-    organizations: [
-      { installationId: 1, accountId: 900, login: 'netko', accountType: 'Organization' },
-    ],
-    repositories: [{ id: 10, installationId: 1, owner: 'netko', name: 'api' }],
-    installed: [{ installationId: 1, repositoryIds: [10] }],
-    unreadInstallationIds: [],
-  })
+  await saveGithubSnapshot('juan', KNOWN)
   told.length = 0
 })
 
@@ -60,6 +71,34 @@ test('a repository that is paused says so in every other open console, if it was
   expect(told).toEqual([['repositories']])
   expect(await setRepositoryWatched('somebody', 10, { isWatched: true })).toBe(false)
   expect(told).toEqual([['repositories']])
+})
+
+describe('a GitHub sync reaches every other open console', () => {
+  test.each<[string, Partial<GithubSnapshot>]>([
+    ['a repository more', { repositories: [API, WEB], installed: holding(API.id, WEB.id) }],
+    ['one less', { repositories: [], installed: holding() }],
+    ['one under a new name', { repositories: [{ ...API, name: 'server' }] }],
+    ['one nobody else may see from now on', { repositories: [{ ...API, isPrivate: true }] }],
+    ['an organization under a new name', { organizations: [{ ...NETKO, login: 'netko-labs' }] }],
+    ['an organization that waits for approval', { organizations: [NETKO, ACME] }],
+    ['an organization this person has left', { organizations: [], repositories: [] }],
+  ])('once, when it finds %s', async (_what, found) => {
+    await saveGithubSnapshot('juan', { ...KNOWN, ...found })
+    expect(told).toEqual([EVERYTHING_READ_BY_REPOSITORY])
+  })
+
+  test('also when it is somebody new to an organization that is known', async () => {
+    await db.insert(user).values({ id: 'ana', name: 'ana', email: 'ana@netko.test' })
+    await saveGithubSnapshot('ana', KNOWN)
+    expect(told).toEqual([EVERYTHING_READ_BY_REPOSITORY])
+  })
+
+  test('not when it finds what is known, though somebody has pushed since', async () => {
+    const pushed = { ...API, language: 'Rust', pushedAt: new Date() }
+    await saveGithubSnapshot('juan', { ...KNOWN, repositories: [pushed] })
+    await saveGithubSnapshot('juan', { ...KNOWN, organizations: [], unreadInstallationIds: [1] })
+    expect(told).toEqual([])
+  })
 })
 
 test('an issue that reopened by itself is news for its page and for the inbox', async () => {

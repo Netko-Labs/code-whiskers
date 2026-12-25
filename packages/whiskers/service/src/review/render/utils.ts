@@ -12,12 +12,11 @@ import {
   MAX_TABLE_ROWS,
   MAX_TEXT_CHARS,
   RESTORED_MARKER,
-  RUN_AGAIN_HINT,
   SEVERITY_LABEL,
   SEVERITY_ORDER,
 } from './constants'
 import { cutNote, incompleteNote, skippedNotes, uncheckedNote } from './left-out'
-import { collapsed, quote } from './text'
+import { collapsed, quote, runAgainHint } from './text'
 import type { ReportFinding, ReviewCoverage, ReviewReport } from './types'
 
 function bySeverity(a: LlmFinding, b: LlmFinding): number {
@@ -51,7 +50,8 @@ export function locationLink(
   const label =
     finding.line === null ? shortPath(finding.file) : `${shortPath(finding.file)}:${finding.line}`
   const url = `https://github.com/${target.owner}/${target.repo}/blob/${target.headSha}/${pathInUrl(finding.file)}${anchor}`
-  return `[\`${label}\`](${url} "${finding.file}")`
+  const title = finding.file.replace(/["\\]/g, '\\$&')
+  return `[\`${label}\`](${url} "${title}")`
 }
 
 /** One sentence per reviewed section; exact repeats collapse, list markers are ours to add. */
@@ -102,7 +102,8 @@ function coverageNote(coverage: ReviewCoverage): string {
 function findingsTable(findings: LlmFinding[], target: ReviewCommit): string {
   const shown = findings.slice(0, MAX_TABLE_ROWS)
   const rows = shown.map(
-    (f) => `| ${SEVERITY_LABEL[f.severity]} | ${locationLink(f, target)} | ${tableCell(f.title)} |`,
+    (f) =>
+      `| ${SEVERITY_LABEL[f.severity]} | ${tableCell(locationLink(f, target))} | ${tableCell(f.title)} |`,
   )
   const hidden = findings.length - shown.length
   const table = ['| Severity | Where | Finding |', '| --- | --- | --- |', ...rows].join('\n')
@@ -273,6 +274,6 @@ export function renderFailureComment(headSha: string, message: string): string {
   return [
     `**Review failed** on \`${headSha.slice(0, 7)}\``,
     quote(message.slice(0, MAX_FAILURE_CHARS)),
-    RUN_AGAIN_HINT,
+    runAgainHint(),
   ].join('\n\n')
 }

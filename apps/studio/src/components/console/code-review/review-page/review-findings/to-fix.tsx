@@ -2,7 +2,7 @@ import { DataList } from '@/components/shared/data-list'
 import { Section } from '@/components/shared/page'
 import { CodeText } from '@/components/shared/prose'
 import { countOf } from '@/components/shared/stats'
-import { FIX_HINT } from '../../../shared/console-ui'
+import { fixHint } from '../../../shared/console-ui'
 import { groupByFile, isBlocking, isOver } from '../../shared/review-model'
 import { basisNote, blockersTitle, type FindingsPartProps, isCurrent, useKeptOrder } from '../lib'
 import { FileFindings } from './file-findings'
@@ -39,7 +39,7 @@ export function ToFix({ thread, onToggle }: FindingsPartProps) {
           />
         ))}
       </DataList>
-      {isWork && <p className="m-0 text-2xs text-faint">{FIX_HINT}.</p>}
+      {isWork && <p className="m-0 text-2xs text-faint">{fixHint(thread.botHandle)}.</p>}
     </Section>
   )
 }

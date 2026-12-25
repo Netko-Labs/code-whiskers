@@ -30,9 +30,12 @@ function patchNote({ status, changes = 0 }: PrFile): string {
     : `[${status}; no patch from GitHub: binary, or nothing to show.]`
 }
 
-/** Quoted as git does it when it holds a line break, whose rest would read as the next header line. */
+/**
+ * Quoted as git does it when the header would be read back otherwise: the rest behind a line break
+ * is another line, and a tab at the end git's own.
+ */
 function written(name: string): string {
-  return name.includes('\n') ? JSON.stringify(name) : name
+  return /[\n\r]|\t$/.test(name) ? JSON.stringify(name) : name
 }
 
 function fileSection(file: PrFile): string {

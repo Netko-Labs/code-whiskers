@@ -1,10 +1,19 @@
 import pino from 'pino'
-import { KAWAII_PREFIXES, PLAIN_PREFIX } from './constants'
-import { describeError } from './describe-error'
+import { ERROR_LEVEL, KAWAII_PREFIXES, PLAIN_PREFIX } from './constants'
+import { describeError, framesOf } from './describe-error'
 import { createKawaiiPrettyStream } from './pretty'
 
 const isDevelopment = process.env.NODE_ENV !== 'production'
-const serializers = { err: describeError }
+
+/** A line at `error` is a fault of ours and says where it happened. The others stay short. */
+const mixin = (about: object, level: number) =>
+  level >= ERROR_LEVEL ? { stack: framesOf(Reflect.get(about, 'err')) } : {}
+
+const shared: pino.LoggerOptions = {
+  serializers: { err: describeError },
+  mixin,
+  mixinMergeStrategy: (about, mixed) => ({ ...about, ...mixed }),
+}
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* KAWAII LOGGER *:･ﾟ✧*:･ﾟ✧
@@ -12,10 +21,10 @@ const serializers = { err: describeError }
  * Pretty in dev, JSON in prod for whoever collects the logs (but still cute at heart).
  */
 export const logger = isDevelopment
-  ? pino({ level: process.env.LOG_LEVEL || 'debug', serializers }, createKawaiiPrettyStream())
+  ? pino({ ...shared, level: process.env.LOG_LEVEL || 'debug' }, createKawaiiPrettyStream())
   : pino({
+      ...shared,
       level: process.env.LOG_LEVEL || 'info',
-      serializers,
       formatters: {
         level: (label) => ({ level: label, kawaii: KAWAII_PREFIXES[label] ?? PLAIN_PREFIX }),
       },

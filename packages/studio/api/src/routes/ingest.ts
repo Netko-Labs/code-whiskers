@@ -20,7 +20,7 @@ const preflight = () => new Response(null, { status: 204, headers: PREFLIGHT })
 async function forward({ request, set }: Pick<Context, 'request' | 'set'>): Promise<Response> {
   // For the answer studio writes itself when the worker is away.
   Object.assign(set.headers, ANY_ORIGIN)
-  // Without an origin whiskers adds no CORS headers of its own.
+  // Until the old worker is gone after a deploy: to an origin it adds CORS headers of its own.
   const response = await forwardToWhiskers(request, { origin: null })
   return new Response(response.body, response)
 }

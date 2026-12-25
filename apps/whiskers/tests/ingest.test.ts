@@ -4,7 +4,7 @@ import { app } from '@code-whiskers/whiskers-api'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { MAX_EVENT_BYTES } from '@code-whiskers/whiskers-service'
-import { INTERNAL_TOKEN } from './setup'
+import { INTERNAL_TOKEN, logged } from './setup'
 
 type Key = { id: string; publicKey: string }
 type Project = { id: string; keys: [Key, ...Key[]] }
@@ -100,9 +100,34 @@ describe('an error an SDK sends', () => {
     const path = `/api/${project.id}/store/?sentry_key=${project.keys[0].publicKey}`
     const body = Bun.gzipSync(JSON.stringify(thrown('x'.repeat(MAX_EVENT_BYTES))))
 
+    logged.length = 0
     expect((await call('POST', path, body, { 'content-encoding': 'gzip' })).status).toBe(413)
     expect((await issuesOf(project)).total).toBe(0)
+    // The SDK drops it without a word.
+    const refused = logged.find(({ message }) => message === 'request refused')
+    expect(refused?.level).toBe('warn')
+    expect(JSON.parse(refused?.fields ?? '')).toEqual({
+      path: `/api/${project.id}/store/`,
+      status: 413,
+      refusal: 'body over 1 MiB sent or 1 MiB decoded',
+    })
   })
+})
+
+test('a batch that is no export is refused and logged, one of a stranger only refused', async () => {
+  const project = await newProject('web')
+  const batch = (key: string) =>
+    call('POST', '/otlp/v1/logs', '{"resourceLogs": 5}', {
+      authorization: `Bearer ${key}`,
+      'content-type': 'application/json',
+    })
+  const refusals = () => logged.filter(({ message }) => message === 'request refused')
+
+  logged.length = 0
+  expect((await batch('x'.repeat(32))).status).toBe(401)
+  expect(refusals()).toEqual([])
+  expect((await batch(project.keys[0].publicKey)).status).toBe(400)
+  expect(refusals()).toMatchObject([{ level: 'warn' }])
 })
 
 describe('the key decides', () => {

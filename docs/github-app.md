@@ -43,7 +43,7 @@ New GitHub App.
 | Issue comment | `@<slug>` in the conversation. GitHub lists it once Issues is granted | The bot does not hear mentions there |
 | Pull request review comment | `@<slug>` on a review thread | The bot does not hear mentions there |
 | Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts within about a minute, or a quarter of an hour once the last review is three days old, and the worker spends some of GitHub's hourly quota on looking |
-| Check run | *Re-run* on the check reviews the push again | Nothing to tick: GitHub sends it to every App that may write checks |
+| Check run, check suite | *Re-run* on the check reviews its pull request again, *Re-run all checks* every open one on that commit | Nothing to tick: GitHub sends both to every App that may write checks |
 
 A permission added later counts once every organization has accepted it: GitHub emails the owners,
 and the installation's page asks too.
@@ -55,8 +55,8 @@ and the installation's page asks too.
 | App ID | `GITHUB_APP_ID` | whiskers |
 | Private keys → Generate a private key | `GITHUB_APP_PRIVATE_KEY_B64`: the whole file, `base64 < key.pem \| tr -d '\n'` | whiskers |
 | Webhook secret | `GITHUB_WEBHOOK_SECRET` | whiskers |
-| The slug | `GITHUB_BOT_HANDLE`. The bot also knows its own comments by it. Under a wrong one, as after renaming the App, it repeats its merge brief and no answer on GitHub counts; the worker's log says so | whiskers |
-| The slug | `GITHUB_APP_SLUG` | studio |
+| The slug | `GITHUB_BOT_HANDLE`: what people call the bot by. After you rename the App they go on using the old name until you change this. The bot knows what it wrote under either: GitHub tells it the App's name when it starts, with everything it writes, and once an hour | whiskers |
+| The slug | `GITHUB_APP_SLUG`: the console's links to the App are made of it, so change it when you rename the App | studio |
 | Client ID | `GITHUB_CLIENT_ID` | studio |
 | Client secrets → Generate a new client secret | `GITHUB_CLIENT_SECRET` | studio |
 
@@ -78,7 +78,8 @@ Accounts are matched by GitHub user, so changing from one to the other keeps eve
 A personal access token is enough to try the reviewer. On whiskers, `GITHUB_TOKEN` holds a token
 that may read the repository and write its pull requests and issues, and `GITHUB_BOT_HANDLE` the
 login of the account it belongs to: reviews are posted in that account's name, and people mention
-it. Set the webhook in the repository's own settings: `<studio>/webhooks/github`, content type
+it. With any other login there, no answer on GitHub counts, and the worker's log says so. Set the
+webhook in the repository's own settings: `<studio>/webhooks/github`, content type
 `application/json`, the value of `GITHUB_WEBHOOK_SECRET` as its secret, and the first four events
 above.
 

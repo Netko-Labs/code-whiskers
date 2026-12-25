@@ -53,19 +53,19 @@ describe('names git quotes', () => {
   })
 
   test('that cannot be written out keep the escapes, and still name the file', () => {
-    const tab = [
-      'diff --git "a/src/a\\tb.ts" "b/src/a\\tb.ts"',
-      '--- "a/src/a\\tb.ts"',
-      '+++ "b/src/a\\tb.ts"',
+    const lineBreak = [
+      'diff --git "a/src/a\\nb.ts" "b/src/a\\nb.ts"',
+      '--- "a/src/a\\nb.ts"',
+      '+++ "b/src/a\\nb.ts"',
       '@@ -1 +1 @@',
       '-a',
       '+b',
       '',
     ].join('\n')
-    expect(withPlainPaths(tab)).toBe(tab)
-    expect(pathOf(tab)).toBe('src/a\\tb.ts')
-    expect(pathOf('diff --git "a/a\\tb" "b/a\\tb"\nold mode 100644\nnew mode 100755\n')).toBe(
-      'a\\tb',
+    expect(withPlainPaths(lineBreak)).toBe(lineBreak)
+    expect(pathOf(lineBreak)).toBe('src/a\\nb.ts')
+    expect(pathOf('diff --git "a/a\\nb" "b/a\\nb"\nold mode 100644\nnew mode 100755\n')).toBe(
+      'a\\nb',
     )
   })
 

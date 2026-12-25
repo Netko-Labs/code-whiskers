@@ -49,6 +49,11 @@ a statement was given. The logs of both apps keep the same rule. A failed query 
 SQL and its causes, never with its values (`packages/shared/logger/src/describe-error.ts`), and
 better-auth logs through ours.
 
+In both logs an `error` line is a fault on our side, with the stack of what was thrown; GitHub's
+refusal of a token or of the App is one. What a caller got wrong is a `warn` line, `request refused`,
+with the path, the status and the reason, never with what was sent: a value the schema does not take,
+a body that cannot be read or is over its limit, an address nothing answers.
+
 ## Nothing reports itself
 
 CodeWhiskers receives its own errors, so a fault in the ingest must never be sent into the ingest.

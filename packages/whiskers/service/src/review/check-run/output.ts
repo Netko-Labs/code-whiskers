@@ -4,11 +4,11 @@ import {
   incompleteNote,
   LOOP_HEADLINE,
   type ReviewReport,
-  RUN_AGAIN_HINT,
   renderAnnotation,
   renderContractText,
   renderLoopLine,
   renderReviewBody,
+  runAgainHint,
   stillMissingNote,
 } from '../render'
 import type { CheckCompletion, CheckResult, ReviewCommit } from '../types'
@@ -82,7 +82,7 @@ export function completionOf(ref: PrRef, headSha: string, result: CheckResult): 
     detailsUrl: result.detailsUrl,
     output: {
       title: 'Review failed, not a verdict',
-      summary: `${result.error.slice(0, 1000)}\n\n${RUN_AGAIN_HINT}`,
+      summary: `${result.error.slice(0, 1000)}\n\n${runAgainHint()}`,
       annotations: [],
     },
   }

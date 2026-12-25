@@ -5,7 +5,6 @@ export const WhiskersConfigSchema = z.object({
   app: z.object({
     dev: z.boolean(),
     port: z.number(),
-    cors: z.array(z.string()),
     webBaseUrl: z.string(),
     internalToken: z.string(),
   }),

@@ -34,9 +34,10 @@ afterAll(() => {
 })
 
 describe('the reviewer as whiskers describes it', () => {
-  test('the checker, mentions and every held key reach the console', async () => {
+  test('the checker, mentions, every held key and the bot’s handle reach the console', async () => {
     const report = {
       ...REVIEWER,
+      botHandle: 'acme-cat',
       checker: { model: 'claude-haiku-5-5' },
       mention: {
         provider: 'openrouter',

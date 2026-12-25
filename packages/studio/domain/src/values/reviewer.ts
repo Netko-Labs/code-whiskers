@@ -23,6 +23,9 @@ export const INHERITED_REVIEWER_SETTINGS: ReviewerSettings = {
   maxBudgetUsd: null,
 }
 
+/** What people call the bot on GitHub, for a worker that does not say so. */
+export const DEFAULT_BOT_HANDLE = 'code-whiskers'
+
 export const REVIEWER_MODEL_MAX = 200
 export const REVIEWER_CREDENTIAL_MAX = 8_000
 export const REVIEWER_MAX_TURNS_LIMIT = 200

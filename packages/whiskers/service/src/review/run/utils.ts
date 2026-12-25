@@ -72,6 +72,19 @@ export const pushOf = (pull: PullRequest, github: GithubPullRequest): ReviewPush
   deletions: github.deletions,
 })
 
+/** The same without GitHub's word: what its row holds, for the console to show. */
+export const knownPushOf = (ref: PrRef, headSha: string, pull: PullRequest | null): ReviewPush => ({
+  ...ref,
+  headSha,
+  ...(pull && {
+    repositoryId: pull.repositoryId,
+    installationId: pull.installationId,
+    headRef: pull.headRef,
+    title: pull.title,
+    author: pull.author,
+  }),
+})
+
 /** Before any model was called nothing is known about the spend, which is not the same as free. */
 export const usageOf = (tokens: TokenTally): ReviewUsage =>
   tokens.calls === 0

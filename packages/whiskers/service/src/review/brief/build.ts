@@ -1,4 +1,5 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
 import { MAX_ROUNDS, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
@@ -90,6 +91,13 @@ function humanReasonOf(verdict: LoopVerdict, round: number, open: number): Human
   return round >= MAX_ROUNDS ? 'round_limit' : 'stalled'
 }
 
+/** Why a person has it, and for what nobody read, what gets it read. */
+function handedOver(latest: Review, reason: HumanReason): string {
+  const incomplete = reason === 'unread' ? incompleteOf(coverageOf(latest)) : null
+  const next = incomplete ? `: ${unreadNextStep(incomplete)}` : ''
+  return `\n\nHanded over because ${HUMAN_REASON[reason]}${next}.`
+}
+
 /**
  * The one card a human reads before merging: where the loop ended and why, what it fixed on the
  * way, what is still open, and which team notes shaped it. Built from stored rounds, no model.
@@ -111,7 +119,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
 
   const verdict = verdictOf(latest, current)
   const humanReason = humanReasonOf(verdict, round, open.length)
-  const reason = humanReason ? `\n\nHanded over because ${HUMAN_REASON[humanReason]}.` : ''
+  const reason = humanReason ? handedOver(latest, humanReason) : ''
   const isReplaced = input.isReplaced ?? false
   const word = LOOP_HEADLINE[verdict].toLowerCase()
   const doubt = isReplaced

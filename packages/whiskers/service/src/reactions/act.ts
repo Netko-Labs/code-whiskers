@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import { runFix } from '../fix'
 import { answerQuestion, type Dismissal, dismissFinding, tellFailure } from '../mentions'
 import { type BotRequest, type PrRef, replyToReviewComment } from '../review'
+import { callBot } from '../shared/bot'
 import { EXPLAIN_PROMPT, REACTION_EMOJI } from './constants'
 import type { PendingReaction } from './types'
 import { reactionMarker } from './utils'
@@ -24,7 +25,7 @@ async function carryOut(
   }
   // The marker goes first: a fix can take minutes, and the next scan must not start another.
   await replyToReviewComment(ref, thread.id, `Fixing — requested by @${author} with 🚀.${marker}`)
-  await runFix(ref, { ...request, body: '@code-whiskers fix' })
+  await runFix(ref, { ...request, body: callBot('fix') })
   return undefined
 }
 

@@ -1,8 +1,9 @@
 import { type BotRequest, type PrRef, replyWhereAsked } from '../review'
 import { parseRemember } from '../shared/bot'
 import { writeToStudio } from '../shared/studio'
-import { MEMORY_BODY_MAX, NOT_DONE, NOT_SAVED, REMEMBER_USAGE } from './constants'
+import { MEMORY_BODY_MAX, NOT_DONE, NOT_SAVED } from './constants'
 import { whyNotKept } from './failure'
+import { rememberUsage } from './hints'
 import { memoryLink, whereSaid } from './utils'
 
 const KIND_LABEL = {
@@ -20,7 +21,7 @@ const KIND_LABEL = {
 export async function rememberNote(ref: PrRef, request: BotRequest, text: string) {
   const reply = (body: string) => replyWhereAsked(ref, request, body)
   const note = parseRemember(text)
-  if (!note) return await reply(REMEMBER_USAGE)
+  if (!note) return await reply(rememberUsage())
   const { kind, body } = note
   if (body.length > MEMORY_BODY_MAX) {
     return await reply(

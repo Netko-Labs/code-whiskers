@@ -830,7 +830,7 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   what it no longer reports; after a delta or a partial read nobody looked again, and the finding is
   outdated. Dismissed in the console is answered, and can be brought back. Two are the same by
   `fingerprint`; only without one do the file and the title decide.
-- **Whiskers never pushes and never merges on its own**. `FIX_HINT` and `MERGE_HINT`
+- **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
   GitHub, choose repositories, or open a pull request in one of those that are on.

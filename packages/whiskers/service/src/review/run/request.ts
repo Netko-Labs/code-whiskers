@@ -1,8 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
-import type { CheckRerunEvent, Review } from '@code-whiskers/whiskers-domain'
-import { getReviewOfCommit, getReviewStatus } from '../../queries'
-import { completeCheckRun } from '../check-run'
-import { CHECK_NAME } from '../constants'
+import type { ReviewAdmission } from '../../mutations'
+import { getReviewStatus } from '../../queries'
 import type { PrRef } from '../github'
 import { isTransient } from '../retry'
 import type { RequestScope, ReviewRequest } from '../types'
@@ -11,11 +9,10 @@ import { admitPush } from './admission'
 import { askGithubInTime } from './pull-request'
 import { serveQueue } from './queue'
 import type { PullRequestNews } from './types'
-import { refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
-const PAUSED: ReviewRequest = {
+export const PAUSED: ReviewRequest = {
   state: 'paused',
   message: 'Reviews are paused for this repository. Ask again once they are resumed.',
 }
@@ -28,19 +25,13 @@ const unreachable = (error: unknown): ReviewRequest => ({
     : 'GitHub does not show this pull request. Check that CodeWhiskers still has access to it.',
 })
 
-async function admitHead(
-  news: PullRequestNews,
-  scope: RequestScope = 'whole',
+/** What whoever asked for a review hears about its place in the queue. */
+export async function answerTo(
+  admission: ReviewAdmission,
+  headSha: string,
 ): Promise<ReviewRequest> {
-  if (news.pull.state !== 'open') {
-    return { state: 'closed', message: 'This pull request is closed.' }
-  }
-  const admission = await admitPush(
-    news,
-    scope === 'whole' ? { isForced: true } : { isRepeated: true },
-  )
   await serveQueue()
-  const sha = news.github.head.sha.slice(0, 7)
+  const sha = headSha.slice(0, 7)
   if (admission.outcome === 'admitted') {
     const isWaiting = (await getReviewStatus(admission.review.id)) === 'pending'
     return {
@@ -57,6 +48,17 @@ async function admitHead(
   return { state: 'running', message: 'This push is already being reviewed.' }
 }
 
+export async function admitHead(
+  news: PullRequestNews,
+  scope: RequestScope = 'whole',
+): Promise<ReviewRequest> {
+  if (news.pull.state !== 'open') {
+    return { state: 'closed', message: 'This pull request is closed.' }
+  }
+  const options = scope === 'whole' ? { isForced: true } : { isRepeated: true }
+  return await answerTo(await admitPush(news, options), news.github.head.sha)
+}
+
 /** Reviews the current head again and says what became of the request; the review runs on its own. */
 export async function requestReview(ref: PrRef, scope?: RequestScope): Promise<ReviewRequest> {
   const { isWatched } = await repositorySettings(`${ref.owner}/${ref.repo}`)
@@ -69,40 +71,4 @@ export async function requestReview(ref: PrRef, scope?: RequestScope): Promise<R
     return unreachable(error)
   }
   return await admitHead(news, scope)
-}
-
-async function rerun(review: Review, repo: string): Promise<ReviewRequest | undefined> {
-  const ref = refOf(review)
-  const { headSha, status } = review
-  if (!(await repositorySettings(repo)).isWatched) {
-    // Without a word the button seems broken; a verdict that stands is left alone.
-    if (status !== 'completed') await completeCheckRun(ref, review, { stopped: PAUSED.message })
-    return PAUSED
-  }
-  const news = await askGithubInTime(ref)
-  // The check of an older commit; the newest one has a review of its own, unless its diff is another now.
-  if (news.pull.headSha !== headSha && !news.isNewBase) return undefined
-  return await admitHead(news)
-}
-
-/**
- * Someone pressed Re-run on GitHub. The commit leads to the pull request: GitHub names none for a
- * fork. Undefined when there is nothing of ours to run again. Throws while GitHub does not answer,
- * so that the event is delivered again.
- */
-export async function rerunCheck(event: CheckRerunEvent): Promise<ReviewRequest | undefined> {
-  const { check_run: run, check_suite: suite, repository } = event
-  const headSha = run ? run.head_sha : suite?.head_sha
-  if (!headSha || (run && run.name !== CHECK_NAME)) return undefined
-  const [owner = '', repo = ''] = repository.full_name.split('/')
-  const prNumber = Number(run?.external_id) || undefined
-  const review = await getReviewOfCommit({ id: repository.id, owner, repo }, headSha, prNumber)
-  if (!review) return undefined
-  try {
-    return await rerun(review, repository.full_name)
-  } catch (error) {
-    if (isTransient(error)) throw error
-    logger.warn({ ...refOf(review), headSha, err: error }, 'check not run again')
-    return undefined
-  }
 }

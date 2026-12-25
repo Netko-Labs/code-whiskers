@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { Mention } from '@code-whiskers/whiskers-service'
+import type { CheckRerunEvent } from '@code-whiskers/whiskers-domain'
+import type { CheckRerun, Mention } from '@code-whiskers/whiskers-service'
 import { fakeService } from './support/service'
 
 const SECRET = 'webhook-secret-for-tests'
@@ -9,7 +10,7 @@ whiskersEnvConfig.github.webhookSecret = SECRET
 const { botHandle } = whiskersEnvConfig.github
 
 const received: { action: string; wanted: string }[] = []
-const rerun: unknown[] = []
+const rerun: CheckRerunEvent[] = []
 const mentions: unknown[] = []
 const read: Mention[] = []
 const decided: unknown[] = []
@@ -24,9 +25,10 @@ await fakeService({
     received.push({ action, wanted })
     return wanted === 'none' ? undefined : { owner: 'acme', repo: 'shop', prNumber: 7 }
   },
-  rerunCheck: async (event: unknown) => {
+  rerunCheck: async (event: CheckRerunEvent): Promise<CheckRerun[]> => {
     rerun.push(event)
-    return { state: 'started', message: 'Reviewing abc1234.' }
+    const one: CheckRerun = { prNumber: 7, state: 'started', message: 'Reviewing abc1234.' }
+    return event.check_suite ? [one, { ...one, prNumber: 8, state: 'running' }] : [one]
   },
   readMention: async (_ref: unknown, mention: Mention) => {
     if (isGithubDown) throw new Error('no answer from GitHub in 8s')
@@ -123,9 +125,15 @@ describe('a check webhook', () => {
   test('runs the review again when somebody presses Re-run, on one check or on all', async () => {
     const run = { check_run: { name: 'code-whiskers review', head_sha: 'abc' }, repository }
     const suite = { check_suite: { head_sha: 'abc' }, repository }
-    const response = await deliver('check_run', { action: 'rerequested', ...run })
-    expect(await response.json()).toEqual({ ok: true, review: 'started' })
-    await deliver('check_suite', { action: 'rerequested', ...suite })
+    const one = await deliver('check_run', { action: 'rerequested', ...run })
+    expect(await one.json()).toEqual({ ok: true, reviews: [{ prNumber: 7, state: 'started' }] })
+    const all = await deliver('check_suite', { action: 'rerequested', ...suite })
+    expect(await all.json()).toMatchObject({
+      reviews: [
+        { prNumber: 7, state: 'started' },
+        { prNumber: 8, state: 'running' },
+      ],
+    })
     expect(rerun).toMatchObject([
       { check_run: { head_sha: 'abc' } },
       { check_suite: { head_sha: 'abc' } },

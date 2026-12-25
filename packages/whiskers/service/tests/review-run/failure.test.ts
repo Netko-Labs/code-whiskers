@@ -96,7 +96,7 @@ describe('a review that breaks', () => {
   test('comments once per push, however often it is asked for', async () => {
     model.failures = 2 * EVERY_ATTEMPT
     const pull = await openAndReview()
-    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'started' })
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject([{ state: 'started' }])
     await allDone()
     expect(await statuses()).toEqual(['a:failed', 'a:failed'])
     expect(failureComments()).toHaveLength(1)
@@ -228,10 +228,10 @@ describe('Re-run on GitHub', () => {
 
   test('is ours only on our own check, and only on the newest commit', async () => {
     const pull = await openAndReview()
-    expect(await rerunCheck(pressedRerun(sha('a'), 'ci / test'))).toBeUndefined()
-    expect(await rerunCheck(pressedRerun(sha('f')))).toBeUndefined()
+    expect(await rerunCheck(pressedRerun(sha('a'), 'ci / test'))).toEqual([])
+    expect(await rerunCheck(pressedRerun(sha('f')))).toEqual([])
     change(pull, { head: sha('b') })
-    expect(await rerunCheck(pressedRerun(sha('a')))).toBeUndefined()
+    expect(await rerunCheck(pressedRerun(sha('a')))).toEqual([])
     await allDone()
     expect(await statuses()).toEqual(['a:completed'])
   })
@@ -241,7 +241,7 @@ describe('Re-run on GitHub', () => {
     await pushed(pull, sha('b'))
     await allDone()
     change(pull, { base: 'release' })
-    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'started' })
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject([{ state: 'started' }])
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'b:completed', 'b:completed'])
   })
@@ -250,7 +250,7 @@ describe('Re-run on GitHub', () => {
     model.failures = EVERY_ATTEMPT
     const pull = await openAndReview()
     studio.pause('acme/shop')
-    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject({ state: 'paused' })
+    expect(await rerunCheck(pressedRerun(sha('a')))).toMatchObject([{ state: 'paused' }])
     expect(checkOf(sha('a'))).toMatchObject({
       conclusion: 'cancelled',
       output: { summary: expect.stringContaining('Reviews are paused for this repository.') },
@@ -260,7 +260,7 @@ describe('Re-run on GitHub', () => {
     await pushed(pull, sha('b'))
     await allDone()
     studio.pause('acme/shop')
-    expect(await rerunCheck(pressedRerun(sha('b')))).toMatchObject({ state: 'paused' })
+    expect(await rerunCheck(pressedRerun(sha('b')))).toMatchObject([{ state: 'paused' }])
     expect(checkOf(sha('b'))).toMatchObject({ conclusion: 'success' })
   })
 
@@ -269,6 +269,6 @@ describe('Re-run on GitHub', () => {
     refuse(/GET .*\/pulls\/1$/, 503, 1)
     await expect(rerunCheck(pressedRerun(sha('a')))).rejects.toThrow()
     refuse(/GET .*\/pulls\/1$/, 403, 1)
-    expect(await rerunCheck(pressedRerun(sha('a')))).toBeUndefined()
+    expect(await rerunCheck(pressedRerun(sha('a')))).toEqual([])
   })
 })

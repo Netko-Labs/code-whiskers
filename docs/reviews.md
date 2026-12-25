@@ -77,7 +77,8 @@ blocks and what it still misses, the suggestions, what the reviewer went without
 coming back to, and the team notes it applied. It is one comment, kept current from then on.
 
 Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
-while either of them has something open.
+while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
+all checks** both.
 
 ## Answering a finding
 

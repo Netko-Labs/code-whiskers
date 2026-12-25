@@ -12,6 +12,12 @@ export interface ServerTelemetryConfig {
   ignoredPaths?: readonly RegExp[]
 }
 
+/** A request that was refused, as the log puts it. */
+export interface RefusedRequest {
+  status: number
+  refusal: string
+}
+
 export interface BrowserTelemetryConfig {
   dsn: string
   release: string

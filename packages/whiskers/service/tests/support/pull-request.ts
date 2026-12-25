@@ -11,7 +11,7 @@ import { type FakeGithub, fakeGithub, httpError } from './github'
 import { providerFor } from './provider'
 import { allOpen } from './rulings'
 import {
-  BOT,
+  botLogin,
   type PostedComment,
   type Reacted,
   resolveAs,
@@ -103,7 +103,7 @@ export function openPullRequest(): PullRequest {
     return node
   }
   const changeThread = ({ id }: Record<string, unknown>, isResolved: boolean) =>
-    resolveAs(isResolved ? BOT : null, threadById(id))
+    resolveAs(isResolved ? botLogin() : null, threadById(id))
 
   const review = (params: Record<string, unknown>) => {
     lastId += 1
@@ -118,7 +118,7 @@ export function openPullRequest(): PullRequest {
       }),
     )
     const state = REVIEW_STATE[String(params.event)] ?? 'COMMENTED'
-    pull.reviews.push({ id, state, body: String(params.body), user: { login: BOT } })
+    pull.reviews.push({ id, state, body: String(params.body), user: { login: botLogin() } })
     return { id }
   }
 
@@ -150,7 +150,7 @@ export function openPullRequest(): PullRequest {
     'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': () => pull.comments,
     'POST /repos/{owner}/{repo}/issues/{issue_number}/comments': (params) => {
       lastId += 1
-      pull.comments.push({ id: lastId, body: String(params.body), user: { login: BOT } })
+      pull.comments.push({ id: lastId, body: String(params.body), user: { login: botLogin() } })
       return { id: lastId }
     },
     'PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}': (params) => {
@@ -222,7 +222,7 @@ export function openPullRequest(): PullRequest {
     [`POST ${PULL}/comments/{comment_id}/replies`]: ({ comment_id: id, body }) => {
       const node = pull.threads.find(({ root }) => root.nodes[0]?.url === threadUrl(Number(id)))
       if (!node) throw httpError(422, 'replies to replies are not supported')
-      const comment = sayOn(node, { by: BOT, kind: 'Bot', body: String(body) })
+      const comment = sayOn(node, { by: botLogin(), kind: 'Bot', body: String(body) })
       return { html_url: comment.url }
     },
     unresolveReviewThread: (params) => changeThread(params, false),
@@ -231,7 +231,7 @@ export function openPullRequest(): PullRequest {
       return changeThread(params, true)
     },
     addPullRequestReviewThreadReply: ({ id, body }) =>
-      sayOn(threadById(id), { by: BOT, kind: 'Bot', body: String(body) }),
+      sayOn(threadById(id), { by: botLogin(), kind: 'Bot', body: String(body) }),
     ResolvedThreads: () => ({ pull0: threadsPage(pull.threads).repository }),
     reviewThreads: () => threadsPage(pull.threads),
   })

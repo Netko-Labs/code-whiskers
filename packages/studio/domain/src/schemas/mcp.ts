@@ -110,6 +110,7 @@ export const LoopReviewSchema = z
     fixed_since_last_round: z.array(z.string()).optional(),
     withdrawn_since_last_round: z.array(z.string()).optional(),
     incomplete: LoopGapSchema.optional(),
+    bot_handle: z.string().optional(),
   })
   .passthrough()
 export type LoopReview = z.infer<typeof LoopReviewSchema>

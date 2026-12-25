@@ -6,6 +6,7 @@ import {
   splitHidden,
   threadRootOf,
 } from '../review'
+import { appName } from '../shared/bot'
 import { MAX_COMMENT_PAGES, PAGE_SIZE } from './constants'
 import type { GivenReaction, ListedComment, ReactionContent, ScannedComment } from './types'
 
@@ -35,7 +36,7 @@ export async function listReviewComments(ref: PrRef): Promise<ScannedComment[]> 
   const comments: ScannedComment[] = []
   for (let page = 1; page <= MAX_COMMENT_PAGES; page += 1) {
     const found = await askIfChanged(
-      `${keyOfPull(ref)} comments ${page}`,
+      `${keyOfPull(ref)} comments ${page} ${appName()}`,
       (headers) =>
         octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}/comments', {
           owner,

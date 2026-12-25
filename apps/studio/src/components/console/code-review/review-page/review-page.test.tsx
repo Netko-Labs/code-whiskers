@@ -102,8 +102,10 @@ describe('a pull request with something left to fix', () => {
     expect(words).not.toContain('No longer open')
   })
 
-  test('says that a fix is a suggestion to commit', async () => {
-    expect((await open()).words).toContain('for a suggestion you can commit')
+  test('says that a fix is a suggestion to commit, and whom to ask for one', async () => {
+    const hint = 'fix on the inline comment for a suggestion you can commit.'
+    expect((await open({ botHandle: 'acme-cat' })).words).toContain(`Reply @acme-cat ${hint}`)
+    expect((await open()).words).toContain(`Reply @code-whiskers ${hint}`)
   })
 })
 

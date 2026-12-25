@@ -71,6 +71,12 @@ describe('what keeps the worker and GitHub apart', () => {
   })
 })
 
+test('the bot goes by its usual name while no other is given, a blank one included', () => {
+  const nameOf = (handle?: string) => githubConfigFrom({ GITHUB_BOT_HANDLE: handle }).botHandle
+  expect([undefined, '', '  '].map(nameOf)).toEqual(Array(3).fill('code-whiskers'))
+  expect(nameOf(' acme-cat ')).toBe('acme-cat')
+})
+
 test('the worker says at boot what the console will say', () => {
   const production = {
     NODE_ENV: 'production',

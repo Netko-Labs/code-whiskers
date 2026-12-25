@@ -5,14 +5,25 @@ import type { DiffHunk, DiffLine, DiffSection } from './types'
 const SECTION_START = /(?<![^\n])(?=diff --git )/
 const HUNK_START = /(?<![^\n])(?=@@ )/
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/s
-// Each is for one line of a header; git puts a name in quotes that it cannot write as it is.
-const NEW_SIDE = /^\+\+\+ (?:b\/(.+?)\t?|"b\/(.+)")$/s
-const OLD_SIDE = /^--- (?:a\/(.+?)\t?|"a\/(.+)")$/s
-const RENAMED_TO = /^rename to (?:"(.+)"|(.+))$/s
-const RENAMED_FROM = /^rename from (?:"(.+)"|(.+))$/s
-const FIRST_LINE = /^diff --git .+ (?:b\/(.+)|"b\/(.+)")$/s
+// Each is for one line of a header; git puts a name in quotes that it cannot write as it is, and
+// ends one with a space in it with a tab.
+const NEW_SIDE = /^\+\+\+ (?:b\/(?<name>.+?)|"b\/(?<quoted>.+)")\t?$/s
+const OLD_SIDE = /^--- (?:a\/(?<name>.+?)|"a\/(?<quoted>.+)")\t?$/s
+const RENAMED_TO = /^rename to (?:"(?<quoted>.+)"|(?<name>.+))$/s
+const RENAMED_FROM = /^rename from (?:"(?<quoted>.+)"|(?<name>.+))$/s
+const FIRST_LINE = /^diff --git .+ (?:b\/(?<name>.+)|"b\/(?<quoted>.+)")$/s
 const QUOTED_PATH = /"((?:[^"\\]|\\.)*)"/g
-const PLAIN_ESCAPES = /^(?:[^\\]|\\[0-7]{3}|\\["\\])*$/
+// Without quotes a line break would start another line, and a tab at the end pass for git's own.
+const NEEDS_NO_QUOTES = /^(?:[^\\]|\\t(?!$)|\\[^nrt])*$/s
+const BROKEN_NAME = /^(?:\+\+\+|rename to) "(?:[^\\]|\\[^nr])*\\[nr]/s
+const ESCAPED = /\\([0-7]{3}|["\\abtvf])/g
+const LETTERS: Readonly<Record<string, string>> = {
+  a: '\x07',
+  b: '\b',
+  t: '\t',
+  v: '\v',
+  f: '\f',
+}
 
 /** A unified diff cut on file boundaries. */
 export function sectionsOf(diff: string): string[] {
@@ -30,13 +41,24 @@ export function readSection(section: string): DiffSection {
   return { header, hunks: hunks.filter(Boolean) }
 }
 
+/** A name as it was before git quoted it, but on one line: a line break in it stays a `\n`. */
+function unquoted(quoted: string): string {
+  const bytes = Buffer.from(quoted)
+    .toString('latin1')
+    .replace(ESCAPED, (_, code: string) =>
+      code.length === 3 ? String.fromCharCode(Number.parseInt(code, 8)) : (LETTERS[code] ?? code),
+    )
+  return Buffer.from(bytes, 'latin1').toString('utf8')
+}
+
 /** The name the first of `patterns` finds that finds any. */
 function nameIn(section: string, patterns: RegExp[]): string | undefined {
   const lines = headerOf(section).split('\n')
   for (const pattern of patterns) {
     for (const line of lines) {
-      const [, name, other] = pattern.exec(line) ?? []
-      if (name ?? other) return name ?? other
+      const { name, quoted } = pattern.exec(line)?.groups ?? {}
+      if (name) return name
+      if (quoted) return unquoted(quoted)
     }
   }
   return undefined
@@ -57,10 +79,23 @@ export function isNameQuoted(section: string): boolean {
   return section.split('\n', 1)[0]?.includes('"') ?? false
 }
 
+/** Whether a line break in the file's name makes `pathOf` call it otherwise than GitHub does. */
+export function isNameBroken(section: string): boolean {
+  return headerOf(section)
+    .split('\n')
+    .some((line) => BROKEN_NAME.test(line))
+}
+
 export function isDeletion(header: string): boolean {
   return header
     .split('\n')
     .some((line) => line.startsWith('deleted file mode ') || line === '+++ /dev/null')
+}
+
+export function isAddition(header: string): boolean {
+  return header
+    .split('\n')
+    .some((line) => line.startsWith('new file mode ') || line === '--- /dev/null')
 }
 
 /** With a count of 0 git names the line before, not the first one. */
@@ -95,6 +130,11 @@ export function readHunk(hunk: string): DiffHunk | null {
   return { heading: range[5] ?? '', lines }
 }
 
+/** The lines a section shows, of both sides. */
+export function linesOf(section: string): DiffLine[] {
+  return readSection(section).hunks.flatMap((hunk) => readHunk(hunk)?.lines ?? [])
+}
+
 export function renderHunk({ heading, lines }: DiffHunk): string {
   const [first] = lines
   if (!first) return ''
@@ -103,13 +143,6 @@ export function renderHunk({ heading, lines }: DiffHunk): string {
   const range = (start: number, count: number) => `${count === 0 ? start - 1 : start},${count}`
   const head = `@@ -${range(first.oldLine, oldCount)} +${range(first.newLine, newCount)} @@${heading}`
   return `${[head, ...lines.map((line) => line.text)].join('\n')}\n`
-}
-
-function unquoted(name: string): string {
-  const bytes = name.replace(/\\([0-7]{3}|["\\])/g, (_, code: string) =>
-    code.length === 3 ? String.fromCharCode(Number.parseInt(code, 8)) : code,
-  )
-  return Buffer.from(bytes, 'latin1').toString('utf8')
 }
 
 /**
@@ -122,7 +155,7 @@ export function withPlainPaths(diff: string): string {
     .map((section) => {
       const { header, hunks } = readSection(section)
       const plain = header.replace(QUOTED_PATH, (quoted: string, name: string) =>
-        PLAIN_ESCAPES.test(name) ? unquoted(name) : quoted,
+        NEEDS_NO_QUOTES.test(name) ? unquoted(name) : quoted,
       )
       return plain + hunks.join('')
     })

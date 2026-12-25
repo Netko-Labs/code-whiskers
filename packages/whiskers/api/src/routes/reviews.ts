@@ -1,3 +1,4 @@
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   LoopContractQuerySchema,
   PullRequestListQuerySchema,
@@ -53,7 +54,8 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
       const contract = await getPullRequestContract(owner, repo, number, query.sha)
       if (!contract) return status(404, { error: 'no completed review of that pull request' })
       const isStanding = await hasStandingVerdict({ owner, repo, prNumber: number }, contract.head)
-      return { ...contract, is_replaced: !isStanding }
+      const { botHandle } = whiskersEnvConfig.github
+      return { ...contract, is_replaced: !isStanding, bot_handle: botHandle }
     },
   )
   // (｀・ω・´) the card a human reads before merging
@@ -88,6 +90,7 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
         set.status = 404
         return { error: 'not found' }
       }
-      return { ...result, pushes: inStatuses(result.pushes, query.status) }
+      const { botHandle } = whiskersEnvConfig.github
+      return { ...result, pushes: inStatuses(result.pushes, query.status), botHandle }
     },
   )

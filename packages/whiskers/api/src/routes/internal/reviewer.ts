@@ -1,3 +1,4 @@
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   githubProblems,
   limitsReport,
@@ -18,6 +19,7 @@ export const reviewerRoutes = new Elysia({ name: 'internal-reviewer', prefix: '/
     }
     return {
       ...(await reviewerReport()),
+      botHandle: whiskersEnvConfig.github.botHandle,
       github: githubProblems(),
       origins: await reviewerOrigins(),
       limits: await limitsReport(),
