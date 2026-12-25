@@ -9,6 +9,7 @@ const ISSUE_ID = '6762076c-880a-40ba-ac33-2830f16207d5'
 const published: string[][] = []
 const transitions: unknown[] = []
 const lifecycles: unknown[] = []
+const deletions: unknown[] = []
 const recentReads: { userId: string; limit: number }[] = []
 let sessionUser: { id: string } | null = null
 
@@ -25,6 +26,10 @@ await fakeService({
     lifecycles.push(body)
     return { issues: [], mirrored: false }
   },
+  deleteIssue: async (userId: string, body: { scope: string }) => {
+    deletions.push([userId, body])
+    return { outsider: 'forbidden', early: 'away', patient: 'going' }[userId] ?? 'gone'
+  },
   authorizeTriageScope: async (userId: string, scope: string) =>
     userId === 'outsider' ? null : { scope, installationId: null },
   getTriageActivity: async () => [],
@@ -34,6 +39,7 @@ await fakeService({
   },
 })
 
+const { app } = await import('../src/app')
 const { internalRoutes } = await import('../src/routes/internal')
 const { triageRoutes } = await import('../src/routes/triage')
 
@@ -56,6 +62,15 @@ const postLifecycle = (body: unknown) =>
     new Request('http://studio.test/triage/issues/lifecycle', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  )
+
+const postDelete = (body: unknown, headers: Record<string, string> = {}) =>
+  app.handle(
+    new Request('http://studio.test/api/triage/issues/delete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     }),
   )
@@ -142,6 +157,58 @@ describe('POST /triage/issues/lifecycle', () => {
     const restore = [{ issueId: ISSUE_ID, archiveUntilEvents: 3_000_000_000 }]
     expect((await postLifecycle({ ...body, restore })).status).toBe(422)
     expect(lifecycles).toHaveLength(before)
+  })
+})
+
+describe('POST /triage/issues/delete', () => {
+  const body = { scope: 'project:p1', issueId: ISSUE_ID }
+
+  test('takes a session: a key, of a script or of an agent, is none', async () => {
+    expect((await postDelete(body)).status).toBe(401)
+    expect((await postDelete(body, { authorization: 'Bearer cw_live' })).status).toBe(401)
+    expect(deletions).toEqual([])
+  })
+
+  test('is refused when the page that asks is of another origin', async () => {
+    sessionUser = { id: 'u1' }
+    expect((await postDelete(body, { origin: 'https://elsewhere.example' })).status).toBe(403)
+    expect(deletions).toEqual([])
+  })
+
+  test('says whether it is gone already', async () => {
+    sessionUser = { id: 'u1' }
+    const answer = await postDelete(body)
+    expect([answer.status, await answer.json()]).toEqual([200, { isGone: true }])
+    expect(deletions.at(-1)).toEqual(['u1', body])
+    sessionUser = { id: 'patient' }
+    expect(await (await postDelete(body)).json()).toEqual({ isGone: false })
+  })
+
+  test('knows an issue by its id in capitals too, or its decisions would stay', async () => {
+    sessionUser = { id: 'u1' }
+    await postDelete({ ...body, issueId: ISSUE_ID.toUpperCase() })
+    expect(deletions.at(-1)).toEqual(['u1', body])
+  })
+
+  test('is refused without access, and with the reason while whiskers is away', async () => {
+    sessionUser = { id: 'outsider' }
+    expect((await postDelete(body)).status).toBe(403)
+    sessionUser = { id: 'early' }
+    const answer = await postDelete(body)
+    expect([answer.status, await answer.text()]).toEqual([
+      424,
+      'Whiskers is not answering. Try again in a moment.',
+    ])
+  })
+
+  test('takes one issue of one project, and nothing else', async () => {
+    sessionUser = { id: 'u1' }
+    const before = deletions.length
+    const wrong = [{ scope: 'acme/api' }, { issueId: 'all' }, { issueId: [ISSUE_ID, ISSUE_ID] }]
+    for (const patch of wrong) {
+      expect((await postDelete({ ...body, ...patch })).status).toBe(422)
+    }
+    expect(deletions).toHaveLength(before)
   })
 })
 

@@ -7,7 +7,10 @@ import { readIssue } from '../../../shared/issue-lifecycle'
 import type { IssueDetailState } from '../types'
 import { firstPeriodOf, readStatusOf } from '../utils'
 
-/** Reads whiskers, painting the row a list already had until the whole issue arrives. */
+/**
+ * Reads whiskers, painting the row a list already had until the whole issue arrives. One that was
+ * deleted meanwhile is not shown any longer, whatever is still known of it.
+ */
 export function useIssueDetail(issueId: string, seed?: WhiskersIssue): IssueDetailState {
   const queryClient = useQueryClient()
   const [openedAt] = useState(() => new Date())
@@ -19,9 +22,9 @@ export function useIssueDetail(issueId: string, seed?: WhiskersIssue): IssueDeta
   useMinute()
 
   return {
-    issue: query.data?.issue ?? known,
+    issue: isGone ? undefined : (query.data?.issue ?? known),
     detail: query.data,
-    status: readStatusOf(query, isGone),
+    status: isGone ? 'missing' : readStatusOf(query),
     period,
     setPeriod,
     retry: useRetryFailed(),

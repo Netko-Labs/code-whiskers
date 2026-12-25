@@ -48,6 +48,9 @@ export interface IssueLifecycleResult {
   mirrored: boolean
 }
 
+/** `away`: whiskers is, and nothing was deleted. `going`: something broke off, and the sweep goes on. */
+export type IssueDeletion = 'forbidden' | 'away' | 'going' | 'gone'
+
 export interface MirrorRow {
   id: string
   scope: string

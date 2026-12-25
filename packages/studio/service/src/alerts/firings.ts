@@ -7,6 +7,7 @@ import {
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { and, desc, eq, inArray, or, type SQL, sql } from 'drizzle-orm'
+import type { Transaction } from '../mutations'
 import { isAboutPullOf } from './pulls'
 import type { AlertFiringRecord } from './types'
 import { isSending } from './utils'
@@ -62,4 +63,25 @@ export const getAlertFiringsForUser = async (
     .orderBy(desc(alertFiring.createdAt))
     .limit(limit)
   return rows.map((row) => ({ ...row, isSending: isSending(row.deliveries) }))
+}
+
+/**
+ * Alerts about a deleted issue go with it. One about its project's error rate stays, as a line that
+ * counts; those after it name the loudest issues by their titles alone, so all of them go.
+ */
+export const forgetIssueFirings = async (
+  tx: Transaction,
+  projectId: string,
+  issueId: string,
+): Promise<void> => {
+  const isOfProject = eq(alertFiring.projectId, projectId)
+  await tx
+    .delete(alertFiring)
+    .where(
+      and(isOfProject, eq(alertFiring.subjectKind, 'issue'), eq(alertFiring.subjectRef, issueId)),
+    )
+  await tx
+    .update(alertFiring)
+    .set({ text: sql`split_part(${alertFiring.text}, E'\n', 1)` })
+    .where(and(isOfProject, eq(alertFiring.subjectKind, 'project')))
 }

@@ -5,6 +5,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { eq } from 'drizzle-orm'
 import {
   fireAlertRule,
+  forgetIssueFirings,
   getAlertFiringsForUser,
   getAlertRulesForUser,
   quietAlertRule,
@@ -136,6 +137,24 @@ describe('a firing', () => {
     await fire(await addRule(), alertAbout('i4'))
     expect(await firingsOf(quiet)).toMatchObject([{ subjectRef: 'i2' }])
     expect(await firingsOf(theirs)).toHaveLength(1)
+  })
+
+  test('says nothing more of an issue that is deleted while an attempt waits', async () => {
+    await addDestination('ops')
+    const rule = await addRule({ triggers: ['new_issue', 'error_rate'] })
+    const subject = { kind: 'project', ref: 'p1' }
+    const text = 'Over the threshold of 5.\n9 × TypeError: x is null'
+    const wait = () => db.transaction((tx) => forgetIssueFirings(tx, 'p1', 'i1'))
+    receiver.answerWith(status(503), status(200), status(503))
+    await fire(rule, alertAbout('p1', { trigger: 'error_rate', subject, text }), { wait })
+    await fire(rule, alertAbout('i1'), { wait })
+
+    const said = receiver.received.map(({ body }) => JSON.stringify(body).includes('x is null'))
+    expect(said).toEqual([true, false, true])
+    const kept = await firingsOf(rule)
+    expect(kept.map((firing) => [firing.text, firing.status])).toEqual([
+      ['Over the threshold of 5.', 'delivered'],
+    ])
   })
 
   test('of a muted or deleted rule is nothing', async () => {

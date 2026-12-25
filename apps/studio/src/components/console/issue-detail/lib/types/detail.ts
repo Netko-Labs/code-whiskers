@@ -105,11 +105,29 @@ export type IssueActionsState = {
 
 export type IssueActionsProps = {
   issue: WhiskersIssue
+  isPage: boolean
 }
 
 /** One of the parts that share the state of all of them. */
 export type IssueActionsPartProps = {
   actions: IssueActionsState
+}
+
+/** What was done about it, with the menu that holds the rest: only the issue's page can delete it. */
+export type IssueDecisionProps = IssueActionsPartProps & {
+  onDelete?: () => void
+}
+
+export type IssueDeletion = {
+  isAsking: boolean
+  setAsking: (isAsking: boolean) => void
+  isPending: boolean
+  remove: () => void
+}
+
+export type IssueDeleteDialogProps = {
+  issue: WhiskersIssue
+  deletion: IssueDeletion
 }
 
 export type ReleaseLinkProps = {

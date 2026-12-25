@@ -7,11 +7,12 @@ import type { ResolveMode } from '@/integrations/studio-api'
 import { useFocusAround } from '@/shared/dom-events'
 import type { ArchiveChoice } from '../../shared/issue-lifecycle'
 import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../../shared/issue-ui'
-import type { IssueActionsPartProps } from '../lib'
+import { RowMenuDelete } from '../../shared/row-menu'
+import type { IssueDecisionProps } from '../lib'
 
 const LABEL = '@max-2xl:sr-only'
 
-export function IssuePutAway({ actions }: IssueActionsPartProps) {
+export function IssuePutAway({ actions, onDelete }: IssueDecisionProps) {
   const buttons = useRef<HTMLDivElement>(null)
   const leaveFocusAround = useFocusAround()
   const archive = (choice: ArchiveChoice) => {
@@ -59,13 +60,15 @@ export function IssuePutAway({ actions }: IssueActionsPartProps) {
           trigger={
             <Button
               size="icon-sm"
-              aria-label="More ways to resolve"
+              aria-label={onDelete ? 'More actions' : 'More ways to resolve'}
               className="border-l-primary-foreground/20"
             >
               <IconChevronDown stroke={1.75} />
             </Button>
           }
-        />
+        >
+          {onDelete && <RowMenuDelete onClick={onDelete}>Delete issue</RowMenuDelete>}
+        </IssueResolveMenu>
       </ButtonGroup>
     </>
   )

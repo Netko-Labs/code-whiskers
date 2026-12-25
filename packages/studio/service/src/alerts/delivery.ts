@@ -20,6 +20,17 @@ async function deliver(id: string, options: SendOptions): Promise<void> {
   const [firing] = await db.select().from(alertFiring).where(eq(alertFiring.id, id)).limit(1)
   if (!firing) return
   const { title, text, url, deliveries } = firing
+  const notice = { title, text, ...(url && { url }) }
+
+  /** An issue that is deleted while an attempt waits takes its alert along, or its line out of one. */
+  const isDue = async () => {
+    const [latest] = await db
+      .select({ text: alertFiring.text })
+      .from(alertFiring)
+      .where(eq(alertFiring.id, id))
+    if (latest) notice.text = latest.text
+    return latest !== undefined
+  }
 
   // One write at a time, each with the latest of all of them: two destinations settling together
   // must not overwrite each other.
@@ -42,9 +53,9 @@ async function deliver(id: string, options: SendOptions): Promise<void> {
   await Promise.all(
     deliveries.map(async ({ integrationId, pendingSince }, index) => {
       if (!pendingSince) return
-      const notice = { title, text, ...(url && { url }) }
       const outcome = await sendTo(integrationId, notice, {
         ...options,
+        isDue,
         onRetry: (attempts, error) => {
           save(index, { attempts, error }).catch(() => undefined)
         },

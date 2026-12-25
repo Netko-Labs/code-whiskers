@@ -7,7 +7,7 @@ describe('lifecycleUpdateOf', () => {
   test('the write is bound to the authorized project as well as the ids', () => {
     const body = { projectId: 'p1', issueIds: [ISSUE_ID], status: 'resolved' as const }
     const { sql, params } = lifecycleUpdateOf(body, new Date()).toSQL()
-    expect(sql).toMatch(/where \("issue"\."project_id" = \$\d+ and "issue"\."id" in \(\$\d+\)\)$/)
+    expect(sql).toMatch(/where \("issue"\."project_id" = \$\d+ and "issue"\."id" in \(\$\d+\) and /)
     expect(params.slice(-2)).toEqual(['p1', ISSUE_ID])
   })
 })

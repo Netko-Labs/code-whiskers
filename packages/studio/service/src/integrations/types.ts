@@ -40,6 +40,8 @@ export interface SendOptions {
   maxAttempts?: number
   /** An attempt failed and another one follows. */
   onRetry?: (attempts: number, error: string) => void
+  /** Asked before each attempt after the first. False ends it: there is nothing left to say. */
+  isDue?: () => Promise<boolean>
   wait?: (ms: number) => Promise<unknown>
 }
 

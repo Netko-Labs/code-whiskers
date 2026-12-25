@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
-import { whiskersIssueEventQuery } from '@/integrations/whiskers'
+import { whiskersIssueEventQuery, whiskersIssueQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { DAY_MS } from '@/shared/format-date'
 import { renderPage } from '@/shared/render-page'
 import { IssueView } from './issue-view'
-import { eventWith, issueWith } from './lib/utils/test-fixtures'
+import { detailWith, eventWith, issueWith } from './lib/utils/test-fixtures'
 
 /** An issue whose event answers 404: the newest one for null, else the one with that id. */
 const withoutEvent = (eventId: string | null) =>
@@ -46,4 +46,18 @@ test('an event a phone kept for two days says so beside when it came in', async 
   })
   expect(html).toContain('just now')
   expect(html).toContain('happened 2d ago')
+})
+
+test('an open page of an issue somebody deleted says so instead of what it still knows', async () => {
+  const html = await renderPage(<IssueView issueId="i1" isPage />, {
+    seed: (queryClient) => {
+      const { queryKey } = whiskersIssueQuery('i1', '14d')
+      failRead(queryClient, queryKey, new ResponseError('That no longer exists', 404))
+      queryClient.getQueryCache().find({ queryKey })?.setState({ data: detailWith() })
+    },
+  })
+  expect(html).toContain('Issue not found')
+  expect(html).toContain('It was deleted, ')
+  expect(html).toContain('href="/console/issues"')
+  expect(html).not.toContain('Boom')
 })

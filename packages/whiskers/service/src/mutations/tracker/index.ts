@@ -1,4 +1,5 @@
 export * from './create-project'
+export * from './delete-issue'
 export * from './delete-project'
 export * from './ingest-event'
 export * from './project-keys'

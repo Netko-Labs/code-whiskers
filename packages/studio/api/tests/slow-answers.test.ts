@@ -23,6 +23,7 @@ await fakeService({
   resolveApiKey: async () => ({ name: 'laptop', userId: 'u1', scope: 'loop' }),
   handleMcpRequest: () => slowly(Response.json({ ok: true })),
   testReviewerInWhiskers: () => slowly({ isOk: true }),
+  deleteIssue: () => slowly('gone'),
   syncGithubInstallations: () => slowly({ organizations: 0, repositories: 0 }),
   getStudioStorage: () => slowly({ databaseBytes: 1 }),
 })
@@ -45,8 +46,12 @@ const studio = Bun.serve({
 
 afterAll(() => Promise.all([studio.stop(true), whiskers.stop(true)]))
 
-const outcomeOf = (method: string, path: string) =>
-  fetch(new URL(path, studio.url), { method, headers: { authorization: 'Bearer cw_live' } }).then(
+const outcomeOf = (method: string, path: string, body?: object) =>
+  fetch(new URL(path, studio.url), {
+    method,
+    headers: { authorization: 'Bearer cw_live', 'content-type': 'application/json' },
+    body: body && JSON.stringify(body),
+  }).then(
     (response) => response.status,
     () => 'cut',
   )
@@ -55,17 +60,20 @@ describe('an answer that takes longer than the idle limit', () => {
   test(
     'arrives on the routes that wait for something else, and is cut on the others',
     async () => {
-      const [mcp, reviewerTest, sync, forwarded, plain] = await Promise.all([
+      const doomed = { scope: 'project:p1', issueId: crypto.randomUUID() }
+      const [mcp, reviewerTest, sync, deletion, forwarded, plain] = await Promise.all([
         outcomeOf('POST', '/api/mcp'),
         outcomeOf('POST', '/api/instance/reviewer/test'),
         outcomeOf('POST', '/api/orgs/sync'),
+        outcomeOf('POST', '/api/triage/issues/delete', doomed),
         outcomeOf('GET', '/v1/reviews'),
         outcomeOf('GET', '/api/instance/storage'),
       ])
-      expect({ mcp, reviewerTest, sync, forwarded }).toEqual({
+      expect({ mcp, reviewerTest, sync, deletion, forwarded }).toEqual({
         mcp: 200,
         reviewerTest: 200,
         sync: 200,
+        deletion: 200,
         forwarded: 200,
       })
       expect(plain).toBe('cut')

@@ -3,6 +3,7 @@ import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   type AlertPreviewResult,
   AlertPreviewResultSchema,
+  IssueDeletedSchema,
   IssueLifecycleListSchema,
   type RuleProject,
   RuleProjectListSchema,
@@ -10,6 +11,7 @@ import {
   type WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
 import { askWhiskers, fetchWhiskers } from './ask'
+import { ISSUE_DELETION_TIMEOUT_MS } from './constants'
 import type { MirrorAnswer } from './types'
 
 const logger = createLogger('studio-whiskers')
@@ -35,6 +37,16 @@ export async function mirrorIssueLifecycle(body: WhiskersLifecycleBody): Promise
     return { issues: null, isAway: true }
   }
 }
+
+/**
+ * False without an answer, and then it may be gone or not. Asking again is safe: whiskers also
+ * answers for an issue it no longer has.
+ */
+export const deleteIssueInWhiskers = async (projectId: string, issueId: string): Promise<boolean> =>
+  (await askWhiskers(IssueDeletedSchema, '/internal/issues/delete', {
+    body: { projectId, issueId },
+    timeoutMs: ISSUE_DELETION_TIMEOUT_MS,
+  })) !== null
 
 /** Without an answer the editor hides the preview line. */
 export const previewInWhiskers = (

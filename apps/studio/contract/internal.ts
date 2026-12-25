@@ -15,6 +15,7 @@ export type StudioReads = [
   Reads<S['WhiskersReviewerTestSchema'], Answer<Internal['reviewer']['test']['post']>>,
   Reads<S['GithubAccessSchema'], Answer<Internal['github']['access']['get']>>,
   Reads<S['IssueLifecycleListSchema'], Answer<Internal['issues']['lifecycle']['post']>>,
+  Reads<S['IssueDeletedSchema'], Answer<Internal['issues']['delete']['post']>>,
   Reads<S['AlertPreviewResultSchema'], Answer<Internal['alerts']['preview']['post']>>,
   Reads<S['RuleProjectListSchema'], Answer<Internal['alerts']['projects']['get']>>,
   Reads<S['LoopStatusSchema'], Answer<Internal['loop']['status']['get']>>,

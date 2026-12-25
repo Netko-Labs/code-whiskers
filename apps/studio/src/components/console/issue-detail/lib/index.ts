@@ -1,6 +1,7 @@
 export * from './constants'
 export { useEventKeys } from './hooks/use-event-keys'
 export { useIssueActions } from './hooks/use-issue-actions'
+export { useIssueDeletion } from './hooks/use-issue-deletion'
 export { useIssueDetail } from './hooks/use-issue-detail'
 export { useIssueEvent } from './hooks/use-issue-event'
 export { useIssueEvents } from './hooks/use-issue-events'

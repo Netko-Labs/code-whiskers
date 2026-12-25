@@ -4,6 +4,7 @@ import { fetchStudio, STUDIO_QUERY_KEY } from '../client'
 import {
   createdSchema,
   type IssueLifecycleInput,
+  issueDeletionResultSchema,
   issueLifecycleResultSchema,
   okSchema,
   recentTriageActivityListSchema,
@@ -58,6 +59,12 @@ export const assignTriageMany = (items: TriageItemRefs, assigneeUserId: string |
 export const setIssueLifecycle = (input: IssueLifecycleInput) =>
   ownWrite(input.issueIds, () =>
     fetchStudio('/triage/issues/lifecycle', issueLifecycleResultSchema, 'POST', input),
+  )
+
+/** With its events and all that was decided and written about it; nothing brings it back. */
+export const deleteIssue = ({ scope, itemRef: issueId }: TriageItemRef) =>
+  ownWrite([issueId], () =>
+    fetchStudio('/triage/issues/delete', issueDeletionResultSchema, 'POST', { scope, issueId }),
   )
 
 export const postTriageComment = (item: TriageItemRef, body: string) =>

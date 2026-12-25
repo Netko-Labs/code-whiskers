@@ -10,7 +10,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
-import { deleteProject, insertProject, rollUpUsage } from '../src/mutations'
+import { deleteIssue, deleteProject, insertProject, rollUpUsage } from '../src/mutations'
 import { getUsage } from '../src/queries'
 import { dropStudioCache } from '../src/shared/studio/studio-client'
 import { expireTelemetry, ingestLogs, ingestSpans } from '../src/telemetry'
@@ -217,5 +217,14 @@ describe('a later pass', () => {
     await expireTelemetry(later)
     await rollUpUsage(later)
     expect((await getUsage(42, later))[0]).toMatchObject({ day: '2026-12-19', logs: 1 })
+  })
+
+  test('keeps the events of a deleted issue', async () => {
+    await eventOn('19T10:00')
+    await rollUpUsage(NOW)
+    const [issue] = await db.select().from(issueTable)
+    expect(await deleteIssue({ projectId: WEB, issueId: issue?.id ?? '' })).toBe(true)
+    await rollUpUsage(NOW)
+    expect((await getUsage(2, NOW)).map((entry) => entry.events)).toEqual([1, 0])
   })
 })

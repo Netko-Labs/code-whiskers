@@ -29,7 +29,7 @@ export function IssueHeader({ issue, event, isPage }: IssueHeaderProps) {
         </span>
       }
       meta={<IssueMeta issue={issue} isPage={isPage} />}
-      actions={<IssueActions issue={issue} />}
+      actions={<IssueActions issue={issue} isPage={isPage} />}
       className="[&>div]:pb-6 [&_p]:max-w-none"
     />
   )

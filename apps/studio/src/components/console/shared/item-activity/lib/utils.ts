@@ -63,6 +63,8 @@ function activityText({ kind, data, createdAt, actorUserId }: TriageActivity): s
       return snoozedText(data, createdAt)
     case 'moved_back':
       return 'moved this back to the inbox'
+    case 'deleted':
+      return 'deleted this'
     default:
       return kind.replaceAll('_', ' ')
   }
