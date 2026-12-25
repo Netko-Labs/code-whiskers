@@ -2,6 +2,8 @@ import pino from 'pino'
 import pretty from 'pino-pretty'
 import { describeError } from './describe-error'
 
+export { describeError } from './describe-error'
+
 /**
  * ✧･ﾟ: *✧･ﾟ:* TEMP-REPO KAWAII LOGGER *:･ﾟ✧*:･ﾟ✧
  *

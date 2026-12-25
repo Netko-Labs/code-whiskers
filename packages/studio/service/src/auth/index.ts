@@ -1,4 +1,3 @@
-import { createLogger } from '@code-whiskers/logger'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { account, jwks, session, user, verification } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
@@ -7,8 +6,8 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { jwt, lastLoginMethod } from 'better-auth/plugins'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { AUTH_RATE_LIMIT } from './constants'
+import { logger } from './log'
 
-const logger = createLogger('auth')
 const { socialProviders, ...authOptions } = studioEnvConfig.auth
 
 /**
@@ -27,14 +26,7 @@ export const auth = betterAuth({
   appName: 'Studio',
   baseURL: studioEnvConfig.app.baseUrl,
   basePath: '/api/auth',
-  // Its own logger prints errors whole: a session it could not look up, with the session's token.
-  logger: {
-    log: (level, ...said: unknown[]) => {
-      const err = said.find((part) => part instanceof Error)
-      const [message = 'failed', ...about] = said.filter((part) => part !== err)
-      logger[level]({ err, ...(about.length > 0 && { about }) }, String(message))
-    },
-  },
+  logger,
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {

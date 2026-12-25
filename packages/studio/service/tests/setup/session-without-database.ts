@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { DrizzleQueryError } from 'drizzle-orm'
 import { auth } from '../../src'
 
 const [token = ''] = process.argv.slice(2)
@@ -17,6 +18,9 @@ await ask('/sign-in/social', {
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ provider: 'github', callbackURL: `/console/${token}` }),
 })
-// Its list of sessions hands over the bare error.
-Reflect.apply(logger.error, logger, [new Error(`Failed query: select 1\nparams: ${token}`)])
+// Not all of it names an error the same way: on its own, as its message, or among the details.
+const failed = new DrizzleQueryError('select 1', [token], new Error('gone'))
+for (const said of [[failed], [failed.message], ['not refreshed', { error: failed }]]) {
+  Reflect.apply(logger.error, logger, said)
+}
 process.exit()
