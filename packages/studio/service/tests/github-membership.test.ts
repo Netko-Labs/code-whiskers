@@ -108,6 +108,15 @@ describe('saveGithubSnapshot', () => {
     expect((await db.select().from(repository)).map((r) => r.id)).toEqual([API.id])
   })
 
+  test('what one account lets go of leaves the repositories of another alone', async () => {
+    await db.insert(organization).values({ ...NETKO, installationId: 2, accountId: 901 })
+    await db.insert(repository).values({ id: 20, installationId: 2, owner: 'lab', name: 'paws' })
+    const installed = [{ installationId: 1, repositoryIds: [API.id] }]
+    await saveGithubSnapshot('juan', { ...WHOLE, repositories: [API], installed })
+    const kept = await db.select().from(repository)
+    expect(kept.map(({ id }) => id).sort()).toEqual([API.id, 20])
+  })
+
   test('a reinstall brings the configuration, the members and paused repositories along', async () => {
     await addUser('ana')
     await saveGithubSnapshot('ana', WHOLE)

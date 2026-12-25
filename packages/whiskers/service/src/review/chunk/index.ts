@@ -1,5 +1,5 @@
 export { commentableLines } from './lines'
-export { isReviewable, planChunks, splitChunk } from './plan'
+export { isReviewable, isTakenForOutput, planChunks, splitChunk } from './plan'
 export {
   isAddition,
   isDeletion,

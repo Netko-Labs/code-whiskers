@@ -1,7 +1,7 @@
 import { posix } from 'node:path'
 import { httpStatusOf } from '../../shared/errors'
 import { fetchFileAtRef, octokitFor, type PrRef } from '../github'
-import { CONVENTION_NAMES, IMPORT, MAX_FILES, MAX_PROBED_DIRS } from './constants'
+import { CONVENTION_NAMES, IMPORT, MAX_FILES, MAX_IMPORT_HOPS, MAX_PROBED_DIRS } from './constants'
 import type { ConventionFile } from './types'
 
 /** The root and every ancestor directory of a changed file: where a convention file applies. */
@@ -54,14 +54,39 @@ async function readConvention(
 }
 
 /** The first files are read, the rest only named. */
-async function readAll(ref: PrRef, sha: string, paths: string[]): Promise<ConventionFile[]> {
-  const read = await Promise.all(
-    paths.slice(0, MAX_FILES).map((path) => readConvention(ref, sha, path)),
-  )
+async function readAll(
+  ref: PrRef,
+  sha: string,
+  paths: string[],
+  room = MAX_FILES,
+): Promise<ConventionFile[]> {
+  const read = await Promise.all(paths.slice(0, room).map((path) => readConvention(ref, sha, path)))
   return [
     ...read.filter((file) => file !== null),
-    ...paths.slice(MAX_FILES).map((path) => ({ path, content: null })),
+    ...paths.slice(room).map((path) => ({ path, content: null })),
   ]
+}
+
+/** What `files` import, and what that imports in turn; `listed` are read already. */
+async function readImports(
+  ref: PrRef,
+  sha: string,
+  files: ConventionFile[],
+  listed: string[],
+): Promise<ConventionFile[]> {
+  const known = new Set(listed)
+  const imported: ConventionFile[] = []
+  let importing = files
+  for (let hop = 0; hop < MAX_IMPORT_HOPS && importing.length > 0; hop += 1) {
+    const named = importing.flatMap(({ path, content }) =>
+      content ? importsOf(content, path) : [],
+    )
+    const paths = [...new Set(named)].filter((path) => !known.has(path))
+    for (const path of paths) known.add(path)
+    importing = await readAll(ref, sha, paths, Math.max(0, MAX_FILES - imported.length))
+    imported.push(...importing)
+  }
+  return imported
 }
 
 /** An AGENTS.md that is a link to CLAUDE.md, or a copy of it, is not told twice. */
@@ -103,7 +128,5 @@ export async function fetchConventions(
   const files = (await readAll(ref, sha, listed)).filter(
     ({ content }) => content !== null || !data.truncated,
   )
-  const imported = files.flatMap(({ path, content }) => (content ? importsOf(content, path) : []))
-  const extra = [...new Set(imported)].filter((path) => !listed.includes(path))
-  return withoutCopies([...files, ...(await readAll(ref, sha, extra))])
+  return withoutCopies([...files, ...(await readImports(ref, sha, files, listed))])
 }

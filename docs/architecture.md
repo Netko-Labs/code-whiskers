@@ -750,6 +750,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   GitHub takes 65,535 characters in a check, so a longer contract leaves out its suggestions there,
   then its lightest blockers, and says how many. A review that would be too long leaves out the
   lightest of the findings that are on no changed line, the only ones in its own text.
+- **Merge brief** (`review/brief`). Built without a model from the rounds that are stored. A round
+  gives up what was answered on GitHub after it, so the brief reads the conversations there to name
+  a blocker that went that way. It waits eight seconds for them, and says when it went without.
 
 ## Review providers
 

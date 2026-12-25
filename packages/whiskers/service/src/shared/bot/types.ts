@@ -1,4 +1,4 @@
-export type MentionCommand = 'fix' | 'review' | 'ignore' | 'remember' | 'question'
+export type MentionCommand = 'fix' | 'review' | 'ignore' | 'remember' | 'help' | 'question'
 
 /** What the bot does at one word, where a question is in anybody's own. */
 export type BotCommand = Exclude<MentionCommand, 'question'>

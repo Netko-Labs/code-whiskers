@@ -63,6 +63,8 @@ export type SettledListProps = FindingsPartProps & {
   label: string
   entries: ReviewedFinding[]
   className?: string
+  /** Rows of another kind, after the findings. */
+  children?: ReactNode
 }
 
 export type SettledGroupProps = {
@@ -109,8 +111,10 @@ export type ReviewNotesProps = ReviewProps & {
 }
 
 export type StandingOut = {
-  /** Findings that held the merge and went away without a fix. */
+  /** Findings that held the merge and were settled without a look at the code. */
   unfixed: ReviewedFinding[]
+  /** More of them, answered on GitHub after the round that raised them: no push here has them. */
+  waived: WhiskersMergeBrief['waived']
   hotspots: WhiskersMergeBrief['hotspots']
   remarks: string[]
   skippedNotes: WhiskersNote[]
@@ -120,6 +124,10 @@ export type BriefPlacesProps = ReviewThreadProps & Pick<StandingOut, 'hotspots'>
 
 export type BriefUnfixedProps = FindingsPartProps & {
   entries: ReviewedFinding[]
+} & Pick<StandingOut, 'waived'>
+
+export type WaivedRowProps = {
+  item: StandingOut['waived'][number]
 }
 
 export type BriefUncheckedProps = {

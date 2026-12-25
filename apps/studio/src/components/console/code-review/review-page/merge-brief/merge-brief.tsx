@@ -34,7 +34,12 @@ export function MergeBrief({ thread, onToggle }: FindingsPartProps) {
           </BriefLine>
         )}
         <BriefPlaces thread={thread} hotspots={out.hotspots} />
-        <BriefUnfixed thread={thread} entries={out.unfixed} onToggle={onToggle} />
+        <BriefUnfixed
+          thread={thread}
+          entries={out.unfixed}
+          waived={out.waived}
+          onToggle={onToggle}
+        />
         <BriefUnchecked remarks={out.remarks} notes={out.skippedNotes} />
         {brief.data && isNothingOut(out) && (
           <BriefLine label="Look closest at">

@@ -18,7 +18,8 @@ brought in. A force-push, a new base branch and `@code-whiskers review` have all
 
 - the description of the pull request (what that calls intended is no bug) and its conversation,
 - the repository's conventions: `CLAUDE.md` and `AGENTS.md` at the root and above the changed files,
-  with what they `@import`. Up to 32,000 characters fit, the sections about the changed files first,
+  with the Markdown they `@import` and what that imports in turn. Up to 32,000 characters fit, the
+  sections about the changed files first,
 - the [team memory](#team-memory) for the changed files,
 - the unresolved errors this instance has seen in those files,
 - whether CI already compiles the commit: with a green check named like `type`, `tsc`,
@@ -35,10 +36,13 @@ are checked after one push: those a coding agent waits for, those the last push 
 the most severe.
 
 **What is not read.** Lock files, build output, generated and vendored code, snapshots, images and
-other binaries, translations, bulk data and generator templates. Of a long file eight parts are read
-(14,000 characters each, 60,000 with Claude), and of a pull request the 3,000 files GitHub lists.
-What goes beyond that, or got no answer from the model, is named in the review, and such a review
-never approves.
+other binaries, translations, bulk data and generator templates. What lies in a folder called
+`build`, `out`, `target` or `coverage` passes for build output, unless that folder is inside `src`.
+Somebody may have written it all the same, so the review names those files.
+
+Of a long file eight parts are read (14,000 characters each, 60,000 with Claude), and of a pull
+request the 3,000 files GitHub lists. What goes beyond that, or got no answer from the model, is
+named in the review, and such a review never approves.
 
 **Docs-only pushes** pass without a model. When every file changed since the last reviewed commit
 matches the repository's docs paths, the check completes as *Docs only, not reviewed* on the verdict
@@ -75,8 +79,9 @@ verdict is the title of the check `code-whiskers review`, with the round and wha
 
 A round is a push that brought something to read. When a verdict ends the loop, *Ready to merge* or
 *Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what still
-blocks and what it still misses, the suggestions, what the reviewer went without, the files it kept
-coming back to, and the team notes it applied. It is one comment, kept current from then on.
+blocks and what it still misses, which blockers a person settled and the bot did not check for a
+fix, the suggestions, what the reviewer went without, the files it kept coming back to, and the team
+notes it applied. It is one comment, kept current from then on.
 
 Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
 while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
@@ -96,7 +101,8 @@ Insiders are heard: owners, members and collaborators of the repository, and who
 access. What an outsider writes, reacts or resolves settles nothing; the next review reads it. The
 bot answers where it was asked, also when nothing came of it: what was not done, why, and what to do
 next. An answer that GitHub did not take is kept for an hour: ask the same again and it is posted,
-without asking the model twice.
+without asking the model twice. It does not hear a mention in the summary of a review, nor one that
+an edit adds.
 
 | Write | On a line or a finding | On the pull request |
 | --- | --- | --- |
@@ -104,6 +110,7 @@ without asking the model twice.
 | `@code-whiskers fix [what]` | suggests a change you can commit | proposes one for each open blocker, or for what you name |
 | `@code-whiskers remember [kind]: <note>` | keeps a note about the file | keeps a note about the repository |
 | `@code-whiskers review` | reads the current commit again | the same |
+| `@code-whiskers help` | lists these | the same |
 | `@code-whiskers <question>` | answers from the finding and the file | answers from the changes, starting with the files you name |
 
 A large pull request does not fit into one answer: it names the files it did not read. A mention
@@ -114,10 +121,12 @@ no event for a reaction, so they are read every minute, and every quarter of an 
 review is three days old or the pull request is closed. That ends 30 days after the last review, and
 a day after the pull request closed.
 
-A reply of yours, a 👎 and a conversation you resolved are answers: the finding is not raised again
-on this pull request. If the bot closed one too early, open the conversation again. The finding then
-counts until a push writes a line that settles it, or until one of you resolves the conversation or
-reacts with 👎.
+A reply of yours, whatever it says, a 👎 and a conversation you resolved are answers: the finding is
+not raised again on this pull request, and holds the merge no longer. The bot does not check it for
+a fix then. When you push one, leave the conversation to the bot, which closes it once it has seen
+the fix. To ask something about it, or for a fix, mention the bot: that settles nothing. If the bot
+closed one too early, open the conversation again. The finding then counts until a push writes a line
+that settles it, or until one of you resolves the conversation or reacts with 👎.
 
 Findings can be dismissed in the console as well, and one that was dismissed, by `ignore` or 👎 too,
 comes back only there. No decision needs a push: the check, the bot's own review and the merge brief

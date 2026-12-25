@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Finding, Review } from '@code-whiskers/whiskers-domain'
 import { buildMergeBrief } from './build'
 import { BRIEF_MARKER } from './constants'
+import type { BriefInput } from './types'
 
 const review = (id: string, round: number, over: Partial<Review> = {}) =>
   ({
@@ -26,6 +27,20 @@ const finding = (reviewId: string, fingerprint: string, over: Partial<Finding> =
     threadUrl: null,
     ...over,
   }) as Finding
+
+/** People settled these blockers, as their conversations on GitHub tell it. */
+const waived = (...ids: string[]): BriefInput['waived'] =>
+  ids.map((fingerprint) => ({
+    fingerprint,
+    severity: fingerprint === 'wf_gone' ? 'critical' : 'high',
+    title: `Title ${fingerprint}`,
+    file: 'src/otp.ts',
+    line: 9,
+    threadUrl: 'https://github.com/a/b/pull/1#discussion_r2',
+    doneWhen: null,
+    recheck: null,
+    recheckReason: null,
+  }))
 
 describe('buildMergeBrief', () => {
   test('nothing to brief before a loop verdict exists', () => {
@@ -108,14 +123,69 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain('### Not read in full\n- `src/big.ts`')
   })
 
+  test('a blocker a person settled is named as not checked, until it is open again', () => {
+    const reviews = [
+      review('r1', 1),
+      review('r2', 2, {
+        loopVerdict: 'mergeable',
+        fixedSinceLastRound: ['wf_fixed'],
+        withdrawnSinceLastRound: ['wf_wrong'],
+      }),
+    ]
+    const findings = [
+      finding('r1', 'wf_fixed'),
+      finding('r1', 'wf_wrong'),
+      finding('r1', 'wf_answered', { threadUrl: 'https://github.com/a/b/pull/1#discussion_r1' }),
+      finding('r1', 'wf_small', { severity: 'low' }),
+      finding('r1', 'wf_lowered'),
+      finding('r2', 'wf_lowered', { severity: 'medium' }),
+    ]
+    const brief = buildMergeBrief({ pr: 'a/b#1', reviews, findings })
+    expect(brief?.waived.map(({ title }) => title)).toEqual(['Title wf_answered'])
+    expect(brief?.markdown).toContain(
+      '### Not checked for a fix (a person answered, resolved or dismissed it)\n- **high** [Title wf_answered](https://github.com/a/b/pull/1#discussion_r1)',
+    )
+    const again = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [...reviews, review('r3', 3)],
+      findings: [...findings, finding('r3', 'wf_answered')],
+    })
+    expect(again?.open.map(({ title }) => title)).toEqual(['Title wf_answered'])
+    expect(again?.waived).toEqual([])
+  })
+
+  test('one that only its conversation still names is named too, and none of them twice', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [
+        review('r1', 1),
+        review('r2', 2, {
+          fixedSinceLastRound: ['wf_fixed'],
+          withdrawnSinceLastRound: ['wf_wrong'],
+        }),
+      ],
+      findings: [finding('r1', 'wf_answered'), finding('r2', 'wf_open')],
+      dismissed: [finding('r2', 'wf_dismissed')],
+      waived: waived('wf_fixed', 'wf_wrong', 'wf_answered', 'wf_open', 'wf_dismissed', 'wf_gone'),
+    })
+    expect(brief?.waived.map(({ title }) => title)).toEqual([
+      'Title wf_gone',
+      'Title wf_answered',
+      'Title wf_dismissed',
+    ])
+    expect(brief?.markdown).toContain(
+      '- **critical** [Title wf_gone](https://github.com/a/b/pull/1#discussion_r2) `src/otp.ts:9`\n',
+    )
+  })
+
   test('the files it kept coming back to are named, and a list with nothing in it is not', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
       reviews: [review('r1', 1), review('r2', 2, { loopVerdict: 'mergeable' })],
       findings: [
-        finding('r1', 'wf_a'),
+        finding('r1', 'wf_a', { severity: 'medium' }),
         finding('r1', 'wf_b'),
-        finding('r1', 'wf_c', { file: 'src/sms.ts' }),
+        finding('r1', 'wf_c', { file: 'src/sms.ts', severity: 'medium' }),
         finding('r2', 'wf_b', { severity: 'low' }),
       ],
     })

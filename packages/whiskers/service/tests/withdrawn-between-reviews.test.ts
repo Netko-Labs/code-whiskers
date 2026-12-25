@@ -70,6 +70,9 @@ describe('a blocker withdrawn between two reviews', () => {
     expect(review).toMatchObject({ round: 2, withdrawnSinceLastRound: [id] })
     expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [id] })
     expect(await brief()).toContain(`${SECTION}\n- round 2: ${SKIPS.title}`)
+    expect(pull.reviews.at(-1)).toMatchObject({
+      body: expect.not.stringContaining('answered by you'),
+    })
   })
 
   test('is named by a push that changed only docs and came before the verdict was counted again', async () => {

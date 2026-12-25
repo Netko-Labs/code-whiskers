@@ -100,8 +100,8 @@ are not asked for again. Once the App's id and key are set, the token is not use
    that were open before are read when somebody pushes to them or writes `@<slug> review`.
 
 If nothing happens, look at Settings → General first. *Needs attention* there names a variable the
-worker is missing, an id and key GitHub does not take, and a webhook secret that is not the App's;
-the worker logs what is missing when it starts. For anything else, the App's page → Advanced →
+worker is missing, an id and key GitHub does not take, and a webhook secret that is not the App's; a
+deployed worker logs what is missing when it starts. For anything else, the App's page → Advanced →
 Recent Deliveries shows what GitHub sent and what came back. `401` means `GITHUB_WEBHOOK_SECRET` is
 not the App's webhook secret; `5xx` means studio does not reach the worker at `WHISKERS_URL`. A few
 of those around a deploy are normal: the worker asks GitHub for them again within minutes. No

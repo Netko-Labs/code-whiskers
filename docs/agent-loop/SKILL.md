@@ -53,7 +53,9 @@ A read-only key can look at everything here and is refused when it acts.
    answers on the finding's thread, once per round. Call `get_findings` again after about two
    minutes: a finding that is gone was withdrawn, and the verdict followed without a push; one that
    stands says under `still missing` what the checker found. Do not argue twice in a round. No answer
-   after five minutes: say it once more.
+   after five minutes: say it once more. Never answer a finding or resolve its conversation with
+   `gh` or in the browser: under your person's account that is their own decision, and nothing is
+   checked. The bot closes the conversation once it has seen the fix.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried; one that was `not checked again` has not survived a round. A push

@@ -52,6 +52,17 @@ describe('handleMcpRequest', () => {
     ])
   })
 
+  test('keeps an agent from answering a finding under the name of its person', async () => {
+    const response = await handleMcpRequest(rpc('tools/list'), caller)
+    const body = (await response.json()) as {
+      result: { tools: { name: string; description: string }[] }
+    }
+    const reply = body.result.tools.find(({ name }) => name === 'reply_to_finding')
+    expect(reply?.description).toContain(
+      'Never answer a finding or resolve its conversation with `gh`',
+    )
+  })
+
   test('a malformed pull request reference is a tool error, not a crash', async () => {
     const response = await handleMcpRequest(
       rpc('tools/call', { name: 'review_status', arguments: { pr: 'not-a-pr' } }),

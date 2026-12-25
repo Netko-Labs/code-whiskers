@@ -9,6 +9,7 @@ export const COMMAND_WORDS: Record<string, MentionCommand> = {
   dismiss: 'ignore',
   remember: 'remember',
   learn: 'remember',
+  help: 'help',
 }
 
 /** `ignore: …` and `ignore — …`, but the text of `ignore -1 …` and `ignore .env …` is kept whole. */

@@ -15,7 +15,7 @@ export const status = async () => {
   const dockerRunning = await runQuiet(['docker', 'info'])
     .then(() => true)
     .catch(() => false)
-  console.log(`Docker: ${dockerRunning ? '✓ Running' : '✗ Not running'}`)
+  console.log(`Docker: ${dockerRunning ? '✓ Running' : '✗ Does not answer'}`)
 
   if (dockerRunning) {
     const containers = await runQuiet(['docker', 'ps', '--format', '{{.Names}}']).catch(() => '')

@@ -41,6 +41,7 @@ export const NOT_DONE: Record<RequestKind, string> = {
   review: 'No review was started',
   ignore: 'The finding may not have been dismissed',
   remember: 'The note may not have been saved',
+  help: 'The commands were not listed',
   question: 'The question was not answered',
   ruling: 'The finding was not checked again and stays open',
 }

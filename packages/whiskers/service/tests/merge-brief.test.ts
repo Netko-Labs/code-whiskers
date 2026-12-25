@@ -4,15 +4,17 @@ import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
+import { ANSWERS_UNKNOWN } from '../src/review/brief/constants'
+import { waivedOn } from '../src/review/waived'
 import { endReviews } from './review-run/support'
 import { CART_DIFF, CART_LINES, cartChange, nameOf, SKIPS, SUMS_ALL } from './support/cart'
 import { deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
-import { holdCall, httpError } from './support/github'
+import { holdCall, httpError, refuseCalls } from './support/github'
 import { tooManyRules } from './support/memory'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { skipsFixed } from './support/rulings'
-import { BOT } from './support/threads'
+import { BOT, resolveAs, threadOn } from './support/threads'
 
 let pull: PullRequest
 
@@ -26,6 +28,9 @@ afterEach(async () => {
   await endReviews()
   mock.restore()
 })
+
+/** The section on blockers that people settled, with the one these tests raise in it. */
+const NOT_CHECKED = new RegExp(`### Not checked for a fix .*\\n- \\*\\*high\\*\\* .*${SKIPS.title}`)
 
 const edits = () => pull.github.to('PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}')
 const briefs = () => pull.comments.filter(({ body }) => body.includes(BRIEF_MARKER))
@@ -135,10 +140,52 @@ describe('the merge brief on the pull request', () => {
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
     expect(briefs()[0]?.body).toContain('Ready to merge')
+    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
     pull.dismissed = []
     await applyDecision(REF)
     expect(briefs()).toHaveLength(1)
     expect(briefs()[0]?.body).toContain('Needs changes')
+    expect(briefs()[0]?.body).not.toMatch(NOT_CHECKED)
+  })
+
+  test('names a blocker that a person let go before the push that ended the loop', async () => {
+    await push('aaaaaaa1', [SKIPS])
+    pull.dismissed = [nameOf(SKIPS)]
+    await push('bbbbbbb1', [], '## Merge brief — Ready to merge', '0 blockers open')
+    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+  })
+
+  test('names one that was answered in the round that raised it, and lost its row with that', async () => {
+    await push('aaaaaaa1', [SKIPS])
+    resolveAs('ana', threadOn(pull))
+    await applyDecision(REF)
+    expect(briefs()[0]?.body).toContain('Ready to merge')
+    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    await push('bbbbbbb1', [], 'Ready to merge', 'round 2')
+    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    resolveAs(null, threadOn(pull))
+    await push('ccccccc1', [SKIPS], 'Needs changes', '1 blocker open')
+    expect(briefs()[0]?.body).not.toMatch(NOT_CHECKED)
+  })
+
+  test('says that it may lack one when GitHub does not tell, and waits seconds for that', async () => {
+    await push('aaaaaaa1', [SKIPS])
+    resolveAs('ana', threadOn(pull))
+    await applyDecision(REF)
+    expect(await mergeBriefOf(REF)).toMatchObject({
+      waived: [{ title: SKIPS.title }],
+      remarks: [],
+    })
+    const isConversations = (call: string) => call.includes('reviewThreads')
+    const isBack = await refuseCalls(isConversations, 502)
+    const brief = await mergeBriefOf(REF)
+    expect(brief).toMatchObject({ verdict: 'mergeable', waived: [], remarks: [ANSWERS_UNKNOWN] })
+    expect(brief?.markdown).toContain(ANSWERS_UNKNOWN)
+    isBack()
+
+    const { release } = await holdCall(isConversations)
+    expect(await waivedOn(REF, 20)).toBeNull()
+    release()
   })
 
   test('that GitHub did not take is brought up to date by the next look', async () => {

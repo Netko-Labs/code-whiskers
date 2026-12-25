@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { countReviews, getLoopHistory, getRepositoryIssues } from '../../queries'
-import { commentableLines } from '../chunk'
+import { commentableLines, isTakenForOutput } from '../chunk'
 import { buildPrContext } from '../context'
 import { buildConventionsContext, fetchConventions } from '../conventions'
 import { readDecisions } from '../decisions'
@@ -94,6 +94,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     conventions: conventionFiles && conventions.left,
     isDescriptionCut: description.isCut,
     conversation: { ...progress.left, isUnread: conversation.isUnread ?? false },
+    takenForOutput: changedFiles.filter(isTakenForOutput),
   })
   if (context) {
     logger.info(

@@ -95,6 +95,12 @@ describe('mentionConfigFrom', () => {
 })
 
 describe('assertProductionEnv', () => {
+  test('names everything that is missing at once, and nothing starts', () => {
+    expect(() =>
+      assertProductionEnv({ ...PRODUCTION, DATABASE_URL: '', WEB_BASE_URL: undefined }),
+    ).toThrow('DATABASE_URL, WEB_BASE_URL')
+  })
+
   test('a provider credential missing from env is no warning: studio may hold it', () => {
     expect(assertProductionEnv({ ...PRODUCTION, REVIEW_PROVIDER: 'claude' })).toEqual([])
   })

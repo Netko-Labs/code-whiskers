@@ -6,6 +6,8 @@ import {
   SIGN_IN_CANCELLED,
   SIGN_IN_EXPIRED,
   SIGN_IN_FAILED,
+  SIGN_IN_NOT_SET_UP,
+  SIGN_IN_NOT_STARTED,
 } from './values'
 
 /** GitHub signs in whoever it last knew, unless it is told to ask. */
@@ -17,6 +19,11 @@ export function signInRequest({ redirect, account }: SignInSearch): SignInReques
     errorCallbackURL: url,
     ...(account && { additionalParams: GITHUB_ACCOUNT_PICKER }),
   }
+}
+
+/** Why nobody was sent to GitHub: without a client id and secret, studio has no such provider. */
+export function startFailureText(code?: string): string {
+  return code === 'PROVIDER_NOT_FOUND' ? SIGN_IN_NOT_SET_UP : SIGN_IN_NOT_STARTED
 }
 
 /** better-auth and GitHub report codes; a person gets what happened and what to do. */

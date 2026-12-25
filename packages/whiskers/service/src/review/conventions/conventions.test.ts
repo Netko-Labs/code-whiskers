@@ -35,18 +35,23 @@ describe('importsOf', () => {
 })
 
 describe('fetchConventions', () => {
-  const github = (files: Record<string, string | number>) =>
+  /** Answers with the paths that were asked for. */
+  const github = (files: Record<string, string | number>): string[] => {
+    const asked: string[] = []
     fakeGithub({
       'GET /repos/{owner}/{repo}/git/trees/{tree_sha}': {
         truncated: false,
         tree: Object.keys(files).map((path) => ({ type: 'blob', path })),
       },
       'GET /repos/{owner}/{repo}/contents/{path}': ({ path }) => {
+        asked.push(String(path))
         const content = files[String(path)] ?? 404
         if (typeof content === 'number') throw httpError(content)
         return { content: Buffer.from(content).toString('base64'), encoding: 'base64' }
       },
     })
+    return asked
+  }
 
   test('an AGENTS.md that links to CLAUDE.md is read once, and what both import too', async () => {
     const text = 'Follow @docs/style.md, never @docs/gone.md.'
@@ -55,6 +60,33 @@ describe('fetchConventions', () => {
       { path: 'CLAUDE.md', content: text },
       { path: 'docs/style.md', content: 'Use Bun.' },
     ])
+  })
+
+  test('what an imported file imports is read too, and each file once', async () => {
+    const files = {
+      'CLAUDE.md': '@docs/rules.md',
+      'docs/rules.md': 'No any. Money: @./style/money.md',
+      'docs/style/money.md': 'Integer cents, see @../rules.md and @../../CLAUDE.md',
+    }
+    const asked = github(files)
+    expect(await fetchConventions(REF, 'base000', ['src/a.ts'])).toEqual(
+      Object.entries(files).map(([path, content]) => ({ path, content })),
+    )
+    expect(asked).toEqual(Object.keys(files))
+  })
+
+  test('a chain of imports is followed five files deep, and of many at once some are only named', async () => {
+    const paths = Array.from({ length: 20 }, (_, at) => `docs/${at}.md`)
+    const files = (textOf: (at: number) => string) =>
+      Object.fromEntries(paths.map((path, at) => [path, textOf(at)]))
+    github({ 'CLAUDE.md': '@docs/0.md', ...files((at) => `Rule ${at}. @./${at + 1}.md`) })
+    const chain = await fetchConventions(REF, 'base000', [])
+    expect(chain.map(({ path }) => path)).toEqual(['CLAUDE.md', ...paths.slice(0, 5)])
+
+    github({ 'CLAUDE.md': paths.map((path) => `@${path}`).join('\n'), ...files((at) => `${at}`) })
+    const many = await fetchConventions(REF, 'base000', [])
+    expect(many.filter(({ content }) => content === null)).toHaveLength(4)
+    expect(many).toHaveLength(21)
   })
 
   test('a file GitHub fails on is named, not forgotten', async () => {

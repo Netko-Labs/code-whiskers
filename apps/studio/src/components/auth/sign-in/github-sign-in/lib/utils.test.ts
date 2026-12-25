@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { failureText, signInRequest } from './utils'
+import { failureText, signInRequest, startFailureText } from './utils'
 
 test('someone who left for another account is asked by GitHub which one, and still gets where they were going', () => {
   const back = '/sign-in?redirect=%2Fconsole%2Fissues%2F42'
@@ -14,6 +14,12 @@ test('someone who left for another account is asked by GitHub which one, and sti
     errorCallbackURL: `${back}&account=other`,
     additionalParams: { prompt: 'select_account' },
   })
+})
+
+test('a server without its GitHub client says what to set, not to try again', () => {
+  expect(startFailureText('PROVIDER_NOT_FOUND')).toContain('GITHUB_CLIENT_ID')
+  expect(startFailureText('PROVIDER_NOT_FOUND')).not.toContain('Try again')
+  expect(startFailureText()).toContain('Try again')
 })
 
 test('a sign-in that did not finish is told in words, never in its code', () => {

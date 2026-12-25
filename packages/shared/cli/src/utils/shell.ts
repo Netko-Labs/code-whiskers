@@ -5,6 +5,8 @@ import { $ } from 'bun'
 
 /** What the system takes to give up a port once its process is gone. */
 const PORT_RELEASE_MS = 1000
+/** Docker Desktop can hang for good, and every question to it with it. */
+const ANSWER_MS = 3000
 
 /**
  * ✧･ﾟ: *✧･ﾟ:* SHELL UTILITIES *:･ﾟ✧*:･ﾟ✧
@@ -72,9 +74,12 @@ export function stopRequest(): Promise<number> {
   })
 }
 
-/** Runs a command whose output is what the caller gets. */
-export async function runQuiet(command: string[]) {
-  return $`${command}`.quiet().text()
+/** Runs a command whose output is what the caller gets, or fails when it has none for a while. */
+export async function runQuiet(command: string[]): Promise<string> {
+  const proc = Bun.spawn(command, { stdout: 'pipe', stderr: 'ignore', timeout: ANSWER_MS })
+  const output = await proc.stdout.text()
+  if ((await proc.exited) !== 0) throw new Error(`No answer: ${command.join(' ')}`)
+  return output
 }
 
 export async function findProcessOnPort(port: number): Promise<string | null> {

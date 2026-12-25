@@ -130,7 +130,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Reply to a finding',
       description:
-        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, and is told what is left until the finding closes. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, one that stands says there what is still missing, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
+        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, and is told what is left until the finding closes. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, one that stands says there what is still missing, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too. Never answer a finding or resolve its conversation with `gh`: under your person\'s account that is their own decision, and nothing is checked.',
       inputSchema: McpReplyInputSchema,
     },
     ({ pr, id, kind, message }) =>

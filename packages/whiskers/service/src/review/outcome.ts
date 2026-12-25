@@ -12,7 +12,7 @@ const logger = createLogger('whiskers-review')
 // Halving twice turns one 24k chunk into four; past that the timeout is not size.
 const MAX_SPLIT_DEPTH = 2
 const NOTHING_REVIEWABLE =
-  'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, generated or vendored code, binaries).'
+  'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, build output, generated or vendored code, binaries).'
 const NOTHING_READ = 'Everything reviewable in this change is too long to read.'
 
 /**

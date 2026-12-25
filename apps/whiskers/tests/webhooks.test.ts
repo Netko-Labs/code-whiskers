@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { app } from '@code-whiskers/whiskers-api'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { headOf, logged, REPOSITORY, refused, until, WEBHOOK_SECRET, written } from './setup'
 
 const CHECKS = 'POST /repos/acme/shop/check-runs'
@@ -58,6 +59,19 @@ describe('who may knock', () => {
     ['64 characters outside ASCII', `sha256=${'é'.repeat(64)}`],
   ])('%s does not', async (_what, signature) => {
     expect((await post('ping', PING, signature)).status).toBe(401)
+  })
+
+  test('in production nothing does while the worker has no secret to check against', async () => {
+    whiskersEnvConfig.app.dev = false
+    whiskersEnvConfig.github.webhookSecret = ''
+    try {
+      for (const signature of [null, sign(PING), sign(PING, '')]) {
+        expect((await post('ping', PING, signature)).status).toBe(401)
+      }
+    } finally {
+      whiskersEnvConfig.app.dev = true
+      whiskersEnvConfig.github.webhookSecret = WEBHOOK_SECRET
+    }
   })
 })
 

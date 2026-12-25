@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { whiskersFindingSchema, whiskersLoopVerdictSchema, whiskersNoteSchema } from './reviews'
 
 const briefItemSchema = whiskersFindingSchema.pick({
+  fingerprint: true,
   severity: true,
   title: true,
   file: true,
@@ -18,6 +19,7 @@ export const whiskersMergeBriefSchema = z.object({
   isReplaced: z.boolean().default(false),
   humanReason: z.enum(['round_limit', 'stalled', 'unread']).nullish().catch(null),
   open: z.array(briefItemSchema).default([]),
+  waived: z.array(briefItemSchema).default([]),
   suggestions: z.array(briefItemSchema).default([]),
   unread: z.array(z.string()).default([]),
   hotspots: z.array(z.object({ file: z.string(), findings: z.number() })).default([]),

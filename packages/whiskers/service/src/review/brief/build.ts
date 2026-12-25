@@ -4,6 +4,7 @@ import { byWeight, MAX_ROUNDS, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
 import {
+  ANSWERS_UNKNOWN,
   BRIEF_MARKER,
   HOTSPOT_LIMIT,
   HUMAN_REASON,
@@ -11,7 +12,7 @@ import {
   LIST_LIMIT,
   MEMORY_LIMIT,
 } from './constants'
-import type { BriefInput, BriefItem, BriefNote, BriefRound, MergeBrief } from './types'
+import type { BriefInput, BriefItem, BriefNote, BriefRound, MergeBrief, WaivedItem } from './types'
 
 const where = (item: Pick<BriefItem, 'file' | 'line'>) =>
   `\`${item.file}${item.line ? `:${item.line}` : ''}\``
@@ -83,6 +84,30 @@ function roundsOf(reviews: Review[], findings: Finding[]): BriefRound[] {
   return [...rounds.values()]
 }
 
+/** Blockers no round has any more, and none names as fixed or withdrawn: a person settled them. */
+function settledOf(reviews: Review[], findings: Finding[]): Finding[] {
+  const left = new Map<string, Finding>()
+  for (const { id, fixedSinceLastRound = [], withdrawnSinceLastRound = [] } of reviews) {
+    for (const settled of [...fixedSinceLastRound, ...withdrawnSinceLastRound]) left.delete(settled)
+    for (const row of findings) {
+      if (row.reviewId === id && row.fingerprint) left.set(row.fingerprint, row)
+    }
+  }
+  return [...left.values()].filter(({ severity }) => BLOCKING_SEVERITIES.has(severity))
+}
+
+/** Those of `waived` that no round knows: raised in one, and answered before the next. */
+function unknownTo(reviews: Review[], rows: Finding[], waived: WaivedItem[]): WaivedItem[] {
+  const known = new Set([
+    ...rows.map(({ fingerprint }) => fingerprint),
+    ...reviews.flatMap(({ fixedSinceLastRound = [], withdrawnSinceLastRound = [] }) => [
+      ...fixedSinceLastRound,
+      ...withdrawnSinceLastRound,
+    ]),
+  ])
+  return waived.filter(({ fingerprint }) => !known.has(fingerprint))
+}
+
 /** Not stored, so it is told from what is: see `limitLoop` for the ways the loop hands over. */
 function humanReasonOf(verdict: LoopVerdict, round: number, open: number): HumanReason | null {
   if (verdict !== 'needs_human') return null
@@ -108,11 +133,16 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const current = input.findings.filter((f) => f.reviewId === latest.id).toSorted(byWeight)
   const open = current.filter((f) => BLOCKING_SEVERITIES.has(f.severity))
   const suggestions = current.filter((f) => !BLOCKING_SEVERITIES.has(f.severity))
+  const rows = [...input.findings, ...(input.dismissed ?? [])]
+  const waived = [
+    ...settledOf(input.reviews, rows).filter((f) => !current.includes(f)),
+    ...unknownTo(input.reviews, rows, input.waived ?? []),
+  ].toSorted(byWeight)
   const hotspots = hotspotsOf(input.findings)
   const memory = (latest.memoryApplied ?? []).slice(0, MEMORY_LIMIT)
   const memorySkipped = latest.memorySkipped ?? []
   const unread = latest.unreadFiles ?? []
-  const remarks = latest.remarks ?? []
+  const remarks = [...(latest.remarks ?? []), ...(input.waived === null ? [ANSWERS_UNKNOWN] : [])]
   const round = latest.round ?? rounds.length
   const fixedCount = rounds.reduce((total, r) => total + r.fixed.length, 0)
 
@@ -136,6 +166,10 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
       rounds.flatMap((r) => r.withdrawn.map((title) => `- round ${r.round}: ${title}`)),
     ),
     list('Still blocking', open.map(itemLine)),
+    list(
+      'Not checked for a fix (a person answered, resolved or dismissed it)',
+      waived.map(itemLine),
+    ),
     list(
       'Not read in full',
       unread.map((file) => `- \`${file}\``),
@@ -167,6 +201,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
     humanReason,
     rounds,
     open,
+    waived,
     suggestions,
     unread,
     remarks,
