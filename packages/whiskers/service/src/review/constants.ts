@@ -7,6 +7,10 @@ export const LISTED_WITHIN_MS = 60_000
  * ten seconds, and should hear before that it is GitHub who does not answer.
  */
 export const GITHUB_ANSWER_MS = 8_000
+/** GitHub creates the check runs of a push some seconds after it: none at first says nothing yet. */
+export const CI_BEGINS_WITHIN_MS = 60_000
+/** Reviewed commits asked for their CI, at two requests each, when none ran on the newest. */
+export const MAX_CI_LOOK_BACK = 3
 /** Of a thousand dismissals each: a stop for a studio that never ends its list. */
 export const MAX_SUPPRESSION_PAGES = 50
 /** GitHub's compare lists no more files than this: a list that long may be cut, so none trusts it. */

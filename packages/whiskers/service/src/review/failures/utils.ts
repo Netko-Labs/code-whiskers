@@ -9,6 +9,9 @@ function isOffline(error: unknown): boolean {
   return typeof code === 'string' && OFFLINE_CODES.has(code)
 }
 
+export const isFromGithub = (error: unknown): boolean =>
+  error instanceof Error && GITHUB_ERROR_NAMES.has(error.name)
+
 /** What went wrong, by what whoever asked can do about it. */
 export function failureKindOf(error: unknown): FailureKind {
   const cause = RetryError.isInstance(error) ? error.lastError : error
@@ -17,7 +20,7 @@ export function failureKindOf(error: unknown): FailureKind {
   if (isRefusedKey(cause) || LoadAPIKeyError.isInstance(cause)) return 'key'
   if (NoObjectGeneratedError.isInstance(cause)) return 'unreadable'
   if (cause instanceof ReviewProviderError) return cause.isTransient ? 'busy' : 'refused'
-  if (GITHUB_ERROR_NAMES.has(name)) return isTransient(cause) ? 'github_down' : 'github_refused'
+  if (isFromGithub(cause)) return isTransient(cause) ? 'github_down' : 'github_refused'
   if (isOffline(cause)) return 'busy'
   if (!APICallError.isInstance(cause)) return 'unknown'
   if (cause.statusCode === 401) return 'key'
@@ -35,3 +38,7 @@ export function failureReasonOf(error: unknown): string {
   const isOurs = error instanceof ReviewProviderError || error instanceof AgentRunError
   return isOurs ? error.message : FAILURE_REASON[failureKindOf(error)]
 }
+
+/** It came, it was paid for, and nothing can be done with it: no stall that asking later gets past. */
+export const isUselessAnswer = (error: unknown): boolean =>
+  error instanceof AgentRunError || failureKindOf(error) === 'unreadable'

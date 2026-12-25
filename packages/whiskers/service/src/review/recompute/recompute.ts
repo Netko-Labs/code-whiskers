@@ -5,8 +5,9 @@ import { reviseReview } from '../../mutations'
 import { getLoopHistory, getStandingReview, isReviewRunning } from '../../queries'
 import { announce } from '../../realtime'
 import { busyWith } from '../../shared/busy'
+import { httpStatusOf } from '../../shared/errors'
 import { publishMergeBrief } from '../brief-publish'
-import { fetchPrHead, type PrRef } from '../github'
+import { fetchPrHead, type PrHead, type PrRef } from '../github'
 import { findingRows } from '../loop'
 import { followConsole, tellVerdict } from './tell'
 import type { Recomputed, RecomputeObstacle } from './types'
@@ -14,18 +15,26 @@ import { weighNow } from './weigh'
 
 const logger = createLogger('whiskers-review')
 
+async function headNow(ref: PrRef): Promise<PrHead | 'closed' | 'unreachable'> {
+  try {
+    const head = await fetchPrHead(ref)
+    return head.state === 'open' ? head : 'closed'
+  } catch (error) {
+    // It went with its repository, or the App may no longer see it: nobody is left to tell.
+    if (httpStatusOf(error) === 404) return 'closed'
+    logger.warn({ ...ref, err: error }, 'pull request not readable, so a decision is not applied')
+    return 'unreachable'
+  }
+}
+
 /**
  * A push, a review or a merge since makes this round old news, and nothing here corrects it. Nor
  * does it once the commit was to be read again: with a new base branch it is another diff.
  */
 async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle | null> {
   if (await isReviewRunning(ref)) return 'running'
-  const head = await fetchPrHead(ref).catch((error: unknown) => {
-    logger.warn({ ...ref, err: error }, 'pull request not readable, so a decision is not applied')
-    return null
-  })
-  if (!head) return 'unreachable'
-  if (head.state !== 'open') return 'closed'
+  const head = await headNow(ref)
+  if (typeof head === 'string') return head
   if (head.sha !== review.headSha) return 'moved'
   const standing = await getStandingReview(ref, review.headSha)
   if (!standing) return 'replaced'

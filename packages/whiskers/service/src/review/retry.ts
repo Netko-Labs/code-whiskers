@@ -1,8 +1,11 @@
 import { httpStatusOf } from '../shared/errors'
+import { isQuotaSpent } from './github'
 import { ReviewProviderError } from './providers'
 
 // Provider stalls and GitHub 5xx clear within minutes; a third failure is worth a human's look.
 export const RETRY_DELAYS_MS = [30_000, 120_000]
+// What was read is paid for, so GitHub gets longer to take it.
+export const TELL_DELAYS_MS = [30_000, 120_000, 300_000, 600_000]
 // A usage limit that resets later than this is reported, not slept on: the review holds a slot.
 const MAX_RETRY_WAIT_MS = 15 * 60_000
 // A malformed sample counts as transient too: cheap models emit unparseable JSON
@@ -29,6 +32,7 @@ export function backoffMs(attempt: number): number {
  */
 export function isTransient(error: unknown): boolean {
   if (error instanceof ReviewProviderError) return error.isTransient
+  if (isQuotaSpent(error)) return true
   const status = httpStatusOf(error)
   if (status === undefined) return true
   return status === 408 || status === 429 || status >= 500
@@ -39,8 +43,9 @@ export function retryDelayFor(
   error: unknown,
   attempt: number,
   now = Date.now(),
+  delays = RETRY_DELAYS_MS,
 ): number | undefined {
-  const delay = RETRY_DELAYS_MS[attempt]
+  const delay = delays[attempt]
   if (delay === undefined || !isTransient(error)) return undefined
   if (!(error instanceof ReviewProviderError) || error.retryAtMs === undefined) return delay
   const wait = error.retryAtMs - now

@@ -9,6 +9,7 @@ import { findRepositoryBySlug } from '../queries/memory'
 import { howToFill, personMayAsk, whatIsUnread } from './gap'
 import { redCi, whyShut } from './merge-reasons'
 import type { AccessiblePr, MergeVerdict, PrRef, ToolResult, WorkerFailure } from './types'
+import { RECHECK_IF_FIXED } from './values'
 
 export function parsePrRef(value: string): PrRef | null {
   const match = PR_REF_PATTERN.exec(value)
@@ -112,13 +113,12 @@ const oneLine = (value: unknown): string =>
 function findingLine(finding: Record<string, unknown>, isBlocker: boolean): string {
   const where =
     typeof finding.line === 'number' ? `${finding.file}:${finding.line}` : String(finding.file)
-  const said = (label: string, value: unknown) =>
-    isBlocker && value ? `${label} ${oneLine(value)}` : ''
+  const said = (label: string, value: unknown) => (value ? `${label} ${oneLine(value)}` : '')
   return [
     where,
     finding.severity,
     oneLine(finding.title),
-    said('done when', finding.done_when),
+    isBlocker && said('done when', finding.done_when),
     said('still missing:', finding.still_missing),
     said('not checked again:', finding.not_checked),
     `id ${finding.id}`,
@@ -138,16 +138,11 @@ function settledLine(review: LoopReview): string {
 }
 
 /** Blockers nobody could look at again read like ones that are still there. */
-function uncheckedLine(review: LoopReview): string {
-  const { blockers, verdict } = review
+function uncheckedLine({ blockers }: LoopReview, advice: string): string {
   const count = blockers.filter((finding) => finding.not_checked).length
   if (count === 0) return ''
   const what = count === 1 ? '1 blocker' : `${count} blockers`
-  const next =
-    verdict === 'needs_human'
-      ? personMayAsk(review)
-      : 'call request_review if the fix is in this commit already'
-  return `${what} could not be checked again: ${next}.`
+  return `${what} could not be checked again${advice}.`
 }
 
 /**
@@ -155,8 +150,13 @@ function uncheckedLine(review: LoopReview): string {
  * acting on it, then a line per blocker (`file:line · severity · claim · done when … · id`) and a
  * shorter one per suggestion.
  */
-export function renderDigest(review: LoopReview, note: string | null = null): string {
-  const { blockers, suggestions } = review
+export function renderDigest(
+  review: LoopReview,
+  note: string | null = null,
+  // An older worker does not say.
+  mayAskAgain = review.verdict !== 'needs_human',
+): string {
+  const { blockers, suggestions, incomplete, bot_handle: handle } = review
   const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
   const lines = [
     [
@@ -168,11 +168,14 @@ export function renderDigest(review: LoopReview, note: string | null = null): st
     ].join(' · '),
   ]
   if (note) lines.push(`Note: ${note}`)
-  const { incomplete } = review
+  // Once something came after this review, the note says what to do.
+  const advise = (advice: string) => (note ? '' : advice)
   if (incomplete) {
-    lines.push(`Incomplete: ${whatIsUnread(incomplete)}; ${howToFill(incomplete, review)}.`)
+    const fill = advise(`; ${howToFill(incomplete, mayAskAgain, handle)}`)
+    lines.push(`Incomplete: ${whatIsUnread(incomplete)}${fill}.`)
   }
-  lines.push(...[uncheckedLine(review), settledLine(review)].filter(Boolean))
+  const recheck = advise(`: ${mayAskAgain ? RECHECK_IF_FIXED : personMayAsk(handle)}`)
+  lines.push(...[uncheckedLine(review, recheck), settledLine(review)].filter(Boolean))
   if (blockers.length > 0) {
     lines.push('', 'Blockers:', ...blockers.map((f) => `- ${findingLine(f, true)}`))
   }
@@ -186,8 +189,9 @@ export function reviewAnswer(
   review: LoopReview,
   detail: McpWaitInput['detail'],
   note: string | null,
+  mayAskAgain?: boolean,
 ): ToolResult {
-  if (detail === 'digest') return ok(renderDigest(review, note))
+  if (detail === 'digest') return ok(renderDigest(review, note, mayAskAgain))
   return ok(note ? { note, ...review } : review)
 }
 

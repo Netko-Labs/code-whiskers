@@ -58,25 +58,25 @@ const LlmTextSchema = z.string().overwrite((text) => text.replaceAll('\0', '\\u0
 
 /**
  * The contract `generateObject` holds the model to. `file` and `title` are the
- * only hard requirements — cheap models routinely drop the rest, and a dropped
- * body or summary shouldn't cost a whole review.
+ * only hard requirements — cheap models routinely drop the rest or answer a line
+ * 0, and a dropped body or an odd value shouldn't cost a whole review.
  */
 export const LlmFindingSchema = z.object({
   file: z.string(),
-  line: z.number().int().positive().nullable().default(null),
+  line: z.number().int().positive().nullable().catch(null).default(null),
   severity: SeveritySchema,
   category: looseEnum(CATEGORIES, 'bug'),
   title: LlmTextSchema,
-  body: LlmTextSchema.default(''),
-  suggestion: LlmTextSchema.nullable().default(null),
-  evidence: LlmTextSchema.default(''),
-  doneWhen: LlmTextSchema.nullable().optional(),
+  body: LlmTextSchema.catch('').default(''),
+  suggestion: LlmTextSchema.nullable().catch(null).default(null),
+  evidence: LlmTextSchema.catch('').default(''),
+  doneWhen: LlmTextSchema.nullable().optional().catch(undefined),
 })
 export type LlmFinding = z.infer<typeof LlmFindingSchema>
 
 export const LlmReviewSchema = z.object({
   findings: z.array(LlmFindingSchema).default([]),
-  summary: LlmTextSchema.default(''),
+  summary: LlmTextSchema.catch('').default(''),
   verdict: looseEnum(VERDICTS, 'comment'),
 })
 export type LlmReview = z.infer<typeof LlmReviewSchema>

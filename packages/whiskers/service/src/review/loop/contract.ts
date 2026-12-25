@@ -14,7 +14,11 @@ import type { ContractInput, ContractSource } from './types'
 import { textOrNull } from './utils'
 import { verdictOf } from './verdict'
 
-function byWeight(a: ContractFinding, b: ContractFinding): number {
+/** The order to fix them in, the same one wherever they are listed. */
+export function byWeight(
+  a: Pick<ContractFinding, 'severity' | 'file' | 'line'>,
+  b: Pick<ContractFinding, 'severity' | 'file' | 'line'>,
+): number {
   return (
     SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] ||
     a.file.localeCompare(b.file) ||
@@ -22,7 +26,7 @@ function byWeight(a: ContractFinding, b: ContractFinding): number {
   )
 }
 
-/** What the check of an earlier blocker came to; a finding of this round has had none. */
+/** What the last check of a finding came to; one that was only raised has had none. */
 function checkOf({
   recheck,
   recheckReason,

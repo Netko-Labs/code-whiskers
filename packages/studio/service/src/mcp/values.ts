@@ -24,9 +24,24 @@ export const NEXT_IN_STATE: Record<Exclude<LoopState, 'completed'>, string> = {
   closed: 'Stop: nothing is left to review.',
 }
 
+/** Said instead once `request_review` would be refused. */
+export const FAILED_TOO_OFTEN = 'Stop: it failed too often, and a person has to look at why.'
+
 export const NEXT_ON_VERDICT: Record<string, string> = {
   mergeable: 'Call merge_pr, or hand over with get_merge_brief.',
   needs_changes: 'Fix each blocker from get_findings, then push.',
   blocked: 'Fix each blocker from get_findings, the critical ones first, then push.',
   needs_human: 'Stop and hand over with get_merge_brief.',
 }
+
+/** After a reply that whiskers answers by itself. */
+export const NEXT_AFTER_REPLY = {
+  disagree:
+    'A checker reads the code and answers on the thread within minutes; while a review runs, that review does. Then call get_findings: a finding that was withdrawn is gone, and the verdict has followed; one that stands says what is still missing.',
+  question: 'The answer comes on the thread within minutes, and changes no verdict.',
+}
+
+export const FIXED_UNCHECKED =
+  'For one that was "not checked again", though its fix is in this commit, call request_review instead.'
+
+export const RECHECK_IF_FIXED = 'call request_review if the fix is in this commit already'

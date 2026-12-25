@@ -22,10 +22,15 @@ let isMerged = false
 let refusal = REFUSAL
 let rules: { type: string }[] = []
 let merges = 0
+/** Whether GitHub breaks at the merge, and answers nothing from then on. */
+let isBreaking = false
+let isDown = false
 
 function answer(url: URL, method: string): Response {
   const signIn = signInAnswer(url)
   if (signIn) return signIn
+  if (method === 'PUT') isDown = isBreaking
+  if (isDown) return new Response('<!DOCTYPE html>', { status: 502 })
   if (method === 'PUT') {
     isMerged = isTaken
     merges += 1
@@ -67,6 +72,8 @@ beforeEach(async () => {
   refusal = REFUSAL
   rules = []
   merges = 0
+  isBreaking = false
+  isDown = false
   github.mockImplementation((async (input: Request | URL | string, init?: RequestInit) =>
     answer(
       new URL(input instanceof Request ? input.url : input),
@@ -107,6 +114,12 @@ describe('mergePullRequest', () => {
     },
     TWO_MERGES_MS,
   )
+
+  test('a GitHub that broke over the merge has refused nothing: nobody knows', async () => {
+    isBreaking = true
+    const merging = mergePullRequest({ ...ORDER, method: 'squash' })
+    expect(await merging.catch((error: unknown) => error)).toMatchObject({ status: 502 })
+  })
 
   test('a verdict that ended since the caller asked merges nothing', async () => {
     isTaken = true

@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { mapWithConcurrency, type TokenTally } from '../shared/llm'
 import { pathOf, sectionsOf, splitChunk, type UnreadPart } from './chunk'
-import { failureReasonOf } from './failures'
+import { failureReasonOf, isUselessAnswer } from './failures'
 import { mergeReviews, reviewChunk } from './llm'
 import { ReviewProviderError, type ReviewSession, type SessionOnDemand } from './providers'
 import { backoffMs, hasTimedOut, isWorthAsking } from './retry'
@@ -31,16 +31,16 @@ function combineOutcomes(outcomes: ChunkOutcome[]): ChunkOutcome {
     reviewed: outcomes.reduce((sum, o) => sum + o.reviewed, 0),
     attempted: outcomes.reduce((sum, o) => sum + o.attempted, 0),
     failed: outcomes.flatMap((o) => o.failed),
-    reasons: outcomes.flatMap((o) => o.reasons),
+    errors: outcomes.flatMap((o) => o.errors),
   }
 }
 
-const failedOutcome = (chunk: string, reasons: string[]): ChunkOutcome => ({
+const failedOutcome = (chunk: string, errors: unknown[]): ChunkOutcome => ({
   review: null,
   reviewed: 0,
   attempted: 1,
   failed: sectionsOf(chunk).map(pathOf),
-  reasons,
+  errors,
 })
 
 /**
@@ -64,14 +64,14 @@ export async function reviewChunkWithRetry(
         reviewed: 1,
         attempted: 1,
         failed: [],
-        reasons: [],
+        errors: [],
       }
     } catch (error) {
       if (error instanceof ReviewProviderError) throw error
       const last = attempt === maxAttempts
       if (!isWorthAsking(error) || last) {
         logger.warn({ err: error, attempt }, 'chunk failed — skipping this section')
-        return failedOutcome(chunk, [failureReasonOf(error)])
+        return failedOutcome(chunk, [error])
       }
 
       // A timeout says the prompt was too big for the window, not that the provider is unwell: the
@@ -131,10 +131,15 @@ export function resolveOutcome(
     }
   }
 
-  const { review, reviewed, attempted, failed, reasons } = combineOutcomes(outcomes)
+  const { review, reviewed, attempted, failed, errors } = combineOutcomes(outcomes)
   if (!review) {
-    const why = [...new Set(reasons)].join('; ')
-    throw new Error(`all ${attempted} diff sections failed to review${why && `: ${why}`}`)
+    const why = [...new Set(errors.map(failureReasonOf))].join('; ')
+    const message =
+      attempted === 1 && why
+        ? why
+        : `all ${attempted} diff sections failed to review${why && `: ${why}`}`
+    const kind = errors.every(isUselessAnswer) ? 'permanent' : 'transient'
+    throw new ReviewProviderError(message, { kind })
   }
   const missed = [...new Set(failed)].map((file) => ({ file, reason: 'failed' as const }))
   return {

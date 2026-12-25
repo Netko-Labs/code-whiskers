@@ -11,3 +11,4 @@ export type {
   RulingOutcome,
   ShownFile,
 } from './types'
+export { inOneLine } from './utils'

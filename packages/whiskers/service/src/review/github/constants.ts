@@ -22,4 +22,6 @@ export const INSTALLATION_CACHE_MS = HOUR_MS
 export const RECONFIRMED_AFTER_MS = MINUTE_MS
 /** The share of an installation's hour that looking around never touches. */
 export const QUOTA_RESERVE = 0.2
+/** What GitHub tells who writes faster than it wants. */
+export const TOO_FAST = /secondary rate limit|submitted too quickly/i
 export const MAX_KEPT_ANSWERS = 1_000

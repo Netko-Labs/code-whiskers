@@ -77,10 +77,15 @@ describe('a review that breaks', () => {
   test('says so also when GitHub never told what is in the push', async () => {
     refuse(/GET .*\/pulls\/1$/, 502)
     await openAndReview()
-    expect(await statuses()).toEqual(['a:failed'])
+    // Not in GitHub's own words, which may be a whole web page.
+    const said = 'GitHub did not answer'
+    expect(await allReviews()).toMatchObject([{ status: 'failed', summary: said }])
     expect(model.prompts).toEqual([])
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
-    expect(failureComments()).toHaveLength(1)
+    expect(checkOf(sha('a'))?.output?.summary).toStartWith(`${said}\n`)
+    expect(failureComments().map(({ body }) => body)).toEqual([
+      expect.stringContaining(`\n\n> ${said}\n\n`),
+    ])
   })
 
   test('keeps nothing of what it had found when GitHub never took it', async () => {
@@ -118,6 +123,17 @@ describe('a review that breaks', () => {
     expect(checkOf(sha('a'))?.output?.summary).toStartWith(`${said}\n`)
     expect(failureComments().map(({ body }) => body)).toEqual([
       expect.stringContaining(`\n\n> ${said}\n\n`),
+    ])
+  })
+
+  test('is none where GitHub only refuses a line: the review holds its findings itself', async () => {
+    model.findings = [blocker('Money in floats')]
+    refuse(/POST .*\/pulls\/1\/reviews$/, 422, 1)
+    await openAndReview()
+    expect(await statuses()).toEqual(['a:completed'])
+    expect(model.prompts).toHaveLength(1)
+    expect(github.reviews).toMatchObject([
+      { state: 'CHANGES_REQUESTED', body: expect.stringContaining('1 finding not on the diff') },
     ])
   })
 

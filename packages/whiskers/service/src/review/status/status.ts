@@ -8,6 +8,7 @@ import {
 import { isSameBase } from '../../shared/review-state'
 import { nameOfPull, type PrRef } from '../github'
 import { isRepositoryWatched } from '../watching'
+import { anotherReviewOf } from './another'
 import { STATE_OF_STATUS, UNEXPLAINED } from './constants'
 import { pushOnGithub } from './push'
 import type { LoopReading, LoopSource, NewestPush } from './types'
@@ -62,9 +63,10 @@ async function stateOf(
   if (push && !push.isOpen) return 'closed'
   // Closed while its push is still the newest, so no other review is on its way.
   const isDropped = push !== null && current?.status === 'superseded'
-  if (current && !isDropped) return STATE_OF_STATUS[current.status]
+  const isLost = isDropped || current?.status === 'failed'
+  if (current && !isLost) return STATE_OF_STATUS[current.status]
   if (!(await source.isWatched(ref))) return 'paused'
-  return isDropped ? 'failed' : 'none'
+  return isLost ? 'failed' : 'none'
 }
 
 export async function readLoop(
@@ -106,5 +108,7 @@ export async function readLoop(
 
 /** Where the newest push of a pull request stands, and what the last finished review said. */
 export async function loopStatus(ref: PrRef, sha?: string): Promise<LoopStatus> {
-  return (await readLoop(ref, LIVE_SOURCE, sha)).status
+  const reading = await readLoop(ref, LIVE_SOURCE, sha)
+  const another = await anotherReviewOf(reading, LIVE_SOURCE)
+  return { ...reading.status, mayAskAgain: 'scope' in another }
 }

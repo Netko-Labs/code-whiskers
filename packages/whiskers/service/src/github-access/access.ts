@@ -1,5 +1,6 @@
 import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App } from 'octokit'
+import { StrictOctokit } from '../shared/octokit'
 import { noteAppCall } from './problems'
 import { readAccess } from './read-access'
 import { recallAccess, rememberAccess } from './recent'
@@ -8,7 +9,7 @@ import type { AccessSnapshot } from './types'
 const { github } = whiskersEnvConfig
 const app = githubAppProblem(github)
   ? null
-  : new App({ appId: github.appId, privateKey: github.appPrivateKey })
+  : new App({ appId: github.appId, privateKey: github.appPrivateKey, Octokit: StrictOctokit })
 const running = new Map<number, Promise<AccessSnapshot>>()
 
 app?.octokit.hook.wrap('request', async (request, options) => {

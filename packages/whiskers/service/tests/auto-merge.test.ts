@@ -20,6 +20,7 @@ type Setup = {
   rules?: { type: string; parameters: object }[]
   /** The checks of the older kind of branch protection. */
   contexts?: string[]
+  refusal?: string
 }
 
 let setup: Setup = {}
@@ -30,6 +31,7 @@ function answer(url: URL, body: unknown): Response {
   if (signIn) return signIn
   if (url.pathname === '/graphql') {
     switchedOn.push(JSON.parse(String(body)).variables)
+    if (setup.refusal) return respond(url, { errors: [{ message: setup.refusal }] })
     return respond(url, { data: { enablePullRequestAutoMerge: { clientMutationId: null } } })
   }
   if (url.pathname === REPO) return respond(url, { allow_auto_merge: !setup.isAutoMergeOff })
@@ -93,6 +95,15 @@ describe('a merge left to GitHub', () => {
     const isOff = { error: 'auto-merge is off in this repository' }
     expect(await left({ rules, isAutoMergeOff: true })).toEqual(isOff)
     expect(switchedOn).toEqual([])
+  })
+
+  test("is refused in GitHub's words, which come without a status here", async () => {
+    const refusal = 'Pull request is in clean status'
+    expect(await left({ rules: [WAITS_FOR_US], refusal })).toEqual({
+      error: expect.stringMatching(
+        /^GitHub refused auto-merge: .*Pull request is in clean status/s,
+      ),
+    })
   })
 
   test('uses a method every ruleset of the branch allows', async () => {

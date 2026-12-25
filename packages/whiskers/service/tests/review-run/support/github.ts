@@ -17,6 +17,8 @@ const nothingYet = (): FakeGithub => ({
 })
 
 export const github = nothingYet()
+/** The repository's own CI, green on every commit. */
+const CI = { name: 'unit tests', status: 'completed', conclusion: 'success' }
 
 export function resetGithub(): void {
   Object.assign(github, nothingYet())
@@ -232,7 +234,8 @@ function read(url: URL, isDiff: boolean): Response {
         details_url: detailsUrl,
         output: output ?? { title: null, summary: null, text: null },
       }))
-    return pageOf(url, runs, (page) => ({ total_count: runs.length, check_runs: page }))
+    const asked = url.searchParams.has('check_name') ? runs : [...runs, CI]
+    return pageOf(url, asked, (page) => ({ total_count: asked.length, check_runs: page }))
   }
   if (/\/commits\/\w+\/status$/.test(path)) {
     return json({ state: 'pending', total_count: 0, statuses: [] })

@@ -51,13 +51,15 @@ and their check says `queued`. The newest push wins: an older review that waits 
 that runs stops before its next step. Neither posts anything. Closing the pull request does the
 same.
 
-**When something breaks.** A failed review tries again after 30 seconds and after two minutes. Then
-its check ends as *Review failed, not a verdict* with the conclusion `action_required`, which
-satisfies no required check: press **Re-run** on it, or ask with `@code-whiskers review`. A review
-that a deploy cut off starts again by itself, twice per push at most, and one that had its verdict
-only goes on posting it. A push that arrives while the worker is down is reviewed once it is back,
-if that is within three days. A pull request opened before the App came, or pushed to while its
-repository was paused, is read when somebody pushes to it or asks.
+**When something breaks.** A review that fails tries again after 30 seconds and after two minutes,
+unless its model gave nothing but answers that nobody can use, because those were paid for. One that
+is done and that GitHub does not take is offered to it for 17 minutes. When nothing helps, the check
+ends as *Review failed, not a verdict* with the conclusion `action_required`, which satisfies no
+required check: press **Re-run** on it, or ask with `@code-whiskers review`. A review that a deploy
+cut off starts again by itself, twice per push at most, and one that had its verdict only goes on
+posting it. A push that arrives while the worker is down is reviewed once it is back, if that is
+within three days. A pull request opened before the App came, or pushed to while its repository was
+paused, is read when somebody pushes to it or asks.
 
 ## The verdict
 
@@ -117,10 +119,11 @@ on this pull request. If the bot closed one too early, open the conversation aga
 counts until a push writes a line that settles it, or until one of you resolves the conversation or
 reacts with 👎.
 
-Findings can be dismissed and brought back in the console as well. No decision needs a push: the
-check, the bot's own review and the merge brief follow within seconds, without a model. A plain
-reply counts with the next of them, or with the next push. Answering the last blocker does not
-approve a pull request that was not read whole: the bot says what gets the rest read.
+Findings can be dismissed in the console as well, and one that was dismissed, by `ignore` or 👎 too,
+comes back only there. No decision needs a push: the check, the bot's own review and the merge brief
+follow within seconds, without a model. A plain reply counts with the next of them, or with the next
+push. Answering the last blocker does not approve a pull request that was not read whole: the bot
+says what gets the rest read.
 
 ## Team memory
 
@@ -141,9 +144,9 @@ longer one. Without a kind it is `context`.
 
 An ignored finding and its don't-flag note stand and fall together. Bringing the finding back in the
 console retires the note; retiring, deleting or undoing the note brings the finding back. Opening
-the conversation again on GitHub does not: that is about one pull request, the decision about all of
-them. Ignoring again with another reason changes the note, unless somebody reworded it. **Memory →
-Activity** shows every change and undoes it.
+the conversation again on GitHub does not, nor does taking the 👎 away: that is about one pull
+request, the decision about all of them. Ignoring again with another reason changes the note, unless
+somebody reworded it. **Memory → Activity** shows every change and undoes it.
 
 ## Coding agents
 
@@ -176,17 +179,21 @@ only look.
   review failed, reviews are paused, the pull request is closed, or a newer push took over.
 - **`fixed`** closes nothing; the review of the push that has the fix does. The answer says what is
   left. **`disagree`** has the finding checked against the code, once a round: it is withdrawn when
-  a line shows it wrong, and stands with the reason otherwise. An agent's word alone never settles a
-  finding, and one that a person opened again waits for a push or a person.
+  a line shows it wrong, and stands otherwise, with the reason under `still missing`. An agent's word
+  alone never settles a finding, and one that a person opened again waits for a push or a person.
 - **`request_review`** refuses where another review would change nothing, and after three reviews of
   one commit: then a person has to look at why.
 - **Merging** has to be allowed for the repository (Repositories → *Who merges*). `merge_pr` merges
   when the verdict on the current commit is `mergeable`, every other check and commit status on it
-  is green and GitHub calls the pull request clean. It goes by the repository's merge settings and
-  rulesets, never around them. `auto: true` turns on GitHub's auto-merge instead, where the base
-  branch requires the check `code-whiskers review`. GitHub then waits for the checks the branch
-  requires and for no others, so require each one that should hold a merge. Into a branch with a
-  merge queue only the queue merges: `merge_pr` says so, and how to add the pull request to it.
+  is green and GitHub calls the pull request clean. A commit without any is given a minute for its
+  CI to begin. Where none does, as with `[skip ci]` or docs pushed alone, what failed or still runs
+  on the code before it holds the merge. It goes by the repository's merge settings and rulesets,
+  never around them. When GitHub breaks over the merge, nobody knows whether it went through:
+  `merge_pr` says so, and `merge_readiness` tells. `auto: true` turns on GitHub's auto-merge
+  instead, where the base branch requires the check `code-whiskers review`. GitHub then waits for
+  the checks the branch requires and for no others, so require each one that should hold a merge.
+  Into a branch with a merge queue only the queue merges: `merge_pr` says so, and how to add the
+  pull request to it.
 
 Without MCP, the same verdict is JSON at the end of the check's details, and at
 `GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,

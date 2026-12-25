@@ -11,7 +11,7 @@ import { allOpen, skipsFixed } from './support/rulings'
 import { commentIdOf } from './support/threads'
 
 let pull: PullRequest
-const { opened, thread, lastWord, reply, answerTo, push } = useOpenBlocker()
+const { opened, thread, lastWord, reply, answerTo, disagree, push } = useOpenBlocker()
 
 beforeEach(() => {
   pull = opened()
@@ -100,6 +100,19 @@ test('a reply that says "fixed" costs nothing now, and the review of the push an
   pull.head = 'ccccccc3'
   await reviewPush(pull)
   expect((await answerTo(url)).match(/Still open/g)).toHaveLength(1)
+})
+
+test('an agent whose fix the review overlooked can name its line, once a round', async () => {
+  const asked = fakeMentionModel(() => ruling())
+  await reply('fixed', 'Fixed in bbbbbbb2.')
+  pull.raises = () => []
+  await push(`${CART_LINES[0]} // the header`)
+  expect(lastWord()).toStartWith('**Still open.**')
+
+  expect(await disagree('src/cart.ts:12 puts it back.')).toStartWith('**Stands.** Line 11 slices')
+  expect(asked[0]).toContain('src/cart.ts:12 puts it back.')
+  expect(await disagree('Look again.')).toStartWith('Checked already in round 2')
+  expect(asked).toHaveLength(1)
 })
 
 test('an agent hears once that a check came to nothing, and then what the next one finds', async () => {

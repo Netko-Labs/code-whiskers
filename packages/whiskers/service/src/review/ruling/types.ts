@@ -3,10 +3,11 @@ import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 /** What a second look at a finding came to; `failed` when it settled nothing. */
 export type RulingOutcome = 'stands' | 'withdrawn' | 'failed'
 
-/** One the bot told on the finding's thread. */
+/** One the bot told on the finding's thread; `isOnFix`: an agent had called it fixed, not wrong. */
 export type PastRuling = {
   outcome: RulingOutcome
   round: number
+  isOnFix?: boolean
 }
 
 /** Code somebody points at in words: a file, and its lines when they name any. */

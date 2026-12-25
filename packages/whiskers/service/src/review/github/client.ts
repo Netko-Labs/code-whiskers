@@ -1,14 +1,18 @@
 import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { App, Octokit } from 'octokit'
+import { App, type Octokit } from 'octokit'
 import { noteAppSlug } from '../../shared/bot'
 import { httpStatusOf } from '../../shared/errors'
+import { StrictOctokit } from '../../shared/octokit'
 import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
 import { noteQuota } from './quota'
 import type { FailedRequest, Installation, Repository, Signed } from './types'
 
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
-const githubApp = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
-const patOctokit = new Octokit({ auth: token })
+const githubApp =
+  appId && appPrivateKey
+    ? new App({ appId, privateKey: appPrivateKey, Octokit: StrictOctokit })
+    : null
+const patOctokit = new StrictOctokit({ auth: token })
 /** Carries a refusal's status: trying again changes nothing until somebody sets what is missing. */
 const refusal = (problem: string, status = 401) => Object.assign(new Error(problem), { status })
 

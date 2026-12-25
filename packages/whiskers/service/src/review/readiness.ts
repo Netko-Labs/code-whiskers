@@ -1,8 +1,14 @@
 import { createLogger } from '@code-whiskers/logger'
+import type { Review } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
-import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../queries'
+import {
+  getLoopHistory,
+  getPullRequestContract,
+  hasStandingVerdict,
+  isReviewedBase,
+} from '../queries'
 import { httpStatusOf, messageOf } from '../shared/errors'
-import { CHECK_NAME, GITHUB_ANSWER_MS } from './constants'
+import { CHECK_NAME, CI_BEGINS_WITHIN_MS, GITHUB_ANSWER_MS, MAX_CI_LOOK_BACK } from './constants'
 import { octokitFor, type PrRef } from './github'
 import { inTime } from './in-time'
 import type { CiReport, CommitStatuses, LoopReadiness, PullState } from './types'
@@ -38,7 +44,7 @@ async function statusesOf(
  * Everyone else's CI on the head commit: its check runs and its commit statuses. The reviewer's own
  * check is left out, its verdict is counted separately.
  */
-async function ciOf(
+export async function ciOf(
   octokit: Octokit,
   ref: PrRef,
   head: { sha: string; mergeableState: string },
@@ -63,7 +69,8 @@ async function ciOf(
     ...others.filter((run) => run.status !== 'completed').map((run) => run.name),
     ...statuses.filter((one) => one.state === 'pending').map((one) => one.context),
   ]
-  const found = { failing, pending, canReadStatuses: combined !== null }
+  const names = [...others.map((run) => run.name), ...statuses.map((one) => one.context)]
+  const found = { names, failing, pending, canReadStatuses: combined !== null }
   // The combined state speaks for contexts past the first hundred too.
   if (failing.length > 0 || FAILED_STATUS.has(combined?.state ?? '')) {
     return { state: 'failing', ...found }
@@ -73,7 +80,51 @@ async function ciOf(
   if (!combined && head.mergeableState === 'unstable' && runs.every(hasPassed)) {
     return { state: 'unknown', ...found }
   }
-  return { state: others.length + statuses.length > 0 ? 'green' : 'none', ...found }
+  return { state: names.length > 0 ? 'green' : 'none', ...found }
+}
+
+/** CI on the last commit before `head` where any ran. Docs that passed unread say nothing of the code. */
+async function ciBefore(
+  octokit: Octokit,
+  ref: PrRef,
+  head: string,
+  rounds: Review[],
+): Promise<{ sha: string; ci: CiReport } | undefined> {
+  const since = rounds.findIndex(({ headSha }) => headSha === head)
+  const read = rounds.slice(0, since).filter(({ diffScope }) => diffScope !== 'docs')
+  const shas = new Set(read.map(({ headSha }) => headSha).reverse())
+  for (const sha of [...shas].slice(0, MAX_CI_LOOK_BACK)) {
+    const ci = await ciOf(octokit, ref, { sha, mergeableState: 'clean' })
+    if (ci.state !== 'none') return { sha, ci }
+  }
+}
+
+/**
+ * CI on the newest push, once it had the time to begin. Where nothing ran on it, or on docs alone
+ * only a quick check, what failed or still runs on the code before it counts, named with that commit.
+ */
+async function ciOfPush(
+  octokit: Octokit,
+  ref: PrRef,
+  head: { sha: string; mergeableState: string },
+  rounds: Review[],
+): Promise<CiReport> {
+  const own = await ciOf(octokit, ref, head)
+  const onHead = rounds.filter(({ headSha }) => headSha === head.sha)
+  const isDocs = onHead.some(({ diffScope }) => diffScope === 'docs')
+  if (own.state !== 'none' && !(isDocs && own.state === 'green')) return own
+  // Docs have their verdict at once, when only the quickest checks have begun on them.
+  const since = onHead[0]?.createdAt.getTime() ?? Date.now()
+  if (Date.now() - since < CI_BEGINS_WITHIN_MS) return { ...own, state: 'pending' }
+  const before = await ciBefore(octokit, ref, head.sha, rounds)
+  if (!before) return own
+  const notRun = (names: string[]) =>
+    names
+      .filter((name) => !own.names.includes(name))
+      .map((name) => `${name} on ${before.sha.slice(0, 7)}`)
+  const [failing, pending] = [notRun(before.ci.failing), notRun(before.ci.pending)]
+  if (failing.length > 0) return { ...own, state: 'failing', failing }
+  return pending.length > 0 ? { ...own, state: 'pending', pending } : own
 }
 
 function pullStateOf(pull: { state: string; draft?: boolean; merged: boolean }): PullState {
@@ -82,7 +133,7 @@ function pullStateOf(pull: { state: string; draft?: boolean; merged: boolean }):
   return pull.draft ? 'draft' : 'open'
 }
 
-async function seenOnGithub(ref: PrRef) {
+async function seenOnGithub(ref: PrRef, rounds: Review[]) {
   const octokit = await octokitFor(ref.owner, ref.repo)
   const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
     owner: ref.owner,
@@ -90,7 +141,7 @@ async function seenOnGithub(ref: PrRef) {
     pull_number: ref.prNumber,
   })
   const head = { sha: pull.head.sha, mergeableState: pull.mergeable_state }
-  return { pull, ci: await ciOf(octokit, ref, head) }
+  return { pull, ci: await ciOfPush(octokit, ref, head, rounds) }
 }
 
 /**
@@ -106,7 +157,8 @@ export async function loopReadiness(
   const { owner, repo, prNumber } = ref
   const latest = await getPullRequestContract(owner, repo, prNumber)
   if (!latest) return null
-  const seen = await inTime(seenOnGithub(ref), waitMs).catch((error: unknown) => {
+  const { reviews: rounds } = await getLoopHistory(owner, repo, prNumber)
+  const seen = await inTime(seenOnGithub(ref, rounds), waitMs).catch((error: unknown) => {
     logger.warn({ ...ref, err: error }, 'GitHub did not say whether a pull request can merge')
     return { error: `GitHub did not say whether it can be merged (${messageOf(error)})` }
   })

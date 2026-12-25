@@ -23,7 +23,8 @@ async function finishedReview(
   if (!status.reviewedHead || !isSameCommit(status.reviewedHead, sha)) return null
   const review = await fetchLoopReview(pr, status.reviewedHead)
   if ('error' in review) return review.isPassing ? null : fail(review.error)
-  return review.value && reviewAnswer(review.value, detail, noteOn(status, review.value.head))
+  if (!review.value) return null
+  return reviewAnswer(review.value, detail, noteOn(status, review.value.head), status.mayAskAgain)
 }
 
 /** The answer that ends the wait, or null while `sha` may still get its review. */

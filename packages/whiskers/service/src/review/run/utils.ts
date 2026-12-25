@@ -4,14 +4,20 @@ import type { PullRequestFacts, ReviewPush, ReviewUsage, StoredRound } from '../
 import { messageOf } from '../../shared/errors'
 import type { TokenTally } from '../../shared/llm'
 import { unreadPaths } from '../coverage'
+import { failureReasonOf, isFromGithub } from '../failures'
 import type { PrHead, PrRef } from '../github'
 import type { PipelineResult } from '../pipeline'
 
-/** Why a review broke, for the pull request to read: a failed query quotes our tables and rows. */
-export const reasonOf = (error: unknown): string =>
-  error instanceof DrizzleQueryError
-    ? 'the reviewer could not read or write its own database'
-    : messageOf(error)
+/**
+ * Why a review broke, for the pull request to read: a failed query quotes our tables and rows, and
+ * GitHub sends a whole web page while it is down.
+ */
+export function reasonOf(error: unknown): string {
+  if (error instanceof DrizzleQueryError) {
+    return 'the reviewer could not read or write its own database'
+  }
+  return isFromGithub(error) ? failureReasonOf(error) : messageOf(error)
+}
 
 export const refOf = ({ owner, repo, prNumber }: PrRef): PrRef => ({ owner, repo, prNumber })
 

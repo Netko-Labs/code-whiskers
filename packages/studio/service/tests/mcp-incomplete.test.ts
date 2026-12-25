@@ -23,6 +23,11 @@ describe('a review that read only part of the change', () => {
     expect(await nextStep()).toContain(`${UNREAD}: call request_review`)
   })
 
+  test('is a person’s to look into once it was asked for too often', async () => {
+    reviewed({ incomplete, mayAskAgain: false })
+    expect(await nextStep()).toEndWith(`${UNREAD}: stop, a person has to look at why.`)
+  })
+
   test('with blockers has them fixed first, and the next push reads the rest', async () => {
     reviewed({ incomplete, blockers: 1 })
     const next = await nextStep()
@@ -48,6 +53,38 @@ describe('a review that read only part of the change', () => {
       may_merge: false,
       reason: `the verdict is needs_changes, and ${UNREAD}`,
     })
+  })
+})
+
+test('a blocker that could not be checked is not to be fixed twice', async () => {
+  reviewed({ blockers: 1, mayAskAgain: true })
+  expect(await nextStep()).toEndWith(
+    'Fix each blocker from get_findings, then push. For one that was "not checked again", though its fix is in this commit, call request_review instead.',
+  )
+})
+
+describe('the findings of a review that left something unanswered', () => {
+  const unchecked = { id: 'wf_7c1e', file: 'src/a.ts', not_checked: 'the model did not answer' }
+  const linesOf = async () => (await call('get_findings')).text.split('\n').slice(1, -3)
+
+  beforeEach(() => worker.answers('contract', () => review({ blockers: [unchecked], incomplete })))
+
+  test('leave it to a person once it was asked for too often', async () => {
+    reviewed({ blockers: 1, incomplete, mayAskAgain: false })
+    const ask = 'a person can ask for another review on GitHub (@code-whiskers review)'
+    expect(await linesOf()).toEqual([
+      `Incomplete: ${UNREAD}; ${ask}.`,
+      `1 blocker could not be checked again: ${ask}.`,
+    ])
+  })
+
+  test('leave what to do to the note about the review that came after it', async () => {
+    reviewed({ state: 'running', incomplete, mayAskAgain: false })
+    expect(await linesOf()).toEqual([
+      'Note: this commit is being reviewed once more; wait_for_review returns the new verdict.',
+      `Incomplete: ${UNREAD}.`,
+      '1 blocker could not be checked again.',
+    ])
   })
 })
 

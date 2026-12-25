@@ -1,14 +1,6 @@
-import { clip } from '../../shared/words'
-import { splitHidden } from '../render'
-import { provenAt, repositoryPath } from '../ruling'
-import { MAX_REASON_CHARS } from './constants'
+import { inOneLine, provenAt, repositoryPath } from '../ruling'
 import type { RecheckAnswer, Ruling, SourceReader } from './types'
 import { CONTRADICTED, NO_REASON, NOT_RULED_ON, UNPROVEN } from './values'
-
-/** Said in the bot's name and as an item of lists, so on one line and with nothing hidden in it. */
-function reasonOf({ reason }: RecheckAnswer): string {
-  return clip(splitHidden(reason).said.replace(/\s+/g, ' '), MAX_REASON_CHARS)
-}
 
 /**
  * A ruling as far as the code bears it out. It lets go of the blocker only on a line that is in the
@@ -21,7 +13,7 @@ export async function groundRuling(
 ): Promise<Ruling> {
   const answer = answers.find(({ ruling }) => ruling === 'open') ?? answers[0]
   if (!answer) return { outcome: 'unchecked', reason: NOT_RULED_ON }
-  const reason = reasonOf(answer)
+  const reason = inOneLine(answer.reason)
   const { ruling, line, evidence } = answer
   if (ruling === 'open') return { outcome: 'open', reason: reason || NO_REASON }
   if (answers.some((other) => other.ruling !== ruling)) {

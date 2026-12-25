@@ -9,7 +9,6 @@ export const MAX_CHANGE_CHARS = 20_000
 export const MAX_CLAIM_CHARS = 1_500
 /** Of each answer to a blocker; what a coding agent says over MCP is never longer. */
 export const MAX_WORDS_CHARS = 2_000
-export const MAX_REASON_CHARS = 600
 export const MAX_NAMED_FILES = 60
 /** Rounds whose commit is tried as the start of "what changed since", at two requests each. */
 export const MAX_BASES = 3

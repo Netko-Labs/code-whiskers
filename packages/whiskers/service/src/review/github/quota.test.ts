@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { isTransient } from '../retry'
 import { isQuotaSpent, noteQuota, pausedUntil } from './quota'
 
 const NOW = Date.parse('2026-12-24T10:20:00Z')
@@ -38,18 +39,33 @@ describe('what can wait', () => {
   })
 })
 
-describe('a 403', () => {
-  const refused = (status: number, headers: Record<string, string> = {}) => ({
+describe('a refusal', () => {
+  const refused = (status: number, headers: Record<string, string> = {}, message = '') => ({
     status,
+    message,
     response: { headers },
   })
 
-  test('is no answer when the quota is spent, and a no otherwise', () => {
+  test('with 403 is no answer when the quota is spent, and a no otherwise', () => {
     expect(isQuotaSpent(refused(403, { 'x-ratelimit-remaining': '0' }))).toBe(true)
     expect(isQuotaSpent(refused(403, { 'retry-after': '60' }))).toBe(true)
     expect(isQuotaSpent(refused(429))).toBe(true)
     expect(isQuotaSpent(refused(403, { 'x-ratelimit-remaining': '4000' }))).toBe(false)
     expect(isQuotaSpent(refused(403))).toBe(false)
     expect(isQuotaSpent(refused(404, { 'x-ratelimit-remaining': '0' }))).toBe(false)
+  })
+
+  test('is worth another attempt only when the quota is spent', () => {
+    expect(isTransient(refused(403, { 'retry-after': '60' }))).toBe(true)
+    expect(isTransient(refused(403))).toBe(false)
+  })
+
+  test.each([
+    [403, 'You have exceeded a secondary rate limit. Please wait a few minutes.', true],
+    [422, 'Validation Failed: {"code":"custom","message":"was submitted too quickly"}', true],
+    [403, 'Resource not accessible by integration', false],
+    [422, 'Unprocessable Entity: "Line could not be resolved"', false],
+  ])('that no header explains is taken at its word: %i %s', (status, message, isForNow) => {
+    expect(isTransient(refused(status, left(4_000), message))).toBe(isForNow)
   })
 })

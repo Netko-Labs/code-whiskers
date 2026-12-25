@@ -22,7 +22,7 @@ import {
 } from '../pipeline'
 import { type ReviewProvider, ReviewProviderError, reviewProvider } from '../providers'
 import { tellRulings } from '../recheck'
-import { retryDelayFor } from '../retry'
+import { RETRY_DELAYS_MS, retryDelayFor, TELL_DELAYS_MS } from '../retry'
 import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'
@@ -103,15 +103,9 @@ async function weigh(
   })
 }
 
-async function store(
-  { review, tokens }: Flight,
-  result: PipelineResult,
-  progress: PipelineAttempt,
-): Promise<void> {
-  if (progress.isStored) return
+async function store({ review, tokens }: Flight, result: PipelineResult): Promise<void> {
   const findings = findingRows(review.id, result.loop.findings)
   await storeRound(review.id, { ...roundOf(result), ...usageOf(tokens) }, findings)
-  progress.isStored = true
 }
 
 /** Publishes a verdict: the review, the check, the threads it settles, the row, and the brief. */
@@ -152,7 +146,8 @@ async function conclude(
 
 /**
  * Attempts until there is a verdict or no point in another try. They share one row and one check,
- * so a transient failure never reads as one, and a verdict already paid for is only published again.
+ * so a transient failure never reads as one. A verdict already paid for is only published again, with
+ * attempts of its own: a model that stalled before must not cost it.
  */
 async function reviewUntilDone(flight: Flight): Promise<void> {
   const isTakenOver = isWeighed(flight.review)
@@ -169,23 +164,27 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
       if (delayMs > 0) await waitForRetry(flight, delayMs)
       result ??= await weigh(flight, progress)
       if (!result) return
-      await store(flight, result, progress)
+      if (!progress.isStored) {
+        await store(flight, result)
+        progress.isStored = true
+        attempt = 0
+      }
       return await conclude(flight, result, progress)
     } catch (error) {
       if (error instanceof ReviewStopped) throw error
-      const next = retryDelayFor(error, attempt)
+      const delays = progress.isStored ? TELL_DELAYS_MS : RETRY_DELAYS_MS
+      const next = retryDelayFor(error, attempt, Date.now(), delays)
       const { ref, review, tokens } = flight
+      const about = { ...ref, headSha: review.headSha, attempt: attempt + 1, err: error }
       if (next === undefined) {
+        logger.error(about, 'review attempt failed — giving up')
         reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
         // Nobody needs to hear that the review of a replaced push broke.
         await stopIfOutdated(flight)
         return await failReview(review, reasonOf(error), usageOf(tokens))
       }
       delayMs = next
-      logger.warn(
-        { ...ref, headSha: review.headSha, attempt: attempt + 1, delayMs, err: error },
-        'review attempt failed — retrying',
-      )
+      logger.warn({ ...about, delayMs }, 'review attempt failed — retrying')
     }
   }
 }

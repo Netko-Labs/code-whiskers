@@ -1,4 +1,5 @@
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { keepRuling } from '../mutations'
 import {
   answerThread,
   applyDecision,
@@ -54,8 +55,13 @@ export async function settleDispute(ref: PrRef, request: AgentRequest): Promise<
   }
   await rule({ ref, headSha: head.sha, dispute }, async (ruled) => {
     const answer = renderRuling(ref, request, ruled)
-    if (ruled.outcome !== 'withdrawn') return await say(answer)
-    await answerThread(ref, id, answer, 'resolve')
+    if (ruled.outcome === 'unproven') return await say(answer)
+    if (ruled.outcome === 'withdrawn') {
+      await answerThread(ref, id, answer, 'resolve')
+    } else {
+      await keepRuling(ref, finding.id, ruled.reason)
+      await say(answer)
+    }
     await applyDecision(ref)
   })
 }

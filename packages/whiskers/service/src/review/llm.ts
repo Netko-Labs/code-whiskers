@@ -25,9 +25,9 @@ export async function reviewChunk(
   tokens: TokenTally,
 ): Promise<LlmReview> {
   const answer = await session.review(diff, context, tokens)
-  const { kept, outsideSlice, unquoted } = groundFindings(answer.findings, diff)
-  if (outsideSlice + unquoted > 0) {
-    logger.info({ kept: kept.length, outsideSlice, unquoted }, 'ungrounded findings dropped')
+  const { kept, ...dropped } = groundFindings(answer.findings, diff)
+  if (kept.length < answer.findings.length) {
+    logger.info({ kept: kept.length, ...dropped }, 'ungrounded findings dropped')
   }
   return { ...answer, findings: kept }
 }

@@ -4,7 +4,6 @@ import {
   type PrRef,
   type Ruled,
   renderRulingMarker,
-  splitHidden,
 } from '../review'
 import {
   ALREADY_RULED,
@@ -17,15 +16,15 @@ import {
 import type { AgentRequest } from './types'
 
 /**
- * Why an open finding gets no further check now, or null when it may have one: a round has one,
- * and whoever opened its conversation again has the last word.
+ * Why an open finding gets no further check now, or null when it may have one: a round has one for
+ * an objection, and whoever opened its conversation again has the last word.
  */
 export function whyNotChecked(
   { rulings = [], isReopened }: PriorThread,
   round: number,
 ): string | null {
   if (isReopened) return OPENED_AGAIN
-  const now = rulings.filter((ruling) => ruling.round === round)
+  const now = rulings.filter((ruling) => ruling.round === round && !ruling.isOnFix)
   if (now.some(({ outcome }) => outcome === 'stands')) {
     return ALREADY_RULED.replace('{round}', String(round))
   }
@@ -41,15 +40,14 @@ export function renderRuling(
   if (ruled.outcome === 'unproven') {
     return `${UNPROVEN}${renderRulingMarker({ outcome: 'failed', round })}`
   }
-  const reason = splitHidden(ruled.reason).said
   const checked = `Checked against the code after ${agent} disagreed.`
   const said =
     ruled.outcome === 'withdrawn'
       ? [
-          `**Withdrawn.** ${reason}`,
+          `**Withdrawn.** ${ruled.reason}`,
           `Shown by ${locationLink(ruled.proof, { owner, repo, headSha: ruled.proof.headSha })}.`,
           `<sub>${checked} Open this conversation again to bring the finding back.</sub>`,
         ]
-      : [`**Stands.** ${reason}`, `<sub>${checked} ${WHAT_IS_LEFT}</sub>`]
+      : [`**Stands.** ${ruled.reason}`, `<sub>${checked} ${WHAT_IS_LEFT}</sub>`]
   return `${said.join('\n\n')}${renderRulingMarker({ outcome: ruled.outcome, round })}`
 }

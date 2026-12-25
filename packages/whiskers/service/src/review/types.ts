@@ -23,14 +23,14 @@ export type ReviewCommit = {
 
 /**
  * `reviewed`/`attempted` count leaf sections, so a split chunk reports each half; `failed` names
- * the files of the ones nobody answered for, and `reasons` why, fit to be shown.
+ * the files of the ones nobody answered for, and `errors` what each of those ended with.
  */
 export type ChunkOutcome = {
   review: LlmReview | null
   reviewed: number
   attempted: number
   failed: string[]
-  reasons: string[]
+  errors: unknown[]
 }
 
 export type ReviewOutcome = {
@@ -148,6 +148,8 @@ export type CommitStatuses = {
 
 export type CiReport = {
   state: CiState
+  /** Of every check and status there is, whatever became of it. */
+  names: string[]
   failing: string[]
   pending: string[]
   canReadStatuses: boolean
@@ -206,6 +208,7 @@ export type GroundedFindings = {
   kept: LlmFinding[]
   outsideSlice: number
   unquoted: number
+  wordless: number
 }
 
 /** Its text has the whitespace squashed, so two lines compare whatever their indentation. */

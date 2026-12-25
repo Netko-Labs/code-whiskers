@@ -98,6 +98,13 @@ describe('a decision that comes at a bad moment', () => {
     expect(hours).toBeLessThan(12.1)
   })
 
+  test('ends with a pull request GitHub shows nobody any more', async () => {
+    const { waits } = holdLongWaits()
+    await refuseCalls((route) => route.endsWith('/pulls/{pull_number}'), 404)
+    expect(await applyDecision(REF)).toEqual({ state: 'closed' })
+    expect(waits).toEqual([])
+  })
+
   test('is not called an outsider while GitHub does not say who made it', async () => {
     const { tick } = holdLongWaits()
     pull.insiders.push('noor')

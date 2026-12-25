@@ -1,0 +1,1 @@
+export { StrictOctokit } from './octokit'

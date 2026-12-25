@@ -63,11 +63,14 @@ function isCalledFixed(own: ThreadComment[], word: ClosingWord | undefined): boo
   return word ? word.said === 'fixed' : own.some(({ body }) => FIXED_REPLY.test(body))
 }
 
-/** What the bot answered when a coding agent disputed the finding, oldest first. */
+/** What the bot answered when a coding agent called the finding wrong, or fixed, oldest first. */
 function rulingsAmong(own: ThreadComment[]): PastRuling[] {
+  let isOnFix = false
   return own.flatMap(({ body }) => {
+    const reply = parseAgentReply(body)
+    if (reply && reply.kind !== 'question') isOnFix = reply.kind === 'fixed'
     const [, outcome, round] = RULING_MARKER.exec(splitHidden(body).hidden) ?? []
-    return outcome ? [{ outcome: outcome as RulingOutcome, round: Number(round) }] : []
+    return outcome ? [{ outcome: outcome as RulingOutcome, round: Number(round), isOnFix }] : []
   })
 }
 

@@ -10,10 +10,14 @@ import type { ReviewCoverage } from '../src/review/render'
 import { respond, signInAnswer } from './support/signed-in-github'
 
 const HEAD = 'a'.repeat(40)
+const CODE = 'c'.repeat(40)
 const PR = { owner: 'acme-labs', repo: 'checkout', prNumber: 418 }
 
+type Run = { name: string; status?: string; conclusion?: string | null }
 type Commit = {
-  runs?: { name: string; status?: string; conclusion?: string | null }[]
+  runs?: Run[]
+  /** On the code that was reviewed before. */
+  runsBefore?: Run[]
   statuses?: { context: string; state: string }[]
   /** GitHub's own word over every status; "pending" when there is none at all. */
   combined?: string
@@ -30,7 +34,8 @@ function answer(url: URL): Response {
   if (signIn) return signIn
   const { runs = [], statuses = [], combined, mergeableState = 'clean', statusCode } = commit
   if (url.pathname.endsWith('/check-runs')) {
-    const all = runs.map((run) => ({ status: 'completed', conclusion: 'success', ...run }))
+    const seen = { [HEAD]: runs, [CODE]: commit.runsBefore }[url.pathname.split('/').at(-2) ?? '']
+    const all = (seen ?? []).map((run) => ({ status: 'completed', conclusion: 'success', ...run }))
     return respond(url, { total_count: all.length, check_runs: all })
   }
   if (url.pathname.endsWith('/status')) {
@@ -64,6 +69,7 @@ beforeEach(async () => {
     status: 'completed',
     loopVerdict: 'mergeable',
     round: 1,
+    createdAt: new Date(Date.now() - 3_600_000),
   })
 })
 afterAll(() => github.mockRestore())
@@ -106,6 +112,62 @@ describe('loopReadiness', () => {
     expect(await ready(green)).toMatchObject({ isReady: true, ci: 'green' })
     expect(await ready({ runs: [{ name: 'build' }] })).toMatchObject({ isReady: true, ci: 'green' })
     expect(await ready({})).toMatchObject({ isReady: true, ci: 'none', canReadStatuses: true })
+  })
+
+  test('a commit without any CI is given a minute for it to begin', async () => {
+    await db.update(reviewTable).set({ createdAt: new Date() })
+    expect(await ready({})).toMatchObject({ isReady: false, isCurrentHead: true, ci: 'pending' })
+    expect(await ready({ runs: [{ name: 'build' }] })).toMatchObject({ isReady: true, ci: 'green' })
+  })
+
+  describe('a push on which little or nothing ran', () => {
+    const bot = { name: 'license/cla' }
+    const failed = { name: 'e2e', conclusion: 'failure' }
+    const red = { isReady: false, ci: 'failing', failingChecks: ['e2e on ccccccc'] }
+    const round = { ...PR, status: 'completed', loopVerdict: 'mergeable' } as const
+    const passAsDocs = async () => {
+      await db.update(reviewTable).set({ diffScope: 'docs' }).where(eq(reviewTable.headSha, HEAD))
+    }
+    beforeEach(async () => {
+      await db.insert(reviewTable).values({ ...round, headSha: CODE, createdAt: new Date(0) })
+    })
+
+    test('has what failed or still runs on the code before it counted', async () => {
+      expect(await ready({ runsBefore: [failed] })).toMatchObject(red)
+      const going = { name: 'e2e', status: 'in_progress', conclusion: null }
+      expect(await ready({ runsBefore: [going] })).toMatchObject({
+        isReady: false,
+        ci: 'pending',
+        pendingChecks: ['e2e on ccccccc'],
+      })
+      const between = { ...round, headSha: 'd'.repeat(40), createdAt: new Date(1) }
+      await db.insert(reviewTable).values(between)
+      expect(await ready({ runsBefore: [failed] })).toMatchObject(red)
+    })
+
+    test('is not held once that passed, or where nothing ever ran', async () => {
+      const clear = { isReady: true, ci: 'none' }
+      expect(await ready({ runsBefore: [{ name: 'e2e' }] })).toMatchObject(clear)
+      expect(await ready({})).toMatchObject(clear)
+    })
+
+    test('needs more than a quick check of its own when it brought only docs', async () => {
+      const own = { runs: [bot], runsBefore: [bot, failed] }
+      expect(await ready(own)).toMatchObject({ isReady: true, ci: 'green' })
+      await passAsDocs()
+      expect(await ready(own)).toMatchObject(red)
+      expect(await ready({ ...own, runs: [{ name: 'e2e' }] })).toMatchObject({ isReady: true })
+      // Read whole since, because somebody asked.
+      await db.insert(reviewTable).values({ ...round, headSha: HEAD, diffScope: 'full' })
+      expect(await ready(own)).toMatchObject(red)
+    })
+
+    test('of docs alone is not cleared by the first check that ends', async () => {
+      await passAsDocs()
+      const now = { createdAt: new Date() }
+      await db.update(reviewTable).set(now).where(eq(reviewTable.headSha, HEAD))
+      expect(await ready({ runs: [bot] })).toMatchObject({ isReady: false, ci: 'pending' })
+    })
   })
 
   test('what the statuses past the first hundred say still counts', async () => {

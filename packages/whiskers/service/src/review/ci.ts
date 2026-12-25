@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import { CI_BEGINS_WITHIN_MS } from './constants'
 import { octokitFor, type PrRef } from './github'
 import type { TypecheckOutcome } from './types'
 
@@ -11,8 +12,6 @@ const NOT_TYPECHECK = /lint|doc|format|preview/i
 const logger = createLogger('whiskers-review')
 const POLL_MS = 20_000
 const WAIT_MS = 4 * 60 * 1000
-// A review can start before GitHub has created the push's check runs.
-const APPEAR_GRACE_MS = 60_000
 
 /**
  * A claim only a compiler settles: something no longer compiles or type-checks, a shape that no
@@ -52,7 +51,7 @@ async function typecheckOutcome(
         !OWN_CHECK.test(run.name) &&
         !NOT_TYPECHECK.test(run.name),
     )
-    const hasWaitedToAppear = Date.now() - started >= APPEAR_GRACE_MS
+    const hasWaitedToAppear = Date.now() - started >= CI_BEGINS_WITHIN_MS
     if (runs.length === 0 && hasWaitedToAppear) return 'unknown'
     if (runs.some((run) => run.conclusion === 'failure')) return 'failed'
     // A fast check finishing first must not vouch for a typecheck that has not been created yet.

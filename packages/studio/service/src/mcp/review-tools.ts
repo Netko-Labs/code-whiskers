@@ -1,4 +1,5 @@
 import {
+  type LoopStatus,
   McpFindingsInputSchema,
   McpPrInputSchema,
   McpReplyInputSchema,
@@ -8,6 +9,7 @@ import {
 import { getMemoryForRepository } from '../queries/memory'
 import { READ_ONLY_KEY } from './constants'
 import {
+  fetchLoopReview,
   fetchLoopStatus,
   fetchReviewAndStatus,
   postLoopReply,
@@ -25,6 +27,7 @@ import {
   reviewAnswer,
   withoutStop,
 } from './utils'
+import { NEXT_AFTER_REPLY } from './values'
 import { waitForReview } from './wait'
 
 async function withPr(
@@ -36,10 +39,20 @@ async function withPr(
   return 'error' in found ? fail(found.error) : run(found.ref)
 }
 
+/** What the review of the newest push says of a finding; null when there is none, or no answer. */
+async function openFinding(pr: PrRef, id: string, { state, reviewedHead }: LoopStatus) {
+  if (state !== 'completed') return null
+  const review = await fetchLoopReview(pr, reviewedHead)
+  if ('error' in review || !review.value) return null
+  const { blockers, suggestions } = review.value
+  return [...blockers, ...suggestions].find((finding) => finding.id === id) ?? null
+}
+
 /** Whiskers may not have heard yet of the push an agent names. */
-async function whatClosesIt(pr: PrRef, message: string): Promise<string> {
+async function whatClosesIt(pr: PrRef, id: string, message: string): Promise<string> {
   const status = await fetchLoopStatus(pr, commitIn(message))
-  return nextAfterFixed('value' in status ? status.value : null)
+  if ('error' in status) return nextAfterFixed(null)
+  return nextAfterFixed(status.value, await openFinding(pr, id, status.value))
 }
 
 export function registerReviewTools(server: ToolRegistry, caller: McpCaller): void {
@@ -64,7 +77,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Get findings',
       description:
-        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, what the review could not read or check again, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. A blocker of an earlier round says what the code still misses. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
+        'The blockers and suggestions from the latest finished review. By default a to-fix digest: the verdict and round, a note when a newer push is not covered, what the review could not read or check again, then one line per blocker (file:line · severity · claim · done when · id) and per suggestion. One that was checked again says what the code still misses. detail "full" adds evidence and the GitHub thread of each. Fix every blocker until done_when holds, or reply_to_finding with kind "disagree" and the evidence.',
       inputSchema: McpFindingsInputSchema,
       annotations: { readOnlyHint: true },
     },
@@ -74,7 +87,8 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
         if ('error' in review) return failWith(review)
         const status = 'error' in answer ? null : answer.value
         if (review.value) {
-          return reviewAnswer(review.value, detail, status && noteOn(status, review.value.head))
+          const note = status && noteOn(status, review.value.head)
+          return reviewAnswer(review.value, detail, note, status?.mayAskAgain)
         }
         return ok(`No finished review of ${nameOf(ref)}. ${status ? nextStep(status) : ''}`.trim())
       }),
@@ -116,7 +130,7 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
     {
       title: 'Reply to a finding',
       description:
-        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, and is told what is left until the finding closes. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
+        'Answers a finding on its GitHub thread, labelled as you, so the pull request keeps the whole conversation. kind "fixed" names the commit, and is told what is left until the finding closes. "disagree" gives evidence: a separate checker reads the code and answers on the thread within minutes, once per finding and round; a finding it withdraws is gone from get_findings and the verdict follows without a push, one that stands says there what is still missing, and arguing never adds a don\'t-flag note. "question" asks, and is answered on the thread too.',
       inputSchema: McpReplyInputSchema,
     },
     ({ pr, id, kind, message }) =>
@@ -125,7 +139,8 @@ export function registerReviewTools(server: ToolRegistry, caller: McpCaller): vo
         const reply = { pr: nameOf(ref), id, kind, message, agent: caller.name }
         const posted = await postLoopReply(reply)
         if ('value' in posted) {
-          const next = kind === 'fixed' ? await whatClosesIt(ref, message) : undefined
+          const next =
+            kind === 'fixed' ? await whatClosesIt(ref, id, message) : NEXT_AFTER_REPLY[kind]
           return ok({ posted: posted.value.url, next })
         }
         return fail(
