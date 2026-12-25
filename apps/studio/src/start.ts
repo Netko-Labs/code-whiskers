@@ -12,8 +12,10 @@ const errorReportMiddleware = createMiddleware().server(async ({ next, request }
     return await next()
   } catch (error) {
     if (!isControlFlow(error)) {
-      const path = new URL(request.url).pathname
-      reportError(error, { path, tags: { method: request.method, transport: 'server-route' } })
+      const { method, url } = request
+      const path = new URL(url).pathname
+      logger.error({ method, path, err: error }, '✗ failed')
+      reportError(error, { path, tags: { method, transport: 'server-route' } })
     }
     throw error
   }
@@ -52,31 +54,14 @@ const requestLoggerMiddleware = createMiddleware().server(async ({ next, request
   const queryKeys = [...url.searchParams.keys()]
   logger.info({ method, path, queryKeys: queryKeys.length ? queryKeys : undefined }, '→ incoming')
 
-  try {
-    const nextResponse = await next()
-    const duration = Date.now() - startTime
-    const status = nextResponse.response.status
+  const nextResponse = await next()
+  const duration = Date.now() - startTime
+  const status = nextResponse.response.status
 
-    // Log successful response ヨシ!
-    logger.info({ method, path, status, duration }, '← completed')
+  // Log successful response ヨシ!
+  logger.info({ method, path, status, duration }, '← completed')
 
-    return nextResponse
-  } catch (error) {
-    const duration = Date.now() - startTime
-
-    // Log error with appropriate drama ダメ!
-    logger.error(
-      {
-        method,
-        path,
-        duration,
-        err: error instanceof Error ? error.message : String(error),
-      },
-      '✗ failed',
-    )
-
-    throw error
-  }
+  return nextResponse
 })
 
 /**

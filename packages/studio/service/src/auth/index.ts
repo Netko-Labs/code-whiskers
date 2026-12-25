@@ -6,6 +6,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { jwt, lastLoginMethod } from 'better-auth/plugins'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { AUTH_RATE_LIMIT } from './constants'
+import { logger } from './log'
 
 const { socialProviders, ...authOptions } = studioEnvConfig.auth
 
@@ -25,6 +26,7 @@ export const auth = betterAuth({
   appName: 'Studio',
   baseURL: studioEnvConfig.app.baseUrl,
   basePath: '/api/auth',
+  logger,
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
@@ -42,6 +44,8 @@ export const auth = betterAuth({
   // For the failures that lost the page they started from, such as a sign-in link used twice.
   onAPIError: {
     errorURL: new URL('/sign-in', studioEnvConfig.app.baseUrl).toString(),
+    // Its router would print a fault whole and tell nobody: start.ts logs and reports it like ours.
+    throw: true,
   },
   account: {
     encryptOAuthTokens: true,

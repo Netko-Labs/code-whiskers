@@ -19,7 +19,7 @@ export function startIssueMirrorSweep(): () => void {
       const settled = await reconcileIssueMirror()
       if (settled > 0) logger.info({ settled }, 'issue decisions mirrored to whiskers')
     } catch (error) {
-      logger.warn({ err: String(error) }, 'issue mirror sweep failed')
+      logger.warn({ err: error }, 'issue mirror sweep failed')
     } finally {
       isRunning = false
     }

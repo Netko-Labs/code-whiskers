@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { triageState } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { and, eq } from 'drizzle-orm'
 import { getSuppressions, SUPPRESSION_LIMIT } from '../src/queries'
 
 const SCOPE = 'netko/api'
@@ -59,6 +60,27 @@ describe('what the reviewer is told not to raise again', () => {
     expect(pages).toBe(3)
     expect(told.at(-1)).toBe('a.ts:The oldest')
     expect(told.toSorted()).toEqual([...refs, 'a.ts:The oldest'].toSorted())
+  })
+
+  test('goes on from its place, also when the decision there is gone or was made again', async () => {
+    const places = ['gone', 'made again'].map((what) => ({ what, scope: `netko/${what}` }))
+    for (const { scope } of places) {
+      const newest = Array.from({ length: SUPPRESSION_LIMIT }, (_, at) =>
+        finding(`a.ts:Finding ${at}`, { scope, updatedAt: new Date(2026, 0, 1, 0, 0, 0, at) }),
+      )
+      await db.insert(triageState).values([...newest, finding('a.ts:The oldest', { scope })])
+    }
+    const [gone, again] = await Promise.all(places.map(({ scope }) => getSuppressions(scope)))
+    const isAt = (scope: string) =>
+      and(eq(triageState.scope, scope), eq(triageState.itemRef, 'a.ts:Finding 0'))
+    await db.delete(triageState).where(isAt('netko/gone'))
+    await db.update(triageState).set({ note: 'said twice' }).where(isAt('netko/made again'))
+
+    const rest = [
+      await getSuppressions('netko/gone', gone?.next ?? undefined),
+      await getSuppressions('netko/made again', again?.next ?? undefined),
+    ]
+    expect(rest.map(refsOf)).toEqual([['a.ts:The oldest'], ['a.ts:The oldest']])
   })
 
   test('a finding brought back, or snoozed until yesterday, may be raised', async () => {
