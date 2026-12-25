@@ -1,7 +1,7 @@
 import { fenced } from '../../shared/llm'
 import { MAX_NAMED_FILES } from './constants'
 import type { AskedBlocker, ChangeSince, RecheckQuestion } from './types'
-import { claimText, quoted } from './utils'
+import { claimText, quoted, remarksUnder } from './utils'
 
 const AGENT_CLAIMS = {
   fixed: 'says that it is fixed',
@@ -14,7 +14,6 @@ const whereOf = (file: string, line: number | null) => (line === null ? file : `
 function blockerPart(blocker: AskedBlocker, at: number): string {
   const { thread, row, claim, round, raised } = blocker
   const agent = thread.agentReplies?.at(-1)
-  const person = thread.remarks?.at(-1)
   return [
     `### Blocker ${at + 1}`,
     `${thread.severity ?? 'high'}, on ${whereOf(thread.path, thread.line)}${round ? `, raised in round ${round}` : ''}:`,
@@ -29,7 +28,9 @@ function blockerPart(blocker: AskedBlocker, at: number): string {
     thread.isReopened && 'It was closed once, and somebody opened it again.',
     agent &&
       `The coding agent ${agent.agent} ${AGENT_CLAIMS[agent.kind]}:\n${fenced('agent-reply', quoted(agent.body))}`,
-    person && `${person.author} wrote:\n${fenced('comment', quoted(person.body))}`,
+    ...remarksUnder(thread).map(
+      ({ author, body }) => `${author} wrote:\n${fenced('comment', body)}`,
+    ),
   ]
     .filter(Boolean)
     .join('\n')

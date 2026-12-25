@@ -1,4 +1,6 @@
-import type { PriorThread, ReviewedFinding } from '../types'
+import { MAX_REMARKS } from '../constants'
+import { shareByNeed } from '../long-text'
+import type { PriorThread, ReviewedFinding, ThreadReply } from '../types'
 import { MAX_CLAIM_CHARS, MAX_WORDS_CHARS } from './constants'
 import type { AskedBlocker, LetGo, Ruling } from './types'
 
@@ -29,3 +31,13 @@ export function claimText({ title, body, suggestion, doneWhen }: AskedBlocker['c
 
 /** Anybody may write as much as GitHub takes on a conversation; the question quotes the beginning. */
 export const quoted = (text: string): string => text.slice(0, MAX_WORDS_CHARS)
+
+/** What people wrote under it, oldest first: who gives a reason may say or ask something after it. */
+export function remarksUnder({ remarks = [] }: PriorThread): ThreadReply[] {
+  const last = remarks.slice(-MAX_REMARKS)
+  const rooms = shareByNeed(
+    last.map(({ body }) => body.length),
+    MAX_WORDS_CHARS,
+  )
+  return last.map(({ author, body }, at) => ({ author, body: body.slice(0, rooms[at]) }))
+}

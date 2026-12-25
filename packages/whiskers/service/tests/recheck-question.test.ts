@@ -138,12 +138,12 @@ describe('the question', () => {
 
   test('looks only for what it quotes: of a long comment the end is not there to be named', async () => {
     const remarks = [
-      { author: 'ana', body: 'An older word on src/older.ts.' },
-      { author: 'ben', body: `See src/none.ts. ${'And so on. '.repeat(400)}Or src/unread.ts.` },
+      { author: 'ana', body: 'See src/none.ts.' },
+      { author: 'ben', body: `Oh, src/gone.ts. ${'And so on. '.repeat(400)}Or src/unread.ts.` },
     ]
     const question = await asked([blocker({ remarks })])
-    expect(question).toContain('Named above, but not in the repository now: src/none.ts\n')
-    expect(question).not.toContain('src/unread.ts')
+    const [, missing] = /^Named above, but not in the repository now: (.*)$/m.exec(question) ?? []
+    expect(missing).toBe('src/gone.ts, src/none.ts')
   })
 
   test('shows what changed since the round that raised it, in whichever file', async () => {

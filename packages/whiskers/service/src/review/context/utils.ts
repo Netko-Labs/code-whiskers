@@ -1,4 +1,5 @@
 import { clip } from '../../shared/words'
+import { shareByNeed } from '../long-text'
 import { MAX_WORDS_CHARS } from './constants'
 import type { FittedLines } from './types'
 
@@ -10,6 +11,16 @@ export function condense(body: string, limit = MAX_WORDS_CHARS): string {
     .replace(/\s+/g, ' ')
     .trim()
   return clip(flat, limit)
+}
+
+/** Several texts in the room of one: a short one is told whole, and the long ones share the rest. */
+export function condenseAll(bodies: string[], limit: number): string[] {
+  const flat = bodies.map((body) => condense(body, limit))
+  const rooms = shareByNeed(
+    flat.map(({ length }) => length),
+    limit,
+  )
+  return flat.map((words, at) => clip(words, rooms[at] ?? 0))
 }
 
 /** A titled list, first lines first; those there is no room for are counted. */

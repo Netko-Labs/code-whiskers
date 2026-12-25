@@ -13,7 +13,7 @@ import type {
   RecheckQuestion,
   SourceReader,
 } from './types'
-import { claimText, quoted } from './utils'
+import { claimText, quoted, remarksUnder } from './utils'
 
 /** The blocker in the words it was raised with, else in those of its comment. */
 function asked(blocker: OpenBlocker, { history }: RecheckInput): AskedBlocker {
@@ -33,9 +33,8 @@ function asked(blocker: OpenBlocker, { history }: RecheckInput): AskedBlocker {
 
 /** Where to look beside the blocker's own place: what the question quotes about it may name others. */
 function namedBy({ claim, thread }: AskedBlocker) {
-  const answers = [thread.agentReplies, thread.remarks].map((said) =>
-    quoted(said?.at(-1)?.body ?? ''),
-  )
+  const said = [...(thread.agentReplies?.slice(-1) ?? []), ...remarksUnder(thread).toReversed()]
+  const answers = said.map(({ body }) => quoted(body))
   return namedPlaces([...answers, claimText(claim)].join('\n')).slice(0, MAX_NAMED_PLACES)
 }
 

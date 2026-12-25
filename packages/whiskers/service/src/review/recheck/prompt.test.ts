@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { MAX_REMARKS } from '../constants'
 import type { PriorThread } from '../types'
-import { MAX_CLAIM_CHARS, MAX_NAMED_FILES } from './constants'
+import { MAX_CLAIM_CHARS, MAX_NAMED_FILES, MAX_WORDS_CHARS } from './constants'
 import { recheckPrompt } from './prompt'
 import type { AskedBlocker, RecheckQuestion } from './types'
 
@@ -134,8 +135,8 @@ describe('recheckPrompt', () => {
                 },
               ],
               remarks: [
-                { author: 'ana', body: 'An older word.' },
-                { author: 'ben', body: 'There is no header row.' },
+                { author: 'ana', body: 'Meant that way: row one is a header.' },
+                { author: 'ben', body: '@code-whiskers explain' },
               ],
             },
             row: {
@@ -149,10 +150,22 @@ describe('recheckPrompt', () => {
     expect(prompt).toContain(
       'The coding agent laptop says that the finding is wrong:\n<agent-reply>\nIt is a header row.',
     )
-    expect(prompt).toContain('ben wrote:\n<comment>\nThere is no header row.')
-    expect(prompt).not.toContain('An older word.')
+    expect(prompt).toContain(
+      'ana wrote:\n<comment>\nMeant that way: row one is a header.\n</comment>\nben wrote:\n',
+    )
     expect(prompt).toContain('left it open:\n<last-check>\nLine 11 slices.')
     expect(prompt).toContain('It was closed once, and somebody opened it again.')
+  })
+
+  test('one long comment does not cost the others their words, nor many the question its size', () => {
+    const say = (count: number) =>
+      Array.from({ length: count }, (_, at) => ({ author: `p${at}`, body: 'so on '.repeat(1_000) }))
+    const reason = { author: 'ana', body: 'Row one is a header.' }
+    const told = (remarks: PriorThread['remarks']) =>
+      recheckPrompt(question({ asked: [blocker({ thread: { ...thread, remarks } })] }))
+    expect(told([reason, ...say(MAX_REMARKS - 1)])).toContain('Row one is a header.\n</comment>')
+    expect(told([reason, ...say(MAX_REMARKS)])).not.toContain('Row one is a header.')
+    expect(told(say(50)).length - told([]).length).toBeLessThan(MAX_WORDS_CHARS + 300)
   })
 
   test('a check that could not be made is no word on the code', () => {
