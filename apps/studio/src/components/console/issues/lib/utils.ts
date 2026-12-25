@@ -234,5 +234,5 @@ export function usersText(count: number): string {
 
 /** Color is for what changed for the worse; a known error keeps a quiet trend. */
 export function isLoud({ status, badges }: Pick<WhiskersIssue, 'status' | 'badges'>): boolean {
-  return status === 'unresolved' && (badges.includes('regressed') || badges.includes('spiking'))
+  return status === 'unresolved' && badges.some((badge) => badge !== 'new')
 }

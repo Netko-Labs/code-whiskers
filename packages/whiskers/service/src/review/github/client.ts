@@ -1,4 +1,4 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App, Octokit } from 'octokit'
 import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
 import { noteQuota } from './quota'
@@ -7,6 +7,18 @@ import type { FailedRequest, Installation, Repository } from './types'
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
 const githubApp = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
 const patOctokit = new Octokit({ auth: token })
+/** Carries a refusal's status: trying again changes nothing until somebody sets what is missing. */
+const refusal = (problem: string, status = 401) => Object.assign(new Error(problem), { status })
+
+// Without an App or a token public repositories can be read, and the rest is just "Not Found".
+if (!token) {
+  patOctokit.hook.error('request', (error) => {
+    const { status = 0 } = error as FailedRequest
+    const problem = githubAppProblem(whiskersEnvConfig.github)
+    throw problem && status >= 400 && status < 500 ? refusal(problem, status) : error
+  })
+}
+
 /** By repository, in lower case: GitHub does not mind how a name is spelled. */
 const installations = new Map<string, Installation>()
 
@@ -98,6 +110,8 @@ async function installationOf(app: App, repository: Repository): Promise<Install
   const key = keyOf(repository)
   const known = installations.get(key)
   if (known && Date.now() - known.confirmedAt < INSTALLATION_CACHE_MS) return known
+  const problem = githubAppProblem(whiskersEnvConfig.github)
+  if (problem) throw refusal(problem)
   const { data } = await askInstallation(app, repository)
   const installation: Installation = {
     id: data.id,

@@ -5,6 +5,7 @@ import type { WhiskersIssue } from '@/integrations/whiskers'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
 import { usePageKeydown } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
+import { SELECT_ALL_LIMIT } from '../constants'
 import type { BulkMenu, IssueListState, IssueSelection } from '../types'
 import { bulkTargets, isPutAway, sharedAssignee } from '../utils'
 import { useAssignees } from './use-assignees'
@@ -74,7 +75,7 @@ export function useBulkActions(
     isLoadingAll,
     selectAll: async () => {
       setLoadingAll(true)
-      const { ids, isComplete } = await list.loadAll()
+      const { ids, isComplete } = await list.loadUpTo(SELECT_ALL_LIMIT)
       setLoadingAll(false)
       selection.set(ids)
       if (!isComplete) {

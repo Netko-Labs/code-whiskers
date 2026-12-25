@@ -26,6 +26,8 @@ export type DestinationFormProps = {
 
 export type DestinationDialogProps = Omit<DestinationFormProps, 'destination'> & {
   dialog: DestinationDialogModel
+  /** Has the focus instead, where no button is left to add another. */
+  returnTo?: RefObject<HTMLElement | null>
 }
 
 export type DestinationKindOption = {

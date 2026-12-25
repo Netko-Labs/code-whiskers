@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { whiskersIssuesQuery, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { scopeReachOf, useConsoleScope } from '../../../shared/console-scope'
 import { useRetryFailed } from '../../../shared/failed-reads'
+import { readUpTo } from '../selection'
 import type { IssueListState, SavedIssueView } from '../types'
 import {
   isIssueSearchFiltered,
@@ -62,12 +63,7 @@ export function useIssueList({ kind, search }: SavedIssueView): IssueListState {
     isLoadingMore: pages.isFetchingNextPage,
     isLoadMoreFailed: pages.isFetchNextPageError,
     loadMore: () => void pages.fetchNextPage(),
-    loadAll: async () => {
-      let result = await pages.fetchNextPage()
-      while (result.hasNextPage && !result.isError) result = await result.fetchNextPage()
-      const all = result.data?.pages.flatMap((page) => page.issues) ?? []
-      return { ids: visibleIssues(all, params).map(({ id }) => id), isComplete: !result.isError }
-    },
+    loadUpTo: (count) => readUpTo(pages, count, params),
     retry: useRetryFailed(),
   }
 }

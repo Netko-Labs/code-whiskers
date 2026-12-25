@@ -1,12 +1,26 @@
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App } from 'octokit'
+import { noteAppCall } from './problems'
 import { readAccess } from './read-access'
 import { recallAccess, rememberAccess } from './recent'
 import type { AccessSnapshot } from './types'
 
-const { appId, appPrivateKey } = whiskersEnvConfig.github
-const app = appId && appPrivateKey ? new App({ appId, privateKey: appPrivateKey }) : null
+const { github } = whiskersEnvConfig
+const app = githubAppProblem(github)
+  ? null
+  : new App({ appId: github.appId, privateKey: github.appPrivateKey })
 const running = new Map<number, Promise<AccessSnapshot>>()
+
+app?.octokit.hook.wrap('request', async (request, options) => {
+  try {
+    const answer = await request(options)
+    noteAppCall()
+    return answer
+  } catch (error) {
+    noteAppCall(error)
+    throw error
+  }
+})
 
 export const hasGithubApp = (): boolean => app !== null
 

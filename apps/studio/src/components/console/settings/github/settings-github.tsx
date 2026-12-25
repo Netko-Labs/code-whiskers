@@ -1,18 +1,18 @@
-import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { ErrorState } from '@/components/shared/empty-state'
 import { ExternalLink } from '@/components/shared/text-link'
 import { instanceQuery } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
 import { TopbarNote } from '../../console-topbar'
 import { SettingsPage } from '../../shared/settings-ui'
 import { useInstallations } from '../shared/installations'
+import { InstanceProblems } from '../shared/instance-problems'
 import { ConnectedInstallations } from './connected-installations'
 import { GithubActions } from './github-actions'
 import { IgnoredInstallations } from './ignored-installations'
 import { InstallationsSkeleton } from './installations-skeleton'
 import { lastCheckOf, useInstallationDecision } from './lib'
+import { NoInstallations } from './no-installations'
 import { WaitingInstallations } from './waiting-installations'
 
 export function SettingsGithub() {
@@ -30,6 +30,7 @@ export function SettingsGithub() {
         isLoading={isLoading || instance.isPending}
       />
       {checkedAt && <TopbarNote>Synced {formatAgo(checkedAt)}</TopbarNote>}
+      <InstanceProblems about="github" />
       {isError ? (
         <ErrorState
           title="The connected accounts did not load"
@@ -39,22 +40,7 @@ export function SettingsGithub() {
       ) : isLoading ? (
         <InstallationsSkeleton />
       ) : isEmpty ? (
-        <EmptyState
-          title="The App is not installed anywhere"
-          description="Install it on an organization or on your own account. Its repositories appear here, and their next pull requests get reviewed."
-          action={
-            app && (
-              <a
-                href={app.installUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={cn(buttonVariants({ size: 'sm' }))}
-              >
-                Install the GitHub App
-              </a>
-            )
-          }
-        />
+        <NoInstallations installUrl={app?.installUrl} />
       ) : (
         <>
           {waiting.length > 0 && (

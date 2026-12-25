@@ -8,7 +8,7 @@ import { db } from '@code-whiskers/studio-repository'
 import { authorizeTriageScope, PROJECT_SCOPE_PREFIX } from '../../queries/triage'
 import { mirrorIssueLifecycle } from '../../whiskers'
 import type { IssueLifecycleResult } from './types'
-import { issueDecisionOf, recordedIssueIds } from './utils'
+import { issueDecisionOf, recordedIssueIds, timelineDataOf } from './utils'
 
 const logger = createLogger('studio-triage')
 
@@ -28,7 +28,12 @@ export const setIssueLifecycle = async (
   const projectId = authorized.scope.slice(PROJECT_SCOPE_PREFIX.length)
   const lifecycle = { status: request.status, resolve: request.resolve, archive: request.archive }
   const requested = [...new Set(request.issueIds)]
-  const issues = await mirrorIssueLifecycle({ projectId, issueIds: requested, ...lifecycle })
+  const { issues } = await mirrorIssueLifecycle({
+    projectId,
+    issueIds: requested,
+    ...lifecycle,
+    restore: request.restore,
+  })
   const itemRefs = recordedIssueIds(requested, issues)
   if (!issues) {
     logger.warn({ scope: authorized.scope, count: itemRefs.length }, 'issue lifecycle unmirrored')
@@ -70,7 +75,10 @@ export const setIssueLifecycle = async (
         itemRef,
         kind: lifecycle.status,
         actorUserId: userId,
-        data: { ...lifecycle.resolve, ...lifecycle.archive },
+        data: timelineDataOf(
+          lifecycle,
+          issues?.find(({ id }) => id === itemRef),
+        ),
       })),
     )
   })

@@ -69,7 +69,7 @@ GitHub is the only way in. The client id and secret can come from:
 - **A separate OAuth App** with the same callback URL. GitHub does not let its tokens list
   installations, so studio asks the worker, which answers as the App. That takes `GITHUB_APP_ID` and
   the private key on whiskers and the same `INTERNAL_TOKEN` on both; without them people sign in and
-  see no repositories.
+  see no repositories, and a sync says which one is missing.
 
 Accounts are matched by GitHub user, so changing from one to the other keeps everyone's.
 
@@ -80,11 +80,13 @@ Accounts are matched by GitHub user, so changing from one to the other keeps eve
 2. Install the App on the repositories to review: `https://github.com/apps/<slug>/installations/new`.
 3. Open a pull request. The check appears within seconds and the review follows.
 
-If nothing happens, the App's page → Advanced → Recent Deliveries shows what GitHub sent and what
-came back. `401` means `GITHUB_WEBHOOK_SECRET` is not the App's webhook secret; `5xx` means studio
-does not reach the worker at `WHISKERS_URL`. A few of those around a deploy are normal: the worker
-asks GitHub for them again within minutes. No delivery at all means the event is not ticked. A
-review without its check means GitHub refused it: whiskers logs why.
+If nothing happens, look at Settings → General first. *Needs attention* there names a variable the
+worker is missing, an id and key GitHub does not take, and a webhook secret that is not the App's;
+the worker logs what is missing when it starts. For anything else, the App's page → Advanced → Recent
+Deliveries shows what GitHub sent and what came back. `401` means `GITHUB_WEBHOOK_SECRET` is not the
+App's webhook secret; `5xx` means studio does not reach the worker at `WHISKERS_URL`. A few of those
+around a deploy are normal: the worker asks GitHub for them again within minutes. No delivery at all
+means the event is not ticked. A review without its check means GitHub refused it: whiskers logs why.
 
 ## On your own machine
 

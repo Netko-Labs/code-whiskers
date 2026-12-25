@@ -4,6 +4,7 @@ import {
   type WhiskersConfig,
   WhiskersConfigSchema,
 } from '@code-whiskers/whiskers-domain'
+import { githubConfigFrom } from './github'
 import { mentionConfigFrom, reviewConfigFrom } from './review'
 import { numeric } from './utils'
 
@@ -19,15 +20,7 @@ const whiskersConfig: WhiskersConfig = {
   db: {
     url: process.env.DATABASE_URL ?? '',
   },
-  github: {
-    token: process.env.GITHUB_TOKEN ?? '',
-    webhookSecret: process.env.GITHUB_WEBHOOK_SECRET ?? '',
-    appId: process.env.GITHUB_APP_ID ?? '',
-    appPrivateKey: Buffer.from(process.env.GITHUB_APP_PRIVATE_KEY_B64 ?? '', 'base64').toString(
-      'utf8',
-    ),
-    botHandle: process.env.GITHUB_BOT_HANDLE ?? 'code-whiskers',
-  },
+  github: githubConfigFrom(process.env),
   openrouter: {
     apiKey: process.env.OPENROUTER_API_KEY ?? '',
   },

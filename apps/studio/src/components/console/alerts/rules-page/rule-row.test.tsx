@@ -61,3 +61,15 @@ test('its switch is named after the rule, and only its state says whether it is 
   expect(muted).toContain('aria-label="Arm Production issues"')
   expect(muted).toContain('aria-checked="false"')
 })
+
+test('a rule that waits for a destination says so, and is not switched off', async () => {
+  const html = await renderPage(
+    <RuleRow
+      entry={{ rule: { ...RULE, state: 'waiting' }, names: { projects: [], destinations: [] } }}
+      isOwnerShown={false}
+      onMutedChange={() => {}}
+    />,
+  )
+  expect(html).toContain('Waiting for a destination')
+  expect(html).toContain('aria-checked="true"')
+})

@@ -9,16 +9,18 @@ const ago = (hours: number) => new Date(Date.now() - hours * HOUR_MS)
 const rule = (overrides: Partial<AlertRule>): AlertRule =>
   ({ id: '', state: 'armed', destinationCount: 1, lastFiredAt: null, ...overrides }) as AlertRule
 
-test('firing first, then armed with nobody to tell, muted last', () => {
+test('firing first, then what has nobody to tell, muted last', () => {
   const rules = [
     rule({ id: 'muted', state: 'muted', lastFiredAt: ago(1) }),
     rule({ id: 'quiet' }),
     rule({ id: 'spoke', lastFiredAt: ago(5) }),
+    rule({ id: 'waiting', state: 'waiting', destinationCount: undefined }),
     rule({ id: 'broken', destinationCount: 0 }),
     rule({ id: 'firing', state: 'firing' }),
   ]
   expect(rules.sort(byUrgency).map((entry) => entry.id)).toEqual([
     'firing',
+    'waiting',
     'broken',
     'spoke',
     'quiet',

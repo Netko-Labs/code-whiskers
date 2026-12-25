@@ -10,6 +10,17 @@ import type { SendOptions } from '../integrations'
 
 export type FiringStatus = (typeof ALERT_FIRING_STATUSES)[number]
 export type AlertRuleState = (typeof ALERT_RULE_STATES)[number]
+/**
+ * A console from before `waiting` refuses a whole list over a state it does not know. So a waiting
+ * rule is sent as `muted`, and `isWaiting` says the rest.
+ */
+export type WireRuleState = Exclude<AlertRuleState, 'waiting'>
+
+export interface StoredRuleState {
+  state: AlertRuleState
+  createdAt: Date
+  updatedAt: Date
+}
 
 export interface AlertRuleRecord {
   id: string
@@ -27,8 +38,7 @@ export interface AlertRuleRecord {
   destinationIds: string[]
   actionIntervalMinutes: number
   defaultFor: string | null
-  state: AlertRuleState
-  /** Muted for want of a destination only: the first one arms it. */
+  state: WireRuleState
   isWaiting: boolean
   /** How many places it reaches today; an armed rule with none tells nobody. */
   destinationCount: number
@@ -48,9 +58,13 @@ export interface LastFiring {
   createdAt: Date
 }
 
+/** Why a rule was not saved; `missing` also stands for one that belongs to somebody else. */
+export type RuleRefusal = 'missing' | 'foreign_project' | 'worker_away'
+
 export interface CreatedRule {
   id: string
-  state: AlertRuleState
+  state: WireRuleState
+  isWaiting: boolean
 }
 
 /** What whiskers evaluates: the condition and the installation's login, never where it goes. */

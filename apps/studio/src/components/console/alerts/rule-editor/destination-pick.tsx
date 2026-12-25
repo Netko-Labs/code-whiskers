@@ -1,8 +1,5 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import { Checkbox } from '@code-whiskers/ui/components/checkbox'
-import { StateRing } from '@/components/shared/status'
-import { destinationRing } from '../../shared/ring-state'
-import { DestinationLine } from '../shared/destination-line'
+import { DestinationEntry } from '../shared/destination-entry'
 import type { DestinationPickProps } from './lib'
 
 export function DestinationPick({
@@ -23,23 +20,15 @@ export function DestinationPick({
           checked={isChosen}
           onCheckedChange={onToggle}
           aria-invalid={hasProblem ? true : undefined}
-          className="aria-invalid:not-focus-visible:ring-0"
+          className="mt-0.5 self-start aria-invalid:not-focus-visible:ring-0"
         />
       )}
-      <StateRing {...destinationRing(destination)} />
-      <label htmlFor={isPickable ? id : undefined} className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-foreground text-ui">{destination.name}</span>
-        <DestinationLine destination={destination} />
-      </label>
-      <Button
-        size="xs"
-        variant="outline"
-        onClick={onTest}
-        disabled={isTesting}
-        aria-label={`Send test to ${destination.name}`}
-      >
-        {isTesting ? 'Sending…' : 'Send test'}
-      </Button>
+      <DestinationEntry
+        destination={destination}
+        isTesting={isTesting}
+        onTest={onTest}
+        htmlFor={isPickable ? id : undefined}
+      />
     </li>
   )
 }

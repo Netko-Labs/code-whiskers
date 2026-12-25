@@ -5,13 +5,14 @@ import {
   NEW_ISSUE_WINDOW_MS,
   OVERVIEW_WINDOWS,
   REGRESSED_WINDOW_MS,
+  RETURNED_WINDOW_MS,
   SPIKE_BASELINE_HOURS,
   SPIKE_FACTOR,
   SPIKE_MIN_EVENTS,
   TREND_DAYS,
   UUID_PATTERN,
 } from './constants'
-import type { BadgeInput, BucketWindow, Cursor, IssueBadge } from './types'
+import type { BadgeInput, BucketWindow, Cursor, IssueBadge, IssueRow } from './types'
 
 /** Opaque to clients: base64url of `[sortValue, id]`. */
 export function encodeCursor(value: string | number, id: string): string {
@@ -46,6 +47,14 @@ export function badgesOf(input: BadgeInput, now: Date): IssueBadge[] {
     badges.push('spiking')
   }
   return badges
+}
+
+export function isReturnedIssue(
+  { status, unarchivedAt }: Pick<IssueRow, 'status' | 'unarchivedAt'>,
+  now: Date,
+): boolean {
+  if (status !== 'unresolved' || !unarchivedAt) return false
+  return now.getTime() - unarchivedAt.getTime() < RETURNED_WINDOW_MS
 }
 
 export function startOfUtcDay(date: Date): Date {

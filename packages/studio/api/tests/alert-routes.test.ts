@@ -10,6 +10,7 @@ const published: string[][] = []
 let isSignedIn = true
 let resent = 'sending'
 let saved: unknown = { id: ID }
+let refused = 'missing'
 
 const realService = await import('@code-whiskers/studio-service')
 mock.module('@code-whiskers/studio-service', () => ({
@@ -24,6 +25,8 @@ mock.module('@code-whiskers/studio-service', () => ({
     },
   },
   armRulesAwaitingDestination: async () => undefined,
+  createAlertRule: async () => refused,
+  updateAlertRule: async () => refused,
   createIntegration: async () => saved,
   updateIntegration: async () => saved,
   resendAlertFiring: async () => resent,
@@ -129,6 +132,23 @@ describe('a webhook address nobody can deliver to', () => {
     const response = await send(integrationRoutes, 'PATCH', `/integrations/${ID}`, { name: 'x' })
     expect(response.status).toBe(404)
   })
+})
+
+test('a rule that was not saved says what is in the way', async () => {
+  const save = async (outcome: string) => {
+    refused = outcome
+    const rule = { installationId: 1, name: 'Shop', triggers: ['new_issue'], projectIds: ['p1'] }
+    const written = await send(alertRoutes, 'POST', '/alerts', rule)
+    const edited = await send(alertRoutes, 'PATCH', `/alerts/${ID}`, { projectIds: ['p1'] })
+    return [written.status, edited.status, await edited.text()]
+  }
+  expect(await save('missing')).toEqual([403, 404, 'Not found'])
+  expect(await save('worker_away')).toEqual([503, 503, expect.stringContaining('not answering')])
+  expect(await save('foreign_project')).toEqual([
+    422,
+    422,
+    expect.stringContaining('another organization'),
+  ])
 })
 
 test('sending a firing again answers with why it cannot be sent', async () => {

@@ -1,4 +1,4 @@
-import type { ArchiveSpec, IssueLifecycleInput } from '@/integrations/studio-api'
+import type { ArchiveSpec, IssueLifecycleInput, IssueRestoreSpec } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { inBatches } from '@/shared/batches'
 import { MAX_ISSUES_PER_REQUEST } from '../constants'
@@ -31,7 +31,7 @@ function bodyFor(action: LifecycleAction, now: Date): LifecycleBody {
   return { status: 'unresolved' }
 }
 
-/** Counters restart from the current totals, so only what was left of the target carries over. */
+/** What was left to wait for, for a worker that does not take the target itself yet. */
 function restoreArchiveSpec(issue: WhiskersIssue): ArchiveSpec {
   if (issue.archivedUntil) return { mode: 'until', until: issue.archivedUntil.toISOString() }
   if (issue.archiveUntilEvents !== null) {
@@ -90,9 +90,25 @@ export function lifecycleRequests(
   return requestsOf(issues.map((issue) => ({ issue, body })))
 }
 
+const heldBy = (issue: WhiskersIssue): IssueRestoreSpec => ({
+  issueId: issue.id,
+  resolvedAt: issue.resolvedAt?.toISOString() ?? null,
+  resolvedInRelease: issue.resolvedInRelease,
+  archiveUntilEvents: issue.archiveUntilEvents,
+  archiveUntilUsers: issue.archiveUntilUsers,
+})
+
 /** The undo of any lifecycle change: each issue goes back exactly as it was. */
 export function restoreRequests(issues: WhiskersIssue[]): IssueLifecycleInput[] {
-  return requestsOf(issues.map((issue) => ({ issue, body: restoreBodyFor(issue) })))
+  const decided = new Map(
+    issues.filter(({ status }) => status !== 'unresolved').map((issue) => [issue.id, issue]),
+  )
+  return requestsOf(issues.map((issue) => ({ issue, body: restoreBodyFor(issue) }))).map(
+    (request) => {
+      const restore = request.issueIds.flatMap((id) => decided.get(id) ?? []).map(heldBy)
+      return restore.length > 0 ? { ...request, restore } : request
+    },
+  )
 }
 
 const CLEARED = {
@@ -111,7 +127,7 @@ export function applyAction(
   if (action.kind === 'unresolve') {
     return { ...issue, ...CLEARED, resolvedAt: null, status: 'unresolved' }
   }
-  const badges = issue.badges.filter((badge) => badge !== 'regressed')
+  const badges = issue.badges.filter((badge) => badge !== 'regressed' && badge !== 'returned')
   if (action.kind === 'resolve') {
     return {
       ...issue,

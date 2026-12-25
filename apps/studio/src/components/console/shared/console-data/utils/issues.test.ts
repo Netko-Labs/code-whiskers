@@ -33,21 +33,23 @@ describe('goesOnWithin', () => {
 describe('isFlooded', () => {
   const Weeks = 30 * DAY_MS
   const stillActive = list([issue('a', 0, Weeks), issue('b', 2 * DAY_MS, Weeks)], 'next')
+  const none = { regressed: list([]), returned: list([]), newest: list([]) }
 
   test('hundreds of old issues that keep happening still let the inbox be done', () => {
     const newest = list([issue('c', 0, DAY_MS), issue('d', 0, 8 * DAY_MS)], 'next')
-    expect(isFlooded({ page: stillActive, regressed: list([]), newest }, NOW)).toBe(false)
+    expect(isFlooded({ page: stillActive, ...none, newest }, NOW)).toBe(false)
   })
 
   test('more new issues in a week than a page holds, or more that came back, are a lower bound', () => {
     const full = list([issue('c', 0, DAY_MS), issue('d', HOUR_MS, 2 * DAY_MS)], 'next')
-    expect(isFlooded({ page: stillActive, regressed: list([]), newest: full }, NOW)).toBe(true)
-    expect(isFlooded({ page: stillActive, regressed: full, newest: list([]) }, NOW)).toBe(true)
+    expect(isFlooded({ page: stillActive, ...none, newest: full }, NOW)).toBe(true)
+    expect(isFlooded({ page: stillActive, ...none, regressed: full }, NOW)).toBe(true)
+    expect(isFlooded({ page: stillActive, ...none, returned: full }, NOW)).toBe(true)
   })
 
   test('so are more issues in the last hour than a page holds: any of the rest may spike', () => {
     const page = list([issue('a', 0, Weeks), issue('b', HOUR_MS / 2, Weeks)], 'next')
-    expect(isFlooded({ page, regressed: list([]), newest: list([]) }, NOW)).toBe(true)
+    expect(isFlooded({ page, ...none }, NOW)).toBe(true)
   })
 })
 

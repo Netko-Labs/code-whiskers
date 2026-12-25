@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ResponseError } from '@/integrations/observability'
 import { createIntegration, updateIntegration } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { useRefreshDestinations } from '../../../destination-actions'
 import type { DestinationFields, DestinationFormModel, DestinationFormProps } from '../types'
 import { kindOf, patchOf, problemsOf } from '../utils'
 
@@ -22,23 +23,31 @@ export function useDestinationForm({
     installationId: String(installations[0]?.installationId ?? ''),
   })
   const [isTried, setTried] = useState(false)
+  const refresh = useRefreshDestinations()
   const kind = fields.kind ?? kindOf(fields.url) ?? destination?.kind ?? 'slack'
   const isUnproven = !destination || fields.url.trim() !== '' || kind !== destination.kind
   const found = problemsOf(fields, destination !== null)
 
+  const save = async () => {
+    if (destination) {
+      const patch = patchOf(destination, fields, kind)
+      if (patch) await updateIntegration(destination.id, patch)
+      return destination.id
+    }
+    const { id } = await createIntegration({
+      installationId: Number(fields.installationId),
+      kind,
+      name: fields.name.trim(),
+      url: fields.url.trim(),
+    })
+    return id
+  }
+
   const { mutate, error, isPending, reset } = useMutation({
     mutationFn: async () => {
-      if (destination) {
-        const patch = patchOf(destination, fields, kind)
-        if (patch) await updateIntegration(destination.id, patch)
-        return destination.id
-      }
-      const { id } = await createIntegration({
-        installationId: Number(fields.installationId),
-        kind,
-        name: fields.name.trim(),
-        url: fields.url.trim(),
-      })
+      const id = await save()
+      // Before the dialog closes, so that it hands the focus to what is there by then.
+      await refresh()
       return id
     },
     onSuccess: (id) => onSaved({ id, name: fields.name.trim(), isUnproven }),

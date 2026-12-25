@@ -42,15 +42,21 @@ export function issueTimelineOf(detail: WhiskersIssueDetail, period: IssuePeriod
     what: 'came back',
     ring: { state: 'broken', tone, label: 'Came back' },
   }
+  const unarchived: MomentKind = {
+    what: 'came back from the archive',
+    ring: { state: 'open', tone, label: 'Back from archive' },
+  }
   const moments = [
     { ...RESOLVED, at: issue.resolvedAt },
     { ...cameBack, at: issue.regressedAt },
+    { ...unarchived, at: issue.unarchivedAt },
   ]
+  const comebacks = [issue.regressedAt, issue.unarchivedAt]
   const buckets = histogram.map(
     ({ bucket, count }, index): IssueBucket => ({
       at: bucket,
       events: count,
-      isTrouble: count > 0 && (isIn(issue.firstSeen, index) || isIn(issue.regressedAt, index)),
+      isTrouble: count > 0 && [issue.firstSeen, ...comebacks].some((at) => isIn(at, index)),
       releases: oldestFirst
         .filter(({ firstSeen }) => isIn(firstSeen, index))
         .map(({ name }) => name),
@@ -62,7 +68,7 @@ export function issueTimelineOf(detail: WhiskersIssueDetail, period: IssuePeriod
     events: histogram.reduce((sum, { count }) => sum + count, 0),
     releases: releases.length,
     peak: Math.max(0, ...histogram.map(({ count }) => count)),
-    trouble: troubleOf(hasEventsAt(issue.firstSeen), hasEventsAt(issue.regressedAt)),
+    trouble: troubleOf(hasEventsAt(issue.firstSeen), comebacks.some(hasEventsAt)),
     tone,
   }
 }

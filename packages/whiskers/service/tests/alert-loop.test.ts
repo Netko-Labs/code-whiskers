@@ -1,11 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { reviewTable } from '@code-whiskers/whiskers-domain'
+import { projectTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { alertOnRevisedReview, getRuleProjects, runAlertPass } from '../src/alerts'
 import { createProject, setProjectRepository, updateProject } from '../src/mutations'
+import { getProjects } from '../src/queries'
 import {
   addEvent,
   addIssue,
@@ -158,8 +159,41 @@ describe('what studio hears about projects', () => {
   test('which ones exist, and who owns them', async () => {
     await addProject('2', null)
     expect(await getRuleProjects()).toEqual([
-      { projectId: '1', name: 'shop-1', repository: 'acme/shop', createdAt: expect.any(Date) },
-      { projectId: '2', name: 'shop-2', repository: null, createdAt: expect.any(Date) },
+      {
+        projectId: '1',
+        name: 'shop-1',
+        repository: 'acme/shop',
+        createdAt: expect.any(Date),
+        linkedAt: null,
+      },
+      {
+        projectId: '2',
+        name: 'shop-2',
+        repository: null,
+        createdAt: expect.any(Date),
+        linkedAt: null,
+      },
     ])
+  })
+
+  test('in one order, also when they were made in the same moment', async () => {
+    await addProject('3', null)
+    await addProject('2', null)
+    await db.update(projectTable).set({ createdAt: NOW })
+    const told = await getRuleProjects()
+    expect(told.map(({ projectId }) => projectId)).toEqual(['1', '2', '3'])
+    expect((await getProjects()).map(({ id }) => id)).toEqual(['1', '2', '3'])
+  })
+
+  test('and since when, once a link is not the first one', async () => {
+    await updateProject('1', { name: 'Shop', repository: 'acme/shop' })
+    expect(await getRuleProjects()).toMatchObject([{ name: 'Shop', linkedAt: null }])
+    const before = Date.now()
+    await setProjectRepository('1', 'netko/shop')
+    const [moved] = await getRuleProjects()
+    expect(moved?.linkedAt?.getTime()).toBeGreaterThanOrEqual(before)
+
+    await updateProject('1', { name: 'Shop again' })
+    expect(await getRuleProjects()).toMatchObject([{ linkedAt: moved?.linkedAt }])
   })
 })

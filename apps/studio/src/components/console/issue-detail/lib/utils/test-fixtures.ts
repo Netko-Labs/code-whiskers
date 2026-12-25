@@ -69,6 +69,7 @@ export const issueWith = (overrides: Partial<WhiskersIssue> = {}): WhiskersIssue
   archiveUntilEvents: null,
   archiveUntilUsers: null,
   regressedAt: null,
+  unarchivedAt: null,
   badges: [],
   trend: [],
   culprit: null,

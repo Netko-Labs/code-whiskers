@@ -1,4 +1,5 @@
 export { ActivityPage, parseActivitySearch } from './activity-page'
 export { DestinationsPage } from './destinations-page'
+export { ProjectAlerts } from './project-alerts'
 export { parseRuleEditorSearch, RuleEditorPage } from './rule-editor'
 export { RulesPage } from './rules-page'

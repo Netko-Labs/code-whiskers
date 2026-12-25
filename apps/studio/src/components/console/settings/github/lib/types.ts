@@ -40,3 +40,5 @@ export type GithubActionsProps = {
   installUrl: string | undefined
   isLoading: boolean
 }
+
+export type NoInstallationsProps = Pick<GithubActionsProps, 'installUrl'>

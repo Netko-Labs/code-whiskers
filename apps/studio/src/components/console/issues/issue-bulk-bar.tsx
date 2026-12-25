@@ -20,7 +20,7 @@ const LABEL = 'max-md:sr-only'
 export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
   const bulk = useBulkActions(issues, list, selection)
   const hasToast = useConsoleStore((s) => s.toast !== null)
-  const canSelectAll = issues.length < list.total && list.total <= SELECT_ALL_LIMIT
+  const reach = Math.min(list.total, SELECT_ALL_LIMIT)
 
   return (
     <section
@@ -33,7 +33,7 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
       <span className="px-2 font-medium text-ui tabular-nums" aria-live="polite">
         {formatInteger(issues.length)} selected
       </span>
-      {canSelectAll && (
+      {issues.length < reach && (
         <Button
           variant="ghost"
           size="sm"
@@ -46,7 +46,9 @@ export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
           ) : (
             <span>
               <span className={LABEL}>Select </span>
-              <span className="max-md:capitalize">all</span> {formatInteger(list.total)}
+              <span className="max-md:capitalize">{reach < list.total ? 'first' : 'all'}</span>{' '}
+              {formatInteger(reach)}
+              {reach < list.total && <span className={LABEL}> of {formatInteger(list.total)}</span>}
             </span>
           )}
         </Button>

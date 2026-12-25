@@ -192,7 +192,7 @@ describe('the loop over MCP', () => {
     expect(isError).toBe(true)
     expect(text).toContain('may or may not have happened')
 
-    const error = 'this worker runs without GitHub App credentials'
+    const error = 'set GITHUB_APP_ID on the worker'
     worker.answers('merge', () => Response.json({ error }, { status: 501 }))
     expect((await call('merge_pr')).text).toBe(`Not merged: ${error}.`)
   })

@@ -1,4 +1,5 @@
 import type { TriageRecord } from '@/integrations/studio-api'
+import type { IssueBadge } from '@/integrations/whiskers'
 import {
   type CountSource,
   inBucket,
@@ -41,11 +42,13 @@ export function noteTarget(item: ConsoleItem): NoteTarget {
 
 function newsOf(item: ConsoleItem): string[] {
   if (item.issue) {
-    const { badges, regressedAt } = item.issue
+    const { badges, regressedAt, unarchivedAt } = item.issue
+    const times: Partial<Record<IssueBadge, Date | null>> = {
+      regressed: regressedAt,
+      returned: unarchivedAt,
+    }
     return badges.map((badge) =>
-      badge === 'regressed'
-        ? `${item.id} ${badge} ${regressedAt?.getTime()}`
-        : `${item.id} ${badge}`,
+      badge in times ? `${item.id} ${badge} ${times[badge]?.getTime()}` : `${item.id} ${badge}`,
     )
   }
   if (item.alert) return [`${item.id} ${item.alert.lastFiredAt?.getTime()}`]

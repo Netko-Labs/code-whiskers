@@ -96,6 +96,8 @@ function lifecycleOf(issue: WhiskersIssue): Partial<WhiskersIssue> {
     archiveUntilEvents,
     archiveUntilUsers,
     regressedAt,
+    unarchivedAt,
+    badges,
   } = issue
   return {
     status,
@@ -105,6 +107,8 @@ function lifecycleOf(issue: WhiskersIssue): Partial<WhiskersIssue> {
     archiveUntilEvents,
     archiveUntilUsers,
     regressedAt,
+    unarchivedAt,
+    badges,
   }
 }
 

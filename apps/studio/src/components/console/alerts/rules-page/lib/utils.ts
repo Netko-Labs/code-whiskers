@@ -1,10 +1,10 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 
-/** Firing, then armed but broken, then whatever spoke last; muted rules wait at the end. */
+/** Firing, then what has nobody to tell, then whatever spoke last; muted rules come at the end. */
 function urgencyOf(rule: AlertRule): number {
   if (rule.state === 'firing') return 0
   if (rule.state === 'muted') return 3
-  return rule.destinationCount === 0 ? 1 : 2
+  return rule.state === 'waiting' || rule.destinationCount === 0 ? 1 : 2
 }
 
 /** An alert that went out. Muting is not news: whoever does it is looking at the row. */

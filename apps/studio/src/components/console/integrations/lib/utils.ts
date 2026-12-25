@@ -1,5 +1,11 @@
 import { countOf } from '@/components/shared/stats'
-import type { ApiKey, Integration, Organization, Repository } from '@/integrations/studio-api'
+import type {
+  ApiKey,
+  InstanceReviewer,
+  Integration,
+  Organization,
+  Repository,
+} from '@/integrations/studio-api'
 import type {
   WhiskersLatestTelemetry,
   WhiskersProject,
@@ -7,7 +13,8 @@ import type {
 } from '@/integrations/whiskers'
 import { answerOf } from '../../alerts/shared/firing-list'
 import { listed } from '../../alerts/shared/rule-copy'
-import { destinationRing, type RingSpec } from '../../shared/ring-state'
+import { destinationRing, lastSignalAt, type RingSpec } from '../../shared/ring-state'
+import { workerSentence } from '../../shared/worker-words'
 import type { Connection, ConnectionEntry, ConnectionRead, ConnectionSummary } from './types'
 
 const CLOSED: RingSpec = { state: 'closed', tone: 'neutral', label: 'Connected' }
@@ -46,7 +53,26 @@ export function githubConnection(
   orgs: Organization[],
   repositories: Repository[],
   installUrl: string | undefined,
+  trouble?: InstanceReviewer['github'],
 ): Connection {
+  const seen = latest(
+    'synced',
+    orgs.map((org) => org.syncedAt),
+  )
+  const settings = { label: 'GitHub settings', to: '/console/settings/github' as const }
+  const cause = trouble?.app ?? trouble?.webhooks
+  if (cause) {
+    const what = trouble?.app ? 'Whiskers cannot act on it' : 'Its webhooks are turned away'
+    return {
+      isConnected: false,
+      ring: { state: 'broken', tone: 'error', label: what },
+      state: null,
+      trouble: what,
+      remedy: workerSentence(cause),
+      seen,
+      link: settings,
+    }
+  }
   if (orgs.length === 0) {
     const step = { label: 'Connect GitHub', isStep: true }
     return {
@@ -65,10 +91,6 @@ export function githubConnection(
   )
   const watched = repositories.filter((repository) => repository.isWatched).length
   const total = countOf(repositories.length, 'repository', 'repositories')
-  const seen = latest(
-    'synced',
-    orgs.map((org) => org.syncedAt),
-  )
   if (watched === 0) {
     return {
       isConnected: false,
@@ -86,7 +108,7 @@ export function githubConnection(
     ring: CLOSED,
     state: `${owners} · reviews pull requests in ${watched} of ${total}`,
     seen,
-    link: { label: 'GitHub settings', to: '/console/settings/github' },
+    link: settings,
   }
 }
 
@@ -108,8 +130,10 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
     )
   const closed = projects.filter((project) => !project.keys.some((key) => key.isEnabled))
   const heard = projects.filter((project) => project.lastEventAt)
-  const silent = projects.filter((project) => !project.lastEventAt)
-  const total = countOf(projects.length, 'project')
+  // One that sends logs and traces works without an SDK, so nobody waits for its errors.
+  const silent = projects.filter((project) => !lastSignalAt(project))
+  const expected = heard.length + silent.length
+  const total = countOf(expected, 'project')
   const base = {
     isConnected: heard.length > 0,
     seen: latest(
@@ -126,17 +150,24 @@ export function errorsConnection(projects: WhiskersProject[]): Connection {
       trouble: `${names(closed)} ${closed.length === 1 ? 'turns' : 'turn'} every event away: no key is enabled`,
     }
   }
-  if (heard.length === 0) {
-    return { ...base, ring: NOT_USED, state: `Waiting for a first event from ${names(projects)}` }
+  if (expected === 0) {
+    return {
+      ...base,
+      ring: NOT_USED,
+      state: `No errors from ${names(projects)}, only logs and traces`,
+    }
   }
-  if (silent.length === 0) return { ...base, ring: CLOSED, state: `${total}: ${names(projects)}` }
+  if (heard.length === 0) {
+    return { ...base, ring: NOT_USED, state: `Waiting for a first event from ${names(silent)}` }
+  }
+  if (silent.length === 0) return { ...base, ring: CLOSED, state: `${total}: ${names(heard)}` }
   return {
     ...base,
     ring: {
       state: 'progress',
-      value: heard.length / projects.length,
+      value: heard.length / expected,
       tone: 'neutral',
-      label: `${heard.length} of ${projects.length} connected`,
+      label: `${heard.length} of ${expected} connected`,
     },
     state: `${heard.length} of ${total} · waiting for a first event from ${names(silent)}`,
   }

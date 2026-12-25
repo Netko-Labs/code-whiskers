@@ -40,8 +40,8 @@ export function IssueListEmpty({ kind, search, update, list }: IssueListEmptyPro
       </PageBody>
     ) : (
       <EmptyState
-        title="Nothing has arrived yet"
-        description="None of these projects has sent an event. Open one for its DSN and a test event."
+        title="No error has arrived yet"
+        description="None of these projects has sent one. Open one for its DSN and a test event."
         action={
           <Link to="/console/projects" className={buttonVariants({ size: 'sm' })}>
             Open projects

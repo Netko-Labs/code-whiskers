@@ -1,30 +1,46 @@
 import type { ReactNode } from 'react'
+import type { AlertRule } from '@/integrations/alerts-api'
+import type { InstanceReviewer, Integration, Organization } from '@/integrations/studio-api'
+import type { WhiskersInstance, WhiskersProject, WhiskersReview } from '@/integrations/whiskers'
 import type { ConsolePath } from '../../console-model'
+import type { StepProgress } from '../../ring-state'
 
-/** How much each source holds; `undefined` until it answers, which is not the same as none. */
+export type ReviewCounts = Pick<WhiskersInstance['activity'], 'completedReviews' | 'inFlight'>
+
+export type SetupProject = Pick<
+  WhiskersProject,
+  'id' | 'name' | 'lastEventAt' | 'lastLogAt' | 'lastSpanAt'
+>
+
+/** What each source holds; `undefined` until it answers, which is not the same as nothing. */
 export type SetupSources = {
-  organizations?: number
+  organizations?: Pick<Organization, 'login'>[]
   repositories?: number
-  /** Rows per table on the worker. */
-  stores?: { table: string; rows: number }[]
-  destinations?: number
-  rules?: number
-  notes?: number
+  reviewer?: Pick<InstanceReviewer, 'problems' | 'github'>
+  reviews?: ReviewCounts
+  /** The newest review, while it is one that failed. */
+  failedReview?: Pick<WhiskersReview, 'id' | 'summary'>
+  projects?: SetupProject[]
+  destinations?: Pick<Integration, 'name' | 'lastDeliveredAt'>[]
+  rules?: Pick<AlertRule, 'state' | 'destinationCount'>[]
   installUrl?: string
 }
 
 /** Where a step gets done. */
-export type SetupTarget = { kind: 'path'; path: ConsolePath } | { kind: 'external'; href: string }
+export type SetupTarget =
+  | { kind: 'path'; path: ConsolePath; hash?: string }
+  | { kind: 'project'; projectId: string }
+  | { kind: 'review'; reviewId: string }
+  | { kind: 'external'; href: string }
 
-export type SetupStep = {
+/** `isKnown`: its source answered; an unknown step is neither done nor to do. */
+export type SetupStep = StepProgress & {
   step: string
-  /** Its source answered; an unknown step is neither done nor to do. */
-  isKnown: boolean
-  isDone: boolean
+  /** What to do now, which is more than the step's name once something stands in the way. */
   how: string
   /** The button's words, the same ones the page it opens uses. */
   action: string
-  link: SetupTarget | null
+  link: SetupTarget
 }
 
 export type SetupChipProps = {
@@ -32,14 +48,16 @@ export type SetupChipProps = {
 }
 
 export type SetupLinkProps = {
-  link: SetupTarget | null
-  title?: string
+  link: SetupTarget
   className?: string
+  arrowClassName?: string
   children: ReactNode
 }
 
 export type SetupStepLinkProps = {
   step: SetupStep
+  /** Under its name, what to do now. */
+  hasDetail?: boolean
 }
 
 export type SetupDismissal = {
@@ -50,7 +68,6 @@ export type SetupDismissal = {
 export type SetupProgress = {
   done: number
   total: number
-  percent: number
   /** The next few that are known to be open. */
   next: SetupStep[]
   isKnown: boolean

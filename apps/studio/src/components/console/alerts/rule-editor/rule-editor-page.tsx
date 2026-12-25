@@ -7,15 +7,19 @@ import { type RuleEditorPageProps, useRuleSource } from './lib'
 import { RuleEditor } from './rule-editor'
 import { RuleEditorSkeleton } from './rule-editor-skeleton'
 
-/** Loads the rule (or the template) before there is an editor for it. */
-export function RuleEditorPage({ ruleId, template }: RuleEditorPageProps) {
-  const source = useRuleSource(ruleId, template)
+/** Loads the rule (or what a new one starts from) before there is an editor for it. */
+export function RuleEditorPage({ ruleId, start = {} }: RuleEditorPageProps) {
+  const source = useRuleSource(ruleId, start)
   useTabName(source.status === 'ready' ? source.rule?.name : undefined)
   useMinute()
 
   if (source.status === 'ready') {
     return (
-      <RuleEditor key={ruleId ?? template ?? 'new'} initial={source.initial} rule={source.rule} />
+      <RuleEditor
+        key={ruleId ?? `${start.template} ${start.project}`}
+        initial={source.initial}
+        rule={source.rule}
+      />
     )
   }
   if (source.status === 'missing') {
@@ -28,7 +32,7 @@ export function RuleEditorPage({ ruleId, template }: RuleEditorPageProps) {
     )
   }
   if (source.status === 'error') {
-    const title = ruleId ? 'The rule did not load' : 'Your organizations did not load'
+    const title = `${source.missing} did not load`
     return <ErrorState isPageTitle title={title} onRetry={source.retry} />
   }
   return (

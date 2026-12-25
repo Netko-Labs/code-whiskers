@@ -12,7 +12,7 @@ const PART_OF_A_CONTROL = [
 ]
 
 /** Not on the shared links yet. Take a folder out of this list when its last one is. */
-const STILL_OWN = ['console/console-shell/', 'console/shared/project-setup/', 'console/triage/']
+const STILL_OWN = ['console/console-shell/', 'console/triage/']
 
 const isKnown = (path: string): boolean =>
   path.startsWith('shared/text-link/') ||

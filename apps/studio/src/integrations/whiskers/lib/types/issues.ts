@@ -17,6 +17,8 @@ export type WhiskersIssueDetail = z.infer<typeof whiskersIssueDetailSchema>
 export type IssueStatus = (typeof ISSUE_STATUSES)[number]
 export type IssueStatusFilter = (typeof ISSUE_STATUS_FILTERS)[number]
 export type IssueBadge = (typeof ISSUE_BADGES)[number]
+export type IssueMarks = Pick<WhiskersIssue, 'badges'> &
+  Partial<Pick<WhiskersIssue, 'regressedAt' | 'unarchivedAt'>>
 export type IssueSort = (typeof ISSUE_SORTS)[number]
 export type IssuePeriod = (typeof ISSUE_PERIODS)[number]
 
@@ -30,5 +32,7 @@ export type IssueListParams = {
   sort: IssueSort
   ids?: string[]
   isRegressed?: boolean
+  /** Only those an archive that ran out brought back. */
+  isReturned?: boolean
   limit?: number
 }

@@ -9,6 +9,7 @@ import {
 import { STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
+import { changeNotice, stateOnceArmed } from '../utils'
 
 function showState(queryClient: QueryClient, id: string, state: AlertRule['state']) {
   queryClient.setQueryData(alertRulesQuery().queryKey, (rules) =>
@@ -22,22 +23,19 @@ export function useRuleMute(): (rule: AlertRule, isMuted: boolean) => void {
   const queryClient = useQueryClient()
 
   return (rule, isMuted) => {
-    const write = async (nextMuted: boolean, before: AlertRule['state']) => {
-      showState(queryClient, rule.id, nextMuted ? 'muted' : 'armed')
+    const write = async (state: AlertRule['state'], before: AlertRule['state']) => {
+      showState(queryClient, rule.id, state)
       try {
-        await updateAlertRule(rule.id, { isMuted: nextMuted })
+        await updateAlertRule(rule.id, { isMuted: state === 'muted' })
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
       } catch (error) {
         showState(queryClient, rule.id, before)
         useConsoleStore.getState().flash(`${rule.name} was not changed: ${failureReason(error)}`)
       }
     }
-    void write(isMuted, rule.state)
-    useConsoleStore
-      .getState()
-      .flash(
-        isMuted ? `${rule.name} muted until you arm it` : `${rule.name} armed`,
-        () => void write(!isMuted, isMuted ? 'muted' : 'armed'),
-      )
+    const armed = stateOnceArmed(rule)
+    const [next, back] = isMuted ? (['muted', armed] as const) : ([armed, 'muted'] as const)
+    void write(next, rule.state)
+    useConsoleStore.getState().flash(changeNotice(rule.name, next), () => void write(back, next))
   }
 }

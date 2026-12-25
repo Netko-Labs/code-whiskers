@@ -31,14 +31,15 @@ export function useRuleSave(rule: AlertRule | null): RuleSave {
       await queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
       if (!created) return flash(`${name} saved`)
       flash(
-        created.state === 'muted'
-          ? 'Saved muted: it has nobody to tell. It arms itself with the first destination.'
+        created.state === 'waiting'
+          ? 'Saved. It has nobody to tell yet, and arms itself with the first destination.'
           : `${name} armed`,
       )
       void navigate({
         to: '/console/alerts/$ruleId',
         params: { ruleId: created.id },
         replace: true,
+        ignoreBlocker: true,
       })
     },
     onError: (error) => flash(`Not saved: ${failureReason(error)}`),

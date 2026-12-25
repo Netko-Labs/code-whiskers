@@ -12,4 +12,8 @@ export const PREVIOUS_RELEASE_LOOKBACK = 10
 export const SYNC_RETRY_MS = 10 * 60_000
 /** Trailing path segments a frame and a changed file must share to count as the same file. */
 export const SUSPECT_MIN_SEGMENTS = 2
+export const COMPILED_EXTENSION = /\.[cm]?jsx?$/
+export const SOURCE_EXTENSION = /\.(?:[cm]?ts|tsx|jsx)$/
+/** Where a compiler puts what it found in `src`. */
+export const BUILD_FOLDERS = new Set(['dist', 'build', 'out', 'lib'])
 export const MAX_SUSPECT_COMMITS = 5

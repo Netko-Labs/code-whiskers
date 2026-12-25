@@ -1,5 +1,6 @@
 import { ISSUE_ID_ATTRIBUTE } from './constants'
-import type { SelectionAction, SelectionState } from './types'
+import type { IssuePagesRead, LoadedIssues, SelectionAction, SelectionState } from './types'
+import { visibleIssues } from './utils'
 
 export const EMPTY_SELECTION: SelectionState = { ids: [], anchor: null }
 
@@ -45,4 +46,19 @@ export function issueAtHand(page: Pick<Document, 'activeElement' | 'querySelecto
     page.activeElement?.closest('[role="listitem"]')?.querySelector(link) ??
     page.querySelector(`${link}:hover`)
   return row?.getAttribute(ISSUE_ID_ATTRIBUTE) ?? null
+}
+
+/** Reads on until `count` rows can be shown, the list ends or a page fails. */
+export async function readUpTo(
+  pages: Pick<IssuePagesRead, 'fetchNextPage'>,
+  count: number,
+  params: Parameters<typeof visibleIssues>[1],
+): Promise<LoadedIssues> {
+  let read = await pages.fetchNextPage()
+  const shown = () => visibleIssues(read.data?.pages.flatMap(({ issues }) => issues) ?? [], params)
+  while (read.hasNextPage && !read.isError && shown().length < count) {
+    read = await read.fetchNextPage()
+  }
+  const ids = shown().map(({ id }) => id)
+  return { ids: ids.slice(0, count), isComplete: !read.isError }
 }

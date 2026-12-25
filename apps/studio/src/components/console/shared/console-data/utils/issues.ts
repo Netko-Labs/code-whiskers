@@ -24,9 +24,11 @@ export function goesOnWithin(
 }
 
 /** Even asked for by themselves, what came back, is new or spikes may not fit one page each. */
-export function isFlooded({ page, regressed, newest }: BusyIssueLists, now = new Date()): boolean {
+export function isFlooded(lists: BusyIssueLists, now = new Date()): boolean {
+  const { page, regressed, returned, newest } = lists
   return (
     goesOnWithin(regressed, 'lastSeen', ISSUE_BADGE_MS, now) ||
+    goesOnWithin(returned, 'lastSeen', ISSUE_BADGE_MS, now) ||
     goesOnWithin(newest, 'firstSeen', ISSUE_BADGE_MS, now) ||
     goesOnWithin(page, 'lastSeen', ISSUE_SPIKE_MS, now)
   )

@@ -161,6 +161,7 @@ installed there; installing it again is a new installation, and asks again.
 | `installation_id` | bigint | |
 | `name` | text | |
 | `repository` | text null | `owner/name`; its errors, logs and spans show under that repository |
+| `repository_linked_at` | timestamp null | when that link last changed; null while it is the one the project was created with |
 | `public_key` | text null | legacy single key, copied into `project_key` by whiskers 0007; read by nothing |
 | `created_at` | timestamp | |
 | `last_event_at` `last_log_at` `last_span_at` | timestamp null | when each signal last arrived, written at most every 10 s per kind; null is never. The console's own test event does not count: it says nothing about the app |
@@ -236,14 +237,14 @@ changed nothing.
 | `installation_id` | bigint FK → organization | |
 | `name` | text | |
 | `triggers` | text[] | `new_issue` \| `issue_regressed` (these two combine) \| `issue_frequency` \| `error_rate` \| `review_failed` \| `blocking_review` \| `needs_human` \| `mergeable` |
-| `project_ids` | text[] | empty = every project the installation owns (below) |
+| `project_ids` | text[] | empty = every project the installation owns (below); one newly named must be its own, or nobody's |
 | `environment` `release` | text null | exact match on the event |
 | `min_level` | text null | floor: `debug` < `info` < `warning` < `error` < `fatal` |
 | `threshold` `window_minutes` | integer | rate triggers: N events within W minutes |
 | `notify_all` `destination_ids` | boolean, uuid[] | every `integration` on the installation, or the chosen ones |
 | `action_interval_minutes` | integer | 5/30/60/180/1440: at most once per subject per interval |
 | `default_for` | text null | the project a default rule was created for; unique per installation |
-| `state` | enum | `armed` \| `firing` (a rate condition holds) \| `muted` |
+| `state` | enum | `armed` \| `firing` (a rate condition holds) \| `muted` (by a person, or by a disconnect) \| `waiting` (nobody to tell yet) |
 | `last_fired_at` `last_evaluated_at` | timestamp | `last_evaluated_at` is the worker's cursor |
 
 **`alert_firing`** — a rule that fired: `rule_id` (cascade), `installation_id`, `trigger`,
@@ -275,10 +276,12 @@ counts for the throttle. The words are the error's own: cut to 200 and 2,000 cha
 Slack and Discord, and unable to mention anyone. Every write publishes the `alerts` realtime topic.
 Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`, which
 carries title, level, environment and the project's repository) fires matching `issue_regressed`
-rules at once. The editor's preview is `POST /api/alerts/preview` → whiskers `POST
-/internal/alerts/preview`: 7 days, the same conditions (tumbling windows for rate triggers) and the
-same throttle, answered as what the rule reads and where it would have fired, 28 buckets on one
-clock, plus the last three by name and the busiest window of a rate rule.
+rules at once. The timeline entry and those firings are one transaction: whiskers posts until studio
+says yes, so a studio that goes away in between is told again and loses neither. The editor's
+preview is `POST /api/alerts/preview` → whiskers `POST /internal/alerts/preview`: 7 days, the same
+conditions (tumbling windows for rate triggers) and the same throttle, answered as what the rule
+reads and where it would have fired, 28 buckets on one clock, plus the last three by name and the
+busiest window of a rate rule.
 
 **Scoping.** A rule with no project filter counts the projects its installation owns: a
 project belongs to the installation whose account owns the project's linked repository
@@ -294,13 +297,17 @@ with `previousRepository`: the default rule moves to the new owner with its hist
 is connected; rules people wrote stay. An installation gets the rules of the projects that were there
 before it (whiskers lists them at `GET /internal/alerts/projects`) once it is in: with the sync that
 connects the first one, with a member's approval for every later one. An account that was disconnected
-and is approved again gets those of the projects made while it was away, so a rule somebody deleted
-stays deleted.
-A rule saved without a destination on its installation starts muted and waits: the first destination
-added arms it, and a default rule also arms when it moves to an owner that has one. `updated_at =
-created_at` tells it from a rule someone muted, so an edit leaves both alone on such a rule. A
-disconnect mutes the account's rules like a person would, until someone turns them on; a default rule
-that leaves it with its project waits like a new one instead.
+and is approved again gets those of the projects made or linked to it while it was away, and takes
+them over from whoever was told meanwhile; a rule somebody deleted stays deleted.
+A rule on an installation with no destination is `waiting`, whoever wrote it and however often it is
+edited: the first destination added arms it, and a default rule also arms when it moves to an owner
+that has one. A minute's sweep arms any that still waits beside a destination, because the container
+that took it was the older one of a deploy or went away in between. Only a mute ends the wait, and
+unmuting there waits again. `/api/alerts` answers it as
+`muted` with `isWaiting`, which a console from before the state can read; so does a row that was
+saved muted back then and never touched since (`updated_at = created_at`). A disconnect mutes the
+account's live rules like a person would, until someone turns them on; a default rule that leaves it
+with its project waits like a new one instead.
 
 **`saved_query`** — a view someone wants back: `user_id` (its owner), `name`, `section`
 (`live-logs` \| `traces` \| `issues`), `params` jsonb, `is_shared`, `installation_id`. `params` is the
@@ -376,7 +383,7 @@ mirror on `issue`, and the two sides talk both ways with `INTERNAL_TOKEN`:
                                                   ▼
                                    studio: triage_state + triage_activity for those ids
  SDK event ──▶ whiskers ingest: resolved + recurrence → unresolved (`regressed_at`)
-                                archived + condition met → unresolved
+                                archived + condition met → unresolved (`unarchived_at`)
                                   │
                                   ▼
                studio POST /api/internal/issues/transition → triage_state `open`,
@@ -387,14 +394,22 @@ The transition is posted until studio answers, for two minutes, so a regression 
 deploy still alerts. Its timeline entry carries the id of the event that caused it: a repeat changes
 nothing, and one that lands late leaves a newer decision alone.
 
-Resolve-in-next-release records the issue's latest release; an event regresses it only when its
-release differs *and* first reached the project (`release.first_seen`) after the resolve. Whiskers updates only
+Resolve-in-next-release records the issue's latest release, which the timeline names; an event
+regresses it only when its release differs *and* first reached the project (`release.first_seen`)
+after the resolve. A deploy sets that date, so a release that was out before the resolve is not the
+next one, however late its first error comes. An issue whose events carry no release has no next one
+to wait for: it is resolved now, and the toast and the timeline say so.
+
+An undo sends what the decision held (`restore`: when it was resolved, the release it waits on, an
+archive's target totals) and whiskers puts that back instead of deciding again now; a resolve the
+sweep delivers late keeps the time it was made the same way. Whiskers updates only
 `issue.project_id = projectId`, so an id from another project changes nothing on either side. A
 write-through that fails cannot check the ids: studio records the whole selection under the
 authorized scope with `mirrored_at` null, the response says `mirrored: false`, and a sweep every
 thirty seconds pushes every unmirrored issue decision bound to its row's project (whiskers ignores
 mismatches; the sweep also carried the decisions made before the mirror existed) and tells the open
-consoles. Until then the lists show such an issue as it was.
+consoles. One that whiskers refuses stays, and holds up no other. Until then the lists show such an
+issue as it was.
 
 ### Instance settings
 
@@ -671,7 +686,12 @@ process: the bot is read-only, so its boundary is the tool layer — `Read`/`Gre
 path guard, no network tool, no setting sources — plus an env that never holds the worker's own
 secrets. `GET /internal/reviewer` says who reviews, who checks (`checker`) and who answers mentions
 (`mention`, a provider of its own), which `keys` the worker holds and every problem among them;
-`POST /internal/reviewer/test` asks each for one tiny answer (`checks`, one per role).
+`POST /internal/reviewer/test` asks each for one tiny answer (`checks`, one per role). `github` in
+the same answer is what keeps GitHub away, each as what to do about it and by the variable's name:
+`app` (id or key not set, a key that is none, or both turned down by GitHub) and `webhooks` (secret
+not set, or GitHub's list of deliveries says this worker answered the newest with 401).
+`GET /internal/github/access` refuses with the same words, and `POST /api/orgs/sync` hands them on as
+a 424.
 
 ### Errors
 
@@ -684,16 +704,19 @@ bundle's content hash — is taken out first; a key with none of those stays as 
 opened under its old key keeps its events. Keys over 2,000 bytes are cut and hashed.
 `first_release` is stored because retention deletes the event it came with first. The lifecycle columns — `status` (`unresolved` \| `resolved` \|
 `archived`), `resolved_in_release`, `resolved_at`, `archived_until`, `archive_until_events`,
-`archive_until_users` (target totals), `regressed_at` — are a **mirror** of studio's
+`archive_until_users` (target totals), `regressed_at`, `unarchived_at` — are a **mirror** of studio's
 `triage_state`, never decided here except by a recurrence. `regressed_at` is the last time a resolve
-did not hold; resolving or archiving again keeps it, so past regressions still count. Badges (`new`, `regressed`,
-`spiking`) are derived per read, never stored.
+did not hold, `unarchived_at` the last time an archive ran out; resolving or archiving again keeps
+both, so past regressions still count and an undo brings the mark back. Badges (`new`, `regressed`,
+`spiking`) and `isReturned` are derived per read, never stored. `isReturned` stands apart because a
+console tab from before it refuses a list with a badge it does not know.
 
 `GET /v1/overview?range=24h|7d|30d&projectId=…&repository=…` buckets events (`received_at`), new
-issues (`first_seen`), regressions (`regressed_at`) and reviews (`created_at`, failed apart)
-over the range — hourly, six-hourly or daily, aligned to the step — plus the unresolved count
-now. `projectId` scopes the error side, `repository` the reviews; a project scope without a
-repository counts no reviews. Nothing is stored for it: it is a handful of grouped scans.
+issues (`first_seen`), `regressions` (what came back, by the later of `regressed_at` and
+`unarchived_at`) and reviews (`created_at`, failed apart) over the range — hourly, six-hourly or
+daily, aligned to the step — plus the unresolved count now. `projectId` scopes the error side,
+`repository` the reviews; a project scope without a repository counts no reviews. Nothing is stored
+for it: it is a handful of grouped scans.
 
 **`event`** — partitioned by `received_at`. `id`, `issue_id`, `project_id`, `event_id`,
 `level`, `message`, `environment`, `release`, `user_key` (sha256 of the SDK's user id, else
@@ -717,7 +740,7 @@ what runs there.
 `author_avatar`, `committed_at`, `pr_number`, `files` jsonb. The range since the previous
 release's sha, read through the GitHub App (newest 50, files per commit); a review verdict is joined
 per read from `review`. Suspect commits are commits of an issue's first release whose files match
-its in-app frames.
+its in-app frames; a compiled one (`dist/cart.js`) goes by the source it came from.
 
 `GET /v1/releases` takes `projectId`, `q` (part of a version or its commit), `environment` (several
 separated by commas), `open=true` (something it brought, or brought back, is unresolved), `cursor` and

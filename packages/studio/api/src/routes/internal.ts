@@ -1,6 +1,4 @@
 import { timingSafeEqual } from 'node:crypto'
-import { createLogger } from '@code-whiskers/logger'
-import { reportError } from '@code-whiskers/observability/server'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   AlertFireSchema,
@@ -19,7 +17,7 @@ import {
   RealtimeEventsSchema,
 } from '@code-whiskers/studio-domain'
 import {
-  alertOnIssueTransition,
+  acceptIssueTransition,
   createDefaultRules,
   dismissFinding,
   fireAlertRule,
@@ -36,12 +34,9 @@ import {
   markRulesEvaluated,
   quietAlertRule,
   realtimeBus,
-  recordIssueTransition,
   seeInstallation,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-
-const logger = createLogger('studio-internal')
 
 /**
  * The whiskers → studio direction. Studio fronts the public hostname, so this
@@ -92,13 +87,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     { body: IssueTransitionBodySchema },
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-      if (!(await recordIssueTransition(body))) return { ok: true }
-      realtimeBus.publish(['issues'])
-      // One firing per matching rule; ingest never waits on them.
-      void alertOnIssueTransition(body).catch((error) => {
-        logger.warn({ err: String(error) }, 'regression alert failed')
-        reportError(error, { tags: { task: 'alerts' } })
-      })
+      await acceptIssueTransition(body)
       return { ok: true }
     },
   )

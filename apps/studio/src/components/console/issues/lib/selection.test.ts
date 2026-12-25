@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { EMPTY_SELECTION, issueAtHand, selectionReducer } from './selection'
-import type { SelectionState } from './types'
+import type { WhiskersIssue } from '@/integrations/whiskers'
+import { EMPTY_SELECTION, issueAtHand, readUpTo, selectionReducer } from './selection'
+import type { IssuePagesRead, SelectionState } from './types'
 
 const ORDER = ['a', 'b', 'c', 'd', 'e']
 
@@ -62,5 +63,39 @@ describe('issueAtHand', () => {
     const outside = { closest: () => null }
     expect(issueAtHand(pageOf(outside, linkOf('hovered')))).toBe('hovered')
     expect(issueAtHand(pageOf(outside))).toBeNull()
+  })
+})
+
+describe('readUpTo', () => {
+  const PageSize = 2
+  const issues = Array.from({ length: 6 }, (_, index) => ({ id: `${index}`, status: 'unresolved' }))
+
+  /** An infinite query that has its first page, and may lose the worker at a later one. */
+  const pagesOf = (failsAt = Number.POSITIVE_INFINITY) => {
+    let read = 1
+    const answer = async (): Promise<IssuePagesRead> => {
+      const isError = read === failsAt
+      if (!isError) read += 1
+      const loaded = issues.slice(0, read * PageSize) as WhiskersIssue[]
+      return {
+        data: { pages: [{ issues: loaded }] },
+        hasNextPage: loaded.length < issues.length,
+        isError,
+        fetchNextPage: answer,
+      }
+    }
+    return { fetchNextPage: answer, pagesRead: () => read }
+  }
+  const Params = { status: 'unresolved', isRegressed: undefined } as const
+
+  test('stops at the number that was asked for, and does not read the rest', async () => {
+    const pages = pagesOf()
+    expect(await readUpTo(pages, 3, Params)).toEqual({ ids: ['0', '1', '2'], isComplete: true })
+    expect(pages.pagesRead()).toBe(2)
+  })
+
+  test('takes the whole of a shorter list, and says when it could not be read', async () => {
+    expect((await readUpTo(pagesOf(), 100, Params)).ids).toHaveLength(6)
+    expect(await readUpTo(pagesOf(2), 100, Params)).toMatchObject({ isComplete: false })
   })
 })

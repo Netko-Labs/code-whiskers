@@ -3,6 +3,8 @@ import type { ReactElement, ReactNode } from 'react'
 export type ConfirmAnswerProps = {
   /** What it does, as a verb: "Delete rule". */
   confirmLabel: string
+  /** The way back, where "Keep it" would not say what is kept. */
+  cancelLabel?: string
   /** For what takes a team's data with it: this has to be typed before it can be confirmed. */
   typed?: string
   isDestructive: boolean

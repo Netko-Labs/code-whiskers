@@ -24,7 +24,7 @@ export function IssueActivity({ issue }: IssueActivityProps) {
       {shown.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
           {shown.map((entry) => (
-            <IssueActivityEntry key={entry.id} view={activityView(entry)} />
+            <IssueActivityEntry key={entry.id} view={activityView(entry, issue.level)} />
           ))}
         </ol>
       )}

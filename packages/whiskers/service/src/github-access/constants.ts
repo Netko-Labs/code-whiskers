@@ -8,3 +8,8 @@ export const ACCESS_FRESH_MS = 15_000
 export const ACCESS_RETRY_MS = 60_000
 /** ...when a person asks again and nobody had installed the App: they may have, just now. */
 export const ACCESS_INSTALLING_MS = 5_000
+
+export const FOREIGN_KEY =
+  'check GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY_B64 on the worker: GitHub does not know this App by them'
+export const FOREIGN_SECRET =
+  'set GITHUB_WEBHOOK_SECRET on the worker to the webhook secret of the App: they differ'

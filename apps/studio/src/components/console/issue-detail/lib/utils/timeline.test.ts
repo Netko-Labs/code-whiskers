@@ -46,6 +46,20 @@ describe('issueTimelineOf', () => {
     expect(troubleOf({ firstSeen: at(1) })).toBeNull()
   })
 
+  test('the day the archive ran out is one it came back on, and says which way', () => {
+    const back = issueWith({ firstSeen: at(1), regressedAt: at(15), unarchivedAt: at(20) })
+    const timeline = issueTimelineOf(detailWith({ issue: back }), '14d')
+    expect(timeline.trouble).toBe('Where it came back')
+    expect(
+      timeline.buckets.flatMap(({ at, isTrouble, moments }) =>
+        moments.map(({ what }) => [at.getUTCDate(), isTrouble, what]),
+      ),
+    ).toEqual([
+      [15, true, 'came back'],
+      [20, true, 'came back from the archive'],
+    ])
+  })
+
   test('a quiet fortnight has no peak', () => {
     const histogram = detailWith().histogram.map(({ bucket }) => ({ bucket, count: 0 }))
     expect(issueTimelineOf(detailWith({ histogram }), '14d').peak).toBe(0)

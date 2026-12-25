@@ -77,6 +77,7 @@ describe('timelineOf', () => {
       attention: [
         issue(['new'], {}),
         issue(['new', 'regressed'], { regressedAt: hourAt(13) }),
+        issue(['returned'], { unarchivedAt: hourAt(19) }),
         { id: 'pr', kind: 'review', at: hourAt(7) } as ConsoleItem,
       ],
     })
@@ -84,7 +85,7 @@ describe('timelineOf', () => {
       ['new'],
       ['pr'],
       ['new,regressed'],
-      [],
+      ['returned'],
     ])
   })
 

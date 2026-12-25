@@ -32,6 +32,7 @@ const issue = (patch: Partial<WhiskersIssue> = {}) =>
       firstSeen: ago(3),
       lastSeen: ago(1),
       regressedAt: null,
+      unarchivedAt: null,
       badges: ['new'],
       culprit: null,
       ...patch,
@@ -246,6 +247,8 @@ describe('read marks', () => {
     expect(newsOf(alert(ago(1)))).not.toEqual(newsOf(alert(ago(2))))
     const regressed = (hours: number) => issue({ badges: ['regressed'], regressedAt: ago(hours) })
     expect(newsOf(regressed(1))).not.toEqual(newsOf(regressed(9)))
+    const returned = (hours: number) => issue({ badges: ['returned'], unarchivedAt: ago(hours) })
+    expect(newsOf(returned(1))).not.toEqual(newsOf(returned(9)))
   })
 })
 

@@ -166,6 +166,11 @@ describe('the migration over a database that already holds rows', () => {
     expect(first).toContain('LOCK TABLE "project" IN SHARE ROW EXCLUSIVE MODE')
   })
 
+  test('one that changes projects and issues waits at the project alone: ingest reads an issue first', async () => {
+    const [first] = await statements('unarchived_at')
+    expect(first).toContain('LOCK TABLE "project" IN SHARE ROW EXCLUSIVE MODE')
+  })
+
   test('every project starts with the newest row of each kind it still has', async () => {
     await db.insert(projectTable).values([
       { id: 'busy', name: 'busy' },

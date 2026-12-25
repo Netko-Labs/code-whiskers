@@ -54,7 +54,8 @@ export type DraftProblems = {
 
 export type RuleEditorPageProps = {
   ruleId?: string
-  template?: RuleTemplateKey
+  /** How a new rule starts. */
+  start?: RuleEditorSearch
 }
 
 /** A rule that exists also says its state under its sentence. */
@@ -66,7 +67,8 @@ export type RuleSource =
   | { status: 'loading' }
   | { status: 'missing' }
   | { status: 'unconnected' }
-  | { status: 'error'; retry: () => void }
+  /** `missing`: what did not load, as a sentence begins with it. */
+  | { status: 'error'; missing: string; retry: () => void }
   | { status: 'ready'; initial: RuleDraft; rule: AlertRule | null }
 
 export type RuleEditorProps = {
@@ -100,7 +102,7 @@ export type RuleEditorModel = RuleChoices & {
   sentence: SentencePart[]
   /** What the rule is called while nobody names it. */
   suggestedName: string
-  /** Muted, or about to be saved so, until there is a first destination. */
+  /** With nobody to tell it waits, or will once saved, until there is a first destination. */
   isWaiting: boolean
   isDirty: boolean
   isSaving: boolean
@@ -177,8 +179,11 @@ export type SuggestionsProps = {
 
 export type RuleEditorSearch = {
   template?: RuleTemplateKey
+  /** The project it is asked for. */
+  project?: string
 }
 
 export type RuleEditorSearchInput = {
   template?: string
+  project?: string
 } & SearchSchemaInput

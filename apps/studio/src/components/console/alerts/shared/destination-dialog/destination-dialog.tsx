@@ -2,8 +2,13 @@ import { FormDialog } from '../../../shared/form-dialog'
 import { DestinationForm } from './destination-form'
 import type { DestinationDialogProps } from './lib'
 
-export function DestinationDialog({ dialog, installations, onSaved }: DestinationDialogProps) {
-  const { destination, isOpen, close, addButton } = dialog
+export function DestinationDialog({
+  dialog,
+  installations,
+  onSaved,
+  returnTo = dialog.addButton,
+}: DestinationDialogProps) {
+  const { destination, isOpen, close } = dialog
   return (
     <FormDialog
       isOpen={isOpen}
@@ -14,7 +19,7 @@ export function DestinationDialog({ dialog, installations, onSaved }: Destinatio
           ? 'Rules that tell it keep doing so, under its new name or at its new address.'
           : 'A webhook URL is a credential: studio encrypts it and never shows it again.'
       }
-      returnTo={destination ? undefined : addButton}
+      returnTo={destination ? undefined : returnTo}
     >
       <DestinationForm destination={destination} installations={installations} onSaved={onSaved} />
     </FormDialog>

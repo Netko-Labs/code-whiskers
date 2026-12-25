@@ -1,21 +1,14 @@
 import { ReviewerCredentialNameSchema } from '@code-whiskers/studio-domain'
 import { countOf } from '@/components/shared/stats'
 import { ResponseError } from '@/integrations/observability'
-import type { Installation, InstanceHealth } from '@/integrations/studio-api'
+import type { Installation, InstanceHealth, InstanceReviewer } from '@/integrations/studio-api'
 import { formatAgo } from '@/shared/format-date'
 import { formatNames } from '@/shared/format-names'
-import { CREDENTIAL_LABEL } from '../../ai-reviewer'
+import { workerSentence } from '../../../../shared/worker-words'
+import { CREDENTIAL_LABEL } from '../../../general/ai-reviewer'
 import type { Problem, ProblemSources } from './types'
 
 const RECHECK = { kind: 'recheck' } as const
-
-const VARIABLE_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g
-
-function sentence(text: string): string {
-  const trimmed = text.trim().replace(/\.$/, '')
-  const said = `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}.`
-  return said.replace(VARIABLE_NAME, '`$&`')
-}
 
 /** Studio answers 502 when the worker told it nothing; any other failure lies on the way here. */
 export const isWorkerSilence = (error: unknown): boolean =>
@@ -25,6 +18,7 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
   if (status === 'unreachable') {
     return {
       id: 'worker',
+      area: 'worker',
       state: 'broken',
       tone: 'error',
       title: 'Whiskers is not answering',
@@ -36,6 +30,7 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
   if (status === 'degraded') {
     return {
       id: 'worker',
+      area: 'worker',
       state: 'broken',
       tone: 'error',
       title: 'Whiskers runs without its database',
@@ -47,6 +42,7 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
   if (!isReviewerSilent) return null
   return {
     id: 'worker',
+    area: 'worker',
     state: 'broken',
     tone: 'error',
     title: 'Whiskers runs, but is not answering studio',
@@ -56,6 +52,29 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
   } satisfies Problem
 }
 
+/** The worker says what mends each; what stops until then is the same whatever the cause. */
+function githubProblems({ app, webhooks }: NonNullable<InstanceReviewer['github']>): Problem[] {
+  const broken = { area: 'github', state: 'broken', tone: 'error', action: null } as const
+  const problems: Problem[] = []
+  if (app) {
+    problems.push({
+      ...broken,
+      id: 'github-app',
+      title: 'Whiskers cannot act on GitHub',
+      detail: `Nothing there is read or reviewed until it can. ${workerSentence(app)}`,
+    })
+  }
+  if (webhooks) {
+    problems.push({
+      ...broken,
+      id: 'github-webhooks',
+      title: 'Whiskers turns GitHub’s webhooks away',
+      detail: `No push and no mention gets through. ${workerSentence(webhooks)}`,
+    })
+  }
+  return problems
+}
+
 /** The worker's own words, "what is missing — what fails", as a title and a sentence. */
 function reviewerProblem(text: string): Problem {
   const [missing = text, consequence = 'reviews fail without it'] = text.split(' — ')
@@ -63,20 +82,22 @@ function reviewerProblem(text: string): Problem {
   if (!key) {
     return {
       id: text,
+      area: 'reviewer',
       state: 'broken',
       tone: 'error',
       title: 'The reviewer cannot start',
-      detail: sentence(text),
+      detail: workerSentence(text),
       action: null,
     }
   }
   const isReviewer = consequence.startsWith('reviews')
   return {
     id: text,
+    area: 'reviewer',
     state: isReviewer ? 'broken' : 'open',
     tone: isReviewer ? 'error' : 'warning',
     title: `No key for ${CREDENTIAL_LABEL[key]}`,
-    detail: `${sentence(consequence)} Add it below, or set \`${key}\` in the worker’s env.`,
+    detail: `${workerSentence(consequence)} Add it below, or set \`${key}\` in the worker’s env.`,
     action: { kind: 'key', name: key },
   }
 }
@@ -92,6 +113,7 @@ function waitingProblem(waiting: Installation[], now: Date): Problem | null {
     : `${formatNames(waiting.map(({ login }) => login))}.`
   return {
     id: 'installations',
+    area: 'accounts',
     state: 'open',
     tone: 'warning',
     title: isOne
@@ -104,16 +126,17 @@ function waitingProblem(waiting: Installation[], now: Date): Problem | null {
 
 /**
  * What stands between this instance and a review, worst first. While the worker is away its last
- * words about the reviewer are not repeated: nobody knows whether they still hold.
+ * words about GitHub and the reviewer are not repeated: nobody knows whether they still hold.
  */
 export function problemsOf(
   { health, reviewer, isReviewerSilent, waiting }: ProblemSources,
   now = new Date(),
 ): Problem[] {
-  const isAway = health?.status === 'unreachable'
+  const heard = health?.status === 'unreachable' || isReviewerSilent ? undefined : reviewer
   return [
     health ? workerProblem(health.status, isReviewerSilent) : null,
-    ...(isAway || isReviewerSilent ? [] : (reviewer?.problems ?? []).map(reviewerProblem)),
+    ...(heard?.github ? githubProblems(heard.github) : []),
+    ...(heard?.problems ?? []).map(reviewerProblem),
     waitingProblem(waiting, now),
   ].filter((problem): problem is Problem => problem !== null)
 }

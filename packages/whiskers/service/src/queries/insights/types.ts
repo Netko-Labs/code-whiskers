@@ -57,6 +57,8 @@ export interface InstanceStats {
     reviews7d: number
     failed7d: number
     inFlight: number
+    /** Since the beginning, unlike the counts beside it. */
+    completedReviews: number
     medianReviewSeconds: number | null
     events24h: number
     events7d: number

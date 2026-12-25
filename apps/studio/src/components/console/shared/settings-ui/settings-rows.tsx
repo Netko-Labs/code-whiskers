@@ -3,9 +3,10 @@ import { StateRing } from '@/components/shared/status'
 import type { SettingsRowProps, SettingsRowRingProps, SettingsRowsProps } from './lib'
 
 /** Named rows. A row that goes away leaves the focus here (`ConfirmAction`, `ConfirmDialog`). */
-export function SettingsRows({ label, children }: SettingsRowsProps) {
+export function SettingsRows({ ref, label, children }: SettingsRowsProps) {
   return (
     <ul
+      ref={ref}
       aria-label={label}
       tabIndex={-1}
       className="focus-ring m-0 flex list-none flex-col rounded-sm p-0"

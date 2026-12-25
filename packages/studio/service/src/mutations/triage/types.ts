@@ -1,6 +1,6 @@
 import type { IssueLifecycle, WhiskersLifecycleBody } from '@code-whiskers/studio-domain'
 
-export type LifecycleDecision = Omit<WhiskersLifecycleBody, 'issueIds' | 'projectId'>
+export type LifecycleDecision = Omit<WhiskersLifecycleBody, 'issueIds' | 'projectId' | 'restore'>
 
 export interface IssueDecision {
   status: 'open' | 'resolved' | 'archived'
@@ -30,4 +30,5 @@ export interface MirrorRow {
   archiveMode: string | null
   archiveValue: string | null
   snoozedUntil: Date | null
+  updatedAt: Date
 }

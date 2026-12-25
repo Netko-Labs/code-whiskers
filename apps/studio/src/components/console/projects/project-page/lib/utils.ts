@@ -7,6 +7,7 @@ import {
 } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
 import { formatAgo } from '@/shared/format-date'
+import { DEFAULT_PLATFORM } from '../../../shared/project-setup'
 import { isOnlyTested, isReceiving, isShut, lastSignalAt } from '../../../shared/ring-state'
 import type { KeyChange, SignalRow } from './types'
 
@@ -43,7 +44,7 @@ export function signalRowsOf(project: WhiskersProject, now = new Date()): Signal
       words: isOnlyTested(project) ? 'Only the test event' : lastOne(lastEventAt, now),
       path: '/console/issues',
       action: openIssuesOf(project),
-      platform: undefined,
+      platform: DEFAULT_PLATFORM,
     },
     {
       label: 'Logs',

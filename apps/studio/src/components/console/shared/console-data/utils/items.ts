@@ -1,5 +1,7 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import {
+  type IssueBadge,
+  loudestBadge,
   pullRequestState,
   type WhiskersIssue,
   type WhiskersLogPattern,
@@ -22,12 +24,12 @@ const VERDICT_SEVERITY: Record<string, ConsoleSeverity> = {
   approve: 'ok',
 }
 
-/** Loudest first: an issue that came back within its first day says so, not that it is new. */
-const ISSUE_BADGE_WORDS = [
-  ['regressed', 'regressed'],
-  ['spiking', 'spiking'],
-  ['new', 'new'],
-] as const
+const ISSUE_BADGE_WORDS: Record<IssueBadge, string> = {
+  regressed: 'regressed',
+  returned: 'back from the archive',
+  spiking: 'spiking',
+  new: 'new',
+}
 
 const NO_READ = 'Whiskers has not written a read for this one yet.'
 
@@ -207,9 +209,8 @@ export function logPatternToConsoleItem(
 /** Why the row is here, in a few words that follow where it is: `checkout-api · regressed · 19 events`. */
 export function reasonOf(item: ConsoleItem): string {
   if (item.issue) {
-    const { badges } = item.issue
-    const loudest = ISSUE_BADGE_WORDS.find(([badge]) => badges.includes(badge))
-    return [loudest?.[1], item.meta].filter(Boolean).join(' · ')
+    const badge = loudestBadge(item.issue)
+    return [badge && ISSUE_BADGE_WORDS[badge], item.meta].filter(Boolean).join(' · ')
   }
   if (item.kind === 'review') {
     const isBlocked = item.severity === 'critical' && item.badge !== 'FAILED'

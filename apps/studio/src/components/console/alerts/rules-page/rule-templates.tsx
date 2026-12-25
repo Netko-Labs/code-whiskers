@@ -21,7 +21,7 @@ function RuleTemplateRow({ template }: RuleTemplateRowProps) {
         <span className="font-medium">{condition}</span>
       </span>
       <IconArrowRight
-        className="size-3.5 shrink-0 text-faint transition-colors group-hover/row:text-foreground"
+        className="mt-0.75 size-3.5 shrink-0 text-faint transition-colors group-hover/row:text-foreground"
         stroke={1.75}
       />
     </DataRow>

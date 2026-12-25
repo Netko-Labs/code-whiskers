@@ -58,6 +58,11 @@ export type KeyUse = {
   lastUsedAt: Date | null
 }
 
+export type StepProgress = {
+  isKnown: boolean
+  isDone: boolean
+}
+
 /** What a release's ring is read from: a list row and the release page both have it. */
 export type ReleaseCounts = {
   environments?: { isCurrent: boolean }[]

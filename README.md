@@ -246,8 +246,10 @@ An issue is **unresolved**, **resolved** (now, or in the next release) or **arch
 until a time, or until N more events or users). Studio records the decision
 (`POST /api/triage/issues/lifecycle`) and writes it through to whiskers, which keeps a mirror so
 ingest can act on it: a resolved issue that recurs regresses, an archive whose condition runs out
-ends, and whiskers tells studio (`POST /api/internal/issues/transition`). `/v1/issues` pages,
-filters and sorts server-side and carries `new` / `regressed` / `spiking` badges and a 14-day trend;
+ends and the issue is back in the inbox, and whiskers tells studio
+(`POST /api/internal/issues/transition`). `/v1/issues` pages, filters and sorts server-side and
+carries `new` / `regressed` / `spiking` badges, `isReturned` for one an archive gave back (both ask
+for a list of their own with `regressed=true` and `returned=true`) and a 14-day trend;
 `/v1/issues/:id`, `/v1/issues/:id/events` and `/v1/issues/:id/events/:eventId` read one issue, an
 event with its chain of causes, request, user and contexts as sent (credentials are named, their
 values hidden); `/v1/issues/environments` lists what `environment` can filter on.
@@ -259,9 +261,9 @@ self-contained output plus `{out}/migrate/migrate.js`; `apps/{app}/railpack.json
 The start command migrates inside the new container, then starts the server — leave Coolify's
 pre-deployment command empty (it runs in the *previous* container, with the previous migrations).
 The previous worker keeps serving meanwhile, and all pending migrations are one transaction. One that
-changes whiskers' busy tables begins by locking `project`, where a deletion starts, then `issue`,
-`log_line` and `span`, where ingest does, as `0014` and `0017` do; in another order the two can
-deadlock.
+changes whiskers' busy tables begins with a lock where the worker's own writes begin, or the two can
+deadlock: `project`, where a deletion starts, then `log_line` and `span` (`0017`, `0019`). `issue`
+gets none of its own: ingest reads an issue before it writes it, and would stop between the two.
 Production refuses to boot without its required env. Studio serves the public host; whiskers has
 none and is reached at `WHISKERS_URL=http://<whiskers app uuid>:3002` on the Coolify network.
 

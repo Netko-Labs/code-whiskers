@@ -109,6 +109,7 @@ export const AlertPreviewResultSchema = z.object({
         kind: z.enum(ALERT_SUBJECT_KINDS),
         ref: z.string(),
         title: z.string(),
+        isReturn: z.boolean().optional(),
       }),
     )
     .optional(),
@@ -159,10 +160,14 @@ export const ProjectCreatedBodySchema = z.object({
 })
 export type ProjectCreatedBody = z.infer<typeof ProjectCreatedBodySchema>
 
-/** Whiskers' answer to "which projects are there, and whose are they?". Older workers give no date. */
+/**
+ * Whiskers' answer to "which projects are there, and whose are they?". `linkedAt` is null for a
+ * repository the project was created with; older workers give no dates.
+ */
 export const RuleProjectListSchema = z.array(
   ProjectCreatedBodySchema.omit({ previousRepository: true }).extend({
     createdAt: z.coerce.date().optional(),
+    linkedAt: z.coerce.date().nullish(),
   }),
 )
 export type RuleProject = z.infer<typeof RuleProjectListSchema>[number]

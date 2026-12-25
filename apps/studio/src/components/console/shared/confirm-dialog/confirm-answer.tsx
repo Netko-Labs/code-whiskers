@@ -10,6 +10,7 @@ export function ConfirmAnswer({
   confirmLabel,
   typed,
   isDestructive,
+  cancelLabel = isDestructive ? 'Keep it' : 'Cancel',
   isPending,
   onConfirm,
 }: ConfirmAnswerProps) {
@@ -40,7 +41,7 @@ export function ConfirmAnswer({
       )}
       <AlertDialogFooter>
         <AlertDialogCancel size="sm" disabled={isPending}>
-          {isDestructive ? 'Keep it' : 'Cancel'}
+          {cancelLabel}
         </AlertDialogCancel>
         <Button
           type="submit"

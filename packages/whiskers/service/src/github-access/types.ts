@@ -64,3 +64,9 @@ export interface InstallationReading {
   reached: InstalledRepository[]
   isComplete: boolean
 }
+
+/** One webhook in GitHub's list of what it sent, and what this worker said to it. */
+export interface AnsweredDelivery {
+  deliveredAt: number
+  statusCode: number
+}

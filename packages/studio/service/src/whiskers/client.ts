@@ -3,7 +3,6 @@ import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   type AlertPreviewResult,
   AlertPreviewResultSchema,
-  type IssueLifecycle,
   IssueLifecycleListSchema,
   type RuleProject,
   RuleProjectListSchema,
@@ -11,18 +10,17 @@ import {
   type WhiskersLifecycleBody,
 } from '@code-whiskers/studio-domain'
 import { WHISKERS_TIMEOUT_MS } from './constants'
+import type { MirrorAnswer } from './types'
 
 const logger = createLogger('studio-whiskers')
 
 /**
- * Writes a lifecycle decision through to whiskers' mirror with the shared token. `null` on any
- * failure: studio's own write already stands, and the mirror sweep retries what did not land.
+ * Writes a lifecycle decision through to whiskers' mirror with the shared token. Without `issues`
+ * it did not land: studio's own write already stands, and the mirror sweep tries again.
  */
-export async function mirrorIssueLifecycle(
-  body: WhiskersLifecycleBody,
-): Promise<IssueLifecycle[] | null> {
+export async function mirrorIssueLifecycle(body: WhiskersLifecycleBody): Promise<MirrorAnswer> {
   const { url, internalToken } = studioEnvConfig.whiskers
-  if (!internalToken) return null
+  if (!internalToken) return { issues: null, isAway: true }
   try {
     const response = await fetch(new URL('/internal/issues/lifecycle', url), {
       method: 'POST',
@@ -36,14 +34,15 @@ export async function mirrorIssueLifecycle(
     })
     if (!response.ok) {
       logger.warn({ status: response.status }, 'whiskers refused an issue lifecycle write')
-      return null
+      // A token that does not match says nothing about this decision: no other would land either.
+      return { issues: null, isAway: response.status === 401 }
     }
     const parsed = IssueLifecycleListSchema.safeParse(await response.json())
     if (!parsed.success) logger.warn('whiskers answered a lifecycle write in an unknown shape')
-    return parsed.success ? parsed.data.issues : null
+    return { issues: parsed.success ? parsed.data.issues : null, isAway: false }
   } catch (error) {
     logger.warn({ err: String(error) }, 'whiskers unreachable for an issue lifecycle write')
-    return null
+    return { issues: null, isAway: true }
   }
 }
 

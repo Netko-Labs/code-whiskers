@@ -56,6 +56,7 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
         count(*) filter (where status <> 'superseded' and created_at > now() - interval '7 days') as reviews_7d,
         count(*) filter (where status = 'failed' and created_at > now() - interval '7 days') as failed_7d,
         count(*) filter (where status in ('pending', 'running')) as in_flight,
+        count(*) filter (where status = 'completed') as completed,
         percentile_cont(0.5) within group (order by extract(epoch from completed_at - created_at))
           filter (where status = 'completed' and created_at > now() - interval '7 days') as median_seconds,
         coalesce(sum(input_tokens) filter (where created_at > now() - interval '7 days'), 0) as input_7d,
@@ -86,6 +87,7 @@ export const getInstanceStats = async (): Promise<InstanceStats> => {
       reviews7d: num(review.reviews_7d),
       failed7d: num(review.failed_7d),
       inFlight: num(review.in_flight),
+      completedReviews: num(review.completed),
       medianReviewSeconds: known(review.median_seconds),
       events24h: num(event.events_24h),
       events7d: num(event.events_7d),

@@ -1,10 +1,15 @@
-import { type AlertsEvaluated, alertRule, organization } from '@code-whiskers/studio-domain'
+import {
+  type AlertsEvaluated,
+  alertRule,
+  LIVE_RULE_STATES,
+  organization,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import { realtimeBus } from '../realtime'
 import type { EvaluableRule } from './types'
 
-/** Every rule that is not muted, with its installation's login and nothing about delivery. */
+/** Every live rule, with its installation's login and nothing about delivery. */
 export const getEvaluableRules = async (): Promise<EvaluableRule[]> => {
   return await db
     .select({
@@ -25,7 +30,9 @@ export const getEvaluableRules = async (): Promise<EvaluableRule[]> => {
     })
     .from(alertRule)
     .innerJoin(organization, eq(organization.installationId, alertRule.installationId))
-    .where(and(ne(alertRule.state, 'muted'), sql`cardinality(${alertRule.triggers}) > 0`))
+    .where(
+      and(inArray(alertRule.state, LIVE_RULE_STATES), sql`cardinality(${alertRule.triggers}) > 0`),
+    )
 }
 
 /** The worker's cursor: event triggers look back to here on the next pass. */

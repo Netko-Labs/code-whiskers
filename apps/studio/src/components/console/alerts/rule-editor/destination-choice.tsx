@@ -19,7 +19,7 @@ export function DestinationChoice({ model }: StepProps) {
       {isEmpty ? (
         <p className="m-0 pt-1 text-pretty text-muted-foreground text-ui">
           {model.isWaiting
-            ? 'There is nobody to tell yet. The rule waits muted and arms itself with the first destination.'
+            ? 'There is nobody to tell yet. The rule waits, and arms itself with the first destination.'
             : 'No destination is left, so this rule reaches nobody.'}
         </p>
       ) : (

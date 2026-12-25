@@ -28,6 +28,9 @@ const resolvedBy = (userId: string, updatedAt: Date) =>
     updatedAt,
   })
 
+const record = (body: ReturnType<typeof regression>) =>
+  db.transaction((tx) => recordIssueTransition(tx, body))
+
 const state = async () => (await db.select().from(triageState))[0]
 const timeline = () => db.select().from(triageActivity)
 
@@ -39,8 +42,8 @@ beforeEach(async () => {
 describe('recordIssueTransition', () => {
   test('reopens the issue and says so on its timeline, once however often it is told', async () => {
     await resolvedBy('mina', new Date(Date.now() - MINUTE))
-    expect(await recordIssueTransition(regression())).toBe(true)
-    expect(await recordIssueTransition(regression())).toBe(false)
+    expect(await record(regression())).toBe(true)
+    expect(await record(regression())).toBe(false)
     expect(await state()).toMatchObject({ status: 'open', resolveMode: null, updatedBy: null })
     expect(await timeline()).toMatchObject([
       { kind: 'regressed', actorUserId: null, data: { eventId: EVENT, release: 'web@2' } },
@@ -48,16 +51,16 @@ describe('recordIssueTransition', () => {
   })
 
   test('a repeat leaves the decision somebody made after the first post alone', async () => {
-    await recordIssueTransition(regression())
+    await record(regression())
     await db.update(triageState).set({ status: 'resolved', updatedBy: 'mina' })
-    expect(await recordIssueTransition(regression())).toBe(false)
+    expect(await record(regression())).toBe(false)
     expect(await state()).toMatchObject({ status: 'resolved', updatedBy: 'mina' })
   })
 
   test('one that arrives late lands at its own time and under a newer decision', async () => {
     const at = new Date(Date.now() - 2 * MINUTE)
     await resolvedBy('mina', new Date(Date.now() - MINUTE))
-    expect(await recordIssueTransition(regression({ at }))).toBe(true)
+    expect(await record(regression({ at }))).toBe(true)
     expect(await state()).toMatchObject({ status: 'resolved', updatedBy: 'mina' })
     expect((await timeline())[0]?.createdAt).toEqual(at)
   })
@@ -67,20 +70,20 @@ describe('recordIssueTransition', () => {
     await resolvedBy('mina', new Date(at.getTime() - MINUTE))
     await db.update(triageState).set({ mirroredAt: new Date(at.getTime() - MINUTE) })
     await db.update(triageState).set({ assigneeUserId: 'mina', updatedAt: new Date() })
-    await recordIssueTransition(regression({ at }))
+    await record(regression({ at }))
     expect(await state()).toMatchObject({ status: 'open', assigneeUserId: 'mina' })
   })
 
   test('a resolve that regressed while studio was still writing it down reopens', async () => {
     const decidedAt = new Date()
     await resolvedBy('mina', decidedAt)
-    await recordIssueTransition(regression({ at: new Date(decidedAt.getTime() - 40) }))
+    await record(regression({ at: new Date(decidedAt.getTime() - 40) }))
     expect(await state()).toMatchObject({ status: 'open' })
   })
 
   test('two events that reopen an issue are two entries', async () => {
-    await recordIssueTransition(regression())
-    await recordIssueTransition(regression({ eventId: crypto.randomUUID() }))
+    await record(regression())
+    await record(regression({ eventId: crypto.randomUUID() }))
     expect(await timeline()).toHaveLength(2)
   })
 })

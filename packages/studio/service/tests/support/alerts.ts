@@ -90,7 +90,7 @@ export const allRules = async () =>
 export const defaultRuleFor = (
   projectId: string,
   installationId: number,
-  state: AlertRuleState = 'muted',
+  state: AlertRuleState = 'waiting',
 ) => ({
   installationId,
   projectIds: [projectId],

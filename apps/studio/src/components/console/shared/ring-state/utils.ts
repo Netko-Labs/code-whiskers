@@ -1,11 +1,14 @@
 import type { Tone } from '@/components/shared/status'
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { Integration } from '@/integrations/studio-api'
-import type {
-  WhiskersDeployEntry,
-  WhiskersIssue,
-  WhiskersProject,
-  WhiskersReview,
+import {
+  type IssueBadge,
+  type IssueMarks,
+  loudestBadge,
+  type WhiskersDeployEntry,
+  type WhiskersIssue,
+  type WhiskersProject,
+  type WhiskersReview,
 } from '@/integrations/whiskers'
 import type { ConsoleItem, TriageStatus } from '../console-model'
 import { RECEIVING_WINDOW_MS } from './constants'
@@ -21,6 +24,7 @@ import type {
   ReleaseCounts,
   RingSpec,
   RoundOutcome,
+  StepProgress,
 } from './types'
 
 const LEVEL_TONE = new Map<string, Tone>([
@@ -71,15 +75,34 @@ export function levelTone(level: string): Tone {
 export const severityTone = (severity: FindingOutcome['severity']): Tone => FINDING_TONE[severity]
 
 /** Color is for what just changed: a known open issue waits in grey. */
-export function issueRing(issue: Pick<WhiskersIssue, 'status' | 'level' | 'badges'>): RingSpec {
+export function issueRing(issue: Pick<WhiskersIssue, 'status' | 'level'> & IssueMarks): RingSpec {
   if (issue.status === 'resolved') return { ...FINISHED, label: 'Resolved' }
   if (issue.status === 'archived') return { ...PUT_AWAY, label: 'Archived' }
   const tone = levelTone(issue.level)
   const isNew = issue.badges.includes('new')
-  if (issue.badges.includes('regressed')) return { state: 'broken', tone, label: 'Regressed' }
-  if (issue.badges.includes('spiking')) return { state: 'open', tone, isNew, label: 'Spiking' }
-  if (isNew) return { state: 'open', tone, isNew, label: 'New' }
-  return { state: 'open', tone: 'neutral', label: 'Open' }
+  switch (loudestBadge(issue)) {
+    case 'regressed':
+      return { state: 'broken', tone, label: 'Regressed' }
+    case 'returned':
+      return { state: 'open', tone, label: 'Back from archive' }
+    case 'spiking':
+      return { state: 'open', tone, isNew, label: 'Spiking' }
+    case 'new':
+      return { state: 'open', tone, isNew, label: 'New' }
+    default:
+      return { state: 'open', tone: 'neutral', label: 'Open' }
+  }
+}
+
+const COMEBACKS: Record<string, IssueBadge[]> = {
+  regressed: ['regressed'],
+  unarchived: ['returned'],
+}
+
+/** An activity entry that nobody made: the ring its issue got by it. */
+export function whiskersActRing(kind: string, level = 'error'): RingSpec {
+  const status = kind === 'resolved' || kind === 'archived' ? kind : 'unresolved'
+  return issueRing({ status, level, badges: COMEBACKS[kind] ?? [] })
 }
 
 /** Whether the request itself failed, or only something it asked for on the way. */
@@ -137,13 +160,10 @@ export function findingRing({ severity, status }: FindingOutcome): RingSpec {
 }
 
 /** An armed rule that reaches nobody is broken, however calm its state reads. */
-export function alertRing(
-  rule: Pick<AlertRule, 'state' | 'destinationCount' | 'isWaiting'>,
-): RingSpec {
+export function alertRing(rule: Pick<AlertRule, 'state' | 'destinationCount'>): RingSpec {
   if (rule.state === 'firing') return { state: 'broken', tone: 'error', label: 'Firing' }
-  if (rule.state === 'muted') {
-    return { ...PUT_AWAY, label: rule.isWaiting ? 'Waiting for a destination' : 'Muted' }
-  }
+  if (rule.state === 'muted') return { ...PUT_AWAY, label: 'Muted' }
+  if (rule.state === 'waiting') return { ...PUT_AWAY, label: 'Waiting for a destination' }
   if (rule.destinationCount === 0) {
     return { state: 'broken', tone: 'warning', label: 'No destination' }
   }
@@ -231,6 +251,13 @@ export function keyRing({ isShut, lastUsedAt }: KeyUse): RingSpec {
   if (isShut) return { ...PUT_AWAY, label: 'Refused' }
   if (lastUsedAt) return { state: 'closed', tone: 'neutral', label: 'In use' }
   return { state: 'open', tone: 'neutral', label: 'Not used yet' }
+}
+
+/** A step nobody could check is neither done nor to do. */
+export function setupStepRing({ isKnown, isDone }: StepProgress): RingSpec {
+  if (isDone) return { ...FINISHED, label: 'Done' }
+  if (!isKnown) return { ...PUT_AWAY, label: 'Not checked' }
+  return { state: 'open', tone: 'neutral', label: 'To do' }
 }
 
 /** The wait for a first event turns until something lands, then closes. */

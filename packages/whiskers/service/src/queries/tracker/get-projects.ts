@@ -20,7 +20,7 @@ async function summaries(projectId?: string): Promise<ProjectSummary[]> {
       .select(PROJECT_COLUMNS)
       .from(projectTable)
       .where(projectId ? eq(projectTable.id, projectId) : undefined)
-      .orderBy(asc(projectTable.createdAt)),
+      .orderBy(asc(projectTable.createdAt), asc(projectTable.id)),
     db
       .select()
       .from(projectKeyTable)

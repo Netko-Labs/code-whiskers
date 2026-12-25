@@ -33,6 +33,7 @@ function fetchIssuePage(query: IssueListParams, cursor: string | null, limit: nu
     sort: query.sort,
     ids: query.ids?.join(','),
     regressed: query.isRegressed ? 'true' : undefined,
+    returned: query.isReturned ? 'true' : undefined,
     cursor: cursor ?? undefined,
     limit: String(limit),
   })

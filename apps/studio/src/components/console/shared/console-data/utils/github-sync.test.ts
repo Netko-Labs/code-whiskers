@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { alertFiringsQuery, alertPreviewQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import { ResponseError } from '@/integrations/observability'
 import {
   instanceHealthQuery,
   instanceQuery,
@@ -18,7 +19,7 @@ import {
   triageQuery,
 } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
-import { refetchAfterSync } from './github-sync'
+import { refetchAfterSync, uncheckedNote } from './github-sync'
 
 const org = (installationId: number, login = `org-${installationId}`) => ({ installationId, login })
 const repo = (name: string) => ({ installationId: 1, owner: 'org-1', name })
@@ -119,4 +120,16 @@ describe('refetchAfterSync', () => {
 
     expect(triage()).toBe(2)
   })
+})
+
+test('a sync nobody asked for names what someone can mend, else what it leaves open', () => {
+  const refused = new ResponseError('set GITHUB_APP_ID on the worker.', 424)
+  const cut = new TypeError('Failed to fetch')
+  const open = 'GitHub could not be checked: repositories and access may be out of date'
+  expect(uncheckedNote(refused, true)).toBe(
+    'GitHub could not be checked: set GITHUB_APP_ID on the worker.',
+  )
+  expect(uncheckedNote(cut, true)).toBe(open)
+  expect(uncheckedNote(refused, false)).toBeNull()
+  expect(uncheckedNote(cut, false)).toBe(open)
 })

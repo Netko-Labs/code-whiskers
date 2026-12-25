@@ -1,5 +1,5 @@
 import { GithubAccessQuerySchema } from '@code-whiskers/whiskers-domain'
-import { githubAccessFor, hasGithubApp } from '@code-whiskers/whiskers-service'
+import { appProblem, githubAccessFor, hasGithubApp } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { authorized } from './authorized'
 
@@ -17,7 +17,12 @@ export const githubRoutes = new Elysia({ name: 'internal-github', prefix: '/inte
     }
     if (!hasGithubApp()) {
       set.status = 501
-      return { error: 'this worker runs without GitHub App credentials' }
+      return { error: appProblem() }
     }
-    return githubAccessFor(asked.account, { isFresh: asked.fresh })
+    return githubAccessFor(asked.account, { isFresh: asked.fresh }).catch((failure: unknown) => {
+      const error = appProblem()
+      if (!error) throw failure
+      set.status = 502
+      return { error }
+    })
   })

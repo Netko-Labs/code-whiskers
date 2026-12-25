@@ -48,7 +48,7 @@ export function arrivalOf(
 
 const TEST_LANDED: ArrivalWords = {
   title: 'The test event landed',
-  note: 'Alerts are not tested by it: it is tagged test, and a new project’s alert rule watches production.',
+  note: 'It proves the way in, not the way out: it is tagged test, and a new project’s alert rule watches production.',
 }
 
 /** What the wait says. `arrived` names the thing itself: an error by its title. */

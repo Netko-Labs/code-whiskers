@@ -9,7 +9,6 @@ const published: string[][] = []
 const transitions: unknown[] = []
 const lifecycles: unknown[] = []
 const recentReads: { userId: string; limit: number }[] = []
-const alerted: unknown[] = []
 let sessionUser: { id: string } | null = null
 
 // Bun keeps a module mock for the rest of the process: spread the real module so later test
@@ -26,13 +25,10 @@ mock.module('@code-whiskers/studio-service', () => ({
           : null,
     },
   },
-  recordIssueTransition: async (body: { eventId?: string }) => {
+  acceptIssueTransition: async (body: { eventId?: string }) => {
+    if (body.eventId === 'lost') throw new Error('connection lost')
     transitions.push(body)
     return body.eventId !== 'known'
-  },
-  alertOnIssueTransition: async (body: unknown) => {
-    alerted.push(body)
-    return 0
   },
   setIssueLifecycle: async (userId: string, body: unknown) => {
     if (userId === 'outsider') return null
@@ -79,25 +75,16 @@ beforeEach(() => {
 })
 
 describe('POST /internal/issues/transition', () => {
-  test('whiskers reopens an issue: studio records it and open consoles refetch', async () => {
-    const before = published.length
+  test('whiskers reopens an issue, and saying it again is fine too', async () => {
     expect((await postTransition(transition, 'internal-test-token')).status).toBe(200)
     expect(transitions.at(-1)).toEqual(transition)
-    expect(published.slice(before)).toEqual([['issues']])
-  })
-
-  test('a regression is handed to the alert rules without waiting on delivery', async () => {
-    const before = alerted.length
-    expect((await postTransition(transition, 'internal-test-token')).status).toBe(200)
-    expect(alerted.slice(before)).toEqual([transition])
-  })
-
-  test('whiskers posting the same one again is told fine, and nobody is alerted twice', async () => {
-    const [alerts, topics] = [alerted.length, published.length]
     const repeated = { ...transition, eventId: 'known' }
     expect((await postTransition(repeated, 'internal-test-token')).status).toBe(200)
-    expect(alerted).toHaveLength(alerts)
-    expect(published).toHaveLength(topics)
+  })
+
+  test('what could not be written is not called fine, so whiskers says it again', async () => {
+    const lost = { ...transition, eventId: 'lost' }
+    expect((await postTransition(lost, 'internal-test-token')).status).toBe(500)
   })
 
   test('no token, or the wrong one, records nothing', async () => {
@@ -153,6 +140,18 @@ describe('POST /triage/issues/lifecycle', () => {
     sessionUser = { id: 'u1' }
     const response = await postLifecycle({ ...body, archive: { mode: 'events' } })
     expect(response.status).toBe(422)
+  })
+
+  test('so is a count whiskers could never store: it would be sent again for good', async () => {
+    sessionUser = { id: 'u1' }
+    const before = lifecycles.length
+    for (const mode of ['events', 'users']) {
+      const archive = { mode, count: 3_000_000_000 }
+      expect((await postLifecycle({ ...body, archive })).status).toBe(422)
+    }
+    const restore = [{ issueId: ISSUE_ID, archiveUntilEvents: 3_000_000_000 }]
+    expect((await postLifecycle({ ...body, restore })).status).toBe(422)
+    expect(lifecycles).toHaveLength(before)
   })
 })
 

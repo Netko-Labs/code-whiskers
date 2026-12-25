@@ -5,6 +5,7 @@ import {
   LoopStatusQuerySchema,
 } from '@code-whiskers/whiskers-domain'
 import {
+  appProblem,
   hasGithubApp,
   isShuttingDown,
   loopReadiness,
@@ -84,7 +85,7 @@ export const loopRoutes = new Elysia({ name: 'internal-loop', prefix: '/internal
     }
     if (!hasGithubApp()) {
       set.status = 501
-      return { error: 'this worker runs without GitHub App credentials' }
+      return { error: appProblem() }
     }
     const outcome = await mergePullRequest(body).catch((error: unknown) => ({
       error: error instanceof Error ? error.message : String(error),

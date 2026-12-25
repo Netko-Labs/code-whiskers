@@ -18,9 +18,10 @@ export const INBOX_ISSUE_QUERY: IssueListParams = {
 }
 
 export const REGRESSED_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, isRegressed: true }
+export const RETURNED_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, isReturned: true }
 export const NEWEST_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, sort: 'first_seen' }
 
-/** How long whiskers calls an issue new or regressed. */
+/** How long whiskers calls an issue new, regressed or back from the archive. */
 export const ISSUE_BADGE_MS = 7 * 24 * 60 * 60 * 1000
 /** A spike is counted over the last hour, so whatever spikes was seen in it. */
 export const ISSUE_SPIKE_MS = 60 * 60 * 1000

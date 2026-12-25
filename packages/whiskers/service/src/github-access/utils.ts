@@ -19,3 +19,9 @@ export function maxAgeOf(
   if (!value.isComplete || value.organizations.length === 0) return ACCESS_RETRY_MS
   return isFresh ? ACCESS_FRESH_MS : ACCESS_CACHE_MS
 }
+
+/** GitHub's answers to an id no App has and to a key that is not that App's. */
+export function isAppRefusal(error: unknown): boolean {
+  const { status, message } = error as { status?: number; message?: string }
+  return status === 401 || (status === 404 && /integration not found/i.test(message ?? ''))
+}

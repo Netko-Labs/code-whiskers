@@ -1,5 +1,5 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { IconArrowRight } from '@tabler/icons-react'
+import { CodeText } from '@/components/shared/prose'
 import { EnsoGauge, StateRing } from '@/components/shared/status'
 import {
   SetupLink,
@@ -26,10 +26,11 @@ export function OverviewSetup() {
         </EnsoGauge>
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="m-0 text-balance font-semibold text-foreground text-heading">
-            Nothing has arrived yet.
+            Finish setting up.
           </h1>
           <p className="m-0 text-pretty text-muted-foreground text-ui">
-            The first review or error turns this page into your overview.
+            The first finished review, or anything your app sends, turns this page into your
+            overview.
           </p>
         </div>
       </header>
@@ -41,17 +42,16 @@ export function OverviewSetup() {
                 <StateRing state="open" label="Next" className="mt-0.5" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:basis-[80%]">
                   <span className="font-medium text-foreground">{step.step}</span>
-                  <span className="text-pretty text-muted-foreground">{step.how}</span>
+                  <span className="text-pretty text-muted-foreground">
+                    <CodeText>{step.how}</CodeText>
+                  </span>
                 </span>
-                {step.link && (
-                  <SetupLink
-                    link={step.link}
-                    className={buttonVariants({ size: 'sm', className: 'max-sm:ml-[26px]' })}
-                  >
-                    {step.action}
-                    <IconArrowRight data-icon="inline-end" />
-                  </SetupLink>
-                )}
+                <SetupLink
+                  link={step.link}
+                  className={buttonVariants({ size: 'sm', className: 'max-sm:ml-[26px]' })}
+                >
+                  {step.action}
+                </SetupLink>
               </div>
             ) : (
               <SetupStepLink step={step} />

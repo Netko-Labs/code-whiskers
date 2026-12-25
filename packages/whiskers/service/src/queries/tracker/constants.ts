@@ -7,6 +7,7 @@ export const DAY_MS = 24 * HOUR_MS
 export const TREND_DAYS = 14
 export const NEW_ISSUE_WINDOW_MS = 7 * DAY_MS
 export const REGRESSED_WINDOW_MS = 7 * DAY_MS
+export const RETURNED_WINDOW_MS = 7 * DAY_MS
 export const SPIKE_BASELINE_HOURS = 7 * 24
 export const SPIKE_MIN_EVENTS = 10
 export const SPIKE_FACTOR = 10

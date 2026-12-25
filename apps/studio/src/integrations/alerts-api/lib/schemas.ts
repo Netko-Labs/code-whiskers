@@ -12,7 +12,7 @@ export const ALERT_TRIGGERS = [
 ] as const
 export const ALERT_LEVELS = ['debug', 'info', 'warning', 'error', 'fatal'] as const
 export const ALERT_ACTION_INTERVALS = [5, 30, 60, 180, 1440] as const
-export const ALERT_RULE_STATES = ['armed', 'firing', 'muted'] as const
+export const ALERT_RULE_STATES = ['armed', 'firing', 'muted', 'waiting'] as const
 export const ALERT_FIRING_STATUSES = ['delivered', 'partial', 'failed', 'undelivered'] as const
 export const ALERT_SUBJECT_KINDS = ['issue', 'review', 'project'] as const
 
@@ -23,6 +23,10 @@ const isTrigger = (value: string): value is (typeof ALERT_TRIGGERS)[number] =>
 /** An open tab outlives a deploy: a trigger it has never heard of must not blank the whole list. */
 const triggerListSchema = z.array(z.string()).transform((list) => list.filter(isTrigger))
 
+/** Studio sends a waiting rule as `muted`, which a console from before can read, and flags it. */
+const stateOf = <State>(state: State, isWaiting: boolean | undefined) =>
+  isWaiting ? ('waiting' as const) : state
+
 /** Whether a rule's latest alert got through. */
 export const alertLastFiringSchema = z.object({
   id: z.string(),
@@ -32,31 +36,33 @@ export const alertLastFiringSchema = z.object({
   createdAt: z.coerce.date(),
 })
 
-export const alertRuleSchema = z.object({
-  id: z.string(),
-  installationId: z.number(),
-  organization: z.string(),
-  name: z.string(),
-  triggers: triggerListSchema,
-  projectIds: z.array(z.string()),
-  environment: z.string().nullable(),
-  minLevel: z.enum(ALERT_LEVELS).nullable(),
-  release: z.string().nullable(),
-  threshold: z.number(),
-  windowMinutes: z.number(),
-  notifyAll: z.boolean(),
-  destinationIds: z.array(z.string()),
-  actionIntervalMinutes: z.number(),
-  defaultFor: z.string().nullable(),
-  state: z.enum(ALERT_RULE_STATES),
-  isWaiting: z.boolean().optional(),
-  destinationCount: z.number().optional(),
-  lastFiredAt: z.coerce.date().nullable(),
-  lastFiring: alertLastFiringSchema.nullish(),
-  lastEvaluatedAt: z.coerce.date().nullable(),
-  createdAt: z.coerce.date(),
-  updatedAt: z.coerce.date(),
-})
+export const alertRuleSchema = z
+  .object({
+    id: z.string(),
+    installationId: z.number(),
+    organization: z.string(),
+    name: z.string(),
+    triggers: triggerListSchema,
+    projectIds: z.array(z.string()),
+    environment: z.string().nullable(),
+    minLevel: z.enum(ALERT_LEVELS).nullable(),
+    release: z.string().nullable(),
+    threshold: z.number(),
+    windowMinutes: z.number(),
+    notifyAll: z.boolean(),
+    destinationIds: z.array(z.string()),
+    actionIntervalMinutes: z.number(),
+    defaultFor: z.string().nullable(),
+    state: z.enum(ALERT_RULE_STATES),
+    isWaiting: z.boolean().optional(),
+    destinationCount: z.number().optional(),
+    lastFiredAt: z.coerce.date().nullable(),
+    lastFiring: alertLastFiringSchema.nullish(),
+    lastEvaluatedAt: z.coerce.date().nullable(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
+  })
+  .transform(({ isWaiting, ...rule }) => ({ ...rule, state: stateOf(rule.state, isWaiting) }))
 export const alertRuleListSchema = z.array(alertRuleSchema)
 
 export const alertDeliverySchema = z.object({
@@ -109,13 +115,17 @@ export const alertPreviewSchema = z.object({
         kind: z.enum(ALERT_SUBJECT_KINDS),
         ref: z.string(),
         title: z.string(),
+        isReturn: z.boolean().optional(),
       }),
     )
     .optional(),
 })
 
-export const alertCreatedSchema = z.object({
-  id: z.string(),
-  state: z.enum(ALERT_RULE_STATES).optional(),
-})
+export const alertCreatedSchema = z
+  .object({
+    id: z.string(),
+    state: z.enum(ALERT_RULE_STATES).optional(),
+    isWaiting: z.boolean().optional(),
+  })
+  .transform(({ id, state, isWaiting }) => ({ id, state: stateOf(state, isWaiting) }))
 export const alertOkSchema = z.object({ ok: z.boolean() })

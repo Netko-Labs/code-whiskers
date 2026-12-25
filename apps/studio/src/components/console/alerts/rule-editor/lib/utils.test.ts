@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { AlertRule, AlertRuleInput } from '@/integrations/alerts-api'
-import type { Integration } from '@/integrations/studio-api'
-import type { WhiskersRelease } from '@/integrations/whiskers'
+import type { Integration, Organization } from '@/integrations/studio-api'
+import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
 import type { RuleDraft, RuleEditorSearchInput } from './types'
 import {
   draftFromRule,
@@ -12,6 +12,7 @@ import {
   inputFromDraft,
   isSameDraft,
   namesOfDraft,
+  newRuleDraft,
   parseRuleEditorSearch,
   patchOf,
   previewInputOf,
@@ -214,9 +215,30 @@ describe('templates and search', () => {
     expect(draftFromTemplate(undefined)).toEqual(EMPTY_DRAFT)
   })
 
-  test('unknown templates are dropped from the URL', () => {
-    const search = (template: string) => ({ template }) as RuleEditorSearchInput
-    expect(parseRuleEditorSearch(search('regressions'))).toEqual({ template: 'regressions' })
-    expect(parseRuleEditorSearch(search('nope'))).toEqual({})
+  test('a rule asked for one project watches that one, for the organization that owns it', () => {
+    const orgs = [
+      { installationId: 1, login: 'acme' },
+      { installationId: 2, login: 'other' },
+    ] as Organization[]
+    const project = (repository: string) => ({ id: '7', repository }) as WhiskersProject
+    const watched = { isAnyProject: false, projectIds: ['7'] }
+    expect(newRuleDraft('new-issues', project('Other/web'), orgs)).toMatchObject({
+      ...watched,
+      installationId: 2,
+      environment: 'production',
+    })
+    const anything = { isAnyProject: true, installationId: 1 }
+    expect(newRuleDraft(undefined, undefined, orgs)).toMatchObject(anything)
+    expect(newRuleDraft(undefined, project('gone/web'), orgs)).toMatchObject(anything)
+    expect(newRuleDraft(undefined, undefined, [])).toBeNull()
+  })
+
+  test('what an address starts a rule with is a template there is and a project’s id', () => {
+    const search = (raw: object) => parseRuleEditorSearch(raw as RuleEditorSearchInput)
+    expect(search({ template: 'regressions', project: 7 })).toEqual({
+      template: 'regressions',
+      project: '7',
+    })
+    expect(search({ template: 'nope' })).toEqual({})
   })
 })

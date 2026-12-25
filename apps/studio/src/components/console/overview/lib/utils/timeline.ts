@@ -1,5 +1,5 @@
 import { formatInteger, nounFor } from '@/components/shared/stats'
-import type { WhiskersOverview } from '@/integrations/whiskers'
+import { loudestBadge, type WhiskersOverview } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { itemRing } from '../../../shared/ring-state'
 import type {
@@ -16,10 +16,13 @@ import { DOT_SIZES, FIRINGS_READ, LANE_ITEM_KIND } from '../values'
 
 const HOUR_MS = 60 * 60 * 1000
 
-/** When it started needing someone: a regression by its return, a new issue by its first event. */
+/** When it started needing someone: one that came back by its return, a new one by its first event. */
 function openedAt({ issue, at }: ConsoleItem): Date | null | undefined {
-  if (issue?.badges.includes('regressed')) return issue.regressedAt ?? at
-  return issue?.badges.includes('new') ? issue.firstSeen : at
+  if (!issue) return at
+  const badge = loudestBadge(issue)
+  if (badge === 'regressed') return issue.regressedAt ?? at
+  if (badge === 'returned') return issue.unarchivedAt ?? at
+  return issue.badges.includes('new') ? issue.firstSeen : at
 }
 
 /** Everything drops into the worker's own buckets, so all four lanes share one clock. */

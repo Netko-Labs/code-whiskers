@@ -20,6 +20,16 @@ export function issueDecisionOf(lifecycle: LifecycleDecision): IssueDecision {
   }
 }
 
+/** What the timeline keeps: whiskers says which release a resolve waits for, or that there is none. */
+export function timelineDataOf(
+  { resolve, archive }: LifecycleDecision,
+  taken: IssueLifecycle | undefined,
+): Record<string, unknown> {
+  if (resolve?.mode !== 'next_release' || !taken) return { ...resolve, ...archive }
+  const release = taken.resolvedInRelease
+  return release ? { ...resolve, release } : { mode: 'now' }
+}
+
 function archiveOf(mode: string | null, value: string | null): IssueArchive {
   if (mode === 'until' && value && !Number.isNaN(Date.parse(value))) {
     return { mode: 'until', until: new Date(value) }

@@ -25,7 +25,7 @@ export type SignalRow = {
   /** The page that lists it, once there is something to list. */
   path: '/console/issues' | '/console/live-logs' | '/console/traces'
   action: string
-  platform: PlatformId | undefined
+  platform: PlatformId
 }
 
 export type SignalRowProps = {

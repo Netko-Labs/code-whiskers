@@ -69,7 +69,10 @@ async function issueFirings(condition: AlertCondition, range: TimeRange): Promis
   return rows.map(({ id, at }) => ({ at, kind: 'issue', ref: id }))
 }
 
-async function regressions(condition: AlertCondition, { since, until }: TimeRange) {
+async function regressions(
+  condition: AlertCondition,
+  { since, until }: TimeRange,
+): Promise<PreviewFiring[]> {
   const rows = await db
     .select({ ref: issueTable.id, at: issueTable.regressedAt })
     .from(issueTable)
@@ -82,7 +85,7 @@ async function regressions(condition: AlertCondition, { since, until }: TimeRang
     )
     .orderBy(asc(issueTable.regressedAt))
     .limit(PREVIEW_ROW_CAP)
-  return rows.flatMap(({ ref, at }) => (at ? [{ at, kind: 'issue' as const, ref }] : []))
+  return rows.flatMap(({ ref, at }) => (at ? [{ at, kind: 'issue', ref, isReturn: true }] : []))
 }
 
 async function reviews(condition: AlertCondition, { since, until }: TimeRange, filters: SQL[]) {

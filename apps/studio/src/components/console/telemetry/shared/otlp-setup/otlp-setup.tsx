@@ -2,6 +2,7 @@ import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/shared/empty-state'
+import { CodeText } from '@/components/shared/prose'
 import { INLINE_LINK } from '@/components/shared/text-link'
 import { CodeBlock, otlpEnv, PROTOBUF_ONLY_NOTE } from '../../../shared/project-setup'
 import { type OtlpSetupProps, useOtlpTarget } from './lib'
@@ -37,7 +38,7 @@ export function OtlpSetup({ title, description }: OtlpSetupProps) {
           }}
         />
         <p className="m-0 text-pretty text-2xs text-muted-foreground">
-          {PROTOBUF_ONLY_NOTE} Telemetry lands in{' '}
+          <CodeText>{PROTOBUF_ONLY_NOTE}</CodeText> Telemetry lands in{' '}
           <Link
             to="/console/projects/$projectId"
             params={{ projectId: target.project.id }}
