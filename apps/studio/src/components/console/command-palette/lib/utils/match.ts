@@ -1,12 +1,13 @@
 import { matchOf } from '@/shared/text-match'
 import { searchText } from '../../../shared/console-routing'
+import { errorLineOf } from '../../../shared/error-line'
 import type { PaletteCommand } from '../types'
 
 const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)\b/
 
-/** What the server is asked for. A pull request's address is copied from GitHub more than typed. */
+/** What the server is asked for: of a stack trace its error, of an address on GitHub what is there. */
 export function needleOf(query: string): string {
-  const words = searchText(query) ?? ''
+  const words = searchText(errorLineOf(query)) ?? ''
   const [, slug, number] = PULL_REQUEST_URL.exec(words) ?? []
   return slug ? `${slug}#${number}` : words
 }
