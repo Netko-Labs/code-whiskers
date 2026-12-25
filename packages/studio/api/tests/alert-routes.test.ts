@@ -167,5 +167,5 @@ test('open consoles hear that a deleted project took its rules', async () => {
     projectId: 'p1',
   })
   expect(response.status).toBe(200)
-  expect(published).toEqual([['issues', 'alerts']])
+  expect(published).toEqual([['issues', 'triage', 'alerts']])
 })

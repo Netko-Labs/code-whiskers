@@ -1,5 +1,5 @@
-import type { IssueArchive, IssueLifecycle } from '@code-whiskers/studio-domain'
-import type { IssueDecision, LifecycleDecision, MirrorRow } from './types'
+import type { IssueArchive, IssueLifecycle, TriageDecisionBody } from '@code-whiskers/studio-domain'
+import type { HistoryEntry, IssueDecision, LifecycleDecision, MirrorRow } from './types'
 
 const STATUS_OF = { unresolved: 'open', resolved: 'resolved', archived: 'archived' } as const
 
@@ -66,6 +66,22 @@ export function lifecycleOf(row: MirrorRow): LifecycleDecision | null {
     default:
       return null
   }
+}
+
+/**
+ * What a decision adds to the history of a review or a log pattern: neither has a lifecycle, so
+ * somebody is done with it, puts it off or takes it back. Null for what tells its history elsewhere:
+ * an issue by its lifecycle, a finding on its review.
+ */
+export function historyOf({
+  itemKind,
+  status,
+  snoozedUntil,
+}: Pick<TriageDecisionBody, 'itemKind' | 'status' | 'snoozedUntil'>): HistoryEntry | null {
+  if (itemKind !== 'review' && itemKind !== 'log') return null
+  if (status === 'open') return { kind: 'moved_back' }
+  if (status === 'snoozed') return { kind: 'snoozed', data: { until: snoozedUntil } }
+  return { kind: 'done' }
 }
 
 export function chunks<T>(items: T[], size: number): T[][] {

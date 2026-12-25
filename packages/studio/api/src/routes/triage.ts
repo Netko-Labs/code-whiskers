@@ -28,8 +28,7 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
   // (•̀ᴗ•́) a human's call on something whiskers said — survives the reload
   .post('', { auth: true, body: TriageDecisionSchema }, async ({ body, user, status }) => {
     const isRecorded = await recordTriageDecision(user.id, body)
-    if (!isRecorded) return status(403, 'Forbidden')
-    return { ok: true }
+    return isRecorded ? { ok: true } : status(403, 'Forbidden')
   })
   // (ﾉ◕ヮ◕)ﾉ resolve, archive or reopen a selection of issues; whiskers mirrors it
   .post(
@@ -38,15 +37,14 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
     async ({ body, user, status }) => {
       const result = await setIssueLifecycle(user.id, body)
       if (!result) return status(403, 'Forbidden')
-      realtimeBus.publish(['issues'])
+      realtimeBus.publish(['issues', 'triage'])
       return result
     },
   )
   // (ง •̀_•́)ง hand it (or a selection) to a teammate, or take it back
   .post('/assign', { auth: true, body: TriageAssignSchema }, async ({ body, user, status }) => {
     const isAssigned = await assignTriageItem(user.id, body)
-    if (!isAssigned) return status(403, 'Forbidden')
-    return { ok: true }
+    return isAssigned ? { ok: true } : status(403, 'Forbidden')
   })
   // (｡･ω･｡) the conversation on one item
   .get('/comments', { auth: true, query: TriageItemSchema }, async ({ query, user, status }) => {
@@ -68,6 +66,5 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
   )
   .post('/comments', { auth: true, body: TriageCommentSchema }, async ({ body, user, status }) => {
     const created = await addTriageComment(user.id, body)
-    if (!created) return status(403, 'Forbidden')
-    return created
+    return created ?? status(403, 'Forbidden')
   })

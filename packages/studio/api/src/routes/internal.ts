@@ -107,7 +107,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     async ({ headers, body, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
       await forgetProject(body.projectId)
-      realtimeBus.publish(['issues', 'alerts'])
+      realtimeBus.publish(['issues', 'triage', 'alerts'])
       return { ok: true }
     },
   )
@@ -124,8 +124,7 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
   // (￣ー￣)ゞ an insider said `@code-whiskers ignore` on one of the reviewer's threads
   .post('/findings/dismiss', { body: FindingDismissSchema }, async ({ headers, body, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    if (!(await dismissFinding(body))) return status(404, 'Not found')
-    return { ok: true }
+    return (await dismissFinding(body)) ? { ok: true } : status(404, 'Not found')
   })
   // (｀・ω・´) what the reviewer should know about this repo, best match for the PR first
   .get('/memory', { query: MemoryContextQuerySchema }, ({ headers, query, status }) => {

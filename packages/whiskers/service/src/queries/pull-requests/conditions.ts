@@ -22,11 +22,15 @@ const contains = (text: string): SQL | undefined => {
 /** What a reader asked for besides the state; the counts of every state follow it too. */
 export const isAskedFor = ({
   repository,
+  owner,
   q,
   author,
-}: Pick<PullRequestListQuery, 'repository' | 'q' | 'author'>): SQL | undefined =>
+}: Pick<PullRequestListQuery, 'repository' | 'owner' | 'q' | 'author'>): SQL | undefined =>
   and(
     repository ? eq(sql`lower(${repositoryName})`, repository.toLowerCase()) : undefined,
+    owner && !repository
+      ? eq(sql`lower(${pullRequestTable.owner})`, owner.toLowerCase())
+      : undefined,
     author ? eq(sql`lower(${pullRequestTable.author})`, author.toLowerCase()) : undefined,
     q ? contains(q) : undefined,
   )

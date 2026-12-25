@@ -68,6 +68,15 @@ describe('getPullRequests', () => {
     expect(numbers(await list())).toEqual([5, 1])
   })
 
+  test('narrows to an organization, whichever way its name is written', async () => {
+    await db
+      .insert(pullRequestTable)
+      .values([pull(1), pull(2, { repo: 'api' }), pull(3, { owner: 'globex' })])
+    const mine = await list({ owner: 'ACME' })
+    expect([numbers(mine), mine.counts.open]).toEqual([[2, 1], 2])
+    expect(numbers(await list({ owner: 'globex', repository: 'acme/api' }))).toEqual([2])
+  })
+
   test('pages through all of them, also those that changed in the same moment', async () => {
     await db
       .insert(pullRequestTable)

@@ -5,10 +5,14 @@ import {
   user,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { authorizeTriageScope } from '../../queries/triage'
+import { realtimeBus } from '../../realtime'
 
-/** Only someone who may triage the items themselves can be handed them. */
+/**
+ * Only someone who may triage the items themselves can be handed them. When and by whom an item was
+ * decided stays as it was: handing it over is no decision, and must not make an old one count again.
+ */
 export const assignTriageItem = async (
   userId: string,
   body: TriageAssignBody,
@@ -46,7 +50,7 @@ export const assignTriageItem = async (
       )
       .onConflictDoUpdate({
         target: [triageState.scope, triageState.itemKind, triageState.itemRef],
-        set: { assigneeUserId: body.assigneeUserId, updatedBy: userId, updatedAt: new Date() },
+        set: { assigneeUserId: body.assigneeUserId, updatedAt: sql`${triageState.updatedAt}` },
       })
     await tx.insert(triageActivity).values(
       itemRefs.map((itemRef) => ({
@@ -58,5 +62,6 @@ export const assignTriageItem = async (
       })),
     )
   })
+  realtimeBus.publish(['triage'])
   return true
 }

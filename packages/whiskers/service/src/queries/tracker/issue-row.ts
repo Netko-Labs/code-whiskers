@@ -1,5 +1,6 @@
 import { type Issue, issueTable } from '@code-whiskers/whiskers-domain'
 import { sql } from 'drizzle-orm'
+import { REGRESSED_RELEASE } from '../releases/constants'
 import { TREND_DAYS } from './constants'
 import { getIssueStats } from './issue-stats'
 import type { IssueRow } from './types'
@@ -19,31 +20,34 @@ export const FIRST_RELEASE = sql<string | null>`coalesce("issue"."first_release"
   )
 end)`
 
-export const ISSUE_ROW_COLUMNS = { issue: issueTable, firstRelease: FIRST_RELEASE }
+export const ISSUE_ROW_COLUMNS = {
+  issue: issueTable,
+  firstRelease: FIRST_RELEASE,
+  regressedRelease: sql<
+    string | null
+  >`case when "issue"."regressed_at" is not null then ${REGRESSED_RELEASE} end`,
+}
 
 /** Issues as a reader sees them: badges and a 14-day trend, from one stats query for all. */
 export async function toIssueRows(
-  rows: { issue: Issue; firstRelease: string | null }[],
+  rows: (Pick<IssueRow, 'firstRelease' | 'regressedRelease'> & { issue: Issue })[],
   now: Date,
 ): Promise<IssueRow[]> {
   const stats = await getIssueStats(
     rows.map(({ issue }) => issue.id),
     now,
   )
-  return rows.map(({ issue, firstRelease }) => {
+  return rows.map(({ issue, firstRelease, regressedRelease }) => {
     const issueStats = stats.get(issue.id)
+    const lastHourEvents = issueStats?.lastHourEvents ?? 0
+    const previousWeekEvents = issueStats?.previousWeekEvents ?? 0
     return {
       ...issue,
       firstRelease,
+      regressedRelease,
       trend: issueStats?.trend ?? new Array<number>(TREND_DAYS).fill(0),
-      badges: badgesOf(
-        {
-          ...issue,
-          lastHourEvents: issueStats?.lastHourEvents ?? 0,
-          previousWeekEvents: issueStats?.previousWeekEvents ?? 0,
-        },
-        now,
-      ),
+      lastHourEvents,
+      badges: badgesOf({ ...issue, lastHourEvents, previousWeekEvents }, now),
       isReturned: isReturnedIssue(issue, now),
     }
   })

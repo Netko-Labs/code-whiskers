@@ -11,14 +11,15 @@ import {
   LOG_PATTERN_SCAN_LIMIT,
   LOG_PATTERN_WINDOW_HOURS,
 } from './constants'
-import type { LogPattern, LogPatternFilter } from './types'
+import { issuesToldBy } from './known-issues'
+import type { LogGroup, LogPattern, LogPatternFilter } from './types'
 import { logPattern } from './utils'
 
 const HOUR_MS = 3_600_000
 const DEFAULT_LEVELS: LogFilter['levels'] = ['error', 'fatal']
 
-const byLastSeen = (a: LogPattern, b: LogPattern) => b.lastSeen.getTime() - a.lastSeen.getTime()
-const byCount = (a: LogPattern, b: LogPattern) => b.count - a.count || byLastSeen(a, b)
+const byLastSeen = (a: LogGroup, b: LogGroup) => b.lastSeen.getTime() - a.lastSeen.getTime()
+const byCount = (a: LogGroup, b: LogGroup) => b.count - a.count || byLastSeen(a, b)
 
 /**
  * Lines grouped by service and message shape — error and fatal over the last day unless the
@@ -48,7 +49,7 @@ export const getLogPatterns = async (
     .orderBy(desc(logLineTable.timestamp))
     .limit(LOG_PATTERN_SCAN_LIMIT)
 
-  const groups = new Map<string, LogPattern>()
+  const groups = new Map<string, LogGroup>()
   for (const line of lines) {
     const pattern = logPattern(line.message)
     const key = `${line.projectId}\u0000${line.service}\u0000${pattern}`
@@ -62,8 +63,10 @@ export const getLogPatterns = async (
       lastSeen: line.timestamp,
       hourly: Array.from({ length: LOG_PATTERN_WINDOW_HOURS }, () => 0),
       samples: [],
+      messages: new Set<string>(),
     }
     group.count += 1
+    group.messages.add(line.message)
     if (line.timestamp < group.firstSeen) group.firstSeen = line.timestamp
     if (line.timestamp > group.lastSeen) group.lastSeen = line.timestamp
     const bucketsAgo = Math.floor((window.to.getTime() - line.timestamp.getTime()) / bucketMs)
@@ -76,7 +79,12 @@ export const getLogPatterns = async (
     groups.set(key, group)
   }
 
-  return [...groups.values()]
+  const kept = [...groups.values()]
     .sort(sort === 'frequent' ? byCount : byLastSeen)
     .slice(0, LOG_PATTERN_LIMIT)
+  const told = await issuesToldBy(kept)
+  return kept.map((group) => {
+    const { messages: _, ...pattern } = group
+    return { ...pattern, issueId: told.get(group) ?? null }
+  })
 }

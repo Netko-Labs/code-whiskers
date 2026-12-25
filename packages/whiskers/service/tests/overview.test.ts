@@ -7,6 +7,7 @@ import {
   projectTable,
   releaseTable,
   reviewTable,
+  TEST_EVENT_FINGERPRINT,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getOverview, overviewWindowOf } from '../src/queries/tracker'
@@ -95,12 +96,14 @@ describe('getOverview', () => {
     await issue('new', { firstSeen: at(10) }, [at(10), at(10, 40), at(12)])
     await issue('back', { firstSeen: longAgo, regressedAt: at(12) }, [at(10), at(12), at(12, 45)])
     await issue('new but dealt with', { firstSeen: at(10), status: 'resolved' }, [at(10)])
+    await issue(TEST_EVENT_FINGERPRINT, { firstSeen: at(10) }, [at(10)])
     await db
       .insert(reviewTable)
       .values([
         review({ createdAt: at(4, 55), completedAt: at(5, 5), verdict: 'request_changes' }),
         review({ createdAt: at(4), completedAt: at(4, 31), status: 'superseded' }),
         review({ createdAt: at(23, 5), status: 'running' }),
+        review({ owner: 'Umbrella', repo: 'lab', createdAt: at(3), completedAt: at(3, 40) }),
       ])
     const [release] = await db
       .insert(releaseTable)
@@ -133,11 +136,25 @@ describe('getOverview', () => {
   })
 
   test('a review counts when it finished; one a newer push overtook never happened', async () => {
-    const { series, totals } = await getOverview({ range: '24h' }, NOW)
+    const { series, totals } = await getOverview({ range: '24h', repository: 'acme/web' }, NOW)
     expect(series[4]?.reviews).toBe(0)
     expect(series[5]).toMatchObject({ reviews: 1, blockingReviews: 1 })
     expect(series[23]?.reviews).toBe(1)
     expect(totals.reviews).toBe(2)
+  })
+
+  test('an organization counts its own reviews, also with no project linked to any of them', async () => {
+    const reviewsOf = async (scope: { owner?: string; projectIds?: string[] }) =>
+      (await getOverview({ range: '24h', ...scope }, NOW)).totals.reviews
+    expect(await reviewsOf({})).toBe(3)
+    expect(await reviewsOf({ owner: 'umbrella', projectIds: ['none'] })).toBe(1)
+    expect(await reviewsOf({ owner: 'acme', projectIds: ['1'] })).toBe(2)
+  })
+
+  test('the test event proves a connection: it is no error, no new issue and nothing open', async () => {
+    const { series, totals } = await getOverview({ range: '24h', projectIds: ['1'] }, NOW)
+    expect(series[10]).toMatchObject({ events: 4, newIssues: 2 })
+    expect(totals.unresolved).toBe(2)
   })
 
   test('counts every deploy, also past the ones it lists', async () => {

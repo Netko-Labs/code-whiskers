@@ -1,4 +1,8 @@
-import { CursorSchema, type OverviewRange } from '@code-whiskers/whiskers-domain'
+import {
+  CursorSchema,
+  type OverviewRange,
+  TEST_EVENT_FINGERPRINT,
+} from '@code-whiskers/whiskers-domain'
 import {
   DAY_MS,
   MINUTE_MS,
@@ -30,8 +34,12 @@ export function decodeCursor(cursor: string): Cursor | null {
   }
 }
 
-/** Derived per read, never stored: each one is a window over time that would go stale. */
+/**
+ * Derived per read, never stored: each one is a window over time that would go stale. A test event
+ * earns none: nobody has to look at it.
+ */
 export function badgesOf(input: BadgeInput, now: Date): IssueBadge[] {
+  if (input.fingerprint === TEST_EVENT_FINGERPRINT) return []
   const badges: IssueBadge[] = []
   const age = (date: Date) => now.getTime() - date.getTime()
   if (age(input.firstSeen) < NEW_ISSUE_WINDOW_MS) badges.push('new')

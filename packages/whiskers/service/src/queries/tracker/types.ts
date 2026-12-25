@@ -115,6 +115,7 @@ export interface Cursor {
 }
 
 export interface BadgeInput {
+  fingerprint: string
   firstSeen: Date
   status: string
   regressedAt: Date | null
@@ -130,7 +131,10 @@ export interface IssueStats {
 
 export type IssueRow = Issue & {
   firstRelease: string | null
+  /** What ran when it came back; null when it never did, or its events are gone or name none. */
+  regressedRelease: string | null
   badges: IssueBadge[]
+  lastHourEvents: number
   /**
    * Back because an archive ran out. Apart from `badges`: a console opened before this one existed
    * refuses a whole list over a badge it does not know.
@@ -221,6 +225,8 @@ export interface OverviewScope {
   offset?: number
   projectIds?: string[]
   repository?: string
+  /** The organization whose reviews count when no repository is named. */
+  owner?: string
 }
 
 export interface OverviewBucket {

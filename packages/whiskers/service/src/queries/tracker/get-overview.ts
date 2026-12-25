@@ -1,4 +1,10 @@
-import { deployTable, eventTable, issueTable, releaseTable } from '@code-whiskers/whiskers-domain'
+import {
+  deployTable,
+  eventTable,
+  issueTable,
+  releaseTable,
+  TEST_EVENT_FINGERPRINT,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm'
 import { DAY_MS, OVERVIEW_DEPLOYS } from './constants'
@@ -34,9 +40,13 @@ function inProjects(projectIds: string[] | undefined, column = 'project_id'): SQ
   )})`
 }
 
+/** A test event proves that events arrive; counted, it would be a problem nobody has. */
+const IS_REAL = sql`issue.fingerprint <> ${TEST_EVENT_FINGERPRINT}`
+
 /** A project scope with no repository has no reviews; no scope at all reads every review. */
 function inRepository(scope: OverviewScope): SQL | null {
   if (scope.repository) return sql`and lower(owner || '/' || repo) = lower(${scope.repository})`
+  if (scope.owner) return sql`and lower(owner) = lower(${scope.owner})`
   return scope.projectIds ? null : sql``
 }
 
@@ -44,16 +54,11 @@ function rowsOf(result: unknown, key = 'n'): BucketRow[] {
   return (result as Row[]).map((row) => ({ bucket: Number(row.bucket), count: Number(row[key]) }))
 }
 
-async function bucketed(
-  table: string,
-  column: string,
-  scope: OverviewScope,
-  window: OverviewWindow,
-) {
+async function issuesBy(column: string, scope: OverviewScope, window: OverviewWindow) {
   return rowsOf(
     await db.execute(sql`
-      select ${bucketOf(column, window)} as bucket, count(*)::int as n from ${sql.raw(table)}
-      where ${sinceOf(column, window)} ${inProjects(scope.projectIds)}
+      select ${bucketOf(column, window)} as bucket, count(*)::int as n from issue
+      where ${sinceOf(column, window)} and ${IS_REAL} ${inProjects(scope.projectIds)}
       group by 1`),
   )
 }
@@ -67,7 +72,7 @@ async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<
         ${bucketOf('issue.first_seen', window)}, ${bucketOf(CAME_BACK, window)}
       )))::int as fresh
     from event join issue on issue.id = event.issue_id
-    where ${sinceOf('event.received_at', window)}
+    where ${sinceOf('event.received_at', window)} and ${IS_REAL}
       ${inProjects(scope.projectIds, 'event.project_id')}
     group by 1`)) as Row[]
 }
@@ -130,14 +135,14 @@ export const getOverview = async (scope: OverviewScope, now = new Date()): Promi
   const [events, newIssues, regressions, reviews, deployCounts, deploys, unresolved, all] =
     await Promise.all([
       eventRows(scope, window),
-      bucketed('issue', 'first_seen', scope, window),
-      bucketed('issue', CAME_BACK, scope, window),
+      issuesBy('first_seen', scope, window),
+      issuesBy(CAME_BACK, scope, window),
       reviewRows(scope, window),
       deployRows(scope, window),
       deploysIn(scope, window),
       db.execute(sql`
         select count(*)::int as n from issue
-        where status = 'unresolved' ${inProjects(scope.projectIds)}`),
+        where status = 'unresolved' and ${IS_REAL} ${inProjects(scope.projectIds)}`),
       Promise.all([db.$count(eventTable), db.$count(issueTable)]),
     ])
 

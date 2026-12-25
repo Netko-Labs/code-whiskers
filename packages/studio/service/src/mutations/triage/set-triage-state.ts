@@ -1,5 +1,6 @@
 import { triageState } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
+import type { Transaction } from '../github'
 
 export type TriageInput = typeof triageState.$inferInsert
 
@@ -7,8 +8,11 @@ export type TriageInput = typeof triageState.$inferInsert
  * One row per (scope, kind, ref) — the latest decision wins. The assignee is only touched when
  * the caller says so: resolving an item must not quietly unassign it.
  */
-export const setTriageState = async (input: TriageInput): Promise<void> => {
-  await db
+export const setTriageState = async (
+  input: TriageInput,
+  executor: Pick<Transaction, 'insert'> = db,
+): Promise<void> => {
+  await executor
     .insert(triageState)
     .values(input)
     .onConflictDoUpdate({

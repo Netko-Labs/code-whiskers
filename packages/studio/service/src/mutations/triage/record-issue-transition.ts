@@ -54,7 +54,7 @@ export const recordIssueTransition = async (
       target: [triageState.scope, triageState.itemKind, triageState.itemRef],
       set: reopened,
       // A post that arrives late must not undo what somebody decided in the meantime. Assigning
-      // moves `updated_at` too, but only a decision reaches whiskers and moves `mirrored_at`.
+      // once moved `updated_at` too; only a decision ever reached whiskers and moved `mirrored_at`.
       setWhere: or(lte(triageState.updatedAt, decidedBy), lte(triageState.mirroredAt, decidedBy)),
     })
   return true

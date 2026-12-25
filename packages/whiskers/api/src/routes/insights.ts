@@ -22,6 +22,7 @@ export const insightRoutes = new Elysia({ name: 'insights', prefix: '/v1' })
       offset: query.offset,
       projectIds: projectIdsOf(query.projectId),
       repository: query.repository?.trim() || undefined,
+      owner: query.owner?.trim() || undefined,
     }),
   )
   // (￣ー￣) what the worker holds and whether it keeps up
