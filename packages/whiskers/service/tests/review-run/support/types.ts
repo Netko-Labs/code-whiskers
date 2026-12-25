@@ -44,6 +44,8 @@ export type Coincidence = { calls: RegExp; happen: () => Promise<unknown> }
 export type FakeGithub = {
   pulls: FakePull[]
   checks: FakeCheck[]
+  /** All runs of a commit as they were after each change to one of them. */
+  checkHistory: FakeCheck[][]
   comments: { number: number; body: string }[]
   reviews: FakeReview[]
   deliveries: WebhookDelivery[]

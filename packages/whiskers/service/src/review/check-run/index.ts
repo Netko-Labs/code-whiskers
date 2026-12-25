@@ -1,3 +1,4 @@
+export { isCheckCurrent } from './is-current'
 export { buildCheckOutput, completionOf } from './output'
 export {
   beginCheckRun,

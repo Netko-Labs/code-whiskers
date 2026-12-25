@@ -574,10 +574,12 @@ stateDiagram-v2
   `neutral` is never used for a failure: GitHub counts it as passed.
 - *One commit, several pull requests.* A branch can be offered to `main` and to `release`, and GitHub
   keeps one check for both. Each run carries the number of its pull request (`external_id`), and a
-  review finishes only its own. Before a verdict that clears one of them goes out, the last word on
-  every other open one that has a blocker or was not read is said again, as the newest run (made last,
-  and by its times ended last): the check is green only while each of them may be merged. When one
-  closes, the others are weighed again.
+  review finishes only its own. The rule (`review/check-run/finish.ts`): the check shows the last word
+  on one of the open pull requests with that head, and is green only while all of them may be merged.
+  GitHub's documentation calls the run that ended last the latest, and its lists go by the one made
+  last, so the rule holds for both. Before a verdict that clears one of them goes out, the last word on
+  another that has a blocker or was not read is said again: made last, with an end a second later. When
+  a pull request closes or gets another push, those it leaves on the commit are weighed again.
 - *Failure.* One comment per push. *Re-run* on the check (`check_run` or `check_suite`
   `rerequested`) and `@code-whiskers review` read the whole diff again.
 - *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base

@@ -4,6 +4,7 @@ import type { FakeCheck, FakeGithub, FakePull } from './types'
 const nothingYet = (): FakeGithub => ({
   pulls: [],
   checks: [],
+  checkHistory: [],
   comments: [],
   reviews: [],
   deliveries: [],
@@ -142,6 +143,8 @@ function writeCheck(id: number | null, body: Record<string, unknown>): Response 
   const { status, conclusion, details_url: detailsUrl, output } = body
   const endedAt = conclusion ? inWholeSeconds(body.completed_at) : null
   Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output, endedAt })
+  const runs = github.checks.filter(({ headSha }) => headSha === check.headSha)
+  github.checkHistory.push(structuredClone(runs))
   return json({ id: check.id }, known ? 200 : 201)
 }
 
@@ -221,9 +224,10 @@ function read(url: URL, isDiff: boolean): Response {
       .filter(({ headSha }) => headSha === commit[1])
       .slice(url.searchParams.get('filter') === 'all' ? 0 : -1)
       .toReversed()
-      .map(({ headSha, about, detailsUrl, output, ...run }) => ({
+      .map(({ headSha, about, detailsUrl, endedAt, output, ...run }) => ({
         ...run,
         head_sha: headSha,
+        completed_at: endedAt ? new Date(endedAt * 1_000).toISOString() : null,
         external_id: about ?? '',
         details_url: detailsUrl,
         output: output ?? { title: null, summary: null, text: null },
