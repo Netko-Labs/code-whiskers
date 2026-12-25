@@ -1,7 +1,7 @@
 import { STUDIO_URL } from './constants'
 import type { GithubWrite } from './types'
 
-export const REPOSITORY = { owner: { login: 'acme' }, name: 'shop' }
+export const REPOSITORY = { id: 900, owner: { login: 'acme' }, name: 'shop' }
 const REPO_PATH = `/repos/${REPOSITORY.owner.login}/${REPOSITORY.name}`
 const PULL_PATH = new RegExp(`^${REPO_PATH}/pulls/(\\d+)$`)
 
@@ -17,7 +17,8 @@ const json = (body: unknown, status = 200) => Response.json(body, { status })
 const notFound = () => json({ message: 'Not Found' }, 404)
 
 function pullRequest(number: number) {
-  const repo = { full_name: `${REPOSITORY.owner.login}/${REPOSITORY.name}` }
+  const { id, owner, name } = REPOSITORY
+  const repo = { id, full_name: `${owner.login}/${name}` }
   return {
     number,
     state: 'open',

@@ -37,6 +37,7 @@ await fakeService({
     queued.push(event)
     return 'success'
   },
+  pullUnderCurrentName: async (ref: unknown) => ref,
   readMention: async (_ref: unknown, mention: Mention) => {
     if (isGithubDown) throw new Error('no answer from GitHub in 8s')
     read.push(mention)

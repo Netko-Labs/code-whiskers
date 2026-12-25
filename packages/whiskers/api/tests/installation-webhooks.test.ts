@@ -164,7 +164,7 @@ describe('a pull request from an installation nobody approved', () => {
       action: 'checks_requested',
       merge_group: { head_sha: 'e'.repeat(40), head_ref: 'refs/heads/any' },
       installation: { id: installationId },
-      repository: { name: 'api', full_name: 'mallory/api', owner: ACCOUNT },
+      repository: { id: 31, name: 'api', full_name: 'mallory/api', owner: ACCOUNT },
     }
     expect((await deliver('merge_group', asked)).skipped).toContain('approve')
     expect(queued).toEqual([])

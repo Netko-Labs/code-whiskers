@@ -30,7 +30,7 @@ const groupOf = (number: number | string, base = 'main'): MergeGroupEvent => ({
     head_sha: QUEUED,
     head_ref: `refs/heads/gh-readonly-queue/${base}/pr-${number}-${sha('0')}`,
   },
-  repository: { full_name: 'acme/shop' },
+  repository: { id: 900, full_name: 'acme/shop' },
 })
 const queued = (number: number | string = 1, base?: string) =>
   answerMergeQueue(groupOf(number, base))

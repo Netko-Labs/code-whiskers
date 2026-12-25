@@ -46,7 +46,11 @@ beforeEach(() => {
   repo = new ScratchRepo({ DATABASE_URL: process.env.DATABASE_URL ?? '' })
   repo.write('apps/demo/railpack.json', JSON.stringify(RAILPACK))
 })
-afterEach(() => repo.remove())
+afterEach(async () => {
+  repo.remove()
+  // Every database the CLI creates is this one: PGlite has no second.
+  await query(process.env.DATABASE_URL ?? '', 'drop schema if exists drizzle cascade')
+})
 
 describe('smoke', () => {
   test('starts an app as deployed and runs a command against it', async () => {

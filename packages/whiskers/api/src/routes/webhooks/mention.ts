@@ -4,6 +4,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   isBotMention,
   isShuttingDown,
+  pullUnderCurrentName,
   readMention,
   runMention,
 } from '@code-whiskers/whiskers-service'
@@ -37,7 +38,7 @@ export async function handleMention(event: string, raw: string, delivery: string
   if (event === 'issue_comment' && !issue?.pull_request) return { ok: true }
   if (!isBotMention(comment.body, whiskersEnvConfig.github.botHandle)) return { ok: true }
 
-  const ref = { owner, repo, prNumber }
+  const ref = await pullUnderCurrentName({ owner, repo, prNumber }, repository.id)
   const isReviewComment = event === 'pull_request_review_comment'
   const request = await readMention(ref, {
     by: { login, association: comment.author_association, isBot: comment.user?.type === 'Bot' },
@@ -54,7 +55,7 @@ export async function handleMention(event: string, raw: string, delivery: string
   void runMention(ref, request, source).catch((error) => {
     if (delivery) taken.delete(delivery)
     logger.error({ err: error }, 'mention crashed')
-    reportError(error, { tags: { task: 'mention', repo: `${owner}/${repo}` } })
+    reportError(error, { tags: { task: 'mention', repo: `${ref.owner}/${ref.repo}` } })
   })
   return { ok: true, queued: { ...ref, mention: true } }
 }

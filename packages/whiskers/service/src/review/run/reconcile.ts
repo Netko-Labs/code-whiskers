@@ -8,6 +8,7 @@ import { httpStatusOf } from '../../shared/errors'
 import { admitPush, dropOutdated } from './admission'
 import { RECONCILE_BACKOFF_MS, RECONCILE_BATCH, SILENT_AFTER_MS } from './constants'
 import { askGithub } from './pull-request'
+import type { PullRequestNews } from './types'
 import { refOfPull } from './utils'
 
 const logger = createLogger('whiskers-review')
@@ -15,12 +16,16 @@ const logger = createLogger('whiskers-review')
 /** When a pull request GitHub gave no answer about may be asked about again, by row id. */
 const askAgainAt = new Map<string, number>()
 
+/** Does what GitHub's answer asks for when no push came with it: only a new base branch is read. */
+export async function followNews(news: PullRequestNews): Promise<void> {
+  await dropOutdated(refOfPull(news.pull))
+  if (news.replacement) await admitPush(news)
+}
+
 async function confirm(row: PullRequest, now: number): Promise<void> {
   const ref = refOfPull(row)
   try {
-    const news = await askGithub(ref)
-    await dropOutdated(refOfPull(news.pull))
-    if (news.replacement) await admitPush(news)
+    await followNews(await askGithub(ref))
   } catch (error) {
     askAgainAt.set(row.id, now + RECONCILE_BACKOFF_MS)
     if (httpStatusOf(error) !== 404) {

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import {
   GithubProblemsSchema,
@@ -7,7 +7,7 @@ import {
 } from '@code-whiskers/whiskers-domain'
 
 const SECRET = 'sk-ant-never-in-an-answer'
-let model = 'claude-from-the-console'
+let model: string
 const server = Bun.serve({
   port: 0,
   fetch: () =>
@@ -20,6 +20,9 @@ const server = Bun.serve({
 const { reviewerRoutes } = await import('../src/routes/internal/reviewer')
 
 const before = { app: { ...whiskersEnvConfig.app }, github: { ...whiskersEnvConfig.github } }
+beforeEach(() => {
+  model = 'claude-from-the-console'
+})
 afterAll(() => {
   Object.assign(whiskersEnvConfig.app, before.app)
   Object.assign(whiskersEnvConfig.github, before.github)

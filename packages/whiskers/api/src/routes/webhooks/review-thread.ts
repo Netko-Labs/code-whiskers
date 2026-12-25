@@ -3,6 +3,7 @@ import {
   applyDecision,
   isBotLogin,
   isShuttingDown,
+  pullUnderCurrentName,
   threadEventArrived,
 } from '@code-whiskers/whiskers-service'
 import { SHUTTING_DOWN } from '../../shared'
@@ -10,7 +11,7 @@ import { THREAD_ACTIONS } from './constants'
 import type { ReviewThreadEvent } from './types'
 
 /** Somebody resolved a finding's conversation, or opened it again: that counts at once. */
-export function handleReviewThread(raw: string) {
+export async function handleReviewThread(raw: string) {
   const payload: ReviewThreadEvent = JSON.parse(raw)
   const owner = payload.repository?.owner?.login
   const repo = payload.repository?.name
@@ -25,6 +26,7 @@ export function handleReviewThread(raw: string) {
   if (!isFinding || isBotLogin(payload.sender?.login, botHandle)) return { ok: true }
 
   if (isShuttingDown()) return SHUTTING_DOWN
-  void applyDecision({ owner, repo, prNumber })
-  return { ok: true, queued: { owner, repo, prNumber } }
+  const ref = await pullUnderCurrentName({ owner, repo, prNumber }, payload.repository?.id)
+  void applyDecision(ref)
+  return { ok: true, queued: ref }
 }
