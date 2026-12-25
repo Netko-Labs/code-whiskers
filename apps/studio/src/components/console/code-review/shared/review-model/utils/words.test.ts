@@ -127,6 +127,20 @@ describe('the sentence under the title', () => {
     )
   })
 
+  test('a commit read against another base branch was read, and says what changed', () => {
+    const before = push({ baseRef: 'main' })
+    const moved = { standing: 'unread', review: before, head: before.headSha } as const
+    expect(say({ ...moved, base: 'release' })).toBe(
+      'The base branch is `release` now, and `a1b2c3d` was read against `main`. Run a review, or push again.',
+    )
+    expect(say({ ...moved, base: 'release' }, true)).toBe(
+      'The base branch is `release` now, and `a1b2c3d` was read against `main`: reviews are paused for this repository.',
+    )
+    expect(say({ ...moved, base: 'release', head: 'f00ba4d11' })).toBe(
+      'Nobody has read `f00ba4d`, the newest push. Run a review, or push again.',
+    )
+  })
+
   test('once GitHub is done with it: how it ended, and what was never dealt with', () => {
     const settled = push({})
     const merged = { standing: 'merged', settled, head: settled.headSha } as const
@@ -166,6 +180,9 @@ describe('the same in a row', () => {
   test('what its band has said is left out: only what is new under it', () => {
     expect(row({ standing: 'unread', round: null })).toBe('')
     expect(row({ standing: 'unread', round: 2 })).toBe('Read up to round 2')
+    const before = push({ baseRef: 'main' })
+    const moved = { standing: 'unread', review: before, head: before.headSha } as const
+    expect(row({ ...moved, base: 'release' })).toBe('Read against main')
     expect(row({ standing: 'mergeable', toFix: 0 })).toBe('')
     expect(row({ standing: 'mergeable', toFix: 0, suggestions: 3 })).toBe('3 suggestions')
     expect(row({ standing: 'mergeable', toFix: 0, isDraft: true })).toBe('Nothing to fix')

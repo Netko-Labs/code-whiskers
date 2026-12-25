@@ -44,6 +44,15 @@ describe('listedFacts', () => {
     expect(standingOf({})).toBe('unread')
   })
 
+  test('nor does one against another base branch, as far as the review names one', () => {
+    const readAgainst = (baseRef?: string | null) =>
+      standingOf({ baseRef: 'release', ...last({ loopVerdict: 'mergeable', baseRef }) })
+    expect(readAgainst('main')).toBe('unread')
+    expect(readAgainst('release')).toBe('mergeable')
+    expect(readAgainst(null)).toBe('mergeable')
+    expect(readAgainst()).toBe('mergeable')
+  })
+
   test('counts what is still open, and what there was to fix over all rounds', () => {
     const counts = { critical: 1, high: 1, medium: 2, low: 1 }
     const listed = last({ loopVerdict: 'blocked', findingsBySeverity: counts, round: 3 })

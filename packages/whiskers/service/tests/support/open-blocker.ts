@@ -83,7 +83,9 @@ export function useOpenBlocker() {
   async function answerTo(url: string): Promise<string> {
     await Promise.all(answers)
     const said = thread().latest.nodes
-    const since = said.slice(said.findIndex((comment) => comment.url === url) + 1)
+    const at = said.findIndex((comment) => comment.url === url)
+    if (at < 0) throw new Error(`no reply at ${url}`)
+    const since = said.slice(at + 1)
     return since.flatMap(({ body }) => (body.includes(AGENT_MARK) ? [] : [body])).join('\n')
   }
   /** A push that changes the flagged line into `line`; it reads as asked for by `pull.raises`. */

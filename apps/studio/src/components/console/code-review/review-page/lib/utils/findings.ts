@@ -25,10 +25,15 @@ export const isCurrent = ({ basis, facts }: Pick<ReviewThread, 'basis' | 'facts'
 export const isLeftToRead = ({ standing, toFix, unread }: LoopFacts): boolean =>
   (standing === 'needs_human' || standing === 'needs_changes') && toFix === 0 && unread.length > 0
 
+const isWithdrawn = ({ finding, settledBy }: ReviewedFinding): boolean =>
+  !!finding.fingerprint && !!settledBy?.withdrawnSinceLastRound?.includes(finding.fingerprint)
+
 /** How one that is no longer open ended, beside the name of its fold. */
 export function settledNote(entry: ReviewedFinding, rounds: RoundLine[]): string {
   if (entry.isDismissed) return 'dismissed'
-  if (entry.status === 'outdated') return `last seen in ${roundName(rounds, entry.reportedBy)}`
+  const lastSeen = roundName(rounds, entry.reportedBy)
+  if (entry.status === 'outdated') return `last seen in ${lastSeen}`
+  if (entry.status === 'answered' && !isWithdrawn(entry)) return `answered after ${lastSeen}`
   const where = entry.settledBy ? ` in ${roundName(rounds, entry.settledBy)}` : ''
   return entry.status === 'answered' ? `withdrawn${where}` : `fixed${where}`
 }

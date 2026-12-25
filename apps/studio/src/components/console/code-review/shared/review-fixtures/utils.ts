@@ -93,6 +93,7 @@ export function facts(extra: Partial<LoopFacts> = {}): LoopFacts {
     critical: 0,
     suggestions: 0,
     head: settled.headSha,
+    base: 'main',
     review: settled,
     settled,
     round: 2,

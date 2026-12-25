@@ -25,15 +25,28 @@ A read-only key can look at everything here and is refused when it acts.
    with the same sha. Then it returns the to-fix digest: `verdict · round · head · counts`, then
    one line per blocker (`file:line · severity · claim · done when … · id`) and per suggestion.
    Pass `detail: "full"` (or call `get_findings`) only when a line is not enough to act on.
-   When it returns an error, waiting longer is no use; do what it says:
+   Read what else it says before you act:
+   - `Incomplete: 2 of 9 sections could not be reviewed`: no blockers does not mean nothing is left.
+     Fix what is listed and push, which has everything read; with nothing to fix, `request_review(pr)`
+     and wait again. A file too long to read is for a person: say so when you hand over.
+   - `still missing: …` on a blocker: your last push was checked against it and this is what the code
+     does not show yet. Start there, not from the claim. If the code has it already, where the check
+     did not look, there is nothing to push: `disagree` (step 5) and name that line.
+   - `not checked again: …` on a blocker: nobody could look at your last push. If the fix is in it,
+     `request_review(pr)` has only that checked; do not change the code again to please it.
+   - `Since the last round: …`: these ids are settled. Leave them alone.
+   When it returns an error instead, waiting longer is no use; do what it says:
    - The push could not be reviewed (a provider failed, or the review was dropped):
      `request_review(pr)` once, then wait again. If that fails too, stop and hand over with the
-     reason. `request_review` refuses in every other state: a fresh push never needs it, and a
-     review that is cut off starts again by itself.
+     reason. `request_review` refuses when nothing is left to ask: a fresh push never needs it, and
+     a review that is cut off starts again by itself.
    - Reviews are paused, or the PR is closed: stop and say so.
    - Your sha is not the newest push: wait for the one it names.
 4. Verdict `mergeable` → step 8. `needs_human` → stop and hand over with `get_merge_brief`.
-5. For each blocker, change the code until its `done_when` holds. If the finding is wrong, call
+5. For each blocker, change the code until its `done_when` holds, in whatever file the fix belongs:
+   every review checks each open blocker against the code, and lets go of it only on a line that
+   shows the fix. When that line is far from the one named, say where it is once you pushed, with
+   `reply_to_finding`, kind `fixed`; the review answers on the thread. If the finding is wrong, call
    `reply_to_finding` with its id, kind `disagree` and concrete evidence (file:line, a test). A
    separate checker reads the code and answers on the finding's thread, once per round. Call
    `get_findings` again after about two minutes: a finding that is gone was withdrawn, and the
@@ -41,8 +54,9 @@ A read-only key can look at everything here and is refused when it acts.
    twice in a round. No answer after five minutes: say it once more.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
-   hand over with what you tried. A push that changes only docs is not reviewed: its check
-   carries the last round's verdict at once.
+   hand over with what you tried; one that was `not checked again` has not survived a round. A push
+   that changes only docs is not read: its check carries the last round's verdict at once, or, while
+   a blocker is open, as soon as the blockers were checked again.
 8. `merge_pr(pr)`. It merges only if `merge_readiness` says this repository lets agents merge and
    the PR is mergeable, with the method the repository allows (pass `method` only when it asks
    you to). If it refuses, it says why: fix that, or hand over with `get_merge_brief`. Never merge

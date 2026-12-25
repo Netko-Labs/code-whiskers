@@ -110,11 +110,14 @@ describe('postNotice', () => {
   test('no answer at all is worth another try', async () => {
     const timeout = AbortSignal.timeout.bind(AbortSignal)
     spyOn(AbortSignal, 'timeout').mockImplementationOnce((ms) => timeout(ms / 400))
-    receiver.answerWith(() => new Promise<Response>(() => {}))
+    const unanswered = Promise.withResolvers<Response>()
+    receiver.answerWith(() => unanswered.promise)
     expect(await failure()).toMatchObject({
       message: 'did not answer within 8 s',
       isRetryable: true,
     })
+    // Or the receiver would wait for it when it stops.
+    unanswered.resolve(new Response())
     spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('connection refused'))
     expect(await failure()).toMatchObject({ message: 'could not be reached', isRetryable: true })
   })

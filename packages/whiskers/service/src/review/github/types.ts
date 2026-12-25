@@ -22,6 +22,12 @@ export interface PrHead {
   deletions: number
 }
 
+/** One page of a list, with GitHub's links to the others. */
+export interface ListPage<T> {
+  data: T[]
+  headers?: { link?: string }
+}
+
 /** Something somebody wrote on a pull request, and when. */
 export type Said = { author: string; body: string; at?: string }
 

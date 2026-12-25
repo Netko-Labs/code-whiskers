@@ -54,9 +54,10 @@ function settlementOf(
     if (isNamed(push.withdrawnSinceLastRound)) return { status: 'answered', settledBy: push }
   }
   const next = later[0] ?? null
-  // A worker that names nothing still carries an open blocker along: one the next push lacks is gone.
-  if (next && !next.fixedSinceLastRound && fingerprint && isBlocking(severity)) {
-    return { status: 'fixed', settledBy: next }
+  // An open blocker is carried from push to push. One the next push neither has nor names was
+  // answered by a person. No list at all, unlike an empty one, is a worker too old to name any.
+  if (next && fingerprint && isBlocking(severity)) {
+    return { status: next.fixedSinceLastRound ? 'answered' : 'fixed', settledBy: next }
   }
   const fullRead = later.find(isFullRead)
   return fullRead

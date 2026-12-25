@@ -107,7 +107,8 @@ describe('smoke', () => {
   })
 
   test('gives up on an app that takes the request and never answers it', async () => {
-    const silent = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) })
+    const unanswered = Promise.withResolvers<Response>()
+    const silent = Bun.serve({ port: 0, fetch: () => unanswered.promise })
     const container = {
       appName: 'demo',
       folder: '',
@@ -121,6 +122,8 @@ describe('smoke', () => {
     await expect(answer).rejects.toThrow('demo does not answer on /health')
 
     container.process.kill()
+    // Bun counts the request until its handler is done, and stopping waits for that.
+    unanswered.resolve(new Response())
     await silent.stop(true)
   })
 

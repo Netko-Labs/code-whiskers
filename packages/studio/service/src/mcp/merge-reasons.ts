@@ -1,5 +1,6 @@
 import type { LoopReadiness } from '@code-whiskers/studio-domain'
 import { UNREAD_STATUSES } from './constants'
+import { whatIsUnread } from './gap'
 
 const named = (checks: string[] = []) => (checks.length > 0 ? `: ${checks.join(', ')}` : '')
 
@@ -16,9 +17,11 @@ export function whyShut({ pullState }: LoopReadiness): string {
 
 /** Why a reviewed head may not be merged now. */
 export function whyNot(readiness: LoopReadiness): string {
-  const { ci, pendingChecks } = readiness
+  const { ci, pendingChecks, incomplete } = readiness
   if (!readiness.isOpen) return whyShut(readiness)
-  if (readiness.verdict !== 'mergeable') return `the verdict is ${readiness.verdict}`
+  if (readiness.verdict !== 'mergeable') {
+    return `the verdict is ${readiness.verdict}${incomplete ? `, and ${whatIsUnread(incomplete)}` : ''}`
+  }
   if (ci === 'failing') return redCi(readiness)
   if (ci === 'pending') return `CI is still running${named(pendingChecks)}`
   return `GitHub says something on this commit is failing or still running, but not what (${UNREAD_STATUSES})`

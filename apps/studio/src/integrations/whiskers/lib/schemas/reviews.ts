@@ -28,6 +28,7 @@ export const whiskersReviewSchema = z.object({
   prNumber: z.number(),
   headSha: z.string(),
   headRef: z.string().nullable().default(null),
+  baseRef: z.string().nullish(),
   title: z.string().nullable().default(null),
   author: z.string().nullable().default(null),
   additions: z.number().nullable().default(null),

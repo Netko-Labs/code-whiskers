@@ -4,15 +4,21 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { findRepositoryBySlug } from '../../queries/memory'
 import { recordActivity, snapshotOf } from './snapshot'
 
+function isSameSet(some: string[], others: string[]): boolean {
+  const [a, b] = [new Set(some), new Set(others)]
+  return a.size === b.size && some.every((one) => b.has(one))
+}
+
 /**
  * A note whiskers learned on its own. It applies immediately; the activity log is where a human
- * audits and undoes it. The same lesson twice is one note, not two.
+ * audits and undoes it. The same lesson twice is one note, not two; about another file it is its
+ * own.
  */
 export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string } | null> => {
   const repo = await findRepositoryBySlug(input.repo)
   if (!repo) return null
-  const [existing] = await db
-    .select({ id: memoryNote.id })
+  const alike = await db
+    .select({ id: memoryNote.id, paths: memoryNote.paths })
     .from(memoryNote)
     .where(
       and(
@@ -22,8 +28,8 @@ export const learnMemoryNote = async (input: MemoryLearn): Promise<{ id: string 
         eq(sql`lower(${memoryNote.body})`, input.body.toLowerCase()),
       ),
     )
-    .limit(1)
-  if (existing) return existing
+  const existing = alike.find(({ paths }) => isSameSet(paths, input.paths))
+  if (existing) return { id: existing.id }
   return await db.transaction(async (tx) => {
     const [note] = await tx
       .insert(memoryNote)

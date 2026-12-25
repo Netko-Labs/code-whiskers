@@ -37,6 +37,13 @@ describe('whyNot', () => {
     ])
   })
 
+  test('a verdict on half the change says which half nobody read', () => {
+    const incomplete = { skipped: 2, total: 9, reason: 'no_answer', files: ['src/api.ts'] }
+    expect(whyNot(readiness({ verdict: 'needs_changes', incomplete }))).toBe(
+      'the verdict is needs_changes, and 2 of 9 sections could not be reviewed (src/api.ts)',
+    )
+  })
+
   test('something GitHub will not show us names the permission it takes', () => {
     expect(whyNot(readiness({ ci: 'unknown', canReadStatuses: false }))).toContain(
       '"Commit statuses: read"',

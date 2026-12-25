@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { LoopReadiness } from '@code-whiskers/studio-domain'
 import type { MergeVerdict } from './types'
-import { mergeRefusal, renderDigest } from './utils'
+import { globMatches, mergeRefusal, renderDigest } from './utils'
 
 const REVIEW = {
   pr: 'acme/shop#41',
@@ -47,10 +47,93 @@ describe('renderDigest', () => {
     )
   })
 
+  test('a review that read too little says so, and who can fill the gap', () => {
+    const gap = { skipped: 2, total: 9, files: ['src/api.ts', 'a.ts', 'b.ts', 'c.ts'] }
+    const partial = { ...REVIEW, blockers: [], suggestions: [] }
+    expect(renderDigest({ ...partial, incomplete: { ...gap, reason: 'no_answer' } })).toBe(
+      [
+        'needs_changes · round 2 · abcdef1 · 0 blockers · 0 suggestions',
+        'Incomplete: 2 of 9 sections could not be reviewed (src/api.ts, a.ts, b.ts and 1 more); push again or call request_review (on GitHub: @code-whiskers review).',
+      ].join('\n'),
+    )
+    const long = { ...gap, reason: 'too_long', files: ['src/big.ts'] }
+    expect(renderDigest({ ...partial, incomplete: long })).toContain(
+      'Incomplete: src/big.ts was too long to read in full; another review would leave out the same, so a person has to read it.',
+    )
+    const both = { ...long, files: ['src/big.ts', 'src/huge.ts'] }
+    expect(renderDigest({ ...partial, incomplete: both })).toContain(
+      'Incomplete: src/big.ts, src/huge.ts were too long to read in full;',
+    )
+    const cut = { ...gap, reason: 'no_answer', more_files: 2_950 }
+    expect(renderDigest({ ...partial, incomplete: cut })).toContain(
+      '(src/api.ts, a.ts, b.ts and 2951 more)',
+    )
+  })
+
+  test('a blocker of an earlier round says what is still missing, or that nobody could tell', () => {
+    const [blocker] = REVIEW.blockers
+    const digest = renderDigest({
+      ...REVIEW,
+      blockers: [
+        { ...blocker, still_missing: 'src/b.ts:4 logs the header too' },
+        { ...blocker, id: 'wf_9d3f', not_checked: 'the model did not answer in time' },
+      ],
+      fixed_since_last_round: ['wf_11', 'wf_12'],
+      withdrawn_since_last_round: ['wf_13'],
+    })
+    expect(digest).toContain(' · still missing: src/b.ts:4 logs the header too · id wf_7c1e')
+    expect(digest).toContain(' · not checked again: the model did not answer in time · id wf_9d3f')
+    expect(digest.split('\n').slice(1, 3)).toEqual([
+      '1 blocker could not be checked again: call request_review if the fix is in this commit already.',
+      'Since the last round: 2 fixed (wf_11, wf_12), 1 withdrawn (wf_13).',
+    ])
+  })
+
+  test('once a person has it, an agent is not sent for a review it would be refused', () => {
+    const [blocker] = REVIEW.blockers
+    const digest = renderDigest({
+      ...REVIEW,
+      verdict: 'needs_human',
+      blockers: [{ ...blocker, not_checked: 'the model did not answer in time' }],
+      incomplete: { skipped: 2, total: 9, files: ['src/api.ts'], reason: 'no_answer' },
+    })
+    expect(digest).not.toContain('request_review')
+    expect(digest.split('\n').slice(1, 3)).toEqual([
+      'Incomplete: 2 of 9 sections could not be reviewed (src/api.ts); a person can ask for another review on GitHub (@code-whiskers review).',
+      '1 blocker could not be checked again: a person can ask for another review on GitHub (@code-whiskers review).',
+    ])
+  })
+
   test('a clean review is one line', () => {
     expect(renderDigest({ ...REVIEW, verdict: 'mergeable', blockers: [], suggestions: [] })).toBe(
       'mergeable · round 2 · abcdef1 · 0 blockers · 0 suggestions',
     )
+  })
+})
+
+describe('globMatches', () => {
+  test.each([
+    'app/[slug]/page.tsx',
+    'app/(shop)/cart/[id]/page.tsx',
+    'pages/[...all].vue',
+    'src/{legacy}/a.ts',
+    'src/routes/$issueId.tsx',
+  ])('a note saved on %s is found for that file', (file) => {
+    expect(globMatches([file], ['README.md', file])).toBe(true)
+    expect(globMatches([file], ['README.md', `${file}.bak`])).toBe(false)
+  })
+
+  test('globs keep their meaning, also below a folder with brackets in its name', () => {
+    expect(globMatches(['app/[slug]/**'], ['app/[slug]/edit/page.tsx'])).toBe(true)
+    expect(globMatches(['app/{shop,blog}/[id]/*.tsx'], ['app/blog/[id]/page.tsx'])).toBe(true)
+    expect(globMatches(['src/[ab].ts'], ['src/b.ts'])).toBe(true)
+    expect(globMatches(['src/[ab].ts'], ['src/c.ts'])).toBe(false)
+  })
+
+  test('a note for everywhere, or a question without files, matches', () => {
+    expect(globMatches([], ['src/a.ts'])).toBe(true)
+    expect(globMatches(['**'], ['src/a.ts'])).toBe(true)
+    expect(globMatches(['src/a.ts'], [])).toBe(true)
   })
 })
 

@@ -30,3 +30,7 @@ export const NEXT_ON_VERDICT: Record<string, string> = {
   blocked: 'Fix each blocker from get_findings, the critical ones first, then push.',
   needs_human: 'Stop and hand over with get_merge_brief.',
 }
+
+/** Once the review handed a pull request to a person, `request_review` is refused. */
+export const PERSON_MAY_ASK =
+  'a person can ask for another review on GitHub (@code-whiskers review)'

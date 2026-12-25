@@ -1,8 +1,10 @@
 import { type LoopReview, type McpWaitInput, PR_REF_PATTERN } from '@code-whiskers/studio-domain'
 import { isInstallationMember } from '../queries/github'
 import { findRepositoryBySlug } from '../queries/memory'
+import { howToFill, whatIsUnread } from './gap'
 import { redCi, whyShut } from './merge-reasons'
 import type { AccessiblePr, MergeVerdict, PrRef, ToolResult, WorkerFailure } from './types'
+import { PERSON_MAY_ASK } from './values'
 
 export function parsePrRef(value: string): PrRef | null {
   const match = PR_REF_PATTERN.exec(value)
@@ -82,12 +84,15 @@ export function withoutStop(text: string): string {
   return text.replace(/[\s.]+$/, '')
 }
 
+/** A path is a glob, and also the name of a file or folder as spelled: `app/[slug]/**`. */
 export function globMatches(patterns: string[], files: string[]): boolean {
   const scoped = patterns.filter((path) => path !== '**' && path !== '*')
   if (scoped.length === 0 || files.length === 0) return true
   return scoped.some((path) => {
-    const glob = new Bun.Glob(path)
-    return files.some((file) => glob.match(file))
+    const globs = [path, path.replace(/[[\]]/g, '\\$&'), path.replace(/[[\]{}]/g, '\\$&')].map(
+      (pattern) => new Bun.Glob(pattern),
+    )
+    return files.some((file) => file === path || globs.some((glob) => glob.match(file)))
   })
 }
 
@@ -101,16 +106,47 @@ function oneLine(value: unknown): string {
 function findingLine(finding: Record<string, unknown>, isBlocker: boolean): string {
   const where =
     typeof finding.line === 'number' ? `${finding.file}:${finding.line}` : String(finding.file)
-  const doneWhen = isBlocker && finding.done_when ? `done when ${oneLine(finding.done_when)}` : ''
-  return [where, finding.severity, oneLine(finding.title), doneWhen, `id ${finding.id}`]
+  const said = (label: string, value: unknown) =>
+    isBlocker && value ? `${label} ${oneLine(value)}` : ''
+  return [
+    where,
+    finding.severity,
+    oneLine(finding.title),
+    said('done when', finding.done_when),
+    said('still missing:', finding.still_missing),
+    said('not checked again:', finding.not_checked),
+    `id ${finding.id}`,
+  ]
     .filter(Boolean)
     .join(' · ')
 }
 
+/** What became of the blockers of earlier rounds, for whoever fixed or disputed them. */
+function settledLine(review: LoopReview): string {
+  const { fixed_since_last_round: fixed = [], withdrawn_since_last_round: withdrawn = [] } = review
+  const parts = [
+    fixed.length > 0 ? `${fixed.length} fixed (${fixed.join(', ')})` : '',
+    withdrawn.length > 0 ? `${withdrawn.length} withdrawn (${withdrawn.join(', ')})` : '',
+  ].filter(Boolean)
+  return parts.length > 0 ? `Since the last round: ${parts.join(', ')}.` : ''
+}
+
+/** Blockers nobody could look at again read like ones that are still there. */
+function uncheckedLine({ blockers, verdict }: LoopReview): string {
+  const count = blockers.filter((finding) => finding.not_checked).length
+  if (count === 0) return ''
+  const what = count === 1 ? '1 blocker' : `${count} blockers`
+  const next =
+    verdict === 'needs_human'
+      ? PERSON_MAY_ASK
+      : 'call request_review if the fix is in this commit already'
+  return `${what} could not be checked again: ${next}.`
+}
+
 /**
- * The review as a to-fix list: one header line (verdict, round, head, counts), a note when there is
- * something to know before acting on it, then a line per blocker (`file:line · severity · claim ·
- * done when … · id`) and a shorter one per suggestion.
+ * The review as a to-fix list: one header line (verdict, round, head, counts), what to know before
+ * acting on it, then a line per blocker (`file:line · severity · claim · done when … · id`) and a
+ * shorter one per suggestion.
  */
 export function renderDigest(review: LoopReview, note: string | null = null): string {
   const { blockers, suggestions } = review
@@ -125,6 +161,11 @@ export function renderDigest(review: LoopReview, note: string | null = null): st
     ].join(' · '),
   ]
   if (note) lines.push(`Note: ${note}`)
+  const { incomplete, verdict } = review
+  if (incomplete) {
+    lines.push(`Incomplete: ${whatIsUnread(incomplete)}; ${howToFill(incomplete, verdict)}.`)
+  }
+  lines.push(...[uncheckedLine(review), settledLine(review)].filter(Boolean))
   if (blockers.length > 0) {
     lines.push('', 'Blockers:', ...blockers.map((f) => `- ${findingLine(f, true)}`))
   }

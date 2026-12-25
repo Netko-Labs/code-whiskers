@@ -1,13 +1,11 @@
 import { octokitFor } from './client'
-import type { PrConversation, PrRef } from './types'
+import type { ListPage, PrConversation, PrRef } from './types'
 
 const PAGE_SIZE = 100
 const LAST_PAGE = /[?&]page=(\d+)[^>]*>; rel="last"/
 
 /** GitHub lists these oldest first and cannot turn them around: past a page, the last two count. */
-async function newest<T>(
-  fetchPage: (page: number) => Promise<{ data: T[]; headers?: { link?: string } }>,
-): Promise<T[]> {
+async function newest<T>(fetchPage: (page: number) => Promise<ListPage<T>>): Promise<T[]> {
   const { data, headers } = await fetchPage(1)
   const last = Number(LAST_PAGE.exec(headers?.link ?? '')?.[1] ?? 1)
   if (last === 1) return data
