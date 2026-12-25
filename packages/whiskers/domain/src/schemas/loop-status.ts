@@ -1,20 +1,9 @@
 import { z } from 'zod'
 import { LOOP_STATES } from '../values'
-import { IncompleteReviewSchema, LoopVerdictSchema } from './review-contract'
+import { IncompleteReviewSchema, LoopVerdictSchema, PullRequestRefSchema } from './review-contract'
 
 const LoopStateSchema = z.enum(LOOP_STATES)
 export type LoopState = z.infer<typeof LoopStateSchema>
-
-const PR_REF_PATTERN = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
-
-/** `owner/repo#number`, read into its parts. */
-const PullRequestRefSchema = z
-  .string()
-  .regex(PR_REF_PATTERN, 'pr must be owner/repo#number')
-  .transform((value) => {
-    const [, owner = '', repo = '', number = ''] = PR_REF_PATTERN.exec(value) ?? []
-    return { owner, repo, prNumber: Number(number) }
-  })
 
 const CommitSchema = z.string().regex(/^[0-9a-f]{7,40}$/i, 'sha must be a commit')
 

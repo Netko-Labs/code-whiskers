@@ -1,10 +1,27 @@
-import type { Review } from '@code-whiskers/whiskers-domain'
-import { eq, sql } from 'drizzle-orm'
+import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
+import { and, eq, lt, sql } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
+import { isReviewOf, type ReviewedPull } from '../../shared/review-state'
 
 /** GitHub ignores case in names and an agent types them as it likes; rows keep GitHub's spelling. */
-export const isNamed = (column: PgColumn, name: string) =>
-  eq(sql`lower(${column})`, name.toLowerCase())
+const isNamed = (column: PgColumn, name: string) => eq(sql`lower(${column})`, name.toLowerCase())
+
+export const isReviewNamed = ({ owner, repo, prNumber }: ReviewedPull) =>
+  and(
+    isNamed(reviewTable.owner, owner),
+    isNamed(reviewTable.repo, repo),
+    eq(reviewTable.prNumber, prNumber),
+  )
+
+export const isPullNamed = ({ owner, repo, prNumber }: ReviewedPull) =>
+  and(
+    isNamed(pullRequestTable.owner, owner),
+    isNamed(pullRequestTable.repo, repo),
+    eq(pullRequestTable.number, prNumber),
+  )
+
+export const isCompletedBefore = (pull: ReviewedPull, before: Date) =>
+  and(isReviewOf(pull), eq(reviewTable.status, 'completed'), lt(reviewTable.createdAt, before))
 
 /** Rows hold whole shas, agents send the first letters of one. */
 export const isCommit = (column: PgColumn, sha: string) =>

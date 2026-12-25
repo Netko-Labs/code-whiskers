@@ -21,7 +21,7 @@ export async function alertOnRevisedReview(reviewId: string, now = new Date()): 
       }
     }
   } catch (error) {
-    logger.warn({ reviewId, err: String(error) }, 'a revised verdict was not told')
+    logger.warn({ reviewId, err: error }, 'a revised verdict was not told')
     reportError(error, { tags: { task: 'alerts' } })
   }
 }

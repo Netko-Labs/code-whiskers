@@ -1,11 +1,5 @@
 import type { LlmFinding, LlmReview, Review } from '@code-whiskers/whiskers-domain'
 
-export type ReviewTarget = {
-  owner: string
-  repo: string
-  headSha: string
-}
-
 /** `failed`: the model did not answer for it. `too_long`: it was never asked. */
 export type UnreadReason = 'failed' | 'too_long'
 

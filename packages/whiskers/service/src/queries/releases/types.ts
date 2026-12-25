@@ -9,8 +9,6 @@ import type { Cursor, HistogramBucket, IssuePage, IssueRow } from '../tracker/ty
 
 export type ReleaseIssueListName = (typeof RELEASE_ISSUE_LISTS)[number]
 
-export type Row = Record<string, unknown>
-
 export interface ReleaseKey {
   projectId: string
   version: string

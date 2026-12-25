@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import type { AgentMergeBody } from '@code-whiskers/whiskers-domain'
 import type { Octokit } from 'octokit'
 import { getPullRequestContract, hasStandingVerdict, isReviewedBase } from '../../queries'
+import { messageOf } from '../../shared/errors'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { inTime } from '../in-time'
@@ -11,11 +12,6 @@ import type { BaseRules, MergeMethod, MergeOutcome } from './types'
 import { blockedReason, historyOf, pickMergeMethod } from './utils'
 
 const logger = createLogger('whiskers-merge')
-const PR_REF = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 /** The base branch's active rules: allowed merge methods and required checks, rulesets and classic. */
 async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<BaseRules> {
@@ -111,9 +107,7 @@ async function mergeCommitOf(octokit: Octokit, ref: PrRef): Promise<string | nul
  * reviewer's check is a required one, so GitHub itself waits for the review.
  */
 export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutcome> {
-  const match = PR_REF.exec(body.pr)
-  if (!match?.[1] || !match[2] || !match[3]) return { error: 'pr must be owner/repo#number' }
-  const ref: PrRef = { owner: match[1], repo: match[2], prNumber: Number(match[3]) }
+  const { pr: ref } = body
   const octokit = await octokitFor(ref.owner, ref.repo)
   const [{ data: repo }, { data: pull }] = await Promise.all([
     octokit.request('GET /repos/{owner}/{repo}', { owner: ref.owner, repo: ref.repo }),

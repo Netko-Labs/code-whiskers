@@ -1,9 +1,8 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
-import { asDate } from '../insights/utils'
+import { asDate, type Row, textOrNull } from '../shared/sql'
 import { scopeSql } from './conditions'
 import type { ServiceRunRow, TelemetryScope, TimeWindow } from './types'
-import { textOrNull } from './utils'
 
 /** Each combination of what a service said about itself in the window, with its newest row. */
 export const getServiceRuns = async (
@@ -24,7 +23,7 @@ export const getServiceRuns = async (
       group by 1, 2, 3, 4, 5
     ) seen
     left join project on project.id = seen.project_id
-    order by seen.last_seen desc`)) as Record<string, unknown>[]
+    order by seen.last_seen desc`)) as Row[]
   return rows.map((row) => ({
     service: String(row.service),
     environment: textOrNull(row.environment),

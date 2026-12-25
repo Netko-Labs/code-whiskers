@@ -1,5 +1,5 @@
 import type { WatchedPullRequest } from '../queries'
-import { type PrRef, splitHidden } from '../review'
+import { splitHidden } from '../review'
 import { isBotLogin } from '../shared/bot'
 import { FRESH_FOR_MS, REACTION_COMMANDS, SLOW_SCAN_INTERVAL_MS } from './constants'
 import type { Look, PendingReaction, ReactionContent, ScannedComment } from './types'
@@ -10,8 +10,6 @@ const MARKER = /<!-- cw:reaction:(-1|rocket|confused) -->/g
 export function reactionMarker(content: ReactionContent): string {
   return `\n\n<!-- cw:reaction:${content} -->`
 }
-
-export const nameOf = ({ owner, repo, prNumber }: PrRef): string => `${owner}/${repo}#${prNumber}`
 
 /**
  * Whether a pass that begins `now` looks at a pull request. Every one does where people are at work:

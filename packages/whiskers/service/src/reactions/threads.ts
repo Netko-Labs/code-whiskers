@@ -5,13 +5,13 @@ import {
   confirmEnding,
   isCountOutdated,
   isSubscribed,
+  keyOfPull,
   octokitFor,
   type PrRef,
   type SeenThread,
 } from '../review'
 import { MAX_WATCHED_THREADS, PULLS_PER_QUESTION } from './constants'
 import type { ResolvedThreads, ThreadWatch } from './types'
-import { nameOf } from './utils'
 
 const logger = createLogger('whiskers-reactions')
 const THREAD_EVENT = 'pull_request_review_thread'
@@ -51,7 +51,7 @@ async function ask(refs: PrRef[], [first] = refs): Promise<ResolvedThreads> {
   }
 }
 
-/** The conversations of each pull request, by its name; `refs` belong to one account. */
+/** The conversations of each pull request, by its key; `refs` belong to one account. */
 async function threadsOn(refs: PrRef[]): Promise<Map<string, SeenThread[]>> {
   const seen = new Map<string, SeenThread[]>()
   for (let from = 0; from < refs.length; from += PULLS_PER_QUESTION) {
@@ -59,7 +59,7 @@ async function threadsOn(refs: PrRef[]): Promise<Map<string, SeenThread[]>> {
     const answer = await ask(asked)
     asked.forEach((ref, at) => {
       const threads = answer[`pull${at}`]?.pullRequest?.reviewThreads.nodes
-      if (threads) seen.set(nameOf(ref), threads)
+      if (threads) seen.set(keyOfPull(ref), threads)
     })
   }
   return seen
@@ -79,12 +79,12 @@ export function createThreadWatch(): ThreadWatch {
   let hasEvents = false
 
   async function compare(ref: PrRef, threads: SeenThread[] | undefined): Promise<void> {
-    const name = nameOf(ref)
-    const before = lastSeen.get(name)
+    const key = keyOfPull(ref)
+    const before = lastSeen.get(key)
     const now = threads ? resolvedAmong(threads) : (before ?? '')
     if (before === now && !isCountOutdated(ref, threads ?? [])) return
     if (before === undefined) await confirmEnding(ref)
-    lastSeen.set(name, now)
+    lastSeen.set(key, now)
     await applyDecision(ref)
   }
 
@@ -99,9 +99,8 @@ export function createThreadWatch(): ThreadWatch {
       const threads = await threadsOn(watched.map(({ ref }) => ref))
       for (const { ref } of pulls) {
         if (!mayAsk()) return
-        await compare(ref, threads.get(nameOf(ref))).catch((error: unknown) => {
-          const err = error instanceof Error ? error.message : String(error)
-          logger.warn({ ...ref, err }, 'conversations not looked at')
+        await compare(ref, threads.get(keyOfPull(ref))).catch((error: unknown) => {
+          logger.warn({ ...ref, err: error }, 'conversations not looked at')
         })
       }
     },

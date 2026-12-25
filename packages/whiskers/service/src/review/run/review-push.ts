@@ -27,7 +27,7 @@ import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
-import { headOf, isWeighed, messageOf, reasonOf, roundOf, usageOf } from './utils'
+import { headOf, isWeighed, reasonOf, roundOf, usageOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -80,7 +80,7 @@ async function tryDocsOnly(
 ): Promise<DocsOnlyOutcome> {
   if (isWholeDiff) return 'reviewable'
   return await passDocsOnly(ref, head, settings, review).catch((error: unknown) => {
-    logger.warn({ ...ref, err: messageOf(error) }, 'docs-only check failed — reviewing')
+    logger.warn({ ...ref, err: error }, 'docs-only check failed — reviewing')
     return 'reviewable' as const
   })
 }
@@ -125,7 +125,7 @@ async function conclude(
   const { headSha } = review
   const contract = contractOfRound(ref, headSha, loop, report.coverage)
   await completeCheckRun(ref, review, { report, contract }).catch((error: unknown) => {
-    logger.warn({ ...ref, headSha, err: messageOf(error) }, 'check run update failed')
+    logger.warn({ ...ref, headSha, err: error }, 'check run update failed')
   })
   if (!progress.isAnswered) {
     progress.isAnswered = true

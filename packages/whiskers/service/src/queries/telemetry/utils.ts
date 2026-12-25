@@ -53,11 +53,6 @@ export function storedLevels(levels: TelemetryLevel[]): string[] {
   return levels.map((level) => level.toUpperCase())
 }
 
-/** `%` and `_` are ILIKE wildcards; a search for them means the characters. */
-export function containsPattern(text: string): string {
-  return `%${text.replace(/[\\%_]/g, '\\$&')}%`
-}
-
 /** An object or a list Postgres can read as jsonb; anything else is compared as plain text. */
 export function isStructured(value: string): boolean {
   if (!/^\s*[[{]/.test(value) || UNSTORABLE_ESCAPE.test(value)) return false
@@ -183,12 +178,4 @@ export function mergeServiceStats(
     .sort(
       (a, b) => b.requests + b.logs - (a.requests + a.logs) || a.service.localeCompare(b.service),
     )
-}
-
-export function textOrNull(value: unknown): string | null {
-  return value === null || value === undefined ? null : String(value)
-}
-
-export function numberOrNull(value: unknown): number | null {
-  return value === null || value === undefined ? null : Number(value)
 }

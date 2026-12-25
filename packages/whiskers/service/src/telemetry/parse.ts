@@ -1,4 +1,5 @@
 import { MAX_SPAN_EVENTS, type SpanEvent } from '@code-whiskers/whiskers-domain'
+import { plural } from '../shared/words'
 import {
   anyValue,
   attributesOf,
@@ -97,13 +98,9 @@ export function spanKindOf(kind: number | string | undefined): number {
   return Math.max(0, SPAN_KINDS.indexOf(kind?.replace(/^SPAN_KIND_/, '') ?? ''))
 }
 
-function countOf(count: number, noun: string): string {
-  return `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`
-}
-
 function overCapReason(count: number, noun: string): string {
   const cap = MAX_RECORDS_PER_REQUEST.toLocaleString('en')
-  return `${countOf(count, noun)} over the ${cap} one request may carry; lower the exporter's batch size`
+  return `${plural(count, noun)} over the ${cap} one request may carry; lower the exporter's batch size`
 }
 
 function messageOf(body: OtlpValue | undefined): string {
@@ -213,7 +210,7 @@ export function parseTraces(payload: OtlpTraces, now = new Date()): ParsedBatch<
   }
   const reasons = [
     overCap > 0 && overCapReason(overCap, 'span'),
-    withoutId > 0 && `${countOf(withoutId, 'span')} without a valid trace id and span id`,
+    withoutId > 0 && `${plural(withoutId, 'span')} without a valid trace id and span id`,
   ].filter((reason) => reason !== false)
   return { rows, rejected: overCap + withoutId, reason: reasons.join('; ') || null }
 }

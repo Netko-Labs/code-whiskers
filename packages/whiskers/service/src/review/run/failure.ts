@@ -16,7 +16,7 @@ import { type PrRef, postPrComment } from '../github'
 import { renderFailureComment } from '../render'
 import type { CheckResult } from '../types'
 import { LEFT_OPEN_AFTER_MS, LEFT_OPEN_LOOKBACK_MS } from './constants'
-import { messageOf, refOf } from './utils'
+import { refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 /** Dropped pushes whose check is known to be done: since when, by the id of their review. */
@@ -43,11 +43,11 @@ export async function failReview(
   const { headSha } = review
   logger.error({ ...ref, headSha, reviewId: review.id, err: message }, 'review failed')
   await completeCheckRun(ref, review, failed(review.id, message)).catch((error: unknown) => {
-    logger.warn({ ...ref, headSha, err: messageOf(error) }, 'failed review, but its check is open')
+    logger.warn({ ...ref, headSha, err: error }, 'failed review, but its check is open')
   })
   if (!(await hasFailedBefore(review))) {
     await postPrComment(ref, renderFailureComment(headSha, message)).catch((error: unknown) => {
-      logger.warn({ ...ref, err: messageOf(error) }, 'failure comment delivery failed')
+      logger.warn({ ...ref, err: error }, 'failure comment delivery failed')
     })
   }
   const end = { status: 'failed', verdict: null, summary: message, ...usage } as const
@@ -61,7 +61,7 @@ async function closing(review: Review, work: Promise<void>): Promise<void> {
     await work
     closed.set(review.id, Date.now())
   } catch (error) {
-    const about = { ...refOf(review), headSha: review.headSha, err: messageOf(error) }
+    const about = { ...refOf(review), headSha: review.headSha, err: error }
     logger.warn(about, 'the check of a dropped push is open')
   }
 }

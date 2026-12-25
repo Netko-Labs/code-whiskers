@@ -1,11 +1,11 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
-import { asDate } from '../insights/utils'
+import { asDate, numberOrNull, type Row } from '../shared/sql'
 import { scopeSql } from './conditions'
 import { MAX_SERVICES, STATS_WINDOW_MS } from './constants'
 import { getServiceRuns } from './get-service-runs'
 import type { ServiceSummary, TelemetryScope } from './types'
-import { environmentsOf, numberOrNull, windowOf } from './utils'
+import { environmentsOf, windowOf } from './utils'
 
 /** The services that logged or traced in the window (the last day unless asked). */
 export const getServices = async (scope: TelemetryScope = {}): Promise<ServiceSummary[]> => {
@@ -38,7 +38,7 @@ export const getServices = async (scope: TelemetryScope = {}): Promise<ServiceSu
       select * from busiest order by log_errors + span_errors desc, service`),
     getServiceRuns(scope, window),
   ])
-  return (counted as Record<string, unknown>[]).map((row) => ({
+  return (counted as Row[]).map((row) => ({
     service: String(row.service),
     logs: Number(row.logs),
     logErrors: Number(row.log_errors),

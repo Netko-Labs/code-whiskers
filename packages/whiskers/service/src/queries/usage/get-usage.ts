@@ -1,9 +1,8 @@
 import { type UsageDay, usageDayTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, gte, lte, sql } from 'drizzle-orm'
+import { DAY_MS } from '../../shared/time'
 import type { UsageEntry } from './types'
-
-const DAY_MS = 86_400_000
 
 const dayOf = (at: Date): string => at.toISOString().slice(0, 10)
 

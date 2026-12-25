@@ -94,7 +94,7 @@ describe('a worker that stops', () => {
     const model = slowModel('Start the sum at the first item.')
     const id = (await contract())?.blockers[0]?.id ?? ''
     const asked = { kind: 'question', message: 'Which item?', agent: 'laptop' } as const
-    await postAgentReply({ pr: 'acme/shop#41', id, ...asked })
+    await postAgentReply({ pr: REF, id, ...asked })
     await model.isAsked()
     const stopped = stopReviews()
     model.answers()
@@ -152,7 +152,7 @@ describe('a worker that stops before the model has answered', () => {
     const model = slowModel('too late')
     const id = (await contract())?.blockers[0]?.id ?? ''
     const objection = { kind: 'disagree', message: 'It is a header.', agent: 'laptop' } as const
-    await postAgentReply({ pr: 'acme/shop#41', id, ...objection })
+    await postAgentReply({ pr: REF, id, ...objection })
     await model.isAsked()
     await stopTooEarly()
     expect(lastWord()).toStartWith('The finding was not checked again and stays open: the worker')

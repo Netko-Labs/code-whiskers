@@ -43,10 +43,7 @@ export async function act(
   try {
     return await carryOut(ref, pending, author)
   } catch (error) {
-    logger.warn(
-      { ...ref, command, err: error instanceof Error ? error.message : String(error) },
-      'reaction command failed',
-    )
+    logger.warn({ ...ref, command, err: error }, 'reaction command failed')
     if (command !== 'fix' && !isLast) return undefined
     const asked = command === 'explain' ? 'question' : command
     await tellFailure(ref, { author, thread }, asked, error, reactionMarker(content))

@@ -133,7 +133,7 @@ async function verify(
     return checked
   } catch (error) {
     if (error instanceof ReviewProviderError) throw error
-    logger.warn({ err: String(error), model }, 'checker failed; posting findings unchecked')
+    logger.warn({ err: error, model }, 'checker failed; posting findings unchecked')
     return review
   }
 }

@@ -22,13 +22,13 @@ export {
   findingTitleOf,
 } from './parse'
 export { renderLetGo, renderRulingMarker, renderStillOpen } from './rulings'
+export { quote } from './text'
 export type {
   FindingIdentity,
   FindingText,
   ReportFinding,
   ReviewCoverage,
   ReviewReport,
-  ReviewTarget,
   SplitComment,
   UnreadReason,
 } from './types'

@@ -96,10 +96,7 @@ async function rulingsOn(
       ),
     )
   } catch (error) {
-    logger.warn(
-      { ...ref, blockers: due.length, err: error instanceof Error ? error.message : String(error) },
-      'earlier blockers not checked again',
-    )
+    logger.warn({ ...ref, blockers: due.length, err: error }, 'earlier blockers not checked again')
     return due.map(() => unanswered(error))
   }
 }

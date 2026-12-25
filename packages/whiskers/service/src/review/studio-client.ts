@@ -45,7 +45,7 @@ export async function readFromStudio<T>(
     }
     return { value, headers: response.headers, isKnown: true }
   } catch (error) {
-    logger.warn({ path, err: String(error) }, 'studio unreachable')
+    logger.warn({ path, err: error }, 'studio unreachable')
     return { value: fallback, headers: new Headers(), isKnown: false }
   }
 }
@@ -73,7 +73,7 @@ export async function writeToStudio(path: string, body: unknown): Promise<Studio
     const value: unknown = isDone ? await response.json().catch(() => null) : null
     return { isDone, status, value }
   } catch (error) {
-    logger.warn({ path, err: String(error) }, 'studio unreachable')
+    logger.warn({ path, err: error }, 'studio unreachable')
     return { isDone: false, status: null, value: null }
   }
 }

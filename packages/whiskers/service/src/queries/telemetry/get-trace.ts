@@ -2,7 +2,7 @@ import { spanTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
-import { asDate, inProjects } from '../insights/utils'
+import { asDate, inProjects, type Row } from '../shared/sql'
 import { MAX_TRACE_SPANS, TRACE_CONTEXT_ERRORS, TRACE_SLACK_MS } from './constants'
 import type { TraceContext, TraceSpan } from './types'
 
@@ -35,7 +35,7 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
     select count(*)::int as spans, min(start_time) as started_at,
            max(start_time + duration_ms * interval '1 millisecond') as ended_at,
            array_agg(distinct project_id) as project_ids
-    from span where trace_id = ${traceId}`)) as Record<string, unknown>[]
+    from span where trace_id = ${traceId}`)) as Row[]
   if (!bounds?.started_at) return { spans: 0, logs: 0, errors: [], issues: 0 }
 
   const from = new Date(asDate(bounds.started_at).getTime() - TRACE_SLACK_MS).toISOString()
@@ -61,8 +61,8 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
       order by min(e.received_at), count(*) desc, e.issue_id
       limit ${TRACE_CONTEXT_ERRORS}`),
   ])
-  const [count] = logRows as Record<string, unknown>[]
-  const errors = errorRows as Record<string, unknown>[]
+  const [count] = logRows as Row[]
+  const errors = errorRows as Row[]
   return {
     spans: Number(bounds.spans),
     logs: Number(count?.logs ?? 0),

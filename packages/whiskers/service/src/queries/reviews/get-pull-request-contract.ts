@@ -1,10 +1,10 @@
 import { type ReviewContract, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, eq, isNull, lt, max, ne, or, sql } from 'drizzle-orm'
+import { and, count, isNull, max, ne, or, sql } from 'drizzle-orm'
 import { dismissedAmong } from '../../review/dismissed'
 import { contractOfReview, rowsOf } from '../../review/loop'
 import { getLoopHistory } from './get-loop-history'
-import { isReviewOfCommit } from './utils'
+import { isCompletedBefore, isReviewOfCommit } from './utils'
 
 /**
  * What the latest completed review of a PR asks of whoever is fixing it. A review of `sha` goes
@@ -42,11 +42,7 @@ export const getReviewRound = async (
     .from(reviewTable)
     .where(
       and(
-        eq(reviewTable.owner, owner),
-        eq(reviewTable.repo, repo),
-        eq(reviewTable.prNumber, prNumber),
-        eq(reviewTable.status, 'completed'),
-        lt(reviewTable.createdAt, before),
+        isCompletedBefore({ owner, repo, prNumber }, before),
         or(isNull(reviewTable.diffScope), ne(reviewTable.diffScope, 'docs')),
       ),
     )

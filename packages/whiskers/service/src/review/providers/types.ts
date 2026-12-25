@@ -9,13 +9,7 @@ import type {
 } from '@code-whiskers/whiskers-domain'
 import type { generateObject, LanguageModel } from 'ai'
 import type { TokenTally } from '../../shared/llm'
-
-/** The commit a review reads; an agentic provider checks it out, a single-shot one ignores it. */
-export type ReviewCommit = {
-  owner: string
-  repo: string
-  headSha: string
-}
+import type { ReviewCommit } from '../types'
 
 /** How a failed chunk is retried: an agent run is too slow to retry three times or to halve. */
 export type ChunkRetryPolicy = {

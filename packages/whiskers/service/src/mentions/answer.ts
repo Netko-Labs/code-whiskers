@@ -9,6 +9,7 @@ import {
   mentionModel,
   type PrRef,
   postPrComment,
+  quote,
   replyWhereAsked,
   selectChanges,
   type ThreadRoot,
@@ -28,13 +29,6 @@ const answer = createDrafts(async (asked: { system: string; prompt: string }) =>
   })
   return answerFrom(text, finishReason)
 })
-
-function quoted(text: string): string {
-  return text
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n')
-}
 
 /** What a thread is about: the comment that opened it, and the file at the head around its line. */
 async function threadContext(ref: PrRef, thread: ThreadRoot): Promise<string> {
@@ -81,7 +75,7 @@ export async function answerQuestion(
   await answer({ system: ANSWER_SYSTEM, prompt }, (said) =>
     postPrComment(
       ref,
-      [quoted(clampBody(question)), said, changes.note].filter(Boolean).join('\n\n'),
+      [quote(clampBody(question)), said, changes.note].filter(Boolean).join('\n\n'),
     ),
   )
 }

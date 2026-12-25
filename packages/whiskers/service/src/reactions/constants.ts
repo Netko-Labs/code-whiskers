@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../shared/time'
 import type { ReactionCommand, ReactionContent } from './types'
 
 export const REACTION_COMMANDS: Record<ReactionContent, ReactionCommand> = {
@@ -6,8 +7,6 @@ export const REACTION_COMMANDS: Record<ReactionContent, ReactionCommand> = {
   confused: 'explain',
 }
 
-const MINUTE_MS = 60_000
-const DAY_MS = 24 * 60 * MINUTE_MS
 // GitHub sends no webhook for reactions; a minute is quick enough to feel like a button.
 export const SCAN_INTERVAL_MS = MINUTE_MS
 /** For a pull request that has been waiting for days, one that is closed, and one without a finding. */
@@ -20,7 +19,7 @@ export const EXPLAIN_PROMPT =
   'Explain why this finding holds, citing the code — or say plainly that it does not.'
 export const MAX_ATTEMPTS = 3
 /** Somebody without a say when they reacted may have been let in since. */
-export const RECONSIDERED_AFTER_MS = 60 * MINUTE_MS
+export const RECONSIDERED_AFTER_MS = HOUR_MS
 export const REACTION_EMOJI: Record<ReactionContent, string> = {
   '-1': '👎',
   rocket: '🚀',

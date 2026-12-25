@@ -27,7 +27,7 @@ async function askWhiskers(
     if (response.ok) return await response.json()
     logger.warn({ status: response.status, path }, 'whiskers refused a reviewer request')
   } catch (error) {
-    logger.warn({ err: String(error), path }, 'whiskers unreachable for a reviewer request')
+    logger.warn({ err: error, path }, 'whiskers unreachable for a reviewer request')
   }
   return null
 }

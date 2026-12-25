@@ -2,6 +2,7 @@ import { eventTable, issueTable, projectTable, reviewTable } from '@code-whisker
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, count, gt, inArray, lte, ne, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
+import { clip } from '../shared/words'
 import {
   NO_MESSAGE,
   PREVIEW_RECENT,
@@ -18,7 +19,7 @@ import type {
   PreviewHistory,
   TimeRange,
 } from './types'
-import { clip, historyBuckets } from './utils'
+import { historyBuckets } from './utils'
 
 /** `GROUP BY` must repeat the select expression exactly, so its numbers are inlined, not bound. */
 const bucketOf = (column: AnyPgColumn, since: Date) =>

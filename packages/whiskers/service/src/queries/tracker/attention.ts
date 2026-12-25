@@ -1,7 +1,7 @@
 import { issueTable, TEST_EVENT_FINGERPRINT } from '@code-whiskers/whiskers-domain'
 import { and, eq, gt, gte, ne, or, type SQL, sql } from 'drizzle-orm'
+import { HOUR_MS } from '../../shared/time'
 import {
-  HOUR_MS,
   NEW_ISSUE_WINDOW_MS,
   REGRESSED_WINDOW_MS,
   RETURNED_WINDOW_MS,

@@ -1,10 +1,10 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
-import { HOUR_MS, SPIKE_BASELINE_HOURS, TREND_DAYS } from './constants'
+import { HOUR_MS } from '../../shared/time'
+import { inList, type Row } from '../shared/sql'
+import { SPIKE_BASELINE_HOURS, TREND_DAYS } from './constants'
 import type { IssueStats } from './types'
 import { denseSeries, trendStartOf } from './utils'
-
-type Row = Record<string, unknown>
 
 /**
  * Trend and spike inputs for a page of issues in one grouped scan, bounded by the page's ids. Times
@@ -30,10 +30,7 @@ export const getIssueStats = async (
           and received_at < ${hourAgo.toISOString()}::timestamp
       ))::int as previous_week
     from event
-    where issue_id in (${sql.join(
-      issueIds.map((id) => sql`${id}`),
-      sql`, `,
-    )})
+    where issue_id in (${inList(issueIds)})
       and received_at >= ${from}::timestamp
     group by issue_id, bucket`)) as Row[]
 

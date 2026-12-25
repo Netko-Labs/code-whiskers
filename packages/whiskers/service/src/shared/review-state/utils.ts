@@ -1,7 +1,8 @@
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import type { Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, or, type SQL, sql } from 'drizzle-orm'
 import { REVIEW_STATE_LOCK } from './constants'
-import type { ReviewedPull, Transaction } from './types'
+import type { ReviewedPull } from './types'
 
 /**
  * A push, its review and its pull request change together, in several statements. One such change

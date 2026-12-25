@@ -1,6 +1,6 @@
-import { issueTable, projectTable, releaseTable } from '@code-whiskers/whiskers-domain'
+import { issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import {
   commitTargetOf,
   MAX_SUSPECT_COMMITS,
@@ -9,6 +9,7 @@ import {
 } from '../../releases'
 import { FIRST_RELEASE } from '../tracker/issue-row'
 import { isUuid } from '../tracker/utils'
+import { findRelease } from './find-release'
 import { commitsOf, inAppFramesOf, reviewVerdictsOf } from './release-commits'
 import type { SuspectCommits } from './types'
 
@@ -28,17 +29,7 @@ export const getSuspectCommits = async (issueId: string): Promise<SuspectCommits
   if (!issue) return null
   if (!issue.firstRelease) return NONE
 
-  const [row] = await db
-    .select({ release: releaseTable, projectRepository: projectTable.repository })
-    .from(releaseTable)
-    .innerJoin(projectTable, eq(projectTable.id, releaseTable.projectId))
-    .where(
-      and(
-        eq(releaseTable.projectId, issue.projectId),
-        eq(releaseTable.version, issue.firstRelease),
-      ),
-    )
-    .limit(1)
+  const row = await findRelease({ projectId: issue.projectId, version: issue.firstRelease })
   if (!row) return { ...NONE, version: issue.firstRelease }
   const target = commitTargetOf(row.release, row.projectRepository)
 

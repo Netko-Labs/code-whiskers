@@ -1,8 +1,8 @@
 import type { PrRef } from '../github'
+import { BLOCKING_SEVERITIES } from '../render'
 import { postToStudio } from '../studio-client'
 import type { PriorThread } from '../types'
 
-const LESSON_SEVERITIES = new Set(['high', 'critical'])
 /** Studio takes 600 characters for the whole note. */
 const MAX_TITLE_CHARS = 560
 
@@ -14,7 +14,7 @@ const MAX_TITLE_CHARS = 560
 export function learnFromFixed(ref: PrRef, headSha: string, fixed: PriorThread[]): void {
   const repo = `${ref.owner}/${ref.repo}`
   for (const thread of fixed) {
-    if (!thread.severity || !LESSON_SEVERITIES.has(thread.severity)) continue
+    if (!thread.severity || !BLOCKING_SEVERITIES.has(thread.severity)) continue
     void postToStudio('memory', {
       repo,
       kind: 'lesson',

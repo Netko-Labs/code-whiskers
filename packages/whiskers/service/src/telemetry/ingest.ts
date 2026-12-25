@@ -12,6 +12,7 @@ import { and, count, eq, lt, type SQL, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { retentionDays } from '../limits'
 import { announce } from '../realtime'
+import { DAY_MS } from '../shared/time'
 import { touchKey } from '../tracker/key-usage'
 import { touchProject } from '../tracker/project-signal'
 import { INSERT_BATCH } from './constants'
@@ -77,8 +78,6 @@ export async function ingestSpans(projectId: string, rows: SpanInput[]): Promise
   if (rows.length > 0) touchProject(projectId, 'span')
   return rows.length
 }
-
-const DAY_MS = 86_400_000
 
 /** Counted by Postgres: once the window is made shorter, there can be more rows than fit in memory. */
 async function removeFrom(table: PgTable, isExpired: SQL): Promise<number> {

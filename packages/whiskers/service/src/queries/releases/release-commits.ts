@@ -1,11 +1,10 @@
 import { type ReleaseCommit, releaseCommitTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { desc, eq, sql } from 'drizzle-orm'
+import { inList, type Row } from '../shared/sql'
 import { normalizeEvent } from '../tracker/normalize-event'
 import { SUSPECT_EVENT_SAMPLE } from './constants'
 import type { ReviewVerdict } from './types'
-
-type Row = Record<string, unknown>
 
 export async function commitsOf(releaseId: string): Promise<Omit<ReleaseCommit, 'releaseId'>[]> {
   const rows = await db
@@ -30,10 +29,7 @@ export async function reviewVerdictsOf(
     select distinct on (pr_number) pr_number, id, status, verdict from review
     where status <> 'superseded'
       and lower(owner) = ${owner.toLowerCase()} and lower(repo) = ${repo.toLowerCase()}
-      and pr_number in (${sql.join(
-        [...new Set(prNumbers)].map((n) => sql`${n}`),
-        sql`, `,
-      )})
+      and pr_number in (${inList([...new Set(prNumbers)])})
     order by pr_number, created_at desc`)) as Row[]
   return new Map(
     rows.map((row) => [
@@ -63,10 +59,7 @@ export async function inAppFramesOf(issueIds: string[]): Promise<Map<string, str
     select issue_id, payload from (
       select issue_id, payload,
         row_number() over (partition by issue_id order by received_at desc) as n
-      from event where issue_id in (${sql.join(
-        issueIds.map((id) => sql`${id}::uuid`),
-        sql`, `,
-      )})
+      from event where issue_id in (${inList(issueIds)})
     ) sampled where n <= ${SUSPECT_EVENT_SAMPLE}`)) as Row[]
   const frames = new Map<string, Set<string>>()
   for (const row of rows) {

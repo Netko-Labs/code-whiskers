@@ -1,5 +1,6 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
+import { inList } from '../shared/sql'
 import { ENVIRONMENT_LIMIT } from './constants'
 
 /**
@@ -8,12 +9,7 @@ import { ENVIRONMENT_LIMIT } from './constants'
  */
 export const getEventEnvironments = async (projectIds?: string[]): Promise<string[]> => {
   if (projectIds?.length === 0) return []
-  const inScope = projectIds
-    ? sql`where p.id in (${sql.join(
-        projectIds.map((id) => sql`${id}`),
-        sql`, `,
-      )})`
-    : sql``
+  const inScope = projectIds ? sql`where p.id in (${inList(projectIds)})` : sql``
   const rows = (await db.execute(sql`
     with recursive seen as (
       select p.id as project_id,

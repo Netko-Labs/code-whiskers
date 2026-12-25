@@ -1,4 +1,6 @@
-import type { ProductionSignal, RepositoryIssueLike } from './types'
+import type { RepositoryIssue } from '../queries'
+import { HOUR_MS } from '../shared/time'
+import type { ProductionSignal } from './types'
 
 const BUDGET_CHARS = 1_200
 const MAX_SIGNALS = 8
@@ -51,10 +53,7 @@ export function fileForCulprit(culprit: string, files: string[]): string | null 
   return best?.file ?? null
 }
 
-export function productionSignals(
-  issues: RepositoryIssueLike[],
-  files: string[],
-): ProductionSignal[] {
+export function productionSignals(issues: RepositoryIssue[], files: string[]): ProductionSignal[] {
   return issues.flatMap((issue) => {
     const file = fileForCulprit(issue.culprit, files)
     if (!file) return []
@@ -72,7 +71,7 @@ function quotedTitle(title: string): string {
 }
 
 function ageOf(date: Date, now: number): string {
-  const hours = Math.max(1, Math.round((now - date.getTime()) / 3_600_000))
+  const hours = Math.max(1, Math.round((now - date.getTime()) / HOUR_MS))
   return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`
 }
 

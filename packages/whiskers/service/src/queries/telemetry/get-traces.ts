@@ -1,6 +1,6 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
-import { asDate, inProjects } from '../insights/utils'
+import { asDate, inProjects, type Row } from '../shared/sql'
 import { traceConditions, traceReach, tracesSql } from './conditions'
 import { TRACE_PAGE, TRACE_WINDOW_MS } from './constants'
 import type { TimeWindow, TracePage, TraceSummary } from './types'
@@ -12,7 +12,7 @@ const startOf = async (page: TracePage, window: TimeWindow): Promise<Date | unde
   const rows = await db.execute(sql`
     select started_at from (${tracesSql({ projectIds, to }, traceReach(window))}) traces
     where trace_id = ${before}`)
-  const [trace] = rows as Record<string, unknown>[]
+  const [trace] = rows as Row[]
   return trace && asDate(trace.started_at)
 }
 
@@ -41,7 +41,7 @@ const readTraces = async (
       ${isSlice ? sql`and ${wasRunning} is null` : sql``}
       ${page.before ? sql`and (${measure}, trace_id) < (select ${measure}, trace_id from traces where trace_id = ${page.before})` : sql``}
     order by ${measure} desc, trace_id desc
-    limit ${limit}`)) as Record<string, unknown>[]
+    limit ${limit}`)) as Row[]
   return rows.map((row) => ({
     traceId: String(row.trace_id),
     rootName: String(row.root_name),

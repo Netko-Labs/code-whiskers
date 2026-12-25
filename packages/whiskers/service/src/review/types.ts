@@ -7,11 +7,20 @@ import type {
   Review,
   ReviewContract,
 } from '@code-whiskers/whiskers-domain'
+import type { RepositoryIssue } from '../queries'
+import type { MemoryKind } from '../shared/bot'
 import type { CheckOutput } from './github'
 import type { RuledThread } from './recheck'
 import type { ReviewCoverage, ReviewReport } from './render'
 import type { PastRuling } from './ruling'
 import type { Suppression } from './suppressions'
+
+/** The commit a review reads; an agentic provider checks it out, a single-shot one ignores it. */
+export type ReviewCommit = {
+  owner: string
+  repo: string
+  headSha: string
+}
 
 /**
  * `reviewed`/`attempted` count leaf sections, so a split chunk reports each half; `failed` names
@@ -220,8 +229,6 @@ export type PrFile = {
   changes?: number
 }
 
-export type MemoryKind = 'rule' | 'preference' | 'dont_flag' | 'context' | 'lesson'
-
 export type MemoryNote = {
   id: string
   kind: MemoryKind
@@ -242,17 +249,7 @@ export type MemoryContext = {
   skippedIds: string[]
 }
 
-export type RepositoryIssueLike = {
-  id: string
-  title: string
-  culprit: string
-  eventCount: number
-  userCount: number
-  lastSeen: Date
-  regressedAt: Date | null
-}
-
-export type ProductionSignal = RepositoryIssueLike & {
+export type ProductionSignal = RepositoryIssue & {
   file: string
   function: string | null
 }

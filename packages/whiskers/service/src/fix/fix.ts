@@ -8,6 +8,7 @@ import {
   fetchFileAtRef,
   fetchPrDiff,
   fetchPrHead,
+  keyOfPull,
   type PrRef,
   replyWhereAsked,
   type ThreadRoot,
@@ -34,13 +35,12 @@ const logger = createLogger('whiskers-fix')
 const running = new Map<string, string>()
 const draftFix = createDrafts(generateFix)
 
-const keyOf = (ref: PrRef) => `${ref.owner}/${ref.repo}#${ref.prNumber}`
 /** GitHub may deliver one comment twice; two requests differ in where, by whom or what. */
 const nameOf = ({ thread, author, body }: BotRequest) =>
   JSON.stringify([thread?.id ?? null, author, body])
 
 export function isFixRunning(ref: PrRef): boolean {
-  return running.has(keyOf(ref))
+  return running.has(keyOfPull(ref))
 }
 
 /**
@@ -53,10 +53,7 @@ async function excerptOf(ref: PrRef, headSha: string, thread: ThreadRoot): Promi
   try {
     return numberedExcerpt(await fetchFileAtRef(ref, path, headSha), startLine ?? line, line)
   } catch (error) {
-    logger.warn(
-      { ...ref, path, err: error instanceof Error ? error.message : String(error) },
-      'file not readable — proposing over the diff',
-    )
+    logger.warn({ ...ref, path, err: error }, 'file not readable — proposing over the diff')
     return null
   }
 }
@@ -103,7 +100,7 @@ async function proposeFix(ref: PrRef, headSha: string, request: BotRequest): Pro
  * was asked; what goes wrong after that throws, for the caller to say.
  */
 export async function runFix(ref: PrRef, request: BotRequest): Promise<void> {
-  const key = keyOf(ref)
+  const key = keyOfPull(ref)
   const name = nameOf(request)
   if (running.get(key) === name) {
     logger.info({ ...ref }, 'this fix is already being written — delivery dropped')

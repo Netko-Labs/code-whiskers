@@ -7,8 +7,8 @@ import {
   LlmVerdictsSchema,
 } from '@code-whiskers/whiskers-domain'
 import { z } from 'zod'
+import { BLOCKING_SEVERITIES } from '../../render'
 
-const BLOCKING = new Set(['high', 'critical'])
 let verdictsSchema: Record<string, unknown> | undefined
 let rulingSchema: Record<string, unknown> | undefined
 let recheckSchema: Record<string, unknown> | undefined
@@ -66,6 +66,6 @@ export function applyVerdicts(review: LlmReview, { verdicts }: LlmVerdicts): Llm
     if (!verdict) return [finding]
     return verdict.keep ? [{ ...finding, severity: verdict.severity }] : []
   })
-  const isBlocking = findings.some((finding) => BLOCKING.has(finding.severity))
+  const isBlocking = findings.some((finding) => BLOCKING_SEVERITIES.has(finding.severity))
   return { ...review, findings, verdict: isBlocking ? 'request_changes' : 'approve' }
 }

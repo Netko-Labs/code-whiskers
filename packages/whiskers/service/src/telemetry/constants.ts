@@ -4,6 +4,7 @@ import {
   VERSION_ATTRIBUTE,
 } from '@code-whiskers/whiskers-domain'
 import { MAX_VALUE_DEPTH } from '../shared/jsonb'
+import { DAY_MS, HOUR_MS } from '../shared/time'
 
 const MIB = 1024 * 1024
 
@@ -23,9 +24,9 @@ export const MAX_IDENTITY_CHARS = 200
 /** As long as `/v1/traces/:traceId` takes one; past a few thousand its index refuses the batch. */
 export const MAX_ID_CHARS = 200
 /** Longer than anybody waits for one span. Postgres fails to add up a length far past this. */
-export const MAX_SPAN_MS = 30 * 24 * 60 * 60 * 1000
+export const MAX_SPAN_MS = 30 * DAY_MS
 /** More than a clock drifts. A row from further ahead would lead every list and outlive retention. */
-export const MAX_CLOCK_LEAD_MS = 60 * 60 * 1000
+export const MAX_CLOCK_LEAD_MS = HOUR_MS
 export const INSERT_BATCH = 500
 export const UNKNOWN_SERVICE = 'unknown'
 export const SEVERITY_LEVELS = [
@@ -61,5 +62,5 @@ export const RESOURCE_ATTRIBUTES: Record<string, string[]> = {
   [VERSION_ATTRIBUTE]: [VERSION_ATTRIBUTE],
   [OWNER_ATTRIBUTE]: [OWNER_ATTRIBUTE, 'owner', 'team'],
 }
-export const RETENTION_INTERVAL_MS = 60 * 60 * 1000
-export const USAGE_INTERVAL_MS = 60 * 60 * 1000
+export const RETENTION_INTERVAL_MS = HOUR_MS
+export const USAGE_INTERVAL_MS = HOUR_MS

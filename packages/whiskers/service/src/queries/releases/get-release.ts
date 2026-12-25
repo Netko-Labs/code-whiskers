@@ -15,7 +15,9 @@ import {
   requestCommitSync,
   suspectMatchesOf,
 } from '../../releases'
-import { DAY_MS, TREND_DAYS } from '../tracker/constants'
+import { DAY_MS } from '../../shared/time'
+import type { Row } from '../shared/sql'
+import { TREND_DAYS } from '../tracker/constants'
 import type { IssueRow } from '../tracker/types'
 import { trendStartOf } from '../tracker/utils'
 import { findRelease } from './find-release'
@@ -24,7 +26,7 @@ import { commitsOf, inAppFramesOf, reviewVerdictsOf } from './release-commits'
 import { releaseCurrentsOf } from './release-currents'
 import { neighboursOf, releaseIssuePageOf } from './release-issues'
 import { eventStatsOf, newestDeploysOf, trendsOf } from './release-reads'
-import type { CommitView, ReleaseDetail, ReleaseKey, Row } from './types'
+import type { CommitView, ReleaseDetail, ReleaseKey } from './types'
 import { releaseEnvironmentsOf } from './utils'
 
 const FIRST_PAGE = { limit: DEFAULT_RELEASE_PAGE }

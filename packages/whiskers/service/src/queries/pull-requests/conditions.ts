@@ -4,7 +4,7 @@ import {
   pullRequestTable,
 } from '@code-whiskers/whiskers-domain'
 import { and, eq, gt, ilike, lt, or, type SQL, sql } from 'drizzle-orm'
-import { containsPattern } from '../telemetry/utils'
+import { containsPattern } from '../shared/sql'
 import { bandRank } from './band'
 
 const repositoryName = sql`${pullRequestTable.owner} || '/' || ${pullRequestTable.repo}`

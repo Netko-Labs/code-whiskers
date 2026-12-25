@@ -60,7 +60,7 @@ export const deliverFiring = (id: string, options: SendOptions = {}): Promise<vo
   if (running) return running
   const run = deliver(id, options)
     .catch((error) => {
-      logger.error({ firingId: id, err: String(error) }, 'alert delivery broke off')
+      logger.error({ firingId: id, err: error }, 'alert delivery broke off')
     })
     .finally(() => runs.delete(id))
   runs.set(id, run)

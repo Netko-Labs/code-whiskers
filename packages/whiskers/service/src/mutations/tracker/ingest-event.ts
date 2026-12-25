@@ -7,7 +7,7 @@ import {
   releaseTable,
   type SentryEvent,
 } from '@code-whiskers/whiskers-domain'
-import { db } from '@code-whiskers/whiskers-repository'
+import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, min, ne, sql, TransactionRollbackError } from 'drizzle-orm'
 import { FIRST_RELEASE } from '../../queries/tracker/issue-row'
 import { announce } from '../../realtime'
@@ -27,7 +27,7 @@ import { touchProject } from '../../tracker/project-signal'
 import { isTestEvent } from '../../tracker/test-event'
 import { REOPENED } from './constants'
 import { reportTransition } from './report-transition'
-import type { IngestOutcome, Transaction } from './types'
+import type { IngestOutcome } from './types'
 
 /** An issue opened under the old key keeps its events; every other event groups by the new one. */
 async function issueKeyOf(tx: Transaction, projectId: string, event: SentryEvent): Promise<string> {

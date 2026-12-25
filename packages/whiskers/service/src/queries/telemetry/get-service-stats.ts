@@ -1,6 +1,6 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { type SQL, sql } from 'drizzle-orm'
-import { asDate } from '../insights/utils'
+import { asDate, numberOrNull, type Row } from '../shared/sql'
 import { bucketSql, scopeSql } from './conditions'
 import { MAX_SERVICES, STATS_WINDOW_MS } from './constants'
 import { getServiceRuns } from './get-service-runs'
@@ -11,7 +11,7 @@ import type {
   ServiceTotalRow,
   TelemetryScope,
 } from './types'
-import { bucketPlan, mergeServiceStats, numberOrNull, windowOf } from './utils'
+import { bucketPlan, mergeServiceStats, windowOf } from './utils'
 
 // A request is a span that entered the service: a server span or a trace root.
 const IS_REQUEST = sql`(kind = 2 or parent_span_id is null)`
@@ -22,8 +22,8 @@ const REQUEST_METRICS = sql`
   percentile_cont(0.5) within group (order by duration_ms) as p50,
   percentile_cont(0.95) within group (order by duration_ms) as p95`
 
-function rowsOf(result: unknown): Record<string, unknown>[] {
-  return result as Record<string, unknown>[]
+function rowsOf(result: unknown): Row[] {
+  return result as Row[]
 }
 
 /**

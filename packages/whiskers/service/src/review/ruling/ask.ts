@@ -3,7 +3,8 @@ import { type LlmRuling, LlmRulingSchema } from '@code-whiskers/whiskers-domain'
 import { generateObject } from 'ai'
 import { addUsage, createTokenTally, repairText, type TokenTally } from '../../shared/llm'
 import { RULING_SYSTEM } from '../prompt'
-import { mentionModel, type ReviewCommit, reviewProvider } from '../providers'
+import { mentionModel, reviewProvider } from '../providers'
+import type { ReviewCommit } from '../types'
 import { RULING_TIMEOUT_MS } from './constants'
 
 const logger = createLogger('whiskers-review')

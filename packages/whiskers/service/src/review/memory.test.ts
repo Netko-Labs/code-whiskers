@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import type { MemoryKind } from '../shared/bot'
 import { buildMemoryContext, markMemoryUsed, memoryForFiles } from './memory'
 import * as studio from './studio-client'
-import type { MemoryKind, MemoryNote } from './types'
+import type { MemoryNote } from './types'
 
 const note = (overrides: Partial<MemoryNote> = {}): MemoryNote => ({
   id: crypto.randomUUID(),

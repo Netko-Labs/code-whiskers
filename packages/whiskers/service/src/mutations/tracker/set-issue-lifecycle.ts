@@ -3,10 +3,10 @@ import {
   type IssueRestore,
   issueTable,
 } from '@code-whiskers/whiskers-domain'
-import { db } from '@code-whiskers/whiskers-repository'
+import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { REOPENED } from './constants'
-import type { IssueLifecycle, IssuePatch, Transaction } from './types'
+import type { IssueLifecycle, IssuePatch } from './types'
 
 const NOT_RESOLVED = { resolvedInRelease: null, resolvedAt: null } as const
 const NOT_ARCHIVED = { archivedUntil: null, archiveUntilEvents: null, archiveUntilUsers: null }

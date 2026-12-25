@@ -107,7 +107,7 @@ function delayBefore(attempt: number, error: DeliveryError, maxAttempts: number)
 /** Trouble on this side, such as a database that does not answer, usually passes too. */
 function asDeliveryError(error: unknown): DeliveryError {
   if (error instanceof DeliveryError) return error
-  logger.error({ err: String(error) }, 'delivery broke off')
+  logger.error({ err: error }, 'delivery broke off')
   return new DeliveryError('could not be sent', { isRetryable: true })
 }
 

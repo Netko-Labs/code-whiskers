@@ -1,8 +1,8 @@
+import { SECOND_MS } from '../../shared/time'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef, startCheckRun } from '../github'
 import type { CheckCompletion } from '../types'
 import { isPassed, lastEndOf, sharersOf } from './commit-runs'
-import { A_SECOND_MS } from './constants'
 import { sayAgain } from './say-again'
 import type { CheckRun, SharedHead } from './types'
 import { inSeconds } from './utils'
@@ -72,12 +72,13 @@ export async function finish(
   // On a commit that is not its head any more, nobody misses a word on it.
   if (!shared.isHere && openIds.length === 0) return
   const above = aboveOf(shared, isGreen)
-  const next = lastEndOf(runs) + A_SECOND_MS
+  // The times of a check have whole seconds.
+  const next = lastEndOf(runs) + SECOND_MS
   if (above) {
     const ids = openIds.length > 0 ? openIds : [await startCheckRun(ref, headSha)]
     const endedAt = Math.max(Date.now(), next)
     // Before this one ends, so that it is never in sight.
-    await sayAgain(ref, above, new Date(endedAt + A_SECOND_MS))
+    await sayAgain(ref, above, new Date(endedAt + SECOND_MS))
     for (const id of ids) await sendCompletion(ref, headSha, id, done, new Date(endedAt))
     return
   }

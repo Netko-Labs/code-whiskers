@@ -1,8 +1,9 @@
+import { clip } from '../shared/words'
 import { ALERT_TITLE_MAX } from './constants'
 import { busyProjects, frequentIssues, newIssues } from './issues'
 import { finishedReviews, settledPullRequests } from './reviews'
 import type { AlertEvaluation, AlertFiring, AlertNews, AlertRule } from './types'
-import { clip, cursorFor } from './utils'
+import { cursorFor } from './utils'
 
 /**
  * Event triggers (new issue, reviews) read since the cursor and fire per subject; rate triggers

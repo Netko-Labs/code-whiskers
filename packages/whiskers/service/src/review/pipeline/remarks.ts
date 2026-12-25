@@ -1,3 +1,4 @@
+import { plural } from '../../shared/words'
 import { named } from '../long-text'
 import type { ReadingGaps } from './types'
 
@@ -12,8 +13,6 @@ const UNREAD = {
   conversation:
     'What people wrote on this pull request was not read in full: GitHub did not answer.',
 }
-
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
 function partsOf(path: string, sections: string[]): string {
   if (sections.length === 0) return `all of ${path}`

@@ -12,13 +12,10 @@ const TRANSIENT_ANSWER =
 const TIMED_OUT = /timed out|timeout|abort/i
 const RETRY_BASE_MS = 1_500
 
-const inWords = (error: unknown) =>
-  error instanceof Error ? `${error.name}: ${error.message}` : String(error)
-
 /** Whether asking a model the same thing again, a moment later, may go better. */
-export const isWorthAsking = (error: unknown): boolean => TRANSIENT_ANSWER.test(inWords(error))
+export const isWorthAsking = (error: unknown): boolean => TRANSIENT_ANSWER.test(String(error))
 
-export const hasTimedOut = (error: unknown): boolean => TIMED_OUT.test(inWords(error))
+export const hasTimedOut = (error: unknown): boolean => TIMED_OUT.test(String(error))
 
 /** Full jitter — four chunks retrying in lockstep would re-create the congestion. */
 export function backoffMs(attempt: number): number {

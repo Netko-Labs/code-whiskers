@@ -1,9 +1,8 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
+import type { Row } from '../shared/sql'
 import { EVENT_PAYLOAD, TAG_SAMPLE_EVENTS, TOP_TAG_KEYS, TOP_TAG_VALUES } from './constants'
 import type { TagDistribution } from './types'
-
-type Row = Record<string, unknown>
 
 /**
  * Tag distributions over the issue's newest events. SDKs send tags as an object or as `[key,

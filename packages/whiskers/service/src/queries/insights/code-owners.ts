@@ -63,7 +63,7 @@ async function learnOwners(repository: string): Promise<void> {
     if (JSON.stringify(rules) !== JSON.stringify(before)) announce('reviews')
   } catch (error) {
     cache.set(repository, { rules: before, askAgainAt: Date.now() + CODEOWNERS_RETRY_MS })
-    logger.warn({ repository, err: String(error) }, 'CODEOWNERS not read')
+    logger.warn({ repository, err: error }, 'CODEOWNERS not read')
   } finally {
     asking.delete(repository)
   }

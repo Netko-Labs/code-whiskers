@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { logLineTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc } from 'drizzle-orm'
+import { HOUR_MS } from '../../shared/time'
 import { logConditions } from '../telemetry/conditions'
 import type { LogFilter } from '../telemetry/types'
 import { windowOf } from '../telemetry/utils'
@@ -15,7 +16,6 @@ import { issuesToldBy } from './known-issues'
 import type { LogGroup, LogPattern, LogPatternFilter } from './types'
 import { logPattern } from './utils'
 
-const HOUR_MS = 3_600_000
 const DEFAULT_LEVELS: LogFilter['levels'] = ['error', 'fatal']
 
 const byLastSeen = (a: LogGroup, b: LogGroup) => b.lastSeen.getTime() - a.lastSeen.getTime()

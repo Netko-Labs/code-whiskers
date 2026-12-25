@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { fetchPrHead, type PrRef } from '../github'
+import { fetchPrHead, keyOfPull, type PrRef } from '../github'
 import { inTime } from '../in-time'
 import { PUSH_ANSWER_MS, PUSH_CACHE_MS } from './constants'
 import type { NewestPush } from './types'
@@ -12,7 +12,7 @@ async function askGithub(ref: PrRef, waitMs: number): Promise<NewestPush | null>
     const head = await inTime(fetchPrHead(ref), waitMs)
     return { sha: head.sha, isOpen: head.state === 'open' }
   } catch (error) {
-    logger.warn({ ...ref, err: String(error) }, 'GitHub did not name the newest push')
+    logger.warn({ ...ref, err: error }, 'GitHub did not name the newest push')
     return null
   }
 }
@@ -28,7 +28,7 @@ export function pushOnGithub(
 ): Promise<NewestPush | null> {
   const now = Date.now()
   for (const [key, { at }] of recent) if (now - at > PUSH_CACHE_MS) recent.delete(key)
-  const key = `${ref.owner}/${ref.repo}#${ref.prNumber}`.toLowerCase()
+  const key = keyOfPull(ref)
   const known = recent.get(key)
   if (known && known.at >= since.getTime()) return known.push
   const push = askGithub(ref, waitMs)

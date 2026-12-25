@@ -6,7 +6,7 @@ import {
   type NewestAttempt,
 } from '../../queries'
 import { isSameBase } from '../../shared/review-state'
-import type { PrRef } from '../github'
+import { nameOfPull, type PrRef } from '../github'
 import { isRepositoryWatched } from '../watching'
 import { STATE_OF_STATUS, UNEXPLAINED } from './constants'
 import { pushOnGithub } from './push'
@@ -88,7 +88,7 @@ export async function readLoop(
     attempt,
     contract,
     status: {
-      pr: `${owner}/${repo}#${asked.prNumber}`,
+      pr: nameOfPull(ref),
       state,
       head: push?.sha ?? current?.headSha ?? null,
       startedAt: current?.createdAt ?? null,

@@ -38,13 +38,7 @@ async function acceptMerges(): Promise<void> {
   spyOn(client, 'octokitFor').mockResolvedValue({ ...octokit, request: accepting } as never)
 }
 
-const merge = () =>
-  mergePullRequest({
-    pr: `${REF.owner}/${REF.repo}#${REF.prNumber}`,
-    method: 'squash',
-    isAuto: false,
-    head: pull.head,
-  })
+const merge = () => mergePullRequest({ pr: REF, method: 'squash', isAuto: false, head: pull.head })
 const resolve = (by: string | null) =>
   Object.assign(pull.threads[0] ?? {}, {
     isResolved: by !== null,

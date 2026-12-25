@@ -1,5 +1,6 @@
+import type { MemoryKind } from '../shared/bot'
 import { postToStudio, readFromStudio } from './studio-client'
-import type { GivenNote, MemoryContext, MemoryKind, MemoryNote } from './types'
+import type { GivenNote, MemoryContext, MemoryNote } from './types'
 
 /** Free text studio ranks notes against; long enough for a title and a page of file names. */
 const QUERY_CHARS = 2_000

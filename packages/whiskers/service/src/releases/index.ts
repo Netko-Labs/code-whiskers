@@ -8,7 +8,6 @@ export {
   commitTargetOf,
   compareUrlOf,
   isSameFile,
-  mapLimit,
   pairKey,
   prNumberFromMessage,
   resolvedWindowOf,

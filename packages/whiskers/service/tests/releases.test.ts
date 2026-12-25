@@ -6,7 +6,6 @@ import {
   commitTargetOf,
   compareUrlOf,
   isSameFile,
-  mapLimit,
   pairKey,
   prNumberFromMessage,
   shaInVersion,
@@ -169,19 +168,5 @@ describe('release bookkeeping', () => {
     expect(isReleaseTouchDue('p\u0000v1', 30_000)).toBe(false)
     expect(isReleaseTouchDue('p\u0000v2', 30_000)).toBe(true)
     expect(isReleaseTouchDue('p\u0000v1', 60_000)).toBe(true)
-  })
-
-  test('mapLimit keeps order and never runs more than the limit at once', async () => {
-    let running = 0
-    let peak = 0
-    const result = await mapLimit([5, 1, 3, 2], 2, async (n) => {
-      running += 1
-      peak = Math.max(peak, running)
-      await Bun.sleep(n)
-      running -= 1
-      return n * 10
-    })
-    expect(result).toEqual([50, 10, 30, 20])
-    expect(peak).toBe(2)
   })
 })

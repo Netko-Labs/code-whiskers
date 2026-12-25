@@ -1,6 +1,6 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
-import { asDate, inProjects } from '../insights/utils'
+import { asDate, inProjects, type Row } from '../shared/sql'
 import type { LatestTelemetry } from './types'
 
 /**
@@ -21,7 +21,7 @@ export const getLatestTelemetry = async (projectIds?: string[]): Promise<LatestT
       coalesce(
         (select start_time from span where true ${inScope} order by id desc limit 1),
         ${lastDay('span')}
-      ) as last_span_at`)) as Record<string, unknown>[]
+      ) as last_span_at`)) as Row[]
   return {
     lastLogAt: row?.last_log_at ? asDate(row.last_log_at) : null,
     lastSpanAt: row?.last_span_at ? asDate(row.last_span_at) : null,

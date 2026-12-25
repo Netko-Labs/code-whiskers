@@ -43,10 +43,7 @@ async function say(
   try {
     await replyWhereAsked(ref, asked, words())
   } catch (unsaid) {
-    logger.warn(
-      { ...ref, command, err: unsaid instanceof Error ? unsaid.message : String(unsaid) },
-      'failure not told on the pull request',
-    )
+    logger.warn({ ...ref, command, err: unsaid }, 'failure not told on the pull request')
   }
 }
 

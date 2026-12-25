@@ -1,10 +1,9 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { MAX_ROUNDS, verdictOf } from '../loop'
-import { BLOCKING_SEVERITIES } from '../render'
+import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
 import {
   BRIEF_MARKER,
-  HEADLINE,
   HOTSPOT_LIMIT,
   HUMAN_REASON,
   LEFT_NO_TITLE,
@@ -114,12 +113,12 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const humanReason = humanReasonOf(verdict, round, open.length)
   const reason = humanReason ? `\n\nHanded over because ${HUMAN_REASON[humanReason]}.` : ''
   const isReplaced = input.isReplaced ?? false
-  const word = HEADLINE[verdict].toLowerCase()
+  const word = LOOP_HEADLINE[verdict].toLowerCase()
   const doubt = isReplaced
     ? `\n\nThis commit was to be reviewed again and has no new verdict, so this one (${word}) no longer counts.`
     : ''
   const markdown = [
-    `## Merge brief — ${isReplaced ? 'Out of date' : HEADLINE[verdict]}${doubt}`,
+    `## Merge brief — ${isReplaced ? 'Out of date' : LOOP_HEADLINE[verdict]}${doubt}`,
     `\n\n\`${latest.headSha.slice(0, 7)}\` · round ${round} · ${fixedCount} fixed along the way · ${open.length} blocker${open.length === 1 ? '' : 's'} open${reason}`,
     list(
       'What the loop fixed',

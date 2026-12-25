@@ -2,12 +2,12 @@ import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { isRepositoryApproved } from '../installations'
 import { getWatchedPullRequests, type WatchedPullRequest } from '../queries'
-import { isShuttingDown, isTransient, pausedUntil } from '../review'
+import { isShuttingDown, isTransient, keyOfPull, pausedUntil } from '../review'
 import { CLOSED_WINDOW_MS, SCAN_INTERVAL_MS, WATCHED_FOR_MS } from './constants'
 import { scanPullRequest } from './scan'
 import { threadWatch } from './threads'
 import type { Look, LookedAt, ThreadWatch } from './types'
-import { isDue, nameOf } from './utils'
+import { isDue } from './utils'
 
 const logger = createLogger('whiskers-reactions')
 let looks = new Map<string, Look>()
@@ -42,17 +42,17 @@ export async function scanAccount(
   const mayAsk = () => !isShuttingDown() && !isPaused(account)
   for (const { isOpen, reviewedAt: _, ...ref } of pulls) {
     if (!mayAsk()) return
-    const name = nameOf(ref)
+    const key = keyOfPull(ref)
     try {
       // An approval is for the whole account. Nothing is noted, so the next pass asks again.
       if (!(await isRepositoryApproved(ref.owner, ref.repo))) return
       const hasFindings = await scanPullRequest(ref)
-      looks.set(name, { at: now, hasFindings })
+      looks.set(key, { at: now, hasFindings })
       if (isOpen) open.push({ ref, hasFindings })
     } catch (error) {
       // After a mere stumble there may be some. What GitHub does not serve, as after the App was
       // removed, is not asked for every minute.
-      looks.set(name, { at: now, hasFindings: isTransient(error) })
+      looks.set(key, { at: now, hasFindings: isTransient(error) })
       failed(ref, error, 'reaction scan failed')
     }
   }
@@ -65,10 +65,10 @@ export async function scanDue(now = Date.now()): Promise<void> {
     new Date(now - WATCHED_FOR_MS),
     new Date(now - CLOSED_WINDOW_MS),
   )
-  const names = new Set(watched.map(nameOf))
-  looks = new Map([...looks].filter(([name]) => names.has(name)))
+  const keys = new Set(watched.map(keyOfPull))
+  looks = new Map([...looks].filter(([key]) => keys.has(key)))
   const due = Map.groupBy(
-    watched.filter((pull) => isDue(pull, looks.get(nameOf(pull)), now)),
+    watched.filter((pull) => isDue(pull, looks.get(keyOfPull(pull)), now)),
     accountOf,
   )
   await Promise.all(

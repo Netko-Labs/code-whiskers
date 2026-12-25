@@ -1,8 +1,8 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { pairKey } from '../../releases'
-import { inList } from './release-reads'
-import type { CurrentRelease, ReleaseCurrents, Row } from './types'
+import { inList, type Row } from '../shared/sql'
+import type { CurrentRelease, ReleaseCurrents } from './types'
 
 function toCurrent(row: Row): CurrentRelease {
   return {

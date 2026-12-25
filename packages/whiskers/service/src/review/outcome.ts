@@ -68,10 +68,9 @@ export async function reviewChunkWithRetry(
       }
     } catch (error) {
       if (error instanceof ReviewProviderError) throw error
-      const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
       const last = attempt === maxAttempts
       if (!isWorthAsking(error) || last) {
-        logger.warn({ err: message, attempt }, 'chunk failed — skipping this section')
+        logger.warn({ err: error, attempt }, 'chunk failed — skipping this section')
         return failedOutcome(chunk, [failureReasonOf(error)])
       }
 
@@ -90,7 +89,7 @@ export async function reviewChunkWithRetry(
       }
 
       await new Promise((resolve) => setTimeout(resolve, backoffMs(attempt)))
-      logger.warn({ err: message, attempt }, 'transient chunk failure — retrying')
+      logger.warn({ err: error, attempt }, 'transient chunk failure — retrying')
     }
   }
   return failedOutcome(chunk, [])

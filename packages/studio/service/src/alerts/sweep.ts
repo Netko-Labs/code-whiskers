@@ -21,7 +21,7 @@ export function startAlertDeliverySweep(): () => Promise<void> {
     try {
       await sweepAlerts()
     } catch (error) {
-      logger.warn({ err: String(error) }, 'alert sweep failed')
+      logger.warn({ err: error }, 'alert sweep failed')
     } finally {
       isRunning = false
     }

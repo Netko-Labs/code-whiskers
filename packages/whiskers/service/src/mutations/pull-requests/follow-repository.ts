@@ -1,7 +1,8 @@
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import type { Transaction } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, exists, gt, isNotNull, isNull, ne, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import type { RepositoryName, Transaction } from '../../shared/review-state'
+import type { RepositoryName } from '../../shared/review-state'
 import type { PullRequestFacts } from './types'
 
 const TABLES = [pullRequestTable, reviewTable] as const

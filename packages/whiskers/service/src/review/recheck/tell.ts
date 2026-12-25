@@ -1,15 +1,13 @@
 import { createLogger } from '@code-whiskers/logger'
 import { changeThread, type PrRef, replyToReviewComment } from '../github'
-import { type ReviewTarget, renderLetGo, renderStillOpen } from '../render'
+import { renderLetGo, renderStillOpen } from '../render'
 import { commentIdOf } from '../settle'
-import type { PriorThread } from '../types'
+import type { PriorThread, ReviewCommit } from '../types'
 import type { RuledThread, StillOpen } from './types'
 import { isLetGo } from './utils'
 import { FOUND_AGAIN } from './values'
 
 const logger = createLogger('whiskers-review')
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /**
  * Whether GitHub closed the conversation. It refuses without the App's contents write permission, on
@@ -21,7 +19,7 @@ async function isClosing(ref: PrRef, thread: PriorThread): Promise<boolean> {
     await changeThread(ref, thread.id, 'resolve')
     return true
   } catch (error) {
-    logger.warn({ ...ref, thread: thread.url, err: messageOf(error) }, 'settled thread left open')
+    logger.warn({ ...ref, thread: thread.url, err: error }, 'settled thread left open')
     return false
   }
 }
@@ -33,7 +31,7 @@ async function isClosing(ref: PrRef, thread: PriorThread): Promise<boolean> {
 function answerTo(
   thread: PriorThread,
   ruling: StillOpen,
-  target: ReviewTarget,
+  target: ReviewCommit,
   round: number,
 ): string | null {
   const agent = thread.agentReplies?.findLast(({ isWaiting }) => isWaiting)
@@ -66,7 +64,7 @@ export async function tellRulings(
       : answerTo(thread, ruling, target, round)
     if (!said) continue
     await replyToReviewComment(ref, Number(commentId), said).catch((error: unknown) => {
-      logger.warn({ ...ref, thread: thread.url, err: messageOf(error) }, 'ruling not told')
+      logger.warn({ ...ref, thread: thread.url, err: error }, 'ruling not told')
     })
   }
 }

@@ -17,6 +17,9 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm'
+import { nameOfPull } from '../review/github'
+import { isPullRequestOfReview } from '../shared/review-state'
+import { plural } from '../shared/words'
 import { ALERT_MAX_FIRINGS } from './constants'
 import { reviewFilters } from './scope'
 import type {
@@ -28,7 +31,7 @@ import type {
   ReviewRow,
   TimeRange,
 } from './types'
-import { alertText, capPass, plural } from './utils'
+import { alertText, capPass } from './utils'
 
 const other = aliasedTable(reviewTable, 'other_review')
 
@@ -130,20 +133,11 @@ async function reviewsWhere(condition: AlertCondition, ...filters: SQL[]): Promi
       blockers: sql<number>`(${openBlockers})`.mapWith(Number),
     })
     .from(reviewTable)
-    .leftJoin(
-      pullRequestTable,
-      and(
-        eq(pullRequestTable.owner, reviewTable.owner),
-        eq(pullRequestTable.repo, reviewTable.repo),
-        eq(pullRequestTable.number, reviewTable.prNumber),
-      ),
-    )
+    .leftJoin(pullRequestTable, isPullRequestOfReview)
     .where(and(...reviewFilters(condition), ...filters))
     .orderBy(asc(reviewTable.completedAt))
     .limit(ALERT_MAX_FIRINGS + 1)
 }
-
-const slugOf = (review: ReviewRow) => `${review.owner}/${review.repo}#${review.prNumber}`
 
 function firingOf(
   review: ReviewRow,
@@ -152,8 +146,8 @@ function firingOf(
   detail: string | null,
 ): AlertFiring {
   return {
-    title: `${title}: ${slugOf(review)}`,
-    text: alertText(review.title ?? slugOf(review), detail),
+    title: `${title}: ${nameOfPull(review)}`,
+    text: alertText(review.title ?? nameOfPull(review), detail),
     path: `https://github.com/${review.owner}/${review.repo}/pull/${review.prNumber}`,
     trigger,
     subject: { kind: 'review', ref: review.id },

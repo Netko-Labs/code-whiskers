@@ -50,7 +50,7 @@ async function readInstallation(
       isComplete: !reaches.includes('unknown'),
     }
   } catch (error) {
-    logger.warn({ installationId: installation.id, err: String(error) }, 'installation unread')
+    logger.warn({ installationId: installation.id, err: error }, 'installation unread')
     return null
   }
 }

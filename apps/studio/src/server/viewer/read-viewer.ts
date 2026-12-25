@@ -27,7 +27,7 @@ export async function readViewer(): Promise<ViewerSeed> {
     setResponseHeader('cache-control', 'private, no-cache')
     return { status: 'signed-in', viewer }
   } catch (error) {
-    logger.error({ err: error instanceof Error ? error.message : String(error) }, 'viewer unread')
+    logger.error({ err: error }, 'viewer unread')
     return { status: 'unknown' }
   }
 }

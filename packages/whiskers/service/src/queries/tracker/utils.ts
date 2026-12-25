@@ -3,9 +3,8 @@ import {
   type OverviewRange,
   TEST_EVENT_FINGERPRINT,
 } from '@code-whiskers/whiskers-domain'
+import { DAY_MS, MINUTE_MS } from '../../shared/time'
 import {
-  DAY_MS,
-  MINUTE_MS,
   NEW_ISSUE_WINDOW_MS,
   OVERVIEW_WINDOWS,
   REGRESSED_WINDOW_MS,

@@ -7,6 +7,7 @@ import {
   type ReviewerTestResult,
 } from '@code-whiskers/whiskers-domain'
 import { generateText } from 'ai'
+import { messageOf } from '../../shared/errors'
 import { createTokenTally } from '../../shared/llm'
 import { MENTION_PROBE, MENTION_PROBE_TIMEOUT_MS } from './constants'
 import { credentialPresence } from './credentials'
@@ -76,10 +77,7 @@ async function check(
   probe: () => Promise<unknown>,
 ): Promise<ReviewerCheck> {
   const started = performance.now()
-  const error = await probe().then(
-    () => null,
-    (reason: unknown) => (reason instanceof Error ? reason.message : String(reason)),
-  )
+  const error = await probe().then(() => null, messageOf)
   const latencyMs = Math.round(performance.now() - started)
   return { ...asked, isOk: error === null, latencyMs, error }
 }
