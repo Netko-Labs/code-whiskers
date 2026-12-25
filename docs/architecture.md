@@ -552,494 +552,328 @@ stateDiagram-v2
   interrupted --> pending: queued again, twice per push
 ```
 
-- *Admission.* One running review per pull request, and across every container as many as
-  `instance.limits` allows (three when nobody said), asked at each start. Both are counted in the
-  table under one advisory lock, which also orders everything else that changes a push, its review
-  and its pull request.
-- *The newest head wins.* A waiting review is dropped at once. A running one looks at its checkpoints
-  whether it still has a point (before the model is asked, before each retry, before anything is
-  posted), and asks GitHub, whose word can be ahead of its webhooks. A review dropped or stopped this
-  way posts nothing, and whatever ends `superseded` is no round and no base for a delta.
-- *Heartbeat.* A process touches the rows it runs every 30 seconds, and all that wait. A running row
-  quiet for three minutes has lost its worker; age alone says nothing, since a review may wait out a
-  usage limit. One container claims it (`update … returning`). A round that was stored it tells; else
-  it closes the row and queues the push again. The third loss on one push is a failure: the push may
-  be what stops the worker. `SIGTERM` starts nothing new, notes what each review has spent and dates
-  the heartbeats back, so the next container takes over within half a minute. Only what is on its way
-  to GitHub gets up to 20 seconds to finish: a verdict, the end of a dropped push's check, a decision
-  being counted and an answer somebody waits for. Who waits for one that is not done by then is told so
-  where they asked. A mention or a resolved thread that comes meanwhile is refused, so GitHub is asked
-  for it again, and so is a decision from the console or a coding agent's reply, which are sent again; a
+- **Admission.** One review runs per pull request, and across every container as many as
+  `instance.limits` allows, asked at each start. Both are counted in the table under one advisory
+  lock (`REVIEW_STATE_LOCK`), which also orders everything else that changes a push, its review and
+  its pull request.
+- **The newest commit wins.** A waiting review is dropped at once. A running one asks at its
+  checkpoints whether it still has a point: before the model is asked, before each retry, before
+  anything is posted. It asks GitHub, whose word can be ahead of its webhooks. A review dropped or
+  stopped this way posts nothing, and whatever ends `superseded` is no round and no base for a
+  delta.
+- **Heartbeat.** A process touches the rows it runs every 30 seconds, and all that wait. A running
+  row quiet for three minutes has lost its worker; age alone says nothing, since a review may wait
+  out a usage limit. One container claims it. A round that was stored it tells; else it closes the
+  row and queues the push again. The third loss on one push is a failure, because the push may be
+  what stops the worker.
+- **SIGTERM** starts nothing new and dates the heartbeats back, so the next container takes over
+  within half a minute. What is on its way to GitHub gets up to 20 seconds, and whoever waits for an
+  answer that is not done by then is told so where they asked. A mention, a resolved conversation, a
+  decision from the console or an agent's reply that comes meanwhile is refused and sent again; a
   push is taken and waits in the table.
-- *Paid for once, told once.* A round is stored, findings and all, before anybody hears of it: neither
-  GitHub refusing the review nor a worker that stops has it paid for again. Every posted review ends
-  with its row's id in a hidden mark (`<!-- whiskers-review … -->`), and where nobody knows whether
-  GitHub has it (a worker took over, an answer got lost) that mark is looked for first, with one
-  request. So the review is posted once, and only what is missing after it is caught up on: the check,
-  the conversations it settles, the lessons, the brief. A stored round is handed on once: a push that
-  stops the next worker too is read again. What GitHub was told by then counts: a conversation the bot
-  closed stays settled unless the blocker is found again, and a verdict is posted only where GitHub
-  shows another one.
-- *The check.* `queued` with the row, `in_progress` with the start, then `success` or `failure` with a
-  verdict, `action_required` after a failure, `cancelled` for a push that was not reviewed. It is
-  finished before the row is closed, so whoever takes over a half-closed review finds it. GitHub goes by
-  the newest run: every review that is asked for opens one, and the last one of a commit finishes all
-  that are open, whichever container opened them. So a commit that is to be read again, against a new
-  base branch, keeps its check open until then. A result GitHub does not take is offered again.
-  `neutral` is never used for a failure: GitHub counts it as passed.
-- *One commit, several pull requests.* A branch can be offered to `main` and to `release`, and GitHub
-  keeps one check for both. Each run carries the number of its pull request (`external_id`), and a
-  review finishes only its own. The rule (`review/check-run/finish.ts`): the check shows the last word
-  on one of the open pull requests with that head, and is green only while all of them may be merged.
-  GitHub's documentation calls the run that ended last the latest, and its lists go by the one made
-  last, so the rule holds for both. Before a verdict that clears one of them goes out, the last word on
-  another that has a blocker or was not read is said again: made last, with an end a second later. When
-  a pull request closes or gets another push, those it leaves on the commit are weighed again.
-- *Failure.* One comment per push. *Re-run* on the check (`check_run` or `check_suite`
-  `rerequested`) and `@code-whiskers review` read the whole diff again.
-- *Pull request state.* Every `pull_request` webhook updates the row, whatever its action. A new base
-  branch is a new diff and has it read whole, whichever webhook or answer names it first: the one
-  that is about it (`edited`) may come after a push, or never. The branch and the review it asks for
-  are stored in one transaction, so a push heard of in the same moment finds both. A review keeps the
-  branch it was about (`base_ref`), and its verdict stands for no other: not for the status, the
-  contract or the brief once we know of the new one, and not for a merge from the moment GitHub names
-  it. In a paused repository the reading it asks for ends unread, and the old verdict with it.
-- *The last word on a commit is its newest review.* While a second reading waits or runs, and also
-  when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead` is false) and
-  a reopened pull request is reviewed again. A whole read that was asked for stays owed until a
-  review finishes: if a push comes first, its review reads everything instead of only what changed,
-  and no other commit has a verdict meanwhile. One that was reviewed before, or whose review still
-  waits or runs, is reviewed anew when it is pushed again.
-  A push back to a commit reviewed before is reviewed again as well once another one was reviewed in
-  between: decisions made since are kept with the newest round alone.
+- **Paid for once, told once.** A round is stored with its findings before anybody hears of it, so
+  neither GitHub refusing the review nor a worker that stops has it paid for again. Every posted
+  review ends with its row's id in a hidden mark (`<!-- whiskers-review … -->`). Where nobody knows
+  whether GitHub has it, that mark is looked for first, and only what is missing after it is caught
+  up on: the check, the conversations, the lessons, the brief. A stored round is handed on once; a
+  push that stops the next worker too is read again.
+- **The check** is `queued` with the row, `in_progress` with the start, then `success` or `failure`
+  with a verdict, `action_required` after a failure and `cancelled` for a push that was not
+  reviewed. `neutral` is never used for a failure, because GitHub counts it as passed. The check is
+  finished before the row is closed. GitHub goes by the newest run, so every review that is asked
+  for opens one, and the last one of a commit finishes all that are open. A result GitHub does not
+  take is offered again.
+- **One commit, several pull requests.** GitHub keeps one check for a commit, so each run carries
+  the number of its pull request (`external_id`) and a review finishes only its own. The check shows
+  the last word on one of the open pull requests with that head, and is green only while all of them
+  may be merged (`review/check-run/finish.ts`): before a verdict that clears one goes out, the last
+  word on another that has a blocker or was not read is said again as the newest run. When a pull
+  request closes or gets another push, those it leaves on the commit are weighed again.
+- **A new base branch is another diff**, whichever webhook names it first; the one about it
+  (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
+  one transaction. A verdict stands only for the branch it was about (`base_ref`).
+- **The last word on a commit is its newest review.** While a second reading waits or runs, and also
+  when it broke or was dropped, the verdict before it clears no merge (`isCurrentHead`). A whole
+  reading that was asked for stays owed until a review finishes: if a push comes first, its review
+  reads everything. A push back to an older commit is reviewed again when another one was reviewed
+  in between, because the newest round alone holds the decisions made since.
 
-**`finding`** — `id`, `review_id` (FK, same DB), `file`, `line`, `severity`, `category`,
-`title`, `body`, `suggestion`, `fingerprint` (`wf_` + 6 hex, stable across rounds), `done_when`,
-`evidence` (the lines it quotes, whole, with any token in them masked), `since_round`, `thread_url`
-(the inline comment on GitHub), `recheck` (whiskers 0020, for a blocker of an earlier round: `open`
-or `unchecked`, else null) with `recheck_reason` (what is still missing, or why nobody could tell),
-`created_at`. A review's findings are every finding open at its head: fresh, repeated, and blockers
-of earlier rounds that nothing settled, whether or not the delta shows them.
-`GET /v1/hotspots` counts what was raised in the last 90 days per directory (three levels deep), each
-finding once per pull request and whether or not it was fixed since, with the `owners` CODEOWNERS
-names. GitHub is asked for those in the background, never inside the request: `isOwnerKnown` is false
-until it has answered, and open consoles are told when it has.
-`GET /v1/hotspots/findings?repository=owner/name&directory=` lists what one of those rows counted, by
-pull request.
+## The fix loop
 
-**The fix loop.** A coding agent pushes, whiskers reviews, the agent reads the verdict and pushes
-again until the PR is `mergeable`; a person merges, or the agent where the repository lets it. The
-bot never pushes; the PR's threads stay the record.
+A coding agent pushes, whiskers reviews, the agent reads the verdict and pushes again until the pull
+request is `mergeable`. A person merges, or the agent where the repository lets it. What people see
+of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 
-- *Finding ids.* A new finding's id hashes `owner/repo#pr`, file and title. The inline comment
-  carries it in a hidden `<!-- whiskers-finding wf_… round=N -->` marker, so the next round reads
-  it back from the thread; a finding settle matches to a thread (or, without one, to a row of the
-  last review) inherits its id and `since_round`. Two findings never share an id in one round.
-- *Verdict.* Over every open finding: any `critical` → `blocked`; any `high` → `needs_changes`; a
-  review that skipped sections → `needs_changes`, or `needs_human` when all it missed was too long
-  to read, which no push has to fix; else `mergeable`. A team rule marked `blocker` makes its
-  violation `high` (the rule a finding came from is not tracked yet), so it asks for changes rather
-  than blocking. A repeat the model now rates lower keeps the severity of its open blocking thread.
-  `needs_human` replaces any non-mergeable verdict at round 5, or when two pushes in a row leave
-  the same blockers (every open one raised by round N-2, and looked at again in both rounds since: a
-  check that could not be made is no stall). Ending at `mergeable` or
-  `needs_human` posts the merge brief comment (`GET /v1/reviews/pr/:owner/:repo/:number/brief`);
-  once there, every round, docs-only pass and recompute edits it, whatever the verdict. When its
-  commit was to be reviewed again and that failed, it says so instead of the verdict (`isReplaced`).
-  A fixed high/critical blocker becomes a `lesson` note. `GET /internal/loop/readiness?pr=` adds CI on the
-  current head, its check runs and its commit statuses (`ci`: `green`, `pending`, `failing`, `none`,
-  or `unknown` when GitHub calls the commit `unstable` over a status the App may not read;
-  `canReadStatuses` says whether it may), what the review could not read (`incomplete`), and whether
-  the pull request is open, a draft, closed or merged (`pullState`); studio's `merge_readiness`
-  combines it with `repository.is_agent_merge_allowed`.
-  `mergeable` is exactly when the GitHub review approves; a review that did not read everything
-  posts a comment and withdraws the bot's approval of an earlier push.
-- *Coverage.* `planChunks` cuts a file longer than the provider's chunk on its hunks, and inside a
-  hunk when it has to, repeating the file header: 8 parts a file at most. Unread are the parts past
-  that, a line longer than a chunk, a file GitHub reports changed lines for but sends no patch, the
-  files past the 3,000 it lists, and a section no attempt got an answer for. Binaries, renames and
-  long deleted files are not. After a partial review the next push reads the whole pull request
-  again, unless every file it missed is still too long: then it reads its delta and those files stay
-  unread.
-- *Delta.* GitHub's compare of the last reviewed sha to the head also holds what a merge from the
-  base branch brought in, so `narrowDelta` keeps the hunks that change a line the PR's own diff
-  shows. Nothing left means nothing is read and no round: the review is stored as an empty delta with
-  the number of the round it leaves standing, and that round's open suggestions whose line is still
-  there. Open blockers are checked all the same, since a merge can bring the fix in; the same goes for
-  a push that changes only docs.
-- *Checked again.* Once the change is read, every blocker of an earlier round that nobody answered
-  gets a ruling (`review/recheck`), in a delta and in a whole read, raised again or not: does what its
-  `done_when` asks for hold in the code now? One question covers all of them: each claim with what was
-  said on it since, the code at the head around its place and around the places those words name, and
-  what changed since the first of them was raised, in whichever file (after a force-push, since a
-  later round that raised one, else the whole pull request). The Claude checker answers in the
-  review's own checkout; else the review model does, in one structured call. Without an open blocker
-  nobody is asked. 12 a round at most: those a coding agent waits for, then those left `unchecked`
-  before, then the most severe, then the oldest. `fixed`, and `withdrawn` for a problem that was never
-  there, count only with a quoted line of code that is in the file at the head; a comment is no such
-  line. All else leaves the blocker open: `open` with what is still missing, `unchecked` with why
-  nobody could tell (the call failed, the proof is not in the code, past the 12). A pull request that
-  no longer changes the file lets go of its blockers without a model, unless GitHub cut the list of
-  files. One a person opened again stands on their word while the code is the same, and later needs a
-  line written since a review could last tell about it: a check that was wrong once repeats itself on
-  the same code. After a force-push nobody can tell which lines are new, and a person settles it. A
-  second look at one commit asks only about what was `unchecked`, and what a coding agent has answered
-  since. All that comes from the pull request is fenced as data in the prompt.
-- *Let go.* The bot resolves the thread (GraphQL `resolveReviewThread`, which takes the App's contents
-  write permission) and then says why: `Fixed in <sha7>.` or `Withdrawn.`, the reason, and a link to
-  the line that shows it. Where GitHub refuses to resolve, it says that instead, with a hidden mark, so
-  that the open thread does not pass for one somebody opened again, and the finding stays let go of by
-  the ids its round stored. A thread closed that way settles nothing, nor does one the bot closed with
-  no word from anybody on why: raised again, the finding is fresh and keeps its id.
-- *Answers.* `isInsider` is the one rule for who settles a finding or commands the bot, shared by
-  threads, reactions and mentions: GitHub's `OWNER`, `MEMBER` or `COLLABORATOR` association, else
-  write permission (GitHub names no association for whoever reacted or resolved, and hides private
-  members), never a bot. A mention's author and thread are looked up before the webhook is answered,
-  so a GitHub that says nothing makes it a failed delivery, which is asked for again; a refusal is
-  logged. An insider's reply, 👎 or resolved thread is an answer; a mention that asks
-  for a fix, a review or an explanation is not. Everybody else's words reach the next review as
-  remarks that settle nothing. A thread with the bot's closing word on it that is open was opened
-  again: what was said before no longer settles it, and a plain reply since then is the reason. A
-  console dismissal is an answer too: by `file:title`, under any title the finding has had on the
-  PR, else to whatever is worded like it. Decisions are read when a review starts and again when the
-  model is done.
-- *Disputed.* A coding agent's `disagree` has the finding checked against the code right away
-  (`agent-replies`, `review/ruling`): by the Claude checker in a checkout of its own where a checker
-  model is set, else by the mention model over the finding's file, the places the objection names
-  and what the PR changes there. A withdrawal counts only with a quoted line that is in the code at
-  the head; then the thread is resolved, and a recompute corrects the verdict and names the finding
-  in `withdrawn_since_last_round`, unless a review under way by then does. Anything else leaves the
-  finding open. The answer on the thread carries a hidden `<!-- whiskers-ruling … round=N -->` mark,
-  which is how one ruling per finding and round is kept; a check that failed may be asked for once
-  more. An objection to a blocker while a review waits or runs gets no check of its own: that
-  review's ruling is the answer. `fixed` always gets the review's: on the thread when the blocker is
-  still open, else as the closing word. A withdrawn finding leaves no don't-flag note. An objection
-  to one whose conversation somebody opened again gets no check: a person settles it, or a line that a
-  later push writes. The spend is logged, not stored.
-- *Recompute.* A decision made later counts without a push or a model (`review/recompute`). It is
-  asked for by `ignore`, a 👎, a finding's thread resolved or opened again (the
-  `pull_request_review_thread` webhook; until the App sends one, the reaction scan looks for it, and
-  compares who closed each conversation with what was counted last as well as with its last look: a
-  merge may have been asked for in between, and what an outsider closed counts once a maintainer
-  closes it again) and by studio after a finding is dismissed or brought back in the console: `POST
-  /internal/reviews/recompute` `{ repo, file?, title? }`, in the background, never holding up the
-  click. After every start of the worker the scan asks once for each open PR it watches (those
-  reviewed in the last 30 days): for what it was told while it was away, and for a check GitHub did
-  not take from the worker before it. A recompute weighs the last completed round again and corrects
-  the check, the bot's own review, the stored findings and verdicts, the threads of console
-  dismissals and the merge brief. While a review of the PR waits or runs it waits for that, and
-  counts as soon as that ends: an agent merges on a verdict within seconds. It does nothing once the
-  PR closed, the head moved, or the commit was to be read again and that review ended without a
-  verdict: the next review counts the decision. Where none comes, as the commit already has its
-  verdict (the PR was reopened, or a push taken back), that verdict is weighed again. So it is before
-  `merge_pr` merges: the worker may not have heard of a decision yet, or still be telling GitHub. A
-  docs-only pass does so without a model: it weighs the last round the same way before it says
-  anything, and has the push read when GitHub or studio does not tell what was decided. A finding
-  answered on GitHub leaves the review; one dismissed in the console keeps its row, to be brought
-  back there, and is left out of the contract, the check and the brief. `ignore` and a 👎 are recorded
-  in the console first, and a scan records every 👎 of a PR before it asks for one recompute: one the
-  console has not heard of is an answer like any other, and its finding leaves the review. Where
-  something else is decided, or a docs-only push passes, before the scan or the webhook comes, the
-  finding is put back once the console has it.
-- *Status.* `GET /internal/loop/status?pr=owner/repo#n&sha=` says where the newest push stands:
-  `queued`, `running`, `completed`, `failed` (with `error`), `none` (nothing started yet), `paused`
-  (the repository is, so nothing will), `closed`, or `superseded` when a newer push took over and
-  nobody has named it yet. A review dropped because the repository was paused reads as `paused` and,
-  once it is resumed, as `failed`; one that lost its worker stays `running` until it is `queued`
-  again. Beside it stands what the last finished review said (`reviewedHead`, `verdict`, `round`,
-  open counts, `incomplete`): the word on `head` only while the state is `completed`. GitHub's
-  webhooks name the newest push (`pull_request.synced_at`); GitHub is asked when they have not, or
-  when the optional `sha` or a review that began since is of a commit they did not mention: four
-  seconds at most, and its answer serves for 15 s or until a newer review begins. If it does not
-  answer about that `sha`, `head` is null. Names match in any case. `POST /internal/loop/review`
-  starts another review: after a failed one, or after a finished one that got no answer for a
-  section (all of the pull request is read again) or for an open blocker (only that is asked about,
-  with nothing read). Never after `needs_human`, and three times a push at most. It also starts the
-  review of a new base branch that never began.
-- *Contract.* The check run's title leads with the verdict and round, then what was not read, and is
-  `failure` unless `mergeable`; its summary says what each blocker that was checked again still
-  lacks, and `output.text` holds the contract as fenced JSON. GitHub refuses a check over 65,535
-  characters, so a longer contract leaves out its suggestions there, then its lightest blockers, and
-  says how many. A review that would be too long leaves out the lightest of the findings that are not
-  on a changed line, the only ones it has in its own text.
-  `GET /v1/reviews/pr/:owner/:repo/:number` returns the same for the latest completed review (404
-  when there is none), with `?sha=` for the one of that commit where it has one: `{ pr, head, round,
-  verdict, blockers[], suggestions[], fixed_since_last_round[], withdrawn_since_last_round[],
-  is_replaced }`, each finding `{ id, since_round, file, line, severity, title, done_when, evidence,
-  thread }`, and on a blocker that was checked again `still_missing` or `not_checked`. A review that
-  did not read everything adds `incomplete: { skipped, total, reason, files }`, its counts in
-  sections; `files` names fifty at most, and `more_files` counts the others. `reason` is `no_answer`,
-  which another review can cure, or `too_long`, which is for a person. `is_replaced`: a later review
-  took its place or was meant to, so nothing is merged on it.
-  A blocker brought back in the console is listed at once, and neither this nor the brief says
-  `mergeable` beside one, even before the recompute is done. Schema: `ReviewContractSchema` in
-  `whiskers-domain`; builder: `getPullRequestContract`.
+- **Finding ids.** `wf_` and six hex digits of a hash over the pull request, the file and the title.
+  The inline comment carries it in a hidden `<!-- whiskers-finding wf_… round=N -->`, so the next
+  round reads it back from the conversation, or without one from the row of the last review. A
+  finding matched to an earlier one keeps its id and its `since_round`. Two findings never share an
+  id in one round.
+- **Verdict.** Over every open finding: any `critical` is `blocked`, any `high` is `needs_changes`,
+  a review that skipped a part is `needs_changes`, else `mergeable`. A finding the model rates lower
+  the second time keeps the severity of its open conversation. `needs_human` replaces the first two
+  at round 5 (`MAX_ROUNDS`), and when two pushes in a row left the same blockers though each was
+  looked at both times; and it is the verdict when nothing blocks and all that was missed is too
+  long to read. `mergeable` is exactly when the bot approves.
+- **Coverage.** `planChunks` cuts a file longer than the provider's chunk at its hunks, and inside a
+  hunk when it has to, repeating the file header. Unread are the parts past the eighth, a line
+  longer than a chunk, a file GitHub reports changed lines for but sends no patch, files past the
+  3,000 it lists, and a part no attempt got an answer for. After a partial review the next push
+  reads the whole pull request again, unless all that was missed is still too long.
+- **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
+  branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
+  shows. When nothing is left, nothing is read and it is no round. Open blockers are checked all the
+  same, since a merge can bring the fix in.
+- **Checked again** (`review/recheck`). After every push one question goes over all open blockers of
+  earlier rounds that nobody answered, 12 at most: does what `done_when` asks for hold in the code
+  now? It gets each claim with what was said on it, the code around its place and around the places
+  those words name, and what changed since, in whichever file. The Claude checker answers in the
+  review's own checkout, else the review model in one structured call. `fixed` and `withdrawn` count
+  only with a quoted line of code that is in the file at that commit, and a comment is no such line.
+  Everything else leaves the blocker open: `open` with what is missing, or `unchecked` with why
+  nobody could tell. A pull request that no longer changes the file lets go of its blockers without
+  a model.
+- **A blocker somebody opened again** stands on their word while the code is the same, and later
+  needs a line written since: a check that was wrong once would repeat itself on the same code.
+  After a force-push nobody can tell which lines are new, and a person settles it.
+- **Let go.** The bot resolves the conversation (`resolveReviewThread`, which takes the App's write
+  permission for contents) and then says why: `Fixed in <sha>.` or `Withdrawn.`, the reason, and a
+  link to the line. Where GitHub refuses, it says that, with a hidden mark so that the open
+  conversation does not pass for one somebody opened again. A conversation the bot closed settles
+  nothing by itself: raised again, the finding is open and keeps its id.
+- **Whose word counts.** `isInsider` is the one rule, for conversations, reactions and mentions:
+  GitHub's `OWNER`, `MEMBER` or `COLLABORATOR`, else write permission, never a bot. An insider's
+  reply, 👎 or resolved conversation is an answer; a mention that asks for something is not.
+  Everybody else's words reach the next review as remarks. A dismissal in the console counts by
+  `file:title`, under any title the finding has had. Decisions are read when a review starts, and
+  again when the model is done.
+- **Disputed** (`agent-replies`, `review/ruling`). A coding agent's `disagree` has the finding
+  checked right away, by the Claude checker in a checkout of its own, else by the mention model over
+  the file and the places the objection names. A withdrawal counts only with a quoted line, as
+  above, and the review the finding was open in then names it as withdrawn, or the one under way by
+  then does. The answer carries a hidden `<!-- whiskers-ruling … round=N -->`, which keeps it to one
+  ruling per finding and round; a check that failed may be asked for once more. While a review waits
+  or runs, that review's own check is the answer.
+- **Recompute** (`review/recompute`). A decision made later counts without a push or a model. It is
+  asked for by `ignore`, a 👎, a conversation resolved or opened again, and studio after a finding is
+  dismissed or brought back. It weighs the last completed round again and corrects the check, the
+  bot's review, the stored findings, the conversations and the merge brief. While a review waits or
+  runs, it waits for that. It does nothing once the pull request is closed or its head has moved:
+  the next review counts the decision. A docs-only push weighs the last round the same way, and so
+  does `merge_pr` before it merges.
+- **Status.** `/internal/loop/status` says where the newest push stands: `queued`, `running`,
+  `completed`, `failed`, `none`, `paused`, `closed` or `superseded`, beside what the last finished
+  review said. GitHub is asked only when its webhooks have not named the commit in question, for
+  four seconds at most, and its answer serves for 15. `POST /internal/loop/review` starts another
+  review after a failed one, or after one that left a part or a blocker without an answer. It
+  refuses once three reviews of a push ended like that, and after `needs_human`.
+- **Merging.** `/internal/loop/readiness` adds what GitHub says of the current commit: every check
+  run and commit status (`ci`), whether the App may read statuses, and the state of the pull
+  request. Studio adds whether the repository lets agents merge. `/internal/loop/merge` weighs the
+  verdict again, checks all of it once more and merges with the commit it checked, so GitHub refuses
+  when a newer one has landed.
+- **Contract.** `ReviewContractSchema` in `whiskers-domain`, built by `getPullRequestContract`: the
+  same JSON at `/v1/reviews/pr/:owner/:repo/:number` (with `?sha=` for one commit) and at the end of
+  the check's details.
 
-**Review providers.** The reviewer settings (studio `setting` rows `reviewer.settings` and
-`reviewer.credential.*`, keys AES-GCM encrypted with `ENCRYPTION_KEY`) select one implementation of
-`ReviewProvider`; whiskers reads them decrypted from `/api/internal/reviewer` (60 s cache), lays
-them over its env (`applyStudioReviewer`; env is the fallback, switching provider drops the env's
-models) and rebuilds the provider only when the fingerprint changes
-(`packages/whiskers/service/src/review/providers`): `openrouter`, `ai-gateway` and `openai` share
-one single-shot path (one `generateObject` per chunk; only the model factory differs); `claude`
-runs the Claude Agent SDK over a read-only checkout. A provider opens one session per review
-(a checkout for an agent, nothing for a single-shot one) and answers per chunk; grounding,
-settling and the verdict are common. A `ReviewProviderError` is the provider's, not the chunk's: a
-transient one (rate limit, overload, or no key in the env while studio does not answer) goes to the
-review-level retry, honouring a reset within 15 minutes; a permanent one (dead token, unknown model)
-fails the review with its message. `model` records the provider's model. OpenRouter, the AI Gateway
-and `claude` name what a call cost, OpenAI does not; the sum is kept with the review whatever became
-of it. The agent plumbing (`providers/agent`: checkout, env from names, path guard, JSON schema) is
-harness-agnostic, so another agent SDK plugs in beside `claude`. The harness runs in the worker
-process: the bot is read-only, so its boundary is the tool layer — `Read`/`Grep`/`Glob` behind the
-path guard, no network tool, no setting sources — plus an env that never holds the worker's own
-secrets. `GET /internal/reviewer` says who reviews, who checks (`checker`) and who answers mentions
-(`mention`, a provider of its own), which `keys` the worker holds and every problem among them;
-`POST /internal/reviewer/test` asks each for one tiny answer (`checks`, one per role). `github` in
-the same answer is what keeps GitHub away, each as what to do about it and by the variable's name:
-`app` (id or key not set, a key that is none, or both turned down by GitHub) and `webhooks` (secret
-not set, or GitHub's list of deliveries says this worker answered the newest with 401).
-`GET /internal/github/access` refuses with the same words, and `POST /api/orgs/sync` hands them on as
-a 424.
+  | Field | |
+  | --- | --- |
+  | `pr`, `head`, `round`, `verdict` | |
+  | `blockers`, `suggestions` | `{ id, since_round, file, line, severity, title, done_when, evidence, thread }`, and `still_missing` or `not_checked` on a blocker that was checked again |
+  | `fixed_since_last_round`, `withdrawn_since_last_round` | Ids |
+  | `incomplete` | `{ skipped, total, reason, files, more_files }` when a part was not read. `no_answer` is worth another review, `too_long` is for a person |
+  | `is_replaced` | A later review took its place, or was meant to: do not merge on it |
 
-### Errors
+  GitHub takes 65,535 characters in a check, so a longer contract leaves out its suggestions there,
+  then its lightest blockers, and says how many. A review that would be too long leaves out the
+  lightest of the findings that are on no changed line, the only ones in its own text.
 
-**`issue`** — `id`, `project_id`, `fingerprint`, `title`, `level`, `culprit`, `event_count`,
-`user_count`, `first_seen`, `last_seen`, `first_release`, `last_release`. Unique on
-`(project_id, fingerprint)`. The fingerprint is the SDK's (`{{ default }}` in it stands for the key
-the event has anyway), else type, value and top in-app frame, else the message. What changes from one
-occurrence to the next — ids, numbers, dates, a query's values, text quoted next to a frame, a
-bundle's content hash — is taken out first; a key with none of those stays as it is, and an issue
-opened under its old key keeps its events. Keys over 2,000 bytes are cut and hashed.
-`first_release` is stored because retention deletes the event it came with first. The lifecycle columns — `status` (`unresolved` \| `resolved` \|
-`archived`), `resolved_in_release`, `resolved_at`, `archived_until`, `archive_until_events`,
-`archive_until_users` (target totals), `regressed_at`, `unarchived_at` — are a **mirror** of studio's
-`triage_state`, never decided here except by a recurrence. `regressed_at` is the last time a resolve
-did not hold, `unarchived_at` the last time an archive ran out; resolving or archiving again keeps
-both, so past regressions still count and an undo brings the mark back. Badges (`new`, `regressed`,
-`spiking`) and `isReturned` are derived per read, never stored. `isReturned` stands apart because a
-console tab from before it refuses a list with a badge it does not know. `GET
-/v1/issues?attention=true` asks the whole table for the open issues that carry one of the four, which
-is what the console's inbox holds. The event the console sends to test a DSN opens an issue like any
-other, but earns no badge and counts nowhere below: it proves a connection, it is no problem to
-solve.
+## Review providers
 
-`GET /v1/overview?range=24h|7d|30d&projectId=…&repository=…&owner=…` buckets events
-(`received_at`), new issues (`first_seen`), `regressions` (what came back, by the later of
-`regressed_at` and `unarchived_at`) and reviews (when they finished, failed apart; one a newer push
-overtook never did) over the range — hourly, six-hourly or daily, aligned to the step — plus the
-unresolved count now. `projectId` scopes the error side, `repository` the reviews, or `owner` for a
-whole organization's; a project scope without either counts no reviews. Nothing is stored for it: it
-is a handful of grouped scans. `projectId` takes up to 200 ids on every read; more are refused with
-a 422 rather than answered for some of them.
+`packages/whiskers/service/src/review/providers`. The settings pick one implementation of
+`ReviewProvider`: `openrouter`, `ai-gateway` and `openai` share the path that asks once per chunk
+and differ in how the model is made; `claude` runs the Claude Agent SDK over a read-only checkout.
+The worker lays studio's settings over its env (`applyStudioReviewer`) and builds the provider again
+only when they change.
 
-**`event`** — `id`, `issue_id`, `project_id`, `event_id`, `level`, `message`, `environment`,
-`release`, `user_key` (sha256 of the SDK's user id, else
-email, else IP; counting people needs no more), `payload` jsonb, `received_at`. The payload is
-everything the SDK sent, the user included, until the event expires; only characters Postgres refuses
-(NUL, half a surrogate pair) and anything nested more than 100 levels deep are dropped from it.
-Unique on `(project_id, event_id)` so SDK retries are stored once.
+A provider opens one session per review and answers per chunk. Grounding, settling and the verdict
+are the same for all. A `ReviewProviderError` is about the provider and not the chunk: a transient
+one (rate limit, overload) goes to the review's own retry, which waits up to 15 minutes for a limit
+to reset; a permanent one (a refused key, an unknown model) fails the review with its message.
 
-**`release`** — `id`, `project_id`, `version` (unique per project), `repository` and
-`commit_sha` (null falls back to the project's repository and to a sha-like version),
-`first_seen`, `last_seen`, `created_at`, `commits_synced_at`. Created at ingest on an event's first
-sight of a release (one upsert a minute per release, off the event path) or by a deploy; 0008
-backfilled it from events. What a release brought (events, new issues, environments) is read off
-`event` and `issue`, never stored.
+The bot is read-only, so the agent runs in the worker's process and its boundary is the tool layer:
+`Read`, `Grep` and `Glob` behind a guard that refuses paths outside the checkout, no network tool,
+no settings of the repository or the machine, and an environment made from a list of names that
+holds none of the worker's own secrets. The checkout is shallow, cloned with a token that can only
+read contents, without `.git`. The parts around the SDK (`providers/agent`) know nothing of Claude,
+so another agent SDK fits beside it.
 
-**`deploy`** — `id`, `release_id` (FK, cascade), `environment`, `deployed_at`, `url`, `name`.
-Written by `POST /api/:projectId/deploys` with a project client key; the newest per environment is
-what runs there.
+`/internal/reviewer` says who reviews, who checks and who answers mentions, which keys the worker
+holds, and every problem among them by the name of the variable that mends it, GitHub's included.
 
-**`release_commit`** — `(release_id, sha)` PK, `message`, `author_name`, `author_login`,
-`author_avatar`, `committed_at`, `pr_number`, `files` jsonb. The range since the previous
-release's sha, read through the GitHub App (newest 50, files per commit); a review verdict is joined
-per read from `review`. Suspect commits are commits of an issue's first release whose files match
-its in-app frames; a compiled one (`dist/cart.js`) goes by the source it came from.
+## Errors
 
-`GET /v1/releases` takes `projectId`, `q` (part of a version or its commit), `environment` (several
-separated by commas), `open=true` (something it brought, or brought back, is unresolved), `cursor` and
-`limit`. With a limit it answers a page, `{ releases, nextCursor, total, environments }`; without one,
-the newest 100 as a plain array. What an environment runs now is read over the whole scope, never over
-the page. `GET /v1/releases/detail` answers the first page of each list and its total;
-`/v1/releases/issues?list=new|regressed|resolved` and `/v1/releases/deploys` page the rest.
+**Coming in.** A Sentry SDK posts to `/api/:projectId/envelope` or `/store` with an enabled client
+key. Of an envelope only the event is kept, and Sentry's protocol has no more than one in it. An
+event may have 1 MiB and 100,000 objects and lists; a larger one in an envelope is left out, with a
+line in the worker's log. A body may be gzip, deflate or br, twice at most, 1 MiB as sent and 20 MiB
+unpacked, or 1 MiB on `/store`, where it is the event. Past that the answer is a 413, and a 415 for
+any other packing.
 
-### Telemetry
+**Grouping.** An event belongs to the issue with its fingerprint: the SDK's, where `{{ default }}`
+stands for the one the event has anyway; else the type and text of the error with the top frame of
+the app's own code; else the message. What changes from one occurrence to the next is taken out
+first: ids, numbers, dates, a query's values, text quoted next to a frame, a bundle's content hash.
+A key past 2,000 bytes is cut and hashed. A browser stack reads as the bundle sent it, because there
+are no source maps; its minified names stay out of the key, so a new build does not open every issue
+again.
 
-**`log_line`** — `ts`, `project_id`, `level`, `service`, `message`, `trace_id`, `environment`,
-`version`, `owner`, `attributes` jsonb.
+**Reading.** `GET /v1/issues` filters, sorts and pages. Three badges and `isReturned` are worked out
+per read: `new` and `regressed` mean the last seven days, `isReturned` that an archive ran out in
+them, and `spiking` an hour with more than ten events and more than ten times the hourly average of
+the week before. `regressed=true` and `returned=true` ask for a list of their own, and
+`attention=true` for every open issue that carries one of the four, which is what the inbox holds.
+The event the console sends to test a DSN makes an issue like any other, but it earns no badge, and
+the overview's series and totals leave it out.
 
-**`span`** — `trace_id`, `span_id`, `parent_span_id`, `project_id`,
-`service`, `name`, `duration_ms`, `status`, `ts` (microseconds, which order the spans of a short
-trace), `environment`, `version`, `owner`, `attributes` jsonb, `events` jsonb (OTLP
-span events, capped at 32; the status message lands in `otel.status_description`).
+`GET /v1/overview?range=24h|7d|30d` counts events, new issues, what came back, deploys and finished
+reviews, by the hour, six hours or day. `projectId` narrows errors and deploys, `repository` or
+`owner` the reviews; a project alone counts none of those.
 
-There is no `service` table: a service is whatever name its rows carry. Its version, environment and
-owner are columns on each row because the console filters and groups by them (ten times faster than
-reading them out of `attributes`), and its owner's repository is the one linked to the project.
+## Releases
 
-**`usage_day`** — `(day, kind, project_id)` PK, `kind` (`event` \| `log` \| `span` \| `review`),
-`count`, `updated_at`. Rows stored per UTC day, so an operator can hold volume against retention and
-disk after the rows themselves are gone. A review counts on the day it ended, a push nobody read
-never does. An hourly pass counts yesterday and today, further back after the worker was down, and
-everything still stored the first time. Retention never deletes it and a count never shrinks. A
-counted day has a row even at zero; a day without one is unknown. Read by `GET /v1/usage?days=30`,
-one entry per day.
+A release begins with the first event that names it, or with a deploy from CI. Its events, new
+issues and environments are read off `event` and `issue`. When its repository and commit are known,
+the worker reads the commits since the previous release through the App: the newest 50, with up to
+100 files each. Each is linked to its pull request and that one's verdict.
 
-**Decision: the worker keeps its own usage.** The first plan pushed it into studio, to survive a
-wedged worker. But machines produce it at volume, which is whiskers' side of the one rule, and a
-copy that stops moving would read as a quiet day instead of a broken worker.
+**Suspect commits** of an issue are commits of its first release that changed a file in its stack.
+The last two parts of the path have to agree, and a compiled file (`dist/cart.js`) goes by the
+source it came from.
 
-### Work
+`GET /v1/releases` with a `limit` answers a page, `{ releases, nextCursor, total, environments }`,
+and without one the newest 100 as a plain array. What an environment runs now is read over the whole
+scope, never over the page.
 
-No `job` table and no broker. Reviews wait in `review`; the rest are loops in the worker process,
-each safe to run in two containers at once:
+## Logs and traces
 
-| Loop | Every | Does |
+**Coming in.** OTLP over HTTP with JSON at `/otlp/v1/logs` and `/otlp/v1/traces`, with a client key
+in `x-codewhiskers-key` or as a bearer. Protobuf gets a 415 that says so. A request may be 5 MiB as
+sent, and 20 MiB and a million objects and lists unpacked; past that it gets a 413. It may bring
+10,000 records: those past that, and any that cannot be read, come back in OTLP's `partialSuccess`.
+An export is stored in one transaction, and while the worker or its database is away the answer is a
+503, because an exporter drops a batch that got a 500.
+
+| Of a row | |
+| --- | --- |
+| `service.name` | The service; `unknown` without one |
+| `service.version`, `deployment.environment.name`, `service.owner` | Columns of their own (`version`, `environment`, `owner`) and in `attributes` |
+| Text | 8,000 characters of a message, 1,000 of a span's name, 64,000 of attributes and as many of a span's events, 32 events. What goes past that ends in `…` |
+| Time | A row from more than an hour ahead gets the time it came in: it would lead every list and outlive retention |
+| Spans | One that claims more than 30 days keeps no duration; one whose id is over 200 characters is refused |
+
+**Reading.** All of it groups raw rows inside the window that was asked for.
+
+- `/v1/logs` filters by level, text, trace, span, environment and `attrs` (`key:value`), in the
+  order of the lines' own time. `/v1/logs/volume` counts lines per bucket.
+- `/v1/log-patterns` groups lines by their shape, and `issueId` names the issue whose message they
+  only repeat. The hash of a shape is what an inbox item of kind `log` refers to.
+- `/v1/traces` lists whole traces that began in the window, `before=<trace id>` pages on, and
+  `errors=true` with a service or an environment means something failed there. `/v1/traces/stats`
+  has their count, failures, p50 and p95.
+- `/v1/traces/:traceId` returns the first 10,000 spans, `/context` how many there are, its log lines
+  and its issues.
+- `/v1/services` lists who sent something, `/v1/services/stats` requests, errors, p50 and p95 for
+  the 200 busiest. A request is a server span or the root of a trace.
+- `/v1/telemetry/latest` says when the newest line and span are from. Null means that nothing was
+  ever sent.
+
+## Background work
+
+There is no job table and no broker. Reviews wait in `review`; the rest are loops in the two
+processes, each safe to run in two containers at once.
+
+| In whiskers | Every | |
 | --- | --- | --- |
 | Heartbeat | 30 s | Touches the reviews this process runs, and all that wait |
-| Sweep | 30 s, and at boot | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the check results it did not take |
-| Pull request state | 5 min | Adds a row for pull requests that only the release before migration 0013 reviewed. Asks GitHub about 25 at most: those whose state is a guess, and open ones that were silent for a day. Corrects rows; never starts a review |
-| Left-open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub, as one that stops may. Asks once for each |
-| Lost webhooks | 2 min | Reads the App's delivery log (GitHub keeps three days) and asks again for events that never arrived, after 1, 2, 4… minutes. The only way a push nobody heard of gets reviewed |
-| Alerts | 1 min | Evaluates the rules studio keeps |
-| Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and until GitHub sends their events which conversations were resolved, on pull requests reviewed in the last 30 days that did not close more than a day ago. One takes its turn every 15 min only once its last review is three days old, once it is closed, and while it has no finding or GitHub refuses to show it |
-| Retention | 1 h | Deletes telemetry past its days |
+| Sweep | 30 s, and at the start | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the checks it did not take |
+| Pull request state | 5 min | Asks GitHub about 25 at most whose state is a guess or that were silent for a day. Corrects rows, never starts a review |
+| Open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub |
+| Lost webhooks | 2 min | Reads the App's delivery log, which GitHub keeps for three days, and asks again for events that never arrived. The only way a push nobody heard of gets reviewed |
+| Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and which conversations were resolved until GitHub sends their events. [How long](reviews.md#answering-a-finding) |
+| Alerts | 1 min | Evaluates the rules |
+| Usage | 1 h | Counts yesterday and today into `usage_day`, further back after the worker was down |
+| Retention | 1 h | Deletes logs, spans and events past their days |
+
+| In studio | Every | |
+| --- | --- | --- |
+| Issue decisions | 30 s | Sends the worker what it did not take, and tells the consoles |
+| Alert deliveries | 1 min | Takes up deliveries a restart cut off, and arms rules that wait beside a destination |
+| Memberships | 1 h | Asks GitHub again about every membership older than a day |
 
 **GitHub's hour.** An installation may ask GitHub 5,000 things an hour, GraphQL counted apart, and
-Octokit does not fail after the last one: it sleeps until the hour is over. So what only looks around
-asks for little. The reaction scan lists comments with the `ETag` of the last answer, and GitHub does
-not count one that says nothing changed; whether conversations were resolved is one GraphQL question
-for up to 50 pull requests, and none once the App is sent `pull_request_review_thread`. With less than
-a fifth of its hour left, an account's scans wait for the next one: the rest is for reviews and for
-people who asked for something. Accounts are scanned side by side, so one that waits holds up no other.
+Octokit does not fail after the last one: it sleeps until the hour is over. So what only looks
+around asks for little. The reaction scan sends the `ETag` of the last answer, and GitHub does not
+count one that says nothing changed; which conversations were resolved is one question for up to 50
+pull requests, and none once the App is sent `pull_request_review_thread`. With less than a fifth of
+its hour left, an account's scans wait for the next one. Accounts are scanned side by side, so one
+that waits holds up no other.
 
-**A client that went stale.** Which installation holds a repository is remembered for an hour. When
-GitHub refuses its token (401), or knows nothing of the repository and that was not checked within the
-last minute (404), the worker asks again and repeats the request once: the App removed and installed
-again, or a repository moved to another account, needs no restart. It also asks again when studio says
-that the remembered installation is not approved.
+**An installation that moved.** Which installation holds a repository is remembered for an hour.
+When GitHub refuses its token, or knows nothing of the repository, the worker looks again and
+repeats the request once. So an App removed and installed again, or a repository that moved to
+another account, needs no restart.
 
-## Telemetry at volume, on Postgres
+## Deploying
 
-The design's own numbers: **1.2M events/day** and **18.4M log lines/day**. At ~200 bytes
-a row that is ~3.7 GB/day of raw logs. Postgres handles this — but only if the hot path
-never scans raw data and the indexes stay small.
+Each app migrates its own database in the start command, in the new container, while the old one
+still answers. All pending migrations are one transaction, and a build fails on a migration that a
+deploy would skip: Drizzle applies only what is stamped later than the last one a database has.
 
-Self-hosting makes this a hard constraint rather than a cost optimisation: the operator
-installing this has one box and one Postgres, and every extra service is a reason not to
-install. Everything below stays inside the database they already run.
+**The old code runs on the new tables** for as long as that takes, and two containers of each app
+run side by side. So a migration adds, a column somebody reads goes one deploy after its last
+reader, and a new word in an answer waits for tabs that know it.
 
-**Four rules, all vanilla Postgres.** The second and the seven days of the fourth are in place; the
-partitions and the rollup are the next step when volume asks for them:
+**A migration that changes busy tables begins with a lock where the worker's own writes begin**, or
+the two wait for each other: `project`, where a deletion starts, then `log_line` and `span`. `issue`
+gets none of its own, because ingest reads one before it writes it. `review` and `finding` come
+after the worker's advisory lock, and both at once (`0020` in
+`packages/whiskers/repository/src/db/drizzle` is the pattern).
 
-1. **Daily partitions** on `log_line`, `span` and `event`. Retention is
-   `DROP PARTITION`, not `DELETE` — no vacuum storm, no bloat.
-2. **BRIN, not btree, on the timestamp.** A BRIN index over a naturally time-ordered
-   column is kilobytes where a btree is ~10% of table size. This is the single biggest
-   memory win available.
-3. **Dashboards read rollups, never raw.** A `log_rollup_1m` keyed by
-   `(project_id, service, level, minute)` answers every chart in the console. Raw is
-   only touched when a human opens a specific trace or searches a window.
-4. **Short raw retention, long rollup retention.** 7 days raw, 90 days rolled up. Raw
-   footprint stays ~26 GB; rollups are megabytes.
+**Going back** one version needs nothing. A studio from before 25 December 2026 does not know a rule
+that waits for a destination, so mute those first, on its database:
+`update alert_rule set state = 'muted' where state = 'waiting'`.
 
-**Every query is planned with its own values** (`plan_cache_mode=force_custom_plan`, sent by
-`whiskers-repository` when it connects). Postgres otherwise settles on one plan after five runs of a
-statement, without looking at the time window: over 3M spans, a week of traces took 600 ms instead
-of 13, and their figures for one service never came back. The same hello sets the session to UTC:
-timestamps carry no zone, and `now()` on a server set to another one stamps rows hours off. A
-connection pooler in between has to let both parameters through.
+## Known limits
 
-**If that stops being enough**, the ladder — cheapest first, ClickHouse last:
+- **Studio runs once.** The bus behind `/realtime` lives in its process, so a second replica would
+  announce to its own consoles only. A bus both can reach, such as Postgres `LISTEN`/`NOTIFY`, would
+  lift it. Whiskers may run several times.
+- **A connection pooler has to let two settings through**: `TimeZone` on both databases, and
+  `plan_cache_mode` on whiskers'. PgBouncer passes on the first and refuses the second: name it in
+  `ignore_startup_parameters` and set it on the role instead,
+  `alter role <role> set plan_cache_mode = force_custom_plan`.
+- **An outgoing proxy that allows by host name refuses webhooks.** An alert's address is resolved
+  and checked, and then connected to by that address. Let studio out directly, or allow the
+  addresses.
+- **An export delivered twice counts twice.** OTLP gives a batch no id. It happens when the answer
+  to the first one got lost on the way; one the worker refused was never stored.
+- **An alert may arrive twice** when the receiver takes longer than eight seconds to answer, because
+  that attempt counts as failed. Answer first, then work.
+- **A release keeps its newest 50 commits.** Deploy more often, or read the rest on GitHub.
+- **A storm is told up to about 300 errors** per rule: 20 a minute, for 15 minutes back.
 
-| Step | What | Cost |
-| --- | --- | --- |
-| 1 | **TimescaleDB** — hypertables, native compression, continuous aggregates | still Postgres, no new service; 10–20× compression |
-| 2 | **Parquet on object storage + DuckDB** for cold reads | embedded, ~100 MB RSS, no cluster |
-| 3 | **Quickwit** — object-storage-native log search | one binary, far lighter than a CH cluster |
-| 4 | ClickHouse | only if 1–3 genuinely fail |
+## Not built
 
-Timescale is the natural first move because nothing above the driver changes.
-
-## Feature → home
-
-| Console surface | studio | whiskers |
-| --- | --- | --- |
-| Triage inbox / assigned / snoozed | `triage_state` | `review` `issue` `log_line` |
-| Pull requests | `repository` | `pull_request` `review` `finding` |
-| Repositories | `repository` `organization` | review counts |
-| Codebase map | `repository` ownership | `finding` `span` risk |
-| Memory | `memory_note` `memory_activity` | reads per review |
-| Issues / Regressions | `triage_state` | `issue` `event` |
-| Releases | — | `release` `deploy` `release_commit` |
-| Alerts | `alert_rule` `alert_firing` `integration` | evaluated over `event` `issue` `review` |
-| Live logs / Traces / Services | `saved_query` | `log_line` `span` |
-| Saved queries | `saved_query` | — |
-| Members | `user` `organization_member` | — |
-| GitHub | `organization` `installation_request` `setting` | — |
-| Integrations | `organization` `repository` `integration` `api_key` | `project` and the last day of `log_line` `span` |
-| API keys | `api_key` | — |
-| Instance | `setting` | `usage_day`, live counts |
-
-## Migration path from today
-
-0. ~~Drop the billing and quota surfaces from the console.~~ Done: `Billing` deleted,
-   `Usage & quota` is now `Instance`. The numbers on it are disk, retention, ingest rate and
-   queue depth, from `GET /v1/instance` and `GET /v1/usage`.
-1. `project` moves studio-ward; whiskers keeps a cached copy for ingest. Not done.
-2. ~~`issue.status` drops in favour of `triage_state`.~~ Superseded: `triage_state` decides,
-   and `issue.status` became its mirror (whiskers 0006, studio 0011) so ingest can reopen.
-3. ~~Whiskers gains `installation_id` and `repository_id` on `review`.~~ Done (whiskers 0013), beside
-   the `pull_request` table; reviews from before get theirs by name with the next word from GitHub.
-4. ~~Studio gains the GitHub, rules, access and triage tables.~~ Done (migrations 0003–0010):
-   `organization`, `organization_member`, `repository`, `triage_state`, `triage_comment`,
-   `review_rule`, `api_key`, `integration`, `alert_rule`, `saved_query`. No commercial tables —
-   this is a self-hosted tool.
-5. ~~`/api/internal/*` appears on studio.~~ Done: `GET /api/internal/suppressions?scope=`
-   returns the findings a human dismissed, resolved or snoozed; whiskers reads it afresh for every
-   review and feeds it into the preamble. An unreachable studio degrades to "nothing
-   suppressed" rather than failing the review. A thousand at a time, newest first:
-   `x-suppressions-next` names the `after` of the next page, and whiskers reads on until there is
-   none. `POST /api/triage` only
-   writes under an `owner/repo` scope the caller is a member of. Since then:
-   `/api/internal/memory` (+ `/used`), `/api/internal/repository` (is it watched? asked afresh for
-   every push, so a pause and its end count from the next one on),
-   `/api/internal/installation` and `/api/internal/installations` (is it approved?, above),
-   `/api/internal/alert-rules`, `/api/internal/alert-rules/:id/fire|quiet`,
-   `/api/internal/alert-rules/evaluated` and `/api/internal/projects/created` — whiskers
-   evaluates alert conditions every minute and studio delivers them (see `alert_rule`).
-6. Telemetry landed on Postgres as planned: `log_line` and `span` in whiskers (migration 0002),
-   BRIN on time, deleted by age after `TELEMETRY_RETENTION_DAYS` (default 7) by an hourly
-   pass. Ingest is OTLP/HTTP JSON at `/otlp/v1/logs|traces`, authenticated by the project's
-   public key: at most 5 MiB sent, 20 MiB and a million objects and lists unpacked (413 past that),
-   and 10,000 records per request; the records past those come back as OTLP's `partialSuccess`, like
-   any that cannot be read. A row whose own time is over an hour ahead takes
-   the time it came in: from the future it would lead every list and outlive retention. A value is
-   cut where it nests more than 100 deep, in an error event as well: Postgres stores one nested by
-   the thousands, then fails every query that opens it. A span that claims more than 30 days keeps
-   no duration and one whose id is over 200 characters is refused, because Postgres cannot add up
-   the first or index the second. A list sends its rows whole, so a row has a size: 8,000 characters
-   of message, 1,000 of span name and 64,000 of attributes (as many again of a span's events); what
-   goes past that is cut and ends in `…`. An export is stored in one transaction, so one that failed
-   can be sent again; while the worker or its database is away the answer is a 503, because an
-   exporter drops a batch that got a 500. Of the resource, `service.name` becomes the service and version,
-   environment and owner are copied onto each row, as a column and in its `attributes`
-   (`service.version`, `deployment.environment.name`, `service.owner`). No partitioning yet, and no
-   rollup behind these reads; that is the next step if volume asks for it.
-   Reads live in `routes/telemetry.ts`: `/v1/logs` (window, levels, text, trace and span id, environment,
-   `attrs` key:value; ordered by the line's own time, and because a BRIN index does not order, the
-   newest slice of the window is read first and widened until the page is full),
-   `/v1/logs/volume` (lines per bucket and level band),
-   `/v1/log-patterns` (lines grouped by shape, `sort=recent|frequent`; `issueId` names the issue whose
-   message they only repeat), `/v1/traces` (whole traces
-   that began in the window; `before=<trace id>` pages on in either order; `errors=true` with a
-   service or an environment means something failed there), `/v1/traces/stats` (count, failures,
-   p50/p95 of all of them, per bucket and for the window), `/v1/traces/:traceId` (its first 10,000 spans; + `/context` for how
-   many it has, its log count and the issues it ran into, each with how often), `/v1/services` (who
-   logged or traced in the window, and in which environments), `/v1/services/stats` (requests, errors,
-   p50/p95 and log lines per bucket, and the newest version per environment; a request is a server span
-   or a trace root; both answer with the 200 busiest, the second with how many there were) and `/v1/telemetry/latest`
-   (when the newest line and span are from, over everything stored: null means nothing was ever
-   sent, which is the only time the console shows the set-up). All aggregate raw rows
-   inside the asked window; they are the queries a rollup would replace.
+| Left out | Because |
+| --- | --- |
+| Projects on studio's side, where the rule puts them | Ingest would need studio for every event, or a copy to keep in step |
+| A table for jobs, or a broker | Reviews are their own queue; the rest are loops that can miss a turn |
+| Usage pushed into studio | Machines produce it at volume. And a copy that stops moving would read as a quiet day instead of a worker that is down |
+| Daily partitions, and rollups per minute | A time index and deletion by age carry seven days. Next when volume asks for it; after that TimescaleDB, then old rows as Parquet read with DuckDB, before any second database |
+| A table of services, or of regressions | A service is the name its rows carry. When an issue came back is on the issue and in its timeline |
+| A limit on what may be sent | Retention holds the disk, and Settings → General shows what comes in |
+| A vector store for memory | Full text ranks a few hundred notes well enough, and people can see why a note matched |
+| Roles, or members who see only some accounts | One team runs one instance |
+| Commits pushed by the bot, and a sandbox for them | It suggests, people and their agents push. A reviewer that cannot write needs no sandbox |
+| Source maps, metrics, and what a Sentry SDK sends besides errors | Not asked for yet |
