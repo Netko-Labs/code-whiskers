@@ -42,7 +42,7 @@ export function ConsoleNotifications({ className }: ClassNameProps) {
               onClick={() =>
                 useConsoleStore.getState().markRead(notes.flatMap((note) => note.news))
               }
-              className="focus-ring rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
+              className="focus-ring tap-area rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground"
             >
               Mark all as read
             </button>

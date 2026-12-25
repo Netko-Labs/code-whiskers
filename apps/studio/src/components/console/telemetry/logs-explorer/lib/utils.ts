@@ -7,7 +7,7 @@ import type {
 } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
 import { projectScopeValue } from '../../../shared/console-scope'
-import { patternFilter } from '../../shared/log-pattern'
+import { patternFilter } from '../../../shared/log-pattern'
 import {
   bandsOf,
   isTelemetryLevel,

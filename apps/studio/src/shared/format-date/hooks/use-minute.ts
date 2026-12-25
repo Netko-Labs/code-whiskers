@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useSyncOnVisible } from '../../dom-events'
+import { eachMinute } from '../utils'
 
-const MINUTE_MS = 60_000
-
-/** The time, renewed every minute with its caller: an age on a page left open keeps counting. */
+/**
+ * The time, renewed every full minute with its caller, and when its tab comes back to the front: an
+ * age on a page left open keeps counting, and two places that go by the same clock never disagree.
+ */
 export function useMinute(): Date {
   const [now, setNow] = useState(() => new Date())
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), MINUTE_MS)
-    return () => clearInterval(timer)
-  }, [])
-
+  useEffect(() => eachMinute(setNow), [])
+  useSyncOnVisible(useCallback(() => setNow(new Date()), []))
   return now
 }

@@ -21,7 +21,8 @@ export function useFiringResend(firing: AlertFiring): FiringResend {
   })
   const { mutate, isPending, isSuccess } = useMutation({
     mutationFn: () => resendAlertFiring(firing.id),
-    onError: (error) => useConsoleStore.getState().flash(`Not sent again: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not sent again: ${failureReason(error)}`),
     onSettled: () =>
       Promise.all(
         [ALERT_FIRINGS_KEY, ALERTS_KEY].map((key) =>

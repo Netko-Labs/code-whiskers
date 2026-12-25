@@ -2,7 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { formatInteger, nounFor, Sparkline } from '@/components/shared/stats'
 import type { Tone } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
-import { PLACEHOLDER_WORDS, patternParts } from '../../shared/log-pattern'
+import { PatternText } from '../../../shared/log-pattern'
 import { type LevelBand, levelBandOf, levelInk } from '../../shared/telemetry-levels'
 import { formatStamp } from '../../shared/telemetry-time'
 import { isPickingText } from '../../shared/text-selection'
@@ -59,15 +59,7 @@ export function PatternRow({ pattern, isOpen, onToggle, explorer }: PatternRowPr
               : 'truncate @max-2xl/list:line-clamp-2 @max-2xl/list:whitespace-normal @max-2xl/list:break-words',
           )}
         >
-          {patternParts(pattern.pattern).map((part, index) => (
-            <span
-              key={index}
-              title={PLACEHOLDER_WORDS.get(part.text)}
-              className={cn(part.isVariable && 'text-muted-foreground')}
-            >
-              {part.text}
-            </span>
-          ))}
+          <PatternText pattern={pattern.pattern} />
         </span>
         <time
           dateTime={pattern.lastSeen.toISOString()}

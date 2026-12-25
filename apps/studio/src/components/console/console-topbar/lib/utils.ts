@@ -88,6 +88,11 @@ export function crumbsFor(pathname: string, nameOf: RecordNameLookup): Crumb[] {
   return listedCrumbs(area)
 }
 
+/** Whether the top bar carries the `h1` of the page at this address, or the page has its own. */
+export function isTitledByTopbar(pathname = ''): boolean {
+  return crumbsFor(pathname, () => undefined).at(-1)?.isHeading === true
+}
+
 /** Where "back" goes from a page: the nearest earlier crumb that links somewhere. */
 export function parentOf(crumbs: Crumb[]): Crumb | undefined {
   return crumbs

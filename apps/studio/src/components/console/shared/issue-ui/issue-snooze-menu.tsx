@@ -12,13 +12,12 @@ import type { IssueSnoozeMenuProps } from './lib'
 export function IssueSnoozeMenu({
   trigger,
   onSelect,
-  isOpen,
-  onOpenChange,
+  triggerRef,
   align = 'end',
 }: IssueSnoozeMenuProps) {
   return (
-    <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger render={trigger} />
+    <DropdownMenu>
+      <DropdownMenuTrigger ref={triggerRef} render={trigger} />
       <DropdownMenuContent align={align} sideOffset={6} className="w-auto min-w-40">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Snooze for</DropdownMenuLabel>

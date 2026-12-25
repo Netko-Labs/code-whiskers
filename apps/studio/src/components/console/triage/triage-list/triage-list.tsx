@@ -1,59 +1,38 @@
-import { useState } from 'react'
 import { DataListSkeleton } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { missingNote } from '../../shared/console-data'
-import {
-  groupByRecency,
-  matchesQuery,
-  type TriageListProps,
-  useLeavingRows,
-  useTriageKeys,
-} from '../lib'
+import { type TriageListProps, useScrollSelected, useTriageKeys } from '../lib'
+import { TriageEmpty } from './triage-empty'
 import { TriageGroups } from './triage-groups'
-import { TriageListEmpty } from './triage-list-empty'
-import { TriageListHeader } from './triage-list-header'
+import { TriageListFooter } from './triage-list-footer'
 
-export function TriageList(props: TriageListProps) {
-  const { bucket, filter, items, selectedId, gaps, isCut, onRetry } = props
-  const [query, setQuery] = useState('')
-  const shown = query ? items.filter((item) => matchesQuery(item, query)) : items
-  const rows = useLeavingRows(shown, `${bucket}|${filter}|${query}`)
-  useTriageKeys(shown, selectedId, bucket)
-  const isMissing = gaps.missing.length > 0
-  const isWaiting = gaps.waiting.length > 0
+/** The scroller of the page's left half: rows, or why there are none. */
+export function TriageList({ model, open, toolbar, onClear }: TriageListProps) {
+  const { scope, entries, words, gaps, beyond, isSettled, retry } = model
+  const ref = useScrollSelected(open.id)
+  useTriageKeys(entries, open)
+  // With everything read dealt with, the page asks for the next issues: that is not an empty list.
+  const isReading = !scope.isGone && (!isSettled || (!words && beyond.hasMore && !beyond.isError))
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <TriageListHeader
-        bucket={bucket}
-        filter={filter}
-        count={isMissing || isWaiting ? null : shown.length}
-        isCut={isCut}
-        query={query}
-        onQuery={setQuery}
-      />
-      {rows.length > 0 && isMissing && (
-        <LoadNote onRetry={onRetry} className="border-border border-b px-gutter py-2.5">
+    <div ref={ref} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {toolbar}
+      {entries.length > 0 && gaps.missing.length > 0 && (
+        <LoadNote isStrip onRetry={retry}>
           {missingNote(gaps.missing)}
         </LoadNote>
       )}
-      {rows.length > 0 ? (
-        <TriageGroups
-          bucket={bucket}
-          groups={groupByRecency(rows)}
-          selectedId={selectedId}
-          isCut={isCut}
-        />
-      ) : isWaiting ? (
-        <DataListSkeleton rows={8} density="auto" className="[&>div]:h-[54px]" />
+      {entries.length === 0 && isReading ? (
+        <DataListSkeleton rows={8} density="auto" />
       ) : (
-        <TriageListEmpty
-          bucket={bucket}
-          isFiltered={!!query || filter !== 'all'}
-          missing={gaps.missing}
-          isCut={isCut}
-          onRetry={onRetry}
-        />
+        <>
+          <TriageGroups model={model} selectedId={open.id} />
+          {entries.length > 0 ? (
+            <TriageListFooter model={model} />
+          ) : (
+            <TriageEmpty model={model} onClear={onClear} />
+          )}
+        </>
       )}
     </div>
   )

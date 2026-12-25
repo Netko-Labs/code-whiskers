@@ -1,39 +1,48 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
-import type { ConsoleItem, TriageBucket } from '../../../shared/console-model'
 import { usePageKeydown } from '../../../shared/page-keys'
-import { itemPage } from '../utils'
+import { ITEM_ID_ATTRIBUTE } from '../constants'
+import type { OpenPlace, TriageEntry } from '../types'
+import { itemPage, stepFrom } from '../utils'
+import { LIST_KEYS } from '../values'
+import { useOpenItem } from './use-open-item'
 
-/** j / k walk the visible list, enter opens the selected item in full. */
-export function useTriageKeys(items: ConsoleItem[], selectedId: string, bucket: TriageBucket) {
+/** The item whose row has the focus. */
+const focusedId = (): string | undefined =>
+  document.activeElement?.closest(`[${ITEM_ID_ATTRIBUTE}]`)?.getAttribute(ITEM_ID_ATTRIBUTE) ??
+  undefined
+
+const isControl = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('a, button') !== null
+
+/**
+ * j and k walk the list from anywhere, and enter opens the page of what is open. With the focus in
+ * the list its own keys have moved that by now, and what is open follows it.
+ */
+export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: OpenPlace): void {
   const navigate = useNavigate()
+  const show = useOpenItem()
 
   usePageKeydown(
     useCallback(
       (event) => {
-        const index = items.findIndex((item) => item.id === selectedId)
+        const focused = focusedId()
         if (event.key === 'Enter') {
-          const page = items[index] && itemPage(items[index])
-          if (!page || (event.target instanceof HTMLElement && event.target.closest('a, button'))) {
-            return
-          }
+          const opened = entries.find(({ item }) => item.id === (focused ?? openId))
+          const page = opened && itemPage(opened.item)
+          if (!page || (!focused && isControl(event.target))) return
           event.preventDefault()
           void navigate(page)
           return
         }
-        const step = event.key === 'j' ? 1 : event.key === 'k' ? -1 : 0
-        if (step === 0 || items.length === 0) return
-        const next = items[Math.min(items.length - 1, Math.max(0, index + step))]
-        if (!next || next.id === selectedId) return
+        const step = LIST_KEYS[event.key]
+        if (step === undefined) return
+        const next = focused ?? stepFrom(entries, { id: openId, place }, step)
+        if (!next || next === openId) return
         event.preventDefault()
-        void navigate({
-          to: '/console/triage/$bucket',
-          params: { bucket },
-          search: (prev) => ({ ...prev, sel: next.id }),
-          replace: true,
-        })
+        show(next)
       },
-      [items, selectedId, bucket, navigate],
+      [entries, openId, place, navigate, show],
     ),
   )
 }

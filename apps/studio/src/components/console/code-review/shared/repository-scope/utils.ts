@@ -3,10 +3,10 @@ import { REPOSITORY_SLUG } from './constants'
 
 /** Whether anything can be read for a scope; which repository a project has takes the projects. */
 export function repositoryReach(
-  { value, repository }: Pick<ConsoleScope, 'value' | 'repository'>,
+  { value, organization, repository }: Pick<ConsoleScope, 'value' | 'organization' | 'repository'>,
   projects: { data: unknown; isError: boolean },
 ): ScopeReach {
-  if (value === null) return 'ready'
+  if (value === null || organization !== null) return 'ready'
   if (repository !== null) return REPOSITORY_SLUG.test(repository) ? 'ready' : 'none'
   if (projects.data) return 'none'
   return projects.isError ? 'failed' : 'resolving'

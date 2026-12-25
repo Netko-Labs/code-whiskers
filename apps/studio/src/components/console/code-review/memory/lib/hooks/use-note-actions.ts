@@ -22,7 +22,8 @@ export function useNoteActions(): NoteActions {
         .getState()
         .flash(changeWords(change), activityId ? () => undo(activityId) : undefined)
     },
-    onError: (error, change) => useConsoleStore.getState().flash(changeFailureWords(change, error)),
+    onError: (error, change) =>
+      useConsoleStore.getState().flashFailure(changeFailureWords(change, error)),
     onSettled: refresh,
   })
   return { isPending: mutation.isPending, run: (change) => mutation.mutate(change) }

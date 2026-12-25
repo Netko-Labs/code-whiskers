@@ -1,5 +1,5 @@
 export const TOOLBAR_BUTTON =
-  'focus-ring inline-flex h-control-sm shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 font-medium text-2xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected aria-expanded:text-foreground'
+  'focus-ring tap-area inline-flex h-control-sm shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-2 font-medium text-2xs text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-expanded:bg-surface-selected aria-expanded:text-foreground'
 
 export const TOOLBAR_BUTTON_ACTIVE = 'border-foreground/25 text-foreground'
 
@@ -12,7 +12,7 @@ export const TOOLBAR_NARROW =
   '[--toolbar-lead:0px] [--toolbar-sort:0px] has-data-[toolbar=scope]:[--toolbar-lead:137px] has-data-[toolbar=sort]:[--toolbar-sort:calc(var(--control-sm)+8px)] @max-2xl/toolbar:*:data-[toolbar=scope]:-order-2 @max-2xl/toolbar:*:data-[toolbar=scope]:w-32'
 
 export const TOOLBAR_SEARCH =
-  'group/search flex h-control-sm w-[240px] min-w-0 cursor-text items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow-[9] @min-2xl/toolbar:max-w-60 @min-2xl/toolbar:basis-24 @max-2xl/toolbar:-order-1 @max-2xl/toolbar:basis-[calc(100%-var(--toolbar-lead)-var(--toolbar-sort))]'
+  'group/search tap-area flex h-control-sm w-[240px] min-w-0 cursor-text items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow-[9] @min-2xl/toolbar:max-w-60 @min-2xl/toolbar:basis-24 @max-2xl/toolbar:-order-1 @max-2xl/toolbar:basis-[calc(100%-var(--toolbar-lead)-var(--toolbar-sort))]'
 
 export const TOOLBAR_SEARCH_TEXT =
   'min-w-0 flex-1 text-ellipsis bg-transparent text-ui outline-none placeholder:text-faint pointer-coarse:text-base'
@@ -33,7 +33,7 @@ export const SEGMENTED =
 
 /** The chosen look follows `aria-checked`, or the `aria-current` a router link sets on itself. */
 export const SEGMENT =
-  'focus-ring flex h-full items-center gap-1.5 rounded-sm px-2 font-medium text-2xs text-muted-foreground transition-colors duration-fast hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-raised aria-[current]:bg-background aria-[current]:text-foreground aria-[current]:shadow-raised dark:aria-checked:bg-surface-selected dark:aria-[current]:bg-surface-selected'
+  'focus-ring tap-area flex h-full items-center justify-center gap-1.5 rounded-sm px-2 pointer-coarse:min-w-10 font-medium text-2xs text-muted-foreground transition-colors duration-fast hover:text-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-raised aria-[current]:bg-background aria-[current]:text-foreground aria-[current]:shadow-raised dark:aria-checked:bg-surface-selected dark:aria-[current]:bg-surface-selected'
 
 export const SEGMENT_STEPS: Record<string, number> = {
   ArrowRight: 1,

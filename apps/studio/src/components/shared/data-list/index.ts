@@ -4,7 +4,6 @@ export { DataGroupHeader, DataListHeader } from './data-list-headers'
 export { DataListSkeleton } from './data-list-skeleton'
 export { DataRow } from './data-row'
 export {
-  DataRowActions,
   DataRowChevron,
   DataRowDetail,
   DataRowLead,

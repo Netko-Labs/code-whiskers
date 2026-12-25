@@ -1,5 +1,5 @@
 import type { MemoryNote, MemoryNoteInput, Repository } from '@/integrations/studio-api'
-import type { ConsoleScope } from '../../../../shared/console-scope'
+import { type ConsoleScope, organizationOf } from '../../../../shared/console-scope'
 import { BODY_MAX, BODY_MIN, PATH_MAX, PATHS_MAX, WHOLE_INSTALLATION } from '../constants'
 import type { MemoryState, NoteDraft, NoteProblems, NoteSeed } from '../types'
 
@@ -14,9 +14,9 @@ export function newDraft(
 ): NoteDraft {
   const wanted = scope.repository?.toLowerCase()
   const repository = repositories.find((repo) => slugOf(repo).toLowerCase() === wanted)
+  const owner = organizationOf(scope)?.toLowerCase()
   const organization =
-    organizations.find(({ login }) => wanted?.startsWith(`${login.toLowerCase()}/`)) ??
-    organizations[0]
+    organizations.find(({ login }) => login.toLowerCase() === owner) ?? organizations[0]
   return {
     kind: 'context',
     body: '',

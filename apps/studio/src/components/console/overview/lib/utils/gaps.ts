@@ -1,7 +1,7 @@
 import { formatAgo } from '@/shared/format-date'
 import {
   type CountSource,
-  isCutShort,
+  cutNote,
   isWorkerSilent,
   listSentence,
   missingNote,
@@ -10,11 +10,12 @@ import {
   type SourceState,
   sourceStateOf,
   unansweredOf,
-  WORKER_SILENT,
   WORKER_SOURCES,
 } from '../../../shared/console-data'
 import type { ConsoleScope } from '../../../shared/console-scope'
-import type { GapNote, SignalGaps } from '../types'
+import { OUTAGE_WORDS, type Outage } from '../../../shared/outage'
+import type { GapNote, OverviewModel, SignalGaps } from '../types'
+import { OUTAGE_ADVICE } from '../values'
 
 const hasAnswered = (source: SourceState | undefined) =>
   source?.status === 'ready' || source?.status === 'stale'
@@ -23,6 +24,7 @@ const hasAnswered = (source: SourceState | undefined) =>
 export function gapsOf(
   sources: Partial<Record<CountSource, SourceState>>,
   names = Object.keys(sources) as CountSource[],
+  outage: Outage | null = null,
 ): SignalGaps {
   const stale = names.flatMap((name) => sources[name] ?? []).filter((it) => it.status === 'stale')
   return {
@@ -31,10 +33,11 @@ export function gapsOf(
     isRefused:
       hasAnswered(sources.alerts) &&
       WORKER_SOURCES.every((name) => sources[name]?.status === 'refused'),
-    isCut: isCutShort(sources, names),
+    cut: cutNote(sources, names),
     staleSince: stale.length
       ? new Date(Math.min(...stale.map(({ answeredAt }) => answeredAt)))
       : null,
+    outage,
   }
 }
 
@@ -46,17 +49,30 @@ export function canCountScope({ value }: ConsoleScope, projects: SourceQuery): b
   return value === null || hasAnswered(sourceStateOf(projects))
 }
 
+/** Everything answered, and nothing waits or went on lately. */
+export function isBlank({ signals, feed }: Pick<OverviewModel, 'signals' | 'feed'>): boolean {
+  if (signals.isLoading || feed.isLoading) return false
+  if (signals.gaps.missing.length + feed.missing.length > 0) return false
+  return signals.count === 0 && feed.entries.length === 0
+}
+
 export function isWorkerDown({ missing }: SignalGaps): boolean {
   return isWorkerSilent(missing)
+}
+
+/** What the headline calls a silent worker; before anybody asked, silence is all that is known. */
+export function silenceOf({ outage }: SignalGaps): string {
+  return `${OUTAGE_WORDS[outage ?? 'unreachable'].who}.`
 }
 
 /** The line under the headline when it can't speak for everything; `count` is what it did count. */
 export function noteOf(gaps: SignalGaps, now: Date, count = 0): GapNote | null {
   if (gaps.isRefused) return null
   if (isWorkerDown(gaps)) {
+    const outage = gaps.outage ?? 'unreachable'
     // At zero the headline itself says who is silent.
-    const who = count > 0 ? `${WORKER_SILENT}. ` : ''
-    return { text: `${who}Check WHISKERS_URL and the worker’s logs.`, isPending: false }
+    const words = [count > 0 && silenceOf(gaps), OUTAGE_WORDS[outage].next, OUTAGE_ADVICE[outage]]
+    return { text: words.filter(Boolean).join(' '), isPending: false }
   }
   if (gaps.missing.length > 0) return { text: missingNote(gaps.missing), isPending: false }
   if (gaps.waiting.length > 0) {

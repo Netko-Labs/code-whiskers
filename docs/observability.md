@@ -8,8 +8,8 @@ network call. The code lives in `packages/shared/observability` (`.` pure config
 
 ## Turning it on
 
-1. In the console, **New project** (`/console/projects/new`) → platform **Bun** → name it (e.g.
-   `code-whiskers`) → copy the DSN chip (`https://<client key>@whiskers.netko.dev/<projectId>`).
+1. In the console, **New project** (`/console/projects/new`) → name it (e.g. `code-whiskers`) →
+   platform **Bun** → copy the DSN chip (`https://<client key>@whiskers.netko.dev/<projectId>`).
    One project for all three is fine: each event carries a `service` tag (`studio`, `whiskers`);
    browser events have none. A separate client key per app (project settings → Client keys) lets
    you cut one off without touching the others.

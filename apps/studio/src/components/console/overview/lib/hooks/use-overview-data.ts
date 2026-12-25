@@ -4,6 +4,7 @@ import {
   whiskersOverviewQuery,
   whiskersProjectsQuery,
 } from '@/integrations/whiskers'
+import { CLOCK_REFRESH_MS } from '../../../shared/console-data'
 import { useConsoleScope } from '../../../shared/console-scope'
 import { useRetryFailed } from '../../../shared/failed-reads'
 import type { OverviewData } from '../types'
@@ -21,7 +22,9 @@ export function useOverviewData(range: OverviewRange): OverviewData {
       offset: new Date().getTimezoneOffset(),
       projectIds: scope.projectIds,
       repository: scope.repository,
+      owner: scope.organization,
     }),
+    refetchInterval: CLOCK_REFRESH_MS,
     retry: false,
     enabled: canCount,
   })

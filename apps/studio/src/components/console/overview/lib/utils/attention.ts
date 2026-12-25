@@ -1,13 +1,18 @@
 import type { CatExpressionName } from '@code-whiskers/ui/brand'
 import { countOf, formatInteger } from '@/components/shared/stats'
 import { type IssueBadge, loudestBadge } from '@/integrations/whiskers'
-import { LATEST_ISSUES_ONLY, WORKER_SILENT } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
+import type { LoopStanding } from '../../../shared/ring-state'
 import type { SignalGaps } from '../types'
 import { ATTENTION_KINDS, NO_GAPS, QUIET_LINE } from '../values'
-import { isWorkerDown } from './gaps'
+import { isWorkerDown, silenceOf } from './gaps'
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
+const REVIEW_KIND: Partial<Record<LoopStanding, keyof typeof ATTENTION_KINDS>> = {
+  failed: 'failed',
+  needs_human: 'person',
+}
 
 const BADGE_RANK: Record<IssueBadge, number> = { regressed: 1, returned: 2, spiking: 3, new: 5 }
 
@@ -22,22 +27,21 @@ export function attentionRank(item: ConsoleItem): number {
 
 export function rankAttention(items: ConsoleItem[]): ConsoleItem[] {
   return [...items].sort(
-    (a, b) =>
-      attentionRank(a) - attentionRank(b) || (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0),
+    (a, b) => attentionRank(a) - attentionRank(b) || b.at.getTime() - a.at.getTime(),
   )
 }
 
 function attentionKind(item: ConsoleItem): keyof typeof ATTENTION_KINDS {
   if (item.kind === 'alert') return 'alert'
   if (item.kind === 'log') return 'log'
-  if (item.kind === 'review') return item.badge === 'FAILED' ? 'failed' : 'blocked'
+  if (item.loop) return REVIEW_KIND[item.loop.standing] ?? 'blocked'
   return badgeOf(item)
 }
 
 /** Lists out of sight can only add; decisions out of sight can only take away. */
-function boundOf({ missing, waiting, isCut }: SignalGaps): string {
+function boundOf({ missing, waiting, cut }: SignalGaps): string {
   const unseen = [...missing, ...waiting]
-  const mayHideMore = isCut || unseen.some((name) => name !== 'decisions')
+  const mayHideMore = cut !== null || unseen.some((name) => name !== 'decisions')
   if (!unseen.includes('decisions')) return mayHideMore ? 'At least' : ''
   return mayHideMore ? 'About' : 'Up to'
 }
@@ -45,10 +49,10 @@ function boundOf({ missing, waiting, isCut }: SignalGaps): string {
 export function headlineOf(count: number, gaps: SignalGaps = NO_GAPS): string {
   if (count === 0) {
     if (gaps.isRefused) return 'You don’t have access yet.'
-    if (isWorkerDown(gaps)) return `${WORKER_SILENT}.`
+    if (isWorkerDown(gaps)) return silenceOf(gaps)
     if (gaps.missing.length > 0) return 'Not everything loaded.'
     if (gaps.waiting.length > 0) return 'Nothing needs you so far.'
-    return gaps.isCut ? 'Nothing recent needs you.' : 'Nothing needs you.'
+    return gaps.cut ? 'Nothing recent needs you.' : 'Nothing needs you.'
   }
   const bound = boundOf(gaps)
   const things = count === 1 ? 'one thing needs' : `${formatInteger(count)} things need`
@@ -60,14 +64,18 @@ function quietLineOf(gaps: SignalGaps): string {
   if (gaps.isRefused) {
     return 'This instance opens to members of the GitHub accounts that installed its App.'
   }
-  if (isWorkerDown(gaps)) return 'Errors, reviews and logs are unknown until it does.'
+  if (isWorkerDown(gaps)) return 'Errors, reviews and logs are unknown meanwhile.'
   const isPartial = gaps.missing.length + gaps.waiting.length > 0
   if (isPartial) return 'What did load has nothing for you.'
-  return gaps.isCut ? LATEST_ISSUES_ONLY : QUIET_LINE
+  return gaps.cut ?? QUIET_LINE
 }
 
-/** "1 regression, 2 blocked pull requests and 4 new issues", loudest kind first. */
-export function breakdownOf(items: ConsoleItem[], gaps: SignalGaps = NO_GAPS): string {
+/** "1 regression, 2 blocked pull requests and 4 new issues", loudest first, then the unread ones. */
+export function breakdownOf(
+  items: ConsoleItem[],
+  gaps: SignalGaps = NO_GAPS,
+  unreadIssues = 0,
+): string {
   if (items.length === 0) return quietLineOf(gaps)
   const counts = new Map<keyof typeof ATTENTION_KINDS, number>()
   for (const item of rankAttention(items)) {
@@ -78,6 +86,7 @@ export function breakdownOf(items: ConsoleItem[], gaps: SignalGaps = NO_GAPS): s
     const [one, many] = ATTENTION_KINDS[kind]
     return countOf(count, one, many)
   })
+  if (unreadIssues > 0) parts.push(countOf(unreadIssues, 'more issue'))
   return `${LIST.format(parts)}.`
 }
 
@@ -87,5 +96,5 @@ export function expressionOf(items: ConsoleItem[], gaps: SignalGaps = NO_GAPS): 
   if (gaps.missing.length > 0) return 'confused'
   if (items.length > 0) return 'found'
   if (gaps.waiting.length > 0) return 'thinking'
-  return gaps.isCut ? 'idle' : 'approved'
+  return gaps.cut ? 'idle' : 'approved'
 }

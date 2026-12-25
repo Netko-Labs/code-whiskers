@@ -14,7 +14,9 @@ export function useSendTestEvent(projectId: string, onLanded?: () => void): Test
       void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
     },
     onError: (error) =>
-      useConsoleStore.getState().flash(`The test event was not sent: ${failureReason(error)}`),
+      useConsoleStore
+        .getState()
+        .flashFailure(`The test event was not sent: ${failureReason(error)}`),
   })
   return { send: () => mutation.mutate(), isPending: mutation.isPending }
 }

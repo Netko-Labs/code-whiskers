@@ -1,79 +1,48 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { TriageItemRef } from '@/integrations/studio-api'
-import type { WhiskersIssue, WhiskersLogPattern } from '@/integrations/whiskers'
+import type {
+  WhiskersIssue,
+  WhiskersLogPattern,
+  WhiskersPullRequest,
+} from '@/integrations/whiskers'
+import type { LoopProgress } from '../ring-state'
 
-export type ConsoleSeverity = 'critical' | 'warning' | 'info' | 'ok' | 'idle'
 export type ConsoleItemKind = 'error' | 'review' | 'log' | 'alert'
-export type ConsoleTone = 'default' | 'body' | 'muted' | 'faint' | 'bad' | 'warn' | 'ok' | 'info'
-export type LogLevel = 'ERROR' | 'WARN' | 'INFO' | 'OK'
 
-export type LogLine = {
-  time: string
-  level: LogLevel
-  message: string
-}
-
-export type ReviewFile = {
-  path: string
-  diff: string
-  note: string
-  tone: ConsoleTone
-}
-
-export type MetricBar = {
-  percent: number
-  hot: boolean
-}
-
+/** One thing that can wait for a person, beside the row of `issue`, `pull`, `log` or `alert` it is. */
 export type ConsoleItem = {
   id: string
+  /** What a message calls it: `#131`, `log 3f9a1c`. */
   handle: string
-  triage: TriageItemRef | null
-  sourceId?: string
-  url?: string
-  commit?: string
-  at?: Date
   kind: ConsoleItemKind
+  /** What decisions and comments are kept under; an alert has its own switch instead. */
+  triage: TriageItemRef | null
+  /** When it last moved. */
+  at: Date
+  title: string
   repository: string | null
   projectId?: string
   scopeLabel: string
-  label: string
-  severity: ConsoleSeverity
-  age: string
-  title: string
-  subtitle: string
-  meta: string
-  badge: string
-  badge2: string
-  confidence: string
-  read: string
-  /** Error items carry their whiskers row: status, badges and trend come from the server. */
+  /** It waits for a person, which is what the inbox holds. */
+  isWaiting: boolean
   issue?: WhiskersIssue
-  /** Alert items are firing rules; there is nothing to snooze or assign on them. */
-  alert?: AlertRule
-  /** Log items carry their whiskers pattern: the service and the text that open its lines. */
+  /** Log patterns that only repeat the message of this issue. */
+  echoes?: WhiskersLogPattern[]
+  pull?: WhiskersPullRequest
+  loop?: LoopProgress
   log?: WhiskersLogPattern
+  alert?: AlertRule
+  /** The review that speaks for a pull request, as the review pane reads it. */
+  sourceId?: string
+  url?: string
   diff?: string
-  fileCount?: string
-  checks?: string
   author?: string
-  blockerFile?: string
-  blockerKind?: string
-  blockerNote?: string
-  files?: ReviewFile[]
-  metricLabel?: string
-  metricSub?: string
-  metric?: string
-  metricDelta?: string
-  matchCount?: string
-  bars?: MetricBar[]
-  axis?: string[]
-  lines?: LogLine[]
 }
 
 export type ConsoleOrg = {
   login: string
   isOrganization: boolean
+  /** The login, as repositories and addresses have it. All of them together have a name. */
   name: string
   meta: string
   mono: string
@@ -81,18 +50,22 @@ export type ConsoleOrg = {
 }
 
 export type TriageBucket = 'inbox' | 'assigned' | 'snoozed'
-export type TriageFilter = 'all' | 'errors' | 'reviews' | 'logs' | 'alerts'
+/** One kind of item; without one a list has all of them. */
+export type TriageFilter = 'errors' | 'reviews' | 'logs' | 'alerts'
+
+/** Who took the last decision; a null name is Whiskers itself, or somebody who left. */
+export type TriageDecider = {
+  userId: string | null
+  name: string | null
+  image: string | null
+}
 
 export type TriageStatus = {
-  resolved: boolean
-  archived: boolean
-  /** Whiskers saw it again after a resolve; the badge is server data, never inferred here. */
-  regressed: boolean
-  approved: boolean
-  tracked: boolean
+  /** Resolved, archived or marked done, and it did not move since. */
+  done: boolean
   /** Set only while the snooze is still running; an expired one reads as open. */
   snoozedUntil: Date | null
   assigneeUserId: string | null
   decidedAt: Date | null
-  done: boolean
+  decidedBy: TriageDecider | null
 }

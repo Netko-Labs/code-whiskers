@@ -16,6 +16,7 @@ export function versionsOf(
 /** Quiet while it answers; "Needs attention" above says what to do when it does not. */
 export function workerState({ status, latencyMs }: WorkerAnswer): WorkerState {
   if (status === 'unreachable') return { state: 'broken', tone: 'error', text: 'Not answering' }
+  if (status === 'refused') return { state: 'broken', tone: 'error', text: 'Refuses studio' }
   if (status === 'degraded') {
     return { state: 'broken', tone: 'error', text: 'Answers without its database' }
   }

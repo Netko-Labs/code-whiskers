@@ -13,7 +13,7 @@ export function MachineRow({ group }: MachineRowProps) {
         type="button"
         aria-expanded={isOpen}
         onClick={() => setOpen(!isOpen)}
-        className="group focus-ring flex w-full min-w-0 items-center gap-4 rounded-sm py-0.5 text-left pointer-coarse:py-1.5 font-mono text-xs leading-5"
+        className="group focus-ring flex w-full min-w-0 items-center gap-4 rounded-sm py-0.5 text-left pointer-coarse:py-2.5 font-mono text-xs leading-5"
       >
         <span className="w-[15ch] shrink-0 truncate text-muted-foreground">{group.title}</span>
         <span className="min-w-0 truncate text-foreground">{isOpen ? '' : group.summary}</span>

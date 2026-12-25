@@ -17,6 +17,7 @@ export function SplitView({
   detail,
   onBack,
   backLabel,
+  backActions,
   listDefaultSize = '42',
   listMinSize = 280,
   detailMinSize = 360,
@@ -31,6 +32,7 @@ export function SplitView({
         detail={detail}
         onBack={onBack}
         backLabel={backLabel}
+        backActions={backActions}
         className={className}
       />
     )

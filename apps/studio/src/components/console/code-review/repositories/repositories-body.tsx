@@ -2,6 +2,7 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { EmptyState, ErrorState, LoadNote, NoMatches } from '@/components/shared/empty-state'
 import { ConnectGithub } from '../../shared/connect-github'
 import { WORKER_SILENT } from '../../shared/console-data'
+import { EmptyInScope } from '../../shared/scope-gate'
 import { EMPTY_TAB, type RepositoriesBodyProps, shownRepositories } from './lib'
 import { RepositoriesSkeleton } from './repositories-skeleton'
 import { RepositoryList } from './repository-list'
@@ -37,6 +38,14 @@ export function RepositoriesBody({
             </a>
           )
         }
+      />
+    )
+  }
+  if (list.view === 'empty-scope') {
+    return (
+      <EmptyInScope
+        title={`No repositories in ${list.scope.label}`}
+        description="The App is installed there, but was given none. Choose on GitHub which ones it may read."
       />
     )
   }

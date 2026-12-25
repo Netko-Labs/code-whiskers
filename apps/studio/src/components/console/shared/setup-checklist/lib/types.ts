@@ -69,6 +69,8 @@ export type SetupDismissal = {
   dismiss: () => void
 }
 
+export type SetupProgressProps = SetupChipProps & Pick<SetupDismissal, 'dismiss'>
+
 export type SetupProgress = {
   done: number
   total: number

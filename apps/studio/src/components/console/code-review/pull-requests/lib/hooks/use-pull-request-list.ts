@@ -14,13 +14,14 @@ export function usePullRequestList(search: PullRequestSearch): PullRequestListSt
   const { scope, repository, reach } = useRepositoryScope()
   const viewer = useGithubLogin()
   const { login } = viewer
+  const owner = scope.organization ?? undefined
   const isNobody = !!search.mine && login === null
   const state = search.state ?? 'open'
   const author = search.mine ? (login ?? undefined) : undefined
   // Without a repository or a login to name, the question would be the one for everything.
   const isAskable = reach === 'ready' && !isNobody
   const pages = useInfiniteQuery({
-    ...whiskersPullRequestsQuery({ state, repository, q: search.q, author }),
+    ...whiskersPullRequestsQuery({ state, repository, owner, q: search.q, author }),
     enabled: isAskable,
     retry: false,
   })
@@ -32,11 +33,11 @@ export function usePullRequestList(search: PullRequestSearch): PullRequestListSt
     () =>
       loaded && !pages.isPlaceholderData
         ? {
-            question: JSON.stringify([state, repository, search.q, author, loaded.length]),
+            question: JSON.stringify([state, repository, owner, search.q, author, loaded.length]),
             entries: rows.map(arrivalEntry),
           }
         : null,
-    [loaded, pages.isPlaceholderData, rows, state, repository, search.q, author],
+    [loaded, pages.isPlaceholderData, rows, state, repository, owner, search.q, author],
   )
 
   return {

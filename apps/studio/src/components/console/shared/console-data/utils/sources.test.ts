@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
 import type { ItemSource, SourceState, SourceStatus } from '../types'
-import { countSources, missingNote, missingSentence, sourceStateOf, unansweredOf } from './sources'
+import {
+  answerOf,
+  countSources,
+  cutNote,
+  missingNote,
+  missingSentence,
+  sourceStateOf,
+  unansweredOf,
+} from './sources'
 
 describe('sourceStateOf', () => {
   const never = { data: undefined, dataUpdatedAt: 0 }
@@ -41,15 +49,47 @@ describe('unansweredOf', () => {
   })
 })
 
+describe('answerOf', () => {
+  const rows = { data: ['a'], error: null, dataUpdatedAt: 5 }
+
+  test('rows kept from the last question do not answer this one', () => {
+    expect(sourceStateOf(answerOf({ ...rows, isPlaceholderData: true })).status).toBe('pending')
+    expect(sourceStateOf(answerOf({ ...rows, isPlaceholderData: false })).status).toBe('ready')
+  })
+})
+
 describe('countSources', () => {
   test('nothing is assigned, snoozed or done until the decisions say so', () => {
-    expect(countSources({})).toEqual(['issues', 'reviews', 'logs', 'alerts', 'decisions'])
+    expect(countSources()).toEqual(['issues', 'reviews', 'logs', 'alerts', 'decisions'])
     expect(countSources({ lists: ['logs'] })).toEqual(['logs', 'decisions'])
   })
 
-  test('a repository waits for its projects, and "assigned to me" for who that is', () => {
+  test('what is mine is asked for by itself, and waits for who I am', () => {
+    expect(countSources({ bucket: 'assigned' })).toEqual([
+      'held',
+      'reviews',
+      'logs',
+      'decisions',
+      'viewer',
+    ])
+    expect(countSources({ bucket: 'snoozed', lists: ['issues'] })).toEqual(['held', 'decisions'])
+  })
+
+  test('a scope waits for its projects', () => {
     expect(countSources({ lists: ['issues'], isScoped: true })).toContain('projects')
-    expect(countSources({ lists: ['issues'], isMine: true })).toContain('viewer')
+  })
+})
+
+describe('cutNote', () => {
+  const read = (isCut: boolean): SourceState => ({ status: 'ready', answeredAt: 1, isCut })
+
+  test('says which list goes on past what was read, and only of the lists that count', () => {
+    const sources = { reviews: read(true), logs: read(true), issues: read(false) }
+    expect(cutNote(sources, ['reviews'])).toBe('Only the pull requests that moved last were read.')
+    expect(cutNote(sources)).toBe(
+      'Only the pull requests that moved last were read. Only the log patterns seen last were read.',
+    )
+    expect(cutNote(sources, ['issues'])).toBeNull()
   })
 })
 
@@ -70,5 +110,6 @@ describe('missingSentence', () => {
     expect(missingSentence(['logs'])).toBe('Log patterns did not load')
     expect(missingSentence(['issues', 'alerts'])).toBe('Issues and alerts did not load')
     expect(missingSentence(['issues', 'reviews', 'logs'])).toBe('Whiskers is not answering')
+    expect(missingSentence(['held', 'reviews', 'logs'])).toBe('Whiskers is not answering')
   })
 })

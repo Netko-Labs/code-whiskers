@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
+import { formatAge } from '@/shared/format-date'
 import type { NoteTarget, NotificationRowProps } from './lib'
 
 function targetLink(target: NoteTarget, onClick: () => void) {
@@ -52,7 +53,7 @@ export function NotificationRow({ note, isUnread, onOpen }: NotificationRowProps
             {isUnread && <span className="sr-only">Unread: </span>}
             {note.title}
           </span>
-          <DataRowMeta>{note.age}</DataRowMeta>
+          <DataRowMeta>{formatAge(note.at)}</DataRowMeta>
         </span>
         <span className="truncate text-2xs text-muted-foreground">{note.reason}</span>
       </span>

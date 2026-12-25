@@ -1,5 +1,5 @@
 export type LiveStatusProps = {
-  /** What it says while changes are arriving; every other state has its own word. */
+  /** What it says instead of "Live". */
   label?: string
   className?: string
 }

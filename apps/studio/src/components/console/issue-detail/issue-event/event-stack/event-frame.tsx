@@ -6,7 +6,7 @@ import { FramePlace } from '../../shared/frame-place'
 import { FrameVariables } from './frame-variables'
 import { SourceLines } from './source-lines'
 
-const ROW = 'flex w-full min-w-0 flex-col gap-0.5 px-4 py-2 text-left'
+const ROW = 'flex w-full min-w-0 flex-col gap-0.5 px-4 py-2 pointer-coarse:py-2.5 text-left'
 
 /** Our own code: the line it was on, and what surrounds it once open. The first one starts open. */
 export function EventFrame({ frame, isFirst }: EventFrameProps) {

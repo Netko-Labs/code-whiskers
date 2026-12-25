@@ -18,10 +18,11 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'General',
     entries: [
-      { keys: ['mod', 'k'], label: 'Search and run commands' },
-      { keys: ['?'], label: 'Show keyboard shortcuts' },
-      { keys: ['['], label: 'Collapse or expand the sidebar' },
-      { keys: ['/'], label: 'Focus the search field on a list' },
+      { keys: ['mod', 'k'], label: 'Open the command menu' },
+      { keys: ['/'], label: 'Search the list on this page' },
+      { keys: ['['], label: 'Fold or unfold the sidebar', needsSidebar: true },
+      { keys: ['escape'], label: 'Close, or leave the search field' },
+      { keys: ['?'], label: 'Show these shortcuts' },
     ],
   },
   {
@@ -33,22 +34,28 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     entries: [
       { keys: ['j'], label: 'Next row' },
       { keys: ['k'], label: 'Previous row' },
-      { keys: ['enter'], label: 'Open the focused row' },
-      { keys: ['x'], label: 'Pick an issue for a bulk change' },
-      { keys: ['shift', 'x'], label: 'Pick every issue up to it' },
-      { keys: ['escape'], label: 'Close a dialog or leave a field' },
+      { keys: ['enter'], label: 'Open the row' },
     ],
   },
   {
-    title: 'Triage',
+    title: 'Inbox',
     entries: [
-      { keys: ['e'], label: 'Resolve the issue, or mark the item done' },
-      { keys: ['s'], label: 'Snooze the item' },
-      { keys: ['enter'], label: 'Open the selected item in full' },
+      { keys: ['e'], label: 'Mark as done, resolve or mute' },
+      { keys: ['s'], label: 'Snooze, or end the snooze' },
+      { keys: ['i'], label: 'Assign' },
+      { keys: ['enter'], label: 'Open the page of what is shown' },
     ],
   },
   {
-    title: 'Issue, or the picked ones',
+    title: 'Issues',
+    entries: [
+      { keys: ['x'], label: 'Pick the issue at hand' },
+      { keys: ['shift', 'x'], label: 'Pick every issue up to it' },
+      { keys: ['escape'], label: 'Let go of the picked ones' },
+    ],
+  },
+  {
+    title: 'An issue, or the picked ones',
     entries: [
       { keys: ['e'], label: 'Resolve, or reopen' },
       { keys: ['shift', 'e'], label: 'Resolve in the next release' },

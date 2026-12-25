@@ -1,6 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { ButtonGroup } from '@code-whiskers/ui/components/button-group'
 import { IconArchive, IconArrowBackUp, IconChevronDown, IconClock } from '@tabler/icons-react'
+import { ButtonKey } from '@/components/shared/kbd'
 import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../../shared/issue-ui'
 import { type IssueActionsProps, useIssueActions } from '../lib'
 import { IssueAssign } from './issue-assign'
@@ -15,9 +16,10 @@ export function IssueActions({ issue }: IssueActionsProps) {
     return (
       <>
         <IssueAssign actions={actions} />
-        <Button size="sm" title="Reopen · E" aria-keyshortcuts="e" onClick={actions.reopen}>
+        <Button size="sm" aria-keyshortcuts="e" onClick={actions.reopen}>
           <IconArrowBackUp stroke={1.75} />
           Reopen
+          <ButtonKey name="e" isOnFill />
         </Button>
       </>
     )
@@ -27,32 +29,32 @@ export function IssueActions({ issue }: IssueActionsProps) {
       <IssueAssign actions={actions} />
       <IssueSnoozeMenu
         {...actions.menuProps('snooze')}
+        align="start"
         onSelect={actions.archive}
         trigger={
-          <Button variant="outline" size="sm" title="Snooze · S" aria-keyshortcuts="s">
+          <Button variant="outline" size="sm" title="Snooze" aria-keyshortcuts="s">
             <IconClock stroke={1.75} />
             <span className={LABEL}>Snooze</span>
+            <ButtonKey name="s" />
           </Button>
         }
       />
       <IssueArchiveMenu
         {...actions.menuProps('archive')}
+        align="start"
         onSelect={actions.archive}
         trigger={
-          <Button variant="outline" size="sm" title="Archive · A" aria-keyshortcuts="a">
+          <Button variant="outline" size="sm" title="Archive" aria-keyshortcuts="a">
             <IconArchive stroke={1.75} />
             <span className={LABEL}>Archive</span>
+            <ButtonKey name="a" />
           </Button>
         }
       />
       <ButtonGroup>
-        <Button
-          size="sm"
-          title="Resolve · E"
-          aria-keyshortcuts="e"
-          onClick={() => actions.resolve('now')}
-        >
+        <Button size="sm" aria-keyshortcuts="e" onClick={() => actions.resolve('now')}>
           Resolve
+          <ButtonKey name="e" isOnFill />
         </Button>
         <IssueResolveMenu
           onSelect={actions.resolve}

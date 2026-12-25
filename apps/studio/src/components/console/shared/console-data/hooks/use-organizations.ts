@@ -13,17 +13,18 @@ function toConsoleOrg(org: Organization, index: number): ConsoleOrg {
   return {
     login: org.login,
     isOrganization: org.accountType === 'Organization',
-    name: org.name ?? org.login,
+    name: org.login,
     meta: org.accountType === 'Organization' ? 'Organization' : 'Personal',
     mono: org.login.slice(0, 2).toUpperCase(),
     tint: TINTS[index % TINTS.length] ?? '#e4e4e7',
   }
 }
 
-/** Installations once the GitHub sync has run; empty until the App is installed somewhere. */
+/** Installations once the GitHub sync has run; `none` until the App is installed somewhere. */
 export function useOrganizations(): OrganizationsResult {
-  const { data, isLoading } = useQuery({ ...organizationsQuery(), retry: false })
-  return { orgs: (data ?? []).map(toConsoleOrg), isLoading }
+  const { data, isError } = useQuery({ ...organizationsQuery(), retry: false })
+  if (!data) return { orgs: [], status: isError ? 'failed' : 'loading' }
+  return { orgs: data.map(toConsoleOrg), status: data.length > 0 ? 'ready' : 'none' }
 }
 
 /** Pulls installations from GitHub once per console session. */
@@ -42,7 +43,7 @@ export function useGithubSync(): void {
     onError: (error) => {
       const known = queryClient.getQueryData(organizationsQuery().queryKey)
       const note = uncheckedNote(error, known?.length !== 0)
-      if (note) useConsoleStore.getState().flash(note)
+      if (note) useConsoleStore.getState().flashFailure(note)
     },
   })
 

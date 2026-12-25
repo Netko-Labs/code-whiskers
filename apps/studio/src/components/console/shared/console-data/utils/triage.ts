@@ -1,7 +1,29 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { type TriageItemRef, type TriageRecord, triageQuery } from '@/integrations/studio-api'
+import {
+  type TriageItemRef,
+  type TriageRecord,
+  triageQuery,
+  viewerQuery,
+} from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import type { ConsoleItem, TriageBucket, TriageStatus } from '../../console-model'
+import { type ConsoleScope, isInScope } from '../../console-scope'
+
+const UNDECIDED: TriageStatus = {
+  done: false,
+  snoozedUntil: null,
+  assigneeUserId: null,
+  decidedAt: null,
+  decidedBy: null,
+}
+
+/** Whoever decided one of these is through with it, until it moves again. */
+export const DONE_STATUSES: ReadonlySet<TriageRecord['status']> = new Set([
+  'resolved',
+  'archived',
+  'approved',
+  'tracked',
+])
 
 export function triageKey(ref: TriageItemRef): string {
   return `${ref.scope.toLowerCase()}|${ref.itemKind}|${ref.itemRef}`
@@ -17,80 +39,45 @@ export function issueTriageRef(issue: Pick<WhiskersIssue, 'id' | 'projectId'>): 
   return { scope: `project:${issue.projectId}`, itemKind: 'issue', itemRef: issue.id }
 }
 
-const UNDECIDED: TriageStatus = {
-  resolved: false,
-  archived: false,
-  regressed: false,
-  approved: false,
-  tracked: false,
-  snoozedUntil: null,
-  assigneeUserId: null,
-  decidedAt: null,
-  done: false,
+/** An issue is snoozed by archiving it until a day; everything else has a snooze of its own. */
+function snoozeEnd({ issue }: ConsoleItem, record: TriageRecord | undefined): Date | null {
+  if (issue) return issue.status === 'archived' ? issue.archivedUntil : null
+  return record?.status === 'snoozed' ? record.snoozedUntil : null
 }
 
-/**
- * Issue state is whiskers' mirror; studio's record still owns the assignee and the rest. A done
- * decision on a review, log pattern or alert is older news once the item moves again after it.
- */
+/** A decision on a review or a log pattern is older news once the item moved again after it. */
+function isPutAway({ issue, at }: ConsoleItem, record: TriageRecord | undefined): boolean {
+  if (issue) return issue.status !== 'unresolved'
+  return !!record && DONE_STATUSES.has(record.status) && record.updatedAt >= at
+}
+
+/** Whether an issue is open is the worker's to say; who has it, and who decided, is studio's. */
 export function statusFor(
   item: ConsoleItem,
   records: Map<string, TriageRecord>,
-  now = new Date(),
+  now: Date,
 ): TriageStatus {
   const record = item.triage ? records.get(triageKey(item.triage)) : undefined
-  const resolved = item.issue?.status === 'resolved'
-  const isIssueArchived = item.issue?.status === 'archived'
-  const regressed = !!item.issue?.badges.includes('regressed')
-  if (!record) {
-    return {
-      ...UNDECIDED,
-      resolved,
-      archived: isIssueArchived,
-      regressed,
-      done: resolved || isIssueArchived,
-    }
-  }
-  const isCurrent = !!item.issue || !item.at || record.updatedAt >= item.at
-  const decided = isCurrent ? record.status : 'open'
-  const archived = item.issue ? isIssueArchived : decided === 'archived'
-  const approved = decided === 'approved'
-  const tracked = decided === 'tracked'
-  const isSnoozing =
-    record.status === 'snoozed' && record.snoozedUntil !== null && record.snoozedUntil > now
+  const end = snoozeEnd(item, record)
+  const snoozedUntil = end && end > now ? end : null
+  const status = { ...UNDECIDED, done: !snoozedUntil && isPutAway(item, record), snoozedUntil }
+  if (!record) return status
+  const isDecided = record.status !== 'open'
   return {
-    resolved,
-    archived,
-    regressed,
-    approved,
-    tracked,
-    snoozedUntil: isSnoozing ? record.snoozedUntil : null,
+    ...status,
     assigneeUserId: record.assigneeUserId,
-    decidedAt: record.updatedAt,
-    done: resolved || archived || approved || tracked,
+    decidedAt: isDecided ? record.updatedAt : null,
+    decidedBy: isDecided
+      ? {
+          userId: record.decidedByUserId ?? null,
+          name: record.decidedByName ?? null,
+          image: record.decidedByImage ?? null,
+        }
+      : null,
   }
 }
 
-/**
- * What earns a place in the inbox: an issue that is new, regressed, spiking or back from the archive,
- * a review that blocks or failed, a log pattern active this hour, a firing alert. Everything else
- * waits in its own page.
- */
-export function needsAttention(item: ConsoleItem): boolean {
-  if (item.issue) return item.issue.badges.length > 0
-  return item.severity === 'critical'
-}
-
-/** The workspace switcher's filter; an error belongs to a project, which has no organization. */
-export function isInOrganization(item: ConsoleItem, orgLogin: string | null): boolean {
-  if (!orgLogin) return true
-  const login = orgLogin.toLowerCase()
-  if (item.alert) return item.alert.organization.toLowerCase() === login
-  if (item.kind !== 'review' || !item.triage) return true
-  return item.triage.scope.toLowerCase().startsWith(`${login}/`)
-}
-
-/** Done items leave every bucket; the inbox also drops running snoozes and what needs no one. */
+/** Done items leave every bucket; the inbox also drops running snoozes and what waits for no one. */
 export function inBucket(
   item: ConsoleItem,
   status: TriageStatus,
@@ -100,20 +87,19 @@ export function inBucket(
   if (status.done) return false
   if (bucket === 'assigned') return !!viewerId && status.assigneeUserId === viewerId
   if (bucket === 'snoozed') return status.snoozedUntil !== null
-  return status.snoozedUntil === null && needsAttention(item)
+  return item.isWaiting && status.snoozedUntil === null
 }
 
-/** What needs someone in this organization: the headline, the inbox and the scope picker agree. */
+/** What needs someone in this scope: the headline, the inbox and the scope picker agree. */
 export function inboxItems(
   items: ConsoleItem[],
   records: Map<string, TriageRecord>,
-  orgLogin: string | null,
-  now = new Date(),
+  scope: ConsoleScope,
+  now: Date,
 ): ConsoleItem[] {
   return items.filter(
     (item) =>
-      isInOrganization(item, orgLogin) &&
-      inBucket(item, statusFor(item, records, now), 'inbox', undefined),
+      isInScope(scope, item) && inBucket(item, statusFor(item, records, now), 'inbox', undefined),
   )
 }
 
@@ -122,11 +108,27 @@ export function readTriage(queryClient: QueryClient, ref: TriageItemRef): Triage
   return queryClient.getQueryData(triageQuery().queryKey)?.find((r) => triageKey(r) === key)
 }
 
-/** Optimistic write into the cached decisions; returns what was there so a failure can undo it. */
+/** Whoever decides here is who studio will name, so the row can say so before studio answers. */
+function decidedHere(queryClient: QueryClient) {
+  const viewer = queryClient.getQueryData(viewerQuery().queryKey)
+  return {
+    updatedAt: new Date(),
+    ...(viewer && {
+      decidedByUserId: viewer.id,
+      decidedByName: viewer.name,
+      decidedByImage: viewer.image,
+    }),
+  }
+}
+
+/**
+ * Optimistic write into the cached decisions; returns what was there so a failure can undo it. Only
+ * a decision is dated, as studio does: handing an item over must not make an old one count again.
+ */
 export function patchTriageCache(
   queryClient: QueryClient,
   ref: TriageItemRef,
-  patch: Partial<Pick<TriageRecord, 'status' | 'assigneeUserId' | 'snoozedUntil' | 'note'>>,
+  patch: Partial<Omit<TriageRecord, keyof TriageItemRef | 'updatedAt'>>,
 ): TriageRecord | undefined {
   const key = triageKey(ref)
   const previous = readTriage(queryClient, ref)
@@ -138,7 +140,7 @@ export function patchTriageCache(
     note: null,
     updatedAt: new Date(),
   }
-  const next: TriageRecord = { ...base, ...patch, updatedAt: new Date() }
+  const next: TriageRecord = { ...base, ...patch, ...(patch.status && decidedHere(queryClient)) }
   queryClient.setQueryData(triageQuery().queryKey, (records = []) => [
     ...records.filter((r) => triageKey(r) !== key),
     next,

@@ -2,14 +2,14 @@ import type { ConsolePath, TriageBucket } from '../shared/console-model'
 
 export type ConsoleToast = {
   message: string
+  /** Something did not happen: drawn beside the words, and it stays long enough to read why. */
+  isFailure?: boolean
   /** Present only when the action can genuinely be reversed; the button is hidden otherwise. */
   onUndo?: () => void
 }
 
 export type ConsoleStore = {
   isNavCollapsed: boolean
-  /** `null` shows every installation the viewer can see. */
-  orgLogin: string | null
   /** What the notifications already told this browser. */
   readNews: ReadonlySet<string>
   drafts: Record<string, string>
@@ -22,7 +22,6 @@ export type ConsoleStore = {
   toast: ConsoleToast | null
   setNavCollapsed: (isCollapsed: boolean) => void
   toggleNav: () => void
-  pickOrg: (login: string | null) => void
   markRead: (news: string[]) => void
   restoreRead: () => void
   setDraft: (itemId: string, draft: string) => void
@@ -31,6 +30,8 @@ export type ConsoleStore = {
   setActionsSlot: (slot: HTMLElement | null) => void
   setMetaSlot: (slot: HTMLElement | null) => void
   flash: (message: string, onUndo?: () => void) => void
+  /** What was not done, and why. */
+  flashFailure: (message: string) => void
   clearToast: () => void
 }
 
@@ -42,6 +43,7 @@ export type GoTarget =
 export type ShortcutEntry = {
   keys: string[]
   label: string
+  needsSidebar?: boolean
 }
 
 export type ShortcutGroup = {

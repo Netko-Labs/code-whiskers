@@ -9,8 +9,14 @@ import {
   whiskersOverviewSchema,
 } from '../lib'
 
-/** An empty project scope still reads the repository's reviews, so it asks for no project by name. */
-export const whiskersOverviewQuery = ({ range, offset, projectIds, repository }: OverviewParams) =>
+/** An empty project scope still reads the reviews of its place, so it asks for no project by name. */
+export const whiskersOverviewQuery = ({
+  range,
+  offset,
+  projectIds,
+  repository,
+  owner,
+}: OverviewParams) =>
   queryOptions({
     queryKey: [
       WHISKERS_QUERY_KEY,
@@ -19,6 +25,7 @@ export const whiskersOverviewQuery = ({ range, offset, projectIds, repository }:
       offset,
       scopeKey(projectIds),
       repository ?? null,
+      owner ?? null,
     ],
     queryFn: () =>
       fetchWhiskers(
@@ -27,6 +34,7 @@ export const whiskersOverviewQuery = ({ range, offset, projectIds, repository }:
           offset: String(offset),
           projectId: projectIds && (projectIds.join(',') || NO_PROJECT),
           repository: repository ?? undefined,
+          owner: owner ?? undefined,
         })}`,
         whiskersOverviewSchema,
       ),

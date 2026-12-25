@@ -1,6 +1,13 @@
 import type { InfiniteData } from '@tanstack/react-query'
-import type { WhiskersIssue, WhiskersIssuePage } from '@/integrations/whiskers'
-import type { ConsoleItem, ConsoleOrg } from '../console-model'
+import type { AlertRule } from '@/integrations/alerts-api'
+import type {
+  WhiskersIssue,
+  WhiskersIssuePage,
+  WhiskersLogPattern,
+  WhiskersProject,
+  WhiskersPullRequest,
+} from '@/integrations/whiskers'
+import type { ConsoleItem, ConsoleOrg, TriageBucket } from '../console-model'
 
 /**
  * `stale` still shows its last answer, `missing` never had one, `refused` was told no: none of them
@@ -19,27 +26,17 @@ export type SourceState = {
 /** The lists an inbox item can come from; each one answers or fails on its own. */
 export type ItemSource = 'issues' | 'reviews' | 'logs' | 'alerts'
 
-/** What else a count leans on: what was decided, which projects a repository has, who "me" is. */
-export type CountSource = ItemSource | 'decisions' | 'projects' | 'viewer'
-
-export type ConsoleItemsResult = {
-  items: ConsoleItem[]
-  /** Counting `items` is only a total once everything `countSources` names has answered. */
-  sources: Record<CountSource, SourceState>
-  /** Every unresolved issue; `items` holds the ones worth reading. */
-  unresolvedTotal: number
-}
-
-export type OrganizationsResult = {
-  orgs: ConsoleOrg[]
-  isLoading: boolean
-}
+/**
+ * What else a count leans on: the issues somebody owns or snoozed, what was decided, which projects a
+ * repository has, who "me" is.
+ */
+export type CountSource = ItemSource | 'held' | 'decisions' | 'projects' | 'viewer'
 
 export type CountReach = {
-  /** The lists it adds up; all of them when left out. */
+  bucket?: TriageBucket
+  /** The lists it adds up; every list of the bucket when left out. */
   lists?: ItemSource[]
   isScoped?: boolean
-  isMine?: boolean
 }
 
 /** The lists a count can't see: these failed or refused, those are still on their way. */
@@ -58,15 +55,53 @@ export type SourceQuery = {
 
 export type IssuePages = InfiniteData<WhiskersIssuePage>
 
-/** Each from the newest by its own date: seen last, seen last among those that came back, seen first. */
-export type BusyIssueLists = Record<
-  'page' | 'regressed' | 'returned' | 'newest',
-  IssuePages | undefined
->
+/** The issues that wait beyond the ones that were read. */
+export type BeyondIssues = {
+  /** Null when the worker cannot say how many. */
+  count: number | null
+  /** Some of them may have come back: the regressions that were read are not all there are. */
+  hasRegressions: boolean
+  hasMore: boolean
+  isLoading: boolean
+  isError: boolean
+  read: () => void
+}
 
-export type InboxIssues = {
+export type WaitingIssues = {
   rows: WhiskersIssue[]
-  /** Every unresolved issue, read or not. */
-  total: number
   source: SourceQuery
+  beyond: BeyondIssues
+}
+
+/** What the items of the console are made from. */
+export type ItemRows = {
+  waiting: WhiskersIssue[]
+  held: WhiskersIssue[]
+  pulls: WhiskersPullRequest[]
+  patterns: WhiskersLogPattern[]
+  rules: AlertRule[]
+  projects: WhiskersProject[]
+}
+
+export type ConsoleItemsResult = {
+  items: ConsoleItem[]
+  /** The minute it is, for whoever says what is snoozed, new or how old. */
+  now: Date
+  /** Counting `items` is only a total once everything `countSources` names has answered. */
+  sources: Record<CountSource, SourceState>
+  beyond: BeyondIssues
+}
+
+export type DoneItemsResult = {
+  /** Every item that was decided about, also one that moved again and waits once more. */
+  items: ConsoleItem[]
+  /** Decisions about something that is closed, deleted or silent by now. */
+  goneCount: number
+  sources: Partial<Record<CountSource, SourceState>>
+}
+
+export type OrganizationsResult = {
+  orgs: ConsoleOrg[]
+  /** `none` is an answer: the App is not installed anywhere the viewer can see. */
+  status: 'loading' | 'failed' | 'none' | 'ready'
 }

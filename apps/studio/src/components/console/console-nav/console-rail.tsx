@@ -5,10 +5,12 @@ import { Link } from '@tanstack/react-router'
 import { RAIL_ITEMS } from '../shared/console-data'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleUserMenu } from './console-user-menu'
-import { type ClassNameProps, RAIL_BUTTON } from './lib'
+import { type ClassNameProps, OWN_ADDRESS, RAIL_BUTTON, useIsCurrent } from './lib'
 
 /** The folded sidebar: one icon per surface, labels in tooltips. Between `md` and `lg` it is the nav. */
 export function ConsoleRail({ className }: ClassNameProps) {
+  const isCurrent = useIsCurrent()
+
   return (
     <nav
       aria-label="Console"
@@ -41,6 +43,8 @@ export function ConsoleRail({ className }: ClassNameProps) {
               <Link
                 to={item.to}
                 params={item.params}
+                activeOptions={OWN_ADDRESS}
+                aria-current={isCurrent(item) ? 'page' : undefined}
                 aria-label={item.label}
                 className={RAIL_BUTTON}
               />

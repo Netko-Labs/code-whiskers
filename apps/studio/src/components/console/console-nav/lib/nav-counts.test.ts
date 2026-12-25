@@ -1,77 +1,157 @@
 import { describe, expect, test } from 'bun:test'
-import type { IssueBadge } from '@/integrations/whiskers'
-import type { CountSource, SourceStatus } from '../../shared/console-data'
-import type { ConsoleItem } from '../../shared/console-model'
+import type {
+  BeyondIssues,
+  CountSource,
+  SourceState,
+  SourceStatus,
+} from '../../shared/console-data'
+import {
+  AT,
+  issueRow,
+  itemsOf,
+  pullRow,
+  recordsOf,
+  triageRecord,
+} from '../../shared/console-fixtures'
+import { resolveScope, UNSCOPED } from '../../shared/console-scope'
 import { navCountsOf } from './nav-counts'
+import type { NavCountInputs } from './types'
 
-const item = (id: string, patch: Partial<ConsoleItem>) =>
-  ({ id, at: new Date(), severity: 'critical', triage: null, ...patch }) as ConsoleItem
+const ITEMS = itemsOf({
+  waiting: [
+    issueRow({ id: 'back', badges: ['regressed'] }),
+    issueRow({ id: 'unarchived', badges: ['returned'] }),
+    issueRow({ id: 'loud', badges: ['spiking'] }),
+  ],
+  held: [issueRow({ id: 'old', badges: [] })],
+  pulls: [pullRow({ number: 1 }), pullRow({ number: 2, band: 'in_loop' })],
+})
 
-const error = (id: string, ...badges: IssueBadge[]) =>
-  item(id, { kind: 'error', issue: { status: 'unresolved', badges } as ConsoleItem['issue'] })
-
-const ITEMS = [
-  error('issue:back', 'regressed'),
-  error('issue:unarchived', 'returned'),
-  error('issue:old'),
-  item('review:1', { kind: 'review', badge: 'FAILED' }),
+const SOURCES: CountSource[] = [
+  'issues',
+  'held',
+  'reviews',
+  'logs',
+  'alerts',
+  'decisions',
+  'projects',
+  'viewer',
 ]
+const ANSWERED = Object.fromEntries(
+  SOURCES.map((name) => [name, { status: 'ready', answeredAt: 1 }]),
+) as Record<CountSource, SourceState>
 
-/** What the sidebar shows when these lists gave no answer and the rest did. */
-function counts(patch: Partial<Record<CountSource, SourceStatus>> = {}, isCut = false) {
-  const names = ['issues', 'reviews', 'logs', 'alerts', 'decisions', 'projects', 'viewer'] as const
-  const sources = Object.fromEntries(
-    names.map((name) => [
-      name,
-      { status: patch[name] ?? 'ready', answeredAt: 1, isCut: isCut && name === 'issues' },
-    ]),
-  ) as Parameters<typeof navCountsOf>[0]['sources']
-  return navCountsOf({
+const having = (patch: Partial<Record<CountSource, SourceStatus>>) => ({
+  sources: {
+    ...ANSWERED,
+    ...Object.fromEntries(
+      Object.entries(patch).map(([name, status]) => [name, { status, answeredAt: 1 }]),
+    ),
+  },
+})
+
+const beyond = (count: number | null, hasRegressions = count !== 0): BeyondIssues => ({
+  count,
+  hasRegressions,
+  hasMore: count !== 0,
+  isLoading: false,
+  isError: false,
+  read: () => undefined,
+})
+
+const counts = (patch: Partial<NavCountInputs> = {}) =>
+  navCountsOf({
     items: ITEMS,
-    sources,
+    now: AT,
+    sources: ANSWERED,
+    beyond: beyond(0),
     records: new Map(),
     viewerId: 'me',
-    unresolvedTotal: 1_480,
+    scope: UNSCOPED,
+    ...patch,
   })
-}
 
 describe('navCountsOf', () => {
-  test('everything answered: Issues is all there are, not the ones that were read', () => {
+  test('counts what waits for a person, never what there is', () => {
     expect(counts()).toEqual({
-      '/console/triage/inbox': '3',
+      '/console/triage/inbox': '4',
       '/console/triage/assigned': '',
       '/console/triage/snoozed': '',
       '/console/pull-requests': '1',
-      '/console/issues': '1,480',
+      '/console/issues': '3',
       '/console/regressions': '1',
     })
   })
 
-  test('more issues than were read: the inbox has at least these, the rest is still exact', () => {
-    const shown = counts({}, true)
-    expect(shown['/console/triage/inbox']).toBe('3+')
-    expect(shown['/console/triage/assigned']).toBe('')
-    expect(shown['/console/issues']).toBe('1,480')
+  test('issues that wait beyond those that were read are counted', () => {
+    const shown = counts({ beyond: beyond(40) })
+    expect(shown['/console/triage/inbox']).toBe('44')
+    expect(shown['/console/issues']).toBe('43')
+  })
+
+  test('what came back is a number once every one of them was read, and the least before', () => {
+    expect(counts({ beyond: beyond(40) })['/console/regressions']).toBe('1+')
+    expect(counts({ beyond: beyond(40, false) })['/console/regressions']).toBe('1')
+  })
+
+  test('a worker that cannot say how many wait: the least it can be', () => {
+    const issues = { status: 'ready', answeredAt: 1, isCut: true } as const
+    const shown = counts({ beyond: beyond(null), sources: { ...ANSWERED, issues } })
+    expect(shown['/console/triage/inbox']).toBe('4+')
+    expect(shown['/console/issues']).toBe('3+')
+  })
+
+  test('a list that goes on without saying how far makes a number the least it can be', () => {
+    const reviews = { status: 'ready', answeredAt: 1, isCut: true } as const
+    const records = recordsOf(triageRecord({ itemRef: '#1', assigneeUserId: 'me' }))
+    const shown = counts({ sources: { ...ANSWERED, reviews }, records })
+    expect(shown['/console/triage/inbox']).toBe('4+')
+    expect(shown['/console/triage/assigned']).toBe('1+')
+    expect(shown['/console/pull-requests']).toBe('1+')
+    expect(shown['/console/issues']).toBe('3')
   })
 
   test('the inbox adds up four lists, so with one of them out it has no number', () => {
     for (const status of ['pending', 'missing', 'refused'] as const) {
-      const shown = counts({ logs: status })
+      const shown = counts(having({ logs: status }))
       expect(shown['/console/triage/inbox']).toBeUndefined()
-      expect(shown['/console/issues']).toBe('1,480')
+      expect(shown['/console/issues']).toBe('3')
       expect(shown['/console/pull-requests']).toBe('1')
     }
   })
 
   test('without the decisions nobody knows what is assigned, snoozed or done', () => {
-    expect(Object.keys(counts({ decisions: 'missing' }))).toEqual([
-      '/console/pull-requests',
-      '/console/regressions',
-    ])
-    expect(counts({ viewer: 'pending' })['/console/triage/assigned']).toBeUndefined()
+    expect(counts(having({ decisions: 'missing' }))).toEqual({})
+    expect(counts(having({ viewer: 'pending' }))['/console/triage/assigned']).toBeUndefined()
   })
 
   test('an answer that could not be refreshed still counts', () => {
-    expect(counts({ issues: 'stale' })['/console/triage/inbox']).toBe('3')
+    expect(counts(having({ issues: 'stale' }))['/console/triage/inbox']).toBe('4')
+  })
+
+  test('a repository counts what is in it, once its projects are known', () => {
+    const scope = resolveScope('acme/web', [])
+    expect(counts({ scope })['/console/triage/inbox']).toBe('1')
+    expect(counts({ scope, ...having({ projects: 'pending' }) })).toEqual({})
+  })
+
+  test('done leaves the inbox, and the pull request still needs somebody', () => {
+    const records = recordsOf(triageRecord({ itemRef: '#1', status: 'approved', updatedAt: AT }))
+    const shown = counts({ records })
+    expect(shown['/console/triage/inbox']).toBe('3')
+    expect(shown['/console/pull-requests']).toBe('1')
+  })
+
+  test('a snooze that ran out counts again, although nothing else happened', () => {
+    const snoozedUntil = new Date(AT.getTime() + 60_000)
+    const records = recordsOf(triageRecord({ itemRef: '#1', status: 'snoozed', snoozedUntil }))
+    expect(counts({ records })).toMatchObject({
+      '/console/triage/inbox': '3',
+      '/console/triage/snoozed': '1',
+    })
+    expect(counts({ records, now: snoozedUntil })).toMatchObject({
+      '/console/triage/inbox': '4',
+      '/console/triage/snoozed': '',
+    })
   })
 })

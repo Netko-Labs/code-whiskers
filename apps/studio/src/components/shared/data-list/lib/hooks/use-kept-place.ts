@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react'
+import { isFocusAdrift } from '@/shared/dom-events'
 import type { RowPlace } from '../types'
 import { placeIn, rowInPlace } from '../utils'
 
@@ -19,7 +20,7 @@ export function useKeptPlace(ref: RefObject<HTMLElement | null>): RefObject<RowP
   }, [ref])
 
   useEffect(() => {
-    if (!ref.current || !place.current || document.activeElement !== document.body) return
+    if (!ref.current || !place.current || !isFocusAdrift()) return
     if (place.current.held.isConnected) return
     rowInPlace(ref.current, place.current)?.focus({ preventScroll: true })
   })

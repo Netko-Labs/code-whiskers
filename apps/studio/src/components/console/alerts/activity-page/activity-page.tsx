@@ -9,6 +9,7 @@ import {
 } from '@/components/shared/data-list'
 import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { useMinute } from '@/shared/format-date'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
 import { FiringRow } from '../shared/firing-list'
 import { ActivityEmpty } from './activity-empty'
@@ -16,6 +17,7 @@ import { ActivityFilters } from './activity-filters'
 import { type ActivityListProps, type ActivityPageProps, reachText, useActivity } from './lib'
 
 export function ActivityPage({ search }: ActivityPageProps) {
+  useMinute()
   const model = useActivity(search)
   const isFiltered = Boolean(search.rule || search.missed)
   return (

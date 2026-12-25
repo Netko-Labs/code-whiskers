@@ -10,7 +10,8 @@ export function useUndo() {
   return useMutation({
     mutationFn: undoMemoryActivity,
     onSuccess: () => useConsoleStore.getState().flash('Change undone'),
-    onError: (error) => useConsoleStore.getState().flash(`Not undone: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not undone: ${failureReason(error)}`),
     onSettled: refresh,
   })
 }

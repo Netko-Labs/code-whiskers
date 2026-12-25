@@ -3,6 +3,7 @@ import { searchText } from '../../../../shared/console-routing'
 import {
   type ConsoleScope,
   isInScope,
+  organizationOf,
   PROJECT_SCOPE_PREFIX,
 } from '../../../../shared/console-scope'
 import type { KindGroup, MemoryFilter, MemorySearch, MemorySearchInput, NotePlace } from '../types'
@@ -34,8 +35,7 @@ export function toggleKind(value: string | undefined, kind: MemoryKind): string 
 /** A scope shows what a review there reads: the repository's own notes and its organization's. */
 export function appliesIn(scope: ConsoleScope, { repository, organization }: NotePlace): boolean {
   if (!scope.value || repository) return isInScope(scope, { repository })
-  const [owner] = (scope.repository ?? '').split('/')
-  return owner?.toLowerCase() === organization.toLowerCase()
+  return organizationOf(scope)?.toLowerCase() === organization.toLowerCase()
 }
 
 /** A project stands for the repository it is linked to, which only the project list knows. */

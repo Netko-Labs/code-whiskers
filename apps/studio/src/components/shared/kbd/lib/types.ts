@@ -3,3 +3,9 @@ export type ShortcutProps = {
   keys: string[]
   className?: string
 }
+
+export type ButtonKeyProps = {
+  name: string
+  /** On the filled button, whose color it then takes. */
+  isOnFill?: boolean
+}

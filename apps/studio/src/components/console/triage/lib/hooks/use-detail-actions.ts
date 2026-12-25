@@ -2,142 +2,95 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import {
   assignTriage,
-  postTriageComment,
   recordTriage,
-  type TriageDecision,
+  STUDIO_QUERY_KEY,
   type TriageItemRef,
-  triageCommentsQuery,
 } from '@/integrations/studio-api'
-import { patchTriageCache, readTriage, restoreTriageCache } from '../../../shared/console-data'
+import { failureReason } from '@/shared/failure-reason'
+import { patchTriageCache, restoreTriageCache } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { formatUntil } from '../../../shared/issue-lifecycle'
 import { useConsoleStore } from '../../../use-console-store'
-import type { DecisionExtra, DetailActions } from '../types'
-import { snoozeDeadline } from '../utils'
-import { NOTHING_TO_DECIDE } from '../values'
+import type { Decision, Decisions } from '../types'
+import { backMessage, returnsWhen } from '../utils'
 
-function flash(message: string, onUndo?: () => void) {
+const flash = (message: string, onUndo?: () => void) =>
   useConsoleStore.getState().flash(message, onUndo)
-}
 
-/**
- * The cache moves first so the console answers immediately; the write follows, and a failed
- * write puts the cache back and says so rather than leaving a decision that never landed.
- */
-function saveDecision(
-  queryClient: QueryClient,
-  target: TriageItemRef,
-  status: TriageDecision['status'],
-  extra: DecisionExtra = {},
-) {
+const sayWhyNot = (error: unknown) =>
+  useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
+
+/** The pane's own history, also while nothing arrives over realtime. */
+const refreshActivity = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })
+
+/** The page moves first; what studio did not take goes back to how it was, and says why. */
+function save(queryClient: QueryClient, target: TriageItemRef, decision: Decision) {
+  const { status, note, snoozedUntil } = decision
   const previous = patchTriageCache(queryClient, target, {
     status,
-    note: extra.note ?? null,
-    snoozedUntil: extra.snoozedUntil ?? null,
+    note: note ?? null,
+    snoozedUntil: snoozedUntil ?? null,
   })
-  recordTriage({ ...target, status, ...extra }).catch(() => {
-    restoreTriageCache(queryClient, target, previous)
-    flash('Could not save that decision — nothing changed')
-  })
+  recordTriage({ ...target, ...decision })
+    .then(() => refreshActivity(queryClient))
+    .catch((error: unknown) => {
+      restoreTriageCache(queryClient, target, previous)
+      sayWhyNot(error)
+    })
   return previous
 }
 
 function decide(
   queryClient: QueryClient,
   target: TriageItemRef,
-  status: TriageDecision['status'],
+  decision: Decision,
   message: string,
-  extra: DecisionExtra = {},
 ) {
-  const previous = saveDecision(queryClient, target, status, extra)
+  const previous = save(queryClient, target, decision)
   flash(message, () =>
-    saveDecision(queryClient, target, previous?.status ?? 'open', {
+    save(queryClient, target, {
+      status: previous?.status ?? 'open',
       note: previous?.note ?? undefined,
       snoozedUntil: previous?.snoozedUntil ?? undefined,
     }),
   )
 }
 
-/** Review and log-pattern decisions; issues and alerts carry their own actions. */
-export function useDetailActions(item: ConsoleItem): DetailActions {
+/** Hands it over and answers who had it. */
+function handOver(queryClient: QueryClient, target: TriageItemRef, assigneeUserId: string | null) {
+  const previous = patchTriageCache(queryClient, target, { assigneeUserId })
+  assignTriage(target, assigneeUserId)
+    .then(() => refreshActivity(queryClient))
+    .catch((error: unknown) => {
+      restoreTriageCache(queryClient, target, previous)
+      sayWhyNot(error)
+    })
+  return previous?.assigneeUserId ?? null
+}
+
+/** Decisions about a review or a log pattern; an issue and an alert bring their own. */
+export function useDetailActions(item: ConsoleItem, target: TriageItemRef): Decisions {
   const queryClient = useQueryClient()
 
   return useMemo(() => {
-    const live = (): TriageItemRef | null => {
-      if (!item.triage) flash(NOTHING_TO_DECIDE)
-      return item.triage
-    }
-    const until = item.kind === 'review' ? 'Whiskers reviews it again' : 'it logs again'
-
-    const assign = (target: TriageItemRef, assigneeUserId: string | null) => {
-      const previous = patchTriageCache(queryClient, target, { assigneeUserId })
-      assignTriage(target, assigneeUserId).catch(() => {
-        restoreTriageCache(queryClient, target, previous)
-        flash('Could not change the assignee — nothing changed')
-      })
-      return previous?.assigneeUserId ?? null
-    }
+    const take = (decision: Decision, message: string) =>
+      decide(queryClient, target, decision, message)
 
     return {
-      done: () => {
-        const target = live()
-        if (!target) return
-        if (readTriage(queryClient, target)?.status === 'archived') {
-          decide(queryClient, target, 'open', `${item.handle} is back in the inbox`)
-          return
-        }
-        decide(queryClient, target, 'archived', `Done — ${item.handle} returns when ${until}`)
+      done: () => take({ status: 'archived' }, `Done. ${returnsWhen(item)}`),
+      putBack: () => take({ status: 'open' }, backMessage(item)),
+      snooze: (ms) => {
+        const snoozedUntil = new Date(Date.now() + ms)
+        take({ status: 'snoozed', snoozedUntil }, `Snoozed until ${formatUntil(snoozedUntil)}`)
       },
-
-      snooze: () => {
-        const target = live()
-        if (!target) return
-        const record = readTriage(queryClient, target)
-        const isSnoozing =
-          record?.status === 'snoozed' && !!record.snoozedUntil && record.snoozedUntil > new Date()
-        if (isSnoozing) {
-          decide(queryClient, target, 'open', `${item.handle} is back in the inbox`)
-          return
-        }
-        const snoozedUntil = snoozeDeadline()
-        decide(
-          queryClient,
-          target,
-          'snoozed',
-          `Snoozed ${item.handle} until ${formatUntil(snoozedUntil)}`,
-          { snoozedUntil },
-        )
-      },
-
       assignTo: (member) => {
-        const target = live()
-        if (!target) return
-        const previous = assign(target, member?.id ?? null)
+        const previous = handOver(queryClient, target, member?.id ?? null)
         flash(
           member ? `Assigned ${item.handle} to ${member.name}` : `Unassigned ${item.handle}`,
-          () => assign(target, previous),
+          () => void handOver(queryClient, target, previous),
         )
       },
-
-      postComment: () => {
-        const target = live()
-        if (!target) return
-        const { drafts, setDraft } = useConsoleStore.getState()
-        const body = drafts[item.id]?.trim()
-        if (!body) {
-          flash('Nothing to post yet')
-          return
-        }
-        setDraft(item.id, '')
-        postTriageComment(target, body)
-          .then(() =>
-            queryClient.invalidateQueries({ queryKey: triageCommentsQuery(target).queryKey }),
-          )
-          .catch(() => {
-            setDraft(item.id, body)
-            flash('Comment not posted — your draft is back')
-          })
-      },
     }
-  }, [item, queryClient])
+  }, [item, target, queryClient])
 }

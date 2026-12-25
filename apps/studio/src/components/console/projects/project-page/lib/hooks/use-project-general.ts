@@ -29,7 +29,8 @@ export function useProjectGeneral(project: WhiskersProject): GeneralForm {
       void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
       useConsoleStore.getState().flash(`${saved.name} saved`)
     },
-    onError: (error) => useConsoleStore.getState().flash(`Not saved: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

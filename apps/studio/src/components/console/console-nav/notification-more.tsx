@@ -10,7 +10,7 @@ export function NotificationMore({ bucket, onLeave, children }: NotificationMore
       params={{ bucket }}
       search={{ scope: undefined }}
       onClick={onLeave}
-      className="focus-ring flex items-center gap-1 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+      className="focus-ring tap-area flex items-center gap-1 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
     >
       {children}
       <IconArrowRight className="size-3" stroke={1.75} />

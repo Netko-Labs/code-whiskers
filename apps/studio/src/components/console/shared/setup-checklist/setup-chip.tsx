@@ -6,18 +6,27 @@ import {
 } from '@code-whiskers/ui/components/popover'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { StateRing } from '@/components/shared/status'
 import { TOOLBAR_BUTTON } from '@/components/shared/toolbar'
-import { type SetupChipProps, setupProgressOf, useSetupDismissal, useSetupSteps } from './lib'
+import {
+  type SetupChipProps,
+  type SetupProgressProps,
+  setupProgressOf,
+  useSetupDismissal,
+  useSetupSteps,
+} from './lib'
 import { SetupStepLink } from './setup-step-link'
 
 const QUIET = 'focus-ring rounded-sm px-2 text-2xs text-muted-foreground hover:text-foreground'
 
-/** What the instance still needs, in one button; gone once nothing is left or someone hides it. */
-export function SetupChip({ className }: SetupChipProps) {
+function SetupProgressChip({ className, dismiss }: SetupProgressProps) {
   const progress = setupProgressOf(useSetupSteps())
-  const { isDismissed, dismiss } = useSetupDismissal()
-  if (isDismissed || !progress.isKnown || progress.next.length === 0) return null
+  const isComplete = progress.isKnown && progress.done === progress.total
+  useEffect(() => {
+    if (isComplete) dismiss()
+  }, [isComplete, dismiss])
+  if (!progress.isKnown || progress.next.length === 0) return null
 
   return (
     <Popover>
@@ -46,4 +55,13 @@ export function SetupChip({ className }: SetupChipProps) {
       </PopoverContent>
     </Popover>
   )
+}
+
+/**
+ * What the instance still needs, in one button. Gone for good once all of it is done or someone
+ * hides it: nothing is read for it from then on.
+ */
+export function SetupChip({ className }: SetupChipProps) {
+  const { isDismissed, dismiss } = useSetupDismissal()
+  return isDismissed ? null : <SetupProgressChip className={className} dismiss={dismiss} />
 }

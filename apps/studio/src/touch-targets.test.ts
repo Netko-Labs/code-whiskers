@@ -1,0 +1,50 @@
+import { describe, expect, test } from 'bun:test'
+import { buttonVariants } from '@code-whiskers/ui/components/button'
+import { Glob } from 'bun'
+import { SEGMENT } from '@/components/shared/toolbar'
+
+const COMPONENTS = `${import.meta.dir}/components`
+const TOKENS = `${import.meta.dir}/../../../packages/shared/ui/src/styles/tokens.css`
+
+/** The classes of something pressable, wherever they are written. */
+const PRESSABLE = /(['"`])((?:(?!\1)[^\\\n]|\\.)*?focus-ring(?:(?!\1)[^\\\n]|\\.)*?)\1/g
+/** A height under 40px, in whichever unit. */
+const SMALL = /(?<![\w:/-])(?:h|size)-(?:control-xs|control-sm|\d(?:\.5)?|\[[1-3]?\dpx\])(?![\w.])/
+const HAS_ROOM = /(?<![\w-])tap-area(?![\w-])|pointer-coarse:h-(?:control|1\d)(?![\w.-])/
+
+/** The arrow keys are for a chart's axis, a finger presses the chart itself. */
+const AXIS = /-axis\.tsx$/
+
+describe('under a finger', () => {
+  test('what sets a small height of its own answers on 40px all the same', async () => {
+    const found: string[] = []
+    for await (const path of new Glob('**/*.{ts,tsx}').scan(COMPONENTS)) {
+      if (path.includes('.test.') || AXIS.test(path)) continue
+      const source = await Bun.file(`${COMPONENTS}/${path}`).text()
+      for (const [, , classes = ''] of source.matchAll(PRESSABLE)) {
+        if (SMALL.test(classes) && !HAS_ROOM.test(classes)) found.push(`${path}: ${classes}`)
+      }
+    }
+    expect(found).toEqual([])
+  })
+
+  test('so does every button, at any size', () => {
+    for (const size of ['xs', 'sm', 'icon-xs', 'icon-sm'] as const) {
+      expect(buttonVariants({ size })).toMatch(HAS_ROOM)
+    }
+  })
+
+  test('and a choice of one short word is as wide', () => {
+    expect(SEGMENT).toContain('pointer-coarse:min-w-10')
+  })
+
+  test('no row is lower than that', async () => {
+    const [, coarse = ''] = (await Bun.file(TOKENS).text()).split(
+      '@media (pointer: coarse) {\n  :root',
+    )
+    for (const name of ['--row', '--row-compact', '--control']) {
+      const height = coarse.match(new RegExp(`${name}: (\\d+)px`))?.[1]
+      expect(`${name}: ${Number(height) >= 40}`).toBe(`${name}: true`)
+    }
+  })
+})

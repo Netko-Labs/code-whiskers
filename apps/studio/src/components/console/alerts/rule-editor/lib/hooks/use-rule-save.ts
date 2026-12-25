@@ -42,7 +42,8 @@ export function useRuleSave(rule: AlertRule | null): RuleSave {
         ignoreBlocker: true,
       })
     },
-    onError: (error) => flash(`Not saved: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
   })
   return { isSaving: isPending, save: mutate }
 }

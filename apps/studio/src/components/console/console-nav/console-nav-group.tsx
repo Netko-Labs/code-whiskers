@@ -1,8 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
-import { useLocation } from '@tanstack/react-router'
 import { ConsoleNavItem } from './console-nav-item'
-import { type ConsoleNavGroupProps, countFor, isNavActive, NAV_GROUP_HEADER, navPath } from './lib'
+import { type ConsoleNavGroupProps, countFor, NAV_GROUP_HEADER, navPath, useIsCurrent } from './lib'
 
 /** A folded group still shows the page you are on, so folding never hides where you are. */
 export function ConsoleNavGroup({
@@ -12,10 +11,8 @@ export function ConsoleNavGroup({
   onToggle,
   action,
 }: ConsoleNavGroupProps) {
-  const pathname = useLocation({ select: (location) => location.pathname })
-  const items = isCollapsed
-    ? group.items.filter((item) => isNavActive(item, pathname))
-    : group.items
+  const isCurrent = useIsCurrent()
+  const items = isCollapsed ? group.items.filter(isCurrent) : group.items
 
   return (
     <div className="flex flex-col gap-px">

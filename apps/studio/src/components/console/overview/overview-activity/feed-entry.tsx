@@ -4,11 +4,15 @@ import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/sha
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
 import { PersonAvatar } from '../../shared/console-ui'
+import { logPatternSearch } from '../../telemetry'
 import type { FeedEntryProps, FeedLink } from '../lib'
 
 function rowLink(link: FeedLink | null) {
   if (link?.kind === 'issue') {
     return <Link to="/console/issues/$issueId" params={{ issueId: link.issueId }} />
+  }
+  if (link?.kind === 'logs') {
+    return <Link to="/console/live-logs" search={logPatternSearch(link.pattern)} />
   }
   return link ? (
     <Link to="/console/reviews/$reviewId" params={{ reviewId: link.reviewId }} />

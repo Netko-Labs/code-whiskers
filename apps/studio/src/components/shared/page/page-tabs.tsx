@@ -1,10 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { formatInteger } from '@/components/shared/stats'
-import { type PageTabsProps, TABS_PLACEMENT } from './lib'
+import { revealIn } from '@/shared/dom-events'
+import { type PageTabsProps, SHORT_TAB, TABS_PLACEMENT } from './lib'
 
 /** A shared link can open on a tab that a phone would leave past the edge. */
-const keepInView = (tab: HTMLButtonElement | null) =>
-  tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+function keepInView(tab: HTMLButtonElement | null): void {
+  if (tab?.parentElement) revealIn(tab.parentElement, tab)
+}
 
 /** One row at any width: what does not fit scrolls sideways in its own box. */
 export function PageTabs({ items, label, placement = 'header', className }: PageTabsProps) {
@@ -26,6 +28,7 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
           aria-current={item.isActive ? 'page' : undefined}
           className={cn(
             'focus-ring-inset relative flex shrink-0 items-center rounded-sm px-2 text-ui transition-colors',
+            SHORT_TAB,
             item.isActive
               ? 'font-medium text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:animate-enter after:rounded-full after:bg-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -36,6 +39,7 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
             {item.count !== undefined && (
               <span className="font-mono text-2xs text-muted-foreground tabular-nums">
                 {formatInteger(item.count)}
+                {item.isFloor && '+'}
               </span>
             )}
           </span>

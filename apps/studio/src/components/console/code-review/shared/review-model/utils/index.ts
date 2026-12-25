@@ -1,5 +1,6 @@
 export * from './findings'
 export * from './format'
+export * from './needs-you'
 export * from './rounds'
 export * from './standing'
 export * from './words'

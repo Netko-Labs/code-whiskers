@@ -1,8 +1,6 @@
 export * from './constants'
-export { useCommentDraft } from './hooks/use-comment-draft'
 export { useEventKeys } from './hooks/use-event-keys'
 export { useIssueActions } from './hooks/use-issue-actions'
-export { useIssueActivity } from './hooks/use-issue-activity'
 export { useIssueDetail } from './hooks/use-issue-detail'
 export { useIssueEvent } from './hooks/use-issue-event'
 export { useIssueEvents } from './hooks/use-issue-events'

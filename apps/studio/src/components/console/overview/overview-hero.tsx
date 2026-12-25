@@ -1,15 +1,22 @@
 import { CatExpression } from '@code-whiskers/ui/brand'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
-import { LoadNote } from '@/components/shared/empty-state'
+import { LoadNote, SaysWhy } from '@/components/shared/empty-state'
 import { usePrefersReducedMotion } from '@/shared/motion'
 import { ScopePicker } from '../scope-picker'
-import { breakdownOf, expressionOf, headlineOf, noteOf, type OverviewHeroProps } from './lib'
+import {
+  breakdownOf,
+  expressionOf,
+  headlineOf,
+  isWorkerDown,
+  noteOf,
+  type OverviewHeroProps,
+} from './lib'
 
 /** The answer before the evidence: one sentence, and the mouse's ring closes when it is zero. */
 export function OverviewHero({ signals }: OverviewHeroProps) {
   const isReduced = usePrefersReducedMotion()
-  const { attention, gaps, isLoading, retry } = signals
-  const note = noteOf(gaps, new Date(), attention.length)
+  const { attention, count, gaps, isLoading, retry } = signals
+  const note = noteOf(gaps, new Date(), count)
 
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-4">
@@ -32,14 +39,14 @@ export function OverviewHero({ signals }: OverviewHeroProps) {
         ) : (
           <>
             <h1 className="m-0 animate-enter-up text-balance font-semibold text-foreground text-heading">
-              {headlineOf(attention.length, gaps)}
+              {headlineOf(count, gaps)}
             </h1>
             <p className="m-0 animate-enter text-pretty text-muted-foreground text-ui">
-              {breakdownOf(attention, gaps)}
+              {breakdownOf(attention, gaps, count - attention.length)}
             </p>
             {note && (
               <LoadNote isPending={note.isPending} onRetry={note.isPending ? undefined : retry}>
-                {note.text}
+                {isWorkerDown(gaps) ? <SaysWhy>{note.text}</SaysWhy> : note.text}
               </LoadNote>
             )}
           </>

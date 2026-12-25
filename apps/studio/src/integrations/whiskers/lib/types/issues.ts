@@ -31,6 +31,8 @@ export type IssueListParams = {
   q?: string
   sort: IssueSort
   ids?: string[]
+  /** Only what waits for a person: open and new, back or spiking. */
+  isWaiting?: boolean
   isRegressed?: boolean
   /** Only those an archive that ran out brought back. */
   isReturned?: boolean

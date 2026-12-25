@@ -31,7 +31,7 @@ export function repositoryChanger(queryClient: QueryClient): RepositoryChanger {
         return true
       } catch (error) {
         show(before)
-        flash(`Not saved: ${failureReason(error)}`)
+        useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
         return false
       }
     }

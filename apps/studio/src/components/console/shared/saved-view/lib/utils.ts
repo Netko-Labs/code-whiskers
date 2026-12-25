@@ -1,6 +1,7 @@
 import { hashKey } from '@tanstack/react-query'
 import type { SavedQuery, SavedQuerySection } from '@/integrations/studio-api'
 import { formatLimit, parseRangeSearch, rangeLabel } from '../../../telemetry/shared/telemetry-time'
+import type { ConsoleScopeSearch } from '../../console-routing'
 import { PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import { shortRelease } from '../../issue-lifecycle'
 import type { FilterWords, ReadParams, ViewFormProps, ViewParams, ViewTeam } from './types'
@@ -13,12 +14,12 @@ const filtersOn = (params: ViewParams): ViewParams =>
   Object.fromEntries(Object.entries(params).filter(([, value]) => isSet(value)))
 
 /**
- * What a view keeps: every filter the page has on, and the console's scope. `scope: null` is every
- * repository, said out loud: a view saved without one leaves the reader's scope alone.
+ * What a view keeps: every filter the page has on, and where the console looks. `null` is every
+ * repository or organization, said out loud: a view saved without one leaves the reader's alone.
  */
-export function viewParamsOf(params: ViewParams, scope: string | undefined): ViewParams {
-  const { saved: _opened, scope: _scope, ...filters } = params
-  return { ...filtersOn(filters), scope: scope ?? null }
+export function viewParamsOf(params: ViewParams, { scope, org }: ConsoleScopeSearch): ViewParams {
+  const { saved: _opened, scope: _scope, org: _org, ...filters } = params
+  return { ...filtersOn(filters), scope: scope ?? null, org: org ?? null }
 }
 
 /** What a view was saved with. One from before `params` kept a tab, a search and a service apart. */
@@ -29,9 +30,13 @@ export function paramsOf({ params, tab, query, service }: SavedQuery): ViewParam
 
 /** The page reads both, so an older spelling of the same filters does not pass for a change. */
 export function isSameView(saved: ViewParams, current: ViewParams, read: ReadParams): boolean {
-  const { scope, ...filters } = current
-  const isScopeKept = !('scope' in saved) || (saved.scope ?? null) === scope
-  return isScopeKept && hashKey([filtersOn(read(saved))]) === hashKey([filters])
+  const { scope, org, ...filters } = current
+  const isKept = (key: string, value: unknown) => !(key in saved) || (saved[key] ?? null) === value
+  return (
+    isKept('scope', scope) &&
+    isKept('org', org) &&
+    hashKey([filtersOn(read(saved))]) === hashKey([filters])
+  )
 }
 
 const text = (value: unknown): string =>
@@ -61,12 +66,13 @@ const WORDS: Record<string, FilterWords> = {
 }
 
 const RANGE_KEYS = ['range', 'from', 'to']
+const PLACE_KEYS = ['org', 'scope', 'saved']
 
 /** A page may gain a filter this list has not heard of; it is named rather than left out. */
 function filterWords(params: ViewParams): string[] {
   const known = Object.keys(WORDS).filter((key) => key in params)
   const unknown = Object.keys(params).filter(
-    (key) => !(key in WORDS) && !RANGE_KEYS.includes(key) && key !== 'scope' && key !== 'saved',
+    (key) => !(key in WORDS) && !RANGE_KEYS.includes(key) && !PLACE_KEYS.includes(key),
   )
   return [
     ...known.map((key) => (isSet(params[key]) ? (WORDS[key]?.(params[key]) ?? '') : '')),
@@ -78,8 +84,11 @@ function filterWords(params: ViewParams): string[] {
 const withStatus = (params: ViewParams): ViewParams =>
   params.regressed ? params : { ...params, status: params.status ?? 'unresolved' }
 
-function scopeWords(scope: unknown, projectName: (id: string) => string): string | null {
-  if (typeof scope !== 'string') return null
+function placeWords(
+  { scope, org }: ViewParams,
+  projectName: (id: string) => string,
+): string | null {
+  if (typeof scope !== 'string') return typeof org === 'string' ? `in ${org}` : null
   if (!scope.startsWith(PROJECT_SCOPE_PREFIX)) return `in ${scope}`
   return `in ${projectName(scope.slice(PROJECT_SCOPE_PREFIX.length))}`
 }
@@ -97,14 +106,14 @@ export function describeView(
   const words = [
     ...filterWords(section === 'issues' ? withStatus(params) : params),
     range,
-    scopeWords(params.scope, projectName),
+    placeWords(params, projectName),
   ]
   return `${VIEW_SECTION_LABEL[section]}: ${words.filter(Boolean).join(', ')}`
 }
 
 /** `acme-labs/checkout` belongs to `acme-labs`; a project scope names no organization. */
-export function scopeOwnerOf(scope: string | undefined): string | null {
-  return scope?.includes('/') ? (scope.split('/')[0] ?? null) : null
+export function scopeOwnerOf({ scope, org }: ConsoleScopeSearch): string | null {
+  return org ?? (scope?.includes('/') ? (scope.split('/')[0] ?? null) : null)
 }
 
 /** Theirs, then the one a view is still shared with after its owner left it. */

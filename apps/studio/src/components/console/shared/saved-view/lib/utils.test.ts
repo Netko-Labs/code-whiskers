@@ -23,15 +23,14 @@ describe('viewParamsOf', () => {
       sort: 'users',
     }
     const search = { ...on, service: undefined, live: false, saved: 'old' }
-    expect(viewParamsOf(search, undefined)).toEqual({ ...on, scope: null })
-    expect(viewParamsOf({ ...search, scope: 'stale' }, 'acme-labs/checkout').scope).toBe(
-      'acme-labs/checkout',
-    )
+    expect(viewParamsOf(search, {})).toEqual({ ...on, scope: null, org: null })
+    const place = { scope: 'acme-labs/checkout', org: 'acme-labs' }
+    expect(viewParamsOf({ ...search, scope: 'stale', org: 'old' }, place)).toMatchObject(place)
   })
 })
 
 describe('isSameView', () => {
-  const saved = { q: 'timeout', levels: ['error'], scope: null }
+  const saved = { q: 'timeout', levels: ['error'], scope: null, org: null }
   /** As the log page: it names every key it knows, and `tab` is what `levels` used to be. */
   const read = ({ tab, levels, q }: ViewParams): ViewParams => ({
     tab: undefined,
@@ -40,21 +39,24 @@ describe('isSameView', () => {
   })
 
   test('the order filters were set in does not make it a different view', () => {
-    expect(isSameView(saved, { scope: null, levels: ['error'], q: 'timeout' }, read)).toBe(true)
+    const sameLater = { org: null, scope: null, levels: ['error'], q: 'timeout' }
+    expect(isSameView(saved, sameLater, read)).toBe(true)
     expect(isSameView(saved, { ...saved, q: 'timeouts' }, read)).toBe(false)
     expect(isSameView(saved, { ...saved, scope: 'acme-labs/checkout' }, read)).toBe(false)
+    expect(isSameView(saved, { ...saved, org: 'acme-labs' }, read)).toBe(false)
   })
 
   test('a view saved before scopes were kept is not changed by the scope it is read in', () => {
-    const current = { q: 'timeout', scope: 'acme-labs/checkout' }
+    const current = { q: 'timeout', scope: 'acme-labs/checkout', org: 'acme-labs' }
     expect(isSameView({ q: 'timeout' }, current, read)).toBe(true)
   })
 
   test('a view that kept its filters in columns is not changed by opening it', () => {
     const old = paramsOf({ params: {}, tab: 1, query: 'timeout', service: null } as SavedQuery)
     const opened = read(old)
-    expect(isSameView(old, viewParamsOf(opened, 'acme-labs/checkout'), read)).toBe(true)
-    expect(isSameView(old, viewParamsOf({ ...opened, q: 'time' }, undefined), read)).toBe(false)
+    const place = { scope: 'acme-labs/checkout' }
+    expect(isSameView(old, viewParamsOf(opened, place), read)).toBe(true)
+    expect(isSameView(old, viewParamsOf({ ...opened, q: 'time' }, {}), read)).toBe(false)
   })
 })
 
@@ -88,6 +90,10 @@ describe('describeView', () => {
       ),
     ).toBe('Logs: error and fatal, service api, region = eu, last 6 hours')
     expect(describeView('live-logs', { scope: null }, projectName)).toBe('Logs: last hour')
+    const organization = { scope: null, org: 'acme-labs' }
+    expect(describeView('live-logs', organization, projectName)).toBe(
+      'Logs: last hour, in acme-labs',
+    )
   })
 
   test('a trace view, and a scope that is one project', () => {
@@ -114,8 +120,11 @@ describe('who it is shared with', () => {
   ]
 
   test('the organization the console is scoped to is offered first', () => {
-    expect(defaultTeamOf(teams, scopeOwnerOf('acme-labs/checkout'))?.installationId).toBe(2)
-    expect(defaultTeamOf(teams, scopeOwnerOf('project:7'))?.installationId).toBe(1)
+    const offered = (place: Parameters<typeof scopeOwnerOf>[0]) =>
+      defaultTeamOf(teams, scopeOwnerOf(place))?.installationId
+    expect(offered({ scope: 'acme-labs/checkout' })).toBe(2)
+    expect(offered({ org: 'acme-labs' })).toBe(2)
+    expect(offered({ scope: 'project:7' })).toBe(1)
     expect(defaultTeamOf([], 'acme-labs')).toBeNull()
   })
 })

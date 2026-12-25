@@ -4,7 +4,6 @@ import type {
   RELEASE_ISSUE_LISTS,
   whiskersDeployEntrySchema,
   whiskersDeployPageSchema,
-  whiskersDeploySchema,
   whiskersReleaseCommitSchema,
   whiskersReleaseDetailSchema,
   whiskersReleaseEnvironmentSchema,
@@ -19,7 +18,6 @@ import type { ProjectScope } from './projects'
 export type WhiskersRelease = z.infer<typeof whiskersReleaseSchema>
 export type WhiskersReleasePage = z.infer<typeof whiskersReleasePageSchema>
 export type WhiskersReleaseEnvironment = z.infer<typeof whiskersReleaseEnvironmentSchema>
-export type WhiskersDeploy = z.infer<typeof whiskersDeploySchema>
 export type WhiskersDeployEntry = z.infer<typeof whiskersDeployEntrySchema>
 export type WhiskersDeployPage = z.infer<typeof whiskersDeployPageSchema>
 export type WhiskersReleaseDetail = z.infer<typeof whiskersReleaseDetailSchema>

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const topicSchema = z.enum(['reviews', 'issues', 'logs', 'traces', 'alerts', 'memory'])
+const topicSchema = z.enum(['reviews', 'issues', 'logs', 'traces', 'alerts', 'memory', 'triage'])
 const isKnownTopic = (topic: string) => topicSchema.safeParse(topic).success
 
 export const realtimeMessageSchema = z.discriminatedUnion('type', [

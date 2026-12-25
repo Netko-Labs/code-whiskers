@@ -15,7 +15,8 @@ export function useGithubSyncNow(): GithubSyncNow {
       useConsoleStore.getState().flash(syncMessage(result))
       return refetchAfterSync(queryClient)
     },
-    onError: (error) => useConsoleStore.getState().flash(`Not synced: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not synced: ${failureReason(error)}`),
   })
 
   return { sync: () => mutation.mutate(), isPending: mutation.isPending }

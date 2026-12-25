@@ -53,7 +53,8 @@ describe('problemsOf', () => {
       problemsOf({ ...fine, health: health(status), isReviewerSilent }, NOW).map((p) => p.detail)
     expect(detailOf('unreachable', true)).toEqual([expect.stringContaining('WHISKERS_URL')])
     expect(detailOf('degraded')).toEqual([expect.stringContaining('DATABASE_URL')])
-    expect(detailOf('ok', true)).toEqual([expect.stringContaining('INTERNAL_TOKEN')])
+    expect(detailOf('refused', true)).toEqual([expect.stringContaining('INTERNAL_TOKEN')])
+    expect(detailOf('ok', true)).toEqual([expect.stringContaining('Its logs say why')])
   })
 
   test('a request that never got through says nothing about the worker', () => {

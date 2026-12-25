@@ -35,9 +35,10 @@ import {
 } from '../utils'
 import { LIFECYCLE_UNMIRRORED_NOTE } from '../values'
 
-function flash(message: string, onUndo?: () => void) {
+const flash = (message: string, onUndo?: () => void) =>
   useConsoleStore.getState().flash(message, onUndo)
-}
+
+const flashFailure = (message: string) => useConsoleStore.getState().flashFailure(message)
 
 /** Sends every request; whatever failed goes back as it was at once, the rest stands. */
 async function send(
@@ -55,7 +56,7 @@ async function send(
     failureMessage(change, { failed: failed.length, asked, error: firstError(results) })
   if (landed.length === 0) {
     restoreIssueCaches(queryClient, snapshot)
-    flash(words())
+    flashFailure(words())
     return
   }
   mergeLifecycleRows(
@@ -64,8 +65,10 @@ async function send(
   )
   if (failed.length > 0) {
     rollbackIssues(queryClient, snapshot, failed)
-    flash(words())
+    flashFailure(words())
   } else if (landed.some((result) => !result.mirrored)) flash(LIFECYCLE_UNMIRRORED_NOTE, onUndo)
+  // "Snoozed" and "Show done" go by what studio keeps, whether or not whiskers has heard of it.
+  void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage'] })
   if (landed.every((result) => result.mirrored)) invalidateIssueQueries(queryClient)
 }
 
@@ -115,7 +118,9 @@ async function sendAssignments(queryClient: QueryClient, assignments: Assignment
   }
   if (failed.length > 0) {
     const asked = assignments.length
-    flash(failureMessage('assigned', { failed: failed.length, asked, error: firstError(results) }))
+    flashFailure(
+      failureMessage('assigned', { failed: failed.length, asked, error: firstError(results) }),
+    )
   }
   if (failed.length < assignments.length) {
     void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })

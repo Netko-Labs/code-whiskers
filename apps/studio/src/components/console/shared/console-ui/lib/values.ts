@@ -1,4 +1,3 @@
-import type { LogLevel } from '../../console-model'
 import type { AvatarSize } from './types'
 
 /** Whiskers never pushes: it answers with a change that a person commits. */
@@ -7,14 +6,6 @@ export const FIX_HINT =
 
 /** Nor does it merge. */
 export const MERGE_HINT = 'Whiskers never merges on its own: an agent may, where you allow it'
-
-/** Log panes carry `dark`, so these resolve to the dark-ground severity column in both themes. */
-export const LOG_LEVEL_TEXT: Record<LogLevel, string> = {
-  ERROR: 'text-severity-error',
-  WARN: 'text-severity-warning',
-  INFO: 'text-muted-foreground',
-  OK: 'text-severity-resolved',
-}
 
 export const AVATAR_SIZE: Record<AvatarSize, string> = {
   xs: 'size-4 text-[9px]',

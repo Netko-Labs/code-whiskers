@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { isCombo } from '@/components/shared/kbd'
 import { isTyping, useDocumentKeydown } from '@/shared/dom-events'
-import { GO_SEQUENCE_MS, GO_TARGETS } from '../../../lib'
+import { GO_SEQUENCE_MS, GO_TARGETS, hasSidebar } from '../../../lib'
 import { createJumpReader } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
 
@@ -27,7 +27,7 @@ export function useGlobalShortcuts(): void {
         store.setShortcutsOpen(true)
         return
       }
-      if (event.key === '[') {
+      if (event.key === '[' && hasSidebar()) {
         event.preventDefault()
         store.toggleNav()
         return

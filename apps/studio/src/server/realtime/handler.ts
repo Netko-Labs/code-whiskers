@@ -17,7 +17,7 @@ import {
 } from './constants'
 import { releasePeer, trackPeer } from './peers'
 import type { RealtimeContext } from './types'
-import { announcerOf } from './utils'
+import { announcerOf, invalidationsOf } from './utils'
 
 const lastPong = new Map<string, number>()
 
@@ -47,7 +47,7 @@ export default defineWebSocketHandler({
     if (typeof caller === 'string') return peer.close(CLOSE_REFUSED[caller], caller)
     const send = (message: RealtimeServerMessage) => peer.send(JSON.stringify(message))
     const { announce, stop } = announcerOf(
-      (topics) => send({ type: 'invalidate', topics }),
+      (topics) => invalidationsOf(topics).forEach(send),
       ANNOUNCE_PAUSE_MS,
     )
     const unsubscribe = realtimeBus.subscribe(announce)

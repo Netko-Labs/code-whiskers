@@ -11,7 +11,8 @@ import { Section } from '@/components/shared/page'
 import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { WayOn } from '@/components/shared/text-link'
-import { reasonOf } from '../shared/console-data'
+import { formatAge } from '@/shared/format-date'
+import { reasonAndPlace } from '../shared/console-data'
 import type { ConsoleItem } from '../shared/console-model'
 import { itemRing } from '../shared/ring-state'
 import { type OverviewQueueProps, QUEUE_LIMIT } from './lib'
@@ -26,8 +27,8 @@ function rowLink(item: ConsoleItem) {
 
 /** The loudest few things in the inbox. With nothing to show the hero has already said so. */
 export function OverviewQueue({ signals }: OverviewQueueProps) {
-  const { attention, isLoading } = signals
-  const rest = attention.length - QUEUE_LIMIT
+  const { attention, count, isLoading } = signals
+  const rest = count - QUEUE_LIMIT
   if (!isLoading && attention.length === 0) return null
 
   return (
@@ -48,11 +49,8 @@ export function OverviewQueue({ signals }: OverviewQueueProps) {
               <DataRowLead>
                 <StateRing {...itemRing(item)} label={undefined} />
               </DataRowLead>
-              <DataRowText
-                title={item.title}
-                description={`${item.scopeLabel} · ${reasonOf(item)}`}
-              />
-              <DataRowMeta>{item.age}</DataRowMeta>
+              <DataRowText title={item.title} description={reasonAndPlace(item)} />
+              <DataRowMeta>{formatAge(item.at)}</DataRowMeta>
             </DataRow>
           ))}
         </DataList>

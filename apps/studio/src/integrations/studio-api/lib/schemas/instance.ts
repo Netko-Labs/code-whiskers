@@ -32,7 +32,7 @@ export const reviewerSettingsRecordSchema = z.object({
 export const modelCatalogSchema = z.object({ models: z.array(CatalogModelSchema) })
 
 export const instanceHealthSchema = z.object({
-  status: z.enum(['ok', 'degraded', 'unreachable']),
+  status: z.enum(['ok', 'degraded', 'refused', 'unreachable']),
   latencyMs: z.number().nullable(),
   checkedAt: z.coerce.date(),
   release: z.string().nullable(),

@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@code-whiskers/ui/components/dropdown-menu'
+import { ButtonKey } from '@/components/shared/kbd'
 import { PersonAvatar } from '../console-ui'
 import {
   type AssignMenuProps,
@@ -19,23 +20,23 @@ import {
   useAssignChoices,
 } from './lib'
 
-/** Opens on its own, or from a parent that also binds a shortcut to it. Typing a name jumps to it. */
+/** Typing a name jumps to it. */
 export function AssignMenu({
   assigneeUserId,
   isDisabled = false,
   canUnassign = assigneeUserId !== null,
   onAssign,
-  isOpen,
-  onOpenChange,
-  align = 'end',
+  triggerRef,
+  shortcut,
   trigger,
 }: AssignMenuProps) {
   const { people, viewerId, state, retry } = useAssignChoices()
   const assignee = people.find((member) => member.id === assigneeUserId)
 
   return (
-    <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
+    <DropdownMenu>
       <DropdownMenuTrigger
+        ref={triggerRef}
         render={trigger ?? <Button variant="outline" size="sm" disabled={isDisabled} />}
       >
         {trigger?.props.children ?? (
@@ -45,10 +46,11 @@ export function AssignMenu({
               {assigneeText(assignee, assigneeUserId)}
             </span>
             <span className="sr-only">{assigneeAriaLabel(assignee, assigneeUserId)}</span>
+            {shortcut && <ButtonKey name={shortcut} />}
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} sideOffset={6} className="max-h-80 w-auto min-w-56">
+      <DropdownMenuContent align="start" sideOffset={6} className="max-h-80 w-auto min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{MENU_NOTES[state]}</DropdownMenuLabel>
           {state === 'failed' && (
@@ -61,7 +63,6 @@ export function AssignMenu({
               <DropdownMenuRadioItem
                 key={member.id}
                 value={member.id}
-                closeOnClick
                 onClick={() => onAssign(member)}
               >
                 <PersonAvatar name={member.name} image={member.image} size="sm" />

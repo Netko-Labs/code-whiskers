@@ -21,7 +21,7 @@ import { LogsExplorer, SavedQueriesPage, ServicesPage, TracesPage } from './tele
 import { TriageView } from './triage'
 
 const LISTED: [string, ReactNode][] = [
-  ['the inbox', <TriageView key="inbox" bucket="inbox" filter="all" selectedId={undefined} />],
+  ['the inbox', <TriageView key="inbox" bucket="inbox" search={{}} />],
   ['issues', <IssueListPage key="issues" kind="issues" search={{}} />],
   ['regressions', <IssueListPage key="regressions" kind="regressions" search={{}} />],
   ['alerts', <RulesPage key="alerts" />],

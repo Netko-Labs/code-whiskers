@@ -21,10 +21,12 @@ export const instanceQuery = () =>
     staleTime: Number.POSITIVE_INFINITY,
   })
 
+export const readInstanceHealth = () => fetchStudio('/instance/health', instanceHealthSchema)
+
 export const instanceHealthQuery = () =>
   queryOptions({
     queryKey: [STUDIO_QUERY_KEY, 'instance', 'health'],
-    queryFn: () => fetchStudio('/instance/health', instanceHealthSchema),
+    queryFn: readInstanceHealth,
     refetchInterval: 30_000,
   })
 

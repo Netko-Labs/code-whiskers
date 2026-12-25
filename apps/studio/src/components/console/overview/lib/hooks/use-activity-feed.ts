@@ -1,23 +1,28 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { recentTriageActivityQuery } from '@/integrations/studio-api'
-import { whiskersIssuesQuery, whiskersReviewsQuery } from '@/integrations/whiskers'
-import { isInScope, type ScopedSubject, useConsoleScope } from '../../../shared/console-scope'
+import {
+  whiskersIssuesQuery,
+  whiskersLogPatternsQuery,
+  whiskersProjectsQuery,
+  whiskersReviewsQuery,
+} from '@/integrations/whiskers'
+import { isInScope, useConsoleScope } from '../../../shared/console-scope'
 import { useRetryFailed } from '../../../shared/failed-reads'
-import { useConsoleStore } from '../../../use-console-store'
 import type { ActivityFeed } from '../types'
 import { activityIssueIds, activitySubject, toFeedEntries } from '../utils'
 import { FEED_LIMIT } from '../values'
 
 /**
- * Studio's decisions and whiskers' regressions, plus finished reviews. Issue titles live in
- * whiskers, so the issues the activity names are read once by id.
+ * Studio's decisions and whiskers' regressions, plus finished reviews. What a decision was about is
+ * named by whiskers: issues are read once by id, log patterns and projects are what the console has.
  */
 export function useActivityFeed(): ActivityFeed {
   const scope = useConsoleScope()
-  const orgLogin = useConsoleStore((s) => s.orgLogin)
   const activity = useQuery({ ...recentTriageActivityQuery(), retry: false })
   const reviews = useQuery({ ...whiskersReviewsQuery(), retry: false })
+  const patterns = useQuery({ ...whiskersLogPatternsQuery(scope.projectIds), retry: false }).data
+  const projects = useQuery({ ...whiskersProjectsQuery(), retry: false }).data
   const ids = activityIssueIds(activity.data ?? [])
   const issues = useInfiniteQuery({
     ...whiskersIssuesQuery({ status: 'all', sort: 'last_seen', ids, limit: ids.length || 1 }),
@@ -26,24 +31,20 @@ export function useActivityFeed(): ActivityFeed {
   })
 
   const entries = useMemo(() => {
-    const organization = orgLogin && `${orgLogin.toLowerCase()}/`
-    const isMine = (subject: ScopedSubject) =>
-      isInScope(scope, subject) &&
-      (!organization ||
-        !subject.repository ||
-        subject.repository.toLowerCase().startsWith(organization))
     const titled = (issues.data?.pages ?? []).flatMap((page) => page.issues)
     return toFeedEntries(
       {
-        activity: (activity.data ?? []).filter((entry) => isMine(activitySubject(entry))),
+        activity: (activity.data ?? []).filter((entry) => isInScope(scope, activitySubject(entry))),
         reviews: (reviews.data ?? []).filter(({ owner, repo }) =>
-          isMine({ repository: `${owner}/${repo}` }),
+          isInScope(scope, { repository: `${owner}/${repo}` }),
         ),
         titles: new Map(titled.map((issue) => [issue.id, issue.title])),
+        patterns: patterns ?? [],
+        projects: projects ?? [],
       },
       FEED_LIMIT,
     )
-  }, [activity.data, reviews.data, issues.data, scope, orgLogin])
+  }, [activity.data, reviews.data, issues.data, patterns, projects, scope])
 
   const missing = [
     { name: 'decisions', query: activity },

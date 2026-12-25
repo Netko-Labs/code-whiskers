@@ -30,7 +30,9 @@ export function useRuleMute(): (rule: AlertRule, isMuted: boolean) => void {
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] })
       } catch (error) {
         showState(queryClient, rule.id, before)
-        useConsoleStore.getState().flash(`${rule.name} was not changed: ${failureReason(error)}`)
+        useConsoleStore
+          .getState()
+          .flashFailure(`${rule.name} was not changed: ${failureReason(error)}`)
       }
     }
     const armed = stateOnceArmed(rule)

@@ -7,6 +7,7 @@ import {
   loudestBadge,
   type WhiskersDeployEntry,
   type WhiskersIssue,
+  type WhiskersLogPattern,
   type WhiskersProject,
   type WhiskersReview,
 } from '@/integrations/whiskers'
@@ -32,8 +33,6 @@ const LEVEL_TONE = new Map<string, Tone>([
   ['error', 'error'],
   ['warning', 'warning'],
 ])
-
-const VERDICT_FREE = ['pending', 'running', 'superseded'] as const
 
 const PUT_AWAY = { state: 'dashed', tone: 'neutral' } as const
 const FINISHED = { state: 'closed', tone: 'resolved' } as const
@@ -268,14 +267,11 @@ export function arrivalRing(state: ArrivalState): RingSpec {
   return { state: 'running', tone: 'info', label: 'Waiting' }
 }
 
-/** An inbox item carries its review as words: `checks` is the status, the severity is the verdict. */
-function reviewItemRing(item: ConsoleItem): RingSpec {
-  if (item.badge === 'FAILED') return { state: 'broken', tone: 'warning', label: 'Review failed' }
-  const status = VERDICT_FREE.find((candidate) => candidate === item.checks)
-  if (status) return reviewRing({ status, verdict: null })
-  if (item.severity === 'ok') return reviewRing({ status: 'completed', verdict: 'approve' })
-  const verdict = item.severity === 'critical' ? 'request_changes' : 'comment'
-  return reviewRing({ status: 'completed', verdict })
+/** A log pattern is a warning while it still repeats: degraded, not down. */
+function logRing({ hourly }: Pick<WhiskersLogPattern, 'hourly'>): RingSpec {
+  return hourly.at(-1)
+    ? { state: 'open', tone: 'warning', label: 'Logged this hour' }
+    : { state: 'open', tone: 'neutral', label: 'Quiet' }
 }
 
 /** A triage decision outranks what the source says: done is done, snoozed is put away. */
@@ -284,12 +280,6 @@ export function itemRing(item: ConsoleItem, status?: TriageStatus): RingSpec {
   if (item.issue) return issueRing(item.issue)
   if (item.alert) return alertRing(item.alert)
   if (status?.done) return { ...FINISHED, label: 'Done' }
-  if (item.kind === 'review') return reviewItemRing(item)
-  // A log pattern is critical while it still repeats this hour: degraded, not down.
-  const isActive = item.severity === 'critical'
-  return {
-    state: 'open',
-    tone: isActive ? 'warning' : 'neutral',
-    label: isActive ? 'Active' : 'Quiet',
-  }
+  if (item.loop) return loopRing(item.loop)
+  return logRing(item.log ?? { hourly: [] })
 }

@@ -1,5 +1,45 @@
-import { FOCUSABLE_BY_SCRIPT, OVERLAY } from './constants'
-import type { ScrollTarget } from './types'
+import { FOCUSABLE_BY_SCRIPT, OVERLAY, PAGE_GROUND, TAKES_HOLD } from './constants'
+import type { FocusState, ScrollTarget } from './types'
+
+/** The least that brings the item into the box, on one axis. */
+const shiftOf = (box: [number, number], item: [number, number]): number =>
+  item[0] < box[0] ? item[0] - box[0] : Math.max(0, item[1] - box[1])
+
+/** Moves this scroller alone; the browser's own `scrollIntoView` takes every one around it along. */
+export function revealIn(scroller: HTMLElement, item: HTMLElement): void {
+  const box = scroller.getBoundingClientRect()
+  const own = item.getBoundingClientRect()
+  scroller.scrollBy({
+    left: shiftOf([box.left, box.right], [own.left, own.right]),
+    top: shiftOf([box.top, box.bottom], [own.top, own.bottom]),
+  })
+}
+
+/**
+ * The same for a list that still grows: what arrives late would push the item out again. Ends when
+ * somebody takes hold of the scroller, or with the function it returns.
+ */
+export function keepRevealed(
+  scroller: HTMLElement,
+  list: HTMLElement,
+  find: () => HTMLElement | null,
+): () => void {
+  // An observer also reports the size it starts with, so the first reveal is one of these.
+  const growth = new ResizeObserver(() => {
+    const item = find()
+    if (item) revealIn(scroller, item)
+  })
+  const hold = new AbortController()
+  const letGo = () => {
+    growth.disconnect()
+    hold.abort()
+  }
+  growth.observe(list)
+  for (const event of TAKES_HOLD) {
+    scroller.addEventListener(event, letGo, { passive: true, signal: hold.signal })
+  }
+  return letGo
+}
 
 export function scrollIntoView(target: ScrollTarget, options?: ScrollIntoViewOptions) {
   target.current?.scrollIntoView(options)
@@ -11,6 +51,11 @@ export function isTyping(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   )
+}
+
+/** The focus is on nothing a person put it on: what had it has gone, or the page itself holds it. */
+export function isFocusAdrift({ activeElement, body }: FocusState = document): boolean {
+  return !activeElement || activeElement === body || activeElement.hasAttribute(PAGE_GROUND)
 }
 
 /** Menus and dialogs read their own keys. */

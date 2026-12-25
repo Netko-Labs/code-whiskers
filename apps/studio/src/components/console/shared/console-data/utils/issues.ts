@@ -1,9 +1,8 @@
 import type { TriageRecord } from '@/integrations/studio-api'
-import type { WhiskersIssue } from '@/integrations/whiskers'
-import type { BusyIssueLists, IssuePages, SourceQuery } from '../types'
-import { ISSUE_BADGE_MS, ISSUE_SPIKE_MS, OWNED_ISSUES_READ } from '../values'
+import type { IssueListParams, WhiskersIssue } from '@/integrations/whiskers'
+import type { IssuePages } from '../types'
 
-/** Every issue once, from the first list that has it. */
+/** Every issue once, from the first page that has it: rows move between pages while they are read. */
 export function issuesOf(...lists: (IssuePages | undefined)[]): WhiskersIssue[] {
   const byId = new Map<string, WhiskersIssue>()
   for (const { issues } of lists.flatMap((list) => list?.pages ?? []))
@@ -11,50 +10,54 @@ export function issuesOf(...lists: (IssuePages | undefined)[]): WhiskersIssue[] 
   return [...byId.values()]
 }
 
-/** A list runs from the newest by one date: past a last row older than the window, none is in it. */
-export function goesOnWithin(
-  list: IssuePages | undefined,
-  date: 'firstSeen' | 'lastSeen',
-  windowMs: number,
-  now = new Date(),
-): boolean {
-  const end = list?.pages.at(-1)
-  const last = end?.issues.at(-1)
-  return !!end?.nextCursor && !!last && now.getTime() - last[date].getTime() < windowMs
+/**
+ * How many more wait than were read, `back` being those that came back. A worker from before it could
+ * tell sends every open issue, and then nobody knows: null.
+ */
+export function waitingBeyond(list: IssuePages | undefined, back?: IssuePages): number | null {
+  if (issuesOf(list).some(({ badges }) => badges.length === 0)) return null
+  return Math.max(0, (list?.pages.at(-1)?.total ?? 0) - issuesOf(list, back).length)
 }
 
-/** Even asked for by themselves, what came back, is new or spikes may not fit one page each. */
-export function isFlooded(lists: BusyIssueLists, now = new Date()): boolean {
-  const { page, regressed, returned, newest } = lists
-  return (
-    goesOnWithin(regressed, 'lastSeen', ISSUE_BADGE_MS, now) ||
-    goesOnWithin(returned, 'lastSeen', ISSUE_BADGE_MS, now) ||
-    goesOnWithin(newest, 'firstSeen', ISSUE_BADGE_MS, now) ||
-    goesOnWithin(page, 'lastSeen', ISSUE_SPIKE_MS, now)
-  )
-}
+/** In one order whatever the records are in: they name the read. */
+export const issueIdsOf = (records: TriageRecord[]): string[] =>
+  records
+    .filter(({ itemKind }) => itemKind === 'issue')
+    .map(({ itemRef }) => itemRef)
+    .sort()
+
+/** These issues, whatever state they are in and however long ago they were seen. */
+export const issuesById = (ids: string[]): IssueListParams => ({
+  status: 'all',
+  sort: 'last_seen',
+  ids,
+  limit: ids.length,
+})
 
 const isClosed = ({ status }: TriageRecord) => status === 'resolved' || status === 'archived'
 
-/** By id, because who owns an issue is studio's to know and the worker can't filter by it. */
-export function ownedIssueIds(records: TriageRecord[], viewerId: string | undefined): string[] {
-  if (!viewerId) return []
-  return records
-    .filter((record) => record.itemKind === 'issue' && record.assigneeUserId === viewerId)
-    .sort(
-      (a, b) =>
-        Number(isClosed(a)) - Number(isClosed(b)) || b.updatedAt.getTime() - a.updatedAt.getTime(),
-    )
-    .slice(0, OWNED_ISSUES_READ)
-    .map((record) => record.itemRef)
-    .sort()
+/**
+ * Put away until a day that is still to come; the other archives have no day to come back on.
+ * Decisions from before issues were archived until a day say `snoozed`.
+ */
+export function isAwayUntil(record: TriageRecord, now: Date): boolean {
+  const { status, archiveMode, archiveValue, snoozedUntil } = record
+  if (status === 'snoozed') return !!snoozedUntil && snoozedUntil > now
+  if (status !== 'archived' || archiveMode !== 'until' || !archiveValue) return false
+  return new Date(archiveValue) > now
 }
 
-/** Reads that only say something together: as good as the worst of them, as old as the oldest. */
-export function joinedSource(queries: SourceQuery[]): SourceQuery {
-  return {
-    data: queries.some(({ data }) => data === undefined) ? undefined : true,
-    error: queries.find(({ error }) => error)?.error ?? null,
-    dataUpdatedAt: Math.min(...queries.map(({ dataUpdatedAt }) => dataUpdatedAt)),
-  }
+/**
+ * The issues that are the viewer's or snoozed, however long ago they were seen. By id, because both
+ * are studio's to know and the worker can't filter by them.
+ */
+export function heldIssueIds(
+  records: TriageRecord[],
+  viewerId: string | undefined,
+  now: Date,
+): string[] {
+  const isMine = ({ assigneeUserId }: TriageRecord) => !!viewerId && assigneeUserId === viewerId
+  return issueIdsOf(
+    records.filter((record) => (isMine(record) && !isClosed(record)) || isAwayUntil(record, now)),
+  )
 }

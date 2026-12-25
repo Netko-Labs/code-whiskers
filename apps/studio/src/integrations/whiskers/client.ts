@@ -25,7 +25,7 @@ function resolve(path: string): string {
   return new URL(`${WHISKERS_BASE_PATH}${path}`, window.location.origin).toString()
 }
 
-/** Shown to whoever made the change, so without an `{ error }` it is a sentence all the same. */
+/** Shown to whoever asked, so without an `{ error }` it is a sentence all the same. */
 async function failureOf(response: Response): Promise<ResponseError> {
   const body = await response.json().catch(() => null)
   const parsed = whiskersErrorBodySchema.safeParse(body)
@@ -39,10 +39,7 @@ async function failureOf(response: Response): Promise<ResponseError> {
 
 export async function fetchWhiskers<T>(path: string, schema: ZodType<T>): Promise<T> {
   const response = await fetch(resolve(path), { headers: { accept: 'application/json' } })
-  if (!response.ok) {
-    throw new ResponseError(`whiskers ${path} responded ${response.status}`, response.status)
-  }
-
+  if (!response.ok) throw await failureOf(response)
   return schema.parse(await response.json())
 }
 

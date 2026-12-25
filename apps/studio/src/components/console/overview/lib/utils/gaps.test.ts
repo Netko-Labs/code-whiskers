@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import type { CountSource, SourceStatus } from '../../../shared/console-data'
-import type { ConsoleItem } from '../../../shared/console-model'
+import { type CountSource, CUT_NOTES, type SourceStatus } from '../../../shared/console-data'
+import { issueRow, itemOf } from '../../../shared/console-fixtures'
 import { resolveScope } from '../../../shared/console-scope'
 import { breakdownOf, expressionOf, headlineOf } from './attention'
-import { canCountScope, gapsOf, noteOf } from './gaps'
+import { canCountScope, gapsOf, isBlank, noteOf } from './gaps'
 
 const NOW = new Date(Date.UTC(2026, 9, 5, 12, 0))
 const minutesAgo = (minutes: number) => NOW.getTime() - minutes * 60_000
-const NEW_ISSUE = { id: 'new', kind: 'error', issue: { badges: ['new'] } } as ConsoleItem
+const NEW_ISSUE = itemOf({ waiting: [issueRow()] })
+const CUT = CUT_NOTES.logs ?? ''
 
 type Sources = Partial<Record<CountSource, SourceStatus>>
 
@@ -26,9 +27,9 @@ function gaps(patch: Sources = {}, answeredAt = minutesAgo(1)) {
   )
 }
 
-/** Everything answered, but there are more issues than were read. */
+/** Everything answered, but there are more log patterns than were read. */
 function flooded(patch: Sources = {}) {
-  return { ...gaps(patch), isCut: true }
+  return { ...gaps(patch), cut: CUT }
 }
 
 const WORKER_DOWN: Sources = { issues: 'missing', reviews: 'missing', logs: 'missing' }
@@ -55,10 +56,10 @@ describe('a headline that knows what it cannot see', () => {
     expect(headlineOf(21, gaps({ decisions: 'missing', logs: 'missing' }))).toStartWith('About 21')
   })
 
-  test('more issues than fit the lists make the count the least it can be', () => {
+  test('a list that goes on past what was read makes the count the least it can be', () => {
     const state = { status: 'ready', answeredAt: minutesAgo(1) } as const
-    expect(gapsOf({ issues: { ...state, isCut: true }, logs: state }).isCut).toBe(true)
-    expect(gapsOf({ issues: { ...state, isCut: true }, logs: state }, ['logs']).isCut).toBe(false)
+    expect(gapsOf({ issues: state, logs: { ...state, isCut: true } }).cut).toBe(CUT)
+    expect(gapsOf({ issues: state, logs: { ...state, isCut: true } }, ['issues']).cut).toBeNull()
     expect(headlineOf(151, flooded())).toBe('At least 151 things need you.')
     expect(headlineOf(151, flooded({ decisions: 'missing' }))).toStartWith('About 151')
     expect(noteOf(flooded(), NOW)).toBeNull()
@@ -66,7 +67,7 @@ describe('a headline that knows what it cannot see', () => {
 
   test('and nothing among them is not nothing at all: the ring stays open', () => {
     expect(headlineOf(0, flooded())).toBe('Nothing recent needs you.')
-    expect(breakdownOf([], flooded())).toContain('under Issues')
+    expect(breakdownOf([], flooded())).toBe(CUT)
     expect(expressionOf([], flooded())).toBe('idle')
   })
 
@@ -83,10 +84,16 @@ describe('a headline that knows what it cannot see', () => {
     expect(noteOf(down, NOW)?.text).toContain('WHISKERS_URL')
   })
 
+  test('a worker that refuses studio is not called silent, and the token is named', () => {
+    const refused = { ...gaps(WORKER_DOWN), outage: 'refused' } as const
+    expect(headlineOf(0, refused)).toBe('Whiskers refuses studio.')
+    expect(noteOf(refused, NOW)?.text).toBe('INTERNAL_TOKEN has to be the same in both apps.')
+  })
+
   test('with an alert studio knows is firing, the line under it says who is silent', () => {
     const down = gaps(WORKER_DOWN)
     expect(headlineOf(1, down)).toBe('At least one thing needs you.')
-    expect(noteOf(down, NOW, 1)?.text).toStartWith('Whiskers is not answering. Check WHISKERS_URL')
+    expect(noteOf(down, NOW, 1)?.text).toStartWith('Whiskers is not answering. This page loads')
     expect(noteOf(down, NOW, 0)?.text).not.toContain('not answering')
   })
 
@@ -148,5 +155,32 @@ describe('the mouse', () => {
     expect(expressionOf([], gaps({ logs: 'pending' }))).toBe('thinking')
     expect(expressionOf([], gaps({ logs: 'missing' }))).toBe('confused')
     expect(expressionOf([NEW_ISSUE], gaps({ logs: 'pending' }))).toBe('found')
+  })
+})
+
+describe('an overview with nothing in it', () => {
+  const retry = () => {}
+  const signals = {
+    attention: [],
+    count: 0,
+    gaps: gaps(),
+    alertsFiring: 0,
+    alertsArmed: 0,
+    isLoading: false,
+    retry,
+  }
+  const feed = { entries: [], isLoading: false, missing: [], retry }
+
+  test('is one where nothing waits and nothing went on', () => {
+    expect(isBlank({ signals, feed })).toBe(true)
+    expect(isBlank({ signals: { ...signals, count: 1 }, feed })).toBe(false)
+    expect(isBlank({ signals, feed: { ...feed, entries: [{} as never] } })).toBe(false)
+  })
+
+  test('is not one that has not answered', () => {
+    const silent = { ...signals, gaps: gaps({ issues: 'missing' }) }
+    expect(isBlank({ signals: silent, feed })).toBe(false)
+    expect(isBlank({ signals: { ...signals, isLoading: true }, feed })).toBe(false)
+    expect(isBlank({ signals, feed: { ...feed, missing: ['reviews'] } })).toBe(false)
   })
 })

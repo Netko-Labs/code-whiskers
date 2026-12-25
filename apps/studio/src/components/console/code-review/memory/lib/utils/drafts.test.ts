@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { resolveScope } from '../../../../shared/console-scope'
 import { draftOf, inputOf, newDraft, parsePaths, problemsOf, repositoryChoicesOf } from './drafts'
 import { noteWith, repositoryWith, scopeOf } from './fixtures'
 
@@ -22,6 +23,14 @@ describe('a new note', () => {
   test('in a repository nobody connected it stays in that organization', () => {
     const state = { organizations, repositories: [SHOP] }
     expect(newDraft(state, scopeOf('nori-studio/site'))).toMatchObject({
+      installationId: '8',
+      repositoryId: '',
+    })
+  })
+
+  test('with an organization picked it is for all of that one', () => {
+    const state = { organizations, repositories: [SHOP] }
+    expect(newDraft(state, resolveScope(null, [], 'nori-studio'))).toMatchObject({
       installationId: '8',
       repositoryId: '',
     })

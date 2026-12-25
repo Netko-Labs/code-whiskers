@@ -21,7 +21,7 @@ function saveDecision(
   const previous = patchTriageCache(queryClient, target, { status, note })
   recordTriage({ ...target, status, note: note ?? undefined }).catch((error: unknown) => {
     restoreTriageCache(queryClient, target, previous)
-    flash(`Not saved: ${failureReason(error)}`)
+    useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`)
   })
   return previous?.note ?? undefined
 }

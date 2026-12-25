@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { readPastOwnWrites } from '@/integrations/own-writes'
 import { inBatches } from '@/shared/batches'
 import { fetchWhiskers } from '../client'
 import {
@@ -32,6 +33,7 @@ function fetchIssuePage(query: IssueListParams, cursor: string | null, limit: nu
     q: query.q,
     sort: query.sort,
     ids: query.ids?.join(','),
+    attention: query.isWaiting ? 'true' : undefined,
     regressed: query.isRegressed ? 'true' : undefined,
     returned: query.isReturned ? 'true' : undefined,
     cursor: cursor ?? undefined,
@@ -75,7 +77,7 @@ function readIssuePage(query: IssueListParams, cursor: string | null, limit: num
 export const whiskersIssuesQuery = ({ limit = ISSUE_PAGE_SIZE, ...query }: IssueListParams) =>
   infiniteQueryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'issues', 'list', { ...issueListKey(query), limit }],
-    queryFn: ({ pageParam }) => readIssuePage(query, pageParam, limit),
+    queryFn: ({ pageParam }) => readPastOwnWrites(() => readIssuePage(query, pageParam, limit)),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     placeholderData: keepPreviousData,
@@ -94,10 +96,8 @@ export const whiskersIssueQuery = (issueId: string, period: IssuePeriod) =>
     queryKey: [WHISKERS_QUERY_KEY, 'issue', issueId, period],
     queryFn: () => {
       const offset = String(new Date().getTimezoneOffset())
-      return fetchWhiskers(
-        `/issues/${encodeURIComponent(issueId)}${params({ period, offset })}`,
-        whiskersIssueDetailSchema,
-      )
+      const path = `/issues/${encodeURIComponent(issueId)}${params({ period, offset })}`
+      return readPastOwnWrites(() => fetchWhiskers(path, whiskersIssueDetailSchema))
     },
     placeholderData: (previous, query) => (query?.queryKey[2] === issueId ? previous : undefined),
   })

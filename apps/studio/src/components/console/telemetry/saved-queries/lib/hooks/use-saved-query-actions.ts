@@ -24,7 +24,9 @@ export function useSavedQueryActions(): SavedQueryActions {
         say(`${saved.name} deleted`)
         return true
       } catch (error) {
-        say(`${saved.name} was not deleted: ${failureReason(error)}`)
+        useConsoleStore
+          .getState()
+          .flashFailure(`${saved.name} was not deleted: ${failureReason(error)}`)
         return false
       }
     },

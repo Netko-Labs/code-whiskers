@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { Page, RAIL_STICKY } from '@/components/shared/page'
 import { focusFirstProblem } from '../../shared/form-field'
 import { LeaveGuard } from '../../shared/leave-guard'
+import { RuleHistory } from '../shared/rule-history'
 import { CalledStep } from './called-step'
 import {
   EDITOR_GRID,
@@ -15,7 +16,6 @@ import {
 import { OnlyIfStep } from './only-if-step'
 import { OwnerStep } from './owner-step'
 import { RuleHeader } from './rule-header'
-import { RuleHistory } from './rule-history'
 import { RulePreview } from './rule-preview'
 import { ThenStep } from './then-step'
 import { WhenStep } from './when-step'

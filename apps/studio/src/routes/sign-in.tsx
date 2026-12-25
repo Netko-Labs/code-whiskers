@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { CONSOLE_PATH, parseSignInSearch } from '@/components/auth/shared/return-path'
 import { SignInPage } from '@/components/auth/sign-in'
+import { AppFailed } from '@/components/core/root'
 import { readViewerSeed } from '@/integrations/auth'
 
 function SignInRoute() {
@@ -15,4 +16,5 @@ export const Route = createFileRoute('/sign-in')({
     if (seed.status === 'signed-in') throw redirect({ href: search.redirect ?? CONSOLE_PATH })
   },
   component: SignInRoute,
+  errorComponent: AppFailed,
 })

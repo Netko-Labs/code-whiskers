@@ -1,20 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { instanceQuery } from '@/integrations/studio-api'
 import { useOrganizations } from '../../../shared/console-data'
-import { useConsoleStore } from '../../../use-console-store'
+import { usePickedOrganization } from '../../../shared/console-scope'
+import { useRetryFailed } from '../../../shared/failed-reads'
 import type { OrgChoices } from '../types'
-import { ALL_ORGANIZATIONS } from '../values'
+import { currentOrg, orgChoicesOf } from '../utils'
 
-/** "All" only earns a row when there is more than one installation to choose between. */
+/** The organization lives in the address, like the scope, so a link shows what its sender saw. */
 export function useOrgChoices(): OrgChoices {
-  const orgLogin = useConsoleStore((s) => s.orgLogin)
-  const { orgs } = useOrganizations()
+  const { orgs, status } = useOrganizations()
+  const picked = usePickedOrganization()
   const { data: instance } = useQuery({ ...instanceQuery(), retry: false })
-  const selected = orgs.find((org) => org.login === orgLogin) ?? ALL_ORGANIZATIONS
+  const navigate = useNavigate()
+
   return {
-    choices: orgs.length > 1 ? [ALL_ORGANIZATIONS, ...orgs] : orgs,
-    selected,
-    shown: orgs.length === 0 ? undefined : orgs.length === 1 ? orgs[0] : selected,
+    status,
+    choices: orgChoicesOf(orgs),
+    current: currentOrg(orgs, picked),
     installUrl: instance?.githubApp.installUrl ?? null,
+    pick: ({ login }) =>
+      void navigate({
+        to: '.',
+        search: (previous) => ({ ...previous, org: login || undefined }),
+      }),
+    retry: useRetryFailed(),
   }
 }

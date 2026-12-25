@@ -24,12 +24,11 @@ const withFindings = (count: number) =>
   })
 
 describe('a pull request beside a list', () => {
-  test('says where it stands and what is open, the worst first, and leads to its page', async () => {
+  test('says where it stands and what is open, the worst first', async () => {
     const { html, words } = await read(withFindings(3))
     expect(words).toContain('Round 2 of 5. One critical finding left')
     expect(words).toContain('Open findings 3 findings')
     expect(words.indexOf('Finding 2')).toBeLessThan(words.indexOf('Finding 0'))
-    expect(html).toContain('href="/console/reviews/r2"')
     expect(html).not.toContain('<h1')
   })
 

@@ -6,7 +6,8 @@ import {
   DialogTitle,
 } from '@code-whiskers/ui/components/dialog'
 import { Shortcut } from '@/components/shared/kbd'
-import { SHORTCUT_GROUPS } from '../lib'
+import { hasSidebar, SHORTCUT_GROUPS, shortcutsThatWork } from '../lib'
+import { useFinalFocus } from '../shared/page-focus'
 import { useConsoleStore } from '../use-console-store'
 
 export function ShortcutsSheet() {
@@ -17,7 +18,10 @@ export function ShortcutsSheet() {
       open={isOpen}
       onOpenChange={(next) => useConsoleStore.getState().setShortcutsOpen(next)}
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-5 sm:max-w-[680px]">
+      <DialogContent
+        finalFocus={useFinalFocus(isOpen)}
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-5 sm:max-w-[680px]"
+      >
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>
@@ -25,7 +29,7 @@ export function ShortcutsSheet() {
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-4 -mb-4 min-h-0 gap-x-8 overflow-y-auto px-4 sm:columns-2">
-          {SHORTCUT_GROUPS.map((group) => (
+          {shortcutsThatWork(SHORTCUT_GROUPS, isOpen && hasSidebar()).map((group) => (
             <section key={group.title} className="flex break-inside-avoid flex-col gap-1 pb-5">
               <h3 className="m-0 mb-1 font-medium text-2xs text-muted-foreground">{group.title}</h3>
               {group.entries.map((entry) => (

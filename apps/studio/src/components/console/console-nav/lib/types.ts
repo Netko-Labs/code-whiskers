@@ -1,7 +1,11 @@
 import type { Icon } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import type { TriageRecord } from '@/integrations/studio-api'
-import type { ConsoleItemsResult, CountSource } from '../../shared/console-data'
+import type {
+  ConsoleItemsResult,
+  CountSource,
+  OrganizationsResult,
+} from '../../shared/console-data'
 import type {
   ConsoleNavItem,
   ConsoleOrg,
@@ -9,6 +13,7 @@ import type {
   ConsoleNavGroup as NavGroup,
   TriageBucket,
 } from '../../shared/console-model'
+import type { ConsoleScope } from '../../shared/console-scope'
 import type { RingSpec } from '../../shared/ring-state'
 
 export type ConsoleNavItemProps = {
@@ -45,13 +50,15 @@ export type Note = {
   ring: RingSpec
   title: string
   reason: string
-  age: string
+  at: Date
 }
 
-/** Whose bell it is, and which workspace they look at; null for all of them. */
+/** Whose bell it is, and what it rings for: everything, or one organization. */
 export type NoteReader = {
   viewerId: string | undefined
-  orgLogin: string | null
+  scope: ConsoleScope
+  /** Issues that wait in the inbox beyond those that were read. */
+  unread: number
 }
 
 export type Bell = {
@@ -63,8 +70,8 @@ export type Bell = {
 }
 
 export type NotificationsResult = Bell & {
-  /** Issues go on past what was read, so there may be more of them. */
-  isCut: boolean
+  /** What was left out of a list that goes on, so there may be more in the inbox. */
+  cut: string | null
   unreadIds: Set<string>
   isLoading: boolean
   /** What did not load and what that means here; null when the bell speaks for everything. */
@@ -89,11 +96,13 @@ export type NotificationMoreProps = {
   children: ReactNode
 }
 
-export type OrgChoices = {
+export type OrgChoices = Pick<OrganizationsResult, 'status'> & {
   choices: ConsoleOrg[]
-  selected: ConsoleOrg
-  shown: ConsoleOrg | undefined
+  /** What the console shows now: one organization, or all of them. */
+  current: ConsoleOrg
   installUrl: string | null
+  pick: (org: ConsoleOrg) => void
+  retry: () => void
 }
 
 export type UserMenuEntry = {
@@ -106,13 +115,10 @@ export type ClassNameProps = {
   className?: string
 }
 
+export type WorkspaceMenuProps = Pick<OrgChoices, 'choices' | 'current' | 'installUrl' | 'pick'>
+
 export type WorkspaceAvatarProps = {
   org: ConsoleOrg
-}
-
-export type NavProjects = {
-  items: ConsoleNavItem[]
-  total: number
 }
 
 export type NavSheetProps = {
@@ -128,6 +134,8 @@ export type UserMenuProps = {
 export type NavCountInputs = ConsoleItemsResult & {
   records: Map<string, TriageRecord>
   viewerId: string | undefined
+  /** What the console shows now; the numbers are of the same. */
+  scope: ConsoleScope
 }
 
 export type NavCount = {
@@ -135,6 +143,6 @@ export type NavCount = {
   /** Until each of these has answered, the number is not known. */
   reads: CountSource[]
   value: number
-  /** There may be more of them than were read. */
+  /** There may be more of them than were read, for another reason than a list that was cut. */
   isFloor?: boolean
 }

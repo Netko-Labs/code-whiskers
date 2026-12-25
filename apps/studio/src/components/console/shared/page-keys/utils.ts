@@ -1,4 +1,4 @@
-import type { JumpPart } from './types'
+import type { JumpPart, KeyedMenus } from './types'
 
 const NEVER = Number.NEGATIVE_INFINITY
 
@@ -13,5 +13,22 @@ export function createJumpReader(windowMs: number) {
     goAt = key === 'g' ? timeStamp : NEVER
     if (key === 'g') return 'start'
     return isTarget ? 'target' : null
+  }
+}
+
+/**
+ * The buttons of the menus that have a key. The key presses the button: only then does the menu mark
+ * its first choice, so that Enter takes it.
+ */
+export function createKeyedMenus<Menu extends string>(): KeyedMenus<Menu> {
+  const buttons = new Map<Menu, HTMLElement>()
+  return {
+    open: (menu) => buttons.get(menu)?.click(),
+    menuProps: (menu) => ({
+      triggerRef: (button) => {
+        if (button) buttons.set(menu, button)
+        else buttons.delete(menu)
+      },
+    }),
   }
 }

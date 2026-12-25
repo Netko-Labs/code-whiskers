@@ -108,17 +108,3 @@ export function DataRowDetail({ children, className }: DataRowPartProps) {
     </div>
   )
 }
-
-/** For a row that is not itself a link. Shown on hover or keyboard focus, and always where nothing hovers. */
-export function DataRowActions({ children, className }: DataRowPartProps) {
-  return (
-    <span
-      className={cn(
-        'flex shrink-0 items-center gap-1 self-center transition-opacity duration-fast group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0',
-        className,
-      )}
-    >
-      {children}
-    </span>
-  )
-}

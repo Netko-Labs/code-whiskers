@@ -1,61 +1,59 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta } from '@/components/shared/data-list'
-import { SeverityDot } from '@/components/shared/status'
-import { reasonOf, SEVERITY_TONE } from '../../shared/console-data'
-import { formatUntil } from '../../shared/issue-lifecycle'
-import { TrendBars } from '../../shared/issue-ui'
-import { type TriageRowProps, useItemStatus } from '../lib'
+import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
+import { StateRing } from '@/components/shared/status'
+import { formatAge } from '@/shared/format-date'
+import { PersonAvatar } from '../../shared/console-ui'
+import { itemRing } from '../../shared/ring-state'
+import { ITEM_ID_ATTRIBUTE, type TriageRowProps } from '../lib'
 
-/** Two quiet lines: what it is, then why it is here. A triaged row folds away in place. */
-export function TriageRow({ bucket, entry, isSelected }: TriageRowProps) {
-  const { item, isLeaving } = entry
-  const status = useItemStatus(item)
-  const tone = SEVERITY_TONE[item.severity]
-  const reason = status.snoozedUntil
-    ? `snoozed until ${formatUntil(status.snoozedUntil)}`
-    : reasonOf(item)
+/** What it is, then why it is here. A triaged row folds away in place. */
+export function TriageRow({
+  bucket,
+  entry,
+  line,
+  assignee,
+  isSelected,
+  isCovering,
+}: TriageRowProps) {
+  const { item, status, isLeaving } = entry
+  const since = (status.done && status.decidedAt) || item.at
 
   return (
-    <DataRow
-      isSelected={isSelected && !isLeaving}
-      tone={tone}
-      density="auto"
+    <div
       className={cn(
-        'h-[54px] overflow-hidden transition-[height,opacity,padding] duration-base ease-out-quart',
-        isLeaving && 'pointer-events-none h-0 min-h-0! py-0 opacity-0',
+        'grid transition-[grid-template-rows,opacity] duration-base ease-out-quart',
+        isLeaving ? 'pointer-events-none grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr]',
       )}
-      render={
-        <Link
-          to="/console/triage/$bucket"
-          params={{ bucket }}
-          search={(prev) => ({ ...prev, sel: item.id })}
-          replace
-          tabIndex={isLeaving ? -1 : undefined}
-        />
-      }
     >
-      <DataRowLead>
-        <SeverityDot tone={tone} isPulsing={item.kind === 'alert'} label={item.label} />
-      </DataRowLead>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-baseline gap-3">
-          <span
-            className={cn('min-w-0 flex-1 truncate', isSelected ? 'font-semibold' : 'font-medium')}
-          >
-            {item.title}
-          </span>
-          <DataRowMeta>{item.age}</DataRowMeta>
-        </span>
-        <span className="flex min-w-0 items-center gap-3 text-2xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">
-            {item.scopeLabel} · {reason}
-          </span>
-          {item.issue && item.issue.trend.length > 1 && (
-            <TrendBars values={item.issue.trend} className="h-3 w-12 shrink-0" />
+      <div className="min-h-0 min-w-0 overflow-hidden">
+        <DataRow
+          isSelected={isSelected && !isLeaving}
+          density="auto"
+          render={
+            <Link
+              to="/console/triage/$bucket"
+              params={{ bucket }}
+              search={(previous) => ({ ...previous, sel: item.id })}
+              replace={!isCovering}
+              state={{ isOverList: isCovering }}
+              {...{ [ITEM_ID_ATTRIBUTE]: item.id }}
+            />
+          }
+        >
+          <DataRowLead>
+            <StateRing {...itemRing(item, status)} />
+          </DataRowLead>
+          <DataRowText title={item.title} description={line} />
+          {assignee && (
+            <span title={assignee.name} className="flex h-5 shrink-0 items-center">
+              <PersonAvatar name={assignee.name} image={assignee.image} size="xs" />
+              <span className="sr-only">assigned to {assignee.name}</span>
+            </span>
           )}
-        </span>
-      </span>
-    </DataRow>
+          <DataRowMeta>{formatAge(since)}</DataRowMeta>
+        </DataRow>
+      </div>
+    </div>
   )
 }

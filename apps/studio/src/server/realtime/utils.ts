@@ -1,5 +1,6 @@
 import type { RealtimeTopic } from '@code-whiskers/studio-domain'
-import type { Announcer } from './types'
+import { LATE_TOPICS } from './constants'
+import type { Announcer, Invalidation } from './types'
 
 /**
  * Tells the first change at once, and what follows it at most once per pause: every message makes
@@ -24,4 +25,14 @@ export function announcerOf(send: (topics: RealtimeTopic[]) => void, pauseMs: nu
     },
     stop: () => clearTimeout(pause),
   }
+}
+
+/** The late topics apart, so that a tab from before the deploy still hears the others. */
+export function invalidationsOf(topics: RealtimeTopic[]): Invalidation[] {
+  return [
+    topics.filter((topic) => !LATE_TOPICS.has(topic)),
+    topics.filter((topic) => LATE_TOPICS.has(topic)),
+  ]
+    .filter((group) => group.length > 0)
+    .map((group) => ({ type: 'invalidate', topics: group }))
 }

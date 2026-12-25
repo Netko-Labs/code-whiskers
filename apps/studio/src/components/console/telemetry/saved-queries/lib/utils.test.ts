@@ -57,9 +57,19 @@ describe('destinationOf', () => {
     expect(Object.keys(search)).toContain('scope')
   })
 
+  test('a view opens in the organization it was saved in, whichever its reader had picked', () => {
+    const searchOf = (params: Record<string, unknown>) => destinationOf(saved({ params })).search
+    expect(searchOf({ scope: null, org: 'acme-labs' })).toMatchObject({ org: 'acme-labs' })
+    // From before organizations were kept: the reader's own would drop its repository.
+    const older = searchOf({ scope: 'acme-labs/checkout' })
+    expect(Object.keys(older)).toContain('org')
+    expect(older).toMatchObject({ scope: 'acme-labs/checkout', org: undefined })
+  })
+
   test('a view saved before scopes were kept leaves the scope alone', () => {
     const { search } = destinationOf(saved({ params: { q: 'timeout' } }))
     expect(Object.keys(search)).not.toContain('scope')
+    expect(Object.keys(search)).not.toContain('org')
   })
 
   test('an old view is read through its tab, search and service', () => {

@@ -19,7 +19,7 @@ export function LevelKey({ levels, totals, onChange }: LevelKeyProps) {
             aria-pressed={isOn}
             onClick={() => onChange(toggledBand(levels, band.key))}
             className={cn(
-              'focus-ring group/level flex h-control-xs items-center gap-2 rounded-sm text-2xs transition-colors',
+              'focus-ring group/level flex h-control-xs pointer-coarse:h-10 items-center gap-2 rounded-sm text-2xs transition-colors',
               isOff ? 'text-muted-foreground' : 'text-foreground',
             )}
           >

@@ -30,7 +30,9 @@ export function useReviewerCredential(name: ReviewerCredentialName): ReviewerCre
     onError: (error, input) =>
       useConsoleStore
         .getState()
-        .flash(`${name} was not ${input.value ? 'stored' : 'removed'}: ${failureReason(error)}`),
+        .flashFailure(
+          `${name} was not ${input.value ? 'stored' : 'removed'}: ${failureReason(error)}`,
+        ),
   })
 
   return {

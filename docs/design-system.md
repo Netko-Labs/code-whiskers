@@ -71,9 +71,13 @@ Sentence case and curly apostrophes everywhere.
   toolbars, headers, dialogs) and `h-control` (32px, forms); the sizes of `Button`, `Input`,
   `NativeSelect` and `Segmented` are these, so never write an `h-7`. Under a finger
   (`pointer: coarse`) each is 8px taller and the text of a field is 16px, because iOS zooms into a
-  smaller one. A text link or a small icon standing alone takes `tap-area`, which answers a finger
-  above and below its line and moves nothing; a line that truncates around such a link, or a link
-  that truncates itself, takes `tap-room`, or the ellipsis cuts that area off too.
+  smaller one.
+- **A finger gets 40px**, everywhere: no row and no field is lower under one, and whatever is drawn
+  smaller takes `tap-area`, which answers on 40px in both directions and moves nothing. `Button`,
+  the toolbar's controls and the links of `text-link` have it; a control with a small height of its
+  own needs it too, which a test checks. A line that truncates around such a link, or a link that
+  truncates itself, takes `tap-room`, or the ellipsis cuts that area off. What stands under another
+  thing one can press needs the room itself: the area of whatever comes later wins.
 - Radius base 8px: `rounded-md` controls, `rounded-lg` menus/inputs, `rounded-xl` panels and
   dialogs. Pills `rounded-full`.
 - Elevation: `shadow-raised` (buttons, toggles), `shadow-panel` (the inset page panel),
@@ -117,8 +121,14 @@ the nav; below `md` the page fills the screen and `ConsoleTabBar` sits under the
 places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 
 - **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when
-  none), search button (⌘K), `NAV_PRIMARY` (Overview, then the inbox buckets), collapsible `NAV_GROUPS`, a live
-  Projects group, account menu (theme, shortcuts, sign out). `[` folds it to the rail.
+  none; what it picks is `?org=` and goes along from page to page), search button (⌘K), `NAV_PRIMARY`
+  (Overview, then the inbox buckets), collapsible `NAV_GROUPS`, the six projects at hand
+  (`projectsAtHand`: opened in this browser last, then heard from last; listed by name, so a row keeps
+  its place), account menu (theme, shortcuts, sign out). `[` folds it to the rail.
+- **Where you are** is lit in the sidebar, the rail and the phone's tabs alike (`isNavActive`): on the
+  page itself, the pages under it, and what its item `covers` elsewhere (a review belongs to Pull
+  requests). On a phone More is lit when no tab is. The lit row is scrolled into view inside the
+  navigation alone (`revealIn`, `@/shared/dom-events`); `scrollIntoView` would take the page along.
 - **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
   (`crumbsFor`), a pull request's last one from its number; on a list page the last crumb is the `h1`
   (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name, `<TopbarNote>` words
@@ -134,13 +144,35 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
   <TopbarActions><Button size="sm" onClick={add}><NewLabel thing="note" /></Button></TopbarActions>
   ```
 
-- **Command menu** (`command-palette`): issues by title (whiskers search) or pasted id, every nav
-  page, every project, actions. **Shortcuts sheet** (`shortcuts-sheet`) opens on `?`.
+- **Command menu** (`command-palette`): issues by title or pasted id and pull requests by title,
+  `owner/repo#n` or pasted link, each with its ring, then every page, every project and the actions,
+  which work from any page. It says "Searching…" while an answer is due, what was not searched when
+  one failed, and "Nothing matches" only once everything has answered. Every word typed has to be in
+  a line. A test holds the menu to the route tree, so a new page is found or the test says so.
+- **Shortcuts sheet** (`shortcuts-sheet`, `?`) lists `SHORTCUT_GROUPS`, less what this window has no
+  use for. A test compares its keys for the inbox and for an issue with the `aria-keyshortcuts` on
+  their buttons, so a new key goes on both.
 - **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A page of one
   thing calls `useTabName(name)` once it knows what it shows; until then the address names the tab.
-- **Toasts** (`useConsoleStore.getState().flash(message, onUndo?)`): words, no color, because one
-  place says both "saved" and "refused". 3.6 s, 7 s with Undo, and longer while someone points at it.
-  They stand above an open dialog, and are heard over it.
+  The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A page
+  without the console around it goes by its heading.
+- **Toasts**: `useConsoleStore.getState().flash(message, onUndo?)` for what happened, which is only
+  said, and `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with Undo
+  or a reason to read, and longer while someone points at it. They stand above an open dialog, and are
+  heard over it.
+- **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the page's
+  name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps back while
+  the page says so itself, as every `ErrorState` does; a page with words of its own for it puts them in
+  `SaysWhy` (`@/components/shared/empty-state`). The shell asks
+  studio's health check only once a read got no answer (`watchOutages`), then ever more slowly until
+  it is over, and reads again whatever failed on the page that is open. While everything works nothing
+  is asked. No page reconnects or polls for this by itself. The code of every page is fetched two
+  seconds after the first (`usePagesAtHand`), so a page never opened before opens without studio too.
+- **A page that throws** is replaced in its place (`PageFailed`, the router's default); the console
+  around it goes on, and "Try again" loads it anew. What threw around the pages is `AppFailed`
+  (`components/core/root`). **An address no page answers** says so inside the console when it starts
+  with `/console` (`PageNotFound`), with the address in the top bar, and on a page of its own when not.
+  Pages without the console around them stand in `StandaloneFrame` (`components/core/standalone`).
 - The first Tab stop is **Skip to content**, past the nav and the top bar.
 - Adding a page: give it a route under `routes/console/`, then add its item to `NAV_GROUPS`
   (`shared/console-data/values/nav-groups.ts`) and it appears in the sidebar, palette and
@@ -193,10 +225,13 @@ in view with `RAIL_STICKY`. Never write these widths into a page.
 `Toolbar` is the row under the top bar, on every list in this order: the `ScopePicker`, the tabs, the
 filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the range.
 
+- **The scope** is one repository, or a project nobody linked to one yet. Its menu starts with what needs
+  somebody, finds the rest by name, and names an owner only where the list holds more than one.
 - **A filter is one button** that says what it filters by and, once something is chosen, what that is.
   `FacetMenu` takes one choice (`allLabel` lifts it), `FilterMenu` several ("Lessons +2"),
-  `FilterToggle` is on or off. Each has an icon. A choice the list no longer offers still says its
-  name, and a short list says why in its menu (`note`, `emptyText`).
+  `FilterToggle` is on or off. Each has an icon. One choice closes its menu, several leave it open. A
+  choice the list no longer offers still says its name, and a short list says why in its menu (`note`,
+  `emptyText`).
 - **`ClearFilters`** follows the last of them while the page is filtered, typed words included.
 - **`FilterChips`** name only what a link narrowed the page to and no button shows (one project's
   releases, an attribute of a log line), on a line under the rest. Nothing is said twice.
@@ -238,8 +273,8 @@ popover stands a focus guard in front of its trigger.
 button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or an icon),
 `DataRowText` (title + description), `DataRowMeta` (one value, in mono: an age, a sha),
 `DataRowNote` (words: "5 rules"; of both, `isOptional` goes first when space runs out),
-`DataRowTrail`, `DataRowActions` (hover/focus only), `DataListHeader` (column labels),
-`DataGroupHeader` (Linear group band, foldable), `DataListSkeleton`.
+`DataRowTrail`, `DataListHeader` (column labels), `DataGroupHeader` (Linear group band, foldable),
+`DataListSkeleton`.
 
 - **Height** is the list's, never the page's: 36px for one line, 52px for two, 30px for `compact`
   rows beside something bigger. `density="auto"` is for rows that always have more than one line,
@@ -262,8 +297,7 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
   beside the link, because a control inside a link is invalid. A row with a switch, a menu or a second
   link of its own takes no `render`: the link or button that fills it wears `ROW_LINK`, and the others
   sit beside it as `ROW_CONTROL`, over the link and under the toolbar. One that waits still takes its
-  press there, or a double click would open the row. `DataRowActions` stay visible where nothing
-  hovers.
+  press there, or a double click would open the row.
 - **A row's menu** is a `RowMenu` (`console/shared/row-menu`): its verbs in plain words, no dots after
   the one that opens a dialog, and `RowMenuDelete` last, under a line.
 - **Opening in place**: the row is a button with `aria-expanded` that ends in a `DataRowChevron`, and
@@ -318,8 +352,11 @@ All four are as big as a finger needs. A step someone should take is a button, a
 `SplitView list={…} detail={selected ? <Detail /> : null}`: resizable list + detail
 (react-resizable-panels). The list keeps its identity when the detail opens; the detail slides
 in. On a phone one of them shows at a time: pass `onBack` (clear the selection) and `backLabel` (the
-list's name), and open the detail only for an explicit selection. Focus moves to the way back and
-returns to the row it left. Use for inbox-style triage; full pages for anything linkable on its own.
+list's name), and open the detail only for an explicit selection. `backActions` stand at the end of
+that line: the inbox puts the way to the next item there (`TriageStepper`, what `j` and `k` are to a
+thumb). Focus moves to the way back and returns to the row it left. An item opened from the list is
+left by a step back in the history (`useUncover`), so the phone's own Back passes the list once, not
+once per item read. Use for inbox-style triage; full pages for anything linkable on its own.
 
 ### States — `@/components/shared/empty-state`
 
@@ -331,7 +368,8 @@ returns to the row it left. Use for inbox-style triage; full pages for anything 
   that does match (`action`) comes before that, a wider place to look (`secondary`) after it.
 - **`NotFound`**: the page of one thing that is not there, with the way `back` to its list.
 - **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release did
-  not load". The reason is the same everywhere, unless the page knows what still works.
+  not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with what it
+  knows of an outage), so a page gives a `description` only when it knows what still works.
 
 Where one stands in for a whole record its title is the page's `h1` (`isPageTitle`, which `NotFound`
 has on), because no other heading is there. `LoadNote` is for a part of a page: one line that names
@@ -392,18 +430,18 @@ gives the `label` too. The words beside a ring always say the state; without the
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
 
 `LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes itself shows `LiveStatus`
-(`console/shared/live-status`), the same dot reading the real connection ("Connecting",
-"Reconnecting"), never a fixed "Live". `SeverityDot` is left for what has a severity and no state: a
-log line's level, a chart key. `Tone` is `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`;
-`TONE_DOT`, `TONE_INK`, `TONE_STROKE` map it to classes.
+(`console/shared/live-status`), the same dot while changes really arrive and nothing while they do
+not, never a fixed "Live". `SeverityDot` is left for what has a severity and no state: a log line's
+level, a chart key. `Tone` is `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`,
+`TONE_INK`, `TONE_STROKE` map it to classes.
 
 A person is a `PersonAvatar` (`console/shared/console-ui`), their picture or their initials: `xs` in
 the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person is the subject.
 
 ### Changes that fail, ask or can be taken back
 
-- **Failed**: say what was not done, then why: `` `Not saved: ${failureReason(error)}` ``
-  (`@/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
+- **Failed**: say what was not done, then why:
+  `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
   with "the server did not answer". Never show a route or a status.
 - **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence with the
   names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the button
@@ -429,7 +467,10 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
 - **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence
   (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime` (`14:02`) or
   `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so whatever renders
-  ages calls `useMinute()`, once, above them: they keep counting while nothing new arrives.
+  ages calls `useMinute()`, once, above them: they keep counting while nothing new arrives
+  (`src/ages.test.ts` names a page that forgot). It tells everybody on the full minute, so two places
+  that show the same age agree. What judges by the time (a snooze that runs out, a day that ends) takes
+  `now` as an argument, `useConsoleItems` hands it on.
 
 ### Forms
 
@@ -464,9 +505,12 @@ it and never loads, and only `http(s)` and `mailto:` targets are links; any othe
 ### Keys — `@/components/shared/kbd`
 
 `Shortcut keys={['mod', 'k']}` (`mod` = ⌘ / Ctrl; not drawn where a finger does the pointing),
-`isCombo(event, 'mod+k')`, `keyLabel`. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` +
-key. Page keys use `usePageKeydown` from `components/console/shared/page-keys`: it stands down while
-typing, with a modifier held, inside a menu or dialog, and for the key after `g`.
+`isCombo(event, 'mod+k')`, `keyLabel`. `ButtonKey name="e"` draws a key at the end of the button or
+link it presses, not under a finger; the control itself carries `aria-keyshortcuts`, so its name stays
+its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use
+`usePageKeydown` from `components/console/shared/page-keys`: it stands down while typing, with a
+modifier held, inside a menu or dialog, and for the key after `g`. A key that opens a menu presses its
+button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it.
 
 ## Page anatomy
 
@@ -487,7 +531,9 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   `NoProjectInScope` and the `reason` you give it. Issues asks `scopeReachOf` itself, because rows
   it has stay up whatever else did not load. With nothing to filter yet, `ScopeOnlyToolbar` leaves
   just the scope, and `EmptyInScope` says what is missing in it, offers every repository with
-  `ShowAllRepositories` and names a project that is gone (`console/shared/scope-empty`).
+  `ShowAllRepositories` and says when the address names what is not there (`ScopeNotFound`). The
+  organization picked in the sidebar is a scope like any other (`useConsoleScope`): with only that
+  on, the same button leads to all organizations.
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
   `PAGE_COLUMNS`: evidence left (`Section`s, code in dark panes), context right in `Section`s of its
@@ -526,8 +572,9 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   the count is zero and breaks while an alert fires (`expressionOf`). Scope sits on the right; the
   number beside a repository is what needs someone there (`inboxItems`), so it holds once picked.
 - **Loudest first**: up to six of those things, the loudest kind first and the newest within it, from
-  the lists the inbox reads, so both count the same. A row says where, then why, in the words the inbox
-  and the bell use (`reasonOf`): "jobs-worker · regressed · 19 events". Nothing to show, no section.
+  the lists the inbox reads, so both count the same. A row says why, then where, in the words the inbox
+  and the bell use (`reasonAndPlace`): "Came back in checkout@4.12.1 · 19 events · jobs-worker".
+  Nothing to show, no section.
 - **The timeline**: errors, deploys, reviews and alerts as four lanes on one set of columns, so a
   spike sits right above the deploy that caused it. Each lane's label carries its totals and links to
   its page; the range (`?range=`) changes the heading it sits beside. An error bar is grey, and red
@@ -537,6 +584,8 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   The worker buckets everything (`GET /v1/overview`, `offset` lines days up with the reader's
   midnight); alert firings come from studio and drop into the same buckets (`timelineOf`).
 - **Activity**: people carry their face, Whiskers the ring of what it did. It follows the scope too.
+  What an entry is about has its name and its page, a pull request by its title and a log pattern by
+  what it says (`subjectOf`), never by an id.
 - **Setup**: the way from an empty instance to an alert that arrives (`setupStepsOf` in
   `console/shared/setup-checklist`). A step is done when the thing works, not when a row exists, and
   an open one says what stands in its way: the worker's missing variable, a key, a failed review. The
@@ -566,8 +615,8 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
 
 - **Header**: what broke, what caused it when the title only wraps that (a press goes to its stack),
   where in our code, and one sentence with whether it still happens and since which release. No badges:
-  the ring and that sentence have said it. Resolve, archive, snooze and assign have keys, shown in
-  their tooltips and in the shortcuts sheet.
+  the ring and that sentence have said it. Resolve, archive, snooze and assign have keys, drawn on
+  their buttons (`ButtonKey`).
 - **Timeline**: events over the releases they were first seen in, read out like the overview's. The
   level's color marks where it began or came back.
 - **Event**: the newest one, held by its id so that another arriving does not replace what someone is
@@ -584,24 +633,44 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
 
 ### Inbox (`/console/triage/$bucket`)
 
-Linear's inbox. The inbox bucket holds only what needs a human: issues that are new, regressed,
-spiking or back from the archive, reviews that request changes or failed, log patterns active this
-hour, firing alerts (`needsAttention` in `shared/console-data`; the sidebar count and the bell use the
-same rule). An issue with several of those marks speaks with one, everywhere: `loudestBadge`.
-Assigned and Snoozed show anything assigned or snoozed. A pull request that merged or closed leaves
-every bucket (`latestReviewPerOpenPullRequest`). Rows are two lines (title, then why it is here) in
-Today / This week / Earlier bands inside one `DataList`. `e` resolves an issue (the issue detail
-owns it), marks a review or log pattern done (`archived`; it returns when the item moves again),
-or mutes an alert; `s` snoozes; `enter` opens the item in full. A triaged row folds away in
-place (`useLeavingRows`, 180ms) and the selection moves to the row that took its place. What did not
-load is named above the rows with a retry, and the count waits until everything it leans on has
-answered (`countSources`): the filter's lists, the decisions, a scope's projects, who "me" is. The
-sidebar's numbers follow the same rule (`navCountsOf`): absent until known, never a part of the sum.
-Issues are the hundred seen last. When there are more, what came back, what is new and what you own
-are read by themselves (`useInboxIssues`), so a flood of one error hides none of them. If one of
-those doesn't fit either (`isCutShort`), the count is the least it can be: "At least 143 things need
-you." on the overview, "143+" here and in the sidebar, "133+ more" in the bell, and a line under the
-last row that leads to Issues.
+`components/console/triage`: the list on the left, what is open in full on the right. The page people
+leave open all day, so it holds only what waits for a person, once each, and says why in words.
+
+- **What waits** (`isWaiting`, `shared/console-data`; the sidebar, the bell and the overview go by the
+  same items): an issue that is new, came back from resolved or from the archive, or is spiking (the
+  worker decides, `attention=true`, whatever its age or rank; one with several of those marks speaks
+  with one, everywhere: `loudestBadge`); a pull request that needs a person (`needsYou` in
+  `code-review/shared/review-model`, the band of the Pull requests page); a log pattern written in the
+  last hour, unless it repeats the message of an issue: then it is on that issue's line ("14 log
+  lines") and put away with it; a firing alert. Assigned and Snoozed ask for their issues by id, so
+  nothing is too old for them. A log pattern falls silent and a spike ends without an event that says
+  so, so what the worker judges by the clock is read again every five minutes while the tab is in
+  front (`CLOCK_REFRESH_MS`).
+- **Row**: the ring, the title, why and where (`rowLine`), who has it, the age, under Today / This week
+  / Earlier. A row that was dealt with folds away in place (`useLeavingRows`). What is open stays open
+  when something newer arrives above it, and also when its own row leaves by itself: an alert that
+  calmed down, a pull request somebody merged, one a teammate put away. Once its reader dealt with it
+  the one in its place opens (`nextSelection`, `followEntry`; `?sel=` follows).
+- **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was decided
+  in the last seven days, the last decision first, by whom, and with "Move back". The count and the
+  title are the top bar's. With nothing in the list only **Show done** stays, and the scope if one is
+  on: nothing has no kinds.
+- **Pane** (`triage-detail`): the issue's and the review's own panes; the head, the alert, the log
+  pattern, the thread and the decisions of the last two are the inbox's. Studio keeps those as it does
+  an issue's (`historyOf`), so the thread says who was done with it. A decision is a button with
+  its key: `e` resolves, marks done, mutes or moves back, `s` snoozes or ends the snooze, `i` assigns.
+  `enter` opens the item's page and is drawn on the link that does the same. `j` / `k` walk the list
+  from anywhere.
+- **Not all there is**: what is known is shown, what is not is said. A list that failed is named above
+  the rows with a retry (`gaps`), and until everything a count leans on has answered (`countSources`)
+  there is no count here nor in the sidebar (`navCountsOf`), and both say the same number. Issues past
+  the first page are counted by the worker and loaded from the footer (`beyond`); those that came back
+  are asked for by themselves, so that new ones never hide them. A list that cannot say how much it
+  left out makes every count of it the least it can be, "143+", and says so in a sentence (`cutNote`).
+- **Empty**: the inbox gets the one sleeping mouse of its page and what came in since yesterday, from
+  the worker's own totals. Where nothing ever arrived it leads to the setup steps instead, without a
+  toolbar, and until that is known the page is still loading (`settledOf`). An empty tab, no match, a
+  scope without a project and a list that failed are other answers (`TriageEmpty`).
 
 ### Alerts (`/console/alerts`) and Integrations (`/console/integrations`)
 
@@ -669,13 +738,16 @@ belong to an organization and say whose they are; only their owner changes them.
    and the one action that makes it appear (connect GitHub, set up a project, send a test event).
 3. Unknown is never zero. A query's `undefined` is not an empty list, and a number counted from
    several lists says when one of them is missing, slow or old. `countSources` names what a count of
-   inbox items needs and `unansweredOf(useConsoleItems().sources, names)` what is missing from it;
-   `useSources` does the same for your own queries. A tab reads "In use" while its count loads or
-   after it failed, never "In use 0". Gone, unreadable and empty are three answers: `failRead`
-   (`@/shared/fail-read`) seeds the second one in a page test.
+   inbox items needs, `unansweredOf(useConsoleItems(scope).sources, names)` what is missing from it
+   and `cutNote` what a list that did answer left out; `useSources` does the same for your own
+   queries. A tab reads "In use" while its count loads or after it failed, never "In use 0". Gone,
+   unreadable and empty are three answers: `failRead` (`@/shared/fail-read`) seeds the second one in a
+   page test, on top of `seedConsole` (`console/shared/console-fixtures`), which answers every list.
    A scope that covers no project is a fourth, and comes before any filter: `NoProjectInScope`
-   (`console/shared/scope-empty`) names the repository without one, or the project that is gone, and
-   leads out of it.
+   (`console/shared/scope-empty`) names the repository or organization without one and leads out of
+   it. A deleted project, and a repository or organization that is not connected here (renamed,
+   removed, mistyped), is a fifth: `ScopeNotFound`, never "Nothing needs you in …". A repository can
+   have reviews before it was synced, so `useIsScopeUnknown` is asked only where nothing was found.
 4. Skeletons mirror the real layout (row height, column widths, column labels) so nothing jumps.
    `DataListSkeleton` takes the `density` of the rows it stands in for, and `hasLead={false}` where
    they start with words; `PageHeaderSkeleton` leaves out what its header has not. What is there anyway
@@ -699,6 +771,11 @@ inside rows). Lists use `DataList`'s roving focus, which enters a row of several
 first, and stays at its place when the row, or the button that was pressed, goes; dialogs and menus
 come from the ui package (focus trapped, Escape closes). Icon-only buttons carry `aria-label`, and a
 button repeated down a list says which row it is for, in that label or through `aria-describedby`.
+When what was pressed leaves with its page, the next page takes the focus (`usePageFocus`,
+`console/shared/page-focus`; on `Page`'s own scroller, so Tab, the arrows and Space go on from there,
+and it lets go for any other key); a list that is returned to takes it from the page, back to its row.
+A dialog that keys open passes `finalFocus={useFinalFocus(isOpen)}`. Code that asks whether the focus
+was lost asks `isFocusAdrift()` (`@/shared/dom-events`), never `document.body`.
 Color never carries meaning alone: a ring's shape repeats it and words or a `label` say it. Both
 themes and a 390px phone are checked for every screen: nothing scrolls sideways except code, wide
 tables and long tab rows, each in its own box.
@@ -860,8 +937,8 @@ Shared by all four, in `telemetry/shared`:
   ←→ reads a column, dragging or Enter makes it the window, and `describe` says the numbers to a
   screen reader. A tapped column stays until the next press beside the plots. Where one outlier
   would flatten the rest the scale is cut, and says so.
-- **`window-status`**: "Live" once the socket is up and the worker has answered, "Connecting" until
-  then, "Not updating" when it stops answering. The page tries again by itself.
+- **`window-status`**: "Live" while the socket is up and the worker answered in the last half minute,
+  which these pages ask, because a worker that is down looks like a quiet one.
 - **`quiet-window`**: "Quiet is not empty" under *Empty, loading and error*.
 
 ## References

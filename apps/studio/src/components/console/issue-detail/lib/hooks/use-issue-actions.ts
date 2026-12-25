@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { type Member, type ResolveMode, triageQuery } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { issueTriageRef, triageKey } from '../../../shared/console-data'
 import { useRetryFailed } from '../../../shared/failed-reads'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
-import { usePageKeydown } from '../../../shared/page-keys'
+import { useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
 import type { IssueActionMenu, IssueActionsState } from '../types'
 import { readStatusOf } from '../utils'
 
@@ -17,7 +17,7 @@ export function useIssueActions(issue: WhiskersIssue): IssueActionsState {
   const lifecycle = useIssueLifecycle()
   const triage = useQuery({ ...triageQuery(), retry: false })
   const assigneeStatus = readStatusOf(triage)
-  const [openMenu, setOpenMenu] = useState<IssueActionMenu | null>(null)
+  const { open, menuProps } = useKeyedMenus<IssueActionMenu>()
   const key = triageKey(issueTriageRef(issue))
   const isOpen = issue.status === 'unresolved'
 
@@ -37,13 +37,13 @@ export function useIssueActions(issue: WhiskersIssue): IssueActionsState {
         const pressed = event.key.toLowerCase()
         if (pressed === 'e' && !isOpen) actions.reopen()
         else if (pressed === 'e') actions.resolve(event.shiftKey ? 'next_release' : 'now')
-        else if (pressed === 's' && isOpen) setOpenMenu('snooze')
-        else if (pressed === 'a' && isOpen) setOpenMenu('archive')
-        else if (pressed === 'i' && assigneeStatus === 'ready') setOpenMenu('assign')
+        else if (pressed === 's' && isOpen) open('snooze')
+        else if (pressed === 'a' && isOpen) open('archive')
+        else if (pressed === 'i' && assigneeStatus === 'ready') open('assign')
         else return
         event.preventDefault()
       },
-      [actions, isOpen, assigneeStatus],
+      [actions, isOpen, assigneeStatus, open],
     ),
   )
 
@@ -52,9 +52,6 @@ export function useIssueActions(issue: WhiskersIssue): IssueActionsState {
     assigneeUserId: triage.data?.find((row) => triageKey(row) === key)?.assigneeUserId ?? null,
     assigneeStatus,
     retryAssignee: useRetryFailed(),
-    menuProps: (menu) => ({
-      isOpen: openMenu === menu,
-      onOpenChange: (isMenuOpen) => setOpenMenu(isMenuOpen ? menu : null),
-    }),
+    menuProps,
   }
 }

@@ -8,7 +8,8 @@ import type { ReviewerTest } from '../types'
 export function useReviewerTest(): ReviewerTest {
   const mutation = useMutation({
     mutationFn: testInstanceReviewer,
-    onError: (error) => useConsoleStore.getState().flash(`Not tested: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not tested: ${failureReason(error)}`),
   })
 
   return {

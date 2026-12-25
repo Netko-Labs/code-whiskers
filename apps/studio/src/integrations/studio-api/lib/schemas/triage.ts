@@ -21,6 +21,13 @@ export const triageRecordSchema = z.object({
   snoozedUntil: z.coerce.date().nullable(),
   note: z.string().nullable(),
   updatedAt: z.coerce.date(),
+  resolveMode: z.string().nullish(),
+  archiveMode: z.string().nullish(),
+  archiveValue: z.string().nullish(),
+  /** Null when CodeWhiskers decided, undefined from a studio that does not say. */
+  decidedByUserId: z.string().nullish(),
+  decidedByName: z.string().nullish(),
+  decidedByImage: z.string().nullish(),
 })
 
 export const triageRecordListSchema = z.array(triageRecordSchema)
@@ -33,6 +40,9 @@ export const TRIAGE_ACTIVITY_KINDS = [
   'unarchived',
   'assigned',
   'commented',
+  'done',
+  'snoozed',
+  'moved_back',
 ] as const
 
 /** Activity and comments merged, oldest first; a null actor is CodeWhiskers itself. */

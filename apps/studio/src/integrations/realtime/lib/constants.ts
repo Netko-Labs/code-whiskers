@@ -30,12 +30,17 @@ export const TOPIC_QUERY_KEYS: Record<RealtimeTopic, string[]> = {
   traces: ['traces', 'trace', 'services', 'latest-telemetry', 'project'],
   alerts: [],
   memory: [],
+  triage: [],
 }
 
-/** Studio's own queries a topic makes stale: decisions, their activity, and alerts that fire on them. */
+/**
+ * Studio's own queries a topic makes stale. What people decide has a topic to itself: the worker
+ * announces `issues` every second of a busy hour, and no event changes who took an item.
+ */
 export const TOPIC_STUDIO_QUERY_KEYS: Partial<Record<RealtimeTopic, string[]>> = {
-  issues: ['triage', 'triage-activity', 'alerts'],
-  reviews: ['triage', 'triage-activity', 'alerts'],
+  issues: ['alerts'],
+  reviews: ['alerts'],
   alerts: ['alerts', 'alert-firings', 'integrations'],
   memory: ['memory', 'memory-activity'],
+  triage: ['triage', 'triage-activity', 'triage-comments'],
 }
