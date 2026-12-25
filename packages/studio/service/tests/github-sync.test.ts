@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { account, organization, repository, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
@@ -26,16 +26,31 @@ const repositoryOf = (login: string) => ({
   pushed_at: null,
 })
 
-/** GitHub's answers to juan's own token, in its own spelling. */
+/** The first bytes of an answer whose connection is lost then. */
+const brokenOff = () =>
+  new Response(
+    new ReadableStream({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode('{"total_count": 1, "'))
+        stream.error(new Error('connection lost'))
+      },
+    }),
+    { headers: { 'content-type': 'application/json' } },
+  )
+
+/** GitHub's answers to juan's own token, in its own spelling; `breaksOff` is the path of one lost. */
 const githubSays = ({
   name = 'Juan P',
   installations = [],
+  breaksOff,
 }: {
   name?: string | null
   installations?: ReturnType<typeof personalAccount>[]
+  breaksOff?: string
 }) =>
   fetched.mockImplementation((async (input: string) => {
     const { pathname } = new URL(input)
+    if (pathname === breaksOff) return brokenOff()
     const body =
       pathname === '/user'
         ? { id: 1, login: 'juan', name, avatar_url: NEW_AVATAR }
@@ -88,4 +103,25 @@ test('one’s own personal account is', async () => {
   githubSays({ installations: [personalAccount(1, 'juan')] })
   expect(await syncGithubInstallations('juan')).toMatchObject({ organizations: 1, repositories: 1 })
   expect(await hasInstanceAccess('juan')).toBe(true)
+})
+
+describe('a list that breaks off is not an empty one', () => {
+  const installations = [personalAccount(1, 'juan')]
+  beforeEach(async () => {
+    githubSays({ installations })
+    await syncGithubInstallations('juan')
+  })
+
+  test('nobody loses their way in over it', async () => {
+    githubSays({ installations, breaksOff: '/user/installations' })
+    await expect(syncGithubInstallations('juan')).rejects.toThrow('could not ask GitHub')
+    expect(await hasInstanceAccess('juan')).toBe(true)
+  })
+
+  test('nor a repository what was set up on it', async () => {
+    await db.update(repository).set({ isAgentMergeAllowed: true })
+    githubSays({ installations, breaksOff: '/user/installations/100/repositories' })
+    expect(await syncGithubInstallations('juan')).toMatchObject({ organizations: 1 })
+    expect(await db.select().from(repository)).toMatchObject([{ isAgentMergeAllowed: true }])
+  })
 })

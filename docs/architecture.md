@@ -906,9 +906,10 @@ repeats the request once. So an App removed and installed again, or a repository
 another account, needs no restart.
 
 **An answer that breaks off.** Octokit takes one for an empty answer: a diff that did not arrive would
-pass as "nothing changed", a list of checks as "no checks". So what is read has to arrive whole,
-within a minute (`shared/octokit`); what does not is an error like any other, tried again and then
-told. A write is done once GitHub says so, and is not sent again for the rest of its answer.
+pass as "nothing changed", a list of checks as "no checks", and in studio a person's organizations as
+none. So what is read has to arrive whole, within a minute (`packages/shared/octokit`); what does not
+is an error like any other, tried again and then told. A write is done once GitHub says so, and is
+not sent again for the rest of its answer.
 
 ## Deploying
 
