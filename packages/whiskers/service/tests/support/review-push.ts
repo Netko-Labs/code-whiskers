@@ -39,6 +39,7 @@ export async function weighPush(pull: PullRequest, isForced = false) {
     postedAs: null,
     isAnswered: false,
     checkpoint: async () => {},
+    waitForRebase: async () => {},
   }
   const weighed = await runPipeline(REF, head, review, createTokenTally(), attempt, {
     force: isForced,

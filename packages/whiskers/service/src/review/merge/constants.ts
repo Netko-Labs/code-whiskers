@@ -13,13 +13,32 @@ export const BLOCKED_REASONS: Record<string, string> = {
   unknown: 'GitHub is still working out whether it can merge; call again in a few seconds',
 }
 
-/** GitHub refuses every other merge into such a branch, whatever its verdict and its checks say. */
-export const QUEUE_ONLY =
-  'the base branch only takes what GitHub\'s merge queue brings; add the pull request to it with `gh pr merge <number>`, or ask a person to press "Merge when ready"'
-/** In GitHub's refusal: "Changes must be made through the merge queue". */
-export const QUEUE_REFUSAL = /merge queue/i
-
 export const GRAPHQL_METHOD = { merge: 'MERGE', squash: 'SQUASH', rebase: 'REBASE' } as const
 
-/** How long a merge waits for decisions to be counted. Studio hangs up after thirty seconds. */
+/** How long a merge waits for decisions to be counted. Studio hangs up after forty seconds. */
 export const COUNTING_MS = 20_000
+export const UNCOUNTED =
+  'what people decided about its findings is not counted yet; call again in a minute'
+
+/** In GitHub's refusal of a direct merge: "Changes must be made through the merge queue". */
+export const QUEUE_REFUSAL = /merge queue/i
+
+/**
+ * How long a call has to merge a whole stack. The decisions about each layer are a GraphQL question,
+ * and Octokit lets one of those through in a second.
+ */
+export const MERGE_ANSWER_MS = 35_000
+export const MERGE_POLL_MS = 1_500
+
+export const JUST_MERGED = 'it was merged a moment ago; call again in a minute'
+export const UNDER_WAY =
+  'GitHub is merging it, which takes a while; ask merge_readiness in a minute whether it is merged'
+export const MAYBE_UNDER_WAY =
+  'GitHub did not say whether it took the merge; ask merge_readiness in a minute before you try again'
+export const IN_QUEUE =
+  'it is in the merge queue, not merged: GitHub merges it once the checks of the queue pass, and merge_readiness says so then'
+export const WITH_LAYERS_BELOW =
+  'GitHub merges it with every open layer below it, once the required checks of all of them pass'
+export const TOO_SLOW =
+  'GitHub took too long to answer, so nothing was merged; call again in a minute'
+export const TOO_SLOW_FOR_ALL = `${TOO_SLOW}, or merge a lower layer first`

@@ -11,7 +11,12 @@ import {
   type MergeBrief,
   MergeBriefSchema,
 } from '@code-whiskers/studio-domain'
-import { fetchWhiskers, WHISKERS_GITHUB_TIMEOUT_MS, WHISKERS_REFUSED_TOKEN } from '../whiskers'
+import {
+  fetchWhiskers,
+  WHISKERS_GITHUB_TIMEOUT_MS,
+  WHISKERS_REFUSED_TOKEN,
+  type WhiskersRequest,
+} from '../whiskers'
 import type {
   LoopMerge,
   LoopReply,
@@ -36,18 +41,19 @@ const UPDATING: WorkerFailure = {
 }
 
 /** Status and JSON as whiskers sent them, or `null` when it did not answer. */
-async function askWhiskers(path: string, body?: object): Promise<RawAnswer | null> {
+async function askWhiskers(path: string, request?: WhiskersRequest): Promise<RawAnswer | null> {
   try {
-    const response = await fetchWhiskers(
-      path,
-      body && { body, timeoutMs: WHISKERS_GITHUB_TIMEOUT_MS },
-    )
+    const response = await fetchWhiskers(path, request)
     return { status: response.status, body: await response.json().catch(() => null) }
   } catch (error) {
     logger.warn({ err: error, path }, 'whiskers did not answer a coding agent')
     return null
   }
 }
+
+/** The same for what whiskers answers only after GitHub did. */
+const askThroughWhiskers = (path: string, body?: object) =>
+  askWhiskers(path, { body, timeoutMs: WHISKERS_GITHUB_TIMEOUT_MS })
 
 function failureOf(answer: RawAnswer | null): WorkerFailure {
   if (!answer) return { error: 'whiskers does not answer right now', isPassing: true }
@@ -91,7 +97,7 @@ export async function fetchReviewAndStatus(pr: PrRef): Promise<ReviewAndStatus> 
 
 /** Asks for the newest push to be reviewed again; whiskers refuses unless its review failed. */
 export async function postLoopReviewRequest(pr: PrRef): Promise<WorkerAnswer<LoopReviewRequest>> {
-  const answer = await askWhiskers('/internal/loop/review', { pr: nameOf(pr) })
+  const answer = await askThroughWhiskers('/internal/loop/review', { pr: nameOf(pr) })
   if (answer?.status === 404) return UPDATING
   if (answer?.status !== 200) return failureOf(answer)
   const parsed = LoopReviewRequestSchema.safeParse(answer.body)
@@ -100,7 +106,7 @@ export async function postLoopReviewRequest(pr: PrRef): Promise<WorkerAnswer<Loo
 
 /** Posts on the PR thread through the GitHub App, labelled as the agent; the PR stays the record. */
 export async function postLoopReply(body: LoopReply): Promise<WorkerAnswer<{ url: string }>> {
-  const answer = await askWhiskers('/internal/loop/reply', body)
+  const answer = await askThroughWhiskers('/internal/loop/reply', body)
   if (answer?.status === 503) return UPDATING
   if (answer?.status !== 200) return failureOf(answer)
   const url = textIn(answer.body, 'url')
@@ -109,7 +115,7 @@ export async function postLoopReply(body: LoopReply): Promise<WorkerAnswer<{ url
 
 /** Asks whiskers to merge (or turn on auto-merge); GitHub's answer comes back as the reason. */
 export async function postLoopMerge(body: LoopMerge): Promise<WorkerAnswer<object>> {
-  const answer = await askWhiskers('/internal/loop/merge', body)
+  const answer = await askThroughWhiskers('/internal/loop/merge', body)
   if (answer?.status !== 200 || textIn(answer.body, 'error')) return failureOf(answer)
   return { value: answer.body as object }
 }
@@ -117,7 +123,7 @@ export async function postLoopMerge(body: LoopMerge): Promise<WorkerAnswer<objec
 /** Verdict on the current head plus everyone else's CI; `null` before the first review. */
 export async function fetchReadiness(pr: PrRef): Promise<WorkerAnswer<LoopReadiness | null>> {
   const query = new URLSearchParams({ pr: nameOf(pr) })
-  const answer = await askWhiskers(`/internal/loop/readiness?${query}`)
+  const answer = await askThroughWhiskers(`/internal/loop/readiness?${query}`)
   if (answer?.status === 404) return { value: null }
   if (answer?.status !== 200) return failureOf(answer)
   const parsed = LoopReadinessSchema.safeParse(answer.body)

@@ -34,6 +34,12 @@ export type Answer<Route extends { response: { 200: unknown } }> = Json<
 /** Compiles as long as the answer holds every field the schema names, in a form it takes. */
 export type Reads<Schema extends ZodType, Sent extends Named<input<Schema>>> = [Schema, Sent]
 
+/** Compiles as long as the route's query knows every name. One it does not know narrows nothing. */
+export type Knows<Name extends keyof Route['query'], Route extends { query: object }> = [
+  Name,
+  Route,
+]
+
 /** Compiles as long as the schema takes what is sent to it. */
 export type Takes<Schema extends ZodType, Sent extends input<Schema>> = [Schema, Sent]
 

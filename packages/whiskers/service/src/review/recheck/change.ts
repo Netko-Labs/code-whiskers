@@ -58,7 +58,7 @@ export async function changeSince(
   for (const since of raisedOn(blockers, input).slice(0, MAX_BASES)) {
     if (since === headSha) return { since, text: '', others: [] }
     const raw =
-      since === delta?.from
+      since === delta?.from && delta.raw !== null
         ? delta.raw
         : await fetchDeltaDiff(ref, since, headSha).catch(() => null)
     if (raw !== null) return { since, ...fitted(raw, narrowDelta(raw, diff), files) }

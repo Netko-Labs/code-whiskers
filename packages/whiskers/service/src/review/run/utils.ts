@@ -46,6 +46,8 @@ export function factsOf(
     baseRef: base.ref,
     headRef: head.ref,
     headSha: head.sha,
+    stackNumber: github.stack?.number ?? null,
+    stackPosition: github.stack?.position ?? null,
     openedAt: github.created_at ?? null,
     closedAt: github.closed_at ?? null,
     mergedAt: github.merged_at ?? null,
@@ -113,6 +115,7 @@ export const roundOf = ({
   deltaFrom,
   memoryApplied,
   memorySkipped,
+  readChange,
 }: PipelineResult): StoredRound => ({
   loopVerdict: loop.verdict,
   round: loop.round,
@@ -123,7 +126,9 @@ export const roundOf = ({
   memoryApplied,
   memorySkipped,
   summary: merged.summary,
+  model: report.model,
   deltaFrom,
+  readChange,
 })
 
 /** Read and paid for by a worker that was gone before everybody had heard: it is only to be told. */

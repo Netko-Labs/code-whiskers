@@ -32,8 +32,8 @@ export const SETTLED: Omit<SettledGroup, 'entries'>[] = [
   },
   {
     status: 'outdated',
-    label: 'Not read again',
-    hint: 'Later pushes were read only where they changed something else, so these may still stand.',
+    label: 'Not raised again',
+    hint: 'No later review raised these again, but none read the whole change, so they may still stand.',
   },
 ]
 

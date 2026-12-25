@@ -22,6 +22,8 @@ beforeEach(() => {
   about = []
   spyOn(globalThis, 'fetch').mockImplementation((async (url: URL, { body }: RequestInit) => {
     const path = url.pathname.replace('/api/internal/', '')
+    // What another file announced is sent a second later, which may be now.
+    if (path === 'events') return Response.json(null)
     asked.push(path)
     about.push(body ? JSON.parse(String(body)).repositoryId : url.searchParams.get('repositoryId'))
     return Response.json(answers[path] ?? null)
@@ -68,6 +70,6 @@ test('whatever is about a repository names its id, which studio knows also after
 
   about = []
   await readFromStudio('repository', { repo: 'acme/other' }, null)
-  await postToStudio('events', { topics: ['reviews'] })
+  await postToStudio('installations/removed', { installationId: 1 })
   expect(about).toEqual([null, undefined])
 })

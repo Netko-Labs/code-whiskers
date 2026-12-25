@@ -2,6 +2,7 @@ import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { PrConversation } from '../github'
 import type { PriorThread, Suppression } from '../types'
 
+/** `isReread`: the lines shown are not new, so whatever is wrong with them is to be raised. */
 export type PrContextInput = {
   reviewCount: number
   previous?: { headSha: string; verdict: string | null; findings: Finding[] }
@@ -9,6 +10,7 @@ export type PrContextInput = {
   suppressions?: Suppression[]
   threads?: PriorThread[]
   changedFiles?: string[]
+  isReread?: boolean
   botHandle: string
 }
 

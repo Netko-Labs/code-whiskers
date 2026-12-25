@@ -29,7 +29,8 @@ export const getPullRequestContract = async (
 
 /**
  * One more than the last completed round before `before`. Failed attempts and docs-only pushes are no
- * rounds, and a push with nothing to review repeats one. Reviews without a round are counted.
+ * rounds, and a push that brought nothing of the author's repeats one. Reviews without a round are
+ * counted.
  */
 export const getReviewRound = async (
   owner: string,

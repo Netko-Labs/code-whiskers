@@ -12,7 +12,15 @@ import { replaceReviews } from '../reviews'
 import { followRepository, underCurrentName } from './follow-repository'
 import type { PullRequestFacts, RecordedPullRequest } from './types'
 
-const SHOWN_IN_CONSOLE = ['state', 'isDraft', 'title', 'headSha', 'baseRef'] as const
+const SHOWN_IN_CONSOLE = [
+  'state',
+  'isDraft',
+  'title',
+  'headSha',
+  'baseRef',
+  'stackNumber',
+  'stackPosition',
+] as const
 
 /**
  * GitHub dates in whole seconds: when a webhook contradicts a row that has the same date, either may
@@ -20,7 +28,10 @@ const SHOWN_IN_CONSOLE = ['state', 'isDraft', 'title', 'headSha', 'baseRef'] as 
  */
 export const isUndecided = (row: PullRequest, facts: PullRequestFacts): boolean =>
   row.updatedAt.getTime() === facts.updatedAt.getTime() &&
-  (row.headSha !== facts.headSha || row.state !== facts.state || row.baseRef !== facts.baseRef)
+  (row.headSha !== facts.headSha ||
+    row.state !== facts.state ||
+    row.baseRef !== facts.baseRef ||
+    row.stackNumber !== facts.stackNumber)
 
 /**
  * Keeps GitHub's latest word on a pull request and returns the row as it now stands. Webhooks come
@@ -43,12 +54,25 @@ export const recordPullRequest = async (
     const isLate =
       known && (known.updatedAt > facts.updatedAt || (!askedAs && isUndecided(known, facts)))
     if (known?.syncedAt && isLate) {
-      return { pull: known, isNewBase: false, replacement: null, leftHead: null, isNews: false }
+      return {
+        pull: known,
+        isNewBase: false,
+        isNewStack: false,
+        replacement: null,
+        leftHead: null,
+        isNews: false,
+      }
     }
+    const isNewStack =
+      known !== undefined &&
+      facts.state === 'open' &&
+      facts.stackNumber !== null &&
+      facts.stackNumber !== known.stackNumber
     const values = {
       ...facts,
       installationId: facts.installationId ?? known?.installationId ?? null,
       syncedAt: new Date(),
+      ...(isNewStack && { stackDueAt: new Date() }),
     }
     const pull = only(
       known
@@ -65,6 +89,7 @@ export const recordPullRequest = async (
     return {
       pull,
       isNewBase,
+      isNewStack,
       replacement: isNewBase ? await replaceReviews(tx, pull) : null,
       leftHead: isLeaving ? known.headSha : null,
       isNews: !known || SHOWN_IN_CONSOLE.some((field) => known[field] !== pull[field]),

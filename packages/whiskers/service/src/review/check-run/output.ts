@@ -1,4 +1,5 @@
 import type { ReviewContract } from '@code-whiskers/whiskers-domain'
+import { plural } from '../../shared/words'
 import type { CheckOutput, PrRef } from '../github'
 import {
   incompleteNote,
@@ -34,8 +35,10 @@ export function buildCheckOutput(
     .join(', ')
   const headline = `${LOOP_HEADLINE[contract.verdict]} — round ${contract.round}`
   const gap = incompleteNote(contract.incomplete)
+  const again = report.again ? `, with ${plural(report.again, 'file')} read again` : ''
+  const origin = report.sameAs && `the same change as ${report.sameAs}${again}`
   return {
-    title: [headline, gap, breakdown || 'no findings'].filter(Boolean).join(' · '),
+    title: [headline, gap, breakdown || 'no findings', origin].filter(Boolean).join(' · '),
     summary: [
       renderLoopLine(contract),
       stillMissingNote(contract.blockers),

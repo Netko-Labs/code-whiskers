@@ -45,3 +45,15 @@ export const FIXED_UNCHECKED =
   'For one that was "not checked again", though its fix is in this commit, call request_review instead.'
 
 export const RECHECK_IF_FIXED = 'call request_review if the fix is in this commit already'
+
+/** What a lower layer of a stack lacks, said after its number. */
+export const LAYER_LACKS = {
+  closed:
+    'was closed and not merged, while the layer above still has its commits: reopen it, or take it out of the stack',
+  draft: 'is a draft: mark it ready for review',
+  review:
+    'has no verdict on its newest commit: wait_for_review of that one, or review_status says why none comes',
+  person: 'was handed to a person by its review',
+  fix: 'has an open blocker: fix it there (get_findings), then rebase the layers above it',
+  rebase: 'has commits the layer above it lacks: rebase the stack and push it',
+}

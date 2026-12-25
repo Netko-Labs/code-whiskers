@@ -1,6 +1,6 @@
 import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
 import { isDeletion, pathOf, sectionsOf } from '../chunk'
-import { type Place, placeAfter } from '../delta'
+import { type Place, placeAfter, placeSince } from '../delta'
 import { isListCut } from '../files-diff'
 import { newSideLines, quotedAt } from '../grounding'
 import { BLOCKING_SEVERITIES } from '../render'
@@ -26,7 +26,7 @@ function followed(
   const quoteIn = (file: string) => quotedAt({ evidence, line: null }, shown.get(file) ?? [])
   const file = delta ? '' : placeAfter(diff, from.file, null).file
   const now = delta
-    ? placeAfter(delta.raw, from.file, from.line)
+    ? placeSince(delta, from.file, from.line)
     : { file, line: quoteIn(file), near: from.line ?? undefined }
   if (shown.has(now.file)) return now
   const elsewhere =

@@ -9,7 +9,7 @@ import type { ReviewUsage, StoredRound } from './types'
 export const completeReview = async (
   id: string,
   data: Pick<Review, 'status' | 'verdict' | 'summary'> &
-    Partial<StoredRound & Pick<Review, 'model' | 'diffScope'>> &
+    Partial<StoredRound & Pick<Review, 'diffScope'>> &
     ReviewUsage,
 ): Promise<Review | undefined> => {
   const review = await db

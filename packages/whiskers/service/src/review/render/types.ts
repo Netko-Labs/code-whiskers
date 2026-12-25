@@ -52,14 +52,18 @@ export type FindingText = {
 export type StoredNote = Review['memorySkipped'][number]
 
 /**
+ * `model` is null when none was asked. `sameAs`: where the change was read before, and `again` how
+ * many of its files were read here once more.
  * `skippedNotes`: team memory for this change that did not fit what the reviewer is told.
  * `remarks`: what else it went without, one sentence each. `unchecked`: why nobody could look, for
  * each blocker of an earlier round that was not checked again.
  */
 export type ReviewReport = {
   review: Omit<LlmReview, 'findings'> & { findings: ReportFinding[] }
-  model: string
+  model: string | null
   coverage: ReviewCoverage
+  sameAs?: string
+  again?: number
   carried?: CarriedFindings
   skippedNotes?: StoredNote[]
   remarks?: string[]

@@ -165,6 +165,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
   return {
     path: node.path,
     line: node.line ?? node.originalLine,
+    countedOn: (node.line === null ? root.originalCommit : root.commit)?.oid,
     title,
     severity,
     isResolved,

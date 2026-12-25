@@ -114,7 +114,7 @@ export function openPullRequest(): PullRequest {
       id,
       inline.map((comment) => {
         lastId += 1
-        pull.threads.push(threadOf(comment, lastId))
+        pull.threads.push(threadOf(comment, lastId, String(params.commit_id)))
         return { html_url: threadUrl(lastId), body: comment.body }
       }),
     )

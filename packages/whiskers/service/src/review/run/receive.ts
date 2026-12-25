@@ -1,6 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
-import { isUndecided } from '../../mutations'
+import { askStackLook, isUndecided } from '../../mutations'
 import { hasReviewToReplace } from '../../queries'
 import type { PrRef } from '../github'
 import { applyDecision } from '../recompute'
@@ -27,6 +27,14 @@ async function newsIn(event: PullRequestEvent): Promise<PullRequestNews> {
   return await askGithubInTime(ref)
 }
 
+/** GitHub counts no verdict from before a pull request joined a stack, so ours may have to be said again. */
+async function followStack(ref: PrRef, action: string, { isNewStack }: PullRequestNews) {
+  if (action !== 'stacked' && !isNewStack) return
+  // It says nothing when one leaves, so this may be the stack we know it in, joined once more.
+  if (!isNewStack) await askStackLook(ref)
+  void applyDecision(ref)
+}
+
 /**
  * One `pull_request` webhook. All it brings is in the database when this returns: the pull
  * request's state and, if a review is wanted, its place in the queue. Until then it throws, GitHub
@@ -40,6 +48,7 @@ export async function receivePullRequest(
   const news = await newsIn(event)
   const ref = refOfPull(news.pull)
   await dropOutdated(ref)
+  await followStack(ref, event.action, news)
   const isWholeDiff = wanted === 'whole_diff' || news.isNewBase
   if (wanted === 'none' && !isWholeDiff) return undefined
   const isWatched = await isRepositoryWatched(`${ref.owner}/${ref.repo}`)

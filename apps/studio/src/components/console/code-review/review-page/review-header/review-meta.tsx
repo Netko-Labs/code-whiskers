@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { diffLabel } from '../../shared/review-model'
+import { StackPlace } from '../../shared/stack-place'
 import type { ReviewThreadProps } from '../lib'
 
 /** Which pull request it is: whose, from where, into what, and how big. */
@@ -25,6 +26,7 @@ export function ReviewMeta({ thread }: ReviewThreadProps) {
           {pull?.baseRef && ` → ${pull.baseRef}`}
         </span>
       )}
+      {pull && <StackPlace pull={pull} />}
       {diff && <span className="font-mono">{diff}</span>}
       {facts.isDraft && <span>Draft</span>}
     </>

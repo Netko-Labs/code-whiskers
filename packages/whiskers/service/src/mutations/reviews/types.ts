@@ -38,7 +38,9 @@ export type StoredRound = Pick<
   | 'memoryApplied'
   | 'memorySkipped'
   | 'summary'
+  | 'model'
   | 'deltaFrom'
+  | 'readChange'
 >
 
 /** `removed` are ids of findings to take off a completed review, `added` those to put back. */

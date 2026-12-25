@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonbAsText, type ReadChange } from '../lib'
 import { FINDING_RECHECKS, LOOP_VERDICTS, PULL_REQUEST_STATES, REVIEW_STATUSES } from '../values'
 
 /** GitHub's side of a pull request, from its webhooks. Reviews join it on owner, repo and number. */
@@ -32,6 +33,14 @@ export const pullRequestTable = pgTable(
     baseRef: text('base_ref'),
     headRef: text('head_ref'),
     headSha: text('head_sha'),
+    /** The stack it is merged with and its layer there, 1 at the bottom; null when it stands alone. */
+    stackNumber: integer('stack_number'),
+    stackPosition: integer('stack_position'),
+    /**
+     * From when on a worker is to see whether GitHub still counts the verdict: it counts none from
+     * before a pull request joined its stack. Null once it does.
+     */
+    stackDueAt: timestamp('stack_due_at'),
     openedAt: timestamp('opened_at'),
     closedAt: timestamp('closed_at'),
     mergedAt: timestamp('merged_at'),
@@ -97,6 +106,13 @@ export const reviewTable = pgTable(
     // `docs`: a push that touched only docs, passed on the last round's verdict without a model.
     diffScope: text('diff_scope', { enum: ['full', 'delta', 'docs'] }),
     deltaFrom: text('delta_from'),
+    /** Somebody asked for this reading: nothing that was read before stands in for it. */
+    isAsked: boolean('is_asked'),
+    /**
+     * The change this verdict is about, to know it again on another commit or base. Null when it was
+     * not read whole, and on reviews from before it was kept.
+     */
+    readChange: jsonbAsText('read_change').$type<ReadChange>(),
     inputTokens: integer('input_tokens'),
     outputTokens: integer('output_tokens'),
     reasoningTokens: integer('reasoning_tokens'),

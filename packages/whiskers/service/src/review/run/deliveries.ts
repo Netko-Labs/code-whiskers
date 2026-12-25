@@ -16,6 +16,12 @@ const logger = createLogger('whiskers-review')
 let undelivered: WebhookDelivery[] = []
 let readUntil = 0
 
+/** As little known of the list as when the process starts. */
+export function forgetDeliveries(): void {
+  undelivered = []
+  readUntil = 0
+}
+
 const isDelivered = ({ statusCode }: WebhookDelivery): boolean =>
   statusCode >= 200 && statusCode < 300
 

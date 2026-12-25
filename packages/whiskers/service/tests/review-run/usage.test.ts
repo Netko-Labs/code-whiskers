@@ -3,6 +3,7 @@ import { stopReviews } from '../../src/review'
 import { acceptReviews, land, ownFlights } from '../../src/review/run/flights'
 import { sweepReviews } from '../../src/review/run/sweep'
 import {
+  addition,
   allDone,
   allReviews,
   blocker,
@@ -14,6 +15,7 @@ import {
   opened,
   openPull,
   pushed,
+  readinessOf,
   refuse,
   sha,
   until,
@@ -86,18 +88,26 @@ describe('what a review cost', () => {
     ])
   })
 
-  test('is unknown when no model was asked', async () => {
-    const pull = await openAndReview()
-    github.changedFiles = ['README.md']
+  // Such a verdict is there within seconds, so a merge gives CI the time to begin.
+  test.each([
+    ['docs', 'docs', 'README.md'],
+    ['what was merged from the base branch', 'delta', 'src/a.ts'],
+  ])('is unknown, and so is the model, when a push brought only %s', async (_, diffScope, file) => {
+    const pull = openPull({ diff: addition('one', 10) })
+    await opened(pull)
+    await allDone()
+    github.changedFiles = [file]
     await pushed(pull, sha('b'))
     await allDone()
     expect(model.prompts).toHaveLength(1)
     expect((await allReviews()).at(-1)).toMatchObject({
       status: 'completed',
-      diffScope: 'docs',
+      diffScope,
+      model: null,
       costUsd: null,
       inputTokens: null,
     })
     expect(checkOf(sha('b'))).toMatchObject({ status: 'completed', conclusion: 'success' })
+    expect(await readinessOf(pull)).toMatchObject({ verdict: 'mergeable', ci: 'pending' })
   })
 })

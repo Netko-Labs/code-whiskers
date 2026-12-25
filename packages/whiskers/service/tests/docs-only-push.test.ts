@@ -4,7 +4,7 @@ import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, loopReadiness } from '../src/review'
 import { allReviews, endReviews } from './review-run/support'
-import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { CART_DIFF, cartFinding, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { contract } from './support/contract'
 import { deliverAndWait } from './support/deliver'
 import { inFile, tooLong } from './support/diff'
@@ -174,5 +174,17 @@ describe('a docs-only push', () => {
     expect(pull.slices.length).toBeGreaterThan(0)
     expect(await newest()).toMatchObject({ headSha: 'bbbbbbb1', status: 'completed' })
     expect((await newest())?.diffScope).not.toBe('docs')
+  })
+
+  test('takes a blocker on its docs along, though GitHub still counts from before it', async () => {
+    const said = { file: 'README.md', line: 2, evidence: 'Carts of one are refused.' }
+    pull.raises = () => [cartFinding(0, said)]
+    pull.diff = inFile(said.file, `@@ -1,1 +1,2 @@\n # Shop\n+${said.evidence}\n`)
+    await pushed()
+    pull.diff = inFile(said.file, `@@ -1,1 +1,3 @@\n # Shop\n+\n+${said.evidence}\n`)
+    pull.delta = inFile(said.file, `@@ -1,2 +1,3 @@\n # Shop\n+\n ${said.evidence}\n`)
+    await docsPushed()
+    expect(pull.slices).toEqual([])
+    expect((await contract())?.blockers).toMatchObject([{ file: said.file, line: 3 }])
   })
 })

@@ -159,7 +159,7 @@ export function roundRing(round: RoundOutcome, isPast = false): RingSpec {
 export function findingRing({ severity, status }: FindingOutcome): RingSpec {
   if (status === 'fixed') return { state: 'closed', tone: 'neutral', label: 'Fixed' }
   if (status === 'answered') return { ...PUT_AWAY, label: 'Answered' }
-  if (status === 'outdated') return { ...PUT_AWAY, label: 'Not read again' }
+  if (status === 'outdated') return { ...PUT_AWAY, label: 'Not raised again' }
   return { state: 'open', tone: severityTone(severity), label: 'Open' }
 }
 

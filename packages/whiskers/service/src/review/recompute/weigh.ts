@@ -7,6 +7,7 @@ import {
   buildReviewContract,
   dismissedLate,
   findingOfRow,
+  historyUntil,
   limitLoop,
   loopVerdict,
   reopenedFindings,
@@ -45,7 +46,7 @@ function weighAgain(input: WeighInput): WeighedRound {
     loopVerdict(findings, isWhole(coverage)),
     round,
     findings,
-    rowsBeforeRound(history, round).filter(isOpen),
+    rowsBeforeRound(historyUntil(history, review.createdAt), round).filter(isOpen),
     isOnlyTooLong(coverage),
   )
   const open = new Set(reopened.map(({ fingerprint }) => fingerprint))

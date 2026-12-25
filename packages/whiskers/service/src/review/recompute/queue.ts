@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
+import { dropStackLook } from '../../mutations'
 import { busyWith } from '../../shared/busy'
 import { keyOfPull, type PrRef } from '../github'
 import { MAX_RETRY_DELAY_MS, RETRY_DELAY_MS, RETRY_FOR_MS } from './constants'
@@ -14,9 +15,14 @@ const waiting = new Map<string, Promise<Recomputed>>()
 /** Decisions that are tried again, each with what ends the wait for that. */
 const retrying = new Map<string, () => void>()
 
+const isWorthAsking = ({ state }: Recomputed) => state === 'running' || state === 'unreachable'
+
 async function attempt(ref: PrRef): Promise<Recomputed> {
+  const startedAt = new Date()
   try {
-    return await recomputeReview(ref)
+    const outcome = await recomputeReview(ref)
+    if (!isWorthAsking(outcome)) await dropStackLook(ref, startedAt)
+    return outcome
   } catch (error) {
     logger.error({ ...ref, err: error }, 'recompute crashed')
     reportError(error, { tags: { task: 'recompute', repo: `${ref.owner}/${ref.repo}` } })
@@ -46,8 +52,6 @@ function inTurn(ref: PrRef): Promise<Recomputed> {
   waiting.set(key, turn)
   return turn
 }
-
-const isWorthAsking = ({ state }: Recomputed) => state === 'running' || state === 'unreachable'
 
 async function keepTrying(ref: PrRef, outcome: Recomputed): Promise<void> {
   const key = keyOfPull(ref)

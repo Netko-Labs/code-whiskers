@@ -11,8 +11,8 @@ import { verdictOfReview } from './band'
 
 /**
  * The last rounds of each pull request, oldest first, by its id. A docs-only pass is no round. A
- * push that left nothing to read shares the number of the round before it, and is where that round
- * stands now. Reviews from before rounds had numbers are counted.
+ * push that brought nothing of the author's shares the number of the round before it, and is where
+ * that round stands now. Reviews from before rounds had numbers are counted.
  */
 export async function roundsOf(pullIds: string[]): Promise<Map<string, PullRequestRound[]>> {
   if (pullIds.length === 0) return new Map()

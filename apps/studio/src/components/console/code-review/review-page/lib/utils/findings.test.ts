@@ -43,11 +43,11 @@ describe('findings that are no longer open', () => {
     expect(settledNote(entry, rounds)).toBe('answered after round 1')
   })
 
-  test('one nobody looked at again says where it is from, not that it is fixed', () => {
+  test('one that no later review raised says where it is from, not that it is fixed', () => {
     const middle = pushes[1]
     if (!middle) throw new Error('No review')
     const low = findingsAsOf(pushes, [found[2] ?? finding('a', 'x')], middle, never)
-    expect(settledGroups(low).map(({ label }) => label)).toEqual(['Not read again'])
+    expect(settledGroups(low).map(({ label }) => label)).toEqual(['Not raised again'])
     expect(low.map((entry) => settledNote(entry, rounds))).toEqual(['last seen in round 1'])
   })
 

@@ -111,6 +111,16 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain('### Still blocking\n- **critical** Title wf_worst')
   })
 
+  test('of a layer says what else merging it merges, but not of the lowest', () => {
+    const said = (place: BriefInput['place']) =>
+      buildMergeBrief({ pr: 'a/b#1', place, reviews: [review('r1', 1)], findings: [] })?.markdown
+    const others = 'merging it also merges every open layer below it.'
+    expect(said({ stack: 119, layer: 3 })).toContain(`This is layer 3 of stack #119: ${others}`)
+    expect(said({ stack: 119, layer: null })).toContain(`This is in stack #119: ${others}`)
+    expect(said({ stack: 119, layer: 1 })).not.toContain('stack')
+    expect(said(null)).not.toContain('stack')
+  })
+
   test('a review that could not read a file hands over and names it', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
@@ -210,6 +220,42 @@ describe('buildMergeBrief', () => {
       { round: 1, fixed: [] },
       { round: 2, head: 'r3aaaaaaa', verdict: 'mergeable', fixed: ['Title wf_a'] },
     ])
+  })
+
+  test('a verdict that went over to another commit says what it rests on', () => {
+    const summary =
+      'The same change as in r1aaaaa, so it was not read again; that review still stands.'
+    const said = (over: Partial<Review>) =>
+      buildMergeBrief({
+        pr: 'a/b#1',
+        reviews: [review('r1', 1), review('r2', 1, { deltaFrom: 'r1aaaaaaa', summary, ...over })],
+        findings: [],
+      })?.markdown
+    expect(said({ loopVerdict: 'mergeable' })).toContain(` · 0 blockers open\n\n${summary}\n`)
+    const missed = 'Partial review — 1 of 2 sections could not be reviewed.\n'
+    expect(said({ summary: `${missed}${summary}` })).toContain(`blockers open\n\n${summary}\n`)
+    expect(said({ round: 2 })).not.toContain(summary)
+    expect(said({ diffScope: 'docs' })).not.toContain(summary)
+  })
+
+  test('what a round fixed is not said to be when a rebase brought it back in that round', () => {
+    const brief = buildMergeBrief({
+      pr: 'a/b#1',
+      reviews: [
+        review('r1', 1),
+        review('r2', 2, {
+          fixedSinceLastRound: ['wf_a', 'wf_b'],
+          withdrawnSinceLastRound: ['wf_c'],
+        }),
+        review('r3', 2, { deltaFrom: 'r2aaaaaaa' }),
+      ],
+      findings: [
+        ...['wf_a', 'wf_b', 'wf_c'].map((id) => finding('r1', id)),
+        ...['wf_a', 'wf_c', 'wf_d'].map((id) => finding('r3', id)),
+      ],
+    })
+    expect(brief?.rounds.at(-1)).toMatchObject({ round: 2, fixed: ['Title wf_b'], withdrawn: [] })
+    expect(brief?.markdown).toContain('1 fixed along the way · 3 blockers open')
   })
 
   test('a docs-only pass is no round of its own, but names the head and keeps what is open', () => {

@@ -157,6 +157,8 @@ describe('recordPullRequest', () => {
     baseRef: 'main',
     headRef: 'cents',
     headSha: 'head-1',
+    stackNumber: null,
+    stackPosition: null,
     openedAt: at(0),
     closedAt: null,
     mergedAt: null,

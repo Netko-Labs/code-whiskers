@@ -12,7 +12,7 @@ export function storedReport(
 ): ReviewReport {
   return {
     review: { verdict, summary: review.summary ?? '', findings },
-    model: review.model ?? 'no model',
+    model: review.model,
     coverage: coverageOf(review),
     skippedNotes: review.memorySkipped,
     remarks: review.remarks,

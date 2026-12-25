@@ -53,6 +53,8 @@ export async function admitPush(
   options: AdmissionOptions = {},
 ): Promise<ReviewAdmission> {
   const push = pushOf(pull, github)
+  // Queued for the new base branch, which nobody asked for. Somebody who does gets a reading.
+  if (replacement && options.isForced && !options.isReplacing) await admitReview(push, options)
   return show(push, replacement ?? (await admitReview(push, options)))
 }
 

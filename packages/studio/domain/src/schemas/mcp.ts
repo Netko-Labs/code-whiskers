@@ -150,20 +150,48 @@ export const LoopStatusSchema = z.object({
 export type LoopStatus = z.infer<typeof LoopStatusSchema>
 export type LoopState = LoopStatus['state']
 
-/** What whiskers says about merging now; an older one leaves the optional fields out. */
+/** Where a pull request stands by itself; an older whiskers leaves the optional fields out. */
+const STANDING = {
+  head: z.string(),
+  isReady: z.boolean(),
+  isOpen: z.boolean(),
+  pullState: z.string().optional(),
+  isCurrentHead: z.boolean(),
+  ci: z.string(),
+  failingChecks: z.array(z.string()).optional(),
+  pendingChecks: z.array(z.string()).optional(),
+  canReadStatuses: z.boolean().optional(),
+  incomplete: LoopGapSchema.nullish(),
+}
+
+/** One that is merged with the layer above it. `verdict`: null before its first review. */
+const LoopLayerSchema = z.object({
+  ...STANDING,
+  pr: z.string(),
+  verdict: z.string().nullable(),
+  isInLayerAbove: z.boolean(),
+})
+export type LoopLayer = z.infer<typeof LoopLayerSchema>
+
+/** `below`: the layers that are merged with it, the lowest first. `base`: where all of them go. */
+const LoopStackSchema = z.object({
+  number: z.number(),
+  position: z.number().nullish(),
+  base: z.string(),
+  below: z.array(LoopLayerSchema),
+})
+export type LoopStack = z.infer<typeof LoopStackSchema>
+
+/**
+ * What whiskers says about merging now: `isReady` speaks for every layer it is merged with, and
+ * `restsOn` says so when the verdict is that of an earlier commit.
+ */
 export const LoopReadinessSchema = z
   .object({
-    head: z.string(),
-    isReady: z.boolean(),
-    isOpen: z.boolean(),
-    pullState: z.string().optional(),
-    isCurrentHead: z.boolean(),
+    ...STANDING,
     verdict: z.string(),
-    ci: z.string(),
-    failingChecks: z.array(z.string()).optional(),
-    pendingChecks: z.array(z.string()).optional(),
-    canReadStatuses: z.boolean().optional(),
-    incomplete: LoopGapSchema.nullish(),
+    restsOn: z.string().optional(),
+    stack: LoopStackSchema.optional(),
   })
   .passthrough()
 export type LoopReadiness = z.infer<typeof LoopReadinessSchema>

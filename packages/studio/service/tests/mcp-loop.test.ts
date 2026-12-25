@@ -195,6 +195,12 @@ describe('the loop over MCP', () => {
     )
   })
 
+  test('merge_readiness says so when the verdict is that of an earlier commit', async () => {
+    const restsOn = 'The same change as in abcdef1, so it was not read again.'
+    worker.answers('readiness', () => ({ ...READY, isCurrentHead: true, restsOn }))
+    expect((await call('merge_readiness')).json()).toMatchObject({ may_merge: true, restsOn })
+  })
+
   test('a merge whiskers never confirmed is not called "not merged"', async () => {
     worker.answers('readiness', () => ({ ...READY, isCurrentHead: true }))
     worker.answers('merge', () => Response.json({}, { status: 502 }))

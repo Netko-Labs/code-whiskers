@@ -2,6 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { review } from '../../../shared/review-fixtures'
 import { olderReviewNotice, roundFacts, runSentence } from './rounds'
 
+const SAME = 'The same change as in aaaaaaa, so it was not read again; that review still stands.'
+const READ_AGAIN =
+  'The same change as in aaaaaaa, with 1 file read again that the base branch changed as well: `src/pay.ts`. For the rest that review still stands.'
+
 describe('an older review on screen', () => {
   const newest = review('b2222222', 2)
 
@@ -45,6 +49,16 @@ describe('the rounds', () => {
     const line = { review: partial, round: 1, fixed: 0, withdrawn: 0, raised: 0 }
     expect(roundFacts(line)).toBe('2 files not read')
   })
+
+  test('say of a rebased change that it is the same, or how much of it was read again', () => {
+    const facts = (summary: string, raised = 0) =>
+      roundFacts({ review: review('a', 1, { summary }), round: 1, fixed: 0, withdrawn: 0, raised })
+    expect(facts(SAME)).toBe('same change')
+    expect(facts(READ_AGAIN)).toBe('1 file read again')
+    expect(facts(READ_AGAIN.replace('1 file', '1,234 files'), 2)).toBe(
+      '1,234 files read again, 2 raised',
+    )
+  })
 })
 
 describe('the run', () => {
@@ -75,5 +89,15 @@ describe('the run', () => {
     )
     const summary = 'Partial review — 1 of 4 sections could not be reviewed.'
     expect(run({ model: 'luna-5', summary })).toBe('`luna-5` read part of the change.')
+  })
+
+  test('says how much of a rebased change the model had to look at', () => {
+    const rebased = (summary: string) => run({ model: 'luna-5', diffScope: 'delta', summary })
+    expect(rebased(READ_AGAIN)).toBe('`luna-5` read 1 file again.')
+    expect(rebased(SAME)).toBe('`luna-5` checked the open findings again.')
+    const missed = 'Partial review — 1 of 2 sections could not be reviewed.'
+    const nothingWhole = 'The same change as in aaaaaaa. For the rest that review still stands.'
+    expect(rebased(`${missed}\n${READ_AGAIN}`)).toBe('`luna-5` read 1 file again.')
+    expect(rebased(`${missed}\n${nothingWhole}`)).toBe('`luna-5` read part of the change again.')
   })
 })

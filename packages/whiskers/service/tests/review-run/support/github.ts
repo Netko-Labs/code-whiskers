@@ -1,4 +1,7 @@
 import { PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
+import { BASE, diffBetween, diffOf, sha } from './changes'
+import { BOT } from './constants'
+import { answerToQuery, layerOf, reviewRow } from './stacks'
 import type { FakeCheck, FakeGithub, FakePull } from './types'
 
 const nothingYet = (): FakeGithub => ({
@@ -14,6 +17,7 @@ const nothingYet = (): FakeGithub => ({
   calls: [],
   changedFiles: ['src/a.ts'],
   isRewritten: false,
+  trees: {},
 })
 
 export const github = nothingYet()
@@ -41,9 +45,6 @@ export function loseAnswer(calls: RegExp): void {
 export function during(calls: RegExp, happen: () => Promise<unknown>): void {
   github.coincidences.push({ calls, happen })
 }
-
-/** A commit is a letter, spelled out. */
-export const sha = (letter: string): string => letter.repeat(40)
 
 let clock = Date.now() - 3_600_000
 const tick = (): Date => {
@@ -85,9 +86,10 @@ const described = (pull: FakePull) => ({
   head: { ref: `change-${pull.number}`, sha: pull.head, repo: { full_name: 'ana/shop' } },
   base: {
     ref: pull.base,
-    sha: sha('0'),
+    sha: BASE,
     repo: { id: pull.repositoryId, full_name: `${pull.owner}/${pull.repo}` },
   },
+  stack: layerOf(pull),
   additions: 3,
   deletions: 1,
   created_at: new Date(pull.updatedAt.getTime() - 60_000).toISOString(),
@@ -108,21 +110,11 @@ export const eventOf = (pull: FakePull, action: string, patch: Record<string, un
     ...patch,
   })
 
-const DIFF = `diff --git a/src/a.ts b/src/a.ts
---- a/src/a.ts
-+++ b/src/a.ts
-@@ -1,1 +1,2 @@
- export const a = 1
-+export const total = 0.1 + 0.2
-`
-
 const REVIEW_STATE: Record<string, string> = {
   APPROVE: 'APPROVED',
   REQUEST_CHANGES: 'CHANGES_REQUESTED',
 }
 
-const BOT = { login: 'code-whiskers[bot]' }
-const NOTHING_LEFT = { hasNextPage: false, endCursor: null }
 const json = (body: unknown, status = 200, headers = {}) => Response.json(body, { status, headers })
 
 const inWholeSeconds = (time: unknown): number =>
@@ -151,10 +143,7 @@ function writeCheck(id: number | null, body: Record<string, unknown>): Response 
 }
 
 async function write(path: string, body: Record<string, unknown>): Promise<Response> {
-  if (path === '/graphql') {
-    const reviewThreads = { pageInfo: NOTHING_LEFT, nodes: [] }
-    return json({ data: { repository: { pullRequest: { reviewThreads } } } })
-  }
+  if (path === '/graphql') return json(answerToQuery(body, github.pulls))
   const redelivery = path.match(/^\/app\/hook\/deliveries\/(\d+)\/attempts$/)
   if (redelivery) {
     github.redelivered.push(Number(redelivery[1]))
@@ -176,6 +165,7 @@ async function write(path: string, body: Record<string, unknown>): Promise<Respo
       commit: commit_id ?? '',
       state: REVIEW_STATE[event ?? ''] ?? 'COMMENTED',
       body: text ?? '',
+      at: new Date(),
     })
     return json({ id: github.reviews.length }, 201)
   }
@@ -216,10 +206,12 @@ function read(url: URL, isDiff: boolean): Response {
   if (path === '/app/hook/deliveries') return pageOf(url, deliveryRows())
   if (path.endsWith('/installation')) return json({ id: 7 })
   if (path.includes('/compare/')) {
-    if (isDiff) return new Response(DIFF)
+    if (isDiff) return new Response(diffBetween(path, github.pulls))
     const files = github.changedFiles.map((filename) => ({ filename }))
     return json({ status: github.isRewritten ? 'diverged' : 'ahead', files })
   }
+  const tree = path.match(/\/git\/commits\/(\w+)$/)?.[1]
+  if (tree) return json({ sha: tree, tree: { sha: github.trees[tree] ?? tree } })
   const commit = path.match(/\/commits\/(\w+)\/check-runs$/)
   if (commit) {
     const runs = github.checks
@@ -244,11 +236,11 @@ function read(url: URL, isDiff: boolean): Response {
   if (pull) {
     const found = github.pulls.find(({ number }) => number === Number(pull[1]))
     if (!found) return json({ message: 'Not Found' }, 404)
-    return isDiff ? new Response(DIFF) : json(described(found))
+    return isDiff ? new Response(diffOf(found)) : json(described(found))
   }
   const reviewsOf = path.match(/\/pulls\/(\d+)\/reviews$/)
   if (reviewsOf) {
-    const all = github.reviews.map((review, index) => ({ ...review, id: index + 1, user: BOT }))
+    const all = github.reviews.map(reviewRow)
     return json(all.filter(({ number }) => number === Number(reviewsOf[1])))
   }
   const commentsOf = path.match(/\/issues\/(\d+)\/comments$/)

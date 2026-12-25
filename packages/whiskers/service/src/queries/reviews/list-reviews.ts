@@ -6,11 +6,14 @@ import {
   type SeverityCounts,
 } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm'
+import { count, desc, eq, getTableColumns, inArray, type SQL, sql } from 'drizzle-orm'
 import { isPullRequestOfReview } from '../../shared/review-state'
 
 const countOf = (severity: keyof SeverityCounts) =>
   sql<number>`count(*) filter (where ${findingTable.severity} = ${severity})`.mapWith(Number)
+
+// Between the worker and itself: what tells it whether a push has to be read.
+const { isAsked: _isAsked, readChange: _readChange, ...shown } = getTableColumns(reviewTable)
 
 /**
  * Reviews, newest first, with how much each found and where its pull request stands.
@@ -30,7 +33,7 @@ export const listReviews = async (
     .limit(limit)
   const rows = await db
     .select({
-      review: reviewTable,
+      review: shown,
       pullRequest: {
         state: pullRequestTable.state,
         isDraft: pullRequestTable.isDraft,

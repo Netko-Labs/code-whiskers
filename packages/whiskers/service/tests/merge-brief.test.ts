@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import type { LlmFinding } from '@code-whiskers/whiskers-domain'
+import { type LlmFinding, pullRequestTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision, mergeBriefOf, publishMergeBrief, ReviewProviderError } from '../src/review'
 import { BRIEF_MARKER } from '../src/review/brief'
@@ -9,6 +9,7 @@ import { waivedOn } from '../src/review/waived'
 import { endReviews } from './review-run/support'
 import { CART_DIFF, CART_LINES, cartChange, nameOf, SKIPS, SUMS_ALL } from './support/cart'
 import { deliverAndWait } from './support/deliver'
+import { newFile } from './support/diff'
 import { eventually } from './support/eventually'
 import { holdCall, httpError, refuseCalls } from './support/github'
 import { tooManyRules } from './support/memory'
@@ -41,8 +42,9 @@ async function push(head: string, raised: LlmFinding[], ...texts: string[]) {
   await deliverAndWait(pull)
   for (const text of texts) expect(briefs()[0]?.body).toContain(text)
 }
-/** Has the reviewed commit read once more, as for a new base branch. */
+/** Has the reviewed commit read once more, as for a base branch that lacks one of its files. */
 async function readAgain(raises: PullRequest['raises']) {
+  pull.diff = `${CART_DIFF}${newFile('src/tax.ts', 3)}`
   pull.raises = raises
   await deliverAndWait(pull, 'edited', 'whole_diff')
 }
@@ -65,6 +67,15 @@ describe('the merge brief on the pull request', () => {
     await push('aaaaaaa1', [], 'Ready to merge')
     await push('bbbbbbb1', [SKIPS], 'Needs changes', '`bbbbbbb` · round 2', SKIPS.title)
     expect(briefs()).toHaveLength(1)
+  })
+
+  test('says once the pull request is a layer of a stack that merging it merges others', async () => {
+    await push('aaaaaaa1', [], '## Merge brief')
+    expect(briefs()[0]?.body).not.toContain('stack')
+    await db.update(pullRequestTable).set({ stackNumber: 119, stackPosition: 3 })
+    await publishMergeBrief(REF)
+    expect(briefs()).toHaveLength(1)
+    expect(briefs()[0]?.body).toContain('This is layer 3 of stack #119: merging it also merges')
   })
 
   test('stops saying it when that commit was to be read again and could not be', async () => {

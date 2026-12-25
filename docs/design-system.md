@@ -918,15 +918,16 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   history. `findingRing` is one finding, in the color of its severity while it is open. What a
   review did stays in GitHub's words (`reviewRing`: Approved, Changes requested, Commented):
   Activity and the commits of a release tell the past, not where a pull request stands.
-- **A finding is open, fixed, answered or not read again**, told as of the push on screen and never
-  stored (`findingsAsOf`). The worker names what a push fixed or withdrew (`fixedSinceLastRound`,
-  `withdrawnSinceLastRound`) and carries an open blocker from push to push: one the next push
-  neither has nor names was answered by a person. For the rest, a complete full read vouches for
-  what it no longer reports; after a delta or a partial read nobody looked again (`outdated`), and
-  it may still stand. The page does not call that outdated, which on GitHub means that the lines
-  changed. Dismissed in the console is answered, and can be brought back. Two are the same by
-  `fingerprint`; only without one do the file and the title decide. One answered on GitHub before
-  the next push leaves its round, so a page says that none is open, never that none was raised.
+- **A finding is open, fixed, answered or not raised again**, told as of the push on screen and
+  never stored (`findingsAsOf`). The worker names what a push fixed or withdrew
+  (`fixedSinceLastRound`, `withdrawnSinceLastRound`) and carries an open blocker from push to push:
+  one the next push neither has nor names was answered by a person. For the rest, a complete full
+  read vouches for what it no longer reports. A delta, a partial read or the few files of a rebased
+  change that are read again do not (`outdated`), and it may still stand. The page does not call
+  that outdated, which on GitHub means that the lines changed. Dismissed in the console is answered,
+  and can be brought back. Two are the same by `fingerprint`; only without one do the file and the
+  title decide. One answered on GitHub before the next push leaves its round, so a page says that
+  none is open, never that none was raised.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
@@ -945,8 +946,9 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   reviewed. They come from the worker; one too old to send them leaves a list without headers.
 - **Row**: the ring, the title, where and whose; then what is left in words, a small grey ring for
   each of the last five rounds, the age. The repository goes once the scope has said it. An open row
-  says "Reviews paused" where nobody will read its next push. One nobody ever reviewed has no page
-  here: it says "On GitHub ↗", where the row leads.
+  says "Reviews paused" where nobody will read its next push. A layer of a stack says which one it
+  is ("Layer 3 of stack #119", `stackWords`), never of how many: more are put on top. One nobody
+  ever reviewed has no page here: it says "On GitHub ↗", where the row leads.
 - One that moved while the page was open plays `animate-highlight` once (`useArrivals`).
 - "Mine" goes by the GitHub login kept at sign-in, so it holds while GitHub is away.
 
@@ -959,7 +961,8 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   is settled of what held the merge and closes with the verdict; while nothing ever held it, the
   plain ring stands in its place. At most one button is filled, the step somebody should take: Merge
   on GitHub once it is ready, Run again after a review that failed. One that failed over a key, a
-  model or the App also has the way to where that is set.
+  model or the App also has the way to where that is set. A layer of a stack names the pull requests
+  below and above it, one press away (`StackPlace`).
 - **To fix**: by file under its whole path, the worst first. A finding says why it is one, shows the
   lines, what it is done when, and the suggestion, all without a press; Dismiss and its thread on
   GitHub are beside its title. A decision takes its finding away and moves nothing else. On an older
@@ -975,9 +978,10 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   left to fix, else where they are named.
 - **Rail**: the rounds, newest first, each with what it fixed, withdrew, raised and left unread, and
   each a link to the page as it was then. A commit has one line per time it was read, so a review
-  that was dropped for a later one of the same commit has none. Then what the change does, the team
-  notes the review went by and those that did not fit, and which model read it, for how long and for
-  how much.
+  that was dropped for a later one of the same commit has none. A rebased one says "same change", or
+  how many files of it were read again, which the summary of its review tells (`filesReadAgain`).
+  Then what the change does, the team notes the review went by and those that did not fit, and which
+  model read it, for how long and for how much.
 - The inbox shows `review-pane`: the same sentence, unread files and findings under the same
   headings, six findings each, and the button for what the sentence asks. The state is in the ring
   of its head, so under it only the gauge is drawn.

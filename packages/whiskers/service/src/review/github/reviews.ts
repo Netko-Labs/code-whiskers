@@ -36,6 +36,8 @@ export async function postPrVerdict(
       commit_id: headSha,
       body,
       event: VERDICT_EVENT[verdict],
+      // As in `postPrReview`: whoever tries again looks first whether GitHub has it.
+      request: { retries: 0 },
     })
   } catch (error) {
     if (!isOwnPullRequest(error)) throw error

@@ -4,6 +4,7 @@ import type { UnreadFile } from '../types'
 import {
   INTERRUPTED_PATTERN,
   PARTIAL_PATTERN,
+  SAME_CHANGE_PATTERN,
   UNANSWERED,
   UNREAD_NAME,
   UNREAD_PREFIX,
@@ -67,6 +68,12 @@ export function summaryLines(summary: string | null): string[] {
     .filter((line) => !line.startsWith(UNREAD_PREFIX))
     .map((line) => line.trim().replace(/^[•\-*]\s+/, '- '))
     .filter(Boolean)
+}
+
+/** How many files of a change that was read before were read again; null where the change is new. */
+export function filesReadAgain({ summary }: Pick<WhiskersReview, 'summary'>): number | null {
+  const same = SAME_CHANGE_PATTERN.exec(summaryLines(summary)[0] ?? '')
+  return same && Number(same[1]?.replaceAll(',', '') ?? 0)
 }
 
 /** How long the reviewer read, or null where nobody noted when it began. */

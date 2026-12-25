@@ -2,7 +2,7 @@ import { INTERRUPTED_PREFIX } from '@code-whiskers/whiskers-domain'
 import type { StoredRound } from './types'
 
 /** A review that ends without a verdict keeps nothing of a round it had stored and never told. */
-export const NO_ROUND: Omit<StoredRound, 'round' | 'summary'> = {
+export const NO_ROUND: Omit<StoredRound, 'round' | 'summary' | 'model'> = {
   loopVerdict: null,
   fixedSinceLastRound: [],
   withdrawnSinceLastRound: [],
@@ -11,6 +11,7 @@ export const NO_ROUND: Omit<StoredRound, 'round' | 'summary'> = {
   memoryApplied: [],
   memorySkipped: [],
   deltaFrom: null,
+  readChange: null,
 }
 
 /** What a review that ends without a verdict says of itself, in the console and in its check. */

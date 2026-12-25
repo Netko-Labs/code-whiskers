@@ -47,12 +47,14 @@ export function remarksOf(gaps: ReadingGaps): string[] {
 }
 
 /**
- * The remarks of a round. A push that left nothing to read rests on what the review before it was
- * told, but it may have brought files that nobody opens.
+ * What the reviewer went without, here and wherever it read what this round rests on: a push that
+ * left nothing to read, and a change that was read before `sameAs`, rest on the review before. Which
+ * files nobody opens is told of the pull request as it is now.
  */
-export function remarksOn(read: PullRequestReading): string[] {
-  if (!isSilent(read)) return read.remarks
+export function remarksOn(read: PullRequestReading, sameAs?: string): string[] {
+  if (!isSilent(read) && !sameAs) return read.remarks
   const isOnFiles = (remark: string) => remark.startsWith(TAKEN_FOR_OUTPUT)
-  const before = read.previous?.review.remarks ?? []
-  return [...before.filter((remark) => !isOnFiles(remark)), ...read.remarks.filter(isOnFiles)]
+  const before = (read.previous?.review.remarks ?? []).filter((remark) => !isOnFiles(remark))
+  const here = isSilent(read) ? read.remarks.filter(isOnFiles) : read.remarks
+  return [...new Set([...before, ...here])]
 }

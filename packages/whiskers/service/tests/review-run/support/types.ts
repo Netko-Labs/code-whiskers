@@ -13,7 +13,14 @@ export type FakePull = {
   isMerged: boolean
   isDraft: boolean
   updatedAt: Date
+  stack?: FakeLayer
+  diff?: string
+  /** What its last push brought, where that matters. */
+  push?: string
 }
+
+/** Its place in a stack, 1 at the bottom, and since when. */
+export type FakeLayer = { number: number; position: number; base: string; joinedAt: Date }
 
 export type FakeCheck = {
   id: number
@@ -30,7 +37,13 @@ export type FakeCheck = {
   output: { title: string; summary: string; text?: string } | null
 }
 
-export type FakeReview = { number: number; commit: string; state: string; body: string }
+export type FakeReview = {
+  number: number
+  commit: string
+  state: string
+  body: string
+  at?: Date
+}
 
 /**
  * Calls whose `METHOD /path` matches get this status, `times` times; null: no answer, ever. With
@@ -58,6 +71,8 @@ export type FakeGithub = {
   changedFiles: string[]
   /** Pushes are forced: the commit read last is no longer in the branch. */
   isRewritten: boolean
+  /** The tree of a commit, which has one of its own unless it is named here. */
+  trees: Record<string, string>
 }
 
 export type FakeModel = {

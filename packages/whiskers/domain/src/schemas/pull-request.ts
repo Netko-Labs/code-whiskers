@@ -9,6 +9,7 @@ import {
 import { QueryTextSchema, RepositorySlugSchema } from './project'
 import { LoopVerdictSchema } from './review-contract'
 import { KnownStatusesSchema } from './review-list'
+import { GithubStackSchema } from './stack'
 
 const OwnerSchema = z.object({ login: z.string() })
 const TimeSchema = z.coerce.date()
@@ -31,6 +32,8 @@ export const GithubPullRequestSchema = z.object({
     sha: z.string(),
     repo: z.object({ id: z.number().int().nullish(), full_name: RepositorySlugSchema }),
   }),
+  /** Null when it stands alone, and when we cannot read it: a push must not be lost over that. */
+  stack: GithubStackSchema.nullish().catch(null),
   additions: z.number().int().default(0),
   deletions: z.number().int().default(0),
   created_at: TimeSchema.nullish(),
@@ -139,7 +142,7 @@ const PullRequestStandingSchema = PullRequestSchema.pick({
   mergedAt: true,
 })
 
-const ReviewListItemSchema = ReviewSchema.extend({
+const ReviewListItemSchema = ReviewSchema.omit({ isAsked: true, readChange: true }).extend({
   findingCount: z.number().int(),
   findingsBySeverity: SeverityCountsSchema,
   /** Null when no pull request row exists, which only a review older than the table can have. */
@@ -155,7 +158,7 @@ const PullRequestRoundSchema = z.object({
 })
 export type PullRequestRound = z.infer<typeof PullRequestRoundSchema>
 
-const PullRequestListItemSchema = PullRequestSchema.extend({
+const PullRequestListItemSchema = PullRequestSchema.omit({ stackDueAt: true }).extend({
   /** Null once it is merged or closed. */
   band: PullRequestBandSchema.nullable(),
   /** The newest review the reader can take, whatever became of it: waiting, running, failed. */

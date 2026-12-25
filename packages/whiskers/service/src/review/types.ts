@@ -10,6 +10,7 @@ import type {
 import type { RepositoryIssue } from '../queries'
 import type { MemoryKind } from '../shared/bot'
 import type { CheckOutput } from './github'
+import type { StackReadiness } from './merge'
 import type { RuledThread } from './recheck'
 import type { ReviewCoverage, ReviewReport, Severity } from './render'
 import type { PastRuling } from './ruling'
@@ -70,11 +71,13 @@ export type ConsoleClosing = 'closed' | 'touched'
 
 /**
  * An inline comment of ours and what insiders did with it; `remarks` and `closedBy` are anybody's.
- * `ignoredAt`: their last 👎 or `ignore`; `isDismissed`: in the console; `isReopened`: open again.
+ * `ignoredAt`: their last 👎 or `ignore`; `isDismissed`: in the console; `isReopened`: open again;
+ * `countedOn`: the commit that has it on `line`.
  */
 export type PriorThread = {
   path: string
   line: number | null
+  countedOn?: string
   title: string
   severity: Severity | null
   isResolved: boolean
@@ -165,6 +168,8 @@ export type LoopReadiness = {
   isCurrentHead: boolean
   verdict: LoopVerdict
   round: number
+  /** What the verdict rests on when its review went on with an earlier one's round. */
+  restsOn?: string
   incomplete: IncompleteReview | null
   ci: CiState
   failingChecks: string[]
@@ -174,6 +179,8 @@ export type LoopReadiness = {
   pullState: PullState
   isOpen: boolean
   isReady: boolean
+  /** Left out when it stands alone. */
+  stack?: StackReadiness
 }
 
 /**

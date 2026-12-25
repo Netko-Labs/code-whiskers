@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import type { LlmRecheck } from '@code-whiskers/whiskers-domain'
 import { fetchDeltaDiff, isWrittenIn } from '../delta'
 import { failureReasonOf } from '../failures'
+import { isSameTree } from '../github'
 import { rowsOf, SEVERITY_RANK } from '../loop'
 import { backoffMs, isTransient, isWorthAsking } from '../retry'
 import { isRowOf } from '../settle'
@@ -33,21 +34,31 @@ function byUrgency(a: OpenBlocker, b: OpenBlocker): number {
   )
 }
 
+/** Whether the review before this one saw the files as they are now, in this commit or another one. */
+async function sawSameCode({ ref, headSha, delta, blockers }: RecheckInput): Promise<boolean> {
+  if (!delta || blockers.length === 0) return false
+  if (delta.from === headSha) return true
+  // Only a rebase leaves open what lies between the two.
+  return delta.raw === null && (await isSameTree(ref, delta.from, headSha).catch(() => false))
+}
+
 /**
- * What the review before this one made of it, when that was of the same commit: a second look could
- * only differ by chance. Null for what nobody could tell then, or a coding agent has answered since.
+ * What the review before this one made of it: of the same code a second look could only differ by
+ * chance. Null for what nobody could tell then, or a coding agent has answered since.
  */
-function saidOfCommit({ thread, row }: OpenBlocker, input: RecheckInput): Ruling | null {
-  const { delta, headSha } = input
-  if (!row || delta?.from !== headSha) return null
-  if (row.recheck === 'unchecked' || isWaitedFor(thread)) return null
+function saidBefore({ thread, row }: OpenBlocker): Ruling | null {
+  if (!row || row.recheck === 'unchecked' || isWaitedFor(thread)) return null
   return row.recheck && row.recheckReason
     ? { outcome: row.recheck, reason: row.recheckReason }
     : { outcome: 'raised' }
 }
 
 /** What needs no model: null for a blocker that has to be looked at. */
-function knownRuling(blocker: OpenBlocker, input: RecheckInput): Ruling | null {
+function knownRuling(
+  blocker: OpenBlocker,
+  input: RecheckInput,
+  isSameCode: boolean,
+): Ruling | null {
   const { isUnchanged, isUnlisted } = input
   const { thread, row, gone } = blocker
   if (isUnlisted) return { outcome: 'unchecked', reason: NOT_LISTED }
@@ -55,7 +66,7 @@ function knownRuling(blocker: OpenBlocker, input: RecheckInput): Ruling | null {
   // Until somebody has looked again, the code they saw is the code there is.
   const isSeen = isUnchanged && (!row?.recheck || row.recheckReason === OPENED_AGAIN)
   if (thread.isReopened && isSeen) return { outcome: 'open', reason: OPENED_AGAIN }
-  return saidOfCommit(blocker, input)
+  return isSameCode ? saidBefore(blocker) : null
 }
 
 async function ask(question: string, { session, tokens }: Asking): Promise<LlmRecheck> {
@@ -112,7 +123,7 @@ async function pushedSince(thread: PriorThread, input: RecheckInput): Promise<st
       !rowsOf(history, id).some((row) => row.recheck === 'unchecked' && isRowOf(row, thread)),
   )
   if (!last) return ''
-  if (delta?.from === last.headSha) return delta.raw
+  if (delta?.from === last.headSha) return delta.raw ?? ''
   const raw = await fetchDeltaDiff(ref, last.headSha, headSha).catch((error: unknown) => {
     if (isTransient(error)) throw error
     return null
@@ -148,8 +159,9 @@ export async function recheckBlockers(
   asking: Asking,
 ): Promise<CheckedBlocker[]> {
   const known = new Map<OpenBlocker, Ruling>()
+  const isSameCode = await sawSameCode(input)
   for (const blocker of input.blockers) {
-    const ruling = knownRuling(blocker, input)
+    const ruling = knownRuling(blocker, input, isSameCode)
     if (ruling) known.set(blocker, ruling)
   }
   const waiting = input.blockers.filter((blocker) => !known.has(blocker)).sort(byUrgency)

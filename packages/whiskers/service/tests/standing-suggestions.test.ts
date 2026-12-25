@@ -4,7 +4,16 @@ import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { requestAnotherReview, requestReview } from '../src/review'
 import { allDone, endReviews } from './review-run/support'
-import { CART, CART_DIFF, CART_LINES, cartChange, cartFinding, nameOf, SKIPS } from './support/cart'
+import {
+  CART,
+  CART_DIFF,
+  CART_LINES,
+  cartChange,
+  cartFinding,
+  nameOf,
+  ROUNDS,
+  SKIPS,
+} from './support/cart'
 import { contract } from './support/contract'
 import { deliverAndWait } from './support/deliver'
 import { inFile } from './support/diff'
@@ -18,6 +27,10 @@ const HELD_BACK = cartFinding(1, {
   title: 'Cents are cut off instead of rounded',
   evidence: IN_CENTS,
 })
+const TOTAL =
+  '@@ -10,1 +10,2 @@\n function totalOf() {\n+  const total = items.slice(1).reduce(add, 0)\n'
+const TAX = '@@ -200,1 +201,2 @@\n function taxOf() {\n+  const tax = total * rate\n'
+const TAX_GONE = '@@ -201,2 +201,1 @@\n function taxOf() {\n-  const tax = total * rate\n'
 
 let pull: PullRequest
 
@@ -84,27 +97,34 @@ describe('a suggestion nobody answered stays while a blocker is checked again', 
   })
 })
 
-test('a suggestion goes with the line a push took back, not with the rest of its file', async () => {
-  const [first, second] = [
-    '@@ -10,1 +10,2 @@\n function totalOf() {\n+  const total = items.slice(1).reduce(add, 0)\n',
-    '@@ -200,1 +201,2 @@\n function taxOf() {\n+  const tax = total * rate\n',
-  ]
-  const other = cartFinding(0, { severity: 'low', title: 'The name says nothing of tax' })
-  pull.diff = inFile(CART, `${first}${second}`)
-  await pushed('aaaaaaa1', [SKIPS, other, { ...HINT, line: 202 }])
-  expect((await left()).suggestions).toHaveLength(2)
+describe('of a file with two changes, one of which a push took back', () => {
+  const takeBack = async () => {
+    Object.assign(pull, { diff: inFile(CART, TOTAL), delta: inFile(CART, TAX_GONE) })
+    await pushed('bbbbbbb1')
+    expect(pull.slices).toEqual([])
+  }
 
-  pull.diff = inFile(CART, first)
-  pull.delta = inFile(
-    CART,
-    '@@ -201,2 +201,1 @@\n function taxOf() {\n-  const tax = total * rate\n',
-  )
-  await pushed('bbbbbbb1')
-  expect(pull.slices).toEqual([])
-  expect(await left()).toEqual({
-    round: 1,
-    blockers: [SKIPS.title],
-    suggestions: [`${other.title}:11`],
+  beforeEach(() => {
+    pull.diff = inFile(CART, `${TOTAL}${TAX}`)
+  })
+
+  test('a suggestion goes with its line, and one on the other stays', async () => {
+    const other = cartFinding(0, { severity: 'low', title: 'The name says nothing of tax' })
+    await pushed('aaaaaaa1', [SKIPS, other, { ...HINT, line: 202 }])
+    expect((await left()).suggestions).toHaveLength(2)
+    await takeBack()
+    expect(await left()).toEqual({
+      round: 1,
+      blockers: [SKIPS.title],
+      suggestions: [`${other.title}:11`],
+    })
+  })
+
+  test('a blocker is looked at where it stood', async () => {
+    await pushed('aaaaaaa1', [{ ...ROUNDS, line: 202 }])
+    pull.files[CART] = `${`// ${'-'.repeat(300)}\n`.repeat(200)}function taxOf() {\n}\n`
+    await takeBack()
+    expect(pull.questions.at(-1)).toContain('201: function taxOf() {')
   })
 })
 

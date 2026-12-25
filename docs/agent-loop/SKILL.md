@@ -59,13 +59,18 @@ A read-only key can look at everything here and is refused when it acts.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried; one that was `not checked again` has not survived a round. A push
-   that changes only docs is not read: its check carries the last round's verdict at once, or, while
-   a blocker is open, as soon as the blockers were checked again.
+   that changes only docs is not read, and of a rebased change only the files that the base branch
+   changed as well: the check carries the last round's verdict at once, or as soon as those files
+   were read and the blockers still open were checked again.
 8. `merge_pr(pr)`. It merges only if `merge_readiness` says this repository lets agents merge and
    the PR is mergeable, with the method the repository allows (pass `method` only when it asks
    you to). If it refuses, it says why: fix that, or hand over with `get_merge_brief`. Never merge
-   around it with `gh` or the web UI. When the base branch has a merge queue, it says how to add the
-   PR to that instead.
+   around it with `gh` or the web UI.
+   - In a stack of PRs, `merge_pr` on a layer merges it and every open one below it, all or none:
+     call it on the highest that may go in. What holds a lower layer is fixed there; then rebase the
+     ones above it and push them too.
+   - `merged: false` is no refusal. GitHub is still merging, or the PR waits in the merge queue: ask
+     `merge_readiness` a minute later.
 
 If you learned how part of the code works, `memory_write` it as one or two plain sentences scoped
 to its folder.

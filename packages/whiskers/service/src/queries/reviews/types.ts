@@ -1,5 +1,5 @@
 import type { Finding, PullRequest, Review, ReviewListItem } from '@code-whiskers/whiskers-domain'
-import type { BandedPull } from '../pull-requests'
+import type { BandedPull, LayersBeside } from '../pull-requests'
 
 export type ReviewWithFindings = {
   review: Review
@@ -15,7 +15,7 @@ export type LoopHistory = {
 /** The reviewed pushes of a pull request, newest first; `total` also counts those left out. */
 export type PullRequestReviews = {
   /** Null when no row exists, which only a review older than the table can have. */
-  pull: BandedPull | null
+  pull: (Omit<BandedPull, 'stackDueAt'> & LayersBeside) | null
   pushes: ReviewListItem[]
   findings: Finding[]
   total: number

@@ -9,6 +9,7 @@ import { endReviews, statuses } from './review-run/support'
 import { CART_DIFF, cartFinding, nameOf, SKIPS } from './support/cart'
 import { verdict } from './support/contract'
 import { deliver, deliverAndWait } from './support/deliver'
+import { newFile } from './support/diff'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest } from './support/pull-request'
 import { scan } from './support/scan'
@@ -101,6 +102,7 @@ describe('the first look of a worker that has just started', () => {
     async (_, status, conclusion, settings) => {
       await pushed('aaaaaaa1')
       const recover = await refuseCalls((route) => /check-runs/.test(route), 502)
+      pull.diff = `${CART_DIFF}${newFile('src/tax.ts', 3)}`
       pull.raises = breaks
       pull.settings = settings
       await deliverAndWait(pull, 'edited', 'whole_diff')

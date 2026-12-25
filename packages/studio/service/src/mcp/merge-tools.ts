@@ -9,10 +9,20 @@ import { db } from '@code-whiskers/studio-repository'
 import { eq } from 'drizzle-orm'
 import { READ_ONLY_KEY, UNREAD_STATUSES } from './constants'
 import { fetchLoopStatus, fetchMergeBrief, fetchReadiness, postLoopMerge } from './loop-client'
-import { whyNot, whyReady } from './merge-reasons'
+import { whyNot, whyReady, whyShut } from './merge-reasons'
+import { stackReport, whatHoldsIt } from './stack'
 import { holdOf, nextStep, noteOn } from './standing'
 import type { McpCaller, MergeVerdict, PrRef, ToolRegistry, ToolResult } from './types'
-import { accessiblePr, fail, failWith, mergeRefusal, nameOf, ok, withoutStop } from './utils'
+import {
+  accessiblePr,
+  fail,
+  failWith,
+  mergeRefusal,
+  nameOf,
+  ok,
+  textIn,
+  withoutStop,
+} from './utils'
 
 async function statusOf(ref: PrRef): Promise<LoopStatus | null> {
   const answer = await fetchLoopStatus(ref)
@@ -25,8 +35,10 @@ async function reasonOf(
   isAgentAllowed: boolean,
 ): Promise<string> {
   if (readiness.isReady) return whyReady(readiness, isAgentAllowed)
-  if (readiness.isCurrentHead || !readiness.isOpen) return whyNot(readiness)
-  return holdOf(await statusOf(ref))
+  if (!readiness.isOpen) return whyShut(readiness)
+  const own = readiness.isCurrentHead ? whyNot(readiness) : holdOf(await statusOf(ref))
+  const below = whatHoldsIt(readiness.stack)
+  return [below, own && below ? `and here ${own}` : own].filter(Boolean).join('; ')
 }
 
 /** What merge_readiness answers, and what merge_pr checks before it touches GitHub. */
@@ -76,7 +88,7 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
     {
       title: 'Merge readiness',
       description:
-        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI (check runs and commit statuses), and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise reason says what is missing: wait or fix it, or hand the PR to a person with the merge brief.',
+        'Whether this pull request may be merged now and by whom: the verdict on the current head, CI (check runs and commit statuses), and whether this repository lets agents merge. If may_merge is true, merge with merge_pr; otherwise reason says what is missing: wait or fix it, or hand the PR to a person with the merge brief. A layer of a stack is merged with every open one below it, so all of them have to be ready: stack.below says how each stands.',
       inputSchema: McpPrInputSchema,
       annotations: { readOnlyHint: true },
     },
@@ -84,9 +96,11 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
       const answer = await mergeVerdict(caller, pr)
       if ('failure' in answer) return answer.failure
       const { readiness, isAgentMergeAllowed, mayMerge, reason } = answer.verdict
+      const stack = readiness?.stack
       return ok({
         pr: answer.verdict.pr,
         ...readiness,
+        ...(stack && { stack: stackReport(stack) }),
         agent_merge_allowed: isAgentMergeAllowed,
         may_merge: mayMerge,
         reason,
@@ -99,7 +113,7 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
     {
       title: 'Merge the pull request',
       description:
-        'Merges when merge_readiness says may_merge, with the method this repository allows (GitHub settings and rulesets; several allowed are settled by its history, or by method). auto true turns on GitHub auto-merge instead of waiting, where the review check is required; GitHub then waits for the required checks and no others. Never bypasses a ruleset; a refusal says why.',
+        'Merges when merge_readiness says may_merge, with the method this repository allows (GitHub settings and rulesets; several allowed are settled by its history, or by method). auto true turns on GitHub auto-merge instead of waiting, where the review check is required; GitHub then waits for the required checks and no others. A layer of a stack goes in with every open one below it, all or none, and the answer names them; a branch with a merge queue gets it into the queue. "merged": false is no refusal: note says what GitHub is doing, and merge_readiness later whether it is merged. Never bypasses a ruleset; a refusal says why.',
       inputSchema: McpMergeInputSchema,
     },
     async ({ pr, method, auto }) => {
@@ -122,11 +136,10 @@ export function registerMergeTools(server: ToolRegistry, caller: McpCaller): voi
       })
       if ('value' in merged) {
         const isBlind = verdict.readiness?.canReadStatuses === false
-        return ok({
-          ...merged.value,
-          pr: verdict.pr,
-          ...(isBlind ? { note: UNREAD_STATUSES } : {}),
-        })
+        const note = [textIn(merged.value, 'note'), isBlind && UNREAD_STATUSES]
+          .filter(Boolean)
+          .join('; ')
+        return ok({ ...merged.value, pr: verdict.pr, ...(note && { note }) })
       }
       return fail(
         merged.isPassing

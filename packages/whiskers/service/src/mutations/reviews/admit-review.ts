@@ -40,13 +40,22 @@ async function place(
     .orderBy(desc(reviewTable.createdAt))
     .limit(1)
   const own = last?.review.headSha === push.headSha ? last.review : undefined
+  // A new base branch has the whole diff looked at too, but nobody asked for that.
+  const isAsked = isForced && !isReplacing
   if (own?.status === 'pending') {
     if (isForced) {
-      await tx.update(reviewTable).set({ diffScope: 'full' }).where(eq(reviewTable.id, own.id))
+      await tx
+        .update(reviewTable)
+        .set({ diffScope: 'full', isAsked: isAsked || own.isAsked })
+        .where(eq(reviewTable.id, own.id))
     }
     return { outcome: 'waiting', review: own }
   }
-  if (own?.status === 'running' && !isReplacing) return { outcome: 'running', review: own }
+  if (own?.status === 'running' && !isReplacing) {
+    // It may be over before it has read anything, and then whatever comes next owes the reading.
+    if (isAsked) await tx.update(reviewTable).set({ isAsked }).where(eq(reviewTable.id, own.id))
+    return { outcome: 'running', review: own }
+  }
   const isReviewed = own?.status === 'completed' && isSameBase(own.baseRef, last?.baseRef)
   if (isReviewed && !isForced && !isRepeated) return { outcome: 'reviewed', review: own }
 
@@ -58,6 +67,7 @@ async function place(
       heartbeatAt: new Date(),
       // The scope is known up front only when the whole diff was asked for.
       diffScope: isForced ? 'full' : null,
+      isAsked,
     })
     .returning()
     .then(only)

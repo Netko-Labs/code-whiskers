@@ -7,7 +7,7 @@ import {
   storeRound,
   supersedePausedReview,
 } from '../../mutations'
-import { getReviewRound, isOvertaken, isWholeReadOwed } from '../../queries'
+import { getReviewRound, isOvertaken, isReadingAsked, isWholeReadOwed } from '../../queries'
 import { readFromStudio } from '../../shared/studio'
 import { publishMergeBrief } from '../brief-publish'
 import { beginCheckRun, completeCheckRun } from '../check-run'
@@ -25,6 +25,7 @@ import { tellRulings } from '../recheck'
 import { RETRY_DELAYS_MS, retryDelayFor, TELL_DELAYS_MS } from '../retry'
 import { repositorySettings } from '../watching'
 import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
+import { REBASE_PATIENCE_MS } from './constants'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
 import { headOf, isWeighed, reasonOf, roundOf, usageOf } from './utils'
@@ -71,7 +72,9 @@ async function prepare(flight: Flight): Promise<PreparedReview> {
     model: reviewer.model,
   })
   await assertKeyIsKnown(reviewer)
-  return { head, settings, isWholeDiff: await isWholeReadOwed(flight.review) }
+  const isWholeDiff = await isWholeReadOwed(flight.review)
+  const isAsked = isWholeDiff && (await isReadingAsked(flight.review))
+  return { head, settings, isWholeDiff, isAsked }
 }
 
 async function tryDocsOnly(
@@ -99,6 +102,7 @@ async function weigh(
   if (docs === 'passed') return undefined
   return await runPipeline(flight.ref, prepared.head, flight.review, flight.tokens, progress, {
     force: prepared.isWholeDiff,
+    isAsked: prepared.isAsked,
     isDocsOnly: docs === 'blocked',
   })
 }
@@ -151,11 +155,17 @@ async function conclude(
  */
 async function reviewUntilDone(flight: Flight): Promise<void> {
   const isTakenOver = isWeighed(flight.review)
+  let isRebaseAwaited = false
   const progress: PipelineAttempt = {
     isStored: isTakenOver,
     postedAs: isTakenOver ? undefined : null,
     isAnswered: false,
     checkpoint: (next) => checkpoint(flight, next),
+    waitForRebase: async () => {
+      if (isRebaseAwaited) return
+      isRebaseAwaited = true
+      await waitForRetry(flight, REBASE_PATIENCE_MS)
+    },
   }
   let result: PipelineResult | undefined
   let delayMs = 0

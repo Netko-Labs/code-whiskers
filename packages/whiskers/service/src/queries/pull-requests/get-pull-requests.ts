@@ -13,7 +13,7 @@ import { isPullRequestOfReview } from '../../shared/review-state'
 import { listReviews } from '../reviews/list-reviews'
 import { bandOf, bandRank, standing } from './band'
 import { isAfter, isAskedFor } from './conditions'
-import { NO_FINDINGS } from './constants'
+import { NO_FINDINGS, SHOWN_COLUMNS } from './constants'
 import { findingCountsOf } from './finding-counts'
 import { roundsOf } from './rounds'
 
@@ -70,7 +70,7 @@ export const getPullRequests = async (query: PullRequestListQuery): Promise<Pull
   const [found, counts, bands] = await Promise.all([
     db
       .select({
-        pull: pullRequestTable,
+        pull: SHOWN_COLUMNS,
         rank: standing.rank,
         latestId: latest.id,
         settledId: settled.id,

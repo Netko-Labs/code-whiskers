@@ -1,5 +1,7 @@
 import { loopReadiness, type PrRef, receivePullRequest } from '../../../src/review'
-import { change, eventOf, openPull } from './github'
+import { sha } from './changes'
+import { change, eventOf, github, openPull } from './github'
+import { ago } from './stacks'
 import type { FakePull } from './types'
 import { allDone } from './world'
 
@@ -25,6 +27,21 @@ export const retargeted = (pull: FakePull) =>
 export const closed = (pull: FakePull) => heard(change(pull, { state: 'closed' }), 'closed')
 export const reopened = (pull: FakePull) =>
   receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+
+/** Its branch is built anew on other code: GitHub takes our approval back, and may show the change elsewhere. */
+export async function rebased(pull: FakePull, letter: string, diff = pull.diff): Promise<void> {
+  github.isRewritten = true
+  for (const review of github.reviews) {
+    if (review.number === pull.number && review.state === 'APPROVED') review.state = 'DISMISSED'
+  }
+  change(pull, { diff })
+  await pushed(pull, sha(letter))
+}
+
+/** Joins stack 119 as its third layer, `seconds` ago. The worker has not heard of it yet. */
+export const joins = (pull: FakePull, seconds: number, number = 119) =>
+  change(pull, { stack: { number, position: 3, base: 'main', joinedAt: ago(seconds) } })
+export const stacked = (pull: FakePull) => heard(pull, 'stacked')
 
 export async function openAndReview(): Promise<FakePull> {
   const pull = openPull()
