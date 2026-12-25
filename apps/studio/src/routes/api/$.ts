@@ -1,8 +1,8 @@
-import { app } from '@code-whiskers/studio-api'
+import { app, withBodyLimit } from '@code-whiskers/studio-api'
 import { createFileRoute } from '@tanstack/react-router'
 
 function handler({ request }: { request: Request }) {
-  return app.handle(request)
+  return withBodyLimit(request, (readable) => app.handle(readable))
 }
 
 export const Route = createFileRoute('/api/$')({

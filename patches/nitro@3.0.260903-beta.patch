@@ -2,7 +2,21 @@ Nitro dev worker under Bun: use the runtime crossws adapter, not the Node one.
 Upstream: https://github.com/nitrojs/nitro/issues/3939 (fix: https://github.com/nitrojs/nitro/pull/4597).
 Drop that part once the installed nitro includes that fix.
 And no idle timeout there: Bun's ten seconds cut off the first page of a slow cold start (HTTP 500).
+And a limit on the bodies the built server takes: Nitro has no setting that reaches Bun's.
 
+diff --git a/dist/presets/bun/runtime/bun.mjs b/dist/presets/bun/runtime/bun.mjs
+index 91b723f0804e10a919004798e6909844f1273cec..dc248eb31129ef32987540d8ee4fefaade4618b3 100644
+--- a/dist/presets/bun/runtime/bun.mjs
++++ b/dist/presets/bun/runtime/bun.mjs
+@@ -32,6 +32,8 @@ const server = serve({
+ 		key
+ 	} : undefined,
+ 	fetch: _fetch,
++	// GitHub's largest webhook. Bun would take 128 MB, and nothing else sent here comes near this.
++	maxRequestBodySize: 25 * 1024 * 1024,
+ 	bun: { websocket: import.meta._websocket ? ws?.websocket : undefined },
+ 	plugins: [...tracingSrvxPlugins]
+ });
 diff --git a/dist/runtime/internal/vite/dev-entry.mjs b/dist/runtime/internal/vite/dev-entry.mjs
 index cb1176ee093ecfc362080044279eae86abd82f9a..f04ea1bf3ee4d0887b2c6a569ad033a4c634b8f1 100644
 --- a/dist/runtime/internal/vite/dev-entry.mjs

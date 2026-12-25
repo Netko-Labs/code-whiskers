@@ -1,6 +1,8 @@
 import type { BodyLimits } from './types'
 
 export const NEWLINE = 0x0a
+export const OPEN_BRACE = 0x7b
+export const OPEN_BRACKET = 0x5b
 export const MIB = 1024 * 1024
 export const MAX_COMPRESSED_BODY_BYTES = 1 * MIB
 export const MAX_DECOMPRESSED_BODY_BYTES = 20 * MIB
@@ -8,6 +10,18 @@ export const EVENT_BODY_LIMITS: BodyLimits = {
   sent: MAX_COMPRESSED_BODY_BYTES,
   decoded: MAX_DECOMPRESSED_BODY_BYTES,
 }
+/** Sentry's own limit for an event, so its SDKs keep to it. An item header is far shorter. */
+export const MAX_EVENT_BYTES = 1 * MIB
+/** Its objects and lists. An SDK cuts a stack and its variables at a few thousand. */
+export const MAX_EVENT_VALUES = 100_000
+/** What `/store` takes: the body is the event. */
+export const STORE_BODY_LIMITS: BodyLimits = {
+  sent: MAX_COMPRESSED_BODY_BYTES,
+  decoded: MAX_EVENT_BYTES,
+  values: MAX_EVENT_VALUES,
+}
+/** An SDK sends a handful, broken lines included. */
+export const MAX_ENVELOPE_ITEMS = 10_000
 /** A client may pack a body and a proxy once more; each layer past that only costs an unpacking. */
 export const MAX_ENCODINGS = 2
 /** Sentry's "infer the IP server-side" placeholder: every browser sends it, so it names nobody. */

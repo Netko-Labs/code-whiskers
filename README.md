@@ -250,8 +250,10 @@ Point any Sentry SDK at `https://whiskers.netko.dev/api/<projectId>/envelope` wi
 project's enabled client keys as `sentry_key` (the DSN does this). Events are grouped into issues by
 fingerprint (the SDK's, else the thrown exception plus its top in-app frame, without the ids, numbers
 and dates in its message); `/v1/issues` and `/v1/overview` read them. Bodies may be gzip, deflate or br (twice at most, 415 past that), up to
-1 MiB on the wire and 20 MiB decoded (413 past that); a retried `event_id` is stored once. Browser
-SDKs may post from any origin: studio answers CORS on `/envelope` and `/store`, and nowhere else.
+1 MiB on the wire and 20 MiB decoded (413 past that). An envelope brings one event of at most 1 MiB
+decoded, as in Sentry's own protocol: a longer one is left out and the worker logs it. A retried
+`event_id` is stored once. Browser SDKs may post from any origin: studio answers CORS on `/envelope`
+and `/store`, and nowhere else.
 
 There are no source maps yet. A browser stack reads as the bundle sent it, its content hash and
 minified function names stay out of the fingerprint so a new build does not reopen every issue, and

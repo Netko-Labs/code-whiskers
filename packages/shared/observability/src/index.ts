@@ -12,5 +12,6 @@ export {
   isIgnoredPath,
   isServerFault,
   isValidDsn,
+  refusalOf,
   releaseOf,
 } from './utils'

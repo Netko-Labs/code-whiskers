@@ -1,3 +1,4 @@
+import { withBodyLimit } from '@code-whiskers/studio-api'
 import { auth } from '@code-whiskers/studio-service'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -8,7 +9,7 @@ export const Route = createFileRoute('/api/auth/$')({
         return auth.handler(request)
       },
       POST: ({ request }) => {
-        return auth.handler(request)
+        return withBodyLimit(request, auth.handler)
       },
     },
   },

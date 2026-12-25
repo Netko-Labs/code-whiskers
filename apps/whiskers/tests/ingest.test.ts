@@ -3,6 +3,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { app } from '@code-whiskers/whiskers-api'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
+import { MAX_EVENT_BYTES } from '@code-whiskers/whiskers-service'
 import { INTERNAL_TOKEN } from './setup'
 
 type Key = { id: string; publicKey: string }
@@ -92,6 +93,15 @@ describe('an error an SDK sends', () => {
 
     expect((await call('POST', path, body, { 'content-encoding': 'gzip' })).status).toBe(200)
     expect((await issuesOf(project)).issues[0]?.title).toContain('ñandú 猫')
+  })
+
+  test('is refused past the megabyte Sentry takes, however small it was packed', async () => {
+    const project = await newProject('web')
+    const path = `/api/${project.id}/store/?sentry_key=${project.keys[0].publicKey}`
+    const body = Bun.gzipSync(JSON.stringify(thrown('x'.repeat(MAX_EVENT_BYTES))))
+
+    expect((await call('POST', path, body, { 'content-encoding': 'gzip' })).status).toBe(413)
+    expect((await issuesOf(project)).total).toBe(0)
   })
 })
 

@@ -6,4 +6,5 @@ export {
   forwardToWhiskers,
   isTrustedOrigin,
   realtimeCallerOf,
+  withBodyLimit,
 } from './shared'
