@@ -13,4 +13,6 @@ export type RecordedPullRequest = {
   isNewBase: boolean
   /** The review of that diff, already in the queue; null when there was no other to replace. */
   replacement: ReviewAdmission | null
+  /** The commit it was the open head of until now: another one was pushed, or it was closed. */
+  leftHead: string | null
 }

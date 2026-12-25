@@ -7,7 +7,7 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { getReview } from '../../src/queries'
-import { receivePullRequest, rerunCheck } from '../../src/review'
+import { confirmEnding, receivePullRequest, rerunCheck } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
 import { ruleOn } from '../support/rulings'
 import {
@@ -69,6 +69,14 @@ describe('a review that breaks', () => {
     })
     expect(failureComments()).toHaveLength(1)
     expect(github.reviews).toEqual([])
+  })
+
+  test('says so in the end, where the check still tells how the review before it ended', async () => {
+    model.failures = EVERY_ATTEMPT
+    await openAndReview()
+    Object.assign(checkOf(sha('a')) ?? {}, { conclusion: 'cancelled' })
+    await confirmEnding({ owner: 'acme', repo: 'shop', prNumber: 1 })
+    expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
   })
 
   test('says so also when GitHub never told what is in the push', async () => {

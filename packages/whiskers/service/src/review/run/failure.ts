@@ -5,8 +5,14 @@ import { clearFindings, completeReview, type ReviewUsage } from '../../mutations
 import { getDroppedReviews, getNewestAttempt, hasFailedBefore } from '../../queries'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
-import { completeCheckRun, completionOf, endOpenRuns, postCompletedCheckRun } from '../check-run'
-import { isCheckCurrent, type PrRef, postPrComment } from '../github'
+import {
+  completeCheckRun,
+  completionOf,
+  endOpenRuns,
+  isCheckCurrent,
+  postCompletedCheckRun,
+} from '../check-run'
+import { type PrRef, postPrComment } from '../github'
 import { renderFailureComment } from '../render'
 import type { CheckResult } from '../types'
 import { LEFT_OPEN_AFTER_MS, LEFT_OPEN_LOOKBACK_MS } from './constants'

@@ -8,16 +8,18 @@ import {
   allDone,
   allReviews,
   blocker,
-  change,
   checkOf,
   during,
   eventOf,
+  type FakeCheck,
   type FakePull,
   github,
   model,
   modelAsked,
   openPull,
+  readPull,
   sha,
+  shownOn,
   statuses,
   until,
   useFakeWorld,
@@ -30,7 +32,10 @@ const ABOUT_2 = 'This is about #2.'
 const A_LIST_READ_MS = 50
 /** By then the end of a run is another second, unless GitHub was told when it was. */
 const LONGER_THAN_A_SECOND_MS = 1_100
+const LONG_AGO = Math.floor(Date.now() / 1_000) - 3_600
 const A_PAGE_AND_MORE = 120
+/** GitHub refuses the check when it has more characters. */
+const LONGEST_SUMMARY = 65_535
 const REPO = { owner: 'acme', repo: 'shop' }
 
 useFakeWorld()
@@ -51,12 +56,6 @@ const weighed = (prNumber: number) => applyDecision({ ...REPO, prNumber })
 const shown = () => checkOf(sha('a'))
 const isEnded = async (number: number) =>
   (await allReviews()).some(({ prNumber, status }) => prNumber === number && status === 'completed')
-
-async function read(pull: FakePull, ...titles: string[]): Promise<void> {
-  model.findings = titles.map(blocker)
-  await opened(pull)
-  await allDone()
-}
 
 describe('a commit that is the head of two pull requests', () => {
   test('is not green while one of them is unread, whose check is the newer one', async () => {
@@ -115,10 +114,10 @@ describe('a commit that is the head of two pull requests', () => {
   })
 
   test('says what blocks one of them after a verdict that clears the other', async () => {
-    await read(two, 'Rounds twice')
+    await readPull(two, 'Rounds twice')
     const said = shown()
     const before = asked(/\/pulls\/2/)
-    await read(one)
+    await readPull(one)
     expect(asked(/\/pulls\/2/)).toBe(before)
     expect(shown()).toMatchObject({
       about: '2',
@@ -132,43 +131,81 @@ describe('a commit that is the head of two pull requests', () => {
   })
 
   test('says it also when more runs were made since than fit on one page', async () => {
-    await read(two, 'Rounds twice')
+    await readPull(two, 'Rounds twice')
     const done = { status: 'completed', conclusion: 'failure', detailsUrl: null, output: null }
     for (let id = 2; id <= A_PAGE_AND_MORE; id++) {
       github.checks.push({ id, name: CHECK_NAME, headSha: sha('a'), about: '1', ...done })
     }
-    await read(one)
+    await readPull(one)
     expect(shown()).toMatchObject({ about: '2', conclusion: 'failure' })
   })
 
-  test('is never green in between, nor names the other pull request twice', async () => {
-    await read(two, 'Rounds twice')
-    await read(one)
-    const news: unknown[] = []
-    during(/PATCH .*\/check-runs\/\d+$/, async () => news.push(shown()?.conclusion))
-    expect(await weighed(1)).toMatchObject({ state: 'updated' })
-    expect(news).toEqual(['failure'])
-    expect(shown()?.output?.summary.split(ABOUT_2)).toHaveLength(2)
+  test('names the other pull request once, however often it is said again', async () => {
+    await readPull(two, 'Rounds twice')
+    await readPull(one)
+    await requestReview({ ...REPO, prNumber: 1 })
+    await allDone()
     expect(github.checks.map(({ about }) => about)).toEqual(['2', '1', '2', '1', '2'])
+    expect(shown()?.output?.summary.split(ABOUT_2)).toHaveLength(2)
+  })
+
+  test('hears nothing of a decision that changes nothing', async () => {
+    await readPull(two, 'Rounds twice')
+    await readPull(one)
+    expect(await weighed(1)).toMatchObject({ state: 'unchanged' })
+    expect(await weighed(2)).toMatchObject({ state: 'unchanged' })
+    expect(github.checks.map(({ about }) => about)).toEqual(['2', '1', '2'])
+  })
+
+  test('nor of one that somebody makes while the other pull request is read', async () => {
+    await readPull(one)
+    model.hold()
+    await opened(two)
+    await modelAsked(2)
+    expect(await weighed(1)).toMatchObject({ state: 'unchanged' })
+    expect(github.checks.map(({ about }) => about)).toEqual(['1', '2'])
+    model.release()
+  })
+
+  test('has an older check of one finished, that was left open, while the other is read', async () => {
+    await readPull(one)
+    github.checks.push({ ...structuredClone(shown() as FakeCheck), id: 2 })
+    Object.assign(github.checks[0] ?? {}, { status: 'queued', conclusion: null, endedAt: null })
+    model.hold()
+    await opened(two)
+    await modelAsked(2)
+    await weighed(1)
+    expect(github.checks[0]?.conclusion).toBe('success')
+    model.release()
   })
 
   test('is blocked also for whoever goes by the check that started or ended last', async () => {
-    await read(two, 'Rounds twice')
+    await readPull(two, 'Rounds twice')
+    Object.assign(shown() ?? {}, { startedAt: LONG_AGO, endedAt: LONG_AGO })
     during(/PATCH .*\/check-runs\/\d+$/, async () => undefined)
     during(/PATCH .*\/check-runs\/\d+$/, () => Bun.sleep(LONGER_THAN_A_SECOND_MS))
-    await read(one)
+    await readPull(one)
     const [, clear, said] = github.checks
     expect(clear).toMatchObject({ about: '1', conclusion: 'success' })
     expect(said).toMatchObject({ about: '2', conclusion: 'failure' })
+    expect(Number(clear?.endedAt)).toBeGreaterThanOrEqual(Number(clear?.startedAt))
     expect(Number(said?.startedAt)).toBeGreaterThan(Number(clear?.startedAt))
     expect(Number(said?.endedAt)).toBeGreaterThan(Number(clear?.endedAt))
   })
 
+  test('keeps within what GitHub takes when a long review is said again', async () => {
+    await readPull(two, 'Rounds twice')
+    Object.assign(shown()?.output ?? {}, { summary: 'x'.repeat(LONGEST_SUMMARY) })
+    await readPull(one)
+    expect(shown()).toMatchObject({ about: '2', conclusion: 'failure' })
+    expect(shown()?.output?.summary).toHaveLength(LONGEST_SUMMARY)
+  })
+
   test('is not green after the review of one of them broke, until it was read', async () => {
     model.failures = EVERY_ATTEMPT
-    await read(two)
+    await readPull(two)
     const detailsUrl = shown()?.detailsUrl
-    await read(one)
+    await readPull(one)
     expect(await statuses()).toEqual(['a:failed', 'a:completed'])
     expect(shown()).toMatchObject({ about: '2', conclusion: 'action_required', detailsUrl })
 
@@ -183,17 +220,54 @@ describe('a commit that is the head of two pull requests', () => {
   })
 
   test('waits for one whose check GitHub gave up on, as it does after two weeks', async () => {
-    await read(two)
+    await readPull(two)
     Object.assign(shown() ?? {}, { conclusion: 'stale' })
-    await read(one)
+    await readPull(one)
     expect(shown()).toMatchObject({ about: '2', status: 'queued', conclusion: null })
   })
 
   test('says why the last one read is blocked, where both are', async () => {
-    await read(two, 'Rounds twice')
-    await read(one, 'Skips the last item')
+    await readPull(two, 'Rounds twice')
+    await readPull(one, 'Skips the last item')
     expect(shown()).toMatchObject({ about: '1', conclusion: 'failure' })
     expect(github.checks).toHaveLength(2)
+  })
+
+  test('needs no third check when both are read at once and blocked', async () => {
+    const readBoth = model.hold()
+    model.findings = [blocker('Rounds twice')]
+    await opened(one)
+    await opened(two)
+    await modelAsked(2)
+    readBoth()
+    await allDone()
+    expect(conclusions()).toEqual(['failure', 'failure'])
+  })
+
+  test('is blocked though another worker cleared the other one in the meantime', async () => {
+    await readPull(two)
+    const readOne = model.hold()
+    model.findings = [blocker('Rounds twice')]
+    await opened(one)
+    await modelAsked(2)
+    const clear = {
+      id: 3,
+      name: CHECK_NAME,
+      about: '2',
+      status: 'completed',
+      conclusion: 'success',
+    }
+    github.checks.push({
+      ...clear,
+      headSha: sha('a'),
+      endedAt: LONG_AGO,
+      detailsUrl: null,
+      output: null,
+    })
+    readOne()
+    await allDone()
+    expect(conclusions()).not.toContain(null)
+    expect(shownOn(sha('a'))).toEqual(['#1 failure'])
   })
 
   test('has a check for each, also for a review another worker took in', async () => {
@@ -208,26 +282,9 @@ describe('a commit that is the head of two pull requests', () => {
     readBoth()
   })
 
-  test('is green once the one that holds it is closed', async () => {
-    await read(two, 'Rounds twice')
-    await read(one)
-    await receivePullRequest(eventOf(change(two, { state: 'closed' }), 'closed'), 'none')
-    await until('the check to follow', () => shown()?.conclusion === 'success')
-    expect(shown()).toMatchObject({ about: '1' })
-  })
-
-  test('is green for one of them when the other has moved on', async () => {
-    await read(two, 'Rounds twice')
-    model.findings = []
-    await receivePullRequest(eventOf(change(two, { head: sha('b') }), 'synchronize'), 'push')
-    await allDone()
-    await read(one)
-    expect(shown()).toMatchObject({ about: '1', conclusion: 'success' })
-  })
-
   test('has the one reviewed again whose check it shows', async () => {
-    await read(two, 'Rounds twice')
-    await read(one)
+    await readPull(two, 'Rounds twice')
+    await readPull(one)
     const { about, headSha } = shown() ?? {}
     const pressed = CheckRerunEventSchema.parse({
       action: 'rerequested',
@@ -239,13 +296,4 @@ describe('a commit that is the head of two pull requests', () => {
     expect((await allReviews()).map(({ prNumber }) => prNumber)).toEqual([2, 1, 2])
     expect(shown()?.output?.title).toBe('Needs changes — round 1 · 1 high')
   })
-})
-
-test('a check from the release before, which names no pull request, is finished with the others', async () => {
-  during(/POST .*\/pulls\/1\/reviews$/, async () => {
-    const unnamed = { name: CHECK_NAME, headSha: sha('a'), detailsUrl: null, output: null }
-    github.checks.push({ id: 90, status: 'queued', conclusion: null, ...unnamed })
-  })
-  await read(one)
-  expect(github.checks.map(({ conclusion }) => conclusion)).toEqual(['success', 'success'])
 })

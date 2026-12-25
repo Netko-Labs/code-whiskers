@@ -43,7 +43,7 @@ export const recordPullRequest = async (
     const isLate =
       known && (known.updatedAt > facts.updatedAt || (!askedAs && isUndecided(known, facts)))
     if (known?.syncedAt && isLate) {
-      return { pull: known, isNewBase: false, replacement: null, isNews: false }
+      return { pull: known, isNewBase: false, replacement: null, leftHead: null, isNews: false }
     }
     const values = {
       ...facts,
@@ -60,10 +60,13 @@ export const recordPullRequest = async (
         : await tx.insert(pullRequestTable).values(values).returning(),
     )
     const isNewBase = (known?.baseRef ?? pull.baseRef) !== pull.baseRef
+    const isLeaving =
+      known?.state === 'open' && (pull.state !== 'open' || pull.headSha !== known.headSha)
     return {
       pull,
       isNewBase,
       replacement: isNewBase ? await replaceReviews(tx, pull) : null,
+      leftHead: isLeaving ? known.headSha : null,
       isNews: !known || SHOWN_IN_CONSOLE.some((field) => known[field] !== pull[field]),
     }
   })

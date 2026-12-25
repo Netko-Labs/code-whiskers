@@ -5,12 +5,15 @@ import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whisk
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc } from 'drizzle-orm'
 import { forgetLimits } from '../../../src/limits/limits'
+import { receivePullRequest } from '../../../src/review'
 import { RETRY_DELAYS_MS } from '../../../src/review/retry'
 import { acceptReviews, land, ownFlights, ownReviewIds } from '../../../src/review/run/flights'
 import { serveQueue } from '../../../src/review/run/queue'
 import { dropStudioCache } from '../../../src/review/studio-client'
-import { answerAsGithub, github, resetGithub } from './github'
-import { answerAsModel, MODEL_KEY, model, resetModel } from './model'
+import { isBusy } from '../../../src/shared/busy'
+import { answerAsGithub, eventOf, github, resetGithub } from './github'
+import { answerAsModel, blocker, MODEL_KEY, model, resetModel } from './model'
+import type { FakeCheck, FakePull } from './types'
 
 const STUDIO = 'https://studio.test'
 const STUDIO_TOKEN = 'token-for-tests'
@@ -22,6 +25,7 @@ const reach = globalThis.fetch
 const before = { ...app, delays: [...RETRY_DELAYS_MS] }
 
 const paused = new Set<string>()
+const dismissed = new Set<string>()
 let isAway = false
 let credentials: Record<string, string> = {}
 let cap: number | null = null
@@ -48,6 +52,10 @@ export const studio = {
   disconnect: () => {
     app.internalToken = ''
   },
+  /** By the title of a finding. Done a second time, it takes the first one back. */
+  dismiss: (title: string) => {
+    if (!dismissed.delete(title)) dismissed.add(title)
+  },
   setKey: (key: string | undefined) => {
     credentials = key ? { OPENROUTER_API_KEY: key } : {}
     dropStudioCache('reviewer')
@@ -71,7 +79,11 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   if (pathname === '/api/internal/reviewer') {
     return Response.json({ settings: {}, credentials, limits: { maxConcurrentReviews: cap } })
   }
-  if (pathname === '/api/internal/suppressions') return Response.json([])
+  if (pathname === '/api/internal/suppressions') {
+    const dismissal = { itemKind: 'finding', status: 'dismissed', note: null }
+    const refs = [...dismissed].map((title) => `src/a.ts:${title}`)
+    return Response.json(refs.map((itemRef) => ({ ...dismissal, itemRef })))
+  }
   if (pathname !== '/api/internal/repository') return new Response(null, { status: 404 })
   return Response.json({
     isWatched: !paused.has(searchParams.get('repo') ?? ''),
@@ -105,6 +117,13 @@ export const allDone = () =>
     return ownReviewIds().length === 0
   })
 
+/** Until nothing is under way any more, also what nobody waits for. */
+export const allQuiet = () =>
+  until('the worker to be idle', async () => {
+    await serveQueue()
+    return ownReviewIds().length === 0 && !isBusy()
+  })
+
 /** The next attempt is so far away that only news of the pull request can end the wait for it. */
 export async function withSlowRetries(run: () => Promise<void>): Promise<void> {
   const quick = RETRY_DELAYS_MS.splice(0, RETRY_DELAYS_MS.length, 60_000, 60_000)
@@ -131,6 +150,13 @@ export const allReviews = (): Promise<Review[]> =>
 export const allPulls = () =>
   db.select().from(pullRequestTable).orderBy(asc(pullRequestTable.number))
 
+/** Opens it for the worker and has it read, with these blockers. */
+export async function readPull(pull: FakePull, ...titles: string[]): Promise<void> {
+  model.findings = titles.map(blocker)
+  await receivePullRequest(eventOf(pull, 'opened'), 'push')
+  await allDone()
+}
+
 /** Every review as `<commit>:<status>`, oldest first. */
 export const statuses = async (): Promise<string[]> =>
   (await allReviews()).map(({ headSha, status }) => `${headSha[0]}:${status}`)
@@ -138,6 +164,20 @@ export const statuses = async (): Promise<string[]> =>
 /** The check of a commit as GitHub shows it: the newest run counts. */
 export const checkOf = (headSha: string) =>
   github.checks.filter((check) => check.headSha === headSha).at(-1)
+
+const endOf = ({ endedAt }: FakeCheck) => endedAt ?? Number.POSITIVE_INFINITY
+
+/** What GitHub may show of the runs of a commit: the one made last, or any of those that ended last. */
+export function shownAmong(runs: FakeCheck[]): FakeCheck[] {
+  const lastEnd = Math.max(...runs.map(endOf))
+  return [...new Set([...runs.slice(-1), ...runs.filter((run) => endOf(run) === lastEnd)])]
+}
+
+/** The same for a commit, as `#<pull request> <conclusion>`. */
+export const shownOn = (headSha: string): string[] => {
+  const shown = shownAmong(github.checks.filter((check) => check.headSha === headSha))
+  return [...new Set(shown.map(({ about, conclusion }) => `#${about} ${conclusion}`))]
+}
 
 /** What the bot said about reviews that broke, leaving its merge briefs out. */
 export const failureComments = () =>
@@ -164,6 +204,7 @@ export function useFakeWorld(): void {
     await emptyTestDatabase(db)
     resetGithub()
     resetModel()
+    dismissed.clear()
     studio.comeBack()
     studio.resumeAll()
     studio.setKey(MODEL_KEY)

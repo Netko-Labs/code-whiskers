@@ -1,5 +1,4 @@
 import { createLogger } from '@code-whiskers/logger'
-import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { isOvertaken } from '../../queries'
@@ -8,9 +7,10 @@ import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef, startCheckRun } from '../github'
 import { isTransient } from '../retry'
 import type { CheckCompletion, CheckResult } from '../types'
+import { listRuns, openRunsOf } from './commit-runs'
+import { finish } from './finish'
 import { completionOf } from './output'
-import { holdsOnOthers, isAbout, sayAgain } from './shared-head'
-import type { CheckRun, LastWord } from './types'
+import type { LastWord } from './types'
 
 const logger = createLogger('whiskers-review')
 
@@ -40,23 +40,6 @@ function withoutCheck(ref: PrRef, headSha: string) {
     return null
   }
 }
-
-/** All our runs on a commit, also those of workers that stopped or run beside us. */
-async function listRuns({ owner, repo }: PrRef, headSha: string): Promise<CheckRun[]> {
-  const octokit = await octokitFor(owner, repo)
-  return await octokit.paginate('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
-    owner,
-    repo,
-    ref: headSha,
-    check_name: CHECK_NAME,
-    app_id: Number(whiskersEnvConfig.github.appId),
-    filter: 'all',
-    per_page: 100,
-  })
-}
-
-const openRunsOf = (ref: PrRef, runs: CheckRun[]): number[] =>
-  runs.filter((run) => run.status !== 'completed' && isAbout(ref, run)).map(({ id }) => Number(id))
 
 const openRunOf = async (ref: PrRef, headSha: string): Promise<number | null> => {
   const known = openRuns.get(keyOf(ref, headSha))
@@ -116,50 +99,9 @@ export function beginCheckRun(ref: PrRef, headSha: string): void {
   )
 }
 
-async function sendCompletion(
-  { owner, repo, prNumber }: PrRef,
-  headSha: string,
-  runId: number | null,
-  done: CheckCompletion,
-  endedAt?: Date,
-): Promise<void> {
-  const octokit = await octokitFor(owner, repo)
-  const completed = {
-    owner,
-    repo,
-    status: 'completed' as const,
-    conclusion: done.conclusion,
-    ...(endedAt && { completed_at: endedAt.toISOString() }),
-    ...(done.detailsUrl && { details_url: done.detailsUrl }),
-  }
-  const send = (output: Partial<CheckCompletion['output']> & { title: string; summary: string }) =>
-    runId === null
-      ? octokit.request('POST /repos/{owner}/{repo}/check-runs', {
-          ...completed,
-          name: CHECK_NAME,
-          head_sha: headSha,
-          external_id: String(prNumber),
-          output,
-        })
-      : octokit.request('PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}', {
-          ...completed,
-          check_run_id: runId,
-          output,
-        })
-  try {
-    await send(done.output)
-  } catch {
-    // A rejected annotation (hallucinated path, oversize) must not leave the
-    // check hanging in_progress — retry without the annotations.
-    const { annotations: _, ...output } = done.output
-    await send(output)
-  }
-}
-
 /**
- * Finishes the check of the commit a review was about: every run that is open for it, since GitHub
- * goes by the newest, or else a new one that is done the moment it exists. Nothing happens while
- * another review of the push has the last word: that one finishes it.
+ * Finishes the check of the commit a review was about: every run that is open for it. Nothing
+ * happens while another review of the push has the last word: that one finishes it.
  */
 async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
   const { headSha } = review
@@ -167,24 +109,13 @@ async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
   const own = openRuns.get(key)
   openRuns.delete(key)
   const runs = await listRuns(ref, headSha)
-  const runIds = new Set(openRunsOf(ref, runs))
+  const openIds = new Set(openRunsOf(ref, runs))
   const ownId = await own
-  if (ownId) runIds.add(ownId)
+  if (ownId) openIds.add(ownId)
   // Asked after the list was read: a review is in the database before its run is on GitHub, so
   // when no other one is to come, none of these runs is waiting for it.
   if (await isOvertaken(review)) return
-  const holds = done.conclusion === 'success' ? await holdsOnOthers(ref, headSha, runs) : []
-  let endedAt: Date | undefined
-  if (holds.length > 0) {
-    // Said again before this one turns green, so that the newest run never is.
-    const opened = runIds.size > 0 ? null : await startCheckRun(ref, headSha)
-    if (opened) runIds.add(opened)
-    endedAt = new Date()
-    for (const run of holds) await sayAgain(ref, run, endedAt)
-  }
-  for (const runId of runIds.size > 0 ? runIds : [null]) {
-    await sendCompletion(ref, headSha, runId, done, endedAt)
-  }
+  await finish(ref, headSha, runs, [...openIds], done)
 }
 
 async function say(word: LastWord): Promise<void> {
@@ -225,9 +156,10 @@ export async function endOpenRuns(
   if (!hasGithubApp()) return
   const { headSha } = review
   await inTurn(commitOf(ref, headSha), async () => {
-    const runIds = openRunsOf(ref, await listRuns(ref, headSha))
-    if (await isOvertaken(review)) return
-    for (const runId of runIds) await sendCompletion(ref, headSha, runId, done)
+    const runs = await listRuns(ref, headSha)
+    const openIds = openRunsOf(ref, runs)
+    if (openIds.length === 0 || (await isOvertaken(review))) return
+    await finish(ref, headSha, runs, openIds, done)
   })
 }
 

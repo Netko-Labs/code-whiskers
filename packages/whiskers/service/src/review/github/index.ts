@@ -1,4 +1,4 @@
-export { isCheckCurrent, startCheckRun } from './checks'
+export { startCheckRun } from './checks'
 export { installationIdOf, isSubscribed, octokitFor, readToken } from './client'
 export { acknowledge, postPrComment, replyToReviewComment, replyWhereAsked } from './comments'
 export { askIfChanged } from './conditional'

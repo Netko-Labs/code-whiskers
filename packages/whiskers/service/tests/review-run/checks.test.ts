@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { completeReview, dropOutdatedReviews } from '../../src/mutations'
-import { receivePullRequest } from '../../src/review'
+import { applyDecision, receivePullRequest } from '../../src/review'
 import { postCompletedCheckRun } from '../../src/review/check-run'
 import { CHECK_NAME } from '../../src/review/constants'
 import { sweepReviews } from '../../src/review/run/sweep'
@@ -13,11 +13,13 @@ import {
   checkOf,
   during,
   eventOf,
+  type FakeCheck,
   finishedCheckOf,
   github,
   model,
   modelAsked,
   openPull,
+  readPull,
   refuse,
   sha,
   statuses,
@@ -126,6 +128,15 @@ describe('the check of a commit, with a second container beside this one', () =>
     await receivePullRequest(eventOf(openPull(), 'opened'), 'push')
     await until('the check to be finished', () => checkOf(sha('a'))?.status === 'completed')
     expect(conclusions()).toEqual(['cancelled'])
+  })
+
+  test('has its older run finished too, when somebody decides something about it', async () => {
+    await readPull(openPull())
+    const [said] = github.checks
+    openElsewhere()
+    github.checks.push({ ...structuredClone(said as FakeCheck), id: 91 })
+    await applyDecision({ owner: 'acme', repo: 'shop', prNumber: 1 })
+    expect(conclusions()).toEqual(['success', 'success', 'success', 'success'])
   })
 
   test('keeps what the last review found, when an older verdict gets through to GitHub late', async () => {
