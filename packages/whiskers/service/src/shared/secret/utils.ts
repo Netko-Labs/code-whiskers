@@ -1,10 +1,8 @@
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
-/** Takes as long for a near miss as for any other. */
+const digestOf = (secret: string) => createHash('sha256').update(secret).digest()
+
+/** Takes as long for a near miss as for any other, and as long for one of another length. */
 export function isSameSecret(expected: string, presented: string): boolean {
-  // Byte lengths, not string lengths: timingSafeEqual throws when they differ.
-  const expectedBytes = Buffer.from(expected)
-  const presentedBytes = Buffer.from(presented)
-  if (expectedBytes.length !== presentedBytes.length) return false
-  return timingSafeEqual(expectedBytes, presentedBytes)
+  return timingSafeEqual(digestOf(expected), digestOf(presented))
 }

@@ -1,61 +1,26 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { ProjectKey } from '@code-whiskers/whiskers-domain'
+import { projectKeyTable, projectTable } from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
+import { eq } from 'drizzle-orm'
+import { projectForKey } from '../src/telemetry'
+import { enabledKeyMatching, keyDeletionOf, resolveProject } from '../src/tracker'
+import { eventually } from './support/eventually'
 
-// Dev self-provisions unknown projects; the refusal under test is production's.
-whiskersEnvConfig.app.dev = false
-
-const PROJECT = {
-  id: '7',
-  name: 'web',
-  repository: null,
-  legacyPublicKey: null,
-  createdAt: new Date(),
-}
-
-const keyOf = (id: string, publicKey: string, isEnabled: boolean): ProjectKey => ({
-  id,
-  projectId: PROJECT.id,
-  publicKey,
-  label: id,
-  isEnabled,
-  createdAt: new Date(),
-  lastUsedAt: null,
-})
-
-const KEYS = [keyOf('a', 'a'.repeat(32), true), keyOf('b', 'b'.repeat(32), true)]
-const DISABLED = keyOf('c', 'c'.repeat(32), false)
-const touched: string[] = []
-
-// Bun keeps a module mock for the rest of the process: spread the real module.
-const realGetProject = await import('../src/queries/tracker/get-project')
-mock.module('../src/queries/tracker/get-project', () => ({
-  ...realGetProject,
-  getProject: async (id: string) => (id === PROJECT.id ? PROJECT : undefined),
-}))
-const realGetProjects = await import('../src/queries/tracker/get-projects')
-mock.module('../src/queries/tracker/get-projects', () => ({
-  ...realGetProjects,
-  getProjectKeys: async (projectId: string) =>
-    projectId === PROJECT.id ? [...KEYS, DISABLED] : [],
-}))
-const realKeyUsage = await import('../src/tracker/key-usage')
-mock.module('../src/tracker/key-usage', () => ({
-  ...realKeyUsage,
-  touchKey: (keyId: string) => touched.push(keyId),
-}))
-
-const { enabledKeyMatching, keyDeletionOf, resolveProject } = await import('../src/tracker')
-const { enabledKeyLookup } = await import('../src/telemetry')
+const FIRST = { id: 'a', publicKey: 'a'.repeat(32), isEnabled: true }
+const SECOND = { id: 'b', publicKey: 'b'.repeat(32), isEnabled: true }
+const DISABLED = { id: 'c', publicKey: 'c'.repeat(32), isEnabled: false }
+const KEYS = [FIRST, SECOND]
 
 describe('enabledKeyMatching', () => {
   test('any enabled key of the project authenticates', () => {
-    expect(enabledKeyMatching(KEYS, 'a'.repeat(32))?.id).toBe('a')
-    expect(enabledKeyMatching(KEYS, 'b'.repeat(32))?.id).toBe('b')
+    expect(enabledKeyMatching(KEYS, FIRST.publicKey)?.id).toBe('a')
+    expect(enabledKeyMatching(KEYS, SECOND.publicKey)?.id).toBe('b')
   })
 
   test('a disabled, unknown or missing key does not', () => {
-    expect(enabledKeyMatching([DISABLED], 'c'.repeat(32))).toBeUndefined()
+    expect(enabledKeyMatching([DISABLED], DISABLED.publicKey)).toBeUndefined()
     expect(enabledKeyMatching(KEYS, 'd'.repeat(32))).toBeUndefined()
     expect(enabledKeyMatching(KEYS, 'a')).toBeUndefined()
     expect(enabledKeyMatching(KEYS, undefined)).toBeUndefined()
@@ -72,36 +37,55 @@ describe('keyDeletionOf', () => {
   })
 
   test('the last enabled key cannot go', () => {
-    expect(keyDeletionOf([KEYS[0] as ProjectKey, DISABLED], 'a')).toBe('last-enabled')
+    expect(keyDeletionOf([FIRST, DISABLED], 'a')).toBe('last-enabled')
   })
 
   test('a disabled key can always go, and an unknown one is missing', () => {
-    expect(keyDeletionOf([KEYS[0] as ProjectKey, DISABLED], 'c')).toBe('allowed')
+    expect(keyDeletionOf([FIRST, DISABLED], 'c')).toBe('allowed')
     expect(keyDeletionOf(KEYS, 'zz')).toBe('missing')
   })
 })
 
-describe('resolveProject — DSN auth at ingest', () => {
-  test('either enabled key reaches the project and is marked used', async () => {
-    expect((await resolveProject('7', 'a'.repeat(32)))?.id).toBe('7')
-    expect((await resolveProject('7', 'b'.repeat(32)))?.id).toBe('7')
-    expect(touched).toEqual(['a', 'b'])
+describe('a key where data comes in', () => {
+  const { app } = whiskersEnvConfig
+  const { dev } = app
+  const lastUseOf = async ({ publicKey }: typeof FIRST) => {
+    const [key] = await db
+      .select({ lastUsedAt: projectKeyTable.lastUsedAt })
+      .from(projectKeyTable)
+      .where(eq(projectKeyTable.publicKey, publicKey))
+    return key?.lastUsedAt
+  }
+
+  // Dev self-provisions unknown projects; the refusal under test is production's.
+  beforeAll(() => Object.assign(app, { dev: false }))
+  afterAll(() => Object.assign(app, { dev }))
+  beforeEach(async () => {
+    await emptyTestDatabase(db)
+    await db.insert(projectTable).values({ id: '7', name: 'web' })
+    await db.insert(projectKeyTable).values(
+      [...KEYS, DISABLED].map(({ id, publicKey, isEnabled }) => ({
+        projectId: '7',
+        label: id,
+        publicKey,
+        isEnabled,
+      })),
+    )
   })
 
-  test('a disabled key is refused (the route answers 401)', async () => {
-    expect(await resolveProject('7', 'c'.repeat(32))).toBeUndefined()
-    expect(touched).not.toContain('c')
+  test.each([
+    ['an SDK', (key: string) => resolveProject('7', key)],
+    ['an exporter', projectForKey],
+  ])('%s gets in with any that is enabled, and it is marked used', async (_, enter) => {
+    for (const key of KEYS) {
+      expect(await enter(key.publicKey)).toMatchObject({ id: '7' })
+      await eventually(async () => expect(await lastUseOf(key)).toBeInstanceOf(Date))
+    }
+    expect(await enter(DISABLED.publicKey)).toBeUndefined()
+    expect(await lastUseOf(DISABLED)).toBeNull()
   })
 
   test("another project's id does not take this project's key", async () => {
-    expect(await resolveProject('8', 'a'.repeat(32))).toBeUndefined()
-  })
-})
-
-describe('enabledKeyLookup — OTLP auth', () => {
-  test('only an enabled key names a project', () => {
-    const { sql, params } = enabledKeyLookup('k'.repeat(32)).toSQL()
-    expect(sql).toContain('"project_key"."is_enabled" = $')
-    expect(params).toContain(true)
+    expect(await resolveProject('8', FIRST.publicKey)).toBeUndefined()
   })
 })

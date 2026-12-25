@@ -46,7 +46,7 @@ export const getIssueTags = async (issueId: string): Promise<TagDistribution[]> 
     )
     select r.key, r.value, r.n from ranked r join top_keys k on k.key = r.key
     where r.value_rank <= ${TOP_TAG_VALUES}
-    order by r.key_total desc, r.key, r.n desc`)) as Row[]
+    order by r.key_total desc, r.key, r.value_rank`)) as Row[]
 
   const byKey = new Map<string, TagDistribution>()
   for (const row of rows) {

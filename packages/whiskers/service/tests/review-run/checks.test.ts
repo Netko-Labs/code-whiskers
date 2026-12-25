@@ -229,8 +229,11 @@ describe('the check of a push that waits', () => {
     await pushed(pull, sha('b'))
     model.release()
     await allDone()
-    const check = await finishedCheckOf(sha('b'))
-    expect(github.calls.filter((call) => call.endsWith(`/${check?.id}`))).toHaveLength(1)
+    await finishedCheckOf(sha('b'))
+    const ends = github.checkHistory
+      .flat()
+      .filter(({ headSha, conclusion }) => headSha === sha('b') && conclusion)
+    expect(ends).toHaveLength(1)
     expect(conclusions().toSorted()).toEqual(['cancelled', 'cancelled', 'success'])
   })
 })

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test'
+import { MAX_TOUCHED_KEYS } from './constants'
 import { createTouch } from './touch'
 
 const EVERY_MS = 60_000
@@ -31,4 +32,15 @@ test('a write that failed does not hold back the next one', async () => {
   await Promise.resolve()
   touch('a', write('a'))
   expect(written).toEqual(['a 0'])
+})
+
+test('it starts over rather than remember more keys than it has room for', () => {
+  const touch = createTouch(EVERY_MS)
+  touch('a', write('a'))
+  for (let key = 1; key < MAX_TOUCHED_KEYS; key += 1) touch(`${key}`, async () => {})
+  touch('a', write('a'))
+  expect(written).toEqual(['a 0'])
+  touch('one more', write('one more'))
+  touch('a', write('a'))
+  expect(written).toEqual(['a 0', 'one more 0', 'a 0'])
 })

@@ -90,14 +90,15 @@ export function isAnswered(route: string): boolean {
   return isMadeOfPieces(asked) || [...pieces].some((piece) => piece.endsWith(asked))
 }
 
+/** Not there to look at, so all its words must be in the code. */
+const isBuilt = (pattern: string): boolean =>
+  git('check-ignore', '--quiet', `${pattern}/built`).exitCode === 0 &&
+  unknownIn(pattern).length === 0
+
 /** A file, a folder or what a build writes; `{app}`, `<name>` and `…` stand for anything. */
 export function isInTree(name: string): boolean {
   const pattern = name.replace(/\{[\w-]+\}|<[\w-]+>|…/g, '*').replace(/\/$/, '')
-  return (
-    matching(pattern).length > 0 ||
-    matching(`${pattern}/**`).length > 0 ||
-    git('check-ignore', '--quiet', `${pattern}/built`).exitCode === 0
-  )
+  return matching(pattern).length > 0 || matching(`${pattern}/**`).length > 0 || isBuilt(pattern)
 }
 
 /** The anchors GitHub gives the headings of a document. */

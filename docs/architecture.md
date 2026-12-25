@@ -840,9 +840,9 @@ gets none of its own, because ingest reads one before it writes it. `review` and
 after the worker's advisory lock, and both at once (`0020` in
 `packages/whiskers/repository/src/db/drizzle` is the pattern).
 
-**Going back** one version needs nothing. A studio from before 25 December 2026 does not know a rule
-that waits for a destination, so mute those first, on its database:
-`update alert_rule set state = 'muted' where state = 'waiting'`.
+**Going back** one version needs nothing, with one exception: a studio from before 25 December 2026
+does not know a rule that waits for a destination. Before going back to one, mute those on its
+database: `update alert_rule set state = 'muted' where state = 'waiting'`.
 
 ## Known limits
 

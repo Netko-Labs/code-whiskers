@@ -4,12 +4,12 @@ export const BRIGHT = '\x1b[1m'
 export const RED = '\x1b[31m'
 export const GREEN = '\x1b[32m'
 export const YELLOW = '\x1b[33m'
-export const BLUE = '\x1b[34m'
-export const MAGENTA = '\x1b[35m'
+const BLUE = '\x1b[34m'
+const MAGENTA = '\x1b[35m'
 export const CYAN = '\x1b[36m'
 export const GRAY = '\x1b[90m'
 export const BRIGHT_MAGENTA = '\x1b[95m'
-export const WHITE_ON_RED = '\x1b[41m\x1b[37m'
+const WHITE_ON_RED = '\x1b[41m\x1b[37m'
 
 // Kawaii level prefixes with Japanese flair and attitude ψ(｀∇´)ψ
 export const KAWAII_PREFIXES: Record<string, string> = {

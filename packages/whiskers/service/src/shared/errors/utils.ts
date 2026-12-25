@@ -10,3 +10,9 @@ export function httpStatusOf(error: unknown): number | undefined {
   const { status, statusCode } = (error ?? {}) as HttpFailure
   return status ?? statusCode
 }
+
+/** GitHub does not have it: 422 is its answer to a sha or a comment that is not there. */
+export function isNotFound(error: unknown): boolean {
+  const status = httpStatusOf(error)
+  return status === 404 || status === 422
+}

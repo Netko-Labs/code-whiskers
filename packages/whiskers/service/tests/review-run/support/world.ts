@@ -144,8 +144,11 @@ export async function endReviews(): Promise<void> {
 export const modelAsked = (times: number) =>
   until(`call ${times} to the model`, () => model.prompts.length >= times)
 
-export const allReviews = (): Promise<Review[]> =>
-  db.select().from(reviewTable).orderBy(asc(reviewTable.createdAt))
+/** Oldest first. Rows of one insert share their time: those go by pull request and commit. */
+export const allReviews = (): Promise<Review[]> => {
+  const { createdAt, prNumber, headSha } = reviewTable
+  return db.select().from(reviewTable).orderBy(asc(createdAt), asc(prNumber), asc(headSha))
+}
 
 export const allPulls = () =>
   db.select().from(pullRequestTable).orderBy(asc(pullRequestTable.number))

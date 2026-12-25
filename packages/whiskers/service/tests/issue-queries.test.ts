@@ -142,6 +142,23 @@ describe('getIssue', () => {
     expect(histogram).toHaveLength(24)
     expect(histogram.at(-1)?.count).toBe(1)
   })
+
+  test('tag values seen equally often keep the order of their names', async () => {
+    const events = [
+      { plan: 'pro', region: 'us', route: '/b' },
+      { plan: 'free', region: 'eu', route: '/a' },
+      { region: 'ap' },
+      { region: 'sa', route: '/c' },
+    ]
+    let issueId = ''
+    for (const tags of events) issueId = (await send(WEB, boom({ tags }))).issueId
+    const { tags = [] } = (await getIssue(issueId, '24h')) ?? {}
+    expect(tags.map(({ key, values }) => [key, ...values.map(({ value }) => value)])).toEqual([
+      ['region', 'ap', 'eu', 'sa', 'us'],
+      ['route', '/a', '/b', '/c'],
+      ['plan', 'free', 'pro'],
+    ])
+  })
 })
 
 describe('an event from before ingest dropped what jsonb refuses', () => {

@@ -25,4 +25,5 @@ test('a day is named on the reader’s calendar, or on the worker’s where it c
   expect(formatDay(counted, 'UTC')).toBe('Dec 24')
   expect(formatDay(counted, 'America/New_York')).toBe('Dec 23')
   expect(formatFullDay(counted, 'UTC')).toBe('Thu, Dec 24')
+  expect(formatFullDay(counted, 'America/New_York')).toBe('Wed, Dec 23')
 })
