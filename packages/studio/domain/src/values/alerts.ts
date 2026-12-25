@@ -31,3 +31,5 @@ export const ALERT_TEXT_MAX = 2_000
 export const MAX_RULE_PROJECTS = 20
 export const MAX_RULE_DESTINATIONS = 20
 export const FIRING_RETENTION_DAYS = 90
+/** Characters an address may spend on the ids of a repository's projects. */
+export const PROJECT_IDS_MAX = 8_000

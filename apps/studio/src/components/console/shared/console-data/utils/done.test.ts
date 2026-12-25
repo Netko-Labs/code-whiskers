@@ -4,7 +4,7 @@ import type { WhiskersProject } from '@/integrations/whiskers'
 import { issueRow, pullRow, reviewRow, triageRecord } from '../../console-fixtures'
 import { resolveScope, UNSCOPED } from '../../console-scope'
 import { consoleItemsOf } from './collect'
-import { doneRecords, matchRecords, mergePulls } from './done'
+import { doneRecords, matchRecords } from './done'
 
 const HOUR_MS = 60 * 60 * 1000
 const NOW = new Date(Date.UTC(2026, 11, 24, 12, 0))
@@ -45,13 +45,6 @@ describe('doneRecords', () => {
       ),
     ).toEqual(['i2'])
   })
-})
-
-test('a pull request in both lists is the one from the list that says it is open', () => {
-  const open = pullRow({ title: 'open' })
-  const [first, second] = mergePulls([open], [pullRow({ owner: 'Acme' }), pullRow({ number: 8 })])
-  expect(first).toBe(open)
-  expect(second?.number).toBe(8)
 })
 
 describe('matchRecords', () => {

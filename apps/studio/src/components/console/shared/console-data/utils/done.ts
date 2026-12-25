@@ -1,6 +1,4 @@
 import type { TriageItemKind, TriageRecord } from '@/integrations/studio-api'
-import type { WhiskersPullRequest } from '@/integrations/whiskers'
-import { slugOf } from '@/shared/github-url'
 import type { ConsoleItem } from '../../console-model'
 import { type ConsoleScope, isInScope, PROJECT_SCOPE_PREFIX } from '../../console-scope'
 import type { DoneItemsResult } from '../types'
@@ -16,16 +14,6 @@ export function doneRecords(records: TriageRecord[], now: Date): TriageRecord[] 
     .filter((record) => record.updatedAt.getTime() >= since && !isAwayUntil(record, now))
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
     .slice(0, DONE_READ)
-}
-
-/** One row per pull request; the read that says it is still open goes first. */
-export function mergePulls(...lists: WhiskersPullRequest[][]): WhiskersPullRequest[] {
-  const byRef = new Map<string, WhiskersPullRequest>()
-  for (const pull of lists.flat()) {
-    const ref = `${slugOf(pull)}#${pull.number}`.toLowerCase()
-    if (!byRef.has(ref)) byRef.set(ref, pull)
-  }
-  return [...byRef.values()]
 }
 
 /** A decision is kept under the project or the repository of its item. */

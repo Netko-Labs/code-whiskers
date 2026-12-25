@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { AlertRule, AlertRuleInput } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
+import { resolveScope, UNSCOPED } from '../../../shared/console-scope'
 import type { RuleDraft, RuleEditorSearchInput } from './types'
 import {
   draftFromRule,
@@ -19,6 +20,7 @@ import {
   problemsOf,
   standingProblems,
   suggestionsOf,
+  unreachableReason,
   windowOptions,
 } from './utils'
 import { EMPTY_DRAFT } from './values'
@@ -98,6 +100,16 @@ describe('problemsOf', () => {
     expect(standingProblems(emptied, {})).toEqual({})
     expect(standingProblems(problemsOf(draft(), destinations), orphan)).toEqual({})
   })
+})
+
+test('a window lets one minute more through than it has, and a count past that is never reached', () => {
+  const waitingFor = (threshold: string) => draft({ threshold, windowMinutes: 5 })
+  expect(unreachableReason(waitingFor('3600'), 600)).toBeNull()
+  expect(unreachableReason(waitingFor('3601'), 600)).toBe(
+    'At most 3,600 errors from one project get through in 5 minutes, so this will never fire.',
+  )
+  expect(unreachableReason(waitingFor('3601'), undefined)).toBeNull()
+  expect(unreachableReason(waitingFor(''), 600)).toBeNull()
 })
 
 test('a review rule does not keep filters it cannot use', () => {
@@ -215,28 +227,6 @@ describe('templates and search', () => {
     expect(draftFromTemplate(undefined)).toEqual(EMPTY_DRAFT)
   })
 
-  test('a rule asked for one project watches that one, for the organization that owns it', () => {
-    const orgs = [
-      { installationId: 1, login: 'acme' },
-      { installationId: 2, login: 'other' },
-    ] as Organization[]
-    const project = (repository: string) => ({ id: '7', repository }) as WhiskersProject
-    const watched = { isAnyProject: false, projectIds: ['7'] }
-    expect(newRuleDraft('new-issues', project('Other/web'), orgs)).toMatchObject({
-      ...watched,
-      installationId: 2,
-      environment: 'production',
-    })
-    expect(newRuleDraft(undefined, undefined, orgs)).toMatchObject({
-      isAnyProject: true,
-      installationId: 1,
-    })
-    expect(newRuleDraft(undefined, undefined, [])).toBeNull()
-    const toChoose = { isAnyProject: false, projectIds: [], installationId: 1 }
-    expect(newRuleDraft(undefined, project('gone/web'), orgs)).toMatchObject(toChoose)
-    expect(newRuleDraft(undefined, null, orgs)).toMatchObject(toChoose)
-  })
-
   test('what an address starts a rule with is a template there is and a project’s id', () => {
     const search = (raw: object) => parseRuleEditorSearch(raw as RuleEditorSearchInput)
     expect(search({ template: 'regressions', project: 7 })).toEqual({
@@ -244,5 +234,53 @@ describe('templates and search', () => {
       project: '7',
     })
     expect(search({ template: 'nope' })).toEqual({})
+  })
+})
+
+describe('a new rule', () => {
+  const orgs = [
+    { installationId: 1, login: 'acme' },
+    { installationId: 2, login: 'other' },
+  ] as Organization[]
+  const project = (id: string, repository: string | null) =>
+    ({ id, name: `app-${id}`, repository }) as WhiskersProject
+  const projects = [
+    project('7', 'Other/web'),
+    project('8', 'other/web'),
+    project('9', 'gone/web'),
+    project('5', null),
+  ]
+  const startedIn = (value: string | null, picked?: string, known = projects) =>
+    newRuleDraft('new-issues', resolveScope(value, known, picked), known, orgs)
+
+  test('for one project or repository watches just that, for whoever owns it', () => {
+    expect(startedIn('project:7')).toMatchObject({
+      isAnyProject: false,
+      projectIds: ['7'],
+      installationId: 2,
+      environment: 'production',
+    })
+    expect(startedIn('other/web')).toMatchObject({ projectIds: ['7', '8'], installationId: 2 })
+    expect(startedIn('project:5', 'other')).toMatchObject({ projectIds: ['5'], installationId: 2 })
+  })
+
+  test('starts on every project of the organization that is picked, or of the first', () => {
+    expect(startedIn(null, 'other')).toMatchObject({ isAnyProject: true, installationId: 2 })
+    expect(startedIn(null)).toMatchObject({ isAnyProject: true, installationId: 1 })
+    expect(newRuleDraft(undefined, UNSCOPED, projects, [])).toBeNull()
+  })
+
+  test('for a repository it cannot name the projects of is for all of its organization', () => {
+    const many = Array.from({ length: 21 }, (_, index) => project(`${index}`, 'other/web'))
+    const isAll = { isAnyProject: true, projectIds: [], installationId: 2 }
+    expect(startedIn('other/docs')).toMatchObject(isAll)
+    expect(startedIn('other/web', undefined, many)).toMatchObject(isAll)
+    expect(startedIn('other/web', undefined, many.slice(1))?.projectIds).toHaveLength(20)
+  })
+
+  test('for a project that is gone, or nobody’s here, is left to choose', () => {
+    const toChoose = { isAnyProject: false, projectIds: [], installationId: 1 }
+    expect(startedIn('project:99')).toMatchObject(toChoose)
+    expect(startedIn('project:9')).toMatchObject(toChoose)
   })
 })

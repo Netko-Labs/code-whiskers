@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { fetchStudio, okSchema, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import {
+  type AlertFiringsFilter,
   type AlertRuleInput,
   type AlertRulePatch,
   alertCreatedSchema,
@@ -8,6 +9,7 @@ import {
   alertPreviewSchema,
   alertRuleListSchema,
   alertRuleSchema,
+  firingsPath,
 } from './lib'
 
 /** Realtime's `alerts` topic invalidates both keys under the studio root. */
@@ -39,14 +41,10 @@ export const alertRuleQuery = (id: string) =>
     retry: false,
   })
 
-export const alertFiringsQuery = (ruleId?: string) =>
+export const alertFiringsQuery = (filter: AlertFiringsFilter = {}) =>
   queryOptions({
-    queryKey: [STUDIO_QUERY_KEY, ALERT_FIRINGS_KEY, ruleId ?? 'all'],
-    queryFn: () =>
-      fetchStudio(
-        ruleId ? `/alerts/firings?ruleId=${ruleId}&limit=50` : '/alerts/firings?limit=100',
-        alertFiringListSchema,
-      ),
+    queryKey: [STUDIO_QUERY_KEY, ALERT_FIRINGS_KEY, filter],
+    queryFn: () => fetchStudio(firingsPath(filter), alertFiringListSchema),
     refetchInterval: ({ state }) =>
       state.data?.some((firing) => firing.isSending) ? SENDING_REFETCH_MS : false,
   })

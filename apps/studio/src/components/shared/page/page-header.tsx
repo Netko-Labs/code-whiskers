@@ -17,7 +17,10 @@ export function PageHeader({
         <div className="flex min-w-0 flex-1 basis-96 items-start gap-3">
           {lead && <span className="flex min-h-7 shrink-0 items-center">{lead}</span>}
           <div className="flex min-w-0 flex-col gap-1">
-            <Title className="m-0 text-balance break-words font-semibold text-foreground text-title">
+            <Title
+              dir="auto"
+              className="m-0 max-w-full self-start text-balance break-words font-semibold text-foreground text-title"
+            >
               {title}
             </Title>
             {description && (

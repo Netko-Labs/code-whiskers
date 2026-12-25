@@ -34,6 +34,7 @@ export function PullRequestsToolbar({ search, update, list }: PullRequestsPartPr
           label="Mine"
           icon={IconUser}
           title="Pull requests you opened on GitHub"
+          isOnly
           isOn={!!search.mine}
           onToggle={() => update({ mine: search.mine ? undefined : '1' })}
         />

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ResponseError } from '@/integrations/observability'
 import { createIntegration, updateIntegration } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { startingOrganization, useConsoleScope } from '../../../../../shared/console-scope'
 import { useRefreshDestinations } from '../../../destination-actions'
 import type { DestinationFields, DestinationFormModel, DestinationFormProps } from '../types'
 import { kindOf, patchOf, problemsOf } from '../utils'
@@ -16,11 +17,12 @@ export function useDestinationForm({
   installations,
   onSaved,
 }: DestinationFormProps): DestinationFormModel {
+  const owner = startingOrganization(useConsoleScope(), installations)
   const [fields, setFields] = useState<DestinationFields>({
     name: destination?.name ?? '',
     url: '',
     kind: null,
-    installationId: String(installations[0]?.installationId ?? ''),
+    installationId: String(owner?.installationId ?? ''),
   })
   const [isTried, setTried] = useState(false)
   const refresh = useRefreshDestinations()

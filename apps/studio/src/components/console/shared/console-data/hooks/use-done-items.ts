@@ -11,6 +11,7 @@ import {
 import type { ConsoleScope } from '../../console-scope'
 import type { DoneItemsResult } from '../types'
 import {
+  answerInScope,
   answerOf,
   consoleItemsOf,
   doneRecords,
@@ -55,7 +56,7 @@ export function useDoneItems(scope: ConsoleScope, isOn: boolean, now: Date): Don
   const sources = useSources({
     issues: answerOf(issues),
     reviews: open.data ? answerOf(recent, open.data.isCut) : open,
-    logs: answerOf(logs),
+    logs: answerInScope(answerOf(logs), scope, projects),
     decisions: answerOf(decisions, records.length >= DONE_READ),
     projects,
     viewer,

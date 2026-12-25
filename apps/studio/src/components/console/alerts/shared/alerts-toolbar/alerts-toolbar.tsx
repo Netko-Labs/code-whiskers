@@ -1,18 +1,12 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { useNavigate } from '@tanstack/react-router'
 import { PageTabs } from '@/components/shared/page'
 import { Toolbar } from '@/components/shared/toolbar'
 import { TopbarNote } from '../../../console-topbar'
-import {
-  ALERTS_TABS,
-  type AlertsToolbarProps,
-  TABS_ABOVE_FILTERS,
-  troubleOf,
-  useAlertCounts,
-} from './lib'
+import { ScopePicker } from '../../../scope-picker'
+import { ALERTS_TABS, type AlertsToolbarProps, troubleOf, useAlertCounts } from './lib'
 
-/** What the three alert pages share: the way between them, and what is wrong on this one. */
-export function AlertsToolbar({ tab, children }: AlertsToolbarProps) {
+/** What the three alert pages share: where they look, the way between them, and what is wrong here. */
+export function AlertsToolbar({ tab, isScoped = true, children }: AlertsToolbarProps) {
   const navigate = useNavigate()
   const counts = useAlertCounts()
   const trouble = troubleOf(tab, counts)
@@ -21,10 +15,10 @@ export function AlertsToolbar({ tab, children }: AlertsToolbarProps) {
     <>
       {trouble && <TopbarNote isTrouble>{trouble}</TopbarNote>}
       <Toolbar>
+        {isScoped && !counts.isBare && <ScopePicker />}
         <PageTabs
           label="Alerts"
           placement="toolbar"
-          className={cn(children && TABS_ABOVE_FILTERS)}
           items={ALERTS_TABS.map((item) => ({
             key: item.key,
             label: item.label,

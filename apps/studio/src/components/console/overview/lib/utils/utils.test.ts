@@ -95,10 +95,10 @@ describe('toFeedEntries', () => {
       ],
       [review('completed', 'request_changes'), review('running', null)],
     )
-    expect(entries.map((entry) => [said(entry), entry.subject])).toEqual([
-      ['Regressed in aaaaaaa', 'TypeError in checkout'],
-      ['Requested changes on #7', 'web · Login'],
-      ['Juan Pérez resolved', 'TypeError in checkout'],
+    expect(entries.map((entry) => [said(entry), entry.place, entry.subject])).toEqual([
+      ['Regressed in aaaaaaa', null, 'TypeError in checkout'],
+      ['Requested changes on #7', 'web', 'Login'],
+      ['Juan Pérez resolved', null, 'TypeError in checkout'],
     ])
     expect(entries.map((entry) => entry.link)).toEqual([
       { kind: 'issue', issueId: ISSUE_ID },
@@ -128,7 +128,8 @@ describe('toFeedEntries', () => {
     )
     expect(entry).toMatchObject({
       reference: '#7',
-      subject: 'web · Login',
+      place: 'web',
+      subject: 'Login',
       link: { kind: 'review', reviewId: 'r-completed' },
     })
   })

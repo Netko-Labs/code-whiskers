@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { MAX_SCOPED_PROJECTS } from '@code-whiskers/whiskers-domain'
+import { MAX_SCOPE_LENGTH, MAX_SCOPED_PROJECTS } from '@code-whiskers/whiskers-domain'
 import { fakeService } from './support/service'
 
 const asked: Array<{ projectIds?: string[]; owner?: string }> = []
@@ -16,7 +16,8 @@ const { insightRoutes } = await import('../src/routes/insights')
 const get = (search: string) =>
   insightRoutes.handle(new Request(`http://whiskers.test/v1/overview?${search}`))
 
-const ids = (count: number) => Array.from({ length: count }, (_, i) => `${4_510_000_000_000 + i}`)
+/** Counted up from `first`, as the sequence does it. */
+const ids = (count: number, first = 1) => Array.from({ length: count }, (_, at) => `${first + at}`)
 
 test('an organization of many projects is read whole', async () => {
   const projectIds = ids(MAX_SCOPED_PROJECTS)
@@ -26,7 +27,10 @@ test('an organization of many projects is read whole', async () => {
 
 test('more than one read covers is refused, never answered for some of them', async () => {
   const before = asked.length
-  const response = await get(`projectId=${ids(MAX_SCOPED_PROJECTS + 1).join(',')}`)
-  expect(response.status).toBe(422)
+  const longIds = ids(600, 4_510_000_000_000).join(',')
+  expect(longIds.length).toBeGreaterThan(MAX_SCOPE_LENGTH)
+  for (const list of [ids(MAX_SCOPED_PROJECTS + 1).join(','), longIds]) {
+    expect((await get(`projectId=${list}`)).status).toBe(422)
+  }
   expect(asked).toHaveLength(before)
 })

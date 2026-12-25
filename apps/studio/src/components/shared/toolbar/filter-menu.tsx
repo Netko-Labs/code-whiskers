@@ -15,10 +15,16 @@ export function FilterMenu({
   options,
   selected,
   onToggle,
+  isOnly,
 }: FilterMenuProps) {
   return (
     <DropdownMenu>
-      <FilterTrigger label={label} icon={icon} chosen={labelsOf(options, selected)} />
+      <FilterTrigger
+        label={label}
+        icon={icon}
+        chosen={labelsOf(options, selected)}
+        isOnly={isOnly}
+      />
       <DropdownMenuContent align="start" sideOffset={6} className={FILTER_MENU}>
         {options.map((option) => (
           <DropdownMenuCheckboxItem

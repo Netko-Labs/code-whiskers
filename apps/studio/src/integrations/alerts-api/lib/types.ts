@@ -35,6 +35,17 @@ export type AlertRuleInput = {
   actionIntervalMinutes: number
 }
 
+/**
+ * One rule's alerts, or one place's: what an organization's rules sent, or what was about a repository
+ * or one of its projects. Without either, everything the reader can see.
+ */
+export type AlertFiringsFilter = {
+  ruleId?: string
+  organization?: string
+  repository?: string
+  projectIds?: string[]
+}
+
 export type AlertRulePatch = Partial<Omit<AlertRuleInput, 'installationId'>> & {
   isMuted?: boolean
 }

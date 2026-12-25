@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SavedQuery } from '@/integrations/studio-api'
 import type { IssueListKind, IssueSearch } from '../../../issues'
+import type { ConsoleScope } from '../../../shared/console-scope'
 import type { LogSearch } from '../../logs-explorer'
 import type { TraceSearch } from '../../traces'
 
@@ -11,6 +12,16 @@ export type SavedDestination =
   | { section: 'live-logs'; search: LogSearch & SavedPlace }
   | { section: 'traces'; search: TraceSearch & SavedPlace }
   | { section: 'issues'; kind: IssueListKind; search: IssueSearch & SavedPlace }
+
+export type SavedQueriesState = {
+  scope: ConsoleScope
+  /** Whatever is picked; undefined until it was read. */
+  all: SavedQuery[] | undefined
+  /** Those of `scope`. */
+  views: SavedQuery[]
+  isLoading: boolean
+  wordsOf: (saved: SavedQuery) => string
+}
 
 export type SavedQueryGroup = {
   key: 'mine' | 'team'
@@ -52,9 +63,10 @@ export type SavedQueryLinkProps = {
   children: ReactNode
 }
 
-export type SavedQueryListProps = {
+export type SavedQueryListProps = Pick<SavedQueriesState, 'wordsOf'> & {
   groups: SavedQueryGroup[]
-  wordsOf: (saved: SavedQuery) => string
+  /** The organization that sharing one starts with. */
+  preferredTeam: string | null
 }
 
 export type SavedQueryMenuProps = Pick<SavedQueryRowProps, 'saved' | 'onEdit'> & {

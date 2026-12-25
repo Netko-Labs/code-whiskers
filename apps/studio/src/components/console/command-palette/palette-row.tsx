@@ -15,7 +15,9 @@ export function PaletteRow({ command, onOpen }: PaletteRowProps) {
           <command.icon className="size-4" stroke={1.75} />
         )}
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span dir="auto" className="min-w-0 flex-1 truncate text-left">
+        {label}
+      </span>
       {hint && (
         <span className="min-w-0 max-w-[45%] shrink-0 truncate font-mono text-2xs text-muted-foreground">
           {hint}

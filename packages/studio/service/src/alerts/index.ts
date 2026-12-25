@@ -10,6 +10,7 @@ export {
   welcomeInstallations,
   welcomeSoon,
 } from './projects'
+export { moveAlerts } from './pulls'
 export { acceptIssueTransition } from './regression'
 export { resendAlertFiring } from './resend'
 export {

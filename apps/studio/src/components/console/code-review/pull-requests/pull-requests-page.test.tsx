@@ -134,6 +134,13 @@ describe('open pull requests', () => {
     expect((await read(answer([READING]))).words).not.toContain('On GitHub')
   })
 
+  test('a title leaves the room beside it to the age: a Hebrew one would start at the far end', async () => {
+    const { html } = await read(answer([{ ...READY, title: 'שגיאה בתשלום' }]))
+    const [, title = ''] = html.match(/data-slot="row-title" class="([^"]*)">שגיאה/) ?? []
+    expect(title.split(' ')).toContain('truncate')
+    expect(title.split(' ')).not.toContain('flex-1')
+  })
+
   test('a row tells a fork from the original, and does not repeat a chosen repository', async () => {
     const fork = pull({ id: 'fork', number: 7, owner: 'mokafor', band: 'ready' })
     const all = await read(answer([READY, fork]))

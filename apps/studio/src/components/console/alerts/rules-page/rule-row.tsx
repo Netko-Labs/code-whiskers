@@ -29,7 +29,7 @@ export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
           />
         </Link>
         <span className="text-pretty text-2xs text-muted-foreground">
-          {rule.name}
+          <bdi>{rule.name}</bdi>
           {isOwnerShown && `${FACT_DOT}${rule.organization}`}
         </span>
         <RuleOutcome rule={rule} className="@min-2xl/list:hidden" />

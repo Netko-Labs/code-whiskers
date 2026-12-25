@@ -77,6 +77,23 @@ describe('getPullRequests', () => {
     expect(numbers(await list({ owner: 'globex', repository: 'acme/api' }))).toEqual([2])
   })
 
+  test('gives the ones that are named, wherever they stand in the list', async () => {
+    await db
+      .insert(pullRequestTable)
+      .values([
+        ...Array.from({ length: 60 }, (_, index) => pull(index + 10)),
+        pull(1),
+        pull(2, { repo: 'API' }),
+        pull(3, { state: 'merged' }),
+        pull(4),
+      ])
+    const refs = 'acme/shop#1,Acme/api#2,acme/shop#3,acme/shop#999'
+    const named = await list({ refs })
+    expect(numbers(named)).toEqual([2, 1])
+    expect(named).toMatchObject({ total: 2, counts: { open: 2, merged: 1, closed: 0 } })
+    expect(numbers(await list({ refs, state: 'all' }))).toEqual([3, 2, 1])
+  })
+
   test('pages through all of them, also those that changed in the same moment', async () => {
     await db
       .insert(pullRequestTable)

@@ -33,3 +33,10 @@ test('an alert is one row to the arrow keys, however many links it holds, all un
   expect(html.match(/data-slot="data-row"/g)).toHaveLength(2)
   expect(html).not.toContain('z-10')
 })
+
+test('what broke and its rule are told in their own direction, and what broke is cut at its end', async () => {
+  const firing = { ...FIRING, text: 'שגיאה בטעינת העמוד', ruleName: 'שגיאות!' }
+  const html = await renderPage(<FiringRow firing={firing} isRuleShown />)
+  expect(html).toContain('<bdi>שגיאות!</bdi>')
+  expect(html).toMatch(/<span dir="auto" class="[^"]*truncate[^"]*">שגיאה/)
+})

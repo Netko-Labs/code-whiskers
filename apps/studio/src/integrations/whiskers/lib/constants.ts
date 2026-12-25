@@ -4,6 +4,8 @@ export const PULL_REQUEST_PAGE_SIZE = 50
 /** The most `/v1/pull-requests` puts on a page, and how many such pages the inbox reads. */
 export const PULL_REQUEST_BATCH = 100
 export const OPEN_PULL_REQUEST_BATCHES = 5
+/** Pull requests asked for by name in one address: a name has up to 150 characters. */
+export const PULL_REQUEST_REF_BATCH = 50
 /** As many as the inbox reads, so the list opens with the rows the console already has. */
 export const ISSUE_PAGE_SIZE = 100
 /** Whiskers reads at most this many issue ids per request. */

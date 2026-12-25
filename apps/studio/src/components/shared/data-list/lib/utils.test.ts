@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { entryOf, historyKey, nextIndex, noteVisit, rowAt, rowInPlace, stopsIn } from './utils'
+import {
+  entryOf,
+  historyKey,
+  isFocusIn,
+  nextIndex,
+  noteVisit,
+  rowAt,
+  rowInPlace,
+  stopsIn,
+} from './utils'
 import { LONGEST_HISTORY } from './values'
 
 describe('nextIndex', () => {
@@ -52,6 +61,24 @@ describe('rows on the page', () => {
     expect(stopsIn(listOf(folded))[0]).toBe(drawn)
     const bare = row('nothing drawn', { controls: [control(false)] })
     expect(stopsIn(listOf(bare))[0]).toBe(named('the item of nothing drawn'))
+  })
+
+  test('with the focus on another control of a row the keys go on from that row', () => {
+    const switchBesideLink = {}
+    const item = { contains: (held: unknown) => held === switchBesideLink }
+    const isInside = (selector: string) =>
+      isFocusIn({
+        closest: (asked: string) => (asked.split(', ').includes(selector) ? item : null),
+        contains: () => false,
+      } as unknown as HTMLElement)
+    Object.assign(globalThis, { document: { activeElement: switchBesideLink } })
+    try {
+      expect(isInside('[role="listitem"]')).toBe(true)
+      expect(isInside('tr')).toBe(true)
+      expect(isInside('section')).toBe(false)
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document')
+    }
   })
 
   test('focus stays with a row that only lost its button', () => {

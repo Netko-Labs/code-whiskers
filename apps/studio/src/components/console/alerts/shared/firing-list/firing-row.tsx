@@ -35,7 +35,13 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
               {firing.title}
             </FiringSubject>
           }
-          description={detail && <CodeText className="block truncate">{detail}</CodeText>}
+          description={
+            detail && (
+              <CodeText dir="auto" className="block truncate">
+                {detail}
+              </CodeText>
+            )
+          }
         />
         <span className="text-pretty text-2xs text-muted-foreground">
           {isRuleShown && (
@@ -44,7 +50,7 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
               params={{ ruleId: firing.ruleId }}
               className={cn(ROW_CONTROL, QUIET_LINK)}
             >
-              {firing.ruleName}
+              <bdi>{firing.ruleName}</bdi>
             </Link>
           )}
           {firingNotes(firing, !isRuleShown).map((note, index) => (

@@ -9,8 +9,9 @@ export type RovingMove = -1 | 1 | 'first' | 'last'
 /** Where focus last was among the rows of that moment, and what held it there. */
 export type RowPlace = { held: Element; rows: HTMLElement[]; index: number }
 
-export type ListKeys = {
-  ref: RefObject<HTMLDivElement | null>
+export type ListKeys<List extends HTMLElement> = {
+  'data-slot': 'data-list'
+  ref: RefObject<List | null>
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }
 

@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
+import { FACT_DOT } from '@/shared/facts'
 import { formatAge } from '@/shared/format-date'
 import { PersonAvatar } from '../../shared/console-ui'
 import { logPatternSearch } from '../../telemetry'
@@ -21,7 +22,7 @@ function rowLink(link: FeedLink | null) {
 
 /** People carry their face; whiskers' own lines lead with the ring of what it did. */
 export function FeedEntry({ entry, isFresh }: FeedEntryProps) {
-  const { person, ring, verb, reference } = entry
+  const { person, ring, verb, reference, place } = entry
 
   return (
     <DataRow render={rowLink(entry.link)} className={cn(isFresh && 'animate-highlight')}>
@@ -35,7 +36,13 @@ export function FeedEntry({ entry, isFresh }: FeedEntryProps) {
       <DataRowText
         title={
           <>
-            {person && `${person.name} `}
+            {person && (
+              <>
+                <bdi className="inline-block max-w-48 truncate align-bottom">
+                  {person.name}
+                </bdi>{' '}
+              </>
+            )}
             <span className={cn(person && 'font-normal text-muted-foreground')}>{verb}</span>
             {reference && (
               <span className="font-mono font-normal text-muted-foreground text-xs">
@@ -45,7 +52,19 @@ export function FeedEntry({ entry, isFresh }: FeedEntryProps) {
             )}
           </>
         }
-        description={entry.subject}
+        description={
+          <span className="flex">
+            {place && (
+              <>
+                <span className="max-w-1/2 shrink-0 truncate">{place}</span>
+                <span className="shrink-0 whitespace-pre">{FACT_DOT}</span>
+              </>
+            )}
+            <span dir="auto" className="min-w-0 truncate">
+              {entry.subject}
+            </span>
+          </span>
+        }
       />
       <DataRowMeta>{formatAge(entry.at)}</DataRowMeta>
     </DataRow>

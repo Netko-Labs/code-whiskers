@@ -13,6 +13,7 @@ export function PageTabs({ items, label, placement = 'header', className }: Page
   return (
     <nav
       aria-label={label}
+      data-toolbar={placement === 'toolbar' ? 'tabs' : undefined}
       className={cn(
         'flex min-w-0 scroll-px-gutter items-stretch overflow-x-auto [scrollbar-width:none]',
         TABS_PLACEMENT[placement],

@@ -45,10 +45,13 @@ export function DataRowText({ title, description, isWhole }: DataRowTextProps) {
   )
 }
 
-/** Where a row is narrow its name may take a second line: the part that tells two apart comes late. */
+/**
+ * Where a row is narrow its name may take a second line: the part that tells two apart comes late.
+ * It reads in its own direction, so that a Hebrew one is cut at its end too, not at its start.
+ */
 export function DataRowTitle({ children, className }: DataRowPartProps) {
   return (
-    <span data-slot="row-title" className={cn(ROW_TITLE, className)}>
+    <span dir="auto" data-slot="row-title" className={cn(ROW_TITLE, className)}>
       {children}
     </span>
   )

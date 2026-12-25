@@ -6,6 +6,8 @@ export type ConsoleScope = {
   value: string | null
   /** The login picked at the top of the sidebar, while nothing narrower is on. */
   organization: string | null
+  /** The same login whatever is on, unless that is another organization's. */
+  picked: string | null
   repository: string | null
   projectIds: ProjectScope
   /** The project in the address was deleted, so nothing is in it. False until the projects are read. */
@@ -41,6 +43,8 @@ export type ProjectsRead = {
 export type ScopedSubject = {
   repository?: string | null
   projectId?: string | null
+  /** The login of whose it is as a whole: an account, a destination, what its people share. */
+  organization?: string
   /** An alert rule watches the projects it names, or all of its organization's when it names none. */
   alert?: { projectIds: string[]; organization: string }
 }

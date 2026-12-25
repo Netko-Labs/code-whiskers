@@ -5,6 +5,7 @@ export {
   describeServices,
   isAnonymous,
   matchingServices,
+  opensLines,
   parseServicesSearch,
   readingOf,
   runName,

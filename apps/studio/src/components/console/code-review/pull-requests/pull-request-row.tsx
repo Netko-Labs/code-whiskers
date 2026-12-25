@@ -56,8 +56,8 @@ export function PullRequestRow({ pull, repository, isPaused, arrival }: PullRequ
       </DataRowLead>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-3">
-          <DataRowTitle className="flex-1">{pullTitle(pull.title, pull.number)}</DataRowTitle>
-          <DataRowMeta className="@min-2xl/list:hidden">{age}</DataRowMeta>
+          <DataRowTitle>{pullTitle(pull.title, pull.number)}</DataRowTitle>
+          <DataRowMeta className="ml-auto @min-2xl/list:hidden">{age}</DataRowMeta>
         </span>
         <span className="flex items-baseline gap-3">
           <PullRequestPlace pull={pull} repository={repository} isPaused={isPaused} />

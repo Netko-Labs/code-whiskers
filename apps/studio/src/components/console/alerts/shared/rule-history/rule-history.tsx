@@ -11,7 +11,7 @@ import type { RuleHistoryProps } from './types'
 
 /** What the rule really said, next to what it would have said. */
 export function RuleHistory({ ruleId }: RuleHistoryProps) {
-  const firings = useQuery({ ...alertFiringsQuery(ruleId), retry: false })
+  const firings = useQuery({ ...alertFiringsQuery({ ruleId }), retry: false })
   const retry = useRetryFailed()
 
   return (

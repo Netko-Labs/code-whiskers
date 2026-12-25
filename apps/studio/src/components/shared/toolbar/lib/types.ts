@@ -41,6 +41,7 @@ export type FilterTriggerProps = {
   icon: Icon
   /** What is chosen, in words. */
   chosen: string[]
+  isOnly?: boolean
 }
 
 export type FacetMenuProps = {
@@ -64,6 +65,8 @@ export type FilterToggleProps = {
   /** How much it would leave. */
   count?: number
   title?: string
+  /** The one filter of its list, with an icon that says enough: a narrow toolbar ends its first line with that. */
+  isOnly?: boolean
 }
 
 export type ClearFiltersProps = {
@@ -78,12 +81,16 @@ export type FilterMenuProps = {
   options: MenuOption[]
   selected: string[]
   onToggle: (value: string) => void
+  /** The one filter of a list that has tabs: a narrow toolbar ends their line with it. */
+  isOnly?: boolean
 }
 
 export type SortMenuProps<Value extends string> = {
   value: Value
   options: MenuOption<Value>[]
   onValueChange: (value: Value) => void
+  /** Keeps its words at any width: a narrow toolbar has nothing else to put beside the range. */
+  isSpelledOut?: boolean
 }
 
 export type SegmentValue = string | number

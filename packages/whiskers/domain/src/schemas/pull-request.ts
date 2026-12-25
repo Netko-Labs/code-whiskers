@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { FindingSchema, PullRequestSchema, ReviewSchema } from '../entities'
-import { PULL_REQUEST_BANDS, PULL_REQUEST_LIST_LIMIT, PULL_REQUEST_STATES } from '../values'
+import {
+  MAX_SCOPE_LENGTH,
+  PULL_REQUEST_BANDS,
+  PULL_REQUEST_LIST_LIMIT,
+  PULL_REQUEST_STATES,
+} from '../values'
 import { QueryTextSchema, RepositorySlugSchema } from './project'
 import { LoopVerdictSchema } from './review-contract'
 import { KnownStatusesSchema } from './review-list'
@@ -90,6 +95,19 @@ export const PullRequestCursorSchema = z.codec(
   },
 )
 
+const PullRequestRefSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[\w.-]+\/[\w.-]+#\d{1,9}$/, 'owner/name#number')
+
+/** Pull requests by name, between commas. More than a page holds are refused, never cut. */
+const PullRequestRefsSchema = z
+  .string()
+  .max(MAX_SCOPE_LENGTH)
+  .transform((refs) => refs.split(','))
+  .pipe(z.array(PullRequestRefSchema).max(PULL_REQUEST_LIST_LIMIT))
+
 export const PullRequestListQuerySchema = z.object({
   state: z.preprocess(blankAsUnset, z.enum([...PULL_REQUEST_STATES, 'all']).default('open')),
   repository: z.preprocess(blankAsUnset, RepositorySlugSchema.optional()),
@@ -98,6 +116,8 @@ export const PullRequestListQuerySchema = z.object({
   /** Part of the title, the author, the branch or `owner/repo#number`. */
   q: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(200).optional()),
   author: z.preprocess(blankAsUnset, QueryTextSchema.trim().max(100).optional()),
+  /** Only these, each as `owner/repo#number`: what studio knows of them no filter here can ask. */
+  refs: z.preprocess(blankAsUnset, PullRequestRefsSchema.optional()),
   /** Without it `latest` may be in any status. */
   status: z.preprocess(blankAsUnset, KnownStatusesSchema.optional()),
   cursor: z.preprocess(blankAsUnset, PullRequestCursorSchema.optional()),

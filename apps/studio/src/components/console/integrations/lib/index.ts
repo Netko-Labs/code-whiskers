@@ -1,3 +1,4 @@
+export { LAST_DAY } from './constants'
 export { useConnections } from './hooks/use-connections'
 export type * from './types'
 export { summaryOf } from './utils'

@@ -137,9 +137,12 @@ The worker's `/v1`, the way studio and scripts read it:
 | `logs`, `logs/volume`, `log-patterns`, `traces`, `traces/stats`, `traces/:id`, `traces/:id/context`, `services`, `services/stats`, `telemetry/latest` | Logs and traces |
 | `projects`, `projects/:id` with `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
 
-`projectId` takes up to 200 ids on every read, and more are refused with a 422 rather than answered
-in part. A text with a NUL in it, or a date outside what Postgres knows, gets a 422 with the reason
-from either app.
+`projectId` takes up to 1,000 ids and 8,000 characters on every read (`MAX_SCOPED_PROJECTS`,
+`MAX_SCOPE_LENGTH`), because an address has to fit with its headers into the 16 KB Bun reads. More
+are refused with a 422 rather than answered in part. `pull-requests?refs=` asks for up to 100 by
+name, `owner/name#number` between commas: which ones are assigned or snoozed only studio knows, and
+the console finds them this way however many are open. A text with a NUL in it, or a date outside
+what Postgres knows, gets a 422 with the reason from either app.
 
 Between the apps:
 
@@ -300,7 +303,10 @@ finding has none; its review shows the dismissal.
 **`alert_firing`** is one alert that went out: rule, trigger, subject, the words, and `deliveries`
 with the outcome per destination. `status` is `delivered`, `partial`, `failed`, or `undelivered`
 when there was nobody to tell or attempts are still being made. Kept for 90 days. What the interval
-held back is not recorded.
+held back is not recorded. `GET /api/alerts/firings` answers the newest of all, of one `ruleId`, of
+an `organization`'s rules, or about one `repository` and the `projectIds` linked to it: an alert
+about a review names no project, and its `url`, the pull request, says the repository. After a rename
+the next sync changes that address with the decisions; the words stay as they were sent.
 
 **`integration`** is a destination: Slack, Discord or a webhook. Its address is a credential, so it
 is stored encrypted and never read back; `url_host` is what the console shows. Deleting one takes it
@@ -765,8 +771,9 @@ says otherwise, and refills evenly. It lives in the worker's memory while a proj
 - **What was turned away is said** once a minute: a line in the worker's log, `usage_day`, and
   `refusedToday` of the project. It counts requests, not errors or lines: one is turned away
   unread, an SDK that was told to wait sends none, and an exporter's refused batch comes again.
-- **An alert counts what was let in**, which by default is 3,600 errors in 5 minutes at most. A rule
-  that waits for more never fires, so a high threshold needs a limit to match.
+- **An alert counts what was let in**, which by default is 3,600 errors in 5 minutes at most: a full
+  budget and what refills in that time. A rule that waits for more never fires, and its page says so
+  (`unreachableReason`). A high threshold needs a limit to match.
 
 ## Errors
 

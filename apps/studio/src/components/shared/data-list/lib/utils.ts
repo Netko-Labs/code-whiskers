@@ -1,5 +1,5 @@
 import type { RovingMove, RowPlace } from './types'
-import { FOCUSABLE_ROW, LONGEST_HISTORY, ROW_SELECTOR } from './values'
+import { FOCUSABLE_ROW, ITEM_SELECTOR, LONGEST_HISTORY, ROW_SELECTOR } from './values'
 
 /** Clamps at both ends: Linear-style lists stop at the edge rather than wrap. */
 export function nextIndex(current: number, move: RovingMove, length: number): number {
@@ -17,7 +17,7 @@ const allRowsIn = (container: HTMLElement) => [
 const isLink = (row: HTMLElement) => row.matches(FOCUSABLE_ROW)
 
 /** The row with whatever sits beside its link; focus on it is on the row and on nothing to press. */
-const itemOf = (row: HTMLElement) => row.closest<HTMLElement>('[role="listitem"]') ?? row
+const itemOf = (row: HTMLElement) => row.closest<HTMLElement>(ITEM_SELECTOR) ?? row
 
 export const rowsIn = (container: HTMLElement): HTMLElement[] => allRowsIn(container).filter(isLink)
 

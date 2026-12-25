@@ -266,10 +266,17 @@ the `aria-current` a router link sets on itself.
 
 The toolbar reads its own width, not the window's. Under 960px the tabs take the last line, on the
 hairline, the sort keeps its icon and the range its short name ("24h"). Under 672px the scope, the
-search and the sort fill the first line and the filters start the second. Tabs that still don't fit
-scroll sideways in their own box, with the active one in view. On a phone the toolbar scrolls away
-with its list. The scope and the sort are known by their `data-toolbar`, never by their place: an
-open popover stands a focus guard in front of its trigger.
+search and the sort fill the first line and the filters start the second; without a search the scope
+takes what the line has left. "Clear" ends the filters' line, where it pushes nothing away when it
+comes. A toggle that is the one filter of its list (Show done, Mine on Pull requests) would stand
+alone there: `isOnly` ends the first line with its icon, which has to say enough by itself, and
+leaves out "Clear", since that icon and the field's own cross undo all there is. A menu has to keep
+naming what is chosen, so `isOnly` puts it at the end of the tabs' line (Environment on Releases,
+Kind on Memory), "Clear" before it: its right edge stays put while it is open. A range with nothing
+beside it gets the sort, in words (`isSpelledOut` on Services). Tabs that still don't fit scroll
+sideways in their own box, with the active one in view. On a phone the toolbar scrolls away with its
+list. The parts that take a place of their own are known by their `data-toolbar`, never by where
+they stand: an open popover puts a focus guard in front of its trigger.
 
 ```tsx
 <Toolbar>
@@ -308,7 +315,9 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
 - **Keys**: ↑↓, `j` `k`, Home and End move along the rows. `j` or `k` from anywhere on a page goes
   into its first list, where it was left; a trace's tree enters the same way (`useListEntry`). Back
   from what a row opened puts the focus on that row. A page that walks its list itself (the inbox,
-  by address) says `hasOwnKeys`.
+  by address) says `hasOwnKeys`. A table that draws its own rows (Services) spreads `useListKeys` on
+  its `tbody` and marks each row `data-slot="data-row"`; the first link of a row is what Enter
+  opens, and wears `ROW_LINK`.
 - **Hairlines** end every row of a list that runs edge to edge. `isInset` (on the list and its
   skeleton) is for one inside a padded page: it has none, its text starts on the heading's edge and
   only the hover reaches past it.
@@ -334,6 +343,13 @@ description does where the row says `isWhole`, because the end of it matters as 
 the same list works on a phone and in a split pane; never branch on the viewport inside a row. A row
 with columns folds in two steps: under 896px, half a wide screen, its words already stack, because a
 name cut by its own columns looks like the next one; under 672px the columns go.
+
+A title somebody wrote reads in its own direction, or a long Hebrew one shows only its end:
+`DataRowTitle` and the `h1` of `PageHeader` have `dir="auto"`, and so does the element that cuts
+such a text elsewhere. Both are as wide as their words: given the rest of the line (`flex-1`), such
+a title starts at its far end, away from its ring. Beside its repository on one line it is an
+element of its own, and somebody's name at the start of a sentence stands in a `<bdi>`, which leaves
+the direction to the sentence; a long one is cut there, not the verb behind it.
 
 ```tsx
 <DataList label="Issues">
@@ -590,7 +606,13 @@ Before writing one of these, take the one there is. `console/shared` is
   just the scope, and `EmptyInScope` says what is missing in it, offers every repository with
   `ShowAllRepositories` and says when the address names what is not there (`ScopeNotFound`). The
   organization picked in the sidebar is a scope like any other (`useConsoleScope`): with only that
-  on, the same button leads to all organizations.
+  on, the same button leads to all organizations. A page about what is a whole organization's
+  (Repositories, Integrations, Saved queries) has no picker: it asks `useOrganizationScope` and
+  hands that `scope` to `EmptyInScope`, or its way out would leave a repository the page never
+  looked at.
+- **What is new starts in the place in view**: `startingOrganization` answers whose it is, for a
+  note, a rule and a destination alike, and a new rule already watches the project or repository
+  that is on.
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
   `PAGE_COLUMNS`: evidence left (`Section`s, code in dark panes), context right in `Section`s of its
@@ -644,11 +666,12 @@ What each page answers, and what it does that the rules above do not say.
   lanes a diamond is a deploy and a dot a review or an alert, bigger for more, and a ring is what
   still needs someone, the same ring the inbox draws. Days start on a guide. Hover, a tap or ←→ on
   the axis reads one column out. The worker buckets everything (`GET /v1/overview`, `offset` lines
-  days up with the reader's midnight); alert firings come from studio and drop into the same buckets
-  (`timelineOf`).
+  days up with the reader's midnight); alert firings come from studio, the same that Activity lists
+  for the scope (`firingsIn`), and drop into the same buckets (`timelineOf`).
 - **Activity**: people carry their face, Whiskers the ring of what it did. It follows the scope too.
   What an entry is about has its name and its page, a pull request by its title and a log pattern by
-  what it says (`subjectOf`), never by an id.
+  what it says (`subjectOf`), never by an id. With the worker silent and nothing to list it leaves,
+  as "nothing yet" would be a guess.
 - **Setup**: the way from an empty instance to an alert that arrives (`setupStepsOf` in
   `console/shared/setup-checklist`). A step is done when the thing works, not when a row exists, and
   an open one says what stands in its way: the worker's missing variable, a key, a failed review.
@@ -714,10 +737,11 @@ words.
   speaks with one, everywhere: `loudestBadge`); a pull request that needs a person (`needsYou` in
   `code-review/shared/review-model`, the band of the Pull requests page); a log pattern written in
   the last hour, unless it repeats the message of an issue: then it is on that issue's line ("14 log
-  lines") and put away with it; a firing alert. Assigned and Snoozed ask for their issues by id, so
-  nothing is too old for them. A log pattern falls silent and a spike ends without an event that
-  says so, so what the worker judges by the clock is read again every five minutes while the tab is
-  in front (`CLOCK_REFRESH_MS`).
+  lines") and put away with it; a firing alert. Assigned and Snoozed ask for their issues by id, and
+  by name for the pull requests a cut list of open ones left out, so nothing is too old or too far
+  down for them. A log pattern falls silent and a spike ends without an event that says so, so what
+  the worker judges by the clock is read again every five minutes while the tab is in front
+  (`CLOCK_REFRESH_MS`).
 - **Row**: the ring, the title, why and where (`rowLine`), who has it, the age, under Today /
   Yesterday / This week / Earlier, the bands of the alert activity too (`groupByDay`). A row that
   was dealt with folds away in place (`useLeavingRows`). What is open stays open when something
@@ -756,11 +780,20 @@ words.
   it rewrites itself as the clauses below it (when, only if, then) change.
 - **A rule is tried before it is saved** (`rule-preview`): beside the clauses stands how often it
   would have fired in the last seven days, day by day, and the last things it would have fired for.
+  A count no project can reach is said under the numbers while they are typed, with the way to the
+  limit (`unreachableReason`). It stops no save, because the limit can be raised later.
 - **An alert says whether it arrived**: who has it, then every service that did not take it, in that
   service's own words, and Send again only while someone still has not got it.
+- **The scope narrows all three pages**: Rules has what watches the place, Activity what was sent
+  about it, Destinations who hears of it, and the tabs count the same. A rule watches the projects
+  it names or all of its organization's (`isInScope` with `alert`). A link to one rule, or to its
+  alerts, opens it whatever is picked. While nobody has any, a page offers the first one (`firstRun`
+  of `EmptyInScope`), not the way to all the others.
 - **Integrations is a map**, what comes in and what goes out: one line of real state each and the
-  page that manages it. Nothing is managed there, so it never needs a second copy of a list. What
-  keeps the worker from GitHub is the state of the GitHub line, whoever is connected.
+  page that manages it. Nothing is managed there, so it never needs a second copy of a list. With an
+  organization picked every line is about that one, and what it lacks is its own first step. Before
+  there is any, what belongs to one names GitHub and offers no step. What keeps the worker from
+  GitHub is the state of the GitHub line, whoever is connected, and the keys are the reader's own.
 
 ### Releases (`/console/releases`, `/console/releases/$version`)
 
@@ -801,7 +834,9 @@ a test message at once. The steps were run against the SDKs of December 2026, ex
 A query is an address with a name: every filter the page keeps in its URL, opened again as it was
 left. It is called a query wherever someone reads it ("Save query", "Update query"), as in the
 sidebar. `console/shared/saved-view` is the one way to save, update and share one from a list page.
-Shared ones belong to an organization and say whose they are; only their owner changes them.
+Shared ones belong to an organization and say whose they are; only their owner changes them. With an
+organization picked, what is shared with another one is left out; what the reader kept to themselves
+never is.
 
 ### Outside the console
 
@@ -1017,7 +1052,8 @@ Shared by all four, in `telemetry/shared`:
    say which failed and one line above them retries. A silent worker "is not answering", in those
    words. A message stands still: a timer only refreshes what is on screen (`refreshEvery`), and
    because a failed read is pending again while it is retried, its message asks `hasFailed` and a
-   first load `isUnanswered`, never `isError` and `isPending`.
+   first load `isUnanswered`, never `isError` and `isPending` (`useSources` does). A message whose
+   own parts read what failed would else ask without end.
 7. One mouse per screen: the expression lives in the empty state (and the overview's hero); chrome
    carries no other. `idle` for empty, `sleeping` for nothing-to-do and "no matches", `confused` for
    failures and missing permissions.

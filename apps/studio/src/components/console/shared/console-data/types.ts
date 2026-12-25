@@ -27,10 +27,10 @@ export type SourceState = {
 export type ItemSource = 'issues' | 'reviews' | 'logs' | 'alerts'
 
 /**
- * What else a count leans on: the issues somebody owns or snoozed, what was decided, which projects a
- * repository has, who "me" is.
+ * What else a count leans on: the issues and the pull requests somebody owns or snoozed, what was
+ * decided, which projects a repository has, who "me" is.
  */
-export type CountSource = ItemSource | 'held' | 'decisions' | 'projects' | 'viewer'
+export type CountSource = ItemSource | 'held' | 'heldReviews' | 'decisions' | 'projects' | 'viewer'
 
 export type CountReach = {
   bucket?: TriageBucket
@@ -50,6 +50,8 @@ export type SourceQuery = {
   data: unknown
   error: unknown
   dataUpdatedAt: number
+  /** How often it failed: while it is tried again there is no `error` to go by. */
+  errorUpdateCount: number
   isCut?: boolean
 }
 

@@ -54,6 +54,7 @@ export function ReleaseListToolbar({
         <FilterMenu
           label="Environment"
           icon={IconServer2}
+          isOnly
           options={names.map((name) => ({ value: name, label: name }))}
           selected={chosen}
           onToggle={(name) => update({ environment: toggled(search.environment, name) })}

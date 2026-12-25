@@ -57,6 +57,16 @@ describe('GET /v1/pull-requests', () => {
     expect(asked).toEqual([{ state: 'open', q: 'tax#418', author: 'ana', cursor: end, limit: 50 }])
   })
 
+  test('takes pull requests by name, in any case, as many as a page holds', async () => {
+    const refs = encodeURIComponent('Acme/Shop#418,acme/api#7')
+    await get(`?refs=${refs}`)
+    expect(asked).toEqual([{ state: 'open', refs: ['acme/shop#418', 'acme/api#7'], limit: 50 }])
+    const some = (count: number) =>
+      encodeURIComponent(Array.from({ length: count }, (_, number) => `a/b#${number}`).join())
+    expect((await get(`?refs=${some(100)}`)).status).toBe(200)
+    expect((await get(`?refs=${some(101)}`)).status).toBe(422)
+  })
+
   test('refuses what it cannot answer', async () => {
     const farFuture = `?cursor=${'9'.repeat(15)}_6762076c-880a-40ba-ac33-2830f16207d5`
     for (const search of [
@@ -66,6 +76,8 @@ describe('GET /v1/pull-requests', () => {
       '?cursor=soon.1_6762076c-880a-40ba-ac33-2830f16207d5',
       farFuture,
       '?repository=shop',
+      '?refs=acme/shop',
+      `?refs=${encodeURIComponent('acme/shop#1,')}`,
     ]) {
       expect((await get(search)).status).toBe(422)
     }

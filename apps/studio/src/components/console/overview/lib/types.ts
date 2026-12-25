@@ -102,7 +102,6 @@ export type TimelineSources = {
   /** `null` when studio's list did not answer. */
   firings: AlertFiring[] | null
   attention: ConsoleItem[]
-  isMine?: (firing: AlertFiring) => boolean
 }
 
 export type Timeline = {
@@ -213,13 +212,15 @@ export type FeedEntry = {
   verb: string
   /** Evidence after the verb: a pull request, a release. */
   reference: string | null
+  /** The repository of a pull request, beside its title. */
+  place: string | null
   subject: string
   ring: RingSpec | null
   link: FeedLink | null
 }
 
 /** What an entry is about: its name, what of it stands after the verb, and its page. */
-export type FeedSubject = Pick<FeedEntry, 'reference' | 'subject' | 'link'>
+export type FeedSubject = Pick<FeedEntry, 'reference' | 'place' | 'subject' | 'link'>
 
 export type FeedSources = {
   activity: RecentTriageActivity[]

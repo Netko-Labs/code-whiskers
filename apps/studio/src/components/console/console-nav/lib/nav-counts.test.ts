@@ -31,6 +31,7 @@ const SOURCES: CountSource[] = [
   'issues',
   'held',
   'reviews',
+  'heldReviews',
   'logs',
   'alerts',
   'decisions',
@@ -102,13 +103,16 @@ describe('navCountsOf', () => {
   })
 
   test('a list that goes on without saying how far makes a number the least it can be', () => {
-    const reviews = { status: 'ready', answeredAt: 1, isCut: true } as const
+    const cut = { status: 'ready', answeredAt: 1, isCut: true } as const
     const records = recordsOf(triageRecord({ itemRef: '#1', assigneeUserId: 'me' }))
-    const shown = counts({ sources: { ...ANSWERED, reviews }, records })
+    const shown = counts({ sources: { ...ANSWERED, reviews: cut }, records })
     expect(shown['/console/triage/inbox']).toBe('4+')
-    expect(shown['/console/triage/assigned']).toBe('1+')
     expect(shown['/console/pull-requests']).toBe('1+')
     expect(shown['/console/issues']).toBe('3')
+    expect(shown['/console/triage/assigned']).toBe('1')
+    const mine = counts({ sources: { ...ANSWERED, heldReviews: cut }, records })
+    expect(mine['/console/triage/assigned']).toBe('1+')
+    expect(mine['/console/triage/inbox']).toBe('4')
   })
 
   test('the inbox adds up four lists, so with one of them out it has no number', () => {

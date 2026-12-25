@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_SCOPED_PROJECTS } from '../values'
+import { MAX_SCOPE_LENGTH, MAX_SCOPED_PROJECTS } from '../values'
 
 /** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
 export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
@@ -47,7 +47,7 @@ export type ProjectKeyUpdate = z.infer<typeof ProjectKeyUpdateSchema>
  * many are refused, never cut: an answer about some of them would read as one about all.
  */
 export const ProjectScopeSchema = z.object({
-  projectId: QueryTextSchema.max(8_000)
+  projectId: QueryTextSchema.max(MAX_SCOPE_LENGTH)
     .refine(
       (ids) => ids.split(',').length <= MAX_SCOPED_PROJECTS,
       `at most ${MAX_SCOPED_PROJECTS} projects at once`,

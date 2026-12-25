@@ -4,6 +4,7 @@ import { EmptyState, ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { NewLabel, TopbarActions } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
+import { EmptyInScope } from '../../shared/scope-gate'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
 import { useDestinationActions } from '../shared/destination-actions'
 import { DestinationDialog, useDestinationDialog } from '../shared/destination-dialog'
@@ -24,61 +25,63 @@ function DestinationList() {
   const model = useDestinations()
   const actions = useDestinationActions()
   const dialog = useDestinationDialog()
+  const { scope, entries, isLoading } = model
+  const isEmpty = !isLoading && entries.length === 0
+  const isFirstRun = !isLoading && model.all.length === 0
 
-  if (model.isError) return <ErrorState title="Destinations did not load" onRetry={model.retry} />
-  if (!model.isLoading && model.installations.length === 0) {
+  if (model.failed) {
+    return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
+  }
+  if (!isLoading && model.installations.length === 0) {
     return <ConnectGithub subject="Destinations" />
   }
 
-  const destinations = model.entries.map((entry) => entry.destination)
-
   return (
     <>
-      {!model.isLoading && destinations.length === 0 ? (
-        <EmptyState
-          title="Alerts have nowhere to go"
-          description="A destination is a Slack or Discord channel, or any HTTPS address. Rules that wait for one arm themselves."
-          action={
-            <Button size="sm" onClick={dialog.add}>
-              Add a destination
-            </Button>
+      {!isFirstRun && (
+        <TopbarActions>
+          <Button ref={dialog.addButton} size="sm" disabled={isLoading} onClick={dialog.add}>
+            <NewLabel thing="destination" />
+          </Button>
+        </TopbarActions>
+      )}
+      {isEmpty && (
+        <EmptyInScope
+          title={`No destination for ${scope.label}`}
+          description="Its alerts reach nobody. A destination is a Slack or Discord channel, or any HTTPS address."
+          firstRun={
+            isFirstRun && (
+              <EmptyState
+                title="Alerts have nowhere to go"
+                description="A destination is a Slack or Discord channel, or any HTTPS address. Rules that wait for one arm themselves."
+                action={
+                  <Button size="sm" onClick={dialog.add}>
+                    Add a destination
+                  </Button>
+                }
+              />
+            )
           }
         />
-      ) : (
+      )}
+      {isLoading && <DataListSkeleton rows={3} density="auto" />}
+      {!isLoading && !isEmpty && (
         <>
-          <TopbarActions>
-            <Button
-              ref={dialog.addButton}
-              size="sm"
-              disabled={model.isLoading}
-              onClick={dialog.add}
-            >
-              <NewLabel thing="destination" />
-            </Button>
-          </TopbarActions>
-          {model.isLoading ? (
-            <DataListSkeleton rows={3} density="auto" />
-          ) : (
-            <>
-              <DataList label="Destinations">
-                {model.entries.map((entry) => (
-                  <DestinationRow
-                    key={entry.destination.id}
-                    entry={entry}
-                    aftermath={aftermathOf(entry, destinations)}
-                    isTesting={actions.testingId === entry.destination.id}
-                    isOwnerShown={model.installations.length > 1}
-                    onTest={() => actions.test(entry.destination)}
-                    onEdit={() => dialog.edit(entry.destination)}
-                    onDelete={() => actions.remove(entry.destination)}
-                  />
-                ))}
-              </DataList>
-              <DataListFooter>
-                Webhook URLs are stored encrypted and never shown again.
-              </DataListFooter>
-            </>
-          )}
+          <DataList label="Destinations">
+            {entries.map((entry) => (
+              <DestinationRow
+                key={entry.destination.id}
+                entry={entry}
+                aftermath={aftermathOf(entry, model.all)}
+                isTesting={actions.testingId === entry.destination.id}
+                isOwnerShown={model.isOwnerShown}
+                onTest={() => actions.test(entry.destination)}
+                onEdit={() => dialog.edit(entry.destination)}
+                onDelete={() => actions.remove(entry.destination)}
+              />
+            ))}
+          </DataList>
+          <DataListFooter>Webhook URLs are stored encrypted and never shown again.</DataListFooter>
         </>
       )}
       <DestinationDialog

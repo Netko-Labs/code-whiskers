@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { whiskersIssuesQuery, whiskersProjectsQuery } from '@/integrations/whiskers'
 import { renderPage } from '@/shared/render-page'
+import { issueRow } from '../shared/console-fixtures'
 import { IssueListPage } from './issue-list-page'
 
 const SEARCH_BOX = 'Message or file'
@@ -44,4 +45,19 @@ describe('an issue list with nothing in it', () => {
     expect(html).not.toContain(SEARCH_BOX)
     expect(html).not.toContain('Nothing unresolved')
   })
+})
+
+test('a title leaves the room beside it to the age: a Hebrew one would start at the far end', async () => {
+  const html = await renderPage(PAGE, {
+    seed: (queryClient) => {
+      const list = whiskersIssuesQuery({ status: 'unresolved', sort: 'last_seen' })
+      queryClient.setQueryData(list.queryKey, {
+        pages: [{ issues: [issueRow({ title: 'שגיאה בתשלום' })], nextCursor: null, total: 1 }],
+        pageParams: [null],
+      })
+    },
+  })
+  const [, title = ''] = html.match(/data-slot="row-title" class="([^"]*)">שגיאה/) ?? []
+  expect(title.split(' ')).toContain('truncate')
+  expect(title.split(' ')).not.toContain('flex-1')
 })

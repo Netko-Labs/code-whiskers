@@ -58,6 +58,7 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
           <FilterMenu
             label="Kind"
             icon={IconTags}
+            isOnly
             options={KIND_ORDER.map((kind) => ({
               value: kind,
               label: KIND_META[kind].plural,

@@ -10,17 +10,25 @@ export function FilterToggle({
   onToggle,
   count,
   title,
+  isOnly = false,
 }: FilterToggleProps) {
   return (
     <button
       type="button"
+      data-toolbar={isOnly ? 'only' : undefined}
+      aria-label={isOnly ? label : undefined}
       aria-pressed={isOn}
       title={title}
       onClick={onToggle}
-      className={cn(TOOLBAR_BUTTON, isOn && TOOLBAR_BUTTON_ACTIVE)}
+      className={cn(
+        TOOLBAR_BUTTON,
+        isOnly &&
+          'justify-center @max-2xl/toolbar:-order-1 @max-2xl/toolbar:w-control-sm @max-2xl/toolbar:px-0',
+        isOn && TOOLBAR_BUTTON_ACTIVE,
+      )}
     >
       <Icon className="size-3.5" stroke={1.75} />
-      {label}
+      <span className={cn(isOnly && '@max-2xl/toolbar:hidden')}>{label}</span>
       {count !== undefined && (
         <span className="font-mono font-normal text-muted-foreground tabular-nums">
           {formatInteger(count)}

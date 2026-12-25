@@ -50,6 +50,8 @@ export type BlocksProps = {
 
 export type CodeTextProps = {
   children: string
+  /** `auto` where the line may be in any language. */
+  dir?: 'auto'
   className?: string
 }
 

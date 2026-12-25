@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ApiKey, Integration, Organization, Repository } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersService } from '@/integrations/whiskers'
+import type { ConnectionRead } from './types'
 import {
   agentsConnection,
   destinationsConnection,
@@ -14,6 +15,8 @@ import {
 const AT = new Date('2026-10-05T00:00:00Z')
 const LATER = new Date('2026-10-05T09:00:00Z')
 const INSTALL_URL = 'https://github.com/apps/code-whiskers/installations/new'
+const ANSWERED: ConnectionRead = { data: [], isPending: false, errorUpdateCount: 0 }
+const WAITING: ConnectionRead = { data: undefined, isPending: true, errorUpdateCount: 0 }
 
 const org = { login: 'acme', syncedAt: AT } as Organization
 const repository = (name: string, isWatched: boolean) => ({ name, isWatched }) as Repository
@@ -45,36 +48,42 @@ const key = (name: string, overrides: Partial<ApiKey> = {}) =>
   ({ name, scope: 'loop', lastUsedAt: AT, revokedAt: null, ...overrides }) as ApiKey
 
 describe('entryOf', () => {
-  const read = { isPending: false, isLoadingError: false }
-  const connection = () => githubConnection([], [], INSTALL_URL)
+  const failed = { data: undefined, isPending: false, errorUpdateCount: 1 }
+  const statusOf = (...reads: ConnectionRead[]) =>
+    entryOf('GitHub', reads, () => githubConnection([], [], INSTALL_URL)).status
 
   test('a failed read says so, whatever the other sources answered', () => {
-    expect(entryOf('GitHub', [{ ...read, isLoadingError: true }, read], connection)).toEqual({
-      name: 'GitHub',
-      status: 'failed',
-    })
+    expect(statusOf(failed, ANSWERED)).toBe('failed')
+    expect(statusOf(failed, WAITING)).toBe('failed')
   })
 
   test('nothing is claimed before every source has answered', () => {
-    expect(entryOf('GitHub', [read, { ...read, isPending: true }], connection)).toEqual({
-      name: 'GitHub',
-      status: 'loading',
-    })
+    expect(statusOf(ANSWERED, WAITING)).toBe('loading')
+    expect(statusOf(ANSWERED)).toBe('ready')
+  })
+
+  test('what was kept of the organization before is not said of this one', () => {
+    expect(statusOf(ANSWERED, { ...ANSWERED, isPlaceholderData: true })).toBe('loading')
+  })
+
+  test('one that is asked again stays failed until it answers, and what was read stays', () => {
+    expect(statusOf({ ...failed, isPending: true })).toBe('failed')
+    expect(statusOf({ ...ANSWERED, errorUpdateCount: 2 })).toBe('ready')
   })
 })
 
 describe('summaryOf', () => {
-  const read = { isPending: false, isLoadingError: false }
-  const github = entryOf('GitHub', [read], () =>
+  const github = entryOf('GitHub', [ANSWERED], () =>
     githubConnection([org], [repository('web', true)], INSTALL_URL),
   )
-  const agents = entryOf('Coding agents', [read], () => agentsConnection([]))
-  const refused = entryOf('Alert destinations', [read], () =>
-    destinationsConnection([destination('#ops'), destination('pager', { lastError: 'refused' })]),
+  const agents = entryOf('Coding agents', [ANSWERED], () => agentsConnection([]))
+  const refused = entryOf('Alert destinations', [ANSWERED], () =>
+    destinationsConnection(
+      [destination('#ops'), destination('pager', { lastError: 'refused' })],
+      true,
+    ),
   )
-  const waiting = entryOf('Logs and traces', [{ ...read, isPending: true }], () =>
-    telemetryConnection([], undefined),
-  )
+  const waiting = entryOf('Logs and traces', [WAITING], () => telemetryConnection([], undefined))
 
   test('counts what is connected once every line is known', () => {
     expect(summaryOf([github, agents])).toEqual({ text: '1 of 2 connected', isTrouble: false })
@@ -228,13 +237,13 @@ describe('logs and traces', () => {
 describe('alert destinations', () => {
   test('one that fails speaks for the row, in the words of its service', () => {
     const failing = destination('PagerDuty', { lastError: 'answered 503' })
-    expect(destinationsConnection([destination('#ops'), failing])).toMatchObject({
+    expect(destinationsConnection([destination('#ops'), failing], true)).toMatchObject({
       isConnected: true,
       ring: { state: 'broken' },
       state: '1 of 2 failing',
       trouble: 'PagerDuty answered 503',
     })
-    expect(destinationsConnection([failing])).toMatchObject({
+    expect(destinationsConnection([failing], true)).toMatchObject({
       isConnected: false,
       state: null,
       trouble: 'PagerDuty answered 503',
@@ -243,9 +252,9 @@ describe('alert destinations', () => {
 
   test('one nothing was sent to yet does not claim to work', () => {
     const fresh = destination('#ops', { lastDeliveredAt: null })
-    expect(destinationsConnection([fresh]).ring.label).toBe('Not used yet')
+    expect(destinationsConnection([fresh], true).ring.label).toBe('Not used yet')
     const failing = destination('PagerDuty', { lastError: 'answered 503' })
-    const { state, trouble } = destinationsConnection([fresh, failing])
+    const { state, trouble } = destinationsConnection([fresh, failing], true)
     expect(`${state} ${trouble}`).not.toContain('work')
   })
 })

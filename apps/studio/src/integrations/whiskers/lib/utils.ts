@@ -1,3 +1,4 @@
+import { slugOf } from '@/shared/github-url'
 import { REFRESH_CHART_MAX_MS, REFRESH_MAX_MS, WINDOW_GRAINS } from './constants'
 import type {
   IssueBadge,
@@ -9,6 +10,7 @@ import type {
   TraceFilterParams,
   WhiskersIssue,
   WhiskersIssuePage,
+  WhiskersPullRequest,
   WhiskersReview,
   WindowSpec,
 } from './types'
@@ -65,6 +67,15 @@ export function traceFilterParams(filter: TraceFilterParams): Record<string, str
     errors: filter.hasErrors ? 'true' : undefined,
     minMs: filter.minMs ? String(filter.minMs) : undefined,
   }
+}
+
+/** The name of a pull request, by which the worker finds it and two lists tell that they share it. */
+export function pullRequestRef({
+  owner,
+  repo,
+  number,
+}: Pick<WhiskersPullRequest, 'owner' | 'repo' | 'number'>): string {
+  return `${slugOf({ owner, repo })}#${number}`.toLowerCase()
 }
 
 export function params(values: Record<string, string | undefined>): string {

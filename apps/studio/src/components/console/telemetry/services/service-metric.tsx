@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { ROW_CONTROL } from '@/components/shared/data-list'
 import { TimePlot } from '../shared/time-chart'
 import type { MetricAbsentProps, MetricFigureProps, ServiceMetricProps } from './lib'
 
@@ -13,7 +14,10 @@ export function ServiceMetric({ figures, columns, cursor, children }: ServiceMet
       <TimePlot
         columns={columns}
         cursor={cursor}
-        className="h-7 cursor-crosshair border-rule-soft border-b @max-2xl/list:h-5 @max-2xl/list:flex-1"
+        className={cn(
+          ROW_CONTROL,
+          'tap-area h-7 cursor-crosshair border-rule-soft border-b @max-2xl/list:h-5 @max-2xl/list:flex-1',
+        )}
       >
         {children}
       </TimePlot>

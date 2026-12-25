@@ -1,8 +1,10 @@
-import { formatInteger } from '@/components/shared/stats'
+import { MAX_RULE_PROJECTS } from '@code-whiskers/studio-domain'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertRule, AlertRuleInput, AlertRulePatch } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
 import { searchText } from '../../../shared/console-routing'
+import { type ConsoleScope, startingOrganization } from '../../../shared/console-scope'
 import {
   ENVIRONMENT_SUGGESTIONS,
   isRateRule,
@@ -10,6 +12,7 @@ import {
   type RuleShape,
   type RuleTemplateKey,
   type SentenceNames,
+  spellMinutes,
   subjectOf,
   suggestedName,
   toggleTrigger,
@@ -90,26 +93,43 @@ export function draftFromTemplate(key: RuleTemplateKey | undefined): RuleDraft {
 }
 
 /**
- * A new rule is the first organization's, or watches one project for whoever owns that. A project
- * that is gone (null) or that nobody connected owns leaves the choice open, never on all of them.
+ * A new rule watches the place it is asked for: all of an organization, or the projects of one
+ * repository, unless it has none or more than a rule can name. A project that is gone or that nobody
+ * connected owns leaves the choice open, never on all of them.
  */
 export function newRuleDraft(
   template: RuleTemplateKey | undefined,
-  project: WhiskersProject | null | undefined,
+  place: ConsoleScope,
+  projects: WhiskersProject[],
   orgs: Organization[],
 ): RuleDraft | null {
-  const owner = project && orgs.find(({ login }) => isProjectOf(login, project))
-  const { installationId } = owner ?? orgs[0] ?? {}
-  if (installationId === undefined) return null
-  const draft = { ...draftFromTemplate(template), installationId }
-  if (project === undefined) return draft
-  return { ...draft, isAnyProject: false, projectIds: project && owner ? [project.id] : [] }
+  const owner = startingOrganization(place, orgs)
+  if (!owner) return null
+  const draft = { ...draftFromTemplate(template), installationId: owner.installationId }
+  const asked = place.organization ? [] : (place.projectIds ?? [])
+  if (asked.length === 0 || asked.length > MAX_RULE_PROJECTS) return draft
+  const watched = projects.filter(
+    (project) => asked.includes(project.id) && isProjectOf(owner.login, project),
+  )
+  return { ...draft, isAnyProject: false, projectIds: watched.map(({ id }) => id) }
 }
 
 /** NaN for anything but a whole number the API takes. */
 function thresholdOf(text: string): number {
   const amount = /^\d+$/.test(text.trim()) ? Number(text) : Number.NaN
   return amount >= 1 && amount <= MAX_THRESHOLD ? amount : Number.NaN
+}
+
+/**
+ * Why a count can never be reached. It stops no save, because the limit can be raised later. What a
+ * project may send starts with a whole minute's worth, so a window holds one more than its minutes.
+ */
+export function unreachableReason(draft: RuleDraft, perMinute: number | undefined): string | null {
+  if (!perMinute) return null
+  const most = perMinute * (draft.windowMinutes + 1)
+  return thresholdOf(draft.threshold) > most
+    ? `At most ${countOf(most, 'error')} from one project get through in ${spellMinutes(draft.windowMinutes)}, so this will never fire.`
+    : null
 }
 
 function conditionProblems(draft: RuleDraft): DraftProblems {

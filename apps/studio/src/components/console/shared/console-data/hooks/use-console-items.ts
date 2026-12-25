@@ -11,9 +11,17 @@ import { useMinute } from '@/shared/format-date'
 import type { ConsoleScope } from '../../console-scope'
 import { refreshEvery } from '../../failed-reads'
 import type { ConsoleItemsResult } from '../types'
-import { answerOf, consoleItemsOf, isPatternsCut } from '../utils'
+import {
+  answerInScope,
+  answerOf,
+  consoleItemsOf,
+  isPatternsCut,
+  isWaitingCut,
+  mergePulls,
+} from '../utils'
 import { CLOCK_REFRESH_MS } from '../values'
 import { useHeldIssues } from './use-held-issues'
+import { useHeldPulls } from './use-held-pulls'
 import { useSources } from './use-sources'
 import { useWaitingIssues } from './use-waiting-issues'
 
@@ -35,11 +43,13 @@ export function useConsoleItems(scope: ConsoleScope): ConsoleItemsResult {
   const viewer = useQuery({ ...viewerQuery(), retry: false })
   const waiting = useWaitingIssues(scope)
   const held = useHeldIssues(decisions.data, viewer.data?.id, now)
+  const heldPulls = useHeldPulls(decisions.data, viewer.data?.id, now, reviews)
   const sources = useSources({
-    issues: waiting.source,
+    issues: answerInScope(waiting.source, scope, projects),
     held: held.source,
-    reviews: answerOf(reviews, reviews.data?.isCut),
-    logs: answerOf(logs, isPatternsCut(logs.data ?? [])),
+    reviews: answerOf(reviews, isWaitingCut(reviews.data)),
+    heldReviews: heldPulls.source,
+    logs: answerInScope(answerOf(logs, isPatternsCut(logs.data ?? [])), scope, projects),
     alerts,
     decisions,
     projects,
@@ -51,12 +61,12 @@ export function useConsoleItems(scope: ConsoleScope): ConsoleItemsResult {
       consoleItemsOf({
         waiting: waiting.rows,
         held: held.rows,
-        pulls: reviews.data?.pulls ?? [],
+        pulls: mergePulls(reviews.data?.pulls ?? [], heldPulls.rows),
         patterns: logs.data ?? [],
         rules: alerts.data ?? [],
         projects: projects.data ?? [],
       }),
-    [waiting.rows, held.rows, reviews.data, logs.data, alerts.data, projects.data],
+    [waiting.rows, held.rows, reviews.data, heldPulls.rows, logs.data, alerts.data, projects.data],
   )
   return { items, now, sources, beyond: waiting.beyond }
 }

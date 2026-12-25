@@ -1,23 +1,25 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { useNavigate } from '@tanstack/react-router'
+import { buttonVariants } from '@code-whiskers/ui/components/button'
+import { Link } from '@tanstack/react-router'
 import { useConsoleScope } from '../console-scope'
+import type { ShowAllRepositoriesProps } from './types'
 
 /**
  * One step out of what narrows the page, which stays, with the rest of its address: a repository
  * first, and the organization once nothing narrower is on.
  */
-export function ShowAllRepositories() {
-  const { organization } = useConsoleScope()
-  const navigate = useNavigate()
+export function ShowAllRepositories({ scope }: ShowAllRepositoriesProps) {
+  const current = useConsoleScope()
+  const { organization } = scope ?? current
   const wider = organization ? { org: undefined } : { scope: undefined }
 
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={() => void navigate({ to: '.', search: (previous) => ({ ...previous, ...wider }) })}
+    <Link
+      to="."
+      search={(previous) => ({ ...previous, ...wider })}
+      activeOptions={{ exact: true }}
+      className={buttonVariants({ size: 'sm', variant: 'outline' })}
     >
       {organization ? 'Show all organizations' : 'Show all repositories'}
-    </Button>
+    </Link>
   )
 }

@@ -35,9 +35,21 @@ const ITEM_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs', 'alerts']
  */
 export const BUCKET_SOURCES: Record<TriageBucket, CountSource[]> = {
   inbox: ITEM_SOURCES,
-  assigned: ['held', 'reviews', 'logs'],
-  snoozed: ['held', 'reviews', 'logs'],
+  assigned: ['held', 'heldReviews', 'logs'],
+  snoozed: ['held', 'heldReviews', 'logs'],
 }
+
+/** The list that has the rest of what is asked for by itself. */
+export const LIST_OF_HELD: Partial<Record<CountSource, ItemSource>> = {
+  held: 'issues',
+  heldReviews: 'reviews',
+}
+
+/** `owner/repo#number`, all the worker takes for the name of a pull request. */
+export const PULL_REQUEST_REF = /^[\w.-]+\/[\w.-]+#\d{1,9}$/
+
+/** How many the viewer was done with are looked at again, in case they moved since. */
+export const DONE_PULLS_HELD = 50
 
 /** As many shapes as the worker answers with. */
 export const LOG_PATTERNS_READ = 50
@@ -57,6 +69,7 @@ export const DONE_SOURCE: Record<TriageItemKind, ItemSource> = {
 export const SOURCE_NAMES: Record<CountSource, string> = {
   issues: 'issues',
   held: 'assigned and snoozed issues',
+  heldReviews: 'assigned and snoozed pull requests',
   reviews: 'reviews',
   logs: 'log patterns',
   alerts: 'alerts',
@@ -69,6 +82,7 @@ export const SOURCE_NAMES: Record<CountSource, string> = {
 export const CUT_NOTES: Partial<Record<CountSource, string>> = {
   issues: 'Only the issues seen last were read.',
   reviews: 'Only the pull requests that moved last were read.',
+  heldReviews: 'Only the pull requests that moved last were read.',
   logs: 'Only the log patterns seen last were read.',
   decisions: `Only the last ${DONE_READ} decisions are listed.`,
 }

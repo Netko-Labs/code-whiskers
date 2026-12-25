@@ -11,10 +11,14 @@ export type AlertsTabItem = {
 export type AlertCounts = Partial<Record<AlertsTab, number>> & {
   firing: number
   failing: number
+  /** Nothing anywhere, so there is nothing to narrow either. */
+  isBare: boolean
 }
 
 export type AlertsToolbarProps = {
   tab: AlertsTab
-  /** Filters of this tab, on the right. */
+  /** False where a link named one rule: that shows whatever is picked. */
+  isScoped?: boolean
+  /** Filters of this tab. */
   children?: ReactNode
 }

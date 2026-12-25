@@ -44,13 +44,14 @@ export function NotificationRow({ note, isUnread, onOpen }: NotificationRowProps
       </DataRowLead>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-3">
+          {isUnread && <span className="sr-only">Unread: </span>}
           <span
+            dir="auto"
             className={cn(
               'min-w-0 flex-1 truncate',
               isUnread ? 'font-medium' : 'text-muted-foreground',
             )}
           >
-            {isUnread && <span className="sr-only">Unread: </span>}
             {note.title}
           </span>
           <DataRowMeta>{formatAge(note.at)}</DataRowMeta>

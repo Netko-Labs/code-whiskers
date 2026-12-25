@@ -30,6 +30,7 @@ const NAMES: CountSource[] = [
   'issues',
   'held',
   'reviews',
+  'heldReviews',
   'logs',
   'alerts',
   'decisions',
@@ -191,9 +192,12 @@ describe('what the address asks', () => {
     expect(modelOf({ words: 'cart' }).view).toBe(modelOf().view)
   })
 
-  test('what is assigned asks for its issues by themselves', () => {
-    expect(modelOf({ bucket: 'assigned' }, without('issues')).gaps.missing).toEqual([])
-    expect(modelOf({ bucket: 'assigned' }, without('held')).gaps.missing).toEqual(['held'])
+  test('what is assigned is asked for by itself', () => {
+    const missing = (name: CountSource) =>
+      modelOf({ bucket: 'assigned' }, without(name)).gaps.missing
+    expect([...missing('issues'), ...missing('reviews')]).toEqual([])
+    expect(missing('held')).toEqual(['held'])
+    expect(missing('heldReviews')).toEqual(['heldReviews'])
   })
 })
 

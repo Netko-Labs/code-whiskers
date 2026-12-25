@@ -81,6 +81,12 @@ describe('where Whiskers works', () => {
     expect(html).toContain('Review the pull requests of infra')
   })
 
+  test('a long name takes a second line on a phone, as any title of a row', async () => {
+    const { html } = await read(listed([WEB]))
+    const [button = ''] = html.match(/<button[^>]*aria-haspopup="dialog"[^>]*>.*?<\/button>/) ?? []
+    expect(button).toContain('data-slot="row-title"')
+  })
+
   test('its tabs count what is on and what is paused', async () => {
     const { html, words } = await read(listed([WEB, API, INFRA]), { reviews: 'paused' })
     expect(words).toContain('All 3 Reviews on 2 Paused 1')
@@ -133,6 +139,10 @@ describe('a list without rows', () => {
     expect(quiet.words).toContain('Show all organizations')
     expect(quiet.words).not.toContain('The App sees no repository')
     expect((await read(elsewhere, {}, '?org=quite')).words).toContain('quite not found')
+    // Picked on another page, and no part of this one: leaving it would change nothing here.
+    const beside = await read(elsewhere, {}, '?org=quiet&scope=quiet/web')
+    expect(beside.words).toContain('Show all organizations')
+    expect(beside.words).not.toContain('Show all repositories')
   })
 
   test('a search that finds nothing on a tab says where it does', async () => {

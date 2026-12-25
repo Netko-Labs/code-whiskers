@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
+import { ownerInView } from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
+import { destinationsIn, rulesIn, useAlertScope } from '../../../shared/alert-scope'
 import { useRuleNames } from '../../../shared/rule-names'
 import { useSteadyOrder } from '../../../shared/steady-order'
 import type { RuleListModel } from '../types'
 import { byUrgency, newsOf } from '../utils'
 
 export function useRuleList(): RuleListModel {
+  const { scope, reach } = useAlertScope()
   const rules = useQuery({ ...alertRulesQuery(), retry: false })
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
@@ -15,13 +18,20 @@ export function useRuleList(): RuleListModel {
   const installations = orgs.data?.length ?? 0
 
   return {
-    entries: ordered.map((rule) => ({ rule, names: names.namesOf(rule) })),
-    hasDestination: names.destinations && names.destinations.length > 0,
+    scope,
+    entries: rulesIn(scope, ordered).map((rule) => ({ rule, names: names.namesOf(rule) })),
+    hasDestination: names.destinations && destinationsIn(scope, names.destinations).length > 0,
     isWorkerReached: names.projects !== undefined,
     hasInstallation: installations > 0,
-    isOwnerShown: installations > 1,
+    isFirstRun: rules.data?.length === 0,
+    isOwnerShown: installations > 1 && !ownerInView(scope),
     isLoading: rules.isPending || orgs.isPending || names.isLoading,
-    isError: rules.isLoadingError || orgs.isLoadingError,
+    failed:
+      rules.isLoadingError || orgs.isLoadingError
+        ? 'Rules'
+        : reach === 'failed'
+          ? 'Projects'
+          : null,
     retry: useRetryFailed(),
   }
 }
