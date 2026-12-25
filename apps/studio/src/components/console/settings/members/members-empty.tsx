@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 /** A new instance: whoever is here got in because nobody has connected GitHub yet. */
 export function MembersEmpty() {
   return (
-    <div className="border-rule-soft border-y">
+    <div className="border-rule-soft border-t">
       <EmptyState
         size="inline"
         title="No members yet"

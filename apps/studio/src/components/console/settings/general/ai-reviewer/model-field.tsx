@@ -10,6 +10,7 @@ import { Switch } from '@code-whiskers/ui/components/switch'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { type CatalogModel, reviewerModelsQuery } from '@/integrations/studio-api'
+import { FACT_DOT } from '@/shared/facts'
 import { EVIDENCE_FIELD, WORDS_PLACEHOLDER } from '../../../shared/form-field'
 import { SettingField } from '../../../shared/settings-ui'
 import { FieldCaption } from './field-caption'
@@ -41,7 +42,9 @@ export function ModelField({ form, spec }: ReviewerModelFieldProps) {
     <SettingField
       id={id}
       label={spec.label}
-      description={selected ? `${spec.description} · ${modelSummary(selected)}` : spec.description}
+      description={
+        selected ? `${spec.description}${FACT_DOT}${modelSummary(selected)}` : spec.description
+      }
       caption={<FieldCaption note={note} />}
     >
       <div className="flex w-full items-center gap-2">

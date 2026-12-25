@@ -27,6 +27,7 @@ export function IssueAssign({ actions }: IssueAssignProps) {
           title="Assign · I"
           aria-keyshortcuts="i"
           disabled={actions.assigneeStatus !== 'ready'}
+          className="min-w-0 max-w-max grow basis-20"
         />
       }
     />

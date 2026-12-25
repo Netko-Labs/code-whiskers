@@ -26,9 +26,9 @@ export function NoteScopeFields({ draft, state, problems, onChange }: NoteScopeF
               onChange({ installationId: event.target.value, repositoryId: WHOLE_INSTALLATION })
             }
           >
-            {organizations.map(({ installationId, name, login }) => (
+            {organizations.map(({ installationId, login }) => (
               <NativeSelectOption key={installationId} value={String(installationId)}>
-                {name ?? login}
+                {login}
               </NativeSelectOption>
             ))}
           </NativeSelect>

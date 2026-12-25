@@ -2,14 +2,7 @@ import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { formatTimeOfDay } from '@/shared/format-date'
 import { MINUTE_MS, SECOND_MS } from '../constants'
 
-const STAMP = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-})
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 
 /** By the SDK's own clock when it sent one: what it reports around the error is on that clock too. */
 export function errorInstantOf(event: WhiskersEventDetail): Date {
@@ -29,8 +22,9 @@ export function clockOf(value: Date | string | null): string {
   return date ? formatTimeOfDay(date) : ''
 }
 
+/** `Dec 23, 14:02:07`. */
 export function stampOf(date: Date): string {
-  return STAMP.format(date)
+  return `${DAY.format(date)}, ${formatTimeOfDay(date)}`
 }
 
 function durationText(ms: number): string {

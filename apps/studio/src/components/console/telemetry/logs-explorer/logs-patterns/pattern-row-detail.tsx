@@ -15,7 +15,7 @@ export function PatternRowDetail({ pattern, explorer }: PatternRowDetailProps) {
               dateTime={sample.timestamp.toISOString()}
               className="shrink-0 text-muted-foreground tabular-nums"
             >
-              {formatDayName(sample.timestamp)} {formatClock(sample.timestamp)}
+              {formatDayName(sample.timestamp)}, {formatClock(sample.timestamp)}
             </time>
             <span className="min-w-0 break-words text-foreground">{sample.message}</span>
           </li>

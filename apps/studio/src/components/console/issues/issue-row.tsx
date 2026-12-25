@@ -1,6 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta, DataRowTitle } from '@/components/shared/data-list'
+import {
+  DataRow,
+  DataRowLead,
+  DataRowMeta,
+  DataRowTitle,
+  GIVES_WAY,
+} from '@/components/shared/data-list'
 import { countOf, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { formatAge } from '@/shared/format-date'
@@ -60,9 +66,11 @@ export function IssueRow({
           <DataRowMeta className="@min-2xl/list:hidden">{formatAge(issue.lastSeen)}</DataRowMeta>
         </span>
         <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-          {issue.culprit && <IssueCulprit culprit={issue.culprit} />}
+          {issue.culprit && (
+            <IssueCulprit culprit={issue.culprit} className={cn(GIVES_WAY, 'basis-16')} />
+          )}
           {issue.culprit && where && <span aria-hidden>·</span>}
-          <span className="max-w-[70%] shrink-0 truncate">{where}</span>
+          <span className="min-w-0 max-w-[70%] truncate">{where}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5 @min-2xl/list:hidden">
             {countOf(issue.eventCount, 'event')}
             <IssueAssignee assignee={assignee} size="xs" />

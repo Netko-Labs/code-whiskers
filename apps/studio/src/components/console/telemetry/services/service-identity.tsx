@@ -12,7 +12,10 @@ export function ServiceIdentity({ service }: ServiceIdentityProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span title={service.service} className="truncate font-medium text-foreground text-ui">
+      <span
+        title={service.service}
+        className="line-clamp-2 break-words font-medium text-foreground text-ui"
+      >
         {service.service}
       </span>
       {(owner || repositories.length > 0) && (

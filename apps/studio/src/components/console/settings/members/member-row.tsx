@@ -14,7 +14,7 @@ export function MemberRow({ member, isViewer }: MemberRowProps) {
       <PersonAvatar name={name} image={image} isSelf={isViewer} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate font-medium text-ui">{name}</span>
+          <span className="line-clamp-2 break-words font-medium text-ui">{name}</span>
           {isViewer && <span className="shrink-0 text-2xs text-muted-foreground">you</span>}
         </span>
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-2xs text-muted-foreground">

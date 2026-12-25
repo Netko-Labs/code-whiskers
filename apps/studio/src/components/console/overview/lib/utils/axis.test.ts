@@ -16,6 +16,8 @@ describe('axisTicksOf', () => {
     expect(ticks(6 * HOUR, 28).map((tick) => tick.index)).toEqual([0, 4, 8, 12, 16, 20, 24])
     expect(ticks(24 * HOUR, 30).map((tick) => tick.index)).toEqual([2, 7, 12, 17, 22, 27])
     expect(ticks(HOUR, 24).map((tick) => tick.index)).toEqual([0, 6, 12, 18])
+    expect(ticks(6 * HOUR, 28)[0]?.label).toBe('Sun 20')
+    expect(ticks(24 * HOUR, 30)[0]?.label).toBe('Dec 22')
   })
 
   test('a day that has only just begun keeps its guide, without words running off the end', () => {

@@ -8,6 +8,7 @@ import {
   ROW_LINK,
 } from '@/components/shared/data-list'
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { FACT_DOT } from '@/shared/facts'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { PersonAvatar } from '../console-ui'
 import { type CommitRowProps, commitSubject, commitUrl, pullUrl, shortSha } from './lib'
@@ -46,7 +47,7 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
             {author}
             {prNumber !== null && repository && (
               <>
-                {' · '}
+                {FACT_DOT}
                 <a
                   href={pullUrl(repository, prNumber)}
                   target="_blank"
@@ -59,11 +60,16 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
             )}
             {review && (
               <>
-                {' · '}
+                {FACT_DOT}
                 <ReviewVerdict review={review} />
               </>
             )}
-            {children && <> · {children}</>}
+            {children && (
+              <>
+                {FACT_DOT}
+                {children}
+              </>
+            )}
           </>
         }
       />

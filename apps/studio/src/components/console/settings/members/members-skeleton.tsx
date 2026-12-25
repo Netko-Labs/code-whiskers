@@ -2,7 +2,7 @@ import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 
 export function MembersSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col border-rule-soft border-y">
+    <div aria-hidden className="flex flex-col border-rule-soft border-t">
       {['w-28', 'w-36', 'w-24'].map((width) => (
         <div
           key={width}

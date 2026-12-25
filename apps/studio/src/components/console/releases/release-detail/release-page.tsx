@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { ErrorState, NotFound } from '@/components/shared/empty-state'
 import { PAGE_COLUMNS, Page } from '@/components/shared/page'
+import { useMinute } from '@/shared/format-date'
 import { MISSING_RELEASE, type ReleasePageProps, useReleaseDetail } from './lib'
 import { ReleaseCommits } from './release-commits'
 import { ReleaseContext } from './release-context'
@@ -11,6 +12,7 @@ import { ReleaseSkeleton } from './release-skeleton'
 
 export function ReleasePage({ version, projectId }: ReleasePageProps) {
   const { detail, project, isMissing, isError, retry } = useReleaseDetail(projectId, version)
+  useMinute()
 
   if (isMissing) {
     return (

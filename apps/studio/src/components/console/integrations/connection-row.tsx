@@ -5,6 +5,7 @@ import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowNote } from '@/components/shared/data-list'
 import { StateRing, TONE_INK } from '@/components/shared/status'
+import { endLinesOnDots, FACT_DOT } from '@/shared/facts'
 import { formatAgo } from '@/shared/format-date'
 import {
   type Connection,
@@ -51,8 +52,8 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
       </DataRowLead>
       <span className="truncate font-medium">{entry.name}</span>
       <span className={cn(ROW_STATE, link.isStep && 'col-span-1')}>
-        {state}
-        {state && trouble && ' · '}
+        {state && endLinesOnDots(state)}
+        {state && trouble && FACT_DOT}
         {trouble && <span className={TONE_INK[ring.tone]}>{trouble}</span>}
       </span>
       {seen && (

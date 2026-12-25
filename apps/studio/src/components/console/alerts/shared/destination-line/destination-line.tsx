@@ -1,3 +1,4 @@
+import { FACT_DOT } from '@/shared/facts'
 import { formatAgo } from '@/shared/format-date'
 import { type DestinationLineProps, placeOf } from './lib'
 
@@ -7,7 +8,8 @@ export function DestinationLine({ destination, isOwnerShown = false }: Destinati
   return (
     <span className="text-pretty text-2xs text-muted-foreground">
       {placeOf(destination)}
-      {isOwnerShown && ` · ${organization}`} ·{' '}
+      {isOwnerShown && `${FACT_DOT}${organization}`}
+      {FACT_DOT}
       {lastError ? (
         <span className="text-severity-error-ink">{lastError}</span>
       ) : lastDeliveredAt ? (

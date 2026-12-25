@@ -59,6 +59,12 @@ export const ROW_LINES = 'flex min-w-0 flex-1 flex-col'
 export const ROW_TITLE =
   'min-w-0 truncate font-medium @max-2xl/list:line-clamp-2 @max-2xl/list:whitespace-normal @max-2xl/list:break-words'
 
+/**
+ * Beside a name on one line: it gives way before the name does, down to its `basis-*`, and takes no
+ * more room than it fills.
+ */
+export const GIVES_WAY = 'min-w-0 max-w-max shrink-0 grow truncate'
+
 /** Under 896px the columns beside a name leave it no room, so its words stack there already. */
 const STACKED_BESIDE_COLUMNS =
   '@max-4xl/list:*:data-[slot=row-text]:flex-col @max-4xl/list:*:data-[slot=row-text]:items-stretch @max-4xl/list:*:data-[slot=row-text]:gap-0 @max-4xl/list:**:data-[slot=row-title]:max-w-none @max-4xl/list:**:data-[slot=row-description]:text-2xs'

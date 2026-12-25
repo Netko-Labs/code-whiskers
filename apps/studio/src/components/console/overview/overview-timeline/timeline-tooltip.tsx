@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { countOf } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
+import { FACT_DOT } from '@/shared/facts'
 import { itemRing } from '../../shared/ring-state'
 import {
   BAR_FILL,
@@ -15,7 +16,7 @@ import { TooltipItems, TooltipRow } from './tooltip-rows'
 const DOT = <span className="size-1.5 rounded-full bg-foreground/55" />
 const DIAMOND = <span className="size-1.5 rotate-45 rounded-[1px] bg-foreground" />
 
-const said = (...parts: (string | false)[]) => parts.filter(Boolean).join(' · ')
+const said = (...parts: (string | false)[]) => parts.filter(Boolean).join(FACT_DOT)
 
 /** Everything that happened in one column; it sits beside the pointer and never past the edge. */
 export function TimelineTooltip({ bucket, stepMs, position }: TimelineTooltipProps) {

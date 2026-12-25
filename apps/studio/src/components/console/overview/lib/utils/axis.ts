@@ -14,7 +14,7 @@ const HOUR = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' })
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const FULL_DAY = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
@@ -37,8 +37,9 @@ function startsDay(at: Date, stepMs: number): boolean {
 export function axisTicksOf(buckets: Pick<TimelineBucket, 'at'>[], stepMs: number): TimelineTick[] {
   const lastLabel = buckets.length - LABEL_COLUMNS
   const labelOf = (at: Date) => {
-    if (stepMs >= DAY_MS) return DATE.format(middleOf(at, stepMs))
-    return stepMs > HOUR_MS ? DAY.format(middleOf(at, stepMs)) : HOUR.format(at)
+    const middle = middleOf(at, stepMs)
+    if (stepMs >= DAY_MS) return DATE.format(middle)
+    return stepMs > HOUR_MS ? `${WEEKDAY.format(middle)} ${middle.getDate()}` : HOUR.format(at)
   }
   const isTick = (at: Date, index: number) => {
     if (stepMs >= DAY_MS) return index <= lastLabel && (lastLabel - index) % DAY_TICK_EVERY === 0

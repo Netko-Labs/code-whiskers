@@ -1,16 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { endLinesOnDots, originText } from './utils'
+import { originText } from './utils'
 
 const said = (source: string, variable: string | null = null) => {
   const { before, variable: name, after } = originText({ value: 'm', source, variable })
   return `${before}${name ?? ''}${after}`
 }
-
-test('no line of a state starts with the dot between two facts', () => {
-  expect(endLinesOnDots('Connected · 4 of 5 watched · 3 members')).toBe(
-    'Connected\u00a0· 4 of 5 watched\u00a0· 3 members',
-  )
-})
 
 describe('originText', () => {
   test('an env value is named, also while something wins over it', () => {

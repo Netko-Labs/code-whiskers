@@ -1,12 +1,14 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { Fold } from '../../shared/settings-ui'
 import { ApiKeysList } from './api-keys-list'
 import type { ApiKeysBodyProps } from './lib'
 
 /** What exists and whether anything still uses it, before anything else. */
 export function ApiKeysBody({ keys, onCreate, onRevoke }: ApiKeysBodyProps) {
+  useMinute()
   if (keys.isError) {
     return (
       <ErrorState
@@ -18,7 +20,7 @@ export function ApiKeysBody({ keys, onCreate, onRevoke }: ApiKeysBodyProps) {
   }
   if (keys.isLoading) {
     return (
-      <div aria-hidden className="flex flex-col border-rule-soft border-y">
+      <div aria-hidden className="flex flex-col border-rule-soft border-t">
         {['w-40', 'w-28'].map((width) => (
           <div
             key={width}
@@ -35,7 +37,7 @@ export function ApiKeysBody({ keys, onCreate, onRevoke }: ApiKeysBodyProps) {
     )
   }
   return (
-    <div className="flex flex-col border-rule-soft border-y">
+    <div className="flex flex-col border-rule-soft border-t">
       {keys.active.length > 0 ? (
         <ApiKeysList label="Keys in use" keys={keys.active} onRevoke={onRevoke} />
       ) : (

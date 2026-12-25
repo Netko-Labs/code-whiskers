@@ -1,13 +1,21 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertPreview } from '@/integrations/alerts-api'
 import { spellMinutes } from '../../../shared/rule-copy'
-import type { DayTick, PreviewedRule, WeekBucket, WeekHistory } from './types'
+import type { DayTick, PreviewCount, PreviewedRule, WeekBucket, WeekHistory } from './types'
 import { DAY_NAME, HOUR, HOUR_MS, TICK_ROOM, UNIT_NOUN } from './values'
 
+const totalText = ({ count: total, isCapped }: PreviewCount) =>
+  `${isCapped ? 'at least ' : ''}${formatInteger(total)}`
+
 /** "4 times", "at least 200 times", "once". */
-export function timesText({ count: total, isCapped }: Pick<AlertPreview, 'count' | 'isCapped'>) {
-  if (total === 1 && !isCapped) return 'once'
-  return `${isCapped ? 'at least ' : ''}${formatInteger(total)} times`
+export function timesText(preview: PreviewCount): string {
+  return preview.count === 1 && !preview.isCapped ? 'once' : `${totalText(preview)} times`
+}
+
+/** The end of the list, where it names fewer than were counted: "The latest 3 of 9". */
+export function latestText(shown: number, preview: PreviewCount): string | null {
+  if (shown >= preview.count && !preview.isCapped) return null
+  return `The latest ${shown} of ${totalText(preview)}`
 }
 
 export function volumeOf(history: WeekHistory): number {

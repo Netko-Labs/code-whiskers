@@ -3,6 +3,7 @@ import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { formatInteger } from '@/components/shared/stats'
 import { ToolbarSearch } from '@/components/shared/toolbar'
 import { TopbarMeta } from '../../console-topbar'
+import { SettingsRows } from '../../shared/settings-ui'
 import { filterMembers, MEMBER_SEARCH_FROM, type MemberListProps } from './lib'
 import { MemberRow } from './member-row'
 import { MembersEmpty } from './members-empty'
@@ -34,14 +35,13 @@ export function MemberList({ directory }: MemberListProps) {
       {shown.length === 0 ? (
         <NoMatches noun="member" query={query} onClear={() => setQuery('')} />
       ) : (
-        <ul
-          aria-label="Members"
-          className="m-0 flex list-none flex-col border-rule-soft border-y p-0"
-        >
-          {shown.map((member) => (
-            <MemberRow key={member.id} member={member} isViewer={member.id === viewerId} />
-          ))}
-        </ul>
+        <div className="border-rule-soft border-t">
+          <SettingsRows label="Members">
+            {shown.map((member) => (
+              <MemberRow key={member.id} member={member} isViewer={member.id === viewerId} />
+            ))}
+          </SettingsRows>
+        </div>
       )}
     </div>
   )

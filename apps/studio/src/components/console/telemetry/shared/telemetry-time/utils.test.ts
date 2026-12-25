@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { formatClock, formatDuration, formatLimit, formatWindow } from './format'
+import {
+  formatClock,
+  formatDuration,
+  formatLimit,
+  formatMoment,
+  formatStamp,
+  formatWindow,
+} from './format'
 import { boundsOf, parseRangeSearch, presetReaching, presetsWithin, windowSpecOf } from './utils'
 import { DAY_MS } from './values'
 
@@ -88,10 +95,17 @@ describe('formatting', () => {
     expect(formatClock(new Date(2026, 11, 23, 0, 4, 5, 6))).toBe('00:04:05.006')
   })
 
+  test('a date and its clock are parted as in every other tooltip', () => {
+    const at = new Date(2026, 11, 23, 14, 2, 7, 381)
+    expect(formatStamp(at)).toBe('Dec 23, 2026, 14:02:07.381')
+    expect(formatMoment(at, new Date(2026, 11, 24))).toBe('Dec 23, 14:02')
+    expect(formatMoment(at, at)).toBe('14:02:07')
+  })
+
   test('a window names its second day only when it crosses into it', () => {
     const at = (day: number, hour: number, second = 0) => new Date(2026, 11, day, hour, 30, second)
-    expect(formatWindow(at(23, 21), at(23, 22))).toBe('Dec 23, 21:30 – 22:30')
+    expect(formatWindow(at(23, 21), at(23, 22))).toBe('Dec 23, 21:30–22:30')
     expect(formatWindow(at(22, 21), at(23, 9))).toBe('Dec 22, 21:30 – Dec 23, 09:30')
-    expect(formatWindow(at(23, 21), at(23, 21, 15))).toBe('Dec 23, 21:30:00 – 21:30:15')
+    expect(formatWindow(at(23, 21), at(23, 21, 15))).toBe('Dec 23, 21:30:00–21:30:15')
   })
 })

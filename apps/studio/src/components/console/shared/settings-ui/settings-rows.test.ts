@@ -11,3 +11,14 @@ test('the ring of a settings row stands on the line of its name, as in a list', 
   }
   expect(found).toEqual([])
 })
+
+test('rows open with a line and leave the last one open, under a heading or not', async () => {
+  const found: string[] = []
+  for (const page of ['settings', 'projects', 'shared/settings-ui']) {
+    for await (const path of new Glob('**/*.tsx').scan(`${CONSOLE}/${page}`)) {
+      const text = await Bun.file(`${CONSOLE}/${page}/${path}`).text()
+      if (text.includes('border-y')) found.push(`${page}/${path}`)
+    }
+  }
+  expect(found).toEqual([])
+})

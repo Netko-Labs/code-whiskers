@@ -1,4 +1,5 @@
 import { ErrorState } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { ConnectGithub } from '../../shared/connect-github'
 import { draftOf, isShown, type MemoryBodyProps } from './lib'
 import { MemoryActivityList } from './memory-activity'
@@ -8,6 +9,7 @@ import { MemorySkeleton } from './memory-skeleton'
 
 /** Every answer the page can give, each its own: loading, failed, nothing yet, nothing here, the notes. */
 export function MemoryBody({ state, view, onEdit }: MemoryBodyProps) {
+  useMinute()
   if (state.isLoading) return <MemorySkeleton tab={view.tab} />
   if (state.isError) {
     return <ErrorState title="Memory did not load" onRetry={state.retry} />

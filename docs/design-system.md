@@ -216,7 +216,8 @@ The toolbar reads its own width, not the window's. Under 960px the tabs take the
 hairline, the sort keeps its icon and the range its short name ("24h"). Under 672px the scope, the
 search and the sort fill the first line and the filters start the second. Tabs that still don't fit
 scroll sideways in their own box, with the active one in view. On a phone the toolbar scrolls away
-with its list.
+with its list. The scope and the sort are known by their `data-toolbar`, never by their place: an open
+popover stands a focus guard in front of its trigger.
 
 ```tsx
 <Toolbar>
@@ -246,6 +247,9 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
 - **What stands where**: the ring is on the line of the title. What ends the row stands in its middle:
   its numbers, its button, the age last. Where the row folds the age moves up to the title's line; a
   button stays in the middle, or goes under the words when they need the width.
+- **Short of room** a name is cut last. What stands beside it on one line wears `GIVES_WAY` with the
+  least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts, never
+  starts with it: `FACT_DOT` (`@/shared/facts`).
 - **Column labels** are a `DataListHeader`. A table that draws its own rows wears `COLUMN_LABELS`.
 - **Keys**: ↑↓, `j` `k`, Home and End move along the rows. `j` or `k` from anywhere on a page goes
   into its first list, where it was left; a trace's tree enters the same way (`useListEntry`). Back
@@ -351,7 +355,9 @@ real charts with axes.
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
 language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'` and
-`hourCycle: 'h23'`.
+`hourCycle: 'h23'`. A date and its clock are two formats with a comma between them (`Dec 23, 14:02`),
+never one, because each browser joins them its own way. A span inside one day is closed
+(`Dec 23, 21:30–22:30`), one that names a second day is not (`Dec 22, 21:30 – Dec 23, 09:30`).
 
 What the colors of a chart mean stands on the line above it, its peak at the right end of that line.
 A chart drawn on columns reads through `useChartCursor` (`console/shared/chart-cursor`): hover, a
@@ -411,7 +417,8 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   unsaved give it back to the field that changed (`useBackToField`, `@/shared/dom-events`).
 - **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence
   (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime` (`14:02`) or
-  `formatTimeOfDay` (`14:02:07`) for a clock alone.
+  `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so whatever renders
+  ages calls `useMinute()`, once, above them: they keep counting while nothing new arrives.
 
 ### Forms
 
@@ -480,8 +487,9 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   `/console/settings/<tab>` (`components/console/settings`): a 220px rail (`SETTINGS_NAV` in
   `shared/console-data`; a scrolling tab row below `md`) beside a `SettingsPage`. Things in a section
   (keys, members, organizations) are `SettingsRow`s in a `SettingsRows`: a face or a
-  `SettingsRowRing`, name over its evidence, controls right. What is wrong comes first, then what people change, then what they only read;
-  each part loads and fails on its own (`Unanswered` names who is silent). A setting is a
+  `SettingsRowRing`, name over its evidence, controls right, a line over the first and none under the
+  last. What is wrong comes first, then what people change, then what they only read; each part loads
+  and fails on its own (`Unanswered` names who is silent). A setting is a
   `SettingField`: label left, control on one 256px column, and under it `ValueOrigin`, which says
   whether the value was set here, comes from an env variable (by name) or is the default; an
   inherited value is grey, one set here is not. Rows few people need go in a `Fold` whose summary

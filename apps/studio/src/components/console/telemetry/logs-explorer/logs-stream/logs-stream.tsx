@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Fragment } from 'react'
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import { ErrorState, LoadNote } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { copyRows } from '../../shared/text-selection'
 import { LogsQuiet } from '../logs-quiet'
 import { LogsVolume } from '../logs-volume'
@@ -14,6 +15,7 @@ import { NewLinesPill } from './new-lines-pill'
 /** Newest first, always by the time a line was written, also while more of them come in. */
 export function LogsStream({ explorer, toolbarFoot }: LogsStreamProps) {
   const tail = useLogTail(explorer)
+  useMinute()
 
   return (
     <>

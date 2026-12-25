@@ -1,9 +1,11 @@
+import { useMinute } from '@/shared/format-date'
 import { SettingsSection } from '../../../shared/settings-ui'
 import { DatabaseTables } from './database-tables'
 import { useDatabases } from './lib'
 
 export function InstanceStorage() {
   const { whiskers, studio } = useDatabases()
+  useMinute()
 
   return (
     <SettingsSection

@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { DataList } from '@/components/shared/data-list'
 import { ErrorState, LoadNote } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { IssueListEmpty } from './issue-list-empty'
 import { IssueListFooter } from './issue-list-footer'
 import { IssueListSkeleton } from './issue-list-skeleton'
@@ -9,6 +10,7 @@ import { type IssueListBodyProps, LIST_NAMES, useAssignees } from './lib'
 
 export function IssueListBody({ kind, search, update, list, selection }: IssueListBodyProps) {
   const assignees = useAssignees()
+  useMinute()
 
   if (list.view === 'loading') return <IssueListSkeleton />
   if (list.view === 'failed') {

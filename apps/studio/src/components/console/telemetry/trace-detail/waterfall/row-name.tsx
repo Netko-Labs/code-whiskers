@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
+import { GIVES_WAY } from '@/components/shared/data-list'
 import { formatInteger } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { INDENT_PX, MAX_INDENTS, QUIET_TEXT, type RowNameProps } from './lib'
@@ -50,9 +51,7 @@ export function RowName({ row, onToggle, name, service, isFailed, count }: RowNa
           ×{formatInteger(count)}
         </span>
       )}{' '}
-      {service && (
-        <span className={cn('min-w-8 shrink-[4] truncate text-2xs', QUIET_TEXT)}>{service}</span>
-      )}
+      {service && <span className={cn(GIVES_WAY, 'basis-10 text-2xs', QUIET_TEXT)}>{service}</span>}
     </span>
   )
 }
