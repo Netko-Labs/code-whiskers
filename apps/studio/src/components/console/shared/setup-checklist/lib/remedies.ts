@@ -19,6 +19,14 @@ export function remedyOf(cause: string | null | undefined): SetupRemedy | null {
   return cause?.includes(GITHUB_APP_VARIABLE) ? GUIDE : null
 }
 
+/** What has to be set before this instance has an App to install, in the worker's words. */
+export function appHurdleOf(
+  reviewer: Pick<InstanceReviewer, 'github'> | undefined,
+): SetupHurdle | null {
+  const cause = reviewer?.github?.app
+  return cause ? { how: workerSentence(cause), ...GUIDE } : null
+}
+
 /** What keeps every review from running, in the worker's words. */
 export function reviewHurdleOf({
   github,

@@ -47,7 +47,7 @@ describe('findings that are no longer open', () => {
     const middle = pushes[1]
     if (!middle) throw new Error('No review')
     const low = findingsAsOf(pushes, [found[2] ?? finding('a', 'x')], middle, never)
-    expect(settledGroups(low).map(({ label }) => label)).toEqual(['Outdated'])
+    expect(settledGroups(low).map(({ label }) => label)).toEqual(['Not read again'])
     expect(low.map((entry) => settledNote(entry, rounds))).toEqual(['last seen in round 1'])
   })
 

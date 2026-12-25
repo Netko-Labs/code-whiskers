@@ -27,6 +27,7 @@ export function useReleaseList(search: ReleaseListSearch): ReleaseListState {
     releases,
     total: first?.total ?? 0,
     environments: first?.environments ?? [],
+    isOfEnvironment: !!search.environment,
     scope,
     projects: (projects.data ?? []).filter((project) =>
       isInScope(scope, { projectId: project.id, repository: project.repository }),

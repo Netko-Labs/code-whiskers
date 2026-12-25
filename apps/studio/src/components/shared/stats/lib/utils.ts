@@ -1,6 +1,8 @@
 import type { NumberFormat, SparkBar, SparklineGeometry } from './types'
 
 const STROKE_INSET = 1.5
+/** Past it a column has no room for a count and nobody reads its units. */
+const EXACT_COUNT_LIMIT = 100_000
 
 function round(value: number): number {
   return Math.round(value * 100) / 100
@@ -54,10 +56,13 @@ export function sparkBars(
   })
 }
 
-export const formatCompact: NumberFormat = (value) =>
-  new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
-
 export const formatInteger: NumberFormat = (value) => Math.round(value).toLocaleString('en')
+
+/** `12,400` and `128.4K`: a count in a column, the same in every list. */
+export const formatCount: NumberFormat = (value) =>
+  value < EXACT_COUNT_LIMIT
+    ? formatInteger(value)
+    : value.toLocaleString('en', { notation: 'compact', maximumFractionDigits: 1 })
 
 export function nounFor(count: number | null | undefined, noun: string, many = `${noun}s`): string {
   return count === 1 ? noun : many

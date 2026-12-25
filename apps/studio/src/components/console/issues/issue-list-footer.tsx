@@ -1,9 +1,10 @@
 import { DataListFooter } from '@/components/shared/data-list'
 import { countOf, formatInteger } from '@/components/shared/stats'
-import { ISSUES_NOTE, type IssueListFooterProps, REGRESSIONS_NOTE } from './lib'
+import { type IssueListFooterProps, listNote } from './lib'
 
 export function IssueListFooter({ kind, list }: IssueListFooterProps) {
-  const note = kind === 'regressions' ? REGRESSIONS_NOTE : ISSUES_NOTE[list.params.status]
+  const note = listNote(kind, list.params)
+  if (!list.hasMore && !note) return null
 
   return (
     <DataListFooter

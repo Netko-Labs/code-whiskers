@@ -51,7 +51,7 @@ export function headlineOf(count: number, gaps: SignalGaps = NO_GAPS): string {
     if (gaps.isRefused) return 'You don’t have access yet.'
     if (isWorkerDown(gaps)) return silenceOf(gaps)
     if (gaps.missing.length > 0) return 'Not everything loaded.'
-    if (gaps.waiting.length > 0) return 'Nothing needs you so far.'
+    if (gaps.waiting.length > 0) return 'Not everything loaded yet.'
     return gaps.cut ? 'Nothing recent needs you.' : 'Nothing needs you.'
   }
   const bound = boundOf(gaps)

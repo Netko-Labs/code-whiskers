@@ -34,6 +34,8 @@ export type ReleaseListState = {
   releases: WhiskersRelease[]
   total: number
   environments: string[]
+  /** An environment is picked: it narrows which releases are listed, not their numbers. */
+  isOfEnvironment: boolean
   scope: ConsoleScope
   /** What the reader could set a release on, in scope. */
   projects: WhiskersProject[]

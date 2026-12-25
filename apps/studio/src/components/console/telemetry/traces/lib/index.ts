@@ -4,6 +4,8 @@ export {
   describePoints,
   durationMark,
   durationScale,
+  failuresPlace,
+  failuresText,
   isTraceSearchFiltered,
   minDurationOptions,
   parseTraceSearch,

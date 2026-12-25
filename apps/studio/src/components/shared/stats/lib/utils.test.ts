@@ -1,12 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  countOf,
-  formatCompact,
-  formatInteger,
-  nounFor,
-  sparkBars,
-  sparklineGeometry,
-} from './utils'
+import { countOf, formatCount, formatInteger, nounFor, sparkBars, sparklineGeometry } from './utils'
 
 describe('sparklineGeometry', () => {
   test('nothing to draw for no values', () => {
@@ -42,8 +35,8 @@ describe('sparkBars', () => {
 })
 
 describe('number formats', () => {
-  test('compact and integer', () => {
-    expect(formatCompact(12_400)).toBe('12.4K')
+  test('a count is written out until a column has no room for it', () => {
+    expect([1_204, 99_999, 128_412].map(formatCount)).toEqual(['1,204', '99,999', '128.4K'])
     expect(formatInteger(1234.6)).toBe('1,235')
   })
 

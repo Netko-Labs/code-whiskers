@@ -1,7 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { countOf, formatInteger, nounFor } from '@/components/shared/stats'
 import { formatDuration } from '../shared/telemetry-time'
-import { formatShare } from '../shared/telemetry-words'
 import {
   LaneLabel,
   laneScale,
@@ -15,9 +14,17 @@ import {
   useTimeCursor,
   windowOf,
 } from '../shared/time-chart'
-import { describePoints, sumPoints, type TracesPartProps, traceColumns } from './lib'
+import {
+  describePoints,
+  failuresPlace,
+  failuresText,
+  sumPoints,
+  type TracesPartProps,
+  traceColumns,
+} from './lib'
 
 const PLOT = 'absolute inset-x-0 top-4 bottom-0'
+const PHRASE = 'whitespace-nowrap'
 
 /** How many, how many failed and how slow, over the same columns: totals for all, not for a page. */
 export function TracesChart({ state }: TracesPartProps) {
@@ -25,6 +32,7 @@ export function TracesChart({ state }: TracesPartProps) {
   const columns = traceColumns(stats)
   const cursor = useTimeCursor(columns.count, (span) => state.update(windowOf(columns, span)))
   const points = stats?.points ?? []
+  const place = failuresPlace(state.search)
   const busiest = Math.max(0, ...points.map((point) => point.count))
   const speed = laneScale(points.map((point) => point.p95Ms ?? 0))
 
@@ -37,7 +45,7 @@ export function TracesChart({ state }: TracesPartProps) {
       cursor={cursor}
       label={
         stats
-          ? `Traces over time. ${countOf(stats.count, 'trace')}, ${formatInteger(stats.errors)} failed, p50 ${formatDuration(stats.p50Ms ?? 0)}, p95 ${formatDuration(stats.p95Ms ?? 0)}`
+          ? `Traces over time. ${countOf(stats.count, 'trace')}, ${failuresText(stats).toLowerCase()}${place ? ` ${place}` : ''}, p50 ${formatDuration(stats.p50Ms ?? 0)}, p95 ${formatDuration(stats.p95Ms ?? 0)}`
           : 'Traces over time'
       }
       describe={(span) => describePoints(points, span)}
@@ -74,9 +82,7 @@ export function TracesChart({ state }: TracesPartProps) {
                   stats.errors > 0 ? 'text-severity-error-ink' : 'text-muted-foreground',
                 )}
               >
-                {stats.errors > 0
-                  ? `${formatInteger(stats.errors)} failed, ${formatShare(stats.errors, stats.count)}`
-                  : 'None failed'}
+                {failuresText(stats)} {place && <span className={PHRASE}>{place}</span>}
               </span>
             )}
           </LaneLabel>
@@ -107,7 +113,8 @@ export function TracesChart({ state }: TracesPartProps) {
           <LaneLabel value={stats && formatDuration(stats.p95Ms ?? 0)} name="p95">
             {stats && (
               <span className="text-2xs text-muted-foreground">
-                {formatDuration(stats.p50Ms ?? 0)} p50
+                {formatDuration(stats.p50Ms ?? 0)} p50{' '}
+                {place && <span className={PHRASE}>of whole traces</span>}
               </span>
             )}
           </LaneLabel>

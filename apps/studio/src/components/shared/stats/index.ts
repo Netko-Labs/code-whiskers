@@ -1,2 +1,2 @@
-export { countOf, formatCompact, formatInteger, nounFor } from './lib'
+export { countOf, formatCount, formatInteger, nounFor } from './lib'
 export { Sparkline } from './sparkline'

@@ -15,6 +15,7 @@ import {
   searchNumber,
   WITHOUT_TAB,
 } from '../../shared/telemetry-time'
+import { formatShare } from '../../shared/telemetry-words'
 import { type ColumnSpan, NO_COLUMNS, type TimeColumns } from '../../shared/time-chart'
 import type { DurationMark, DurationScale, TraceSearch } from './types'
 import { MIN_DURATIONS_MS } from './values'
@@ -140,6 +141,20 @@ export function describePoints(points: WhiskersTracePoint[], span: ColumnSpan): 
   ]
     .filter(Boolean)
     .join(', ')
+}
+
+export function failuresText({
+  count,
+  errors,
+}: Pick<WhiskersTraceStats, 'count' | 'errors'>): string {
+  if (errors === 0) return 'None failed'
+  return `${formatInteger(errors)} failed, ${formatShare(errors, count)}`
+}
+
+/** Where the failures are counted; the rows and the durations stay those of whole traces. */
+export function failuresPlace({ service, environment }: TraceSearch): string | null {
+  if (service) return 'in this service'
+  return environment ? 'in this environment' : null
 }
 
 /** What the list holds of what there is, in the order it is in. */

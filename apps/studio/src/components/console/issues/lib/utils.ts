@@ -1,4 +1,4 @@
-import { formatCompact, formatInteger } from '@/components/shared/stats'
+import { formatCount } from '@/components/shared/stats'
 import type { TriageRecord } from '@/integrations/studio-api'
 import {
   ISSUE_ID_BATCH,
@@ -14,7 +14,7 @@ import {
 import { searchText } from '../../shared/console-routing'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { STATUS_WORDS } from '../../shared/saved-view'
-import { DEFAULT_SORT, DEFAULT_STATUS, EXACT_COUNT_LIMIT, VIEW_NAME_LIMIT } from './constants'
+import { DEFAULT_SORT, DEFAULT_STATUS, VIEW_NAME_LIMIT } from './constants'
 import type {
   BulkTargets,
   FacetValues,
@@ -25,7 +25,14 @@ import type {
   SavedIssueView,
   SharedAssignee,
 } from './types'
-import { ISSUE_TABS, SORT_OPTIONS, UNSET_SEARCH } from './values'
+import {
+  ISSUE_TABS,
+  ISSUES_NOTE,
+  REGRESSIONS_NOTE,
+  SORT_OPTIONS,
+  UNSET_SEARCH,
+  WHOLE_ISSUE_NOTE,
+} from './values'
 
 /** Drops what is empty or the default, so a plain list has a plain address. */
 export function cleanIssueSearch(search: IssueSearch): IssueSearch {
@@ -116,6 +123,15 @@ export function issueListParams(
     ids,
     isRegressed: kind === 'regressions' || undefined,
   }
+}
+
+/** The one thing to know at the end of the list, when there is one. */
+export function listNote(
+  kind: IssueListKind,
+  { status, environment, release }: Pick<IssueListParams, 'status' | 'environment' | 'release'>,
+): string | undefined {
+  if (environment || release) return WHOLE_ISSUE_NOTE
+  return kind === 'regressions' ? REGRESSIONS_NOTE : ISSUES_NOTE[status]
 }
 
 /** Studio's word for each status whiskers mirrors; an assignment alone leaves the record `open`. */
@@ -212,13 +228,9 @@ export function sharedAssignee(assigneeIds: (string | null)[]): SharedAssignee {
   }
 }
 
-export function countText(count: number): string {
-  return count < EXACT_COUNT_LIMIT ? formatInteger(count) : formatCompact(count)
-}
-
 /** None is not nobody: it says that no event named a user. */
 export function usersText(count: number): string {
-  return count === 0 ? '–' : countText(count)
+  return count === 0 ? '–' : formatCount(count)
 }
 
 /** Color is for what changed for the worse; a known error keeps a quiet trend. */

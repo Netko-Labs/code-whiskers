@@ -45,6 +45,38 @@ describe('where findings concentrate', () => {
       ])
     },
   )
+
+  test('among as many that held a merge a critical one leads, then the latest', async () => {
+    const places = [
+      { file: 'src/old/a.ts', severity: 'high' },
+      { file: 'src/late/a.ts', severity: 'high' },
+      { file: 'src/worst/a.ts', severity: 'critical' },
+    ] as const
+    for (const [index, { file, severity }] of places.entries()) {
+      const { id } = await insertReview({
+        owner: 'acme',
+        repo: 'hotspots',
+        prNumber: index + 1,
+        headSha: `aaaaaaa${index}`,
+        status: 'completed',
+        createdAt: new Date(Date.now() - 60_000 * (places.length - index)),
+      })
+      await db.insert(findingTable).values({
+        reviewId: id,
+        file,
+        line: 1,
+        severity,
+        category: 'bug',
+        title: `Wrong in ${file}`,
+        body: 'It is.',
+      })
+    }
+    expect((await getHotspots()).map(({ directory }) => directory)).toEqual([
+      'src/worst',
+      'src/late',
+      'src/old',
+    ])
+  })
 })
 
 describe('directoryOf', () => {

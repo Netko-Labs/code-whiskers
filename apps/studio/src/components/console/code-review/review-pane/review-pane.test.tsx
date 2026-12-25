@@ -54,6 +54,17 @@ describe('a pull request beside a list', () => {
     expect((await read(withFindings(1))).words).not.toContain('Run again')
   })
 
+  test('says which push its suggestions are of, once a newer one was not read', async () => {
+    const clean = review('aaaaaaa', 1, { loopVerdict: 'mergeable', round: 1 })
+    const failed = review('bbbbbbb', 2, { status: 'failed', verdict: null, loopVerdict: null })
+    const slow = finding('aaaaaaa', 'Slow', { severity: 'low' })
+    const seed = { at: 'r1', pushes: [failed, clean], findings: [slow] }
+    const { words } = await read(seedPullRequest(seed))
+    expect(words).toMatch(
+      /Suggestions .*As of round 1, aaaaaaa, the last review that finished\. .*Slow/,
+    )
+  })
+
   test('names the file a person has to read, before what holds nothing up', async () => {
     const unread = review('r1', 1, {
       loopVerdict: 'needs_human',

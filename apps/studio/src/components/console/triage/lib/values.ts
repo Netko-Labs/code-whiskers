@@ -1,7 +1,6 @@
 import type { EmptyCopy } from '@/components/shared/empty-state'
 import type { ItemSource } from '../../shared/console-data'
 import type { ConsoleItemKind, TriageBucket, TriageFilter } from '../../shared/console-model'
-import type { RecencyGroup } from './types'
 
 /** The kinds of the console's own lists, under their own names. */
 export const KIND_TABS: { filter: TriageFilter; label: string }[] = [
@@ -40,14 +39,6 @@ export const OPEN_LABEL: Record<ConsoleItemKind, string> = {
   log: 'Open in Live logs',
   alert: 'Open the rule',
 }
-
-export const RECENCY_LABELS: Record<RecencyGroup, string> = {
-  today: 'Today',
-  week: 'This week',
-  earlier: 'Earlier',
-}
-
-export const RECENCY_ORDER: RecencyGroup[] = ['today', 'week', 'earlier']
 
 /** The keys of a list, and how far the ones that work from outside of it go. */
 export const LIST_KEYS: Record<string, number> = {

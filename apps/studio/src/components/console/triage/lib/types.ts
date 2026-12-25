@@ -52,14 +52,6 @@ export type TriageRowEntry = TriageEntry & {
   isLeaving: boolean
 }
 
-export type RecencyGroup = 'today' | 'week' | 'earlier'
-
-export type TriageGroup = {
-  key: RecencyGroup
-  label: string
-  rows: TriageRowEntry[]
-}
-
 export type LeavingRow = {
   entry: TriageEntry
   index: number

@@ -1,7 +1,7 @@
 import { formatNames } from '@/shared/format-names'
 import { lastSignalAt } from '../../ring-state'
 import { workerSentence } from '../../worker-words'
-import { AI_REVIEWER, GUIDE, remedyOf } from './remedies'
+import { AI_REVIEWER, appHurdleOf, GUIDE, remedyOf } from './remedies'
 import type { SetupSources, SetupStep } from './types'
 import { isAlerting } from './utils'
 
@@ -16,13 +16,13 @@ function githubStep({
   reviewer,
   installUrl,
 }: SetupSources): SetupStep {
-  const app = reviewer?.github?.app
+  const hurdle = appHurdleOf(reviewer)
   const base = {
     step: 'Connect GitHub',
-    isKnown: !!app || (organizations !== undefined && repositories !== undefined),
-    isDone: !app && !!repositories,
+    isKnown: !!hurdle || (organizations !== undefined && repositories !== undefined),
+    isDone: !hurdle && !!repositories,
   }
-  if (app) return { ...base, how: workerSentence(app), ...GUIDE }
+  if (hurdle) return { ...base, ...hurdle }
   if (organizations?.length) {
     const names = formatNames(organizations.map(({ login }) => login))
     return {

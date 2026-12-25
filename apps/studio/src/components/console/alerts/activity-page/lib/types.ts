@@ -1,5 +1,6 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { AlertFiring } from '@/integrations/alerts-api'
+import type { DayBand } from '@/shared/day-bands'
 
 export type ActivitySearch = {
   /** One rule's firings only. */
@@ -17,13 +18,8 @@ export type ActivityPageProps = {
   search: ActivitySearch
 }
 
-export type ActivityBand = {
-  label: string
-  firings: AlertFiring[]
-}
-
 export type ActivityModel = {
-  bands: ActivityBand[]
+  bands: DayBand<AlertFiring>[]
   /** Everything loaded, before the missed filter. */
   total: number
   missed: number

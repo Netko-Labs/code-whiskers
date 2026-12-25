@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import { groupByDay } from '@/shared/day-bands'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import { isMissed } from '../../../shared/firing-list'
 import type { ActivityModel, ActivitySearch } from '../types'
-import { bandsOf } from '../utils'
 
 export function useActivity({ rule, missed }: ActivitySearch): ActivityModel {
   const firings = useQuery({ ...alertFiringsQuery(rule), retry: false })
@@ -12,7 +12,7 @@ export function useActivity({ rule, missed }: ActivitySearch): ActivityModel {
   const unheard = all.filter(isMissed)
 
   return {
-    bands: bandsOf(missed ? unheard : all),
+    bands: groupByDay(missed ? unheard : all, ({ createdAt }) => createdAt),
     total: all.length,
     missed: unheard.length,
     ruleName: rule ? (rules.data?.find(({ id }) => id === rule)?.name ?? 'One rule') : null,

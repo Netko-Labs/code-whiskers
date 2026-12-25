@@ -1,7 +1,7 @@
 export * from './constants'
 export { useSetupDismissal } from './hooks/use-setup-dismissal'
 export { useSetupSteps } from './hooks/use-setup-steps'
-export { remedyOf, reviewHurdleOf } from './remedies'
+export { appHurdleOf, remedyOf, reviewHurdleOf } from './remedies'
 export * from './steps'
 export type * from './types'
 export * from './utils'
