@@ -2,15 +2,17 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { Textarea } from '@code-whiskers/ui/components/textarea'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { EVIDENCE_FIELD, FormField } from '../../shared/form-field'
-import { DOCS_HINT, type DocsPathsFormProps, useDocsPathsDraft } from './lib'
+import { PATH_LIST, type PathListFormProps, usePathListDraft } from './lib'
 
-export function DocsPathsForm({
+export function PathListForm({
+  list,
   repository,
   onChange,
   onClose,
   isLabelHidden,
-}: DocsPathsFormProps) {
-  const draft = useDocsPathsDraft({ repository, onChange, onClose })
+}: PathListFormProps) {
+  const { what, hint } = PATH_LIST[list]
+  const draft = usePathListDraft({ list, repository, onChange, onClose })
 
   return (
     <form
@@ -26,10 +28,10 @@ export function DocsPathsForm({
       className="flex flex-col gap-3"
     >
       <FormField
-        id={`docs-paths-${repository.id}`}
-        label={`What counts as docs in ${repository.name}`}
+        id={`${list}-${repository.id}`}
+        label={`What ${what} in ${repository.name}`}
         isLabelHidden={isLabelHidden}
-        hint={DOCS_HINT}
+        hint={hint}
         problem={draft.problem}
       >
         <Textarea
@@ -49,7 +51,7 @@ export function DocsPathsForm({
         <Button size="sm" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        {!draft.isDefault && (
+        {draft.hasDefault && (
           <Button size="sm" variant="ghost" onClick={draft.reset}>
             Use the default
           </Button>

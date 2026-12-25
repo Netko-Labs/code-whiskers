@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { countReviews, getLoopHistory, getRepositoryIssues } from '../../queries'
-import { commentableLines, isTakenForOutput } from '../chunk'
+import { commentableLines, filesIn, isTakenForOutput } from '../chunk'
 import { buildPrContext } from '../context'
 import { buildConventionsContext, fetchConventions } from '../conventions'
 import { readDecisions } from '../decisions'
@@ -10,6 +10,7 @@ import { fetchPrConversation, fetchPrDiff } from '../github'
 import { buildFileManifest } from '../grounding'
 import { historyUntil, rowsOf } from '../loop'
 import { buildMemoryContext, fetchMemory, markMemoryUsed, memoryForFiles } from '../memory'
+import { decidingOn } from '../path-patterns'
 import { buildProductionContext, productionSignals } from '../production'
 import { standingOf, suppressedFindings } from '../settle'
 import { planReading } from './plan'
@@ -30,6 +31,7 @@ function noteOn({ delta, plan }: ReadingPlan): string {
 /** Gathers what the pull request, the team and production say, and plans what to read of it. */
 export async function readPullRequest(input: ReadInput): Promise<PullRequestReading> {
   const { ref, head, review, options, chunkChars } = input
+  const { unreviewedPaths } = options
   const slug = `${ref.owner}/${ref.repo}`
   const [diff, conversation, stored, reviewCount, decisions] = await Promise.all([
     fetchPrDiff(ref),
@@ -107,7 +109,9 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     conventions: conventionFiles && conventions.left,
     isDescriptionCut: description.isCut,
     conversation: { ...progress.left, isUnread: conversation.isUnread ?? false },
-    takenForOutput: changedFiles.filter(isTakenForOutput),
+    leftOut: reading.leftOut,
+    leftOutBy: decidingOn(filesIn(diff), unreviewedPaths),
+    takenForOutput: changedFiles.filter((file) => isTakenForOutput(file, unreviewedPaths)),
   })
   if (context) {
     logger.info(
@@ -124,5 +128,15 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
       'review has context',
     )
   }
-  return { ...reading, diff, context, history, previous, decisions, memory, remarks }
+  return {
+    ...reading,
+    diff,
+    context,
+    history,
+    previous,
+    decisions,
+    memory,
+    remarks,
+    unreviewedPaths,
+  }
 }

@@ -7,7 +7,7 @@ const fileDiff = (name: string, body = '+added line') =>
 describe('planChunks', () => {
   test('drops lockfiles and minified noise', () => {
     const diff = fileDiff('src/app.ts') + fileDiff('bun.lock') + fileDiff('dist/x.min.js')
-    const { chunks } = planChunks(diff)
+    const { chunks } = planChunks(diff, [])
     expect(chunks.join('')).toContain('src/app.ts')
     expect(chunks.join('')).not.toContain('bun.lock')
     expect(chunks.join('')).not.toContain('x.min.js')
@@ -15,8 +15,8 @@ describe('planChunks', () => {
 
   test('packs greedily under the budget', () => {
     const diff = fileDiff('a.ts') + fileDiff('b.ts') + fileDiff('c.ts')
-    expect(planChunks(diff, 10_000).chunks).toHaveLength(1)
-    expect(planChunks(diff, fileDiff('a.ts').length + 10).chunks).toHaveLength(3)
+    expect(planChunks(diff, [], 10_000).chunks).toHaveLength(1)
+    expect(planChunks(diff, [], fileDiff('a.ts').length + 10).chunks).toHaveLength(3)
   })
 })
 

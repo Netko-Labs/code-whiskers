@@ -20,6 +20,7 @@ const weighed = (
     fixed: [],
     withdrawn: [],
     coverage,
+    remarks: [],
     findings: open.map((severity, at) => ({
       file: 'src/cart.ts',
       line: at + 1,
@@ -59,7 +60,7 @@ describe('who dismissed a finding on GitHub reads', () => {
       unread: [{ file: 'src/big.ts', reason }],
     })
     expect(whatIsLeft(weighed([], false, missing('too_long')))).toBe(
-      'No blocker is open, but part of the change was not read: a person has to read what is missing, and the check stays red until the change is smaller.',
+      'No blocker is open, but part of the change was not read: a person has to read what is missing, then list it as not reviewed under [Repositories](https://studio.localhost/console/repositories) in CodeWhiskers and press Re-run on the check.',
     )
     expect(whatIsLeft(weighed(['low'], false, missing('failed')))).toBe(
       'No blocker is open, but part of the change was not read: push again or comment `@code-whiskers review` to get it read.',

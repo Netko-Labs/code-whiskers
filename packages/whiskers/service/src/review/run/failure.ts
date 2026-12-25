@@ -1,19 +1,28 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
-import { clearFindings, completeReview, type ReviewUsage } from '../../mutations'
-import { getDroppedReviews, getNewestAttempt, hasFailedBefore } from '../../queries'
+import { clearFindings, completeReview, isLeftByPause, type ReviewUsage } from '../../mutations'
+import {
+  getDroppedReviews,
+  getNewestAttempt,
+  getPullRequestsSharing,
+  hasFailedBefore,
+  hasStandingVerdict,
+  isHeldByVerdict,
+} from '../../queries'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
 import {
   completeCheckRun,
   completionOf,
   endOpenRuns,
+  finishCheckRun,
   isCheckCurrent,
   postCompletedCheckRun,
 } from '../check-run'
 import { type PrRef, postPrComment } from '../github'
-import { renderFailureComment } from '../render'
-import type { CheckResult } from '../types'
+import { callOffAutoMerge, isCheckRequired } from '../merge'
+import { heldNote, renderFailureComment } from '../render'
+import type { CheckCompletion, CheckResult } from '../types'
 import { LEFT_OPEN_AFTER_MS, LEFT_OPEN_LOOKBACK_MS } from './constants'
 import { refOf } from './utils'
 
@@ -24,6 +33,42 @@ const closed = new Map<string, number>()
 /** What the check of a review that has no verdict says. */
 const failed = (error: string): CheckResult => ({ error })
 const stopped = (summary: string | null): CheckResult => ({ stopped: summary ?? '' })
+
+/**
+ * The word on a push that a pause left unread, where the branch waits for the check: it passes,
+ * unless a verdict on the same commit holds it. Not for an agent, though: its auto-merge was to wait
+ * for a review, also on another pull request with that commit.
+ */
+async function passingOf(review: Review): Promise<CheckCompletion> {
+  const ref = refOf(review)
+  const { headSha } = review
+  if (await isHeldByVerdict(review)) {
+    return completionOf(ref, headSha, stopped(`${review.summary}\n\n${heldNote()}`))
+  }
+  for (const pull of await getPullRequestsSharing(ref, headSha)) {
+    if (!(await hasStandingVerdict(pull, headSha))) await callOffAutoMerge(pull)
+  }
+  return completionOf(ref, headSha, { isPaused: true })
+}
+
+/** What the check of a push says that nobody read. Throws while GitHub is silent about its branch. */
+async function endingOf(review: Review): Promise<CheckCompletion> {
+  const ref = refOf(review)
+  if (isLeftByPause(review) && (await isCheckRequired(ref, review.headSha))) {
+    return await passingOf(review)
+  }
+  return completionOf(ref, review.headSha, stopped(review.summary))
+}
+
+/**
+ * What the check of a review without a verdict may say already. One that a pause ended keeps its
+ * word, whatever its branch has come to require since.
+ */
+function wordsOn(review: Review): CheckResult[] {
+  if (review.status === 'failed') return [failed(review.summary ?? '')]
+  const word = stopped(review.summary)
+  return isLeftByPause(review) ? [word, { isPaused: true }] : [word]
+}
 
 /**
  * Ends a review that broke. The pull request hears of it before the row is closed: a worker that
@@ -63,6 +108,12 @@ async function closing(review: Review, work: Promise<void>): Promise<void> {
   }
 }
 
+/** Throws when GitHub does not take it: whoever brought the news of this push asks again. */
+export async function letThrough(review: Review): Promise<void> {
+  await postCompletedCheckRun(refOf(review), review, await passingOf(review))
+  closed.set(review.id, Date.now())
+}
+
 /**
  * Finishes the check of a push that was not reviewed, unless another review of it is coming. A
  * worker that stops waits for this: the next one does it only minutes later.
@@ -71,7 +122,7 @@ export async function closeUnreviewed(review: Review): Promise<void> {
   const ref = refOf(review)
   const { headSha, summary } = review
   logger.info({ ...ref, headSha, reviewId: review.id, summary }, 'push not reviewed')
-  await closing(review, busyWith(completeCheckRun(ref, review, stopped(summary))))
+  await closing(review, busyWith(finishCheckRun(ref, review, () => endingOf(review))))
 }
 
 /**
@@ -84,9 +135,8 @@ export async function closeLeftOpen(now = Date.now()): Promise<void> {
   const dropped = await getDroppedReviews(new Date(from), new Date(now - LEFT_OPEN_AFTER_MS))
   for (const review of dropped) {
     if (closed.has(review.id)) continue
-    const ref = refOf(review)
-    const done = completionOf(ref, review.headSha, stopped(review.summary))
-    await closing(review, endOpenRuns(ref, review, done))
+    const end = async () => endOpenRuns(refOf(review), review, await endingOf(review))
+    await closing(review, end())
   }
 }
 
@@ -100,7 +150,12 @@ export async function confirmEnding(ref: PrRef): Promise<void> {
   if (!attempt || pull?.state !== 'open' || pull.headSha !== attempt.headSha) return
   const { status, summary, headSha } = attempt
   if (status !== 'failed' && status !== 'superseded') return
-  const ending = status === 'failed' ? failed(summary ?? '') : stopped(summary)
-  const done = completionOf(ref, headSha, ending)
-  if (!(await isCheckCurrent(ref, headSha, done))) await postCompletedCheckRun(ref, attempt, done)
+  for (const word of wordsOn(attempt)) {
+    if (await isCheckCurrent(ref, headSha, completionOf(ref, headSha, word))) return
+  }
+  const done =
+    status === 'failed'
+      ? completionOf(ref, headSha, failed(summary ?? ''))
+      : await endingOf(attempt)
+  await postCompletedCheckRun(ref, attempt, done)
 }

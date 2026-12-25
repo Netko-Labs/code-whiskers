@@ -4,6 +4,8 @@ import { formatCost } from '@/shared/format-cost'
 import { shortSha } from '@/shared/github-url'
 import {
   filesReadAgain,
+  hadSomethingToRead,
+  hasUnopenedFiles,
   isPartialReview,
   type RoundLine,
   readingTime,
@@ -51,17 +53,16 @@ function workOf(review: WhiskersReview): string {
   const isInPart = isCutShort || unreadFilesOf(review).length > 0
   const again = filesReadAgain(review)
   if (again) return `read ${countOf(again, 'file')} again`
-  if (again === 0) {
-    return isCutShort ? 'read part of the change again' : 'checked the open findings again'
-  }
+  if (again === 0 && isCutShort) return 'read part of the change again'
+  if (again === 0 || !hadSomethingToRead(review)) return 'checked the open findings again'
   if (review.diffScope === 'delta') return `read ${isInPart ? 'part of ' : ''}what the push changed`
-  return isInPart ? 'read part of the change' : 'read the whole change'
+  return isInPart || hasUnopenedFiles(review) ? 'read part of the change' : 'read the whole change'
 }
 
 /** What the run took, in one sentence; cost and turns only where the provider said them. */
 export function runSentence(review: WhiskersReview): string | null {
-  const { model, turns, costUsd } = review
-  if (!model) return null
+  const { model, turns, costUsd, inputTokens } = review
+  if (!model || (inputTokens === null && !hadSomethingToRead(review))) return null
   const time = readingTime(review)
   const effort = [time, turns ? countOf(turns, 'turn') : null].filter(Boolean).join(' and ')
   const cost = typeof costUsd === 'number' ? `, for ${formatCost(costUsd)}` : ''

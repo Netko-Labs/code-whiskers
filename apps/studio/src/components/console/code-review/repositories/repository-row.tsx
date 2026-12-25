@@ -8,18 +8,20 @@ import {
   ROW_CONTROL,
   ROW_LINK,
 } from '@/components/shared/data-list'
-import { DocsPaths } from './docs-paths'
-import { DocsPathsForm } from './docs-paths-form'
 import { LastReview } from './last-review'
 import {
   COLUMN,
+  NARROW_ONLY,
   placeWords,
   type RepositoryRowProps,
   SETTING_WORDS,
   settingWords,
-  UNDER_DOCS,
-  useDocsPathsEditor,
+  UNDER_PATHS,
+  usePathListEditor,
+  WIDE_ONLY,
 } from './lib'
+import { PathList } from './path-list'
+import { PathListForm } from './path-list-form'
 import { SettingSwitch } from './setting-switch'
 
 /** Wide, its settings stand beside it, each in words; narrow, the row opens them. */
@@ -27,17 +29,28 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
   const { repository, slug, lastReview } = entry
   const { name, isWatched, isDocsOnlySkipped, isAgentMergeAllowed } = repository
   const { reviews, docs, merging } = SETTING_WORDS
-  const editor = useDocsPathsEditor(isWatched && isDocsOnlySkipped)
+  const docsEditor = usePathListEditor(isWatched && isDocsOnlySkipped)
+  const unreviewedEditor = usePathListEditor(isWatched)
+  const editing = { repository, onChange }
 
   return (
     <DataRow
       density="auto"
       className="items-center"
       detail={
-        editor.isEditing && (
-          <DataRowDetail className="@max-4xl/list:hidden">
-            <div className={UNDER_DOCS}>
-              <DocsPathsForm repository={repository} onChange={onChange} onClose={editor.close} />
+        (docsEditor.isEditing || unreviewedEditor.isEditing) && (
+          <DataRowDetail className={WIDE_ONLY}>
+            <div className={UNDER_PATHS}>
+              {docsEditor.isEditing && (
+                <PathListForm {...editing} list="docsPaths" onClose={docsEditor.close} />
+              )}
+              {unreviewedEditor.isEditing && (
+                <PathListForm
+                  {...editing}
+                  list="unreviewedPaths"
+                  onClose={unreviewedEditor.close}
+                />
+              )}
             </div>
           </DataRowDetail>
         )
@@ -48,7 +61,7 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           to="/console/pull-requests"
           search={{ scope: slug }}
           title={`The pull requests of ${slug}`}
-          className={cn(ROW_LINK, '@max-4xl/list:hidden truncate font-medium')}
+          className={cn(ROW_LINK, WIDE_ONLY, 'truncate font-medium')}
         >
           {name}
         </Link>
@@ -56,14 +69,14 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          className={cn(ROW_LINK, '@min-4xl/list:hidden min-w-0 text-left')}
+          className={cn(ROW_LINK, NARROW_ONLY, 'min-w-0 text-left')}
         >
           <DataRowTitle className="block">{name}</DataRowTitle>
         </button>
-        <span className="@max-4xl/list:hidden truncate text-2xs text-muted-foreground">
+        <span className={cn(WIDE_ONLY, 'truncate text-2xs text-muted-foreground')}>
           {placeWords(repository)}
         </span>
-        <span className="@min-4xl/list:hidden text-pretty text-2xs text-muted-foreground">
+        <span className={cn(NARROW_ONLY, 'text-pretty text-2xs text-muted-foreground')}>
           {settingWords(repository)}
         </span>
       </span>
@@ -88,9 +101,24 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
               onSwitch={(isOn) => void onChange(repository, { isDocsOnlySkipped: isOn })}
             />
             {isDocsOnlySkipped && (
-              <DocsPaths repository={repository} editor={editor} className={ROW_CONTROL} />
+              <PathList
+                list="docsPaths"
+                repository={repository}
+                editor={docsEditor}
+                className={ROW_CONTROL}
+              />
             )}
           </>
+        )}
+      </span>
+      <span className={cn(COLUMN.unreviewed, 'flex items-center self-stretch')}>
+        {isWatched && (
+          <PathList
+            list="unreviewedPaths"
+            repository={repository}
+            editor={unreviewedEditor}
+            className={ROW_CONTROL}
+          />
         )}
       </span>
       <span className={cn(COLUMN.merging, 'flex self-stretch')}>
@@ -101,7 +129,7 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           onSwitch={(isOn) => void onChange(repository, { isAgentMergeAllowed: isOn })}
         />
       </span>
-      <span className="@min-4xl/list:hidden">
+      <span className={NARROW_ONLY}>
         <DataRowChevron isOpen={false} />
       </span>
     </DataRow>

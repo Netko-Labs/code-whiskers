@@ -1,4 +1,4 @@
-import { DEFAULT_BOT_HANDLE, type LoopGap } from '@code-whiskers/studio-domain'
+import { DEFAULT_BOT_HANDLE, type LoopGap, UNLISTED_FILES } from '@code-whiskers/studio-domain'
 
 const MAX_NAMED = 3
 
@@ -28,8 +28,16 @@ const callForReview = (handle = DEFAULT_BOT_HANDLE): string => `@${handle} revie
 export const personMayAsk = (handle?: string): string =>
   `a person can ask for another review on GitHub (${callForReview(handle)})`
 
+/** An agent may split a long change; to have it reviewed without a file is not for it to decide. */
+function whoReads({ files }: LoopGap): string {
+  const person = 'another review would leave out the same, so a person has to read it'
+  return files.includes(UNLISTED_FILES)
+    ? person
+    : `${person}. They may then list it as not reviewed under Repositories in the console and press Re-run on the check: their decision, not yours`
+}
+
 export function howToFill(gap: LoopGap, mayAskAgain: boolean, handle?: string): string {
-  if (!isFillable(gap)) return 'another review would leave out the same, so a person has to read it'
+  if (!isFillable(gap)) return whoReads(gap)
   return mayAskAgain
     ? `push again or call request_review (on GitHub: ${callForReview(handle)})`
     : personMayAsk(handle)

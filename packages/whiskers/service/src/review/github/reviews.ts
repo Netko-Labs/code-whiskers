@@ -6,6 +6,7 @@ import {
   renderReviewBody,
   renderReviewMarker,
 } from '../render'
+import { isRepositoryWatched } from '../watching'
 import { octokitFor } from './client'
 import { VERDICT_EVENT } from './constants'
 import { isQuotaSpent } from './quota'
@@ -20,13 +21,19 @@ function isOwnPullRequest(error: unknown): boolean {
   return httpStatusOf(error) === 422 && /your own pull request/i.test(messageOf(error))
 }
 
-/** The bot's word on a pull request without a finding in it; none where the bot may have no say. */
+/**
+ * The bot's word on a pull request without a finding in it. False where it is not said: the bot may
+ * have no say there, and in a paused repository it approves nothing. It takes back a block that is
+ * settled all the same.
+ */
 export async function postPrVerdict(
   ref: PrRef,
   headSha: string,
   verdict: 'approve' | 'request_changes',
   body: string,
-): Promise<void> {
+): Promise<boolean> {
+  if (verdict === 'approve' && !(await isRepositoryWatched(`${ref.owner}/${ref.repo}`)))
+    return false
   const octokit = await octokitFor(ref.owner, ref.repo)
   try {
     await octokit.request('POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews', {
@@ -39,8 +46,10 @@ export async function postPrVerdict(
       // As in `postPrReview`: whoever tries again looks first whether GitHub has it.
       request: { retries: 0 },
     })
+    return true
   } catch (error) {
     if (!isOwnPullRequest(error)) throw error
+    return false
   }
 }
 

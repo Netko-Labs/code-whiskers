@@ -1,16 +1,19 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import type { CheckRerunEvent } from '@code-whiskers/whiskers-domain'
-import { getOpenPullRequestsOn, getReviewOfCommit } from '../../queries'
+import { getOpenPullRequestsOn, getPullRequest, getReviewOfCommit } from '../../queries'
+import { busyWith } from '../../shared/busy'
 import { completeCheckRun } from '../check-run'
-import { CHECK_NAME } from '../constants'
+import { CHECK_NAME, GITHUB_ANSWER_MS } from '../constants'
+import { inTime } from '../in-time'
 import { isTransient } from '../retry'
 import { repositorySettings } from '../watching'
 import { admitKnownHead } from './admission'
+import { passUnread } from './paused'
 import { askGithubInTime } from './pull-request'
 import { admitHead, answerTo, PAUSED } from './request'
 import type { AskedPull, CheckRerun, PressedPull } from './types'
-import { refOf } from './utils'
+import { knownPushOf, refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -43,8 +46,11 @@ const notRunAgain = ({ ref, headSha }: PressedPull, error: unknown): void =>
 
 /** Without a word the button seems broken; a verdict that stands is left alone. */
 async function sayPaused(pull: PressedPull): Promise<CheckRerun> {
-  const { ref, review } = pull
-  if (review && review.status !== 'completed') {
+  const { ref, headSha, review } = pull
+  const isRead = review?.status === 'completed'
+  const isPassed =
+    isRead || (await passUnread(knownPushOf(ref, headSha, await getPullRequest(ref))))
+  if (!isPassed && review) {
     await completeCheckRun(ref, review, { stopped: PAUSED.message }).catch((error: unknown) => {
       if (isTransient(error)) throw error
       notRunAgain(pull, error)
@@ -85,7 +91,9 @@ export async function rerunCheck(event: CheckRerunEvent): Promise<CheckRerun[]> 
   const pulls = await pressedPulls(event)
   if (pulls.length === 0) return []
   const { isWatched } = await repositorySettings(event.repository.full_name)
-  if (!isWatched) return await Promise.all(pulls.map(sayPaused))
+  if (!isWatched) {
+    return await inTime(busyWith(Promise.all(pulls.map(sayPaused))), GITHUB_ANSWER_MS)
+  }
   const asked = await Promise.all(pulls.map(ask))
   const silent = asked.find(({ news, error }) => !news && isTransient(error))
   if (silent && !asked.some(({ news }) => news)) throw silent.error

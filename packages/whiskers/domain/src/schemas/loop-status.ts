@@ -38,5 +38,6 @@ const LoopStatusSchema = z.object({
   incomplete: IncompleteReviewSchema.nullable(),
   /** Of its stack: a merge of this one merges them too. */
   openLayersBelow: z.number().int().nonnegative(),
+  remarks: z.array(z.string()),
 })
 export type LoopStatus = z.infer<typeof LoopStatusSchema>

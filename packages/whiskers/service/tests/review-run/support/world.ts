@@ -13,6 +13,7 @@ import { isBusy } from '../../../src/shared/busy'
 import { dropStudioCache } from '../../../src/shared/studio/studio-client'
 import { answerAsGithub, eventOf, github, resetGithub } from './github'
 import { answerAsModel, blocker, MODEL_KEY, model, resetModel } from './model'
+import { resetRules, withRules } from './rules'
 import type { FakeCheck, FakePull } from './types'
 
 const STUDIO = 'https://studio.test'
@@ -27,6 +28,7 @@ const before = { ...app, schedules: SCHEDULES.map((delays) => [...delays]) }
 
 const paused = new Set<string>()
 const dismissed = new Set<string>()
+let unreviewedPaths: string[] = []
 let isAway = false
 let credentials: Record<string, string> = {}
 let cap: number | null = null
@@ -38,6 +40,10 @@ export const studio = {
   },
   resumeAll: () => {
     paused.clear()
+  },
+  /** What nobody reviews in any repository. */
+  list: (...patterns: string[]) => {
+    unreviewedPaths = patterns
   },
   /** It stops answering, and the worker remembers as little of it as one that has just started. */
   leave: () => {
@@ -90,6 +96,7 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   return Response.json({
     isWatched: !paused.has(searchParams.get('repo') ?? ''),
     isDocsOnlySkipped: true,
+    unreviewedPaths,
   })
 }
 
@@ -214,7 +221,7 @@ export async function finishedCheckOf(headSha: string) {
 export function useFakeWorld(): void {
   setDefaultTimeout(TEST_TIMEOUT_MS)
   beforeAll(() => {
-    globalThis.fetch = Object.assign(answer, { preconnect: reach.preconnect })
+    globalThis.fetch = Object.assign(withRules(answer), { preconnect: reach.preconnect })
     app.webBaseUrl = STUDIO
     pace(1)
   })
@@ -222,9 +229,11 @@ export function useFakeWorld(): void {
     await emptyTestDatabase(db)
     resetGithub()
     resetModel()
+    resetRules()
     dismissed.clear()
     studio.comeBack()
     studio.resumeAll()
+    studio.list()
     studio.setKey(MODEL_KEY)
     studio.allow(null)
     setWorkerKey('')

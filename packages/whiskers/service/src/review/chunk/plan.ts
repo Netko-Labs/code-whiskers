@@ -1,4 +1,5 @@
-import { hasUnsentLines } from '../files-diff'
+import { hasUnsentLines, isUnlistedRest } from '../files-diff'
+import { isListed } from '../path-patterns'
 import {
   MAX_CHUNK_CHARS,
   MAX_SECTIONS_PER_FILE,
@@ -10,15 +11,31 @@ import { isDeletion, pathOf, readSection, sectionsOf } from './sections'
 import { pack, splitSection } from './split'
 import type { ChunkPlan } from './types'
 
-/** Not a lockfile, a bundle, a picture or anything else a reviewer has nothing to say about. */
-export function isReviewable(file: string): boolean {
-  return !SKIP_PATTERNS.some((pattern) => pattern.test(file))
+/** Whether the repository's list leaves a file out. Files GitHub does not name are not on any. */
+export const listedAs = (file: string, unreviewed: readonly string[]): boolean | undefined =>
+  isUnlistedRest(file) ? undefined : isListed(file, unreviewed)
+
+/**
+ * Not a lockfile, a bundle, a picture or anything else a reviewer has nothing to say about, unless
+ * the repository says otherwise: what it lists as `unreviewed` is not, and what it takes back is.
+ */
+export function isReviewable(file: string, unreviewed: readonly string[]): boolean {
+  const isSkipped = () => SKIP_PATTERNS.some((pattern) => pattern.test(file))
+  return !(listedAs(file, unreviewed) ?? isSkipped())
 }
 
 /** Skipped for the name of its folder alone: somebody may have written it all the same. */
-export function isTakenForOutput(file: string): boolean {
+export function isTakenForOutput(file: string, unreviewed: readonly string[]): boolean {
+  if (listedAs(file, unreviewed) !== undefined) return false
   const matching = SKIP_PATTERNS.filter((pattern) => pattern.test(file))
   return matching.length > 0 && matching.every((pattern) => pattern === OUTPUT_FOLDER)
+}
+
+/** Skipped because the repository lists it: a lockfile is not read with or without that. */
+export function isLeftOut(file: string, unreviewed: readonly string[]): boolean {
+  return (
+    listedAs(file, unreviewed) === true && (isReviewable(file, []) || isTakenForOutput(file, []))
+  )
 }
 
 /** Nothing of a deleted file is left to have a problem; past one chunk the fact is enough. */
@@ -31,13 +48,18 @@ function deletionNote(section: string): string {
 /**
  * What the reviewer is asked to read, in chunks of at most `maxChars`, and the changed files it
  * will not see whole: too many parts, a line longer than a chunk, or no patch from GitHub.
+ * `unreviewed` is the repository's list of what it is not asked to read.
  */
-export function planChunks(diff: string, maxChars = MAX_CHUNK_CHARS): ChunkPlan {
+export function planChunks(
+  diff: string,
+  unreviewed: readonly string[],
+  maxChars = MAX_CHUNK_CHARS,
+): ChunkPlan {
   const kept: string[] = []
   const unread: ChunkPlan['unread'] = []
   for (const section of sectionsOf(diff)) {
     const file = pathOf(section)
-    if (!isReviewable(file)) continue
+    if (!isReviewable(file, unreviewed)) continue
     if (hasUnsentLines(section)) {
       unread.push({ file, sections: 1 })
       continue

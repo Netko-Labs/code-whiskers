@@ -69,6 +69,8 @@ export function pathOf(section: string): string {
   return nameIn(section, [NEW_SIDE, RENAMED_TO, OLD_SIDE, FIRST_LINE]) ?? 'a file without a name'
 }
 
+export const filesIn = (diff: string): string[] => sectionsOf(diff).map(pathOf)
+
 /** The name the file had on the old side of the diff. */
 export function oldPathOf(section: string): string {
   return nameIn(section, [OLD_SIDE, RENAMED_FROM]) ?? pathOf(section)

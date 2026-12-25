@@ -11,7 +11,7 @@ import type { CheckCompletion, CheckResult } from '../types'
 import { listRuns, openRunsOf } from './commit-runs'
 import { finish } from './finish'
 import { completionOf } from './output'
-import type { LastWord } from './types'
+import type { Ending, LastWord } from './types'
 
 const logger = createLogger('whiskers-review')
 
@@ -113,7 +113,7 @@ export function beginCheckRun(ref: PrRef, review: Review): void {
  * Finishes the check of the commit a review was about: every run that is open for it. Nothing
  * happens while another review of the push has the last word: that one finishes it.
  */
-async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
+async function finishRuns({ ref, review, ending }: LastWord): Promise<void> {
   const { headSha } = review
   const key = keyOf(ref, headSha)
   const own = openRuns.get(key)
@@ -125,6 +125,7 @@ async function finishRuns({ ref, review, done }: LastWord): Promise<void> {
   // Asked after the list was read: a review is in the database before its run is on GitHub, so
   // when no other one is to come, none of these runs is waiting for it.
   if (await isOvertaken(review)) return
+  const done = { ...(await ending()), detailsUrl: pageOf(review) }
   await finish(ref, headSha, runs, [...openIds], done)
 }
 
@@ -143,17 +144,18 @@ async function say(word: LastWord): Promise<void> {
 }
 
 /** Tells GitHub how a review ended, or what became of its verdict since. Checks are App-only. */
-export async function postCompletedCheckRun(
-  ref: PrRef,
-  review: Review,
-  done: CheckCompletion,
-): Promise<void> {
+export async function finishCheckRun(ref: PrRef, review: Review, ending: Ending): Promise<void> {
   if (!hasGithubApp()) return
-  const said = { ...done, detailsUrl: pageOf(review) }
-  const word: LastWord = { ref, review, done: said, isRefused: false }
+  const word: LastWord = { ref, review, ending, isRefused: false }
   unsaid.set(review.id, word)
   await inTurn(commitOf(ref, review.headSha), () => say(word))
 }
+
+export const postCompletedCheckRun = (
+  ref: PrRef,
+  review: Review,
+  done: CheckCompletion,
+): Promise<void> => finishCheckRun(ref, review, async () => done)
 
 export const completeCheckRun = (ref: PrRef, review: Review, result: CheckResult): Promise<void> =>
   postCompletedCheckRun(ref, review, completionOf(ref, review.headSha, result))

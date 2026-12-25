@@ -7,6 +7,7 @@ const FALLBACK: RepositorySettings = {
   isWatched: true,
   isDocsOnlySkipped: false,
   docsPaths: [...DOCS_PATHS],
+  unreviewedPaths: [],
 }
 
 /**
@@ -21,6 +22,7 @@ export async function repositorySettings(repo: string): Promise<RepositorySettin
     isWatched: value.isWatched ?? FALLBACK.isWatched,
     isDocsOnlySkipped: value.isDocsOnlySkipped ?? FALLBACK.isDocsOnlySkipped,
     docsPaths: value.docsPaths ?? FALLBACK.docsPaths,
+    unreviewedPaths: value.unreviewedPaths ?? FALLBACK.unreviewedPaths,
   }
 }
 

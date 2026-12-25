@@ -172,6 +172,7 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
       delta,
       diff,
       isUnchanged: isUnchanged(read, headSha),
+      unreviewedPaths: read.unreviewedPaths,
     },
     asking,
   )

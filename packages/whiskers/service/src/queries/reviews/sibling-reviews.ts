@@ -1,8 +1,13 @@
-import { ACTIVE_REVIEW_STATUSES, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
+import {
+  ACTIVE_REVIEW_STATUSES,
+  pullRequestTable,
+  type Review,
+  reviewTable,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, eq, gt, inArray, ne, or, type SQL } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, ne, or, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import { isReviewOf } from '../../shared/review-state'
+import { isPullRequestOfReview, isReviewOf, isSameBase } from '../../shared/review-state'
 
 const hasSibling = async (review: Review, condition: SQL | undefined): Promise<boolean> => {
   const siblings = await db
@@ -36,4 +41,29 @@ export const isOvertaken = (review: Review): Promise<boolean> => {
     review,
     or(inArray(reviewTable.status, ACTIVE_REVIEW_STATUSES), gt(reviewTable.completedAt, end)),
   )
+}
+
+/**
+ * Whether the last verdict on the commit of a review that never took place does not clear it. One
+ * about another base branch is about another diff.
+ */
+export const isHeldByVerdict = async (review: Review): Promise<boolean> => {
+  const [last] = await db
+    .select({
+      verdict: reviewTable.verdict,
+      baseRef: reviewTable.baseRef,
+      baseNow: pullRequestTable.baseRef,
+    })
+    .from(reviewTable)
+    .leftJoin(pullRequestTable, isPullRequestOfReview)
+    .where(
+      and(
+        isReviewOf(review),
+        eq(reviewTable.headSha, review.headSha),
+        eq(reviewTable.status, 'completed'),
+      ),
+    )
+    .orderBy(desc(reviewTable.createdAt))
+    .limit(1)
+  return !!last && last.verdict !== 'approve' && isSameBase(last.baseRef, last.baseNow)
 }

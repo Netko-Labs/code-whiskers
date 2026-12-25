@@ -45,6 +45,19 @@ describe('the repositories of a person', () => {
     expect(await db.$count(repository)).toBe(REPOSITORIES)
   })
 
+  test('have all of their files reviewed until somebody who belongs there says otherwise', async () => {
+    const unreviewed = async () => (await getRepositoryWatch('acme/service-1'))?.unreviewedPaths
+    expect(await unreviewed()).toEqual([])
+    const unreviewedPaths = ['data/**', '!data/rules.ts']
+    expect(await setRepositoryWatched('stranger', 1, { unreviewedPaths })).toBe(false)
+    expect(await unreviewed()).toEqual([])
+    expect(await setRepositoryWatched('mina', 1, { unreviewedPaths })).toBe(true)
+    expect(await unreviewed()).toEqual(unreviewedPaths)
+    expect((await getRepositoryWatch('acme/service-2'))?.unreviewedPaths).toEqual([])
+    const [seen] = (await getRepositoriesForUser('mina')).filter(({ id }) => id === 1)
+    expect(seen).toMatchObject({ unreviewedPaths, docsPaths: [...DEFAULT_DOCS_PATHS] })
+  })
+
   test('are found in whatever case somebody writes them, and keep the one GitHub has', async () => {
     const known = { id: 999, installationId: 1, owner: 'Acme', name: 'Storefront' }
     await db.insert(repository).values(known)

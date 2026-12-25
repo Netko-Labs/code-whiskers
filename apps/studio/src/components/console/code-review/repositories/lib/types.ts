@@ -111,6 +111,12 @@ export type SheetSettingsProps = {
   onChange: RepositoryChanger
 }
 
+export type SheetPathsProps = {
+  list: PathListKey
+  repository: Repository
+  onChange: RepositoryChanger
+}
+
 export type LastReviewProps = {
   lastReview: RepositoryEntry['lastReview']
   isPending: boolean
@@ -125,37 +131,58 @@ export type SettingSwitchProps = {
   onSwitch: (isOn: boolean) => void
 }
 
-export type DocsPathsEditor = {
+export type PathListEditor = {
   opener: RefObject<HTMLButtonElement | null>
   isEditing: boolean
   toggle: () => void
   close: () => void
 }
 
-export type DocsPathsProps = {
+/** The two lists of paths a repository has, read and edited alike. */
+export type PathListKey = 'docsPaths' | 'unreviewedPaths'
+
+export type PathListCopy = {
+  /** Goes on after "What": "counts as docs". */
+  what: string
+  hint: string
+  /** For a list without patterns. */
+  none: string
+  start: readonly string[]
+}
+
+export type PathListProps = {
+  list: PathListKey
   repository: Repository
-  editor: DocsPathsEditor
+  editor: PathListEditor
   className?: string
 }
 
-export type DocsPathsDraftInput = {
+export type PathListDraftInput = {
+  list: PathListKey
   repository: Repository
   onChange: RepositoryChanger
   onClose: () => void
 }
 
-export type DocsPathsFormProps = DocsPathsDraftInput & {
+export type PathListFormProps = PathListDraftInput & {
   /** The line it opens under has said it. */
   isLabelHidden?: boolean
 }
 
-export type DocsPathsDraft = {
+export type TypedPathList = {
+  text: string
+  /** The list as its writer last saw it: the only one that Save replaces. */
+  over: readonly string[]
+}
+
+export type PathListDraft = {
   text: string
   setText: (text: string) => void
-  /** What studio would refuse, once somebody tried to save it. */
+  /** What studio would refuse, or what came in between, once somebody tried to save it. */
   problem: string | undefined
   isSaving: boolean
-  isDefault: boolean
+  /** Whether there is something to go back to that is not there already. */
+  hasDefault: boolean
   reset: () => void
   save: () => Promise<void>
 }

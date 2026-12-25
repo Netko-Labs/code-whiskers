@@ -23,7 +23,9 @@ export async function listRuns({ owner, repo }: PrRef, headSha: string): Promise
   return runs.toSorted((a, b) => Number(a.id) - Number(b.id))
 }
 
-export const isPassed = ({ conclusion }: CheckRun): boolean => conclusion === 'success'
+/** GitHub merges on either: a `neutral` one must not hide that another pull request is held. */
+export const isPassed = ({ conclusion }: Pick<CheckRun, 'conclusion'>): boolean =>
+  conclusion === 'success' || conclusion === 'neutral'
 
 /** A run without a number is from a release before they had one, and may be about any of them. */
 export const isAbout = ({ prNumber }: PrRef, { external_id: number }: CheckRun): boolean =>

@@ -24,8 +24,9 @@ export async function repeatInStack(ref: PrRef, { contract, report }: WeighedRou
     const last = await ownVerdict(ref)
     // None, when somebody dismissed it: that is not taken back here.
     if (last?.verdict !== verdict || last.isCounted) return
-    await postPrVerdict(ref, contract.head, verdict, repetition(verdict))
-    logger.info({ ...ref, headSha: contract.head, verdict }, 'verdict repeated in its stack')
+    if (await postPrVerdict(ref, contract.head, verdict, repetition(verdict))) {
+      logger.info({ ...ref, headSha: contract.head, verdict }, 'verdict repeated in its stack')
+    }
     dueAt = until
   } catch (error) {
     if (isTransient(error)) dueAt = new Date()

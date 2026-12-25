@@ -81,6 +81,32 @@ describe('the run', () => {
     expect(run({ model: null })).toBeNull()
   })
 
+  test('claims no more than was read of a change with files that nobody opens', () => {
+    const listed = 'Not reviewed, as set under Repositories in CodeWhiskers: `src/rates.ts`.'
+    const output = 'Taken for build output and not read: `build/release.ts`.'
+    for (const remark of [listed, output]) {
+      expect(run({ model: 'luna-5', remarks: [remark] })).toBe('`luna-5` read part of the change.')
+    }
+    const told = 'Left out of what the reviewer was told: 2 older comments.'
+    expect(run({ model: 'luna-5', remarks: [told] })).toBe('`luna-5` read the whole change.')
+    for (const summary of [
+      'Nothing was read — all there was to review here is on this repository’s list of what is not reviewed.',
+      'Nothing reviewable changed — the diff is empty or only touches skipped files (lockfiles, build output, generated or vendored code, binaries).',
+    ]) {
+      expect(run({ model: 'luna-5', summary, remarks: [listed] })).toBeNull()
+    }
+  })
+
+  test('of a push with nothing to read is what it took to check the open findings, if anything', () => {
+    const summary =
+      'Nothing reviewable of this pull request changed since aaaaaaa; the last review still stands.'
+    const silent = { model: 'luna-5', diffScope: 'delta', summary } as const
+    expect(run(silent)).toBeNull()
+    expect(run({ ...silent, inputTokens: 900, costUsd: 0.02 })).toBe(
+      '`luna-5` checked the open findings again, for $0.02.',
+    )
+  })
+
   test('that left files out read a part, not the whole', () => {
     const unreadFiles = ['src/rates.ts']
     expect(run({ model: 'luna-5', unreadFiles })).toBe('`luna-5` read part of the change.')

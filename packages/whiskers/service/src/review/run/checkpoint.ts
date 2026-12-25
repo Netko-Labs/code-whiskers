@@ -1,6 +1,9 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
-import { supersedeOutdatedReview } from '../../mutations'
+import { supersedeOutdatedReview, supersedePausedReview } from '../../mutations'
 import { getReviewStatus } from '../../queries'
+import { publishMergeBrief } from '../brief-publish'
+import type { RepositorySettings } from '../types'
+import { repositorySettings } from '../watching'
 import { admitPush } from './admission'
 import { isShuttingDown } from './flights'
 import { askGithub } from './pull-request'
@@ -37,6 +40,16 @@ export async function lookAgain(flight: Flight): Promise<PullRequestNews> {
   return news
 }
 
+/** Ends the review here if somebody has paused the repository; otherwise says how it is set up. */
+export async function stopIfPaused({ ref, review, tokens }: Flight): Promise<RepositorySettings> {
+  const settings = await repositorySettings(`${ref.owner}/${ref.repo}`)
+  if (settings.isWatched) return settings
+  const closed = await supersedePausedReview(review.id, usageOf(tokens))
+  // It may have been the second review of its commit, and then the first verdict ends here too.
+  if (closed) await publishMergeBrief(ref)
+  throw new ReviewStopped(closed)
+}
+
 /** Before money is spent and before anything is posted. GitHub not answering stops nothing. */
 export async function checkpoint(flight: Flight, next: 'model' | 'post'): Promise<void> {
   try {
@@ -45,6 +58,7 @@ export async function checkpoint(flight: Flight, next: 'model' | 'post'): Promis
     if (error instanceof ReviewStopped) throw error
     await stopIfOutdated(flight)
   }
+  await stopIfPaused(flight)
   // Nothing is waited for in between: a signal finds this review either stopped or posting.
   if (isShuttingDown()) throw new ReviewStopped(null)
   flight.isPosting = next === 'post'

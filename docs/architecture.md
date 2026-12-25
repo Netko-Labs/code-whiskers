@@ -132,7 +132,9 @@ and anything else gets a 405.
 
 What it hands to the worker: `/webhooks/*`, `/api/:projectId/envelope|store` (Sentry SDKs, from any
 origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's session or API key. When
-the worker does not answer, studio says 503, which makes GitHub and an exporter send again.
+the worker does not answer, studio says 503, which makes GitHub and an exporter send again. An
+address that only takes a `POST` answers anything else with a 405 and who sends there (`postOnly`):
+somebody tries it in a browser to see whether it is right.
 
 Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
 of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
@@ -183,7 +185,7 @@ Between the apps:
 | The worker asks studio, under `/api/internal` | |
 | --- | --- |
 | `installation`, `installations`, `installations/removed` | May it act on this one; one it has not met; one that is gone |
-| `repository` | Is it reviewed, and which paths are docs |
+| `repository` | Is it reviewed, which paths are docs, and which are not reviewed |
 | `repositories/renamed` | What GitHub calls these accounts now, and every repository in them |
 | `reviewer` | Settings, limits and decrypted keys |
 | `memory`, `memory/used`, `suppressions`, `findings/dismiss` | Notes and decisions for a review, and those made on GitHub |
@@ -253,9 +255,9 @@ It is kept apart from `organization` because every read of that table takes its 
 It goes when the account is approved or the App is removed there.
 
 **`repository`** has GitHub's id as its key. The sync writes what GitHub says and never the
-settings: `is_watched` (reviews), `is_docs_only_skipped` with `docs_paths`, and
-`is_agent_merge_allowed` (off by default). A row goes only when its installation no longer holds the
-repository, never because one member cannot see it.
+settings: `is_watched` (reviews), `is_docs_only_skipped` with `docs_paths`, `unreviewed_paths` (what
+no review reads), and `is_agent_merge_allowed` (off by default). A row goes only when its
+installation no longer holds the repository, never because one member cannot see it.
 
 ### Memory
 
@@ -410,7 +412,7 @@ in `review` renamed.
 | `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
 | `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
 | `answered` | Findings that were answered on GitHub, as they stood, with how, by whom and when that was counted: its own after it ended, and those of the review before while it was read |
-| `summary`, `unread_files`, `remarks` | A summary that starts with `Partial review` when parts were skipped; the files no model read; what else the reviewer did not know |
+| `summary`, `unread_files`, `remarks` | A summary that starts with `Partial review` when parts were skipped; the files no model read; what else the reviewer went without, the files left out for `unreviewed_paths` among it |
 | `memory_applied`, `memory_skipped` | The notes it was given, and those that did not fit |
 | `model`, `verify_model`, `turns`, `cost_usd` and the token counts | A null cost means the provider named none, which is not free |
 | `created_at`, `started_at`, `heartbeat_at`, `completed_at` | Asked for, left the queue, last seen alive, done |
@@ -615,6 +617,7 @@ open pull request gets in, and only once, unless somebody asks again.
 stateDiagram-v2
   state "superseded (interrupted)" as interrupted
   [*] --> pending: push, new base, Re-run, mention, console, MCP
+  [*] --> superseded: push while paused, if the branch requires the check
   pending --> running: oldest first
   pending --> superseded: newer push, closed
   running --> completed: a verdict
@@ -629,10 +632,10 @@ stateDiagram-v2
   lock (`REVIEW_STATE_LOCK`), which also orders everything else that changes a push, its review and
   its pull request.
 - **The newest commit wins.** A waiting review is dropped at once. A running one asks at its
-  checkpoints whether it still has a point: before the model is asked, before each retry, before
-  anything is posted. It asks GitHub, whose word can be ahead of its webhooks. A review dropped or
-  stopped this way posts nothing, and whatever ends `superseded` is no round and no base for a
-  delta.
+  checkpoints whether it still has a point, and whether its repository was paused: before the model
+  is asked, before each retry, before anything is posted. It asks GitHub, whose word can be ahead of
+  its webhooks. A review dropped or stopped this way posts nothing, and whatever ends `superseded`
+  is no round and no base for a delta.
 - **Heartbeat.** A process touches the rows it runs every 30 seconds, and all that wait. A running
   row quiet for three minutes has lost its worker; age alone says nothing, since a review may wait
   out a usage limit. One container claims it. A round that was stored it tells; else it closes the
@@ -655,10 +658,21 @@ stateDiagram-v2
   read again.
 - **The check** is `queued` with the row, `in_progress` with the start, then `success` or `failure`
   with a verdict, `action_required` after a failure and `cancelled` for a push that was not
-  reviewed. `neutral` is never used for a failure, because GitHub counts it as passed. The check is
-  finished before the row is closed. GitHub goes by the newest run, so every review that is asked
-  for opens one, and the last one of a commit finishes all that are open. A result GitHub does not
-  take is offered again.
+  reviewed. `neutral` is never used for a failure, because GitHub counts it as passed: it is for
+  what no merge is to wait for. The check is finished before the row is closed. GitHub goes by the
+  newest run, so every review that is asked for opens one, and the last one of a commit finishes all
+  that are open. A result GitHub does not take is offered again.
+- **A pause locks no branch.** What comes to a paused repository is closed unread at once, and its
+  check passes as `neutral`, where the base branch requires that check (`review/run/paused.ts`).
+  For a layer that is the branch its stack goes to, so one that joins a stack is looked at again.
+  Elsewhere nothing is written: a repository that never wanted reviews gets no check on every push.
+  A commit that is the head of several open pull requests passes where one of them waits for it.
+  A review that waits or runs, and *Re-run*, end the same way; a verdict that stands is left alone,
+  and one that held its commit goes on holding it when the pause cut a second review short.
+  While GitHub does not say what the branch requires, the event is a failed delivery and asked for
+  again, because no other one would come to open the branch. Auto-merge that a coding agent turned
+  on was to wait for a review, so it is turned off before the check passes, also on the layers
+  above, which would take this one along.
 - **One commit, several pull requests.** GitHub keeps one check for a commit, so each run carries
   the number of its pull request (`external_id`) and a review finishes only its own. The check shows
   the last word on one of the open pull requests with that head, and is green only while all of them
@@ -674,9 +688,9 @@ stateDiagram-v2
   is on GitHub while its row is still open counts already, because that green check is what let the
   pull request into the queue. A decision turns the check green some seconds before the row follows,
   and the answer waits for that (`betweenDecisions`). `neutral` stands for nothing to go by: a
-  paused repository, no review, a branch that names no pull request. When GitHub does not take the
-  check in time, or studio does not say which blocker of a green pull request was dismissed, the
-  answer is 503, and the event is asked for again.
+  paused repository, a commit from while it was paused, no review, a branch that names no pull
+  request. When GitHub does not take the check in time, or studio does not say which blocker of a
+  green pull request was dismissed, the answer is 503, and the event is asked for again.
 - **A renamed repository** keeps its id. The rows take the new name from the next `pull_request`
   webhook or look at the names, but the merge queue, a mention or a resolved conversation may be the
   first to use it, or come late with the one from before. These go by the id: when its rows have
@@ -728,7 +742,15 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   hunk when it has to, repeating the file header. Unread are the parts past the eighth, a line
   longer than a chunk, a file GitHub reports changed lines for but sends no patch, files past the
   3,000 it lists, and a part no attempt got an answer for. After a partial review the next push
-  reads the whole pull request again, unless all that was missed is still too long.
+  reads the whole pull request again, unless all that was missed is still too long or was listed as
+  not reviewed since.
+- **What nobody reviews** (`isReviewable`) is no gap in that. The repository's `unreviewed_paths`
+  are asked first, by the matcher of `docs_paths` (`isListed`), then the built-in `SKIP_PATTERNS`.
+  Only studio sends that list: nothing in a pull request or a comment changes it. A push after a
+  file came off it, also one of docs alone, is read whole, because no review saw what the file had
+  changed before, and so is one that moves a file to where files are read (`isOpenedNow`,
+  `isMovedIn`). Which files the last review left out stands in its remark, by name or, past the
+  first five, by pattern.
 - **File names.** `pathOf` alone reads a name from a diff, so a finding, its comment and the next
   round all mean the same file, also when git quotes the name in its header. A model may leave a
   space or a quote out of it: the finding stays with the file whose lines it quotes. Only a line
@@ -831,7 +853,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   after that minute, and for each check it did not run, what the commit before it says. What such a
   verdict rests on is in `restsOn`. Studio adds whether the repository lets agents merge.
   `/internal/loop/merge` weighs the verdict again, checks all of it once more and merges with the
-  commit it checked, so GitHub refuses when a newer one has landed.
+  commit it checked, so GitHub refuses when a newer one has landed. It leaves a merge to GitHub only
+  where that waits for a verdict: not while reviews are paused, nor with a commit from then, its
+  own or that of a layer below (`unreadReason`).
 - **Merging a stack** (`review/merge/together.ts`). GitHub merges a layer with every open one below
   it, only through `merge-async`, and that is also the way into a merge queue. `stack.below` in the
   readiness says how each stands, and the method follows the rules and the history of the branch the
@@ -853,6 +877,7 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   | `blockers`, `suggestions` | `{ id, since_round, file, line, severity, title, done_when, evidence, thread }`, and `still_missing` or `not_checked` on one that was checked again |
   | `fixed_since_last_round`, `withdrawn_since_last_round` | Ids |
   | `incomplete` | `{ skipped, total, reason, files, more_files }` when a part was not read. `no_answer` is worth another review, `too_long` is for a person |
+  | `remarks` | What else the reviewer went without, a sentence each, when there is any: the files the repository has left out, for one |
   | `is_replaced` | A later review took its place, or was meant to: do not merge on it |
   | `bot_handle` | What people call the bot by on GitHub |
 

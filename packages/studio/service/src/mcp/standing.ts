@@ -115,6 +115,7 @@ export function statusReport(status: LoopStatus) {
     blockers: status.blockers,
     suggestions: status.suggestions,
     ...(status.incomplete && { incomplete: status.incomplete }),
+    ...(status.remarks?.length && { remarks: status.remarks }),
     next: nextStep(status),
   }
 }

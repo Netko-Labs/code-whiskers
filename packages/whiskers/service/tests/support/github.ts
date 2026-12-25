@@ -15,6 +15,12 @@ export type FakeGithub = {
   to: (route: string) => Params[]
 }
 
+/** A base branch that asks for nothing, unless a test says otherwise. */
+const NO_RULES: Record<string, Answer> = {
+  'GET /repos/{owner}/{repo}/rules/branches/{branch}': [],
+  'GET /repos/{owner}/{repo}/branches/{branch}': {},
+}
+
 /** What GitHub throws for a request it refuses. */
 export function httpError(status: number, message = `HTTP ${status}`): Error {
   return Object.assign(new Error(message), { name: 'HttpError', status })
@@ -80,7 +86,8 @@ const askedFor = (query: string, data: unknown): unknown =>
  * Stands in for every octokit the review uses: `routes` answers REST calls by route and GraphQL
  * by the name of the field asked for. A route with no answer fails the test that reached it.
  */
-export function fakeGithub(routes: Record<string, Answer>): FakeGithub {
+export function fakeGithub(answers: Record<string, Answer>): FakeGithub {
+  const routes = { ...NO_RULES, ...answers }
   const calls: GithubCall[] = []
   const answer = async (route: string, params: Params) => {
     calls.push({ route, params })

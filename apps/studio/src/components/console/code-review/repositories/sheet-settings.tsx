@@ -3,22 +3,23 @@ import { Switch } from '@code-whiskers/ui/components/switch'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { SettingRow } from '@/components/shared/page'
-import { DocsPaths } from './docs-paths'
-import { DocsPathsForm } from './docs-paths-form'
-import { SHEET_ROW, type SheetSettingsProps, useDocsPathsEditor } from './lib'
+import { SHEET_ROW, type SheetSettingsProps } from './lib'
+import { SheetPaths } from './sheet-paths'
 
-/** The same three settings, each with what comes of it. */
+/** The same settings, each with what comes of it. */
 export function SheetSettings({ entry, onChange }: SheetSettingsProps) {
   const { repository, slug, lastReview } = entry
   const { isWatched, isDocsOnlySkipped, isAgentMergeAllowed } = repository
-  const isDocsSkipped = isWatched && isDocsOnlySkipped
-  const editor = useDocsPathsEditor(isDocsSkipped)
 
   return (
     <>
       <SettingRow
         label="Review pull requests"
-        description="Every push is read until the pull request is ready to merge."
+        description={
+          isWatched
+            ? 'Every push is read until the pull request is ready to merge.'
+            : 'No push is read. A check that a branch requires passes, and stays so after you resume until somebody asks for a review or pushes again.'
+        }
         htmlFor="sheet-reviews"
         className={SHEET_ROW}
       >
@@ -42,21 +43,11 @@ export function SheetSettings({ entry, onChange }: SheetSettingsProps) {
           />
         </SettingRow>
       )}
-      {isDocsSkipped && (
-        <div className="flex flex-col gap-3 border-rule-soft border-b py-3">
-          <span className="flex items-center justify-between gap-4 text-ui">
-            <span className="shrink-0">What counts as docs</span>
-            <DocsPaths repository={repository} editor={editor} />
-          </span>
-          {editor.isEditing && (
-            <DocsPathsForm
-              repository={repository}
-              onChange={onChange}
-              onClose={editor.close}
-              isLabelHidden
-            />
-          )}
-        </div>
+      {isWatched && isDocsOnlySkipped && (
+        <SheetPaths list="docsPaths" repository={repository} onChange={onChange} />
+      )}
+      {isWatched && (
+        <SheetPaths list="unreviewedPaths" repository={repository} onChange={onChange} />
       )}
       <SettingRow
         label="Let agents merge"

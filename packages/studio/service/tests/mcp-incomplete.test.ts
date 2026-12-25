@@ -56,6 +56,14 @@ describe('a review that read only part of the change', () => {
   })
 })
 
+test('what the repository does not have reviewed is no gap, and is still told', async () => {
+  const remarks = ['Not reviewed, as set under Repositories in CodeWhiskers: `src/schema.ts`.']
+  reviewed({ verdict: 'mergeable', remarks })
+  expect((await call('review_status')).json()).toMatchObject({ verdict: 'mergeable', remarks })
+  worker.answers('contract', () => review({ verdict: 'mergeable', blockers: [], remarks }))
+  expect((await call('get_findings')).text).toContain(remarks.join())
+})
+
 test('a blocker that could not be checked is not to be fixed twice', async () => {
   reviewed({ blockers: 1, mayAskAgain: true })
   expect(await nextStep()).toEndWith(

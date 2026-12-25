@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { loopStatus } from '../../src/review'
+import { loopStatus, receivePullRequest } from '../../src/review'
 import {
   allDone,
   allPulls,
+  allQuiet,
   allReviews,
+  change,
+  checkOf,
+  eventOf,
   finishedCheckOf,
   github,
   model,
@@ -13,10 +17,13 @@ import {
   pushed,
   REF,
   readinessOf,
+  readPull,
   retargeted,
+  rules,
   sha,
   statuses,
   studio,
+  UNREAD,
   useFakeWorld,
 } from './support'
 
@@ -69,5 +76,39 @@ describe('a new base branch while reviews are paused', () => {
     expect(await allPulls()).toMatchObject([{ baseRef: 'release' }])
     expect(await allReviews()).toEqual([])
     expect(github.checks).toEqual([])
+  })
+
+  test('opens a branch that requires the check, and the whole diff is still owed', async () => {
+    const pull = openPull()
+    await readPull(pull)
+    rules.ruleset.add('release')
+    studio.pause('acme/shop')
+    await retargeted(pull)
+    await allQuiet()
+    expect(checkOf(sha('a'))).toMatchObject(UNREAD)
+    expect(await readinessOf(pull)).toMatchObject({ isReady: false })
+    expect(github.comments).toMatchObject([
+      { body: expect.stringContaining('## Merge brief — Out of date') },
+    ])
+    studio.resumeAll()
+    await pushed(pull, sha('b'))
+    await allDone()
+    expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'full' })
+  })
+
+  test('and back again lets no commit through that its verdict holds there', async () => {
+    const pull = openPull()
+    rules.ruleset.add('main').add('release')
+    await readPull(pull, 'Rounds twice')
+    studio.pause('acme/shop')
+    await retargeted(pull)
+    await allQuiet()
+    expect(checkOf(sha('a'))?.conclusion).toBe('neutral')
+    await receivePullRequest(eventOf(change(pull, { base: 'main' }), 'edited'), 'whole_diff')
+    await allQuiet()
+    expect(checkOf(sha('a'))).toMatchObject({
+      conclusion: 'cancelled',
+      output: { summary: expect.stringContaining('did not clear it for a merge') },
+    })
   })
 })

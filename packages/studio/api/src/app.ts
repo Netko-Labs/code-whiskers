@@ -17,7 +17,7 @@ import { memoryRoutes } from './routes/memory'
 import { savedQueryRoutes } from './routes/saved-queries'
 import { sessionRoutes } from './routes/session'
 import { triageRoutes } from './routes/triage'
-import { authStatusOf, forwardToWhiskers, originGuard } from './shared'
+import { authStatusOf, forwardToWhiskers, originGuard, postOnly } from './shared'
 
 const logger = createLogger('api')
 
@@ -78,5 +78,6 @@ export const app = new Elysia({ prefix: '/api' })
   .use(ingestRoutes)
   // ┬─┬ノ( º _ ºノ) CI reports deploys with the same client key
   .post('/:projectId/deploys', ({ request }) => forwardToWhiskers(request))
+  .all('/:projectId/deploys', postOnly('CI reports deploys here, with the key of the project.'))
 
 export type App = typeof app

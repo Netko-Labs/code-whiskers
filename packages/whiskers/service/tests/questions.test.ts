@@ -48,6 +48,16 @@ describe('a question about a pull request', () => {
     expect(lastComment()).toMatch(/Not read: .*`src\/part-8\.ts`, `bun\.lock`\./)
   })
 
+  test('is not shown what the repository does not have reviewed, unless it names the file', async () => {
+    pull.diff = LARGE
+    pull.settings = { unreviewedPaths: ['src/roles.ts'] }
+    const asked = fakeMentionModel(() => 'It grants one.')
+    await typeInConversation(REF, 'does anything here touch permissions?')
+    expect(asked[0]).not.toContain('+grant(user, permission)')
+    await typeInConversation(REF, 'what does roles.ts grant?')
+    expect(asked[1]).toContain('+grant(user, permission)')
+  })
+
   test('that was read whole ends with the answer', async () => {
     fakeMentionModel(() => 'Line 11 drops one.')
     await typeInConversation(REF, 'what does this do?')
@@ -75,6 +85,15 @@ describe('a fix told in prose', () => {
     expect(lastComment()).toStartWith(
       '@ana Drop the slice.\n\n<details><summary>Read 6 of 12 changed files.',
     )
+  })
+
+  test('is written without what the repository does not have reviewed', async () => {
+    pull.diff = LARGE + CART_DIFF
+    pull.settings = { unreviewedPaths: ['src/part-*.ts'] }
+    const asked = fakeMentionModel(() => FIX)
+    await typeInConversation(REF, 'fix')
+    expect(asked[0]).toContain('items.slice(1)')
+    expect(asked[0]).not.toContain('+++ b/src/part-')
   })
 
   test('for one finding does not, once it read the file of the finding', async () => {

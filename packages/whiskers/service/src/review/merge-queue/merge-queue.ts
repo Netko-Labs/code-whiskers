@@ -1,7 +1,14 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { MergeGroupEvent, Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
-import { getLoopHistory, getNewestAttempt, getReview, getStandingReview } from '../../queries'
+import { isLeftByPause } from '../../mutations'
+import {
+  getLoopHistory,
+  getNewestAttempt,
+  getReview,
+  getStandingReview,
+  isHeldByVerdict,
+} from '../../queries'
 import { dropStudioCache } from '../../shared/studio'
 import { asCode } from '../../shared/words'
 import { completionOf, sendCompletion } from '../check-run'
@@ -18,7 +25,14 @@ import { storedReport } from '../stored-report'
 import { readSuppressions } from '../suppressions'
 import type { CheckCompletion } from '../types'
 import { isRepositoryWatched } from '../watching'
-import { linkOf, nothingToGoBy, queuedPull, queuedVerdict, withoutVerdict } from './utils'
+import {
+  leftUnread,
+  linkOf,
+  nothingToGoBy,
+  queuedPull,
+  queuedVerdict,
+  withoutVerdict,
+} from './utils'
 
 const logger = createLogger('whiskers-review')
 
@@ -59,7 +73,11 @@ async function standingOf(ref: PrRef): Promise<CheckCompletion> {
   const headSha = pull?.headSha ?? attempt.headSha
   const isLastWord = attempt.headSha === headSha && isBeingTold(attempt)
   const review = isLastWord ? attempt : await getStandingReview(ref, headSha)
-  return review ? queuedVerdict(ref, await checkOf(ref, review)) : withoutVerdict(ref, attempt)
+  if (review) return queuedVerdict(ref, await checkOf(ref, review))
+  // Reviews are on again, and the check of the pull request still passes unread.
+  const isUnread = attempt.headSha === headSha && isLeftByPause(attempt)
+  const isLetThrough = isUnread && !(await isHeldByVerdict(attempt))
+  return isLetThrough ? leftUnread(ref) : withoutVerdict(ref, attempt)
 }
 
 /**

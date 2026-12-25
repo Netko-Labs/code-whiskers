@@ -16,6 +16,7 @@ import { proseOf, renderPage } from '@/shared/render-page'
 import { repository, review } from '../shared/review-fixtures'
 import type { RepositorySearch } from './lib'
 import { RepositoriesPage } from './repositories-page'
+import { SheetSettings } from './sheet-settings'
 
 const WEB = repository({ isAgentMergeAllowed: true })
 const API = repository({ id: 2, name: 'api', docsPaths: ['*.md', 'adr/**', 'docs/**'] })
@@ -79,6 +80,40 @@ describe('where Whiskers works', () => {
     const { html } = await read(listed([INFRA]))
     expect(html).not.toContain('Skip docs-only pushes to infra')
     expect(html).toContain('Review the pull requests of infra')
+  })
+
+  test('says what is not reviewed, and nothing is as easy to change as a full list', async () => {
+    const unreviewedPaths = ['src/generated/schema.d.ts', 'data/**', 'legacy/**']
+    const { html } = await read(
+      listed([WEB, repository({ id: 2, name: 'api', isDocsOnlySkipped: false, unreviewedPaths })]),
+    )
+    const [none = ''] = html.match(/<button[^>]*Change what is not reviewed in web: none"/) ?? []
+    const [full = ''] = html.match(/<button[^>]*Change what is not reviewed in api: [^"]*"/) ?? []
+    expect(full).toEndWith('api: src/…/schema.d.ts +2"')
+    expect(none).toContain('aria-expanded="false"')
+    expect(html).toContain('3 patterns not reviewed')
+  })
+
+  test('has no list for a repository nobody reviews', async () => {
+    const paused = repository({ name: 'infra', isWatched: false, unreviewedPaths: ['data/**'] })
+    expect((await read(listed([paused]))).html).not.toContain('not reviewed in infra')
+  })
+
+  test('on a phone its sheet has that list too, whatever comes of a push of docs', async () => {
+    const entry = { repository: repository({ isDocsOnlySkipped: false }), slug: 'acme/web' }
+    const html = await renderPage(<SheetSettings entry={entry} onChange={async () => true} />)
+    expect(html).toContain('Change what is not reviewed in web: none')
+    expect(html).not.toContain('Change what counts as docs')
+  })
+
+  test('its switch says what a pause does to a branch that waits for the check', async () => {
+    const wordsOf = async (shown: Repository) => {
+      const entry = { repository: shown, slug: 'acme/web' }
+      return proseOf(await renderPage(<SheetSettings entry={entry} onChange={async () => true} />))
+    }
+    const pause = 'A check that a branch requires passes, and stays so after you resume until'
+    expect(await wordsOf(INFRA)).toContain(pause)
+    expect(await wordsOf(WEB)).not.toContain(pause)
   })
 
   test('a long name takes a second line on a phone, as any title of a row', async () => {

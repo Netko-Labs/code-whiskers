@@ -69,6 +69,7 @@ export type ContractInput = {
   findings: ContractSource[]
   coverage: ReviewCoverage
   isExplained?: boolean
+  remarks: string[]
 }
 
 export type FingerprintClaim = (

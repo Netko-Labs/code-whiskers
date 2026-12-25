@@ -1,4 +1,6 @@
+import { type Mock, spyOn } from 'bun:test'
 import { loopReadiness, type PrRef, receivePullRequest } from '../../../src/review'
+import { GITHUB_ANSWER_MS } from '../../../src/review/constants'
 import { sha } from './changes'
 import { change, eventOf, github, openPull } from './github'
 import { ago } from './stacks'
@@ -27,6 +29,21 @@ export const retargeted = (pull: FakePull) =>
 export const closed = (pull: FakePull) => heard(change(pull, { state: 'closed' }), 'closed')
 export const reopened = (pull: FakePull) =>
   receivePullRequest(eventOf(change(pull, { state: 'open' }), 'reopened'), 'push')
+
+/** GitHub's patience with a webhook ends in a millisecond, until this is restored. */
+export function hangUpAtOnce(): Mock<typeof setTimeout> {
+  const { setTimeout: wait } = globalThis
+  const hurried = (run: () => void, ms = 0) =>
+    wait(run, ms > GITHUB_ANSWER_MS / 2 && ms <= GITHUB_ANSWER_MS ? 1 : ms)
+  return spyOn(globalThis, 'setTimeout').mockImplementation(hurried as typeof setTimeout)
+}
+
+/** Why GitHub lists a delivery as failed; null for one that was taken. */
+export const failureOf = (delivery: Promise<unknown>): Promise<string | null> =>
+  delivery.then(
+    () => null,
+    ({ message }: Error) => message,
+  )
 
 /** Its branch is built anew on other code: GitHub takes our approval back, and may show the change elsewhere. */
 export async function rebased(pull: FakePull, letter: string, diff = pull.diff): Promise<void> {

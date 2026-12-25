@@ -1,5 +1,7 @@
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { IncompleteReview, Review } from '@code-whiskers/whiskers-domain'
 import { callBot } from '../shared/bot'
+import { isUnlistedRest } from './files-diff'
 import type { ReviewCoverage, UnreadReason } from './render'
 
 const PARTIAL_PREFIX = 'Partial review'
@@ -22,16 +24,24 @@ export function isOnlyTooLong({ unread }: ReviewCoverage): boolean {
   return unread.length > 0 && unread.every(({ reason }) => reason === 'too_long')
 }
 
-/** What gets the missing sections read. */
-export function unreadNextStep({ reason }: IncompleteReview): string {
-  return reason === 'too_long'
-    ? 'a person has to read what is missing, and the check stays red until the change is smaller'
-    : `push again or comment \`${callBot('review')}\` to get it read`
+/** What gets the missing sections read, or the merge on its way without them. */
+export function unreadNextStep({ reason, files }: IncompleteReview): string {
+  if (reason !== 'too_long') return `push again or comment \`${callBot('review')}\` to get it read`
+  const page = new URL('/console/repositories', whiskersEnvConfig.app.webBaseUrl)
+  // No pattern can name what GitHub itself does not.
+  const then = files.some(isUnlistedRest)
+    ? ', and the check stays red until the change is smaller'
+    : `, then list it as not reviewed under [Repositories](${page}) in CodeWhiskers and press Re-run on the check`
+  return `a person has to read what is missing${then}`
 }
 
-/** The files a review did not read whole, once each, as they are stored. */
+/**
+ * The files a review did not read whole, once each, as they are stored. What GitHub does not list
+ * stands first: it decides what comes next, and most readers of a long list see only its start.
+ */
 export function unreadPaths({ unread }: ReviewCoverage): string[] {
-  return [...new Set(unread.map(({ file }) => file))]
+  const paths = [...new Set(unread.map(({ file }) => file))]
+  return paths.toSorted((a, b) => Number(isUnlistedRest(b)) - Number(isUnlistedRest(a)))
 }
 
 /** The same for whoever acts on the review; null when it read everything. */
@@ -107,13 +117,13 @@ export function withoutCoverage(summary: string): string {
 }
 
 /**
- * Whether the next push may be read as what changed since this review. A partial one is a base
- * only when all it missed is still too long to read: reading the whole again would miss it too.
+ * Whether the next push may be read as what changed since this review. A partial one is a base only
+ * when reading the whole again would miss all it missed: `missed` is still too long, or left out.
  */
 export function isBase(
   review: Pick<Review, 'summary' | 'unreadFiles'>,
-  tooLong: readonly string[],
+  missed: readonly string[],
 ): boolean {
   if (!isPartialSummary(review.summary)) return true
-  return review.unreadFiles.length > 0 && review.unreadFiles.every((file) => tooLong.includes(file))
+  return review.unreadFiles.length > 0 && review.unreadFiles.every((file) => missed.includes(file))
 }

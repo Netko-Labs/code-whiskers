@@ -5,7 +5,13 @@ import type { TokenTally } from '../../shared/llm'
 import { withoutDisprovedCompileClaims } from '../ci'
 import { isWhole, partialSummary } from '../coverage'
 import type { PrHead, PrRef } from '../github'
-import { nothingNewSince, resolveOutcome, reviewChunks, sameChangeAs } from '../outcome'
+import {
+  ALL_LEFT_OUT,
+  nothingNewSince,
+  resolveOutcome,
+  reviewChunks,
+  sameChangeAs,
+} from '../outcome'
 import { type ReviewProvider, reviewProvider, sessionOnDemand } from '../providers'
 import { uncheckedReasons } from '../recheck'
 import type { ReviewCoverage, ReviewReport } from '../render'
@@ -54,7 +60,9 @@ async function askModels(provider: ReviewProvider, input: AskInput): Promise<Wei
   try {
     const { chunks, unread } = read.plan
     const outcomes = await reviewChunks(session, chunks, read.context, tokens, provider.concurrency)
-    const { review: raw, coverage } = resolveOutcome(outcomes, unread)
+    const isAllLeftOut = read.leftOut.length > 0 && unread.length === 0
+    const whyNothing = isAllLeftOut ? ALL_LEFT_OUT : undefined
+    const { review: raw, coverage } = resolveOutcome(outcomes, unread, whyNothing)
     if (!isWhole(coverage)) logger.warn({ ...ref, ...coverage }, 'partial review')
     const raised = await withoutDisprovedCompileClaims(ref, headSha, raw.findings)
     const checkpoint = () => attempt.checkpoint('model')

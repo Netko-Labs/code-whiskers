@@ -116,4 +116,6 @@ export type RecheckInput = {
   diff: string
   /** Nothing of the pull request's own changed since the last review. */
   isUnchanged: boolean
+  /** What the repository lists as not reviewed. */
+  unreviewedPaths: string[]
 }

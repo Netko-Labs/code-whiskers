@@ -1,6 +1,9 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import { PAUSED_SUMMARY } from '../src/mutations/reviews/constants'
 import { mergePullRequest } from '../src/review'
 import { CHECK_NAME } from '../src/review/constants'
 import { respond, signInAnswer } from './support/signed-in-github'
@@ -16,6 +19,7 @@ const WAITS_FOR_US = {
 
 type Setup = {
   isAutoMergeOff?: boolean
+  isPaused?: boolean
   pull?: { state?: string; draft?: boolean }
   rules?: { type: string; parameters: object }[]
   /** The checks of the older kind of branch protection. */
@@ -23,12 +27,17 @@ type Setup = {
   refusal?: string
 }
 
+const { app } = whiskersEnvConfig
+const before = { ...app }
 let setup: Setup = {}
 let switchedOn: object[] = []
 
 function answer(url: URL, body: unknown): Response {
   const signIn = signInAnswer(url)
   if (signIn) return signIn
+  if (url.pathname === '/api/internal/repository') {
+    return Response.json({ isWatched: !setup.isPaused })
+  }
   if (url.pathname === '/graphql') {
     switchedOn.push(JSON.parse(String(body)).variables)
     if (setup.refusal) return respond(url, { errors: [{ message: setup.refusal }] })
@@ -62,6 +71,7 @@ beforeEach(async () => {
   github.mockImplementation((async (input: Request | URL | string, init?: RequestInit) =>
     answer(new URL(input instanceof Request ? input.url : input), init?.body)) as typeof fetch)
 })
+afterEach(() => Object.assign(app, before))
 afterAll(() => github.mockRestore())
 
 describe('a merge left to GitHub', () => {
@@ -85,6 +95,22 @@ describe('a merge left to GitHub', () => {
       expect(await left(waits)).toMatchObject({ error: expect.stringContaining(CHECK_NAME) })
     }
     expect(switchedOn).toEqual([])
+  })
+
+  test('is refused while reviews are paused, and on a commit from then until it is read', async () => {
+    const rules = [WAITS_FOR_US]
+    Object.assign(app, { internalToken: 'for-tests', webBaseUrl: 'https://studio.test' })
+    expect(await left({ rules, isPaused: true })).toEqual({
+      error: expect.stringMatching(/^reviews are paused .* hand over to a person$/),
+    })
+    const unread = { ...PULL, headSha: HEAD, summary: PAUSED_SUMMARY }
+    await db.insert(reviewTable).values({ ...unread, status: 'superseded' })
+    expect(await left({ rules })).toEqual({
+      error: expect.stringMatching(/^reviews were paused .* call request_review first$/),
+    })
+    expect(switchedOn).toEqual([])
+    await db.insert(reviewTable).values({ ...PULL, headSha: HEAD, status: 'pending' })
+    expect(await left({ rules })).toEqual({ isAutoMerge: true, method: 'squash' })
   })
 
   test('is refused while the pull request cannot merge, or the repository has it off', async () => {

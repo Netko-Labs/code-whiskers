@@ -23,9 +23,15 @@ function raisedOn(blockers: OpenBlocker[], { history }: RecheckInput): string[] 
  * The files in question first, then what is the pull request's own, then what a merge brought in: a
  * fix may have come that way too. What has no room is named.
  */
-function fitted(raw: string, own: string, files: string[]): Omit<ChangeSince, 'since'> {
+function fitted(
+  raw: string,
+  own: string,
+  files: string[],
+  unreviewed: string[],
+): Omit<ChangeSince, 'since'> {
   const isAsked = (section: string) => files.includes(pathOf(section))
-  const isRelevant = (section: string) => !isAsked(section) && isReviewable(pathOf(section))
+  const isRelevant = (section: string) =>
+    !isAsked(section) && isReviewable(pathOf(section), unreviewed)
   const mine = sectionsOf(own).filter(isRelevant)
   const named = new Set(mine.map(pathOf))
   const inOrder = [
@@ -53,7 +59,7 @@ export async function changeSince(
   blockers: OpenBlocker[],
   input: RecheckInput,
 ): Promise<ChangeSince> {
-  const { ref, headSha, delta, diff } = input
+  const { ref, headSha, delta, diff, unreviewedPaths } = input
   const files = blockers.map(({ thread }) => thread.path)
   for (const since of raisedOn(blockers, input).slice(0, MAX_BASES)) {
     if (since === headSha) return { since, text: '', others: [] }
@@ -61,7 +67,9 @@ export async function changeSince(
       since === delta?.from && delta.raw !== null
         ? delta.raw
         : await fetchDeltaDiff(ref, since, headSha).catch(() => null)
-    if (raw !== null) return { since, ...fitted(raw, narrowDelta(raw, diff), files) }
+    if (raw !== null) {
+      return { since, ...fitted(raw, narrowDelta(raw, diff), files, unreviewedPaths) }
+    }
   }
-  return { since: null, ...fitted(diff, diff, files) }
+  return { since: null, ...fitted(diff, diff, files, unreviewedPaths) }
 }

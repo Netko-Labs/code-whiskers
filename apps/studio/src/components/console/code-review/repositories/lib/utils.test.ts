@@ -3,12 +3,11 @@ import { repository, review } from '../../shared/review-fixtures'
 import type { RepositoryListInput } from './types'
 import {
   changeWords,
-  docsPathsProblem,
   groupByOwner,
-  isDefaultPaths,
   isSamePaths,
-  parseDocsPaths,
+  parsePathList,
   parseRepositorySearch,
+  pathListProblem,
   pathsShown,
   placeWords,
   repositoryEntries,
@@ -113,7 +112,11 @@ describe('the settings in words', () => {
     expect(settingWords({ ...web, isDocsOnlySkipped: false, isAgentMergeAllowed: true })).toBe(
       'Reviews on, docs too, agents may merge',
     )
-    expect(settingWords(dots)).toBe('Reviews paused')
+    const unreviewedPaths = ['src/schema.d.ts', 'data/**']
+    expect(settingWords({ ...web, unreviewedPaths })).toBe(
+      'Reviews on, docs skipped, 2 patterns not reviewed, only people merge',
+    )
+    expect(settingWords({ ...dots, unreviewedPaths })).toBe('Reviews paused')
     expect(settingWords({ ...dots, isAgentMergeAllowed: true })).toBe(
       'Reviews paused, agents may merge',
     )
@@ -121,7 +124,10 @@ describe('the settings in words', () => {
 
   test('a change says what comes of it, and can be taken back whole', () => {
     expect(changeWords(web, { isWatched: false })).toBe(
-      'Reviews are paused for web: its next push gets no check',
+      'Reviews are paused for web: its next push passes unread',
+    )
+    expect(changeWords(web, { isWatched: true })).toBe(
+      'Reviews are on for web: its next push is read, an earlier one when somebody asks',
     )
     expect(changeWords(web, { isDocsOnlySkipped: false })).toBe(
       'Docs-only pushes to web are read too',
@@ -129,6 +135,10 @@ describe('the settings in words', () => {
     expect(changeWords(web, { isAgentMergeAllowed: true })).toBe('Agents may merge in web')
     expect(changeWords(web, { docsPaths: ['*.txt'] })).toBe('What counts as docs in web is saved')
     expect(settingsBefore(web, { docsPaths: ['*.txt'] })).toEqual({ docsPaths: web.docsPaths })
+    expect(changeWords(web, { unreviewedPaths: ['data/**'] })).toBe(
+      'What is not reviewed in web is saved: it counts from the next push or Re-run',
+    )
+    expect(settingsBefore(web, { unreviewedPaths: ['data/**'] })).toEqual({ unreviewedPaths: [] })
     expect(settingsBefore(web, { isWatched: false })).toEqual({ isWatched: true })
   })
 
@@ -138,30 +148,48 @@ describe('the settings in words', () => {
   })
 })
 
-describe('what counts as docs', () => {
+describe('a list of paths', () => {
   test('is one pattern a line, without the blanks around it, each where it was typed last', () => {
-    expect(parseDocsPaths('  *.md \n\n docs/**\r\n')).toEqual(['*.md', 'docs/**'])
-    expect(parseDocsPaths('docs/**\n!docs/api/**\ndocs/**')).toEqual(['!docs/api/**', 'docs/**'])
+    expect(parsePathList('  *.md \n\n docs/**\r\n')).toEqual(['*.md', 'docs/**'])
+    expect(parsePathList('docs/**\n!docs/api/**\ndocs/**')).toEqual(['!docs/api/**', 'docs/**'])
   })
 
-  test('is refused before it is sent, with the limit it went over', () => {
-    expect(docsPathsProblem(['*.md'])).toBeUndefined()
-    expect(docsPathsProblem([])).toBeUndefined()
-    expect(docsPathsProblem(['x'.repeat(201)])).toBe('A pattern holds 200 characters at most.')
-    const many = Array.from({ length: 31 }, (_, index) => `docs/${index}`)
-    expect(docsPathsProblem(many)).toBe('A repository holds 30 patterns at most.')
-  })
+  test.each(['docsPaths', 'unreviewedPaths'] as const)(
+    'is refused before it is sent, with the limit it went over: %s',
+    (list) => {
+      expect(pathListProblem(list, ['*.md'])).toBeUndefined()
+      expect(pathListProblem(list, [])).toBeUndefined()
+      const long = 'x'.repeat(201)
+      expect(pathListProblem(list, [long])).toBe('A pattern holds 200 characters at most.')
+      const many = Array.from({ length: 31 }, (_, index) => `docs/${index}`)
+      expect(pathListProblem(list, many)).toBe('A list holds 30 patterns at most.')
+    },
+  )
 
   test('is the same only in the same order, which decides what is taken out again', () => {
-    expect(isDefaultPaths(['*.md', 'docs/**'])).toBe(true)
-    expect(isDefaultPaths(['*.md'])).toBe(false)
+    expect(isSamePaths(['*.md', 'docs/**'], ['*.md', 'docs/**'])).toBe(true)
+    expect(isSamePaths(['*.md'], ['*.md', 'docs/**'])).toBe(false)
     expect(isSamePaths(['docs/**', '!docs/api/**'], ['!docs/api/**', 'docs/**'])).toBe(false)
   })
 
   test('fits a row: the first two and how many more', () => {
-    expect(pathsShown([])).toEqual({ names: 'no pattern', more: null })
-    expect(pathsShown(['*.md', 'docs/**'])).toEqual({ names: '*.md, docs/**', more: null })
+    expect(pathsShown([], 'none')).toEqual({ names: 'none', more: null })
+    const two = ['*.md', 'docs/**']
+    expect(pathsShown(two, 'none')).toEqual({ names: '*.md, docs/**', more: null })
     const four = ['*.md', 'docs/**', '*.txt', 'adr/**']
-    expect(pathsShown(four)).toEqual({ names: '*.md, docs/**', more: '+2' })
+    expect(pathsShown(four, 'none')).toEqual({ names: '*.md, docs/**', more: '+2' })
+  })
+
+  test('shows the end of a long one, and counts whatever it leaves no room for', () => {
+    const long = 'packages/worker/repository/src/db/drizzle/meta/**'
+    expect(pathsShown([long], 'none')).toEqual({ names: 'packages/…/meta/**', more: null })
+    expect(pathsShown([long, '*.sql'], 'none')).toEqual({ names: 'packages/…/meta/**', more: '+1' })
+    const names = 'src/…/schema.d.ts'
+    expect(pathsShown(['src/generated/schema.d.ts'], 'none')).toEqual({ names, more: null })
+    const file = '!packages/worker/src/0021_certain_thundra.sql'
+    expect(pathsShown([file], 'none').names).toBe('!packages/…/0021_certain_thundra.sql')
+    expect(pathsShown(['generated-by-the-client.ts'], 'none').names).toBe(
+      'generated-by-the-client.ts',
+    )
   })
 })

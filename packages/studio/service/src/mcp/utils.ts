@@ -182,6 +182,7 @@ export function renderDigest(
     const fill = advise(`; ${howToFill(incomplete, mayAskAgain, handle)}`)
     lines.push(`Incomplete: ${whatIsUnread(incomplete)}${fill}.`)
   }
+  lines.push(...(review.remarks ?? []))
   const recheck = advise(`: ${mayAskAgain ? RECHECK_IF_FIXED : personMayAsk(handle)}`)
   lines.push(...[uncheckedLine(review, recheck), settledLine(review)].filter(Boolean))
   if (blockers.length > 0) {

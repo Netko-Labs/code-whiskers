@@ -105,6 +105,7 @@ export async function readLoop(
       suggestions: contract?.suggestions.length ?? 0,
       incomplete: contract?.incomplete ?? null,
       openLayersBelow,
+      remarks: contract?.remarks ?? [],
     },
   }
 }

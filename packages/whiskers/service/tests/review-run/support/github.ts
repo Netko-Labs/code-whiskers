@@ -1,7 +1,7 @@
 import { PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
 import { BASE, diffBetween, diffOf, sha } from './changes'
 import { BOT } from './constants'
-import { answerToQuery, layerOf, reviewRow } from './stacks'
+import { answerToQuery, layerOf, layersOf, reviewRow } from './stacks'
 import type { FakeCheck, FakeGithub, FakePull } from './types'
 
 const nothingYet = (): FakeGithub => ({
@@ -237,6 +237,10 @@ function read(url: URL, isDiff: boolean): Response {
     const found = github.pulls.find(({ number }) => number === Number(pull[1]))
     if (!found) return json({ message: 'Not Found' }, 404)
     return isDiff ? new Response(diffOf(found)) : json(described(found))
+  }
+  const stack = path.match(/\/stacks\/(\d+)$/)
+  if (stack) {
+    return json({ pull_requests: layersOf(Number(stack[1]), github.pulls).map(described) })
   }
   const reviewsOf = path.match(/\/pulls\/(\d+)\/reviews$/)
   if (reviewsOf) {

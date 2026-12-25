@@ -1,4 +1,5 @@
 import { handleSentryTunnel } from '@code-whiskers/observability/server'
+import { postOnly } from '@code-whiskers/studio-api'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -8,6 +9,7 @@ export const Route = createFileRoute('/api/monitor')({
     handlers: {
       POST: ({ request }) =>
         handleSentryTunnel(request, { allowedDsns: studioEnvConfig.observability.tunnelDsns }),
+      ANY: postOnly('the console reports its own errors here.'),
     },
   },
 })

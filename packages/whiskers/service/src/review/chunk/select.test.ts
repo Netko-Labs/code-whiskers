@@ -5,7 +5,11 @@ import type { ShownChanges } from './types'
 const section = (path: string, lines = 1, text = 'added') =>
   `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,0 +1,${lines} @@\n${`+${text}\n`.repeat(lines)}`
 
-const about = (text: string, files: string[] = []) => ({ text, files })
+const about = (text: string, files: string[] = [], unreviewed: string[] = []) => ({
+  text,
+  files,
+  unreviewed,
+})
 
 /** The files whose changes the text holds, in its order. */
 const shownIn = ({ text }: ShownChanges) =>

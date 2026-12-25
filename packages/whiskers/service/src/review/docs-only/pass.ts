@@ -9,6 +9,7 @@ import { isPartialSummary } from '../coverage'
 import { changeIn, knownAfter } from '../delta'
 import { fetchDiffBetween, octokitFor, type PrHead, type PrRef } from '../github'
 import { answeredBefore, findingRows, historyUntil } from '../loop'
+import { isOpenedSince } from '../pipeline'
 import { followVerdict, weighNow } from '../recompute'
 import { standingVerdict } from '../review-state'
 import type { RepositorySettings } from '../types'
@@ -50,6 +51,9 @@ export async function passDocsOnly(
   if (previous.review.headSha === head.sha) return 'reviewable'
   const files = await changedFiles(ref, previous.review.headSha, head.sha).catch(() => null)
   if (!files || !isDocsOnly(files, settings.docsPaths)) return 'reviewable'
+  if (await isOpenedSince(ref, previous.review.remarks, settings.unreviewedPaths)) {
+    return 'reviewable'
+  }
   // An approval GitHub dismissed on push needs a real review to post it again.
   if (previous.review.verdict === 'approve') {
     const standing = await standingVerdict(ref).catch(() => undefined)

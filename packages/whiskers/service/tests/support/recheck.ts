@@ -119,6 +119,7 @@ export async function rulingsIn(
     delta: null,
     diff: CART_DIFF.replace(CART_LINES[0], SUMS_ALL),
     isUnchanged: false,
+    unreviewedPaths: [],
     ...over,
   }
   const asking = { session: async () => asked, tokens: createTokenTally(), checkpoint }

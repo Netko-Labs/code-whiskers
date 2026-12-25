@@ -8,6 +8,8 @@ const NONE: ReadingGaps = {
   conventions: [],
   isDescriptionCut: false,
   conversation: { threads: 0, comments: 0, isUnread: false },
+  leftOut: [],
+  leftOutBy: [],
   takenForOutput: [],
 }
 

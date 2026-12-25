@@ -1,5 +1,6 @@
+import { DEFAULT_DOCS_PATHS } from '@code-whiskers/studio-domain'
 import type { EmptyCopy } from '@/components/shared/empty-state'
-import type { RepositorySearch, RepositoryTab } from './types'
+import type { PathListCopy, PathListKey, RepositorySearch, RepositoryTab } from './types'
 
 /** Every key of the address: one that is not named would come back as it was typed. */
 export const UNSET_SEARCH = {
@@ -25,19 +26,21 @@ export const EMPTY_TAB: Record<RepositoryTab, EmptyCopy> = {
   },
 }
 
-/** Below 56rem of its own width a row has no room for its settings: it opens them. */
-const WIDE_ONLY = '@max-4xl/list:hidden'
+/** Below 64rem of its own width a row has no room for its settings: it opens them. */
+export const WIDE_ONLY = '@max-5xl/list:hidden'
+export const NARROW_ONLY = '@min-5xl/list:hidden'
 
 /** Column widths, shared by the labels, the rows and their placeholders. */
 export const COLUMN = {
-  review: `w-36 shrink-0 ${WIDE_ONLY}`,
-  reviews: `w-24 shrink-0 ${WIDE_ONLY}`,
-  docs: `w-64 shrink-0 ${WIDE_ONLY}`,
-  merging: `w-28 shrink-0 ${WIDE_ONLY}`,
+  review: `w-28 shrink-0 ${WIDE_ONLY}`,
+  reviews: `w-20 shrink-0 ${WIDE_ONLY}`,
+  docs: `w-56 shrink-0 ${WIDE_ONLY}`,
+  unreviewed: `w-44 shrink-0 ${WIDE_ONLY}`,
+  merging: `w-26 shrink-0 ${WIDE_ONLY}`,
 } as const
 
-/** The editor of the docs paths: from the start of their column to the end of the row. */
-export const UNDER_DOCS = 'ml-auto w-[380px]'
+/** The editor of either list: from the start of the first one's column to the end of the row. */
+export const UNDER_PATHS = 'ml-auto flex w-[528px] flex-col gap-4'
 
 export const SETTING_WORDS = {
   reviews: { on: 'On', off: 'Paused' },
@@ -48,10 +51,27 @@ export const SETTING_WORDS = {
 /** In a sheet the switch stays beside its words, however long they are. */
 export const SHEET_ROW = 'flex-row items-center justify-between gap-4'
 
-export const DOCS_HINT =
-  'One pattern on each line. Without a slash it is the name of a file in any folder; ** reaches into every folder below, and ! in front takes files out again. With no pattern, nothing is skipped.'
+const PATTERNS_HINT =
+  'One pattern on each line. Without a slash it is the name of a file in any folder; ** reaches into every folder below, and ! in front takes files out again.'
 
-/** The patterns a row has room for. */
+/** The words around each list, and what it holds until somebody edits it. */
+export const PATH_LIST: Record<PathListKey, PathListCopy> = {
+  docsPaths: {
+    what: 'counts as docs',
+    hint: `${PATTERNS_HINT} With no pattern, nothing is skipped.`,
+    none: 'no pattern',
+    start: DEFAULT_DOCS_PATHS,
+  },
+  unreviewedPaths: {
+    what: 'is not reviewed',
+    hint: `${PATTERNS_HINT} Lock files, build output, generated and vendored code and binaries are never read, unless ! takes one back. A change counts from the next push, or from Re-run on a check.`,
+    none: 'none',
+    start: [],
+  },
+}
+
+/** The patterns a row has room for: two, if they are no longer together than this. */
 export const PATHS_SHOWN = 2
+export const PATHS_ROOM = 19
 
 export const SKELETON_NAMES = ['w-24', 'w-32', 'w-20', 'w-28', 'w-36'] as const

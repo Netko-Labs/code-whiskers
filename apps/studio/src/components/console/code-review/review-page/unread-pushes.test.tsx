@@ -92,8 +92,12 @@ describe('files nobody read', () => {
   test('come first when a person has to read them, and are said once', async () => {
     const summary = partial('src/tax/tables.ts (too long)')
     const stopped = review('eeeeeee', 3, { loopVerdict: 'needs_human', round: 3, summary })
-    const { words } = await open({ pushes: [stopped], findings: [] })
+    const { html, words } = await open({ pushes: [stopped], findings: [] })
     expect(words).toContain('could not read one file. A person reads it and decides from here.')
+    expect(words).toContain(
+      'Once somebody has read it, list it as not reviewed under Repositories and run the review again.',
+    )
+    expect(html).toContain('/console/repositories?q=web')
     expect(words.split('Nobody read this file')).toHaveLength(2)
     expect(words.split(/a person reads/i)).toHaveLength(2)
     expect(words.indexOf('Nobody read this file')).toBeLessThan(words.indexOf('Rounds'))
@@ -121,5 +125,27 @@ describe('files nobody read', () => {
     expect(words).toContain('One finding left, and one file not read;')
     expect(words).toContain('a person reads it before this merges')
     expect(words.indexOf('To fix')).toBeLessThan(words.indexOf('Nobody read this file'))
+  })
+
+  test('are those of the push on screen, and an older one asks nothing of anybody', async () => {
+    const left = (id: string, minute: number, summary: string) =>
+      review(id, minute, { loopVerdict: 'needs_human', round: minute, summary })
+    const pushes = [
+      left('eeeeeee', 3, partial('src/tax/tables.ts (too long)')),
+      left('ddddddd', 2, partial('src/pay.csv (too long), src/api.ts (no answer from the model)')),
+      review('ccccccc', 1, { loopVerdict: 'mergeable', verdict: 'approve', round: 1 }),
+    ]
+    const clean = await open({ at: 'ccccccc', pushes, findings: [] })
+    expect(clean.words).toContain('could not read one file. A person reads it and decides')
+    expect(clean.words).not.toContain('Nobody read this file')
+
+    const { html, words } = await open({ at: 'ddddddd', pushes, findings: [] })
+    expect(words).toContain('Nobody read this file Too long for any review.')
+    expect(words).toContain('1 file not read The model did not answer.')
+    expect(words.indexOf('Findings')).toBeLessThan(words.indexOf('Nobody read this file'))
+    expect(words).not.toContain('Once somebody has read')
+    for (const file of ['src/pay.csv', 'src/api.ts'])
+      expect(html).toContain(`/blob/ddddddd000000/${file}`)
+    expect(html).not.toContain('src/tax/tables.ts')
   })
 })

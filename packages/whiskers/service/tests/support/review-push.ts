@@ -43,6 +43,7 @@ export async function weighPush(pull: PullRequest, isForced = false) {
   }
   const weighed = await runPipeline(REF, head, review, createTokenTally(), attempt, {
     force: isForced,
+    unreviewedPaths: pull.settings.unreviewedPaths ?? [],
   })
   await storeRound(review.id, roundOf(weighed), findingRows(review.id, weighed.loop.findings))
   return { review, attempt, weighed }

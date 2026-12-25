@@ -23,6 +23,14 @@ export type ReviewAdmission =
   | { outcome: 'admitted' | 'waiting' | 'running' | 'reviewed'; review: Review }
   | { outcome: 'outdated' }
 
+/**
+ * `unread`: nobody reads this push. A review of it that waits or runs ends itself, and a verdict
+ * stands.
+ */
+export type UnreadAdmission =
+  | { outcome: 'unread' | 'waiting' | 'running' | 'reviewed'; review: Review }
+  | { outcome: 'outdated' }
+
 /** `exhausted`: this push stopped the worker too often to be tried again. */
 export type RestartOutcome = 'restarted' | 'outdated' | 'exhausted' | 'finished'
 

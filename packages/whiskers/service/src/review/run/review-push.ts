@@ -1,12 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
-import {
-  clearFindings,
-  completeReview,
-  describeReview,
-  storeRound,
-  supersedePausedReview,
-} from '../../mutations'
+import { clearFindings, completeReview, describeReview, storeRound } from '../../mutations'
 import { getReviewRound, isOvertaken, isReadingAsked, isWholeReadOwed } from '../../queries'
 import { readFromStudio } from '../../shared/studio'
 import { publishMergeBrief } from '../brief-publish'
@@ -23,8 +17,14 @@ import {
 import { type ReviewProvider, ReviewProviderError, reviewProvider } from '../providers'
 import { tellRulings } from '../recheck'
 import { RETRY_DELAYS_MS, retryDelayFor, TELL_DELAYS_MS } from '../retry'
-import { repositorySettings } from '../watching'
-import { checkpoint, lookAgain, ReviewStopped, stopIfOutdated, waitForRetry } from './checkpoint'
+import {
+  checkpoint,
+  lookAgain,
+  ReviewStopped,
+  stopIfOutdated,
+  stopIfPaused,
+  waitForRetry,
+} from './checkpoint'
 import { REBASE_PATIENCE_MS } from './constants'
 import { closeUnreviewed, failReview } from './failure'
 import type { Flight, PreparedReview } from './types'
@@ -52,13 +52,7 @@ async function assertKeyIsKnown(reviewer: ReviewProvider): Promise<void> {
 async function prepare(flight: Flight): Promise<PreparedReview> {
   const { github, pull } = await lookAgain(flight)
   const { owner, repo, prNumber } = flight.ref
-  const settings = await repositorySettings(`${owner}/${repo}`)
-  if (!settings.isWatched) {
-    const closed = await supersedePausedReview(flight.review.id, usageOf(flight.tokens))
-    // It may have been the second review of its commit, and then the first verdict ends here too.
-    if (closed) await publishMergeBrief(flight.ref)
-    throw new ReviewStopped(closed)
-  }
+  const settings = await stopIfPaused(flight)
   const head = headOf(github)
   const reviewer = await reviewProvider()
   flight.review = await describeReview(flight.review.id, {
@@ -104,6 +98,7 @@ async function weigh(
     force: prepared.isWholeDiff,
     isAsked: prepared.isAsked,
     isDocsOnly: docs === 'blocked',
+    unreviewedPaths: prepared.settings.unreviewedPaths,
   })
 }
 
@@ -121,7 +116,7 @@ async function conclude(
   const loop = await postRound(ref, review, result, progress)
   const { report, merged, deltaFrom } = result
   const { headSha } = review
-  const contract = contractOfRound(ref, headSha, loop, report.coverage)
+  const contract = contractOfRound(ref, headSha, loop, report)
   await completeCheckRun(ref, review, { report, contract }).catch((error: unknown) => {
     logger.warn({ ...ref, headSha, err: error }, 'check run update failed')
   })
@@ -190,8 +185,9 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
       if (next === undefined) {
         logger.error(about, 'review attempt failed — giving up')
         reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
-        // Nobody needs to hear that the review of a replaced push broke.
+        // Nobody needs to hear that the review of a replaced push broke, or of a paused repository.
         await stopIfOutdated(flight)
+        await stopIfPaused(flight)
         return await failReview(review, reasonOf(error), usageOf(tokens))
       }
       delayMs = next

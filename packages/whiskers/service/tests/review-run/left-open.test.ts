@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
+import { PAUSED_SUMMARY } from '../../src/mutations/reviews/constants'
 import { CHECK_NAME } from '../../src/review/constants'
 import { closeLeftOpen } from '../../src/review/run/failure'
 import { rewrite } from '../support/rewrite'
@@ -9,13 +10,16 @@ import {
   checkOf,
   finishedCheckOf,
   github,
+  heard,
   model,
   modelAsked,
   opened,
   openPull,
   pushed,
   refuse,
+  rules,
   sha,
+  UNREAD,
   useFakeWorld,
 } from './support'
 
@@ -40,9 +44,9 @@ const stored = (row: Partial<typeof reviewTable.$inferInsert>) =>
   })
 
 /** A worker dropped the push and was gone before it could finish its check. */
-async function leftOpen(): Promise<void> {
+async function leftOpen(why = summary): Promise<void> {
   openPull({ head: sha('b') })
-  await stored({})
+  await stored({ summary: why })
   github.checks.push({
     id: 90,
     name: CHECK_NAME,
@@ -68,6 +72,14 @@ describe('the check of a push that a worker dropped as it stopped', () => {
       { id: 90, status: 'completed', conclusion: 'cancelled', output: { summary } },
     ])
     expect(await askedBy(closeLeftOpen(later(7)))).toBe(0)
+  })
+
+  test('passes where a pause ended the review and the branch requires the check', async () => {
+    rules.ruleset.add('main')
+    await heard(openPull(), 'opened')
+    await leftOpen(PAUSED_SUMMARY)
+    await closeLeftOpen(later(2))
+    expect(checkOf(OLDER)).toMatchObject({ id: 90, ...UNREAD })
   })
 
   test('is left to that worker for a minute, and to nobody after a quarter of an hour', async () => {
