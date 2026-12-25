@@ -10,6 +10,7 @@ import { dismissedBy } from '../dismissed'
 import type { PrRef } from '../github'
 import { inTime } from '../in-time'
 import { contractOfReview, findingOfRow } from '../loop'
+import { pullUnderCurrentName } from '../run'
 import { reviewVerdict, suppressedFindings } from '../settle'
 import { storedReport } from '../stored-report'
 import { readSuppressions } from '../suppressions'
@@ -72,10 +73,14 @@ export async function answerMergeQueue({
   if (!hasGithubApp()) return undefined
   const [owner = '', repo = ''] = repository.full_name.split('/')
   const prNumber = queuedPull(branch)
-  const done = prNumber
-    ? await standingOf({ owner, repo, prNumber })
+  const pull = prNumber
+    ? await pullUnderCurrentName({ owner, repo, prNumber }, repository.id)
+    : undefined
+  const done = pull
+    ? await standingOf(pull)
     : nothingToGoBy('No pull request to go by', `\`${branch}\` names no pull request.`)
-  await inTime(sendCompletion({ owner, repo, prNumber }, headSha, null, done), GITHUB_ANSWER_MS)
-  logger.info({ owner, repo, prNumber, headSha, says: done.conclusion }, 'merge queue answered')
+  const ref = pull ?? { owner, repo, prNumber }
+  await inTime(sendCompletion(ref, headSha, null, done), GITHUB_ANSWER_MS)
+  logger.info({ ...ref, headSha, says: done.conclusion }, 'merge queue answered')
   return done.conclusion
 }

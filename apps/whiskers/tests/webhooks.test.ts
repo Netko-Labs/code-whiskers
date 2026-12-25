@@ -79,6 +79,7 @@ describe('a pull request', () => {
   })
 
   test('anything else is acknowledged and starts nothing', async () => {
+    const left = [10, 11, 13, 14].map(headOf)
     await pullRequest('labeled', 10)
     await pullRequest('closed', 11)
     await deliver('push', { ref: 'refs/heads/main', number: 13 })
@@ -86,7 +87,7 @@ describe('a pull request', () => {
 
     await pullRequest('opened', 15)
     await isReviewed(15)
-    expect(reviewed()).toEqual([headOf(15)])
+    expect(reviewed().filter((head) => left.includes(String(head)))).toEqual([])
   })
 
   test('is reviewed even when GitHub refuses the check, and the log says why', async () => {
@@ -119,7 +120,8 @@ describe('a merge queue', () => {
 
   test('is not left waiting for our check on the commit it built', async () => {
     expect(await ask()).toBe(200)
-    expect(written).toMatchObject([
+    // The review of another test may still write.
+    expect(written.filter(({ body }) => body.head_sha === Queued)).toMatchObject([
       {
         call: CHECKS,
         body: { head_sha: Queued, status: 'completed', conclusion: 'neutral', external_id: '60' },

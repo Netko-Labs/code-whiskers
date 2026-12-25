@@ -7,6 +7,6 @@ export const MergeGroupEventSchema = z.object({
   action: z.string(),
   /** `head_ref` is the whole name of the queue's own branch, `refs/heads/` included. */
   merge_group: z.object({ head_sha: z.string(), head_ref: z.string() }),
-  repository: z.object({ full_name: RepositorySlugSchema }),
+  repository: z.object({ id: z.number().int(), full_name: RepositorySlugSchema }),
 })
 export type MergeGroupEvent = z.infer<typeof MergeGroupEventSchema>

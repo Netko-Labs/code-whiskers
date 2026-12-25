@@ -611,6 +611,11 @@ stateDiagram-v2
   review, a branch that names no pull request. When GitHub does not take the check, or studio does
   not say which blocker of a green pull request was dismissed, the answer is 503, and the event is
   asked for again.
+- **A renamed repository** keeps its id. The rows take the new name from the next `pull_request`
+  webhook, but the merge queue, a mention or a resolved conversation may be the first to use it, or
+  come late with the one from before. These go by the id: when its rows have another name than the
+  event, GitHub is asked about the pull request first (`review/run/renamed.ts`). While GitHub is
+  silent, the event is a failed delivery and asked for again.
 - **A new base branch is another diff**, whichever webhook names it first; the one about it
   (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
   one transaction. A verdict stands only for the branch it was about (`base_ref`).
