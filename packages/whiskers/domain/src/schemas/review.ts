@@ -51,6 +51,12 @@ const SeveritySchema = z.preprocess((value) => {
 }, z.enum(SEVERITIES).catch('medium'))
 
 /**
+ * A model that copies `\u0000` out of code without escaping it answers the character itself, which
+ * Postgres stores in no text. Written out it is what the code says, and the quote is found there.
+ */
+const LlmTextSchema = z.string().overwrite((text) => text.replaceAll('\0', '\\u0000'))
+
+/**
  * The contract `generateObject` holds the model to. `file` and `title` are the
  * only hard requirements — cheap models routinely drop the rest, and a dropped
  * body or summary shouldn't cost a whole review.
@@ -60,17 +66,17 @@ export const LlmFindingSchema = z.object({
   line: z.number().int().positive().nullable().default(null),
   severity: SeveritySchema,
   category: looseEnum(CATEGORIES, 'bug'),
-  title: z.string(),
-  body: z.string().default(''),
-  suggestion: z.string().nullable().default(null),
-  evidence: z.string().default(''),
-  doneWhen: z.string().nullable().optional(),
+  title: LlmTextSchema,
+  body: LlmTextSchema.default(''),
+  suggestion: LlmTextSchema.nullable().default(null),
+  evidence: LlmTextSchema.default(''),
+  doneWhen: LlmTextSchema.nullable().optional(),
 })
 export type LlmFinding = z.infer<typeof LlmFindingSchema>
 
 export const LlmReviewSchema = z.object({
   findings: z.array(LlmFindingSchema).default([]),
-  summary: z.string().default(''),
+  summary: LlmTextSchema.default(''),
   verdict: looseEnum(VERDICTS, 'comment'),
 })
 export type LlmReview = z.infer<typeof LlmReviewSchema>
@@ -82,7 +88,7 @@ export const LlmVerdictsSchema = z.object({
       index: z.number().int().nonnegative(),
       keep: z.boolean(),
       severity: SeveritySchema,
-      reason: z.string().default(''),
+      reason: LlmTextSchema.default(''),
     }),
   ),
 })
@@ -94,10 +100,10 @@ export type LlmVerdicts = z.infer<typeof LlmVerdictsSchema>
  */
 export const LlmRulingSchema = z.object({
   ruling: looseEnum(['stands', 'withdrawn'], 'stands'),
-  reason: z.string().trim().min(1),
+  reason: LlmTextSchema.trim().min(1),
   file: z.string().nullable().default(null),
   line: z.number().int().positive().nullable().catch(null).default(null),
-  evidence: z.string().nullable().default(null),
+  evidence: LlmTextSchema.nullable().default(null),
 })
 export type LlmRuling = z.infer<typeof LlmRulingSchema>
 
@@ -112,10 +118,10 @@ export const LlmRecheckSchema = z.object({
       z.object({
         blocker: z.coerce.number().int().catch(0),
         ruling: looseEnum(['open', 'fixed', 'withdrawn'], 'open'),
-        reason: z.string().catch('').default(''),
+        reason: LlmTextSchema.catch('').default(''),
         file: z.string().nullable().catch(null).default(null),
         line: z.number().int().positive().nullable().catch(null).default(null),
-        evidence: z.string().nullable().catch(null).default(null),
+        evidence: LlmTextSchema.nullable().catch(null).default(null),
       }),
     )
     .default([]),
