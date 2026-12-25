@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
-import { isSameFinding, threadClaim } from '../settle'
+import { commentIdOf, isSameFinding, threadClaim } from '../settle'
 import type { PriorThread } from '../types'
 import { FINGERPRINT_HEX_CHARS, FINGERPRINT_PREFIX } from './constants'
 import type { FindingIdentity, FingerprintClaim } from './types'
@@ -50,13 +50,19 @@ export function identityOfFinding(prior: Finding, lineage: string, round: number
   }
 }
 
-/** The id a thread's comment carries, else the stored finding it was posted from. */
+/**
+ * The id its finding goes by, the latest of `previous` first, else the one the thread's comment
+ * carries: a finding raised again has a conversation more, and an id for each that is open.
+ */
 export function identityOfThread(
   thread: PriorThread,
   previous: Finding[],
   lineage: string,
   round: number,
 ): FindingIdentity {
+  const comment = commentIdOf(thread.url)
+  const own = previous.find((prior) => comment && commentIdOf(prior.threadUrl) === comment)
+  if (own) return identityOfFinding(own, lineage, round)
   if (thread.fingerprint) {
     return { fingerprint: thread.fingerprint, sinceRound: thread.round ?? earlierRound(round) }
   }

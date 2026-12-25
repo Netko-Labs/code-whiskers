@@ -142,7 +142,11 @@ const PullRequestStandingSchema = PullRequestSchema.pick({
   mergedAt: true,
 })
 
-const ReviewListItemSchema = ReviewSchema.omit({ isAsked: true, readChange: true }).extend({
+const ReviewListItemSchema = ReviewSchema.omit({
+  isAsked: true,
+  readChange: true,
+  answered: true,
+}).extend({
   findingCount: z.number().int(),
   findingsBySeverity: SeverityCountsSchema,
   /** Null when no pull request row exists, which only a review older than the table can have. */

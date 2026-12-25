@@ -4,14 +4,14 @@ import { createTurns } from '../shared/turns'
 import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
 import { dismissedAmong } from './dismissed'
 import { keyOfPull, nameOfPull, type PrRef } from './github'
-import { waivedOn } from './waived'
 
 const logger = createLogger('whiskers-review')
 
-/** The brief for a pull request's latest round, from what is stored and what GitHub shows of it. */
+/** The brief for a pull request's latest round, from what is stored. */
 export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
-  const { reviews, findings } = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
-  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, findings)
+  const history = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
+  const { reviews, findings } = history
+  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, history)
   const latest = reviews.at(-1)
   const { dismissed = [], standing = [] } = Object.groupBy(findings, (row) =>
     row.reviewId === latest?.id && isDismissed(row) ? 'dismissed' : 'standing',
@@ -23,7 +23,6 @@ export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
     reviews,
     findings: standing,
     dismissed,
-    waived: await waivedOn(ref),
   })
 }
 

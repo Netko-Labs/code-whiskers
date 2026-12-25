@@ -63,8 +63,6 @@ export interface ReviewRow {
   summary: string | null
   round: number | null
   loopVerdict: LoopVerdict | null
-  /** Open findings that block a merge. */
-  blockers: number
   unreadFiles: string[]
 }
 

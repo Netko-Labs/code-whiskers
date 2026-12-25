@@ -20,7 +20,7 @@ export const getPullRequestContract = async (
   const ofCommit = history.reviews.findLast((review) => sha && isReviewOfCommit(review, sha))
   const review = ofCommit ?? history.reviews.at(-1)
   if (!review) return undefined
-  const isDismissed = await dismissedAmong(`${review.owner}/${review.repo}`, history.findings)
+  const isDismissed = await dismissedAmong(`${review.owner}/${review.repo}`, history)
   return contractOfReview(
     review,
     rowsOf(history, review.id).filter((row) => !isDismissed(row)),

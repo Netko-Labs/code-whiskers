@@ -94,7 +94,16 @@ const again = (title: string, over: Partial<LlmFinding> = {}): LlmFinding => ({
 const pushed = (own: string, raw = own) => ({ from: 'aaaaaaa1', own, raw })
 
 const open = (patch: Partial<BlockerInput>) =>
-  openBlockers({ threads: [], rows: [], known: [], raised: [], delta: null, diff: DIFF, ...patch })
+  openBlockers({
+    threads: [],
+    rows: [],
+    known: [],
+    answered: [],
+    raised: [],
+    delta: null,
+    diff: DIFF,
+    ...patch,
+  })
 
 /** Where each stands, and the lines worth looking at around it. */
 const places = (patch: Partial<BlockerInput>) =>

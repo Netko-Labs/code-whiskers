@@ -1,18 +1,41 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { applyDecision } from '../src/review'
 import { fetchPrConversation } from '../src/review/github'
 import * as client from '../src/review/github/client'
-import { CART_DIFF, nameOf, SKIPS } from './support/cart'
+import {
+  CART_DIFF,
+  CART_LINES,
+  cartChange,
+  cartFinding,
+  nameOf,
+  ROUNDS,
+  SKIPS,
+  SUMS_ALL,
+} from './support/cart'
 import { refuseCalls } from './support/github'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { sayOn, threadOn } from './support/threads'
+import { skipsFixed } from './support/rulings'
+import { resolveAs, sayOn, threadOn } from './support/threads'
 
 const UNREAD_MEMORY = 'Team memory was not read: the CodeWhiskers console did not answer'
 const TAKEN_FOR_OUTPUT = 'Taken for build output and not read: '
 const TOO_LONG = '## Why\n\nTotals were off by one item. '.repeat(400)
+const ANSWERED_BY_YOU = '<sub>1 answered by you and not raised again</sub>'
+
+/** What was found in the first of the cart's lines, in other words and thirty lines further down. */
+const REWORDED = { ...SKIPS, line: 41, title: 'First item is dropped from totals' }
+
+/** A push that puts thirty lines above the cart's; GitHub counts its conversations anew. */
+function moveCart(pull: PullRequest, head: string): void {
+  pull.head = head
+  pull.delta = CART_DIFF.replace('@@ -10,2 +10,4 @@', '@@ -40,2 +40,4 @@')
+  pull.diff = pull.delta
+  for (const thread of pull.threads) thread.line = (thread.line ?? 11) + 30
+}
 
 let pull: PullRequest
 
@@ -103,7 +126,97 @@ describe('a push after somebody answered the one blocker', () => {
     pull.raises = () => raised
     const { review } = await reviewPush(pull)
     expect(review).toMatchObject({ verdict: 'approve', loopVerdict: 'mergeable' })
-    expect(pull.reviews.at(-1)?.body).toContain('<sub>1 answered by you and not raised again</sub>')
+    expect(pull.reviews.at(-1)?.body).toContain(ANSWERED_BY_YOU)
+  })
+
+  test('that moves its code counts it once, also where the model words it anew', async () => {
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    resolveAs('ana', threadOn(pull))
+    moveCart(pull, 'aaaaaaa2')
+    pull.raises = () => [REWORDED]
+    expect((await reviewPush(pull)).review.verdict).toBe('approve')
+    expect(pull.reviews.at(-1)?.body).toContain(ANSWERED_BY_YOU)
+  })
+
+  test('that moves two of them counts both, though one is raised anew in words that fit either', async () => {
+    pull.raises = () => [SKIPS, cartFinding(1, { title: 'Tax misses the first item' })]
+    await reviewPush(pull)
+    for (const thread of pull.threads) resolveAs('ana', thread)
+    moveCart(pull, 'aaaaaaa2')
+    pull.raises = () => [REWORDED]
+    expect((await reviewPush(pull)).review.verdict).toBe('approve')
+    expect(pull.reviews.at(-1)?.body).toContain('<sub>2 answered by you and not raised again</sub>')
+  })
+
+  test('that moves one which had been fixed before counts it once, by its newer conversation', async () => {
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    pull.head = 'aaaaaaa2'
+    pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
+    pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
+    pull.raises = () => []
+    pull.rules = skipsFixed
+    await reviewPush(pull)
+    pull.head = 'aaaaaaa3'
+    pull.diff = CART_DIFF
+    pull.delta = cartChange(11, SUMS_ALL, CART_LINES[0])
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    const [fixed, back] = pull.threads
+    expect([fixed?.isResolved, back?.isResolved]).toEqual([true, false])
+    resolveAs('ana', back)
+    moveCart(pull, 'aaaaaaa4')
+    pull.raises = () => [REWORDED]
+    expect((await reviewPush(pull)).review.verdict).toBe('approve')
+    expect(pull.reviews.at(-1)?.body).toContain(ANSWERED_BY_YOU)
+  })
+
+  test('says nothing of an answer when that was to delete the comment, and it is raised again', async () => {
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    await db.update(reviewTable).set({ completedAt: new Date(Date.now() - 60 * 60_000) })
+    pull.threads.pop()
+    pull.head = 'aaaaaaa2'
+    pull.delta = CART_DIFF
+    const { review, findings } = await reviewPush(pull)
+    expect(findings).toHaveLength(1)
+    expect(review.answered).toEqual([])
+    expect(pull.reviews.at(-1)?.body).not.toContain('answered by you')
+  })
+
+  test('while that is read: its approval says so, and the one after it no more', async () => {
+    pull.raises = () => [SKIPS]
+    await reviewPush(pull)
+    pull.head = 'aaaaaaa2'
+    pull.delta = CART_DIFF
+    pull.raises = () => {
+      resolveAs('ana', threadOn(pull))
+      return []
+    }
+    await reviewPush(pull)
+    expect(pull.reviews.at(-1)?.body).toContain(ANSWERED_BY_YOU)
+    // As a ruleset does with every push.
+    Object.assign(pull.reviews.at(-1) ?? {}, { state: 'DISMISSED' })
+    pull.head = 'aaaaaaa3'
+    pull.raises = () => []
+    await reviewPush(pull)
+    expect(pull.reviews).toHaveLength(3)
+    expect(pull.reviews.at(-1)?.body).not.toContain('answered by you')
+  })
+
+  test('that fixes the other: the approval says so, also if the answer was counted before it', async () => {
+    pull.raises = () => [SKIPS, ROUNDS]
+    await reviewPush(pull)
+    resolveAs('ana', threadOn(pull, 12))
+    expect((await applyDecision(REF)).state).toBe('updated')
+    pull.head = 'aaaaaaa2'
+    pull.diff = CART_DIFF.replace(CART_LINES[0], SUMS_ALL)
+    pull.delta = cartChange(11, CART_LINES[0], SUMS_ALL)
+    pull.raises = () => []
+    pull.rules = skipsFixed
+    expect((await reviewPush(pull)).review.verdict).toBe('approve')
+    expect(pull.reviews.at(-1)?.body).toContain(ANSWERED_BY_YOU)
   })
 })
 

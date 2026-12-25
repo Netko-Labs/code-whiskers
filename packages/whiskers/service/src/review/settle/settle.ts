@@ -14,17 +14,14 @@ export function isAnswered(thread: PriorThread): boolean {
   )
 }
 
-const isBlocker = ({ severity }: PriorThread): boolean =>
-  severity !== null && BLOCKING_SEVERITIES.has(severity)
-
 /** A blocker GitHub still shows without an answer, whether or not its code changed since. */
 export function isOpenBlocker(thread: PriorThread): boolean {
-  return isBlocker(thread) && !thread.isFixed && !isAnswered(thread)
-}
-
-/** A blocker that no look at the code let go, but the word or the click of a person. */
-export function isWaivedBlocker(thread: PriorThread): boolean {
-  return isBlocker(thread) && !thread.isFixed && !thread.isWithdrawn && isAnswered(thread)
+  return (
+    thread.severity !== null &&
+    BLOCKING_SEVERITIES.has(thread.severity) &&
+    !thread.isFixed &&
+    !isAnswered(thread)
+  )
 }
 
 /**

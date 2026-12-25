@@ -94,7 +94,7 @@ export async function runPipeline(
   if (!read.delta && !options.isAsked && (await isRebaseDue(review))) await attempt.waitForRebase()
   await attempt.checkpoint('model')
   const asked = await askModels(provider, { ref, headSha, review, read, tokens, attempt })
-  const { raw, coverage, loop, settledCount } = asked
+  const { raw, coverage, loop, answered, settledCount } = asked
   const isComplete = isWhole(coverage)
   const verdict = reviewVerdict(loop.findings, isComplete)
   const summary = isComplete ? raw.summary : partialSummary(raw.summary, coverage)
@@ -139,6 +139,7 @@ export async function runPipeline(
     memoryApplied: read.memory.applied,
     memorySkipped: read.memory.skipped,
     previous: read.previous,
+    answered,
     settledCount,
     diff: read.diff,
     readChange: isComplete ? read.change : null,

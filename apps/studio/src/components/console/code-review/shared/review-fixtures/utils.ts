@@ -1,5 +1,10 @@
 import type { Repository } from '@/integrations/studio-api'
-import type { WhiskersFinding, WhiskersPullRequest, WhiskersReview } from '@/integrations/whiskers'
+import type {
+  WhiskersAnsweredFinding,
+  WhiskersFinding,
+  WhiskersPullRequest,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 import type { LoopFacts } from '../review-model'
 
 export function review(
@@ -55,6 +60,14 @@ export function finding(
     createdAt: new Date(0),
     ...extra,
   }
+}
+
+/** The same after somebody answered it on GitHub, when its review was done. */
+export function answered(
+  raised: WhiskersFinding,
+  answer: Partial<WhiskersAnsweredFinding['answer']> = {},
+): WhiskersAnsweredFinding {
+  return { ...raised, answer: { how: 'resolved', by: 'ada', ...answer } }
 }
 
 export function pull(extra: Partial<WhiskersPullRequest> = {}): WhiskersPullRequest {

@@ -12,8 +12,14 @@ import { isPullRequestOfReview } from '../../shared/review-state'
 const countOf = (severity: keyof SeverityCounts) =>
   sql<number>`count(*) filter (where ${findingTable.severity} = ${severity})`.mapWith(Number)
 
-// Between the worker and itself: what tells it whether a push has to be read.
-const { isAsked: _isAsked, readChange: _readChange, ...shown } = getTableColumns(reviewTable)
+// Between the worker and itself: what tells it whether a push has to be read. And what was answered
+// since goes with the findings of one pull request, not with a list.
+const {
+  isAsked: _isAsked,
+  readChange: _readChange,
+  answered: _answered,
+  ...shown
+} = getTableColumns(reviewTable)
 
 /**
  * Reviews, newest first, with how much each found and where its pull request stands.

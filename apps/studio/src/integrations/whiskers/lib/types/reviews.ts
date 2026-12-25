@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type {
+  whiskersAnsweredFindingSchema,
   whiskersFindingSchema,
   whiskersMergeBriefSchema,
   whiskersNoteSchema,
@@ -11,6 +12,7 @@ import type {
 
 export type WhiskersReview = z.infer<typeof whiskersReviewSchema>
 export type WhiskersFinding = z.infer<typeof whiskersFindingSchema>
+export type WhiskersAnsweredFinding = z.infer<typeof whiskersAnsweredFindingSchema>
 export type WhiskersReviewedRepository = z.infer<typeof whiskersReviewedRepositorySchema>
 export type WhiskersSeverityCounts = z.infer<typeof whiskersSeverityCountsSchema>
 export type RerunAnswer = z.infer<typeof whiskersRerunAnswerSchema>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersReview } from '@/integrations/whiskers'
-import { finding, pull, review } from '../../review-fixtures'
+import { answered, finding, pull, review } from '../../review-fixtures'
 import { handoverReason, listedFacts, standingReview, threadFacts } from './standing'
 
 const never = () => false
@@ -96,6 +96,16 @@ describe('threadFacts', () => {
     expect(threadFacts(thread, ({ fingerprint }) => fingerprint === 'wf_2')?.toFix).toBe(0)
     const approved = { ...pushes[0], loopVerdict: 'mergeable' } as WhiskersReview
     expect(threadFacts({ pushes: [approved], findings }, never)?.standing).toBe('blocked')
+  })
+
+  test('one answered on GitHub is dealt with, and still one of those there were', () => {
+    const approved = review('a', 1, { loopVerdict: 'mergeable', verdict: 'approve' })
+    const race = answered(finding('a', 'Race in retry loop', { fingerprint: 'wf_1' }))
+    expect(threadFacts({ pushes: [approved], findings: [race] }, never)).toMatchObject({
+      standing: 'mergeable',
+      toFix: 0,
+      raised: 1,
+    })
   })
 
   test('without a row of its own the pull request stands as its newest review says', () => {

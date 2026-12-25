@@ -46,6 +46,18 @@ async function findingsOf(pullIds: string[]): Promise<Map<string, CountedFinding
   return Map.groupBy(rows, ({ pullId }) => pullId)
 }
 
+/** What was answered after its review, by pull request: raised there, and open no more. */
+async function answeredOf(pullIds: string[]): Promise<Map<string, CountedFinding[]>> {
+  const reviews = await db
+    .select({ pullId: pullRequestTable.id, answered: reviewTable.answered })
+    .from(reviewTable)
+    .innerJoin(pullRequestTable, isPullRequestOfReview)
+    .where(and(inArray(pullRequestTable.id, pullIds), eq(reviewTable.status, 'completed')))
+  const kept = reviews.filter(({ answered }) => answered.length > 0)
+  const byPull = Map.groupBy(kept, ({ pullId }) => pullId)
+  return new Map([...byPull].map(([id, own]) => [id, own.flatMap(({ answered }) => answered)]))
+}
+
 /**
  * What the last verdict on each pull request still holds against it, and how much there was to fix
  * over all rounds, by its id. A finding dismissed in the console keeps its row on the review and is
@@ -55,18 +67,21 @@ async function findingsOf(pullIds: string[]): Promise<Map<string, CountedFinding
 export async function findingCountsOf(pulls: SettledPull[]): Promise<Map<string, FindingCounts>> {
   const reviewed = pulls.filter(({ settled }) => settled)
   if (reviewed.length === 0) return new Map()
-  const findings = await findingsOf(reviewed.map(({ id }) => id))
-  const found = reviewed.filter(({ id }) => findings.has(id))
+  const ids = reviewed.map(({ id }) => id)
+  const [findings, answered] = await Promise.all([findingsOf(ids), answeredOf(ids)])
+  const found = reviewed.filter(({ id }) => findings.has(id) || answered.has(id))
   const byRepository = Map.groupBy(found, ({ owner, repo }) => `${owner}/${repo}`)
   const counts = await Promise.all(
     [...byRepository].map(async ([repository, own]) => {
       const suppressed = await dismissalsIn(repository)
       return own.map(({ id, settled }) => {
         const history = findings.get(id) ?? []
-        const isDismissed = dismissedBy(suppressed, history)
+        const known = [...history, ...(answered.get(id) ?? [])]
+        const isDismissed = dismissedBy(suppressed, known)
         const listed = history.filter(({ reviewId }) => reviewId === settled?.id)
         const open = countBySeverity(listed.filter((row) => !isDismissed(row)))
-        return [id, { open, raised: countRaised(history, settled?.id) }] as const
+        const raised = countRaised(known, settled?.id)
+        return [id, { open, raised }] as const
       })
     }),
   )

@@ -78,8 +78,14 @@ export const reviewRoutes = new Elysia({ name: 'reviews', prefix: '/v1' })
       set.status = 404
       return { error: 'not found' }
     }
-    // The worker keeps these for itself, and the second is as long as the list of changed files.
-    const { isAsked: _isAsked, readChange: _readChange, ...review } = result.review
+    // The worker keeps the first two for itself, and the second is as long as the list of changed
+    // files. What was answered stands beside the findings.
+    const {
+      isAsked: _isAsked,
+      readChange: _readChange,
+      answered: _answered,
+      ...review
+    } = result.review
     return { ...result, review }
   })
   // (=^･ω･^=)ﾉ every reviewed push of that review's pull request, with all their findings

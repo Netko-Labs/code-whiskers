@@ -31,7 +31,7 @@ test('a correction stores a finding once, named twice or stored already', async 
   await createFindings([finding('stored')])
   await reviseReview(id, {
     verdict: 'request_changes',
-    removed: [],
+    answered: [],
     added: [finding('stored'), finding('new'), finding('new')],
   })
   expect((await stored())?.toSorted()).toEqual(['new', 'stored'])
@@ -40,6 +40,6 @@ test('a correction stores a finding once, named twice or stored already', async 
 test('a finding put back is read in its place, after the others of its file without a line', async () => {
   await createFindings([finding('second', { line: 40 }), finding('last', { file: 'src/tax.ts' })])
   const added = [finding('third', { line: null }), finding('first', { line: 7 })]
-  await reviseReview(id, { verdict: 'request_changes', removed: [], added })
+  await reviseReview(id, { verdict: 'request_changes', answered: [], added })
   expect(await stored()).toEqual(['first', 'second', 'third', 'last'])
 })

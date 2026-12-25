@@ -31,10 +31,14 @@ export type RoundInput = {
 /** What an open thread needs to become a finding of a round again. */
 export type CarryInput = Pick<RoundInput, 'ref' | 'round' | 'previous'>
 
-/** `rows` are the findings the round already has, `previous` those of every round, latest first. */
+/**
+ * `rows` are the findings that stay on the round, `previous` those of every round, latest first, and
+ * `answered` the ones of them that were answered after their round and are open on none since.
+ */
 export type ReopenedInput = CarryInput & {
   threads: PriorThread[]
   rows: Finding[]
+  answered: Finding[]
 }
 
 export type FindingIdentity = {

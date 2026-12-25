@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  whiskersAnsweredFindingSchema,
   whiskersFindingSchema,
   whiskersLoopVerdictSchema,
   whiskersPullRequestStandingSchema,
@@ -72,10 +73,17 @@ export const whiskersPullRequestListSchema = z.object({
     .nullish(),
 })
 
-export const whiskersPullRequestReviewsSchema = z.object({
-  pull: whiskersPullSchema.nullish(),
-  pushes: z.array(whiskersReviewSchema),
-  findings: z.array(whiskersFindingSchema),
-  total: z.number().optional(),
-  botHandle: z.string().optional(),
-})
+export const whiskersPullRequestReviewsSchema = z
+  .object({
+    pull: whiskersPullSchema.nullish(),
+    pushes: z.array(whiskersReviewSchema),
+    findings: z.array(whiskersFindingSchema),
+    answered: z.array(whiskersAnsweredFindingSchema).default([]),
+    total: z.number().optional(),
+    botHandle: z.string().optional(),
+  })
+  // `answered` comes apart: the consoles before this one take every finding for an open one.
+  .transform(({ findings, answered, ...rest }) => ({
+    ...rest,
+    findings: [...findings, ...answered],
+  }))

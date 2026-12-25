@@ -1,7 +1,11 @@
 import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, desc, eq, max, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, max, or, sql } from 'drizzle-orm'
+import { unwrappedJsonb } from '../../shared/jsonb'
 import { MAX_DECIDED_PULL_REQUESTS } from './constants'
+
+const hasAnswered = (like: { file: string; title?: string }) =>
+  sql<boolean>`${unwrappedJsonb(reviewTable.answered)} @> ${JSON.stringify([like])}::text::jsonb`
 
 /**
  * The numbers of the pull requests a decision about a finding can change: those that had it
@@ -10,22 +14,25 @@ import { MAX_DECIDED_PULL_REQUESTS } from './constants'
 export const getPullRequestsOfFinding = async (
   owner: string,
   repo: string,
-  finding: { file: string; title: string },
+  { file, title }: { file: string; title: string },
 ): Promise<number[]> => {
-  const isNamed = sql<boolean>`bool_or(${findingTable.title} = ${finding.title})`
+  const isNamed = sql`${findingTable.title} = ${title} or ${hasAnswered({ file, title })}`
   const rows = await db
     .select({ prNumber: reviewTable.prNumber })
-    .from(findingTable)
-    .innerJoin(reviewTable, eq(findingTable.reviewId, reviewTable.id))
+    .from(reviewTable)
+    .leftJoin(
+      findingTable,
+      and(eq(findingTable.reviewId, reviewTable.id), eq(findingTable.file, file)),
+    )
     .where(
       and(
         eq(reviewTable.owner, owner),
         eq(reviewTable.repo, repo),
-        eq(findingTable.file, finding.file),
+        or(isNotNull(findingTable.id), hasAnswered({ file })),
       ),
     )
     .groupBy(reviewTable.prNumber)
-    .orderBy(desc(isNamed), desc(max(reviewTable.createdAt)))
+    .orderBy(desc(sql`coalesce(bool_or(${isNamed}), false)`), desc(max(reviewTable.createdAt)))
     .limit(MAX_DECIDED_PULL_REQUESTS)
   return rows.map(({ prNumber }) => prNumber)
 }

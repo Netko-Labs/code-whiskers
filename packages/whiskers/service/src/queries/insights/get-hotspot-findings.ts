@@ -1,4 +1,4 @@
-import { type HotspotPlace, pullRequestTable } from '@code-whiskers/whiskers-domain'
+import { type HotspotPlace, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { dismissalsIn, dismissedBy } from '../../review/dismissed'
@@ -10,13 +10,34 @@ const newestFirst = (a: ListedFinding, b: ListedFinding) =>
   a.file.localeCompare(b.file) ||
   (a.line ?? 0) - (b.line ?? 0)
 
-/** Told for each pull request by itself, like its page: every title its findings had counts. */
+/**
+ * Told for each pull request by itself, like its page: every title its findings had counts, also
+ * one that only an answer to it still has.
+ */
 async function dismissedOf(
   listed: ListedFinding[],
 ): Promise<Map<number, ReturnType<typeof dismissedBy>>> {
   const [first] = listed
-  const suppressed = first ? await dismissalsIn(`${first.owner}/${first.repo}`) : []
-  const byPull = Map.groupBy(listed, ({ prNumber }) => prNumber)
+  if (!first) return new Map()
+  const { owner, repo } = first
+  const numbers = new Set(listed.map(({ prNumber }) => prNumber))
+  const [suppressed, reviews] = await Promise.all([
+    dismissalsIn(`${owner}/${repo}`),
+    db
+      .select({ prNumber: reviewTable.prNumber, answered: reviewTable.answered })
+      .from(reviewTable)
+      .where(
+        and(
+          eq(reviewTable.owner, owner),
+          eq(reviewTable.repo, repo),
+          inArray(reviewTable.prNumber, [...numbers]),
+        ),
+      ),
+  ])
+  const answered = reviews.flatMap(({ prNumber, answered: own }) =>
+    own.map((finding) => ({ ...finding, prNumber })),
+  )
+  const byPull = Map.groupBy([...listed, ...answered], ({ prNumber }) => prNumber)
   return new Map([...byPull].map(([number, own]) => [number, dismissedBy(suppressed, own)]))
 }
 

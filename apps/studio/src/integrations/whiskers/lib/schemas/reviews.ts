@@ -86,7 +86,13 @@ export const whiskersFindingSchema = z.object({
   threadUrl: z.string().nullish(),
   recheck: z.string().nullish(),
   recheckReason: z.string().nullish(),
+  dismissedAs: z.array(z.string()).optional(),
   createdAt: z.coerce.date(),
+})
+
+/** Answered on GitHub after its review; `by` as far as GitHub says who. */
+export const whiskersAnsweredFindingSchema = whiskersFindingSchema.extend({
+  answer: z.object({ how: z.string(), by: z.string().nullable() }),
 })
 
 export const whiskersReviewListSchema = z.array(whiskersReviewSchema)

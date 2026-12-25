@@ -3,7 +3,14 @@ import type { PriorThread, Suppressed, Suppression } from '../types'
 import { commentIdOf, isRowOf, threadOfRow } from './rows'
 import { isAnswered } from './settle'
 import { isSameFinding } from './similar'
-import type { Fate, FindingName, NamedFinding, Standing, StandingInput } from './types'
+import type {
+  Fate,
+  FindingName,
+  NamedDismissal,
+  NamedFinding,
+  Standing,
+  StandingInput,
+} from './types'
 
 /** Console dismissals are keyed `file:title` — the file never holds a colon, the title may. */
 export function suppressedFindings(suppressions: Suppression[]): Suppressed[] {
@@ -27,8 +34,11 @@ function nameOf(finding: FindingName | PriorThread): NamedFinding {
  * The findings the console's dismissals are about. One that names a finding here, under any title
  * it has had, is about that one alone; else it covers whatever is worded much like it.
  */
-function dismissedKeys(named: NamedFinding[], suppressed: Suppressed[]): ReadonlySet<string> {
-  return new Set(
+function dismissalsByKey(
+  named: NamedFinding[],
+  suppressed: Suppressed[],
+): ReadonlyMap<string, NamedDismissal[]> {
+  return Map.groupBy(
     suppressed.flatMap(({ file, title }) => {
       const exact = named.filter((name) => name.file === file && name.title === title)
       const about =
@@ -39,18 +49,33 @@ function dismissedKeys(named: NamedFinding[], suppressed: Suppressed[]): Readonl
                 name.file === file &&
                 isSameFinding({ ...name, line: null }, { file, line: null, title }),
             )
-      return about.map(({ key }) => key)
+      return about.map(({ key }) => ({ key, itemRef: `${file}:${title}` }))
     }),
+    ({ key }) => key,
   )
 }
 
-/** Which findings the console dismissed. `known` has every title a finding has had. */
+/**
+ * What the console keeps the dismissals of a finding under, none when it dismissed none. `known`
+ * has every title a finding has had.
+ */
+export function dismissalsOf(
+  suppressed: Suppressed[],
+  known: (FindingName | PriorThread)[],
+): (finding: FindingName | PriorThread) => string[] {
+  const dismissals = dismissalsByKey(known.map(nameOf), suppressed)
+  return (finding) => [
+    ...new Set(dismissals.get(nameOf(finding).key)?.map(({ itemRef }) => itemRef)),
+  ]
+}
+
+/** Which findings the console dismissed. */
 export function matchDismissals(
   suppressed: Suppressed[],
   known: (FindingName | PriorThread)[],
 ): (finding: FindingName | PriorThread) => boolean {
-  const dismissed = dismissedKeys(known.map(nameOf), suppressed)
-  return (finding) => dismissed.has(nameOf(finding).key)
+  const refsOf = dismissalsOf(suppressed, known)
+  return (finding) => refsOf(finding).length > 0
 }
 
 /**
@@ -74,11 +99,13 @@ function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> 
 
 /**
  * A thread whose finding was let go of reads as closed, also where GitHub refused to close it. Only
- * a person who opens a closed one again, or answers it, has a later word.
+ * a person who opens a closed one again, or answers it, has a later word. Taking a dismissal back
+ * in the console is none on what was fixed before it.
  */
 function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): PriorThread {
   const fate = fates.get(thread.fingerprint ?? '')
-  if (!fate || thread.isReopened || isAnswered(thread)) return thread
+  const isStillFixed = fate?.outcome === 'fixed' && thread.consoleClosing === 'closed'
+  if (!fate || (thread.isReopened && !isStillFixed) || isAnswered(thread)) return thread
   if (fate.openOn && commentIdOf(fate.openOn) === commentIdOf(thread.url)) return thread
   return fate.outcome === 'fixed' ? { ...thread, isFixed: true } : { ...thread, isResolved: true }
 }

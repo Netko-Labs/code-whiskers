@@ -11,6 +11,9 @@ export type NamedFinding = {
   title: string
 }
 
+/** `itemRef` is `file:title`, as the console keeps the dismissal: the title may be an older one. */
+export type NamedDismissal = { key: string; itemRef: string }
+
 /** What a round made of a finding, and the conversation it is open on if it was raised again since. */
 export type Fate = {
   outcome: 'fixed' | 'withdrawn'

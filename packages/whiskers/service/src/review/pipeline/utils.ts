@@ -68,8 +68,9 @@ export function threadsNow(
   read: Pick<PullRequestReading, 'change' | 'delta' | 'diff' | 'history' | 'plan' | 'previous'>,
 ): PriorThread[] {
   const { change, delta, diff, history, previous } = read
+  const rows = previous ? [...previous.findings, ...previous.review.answered] : []
   const placeOf = (thread: PriorThread): Place | null => {
-    const row = previous?.findings.find((candidate) => isRowOf(candidate, thread))
+    const row = rows.find((candidate) => isRowOf(candidate, thread))
     if (row?.line && delta && isSameRound(read)) return placeSince(delta, row.file, row.line)
     const then = history.reviews.find(
       ({ headSha, readChange }) => readChange && headSha === thread.countedOn,

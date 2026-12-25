@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { getReview } from '../src/queries'
 import { applyDecision } from '../src/review'
 import { allReviews, endReviews } from './review-run/support'
-import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { CART_DIFF, cartFinding, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { keepDismissals } from './support/console'
 import { blockers } from './support/contract'
 import { deliverAndWait } from './support/deliver'
@@ -91,6 +92,37 @@ test('a round shows what was dismissed since it began, not what was dismissed be
   expect(await titlesOn(review.id)).toEqual([])
   await scan()
   expect(await titlesOn(review.id)).toEqual([SKIPS.title])
+})
+
+test('nor does it lose what the console was told of while it was read', async () => {
+  pull.head = 'bbbbbbb2'
+  pull.delta = CART_DIFF
+  pull.raises = () => {
+    downvote(11)
+    pull.dismissed.push(nameOf(SKIPS))
+    return []
+  }
+  const { review } = await reviewPush(pull)
+  expect(await titlesOn(review.id)).toEqual([ROUNDS.title])
+  await applyDecision(REF)
+  expect((await titlesOn(review.id))?.sort()).toEqual([ROUNDS.title, SKIPS.title].sort())
+})
+
+test('a round does not take over a suggestion that only an earlier one raised', async () => {
+  const named = cartFinding(0, { severity: 'low', title: 'Name the slice' })
+  const push = async (head: string, ...raised: LlmFinding[]) => {
+    Object.assign(pull, { head, delta: CART_DIFF, raises: () => raised })
+    return (await reviewPush(pull)).review.id
+  }
+  const raisedIn = await push('bbbbbbb2', named)
+  await push('bbbbbbb3')
+  const last = await push('bbbbbbb4')
+  const comment = pull.threads.at(-1)?.root.nodes[0]
+  comment?.reactions.nodes.push({ createdAt: new Date().toISOString(), user: { login: 'ana' } })
+  await scan()
+  expect(pull.dismissed).toEqual([nameOf(named)])
+  expect(await titlesOn(raisedIn)).toContain(named.title)
+  expect(await titlesOn(last)).not.toContain(named.title)
 })
 
 describe('a push that reads nothing', () => {

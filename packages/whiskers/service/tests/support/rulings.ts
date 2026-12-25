@@ -36,10 +36,11 @@ export const ruleOn =
   })
 
 /** What a checker says once the cart's first line sums every item. */
-export const skipsFixed = ruleOn(SKIPS.title, {
+export const SUMMED: Partial<LlmRuling> = {
   ruling: 'fixed',
   reason: 'Every item is summed now.',
   file: CART,
   line: 11,
   evidence: SUMS_ALL,
-})
+}
+export const skipsFixed = ruleOn(SKIPS.title, SUMMED)

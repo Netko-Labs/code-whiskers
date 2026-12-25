@@ -8,10 +8,9 @@ import { COMPARE_FILE_LIMIT } from '../constants'
 import { isPartialSummary } from '../coverage'
 import { changeIn, knownAfter } from '../delta'
 import { fetchDiffBetween, octokitFor, type PrHead, type PrRef } from '../github'
-import { findingRows, historyUntil } from '../loop'
+import { answeredBefore, findingRows, historyUntil } from '../loop'
 import { followVerdict, weighNow } from '../recompute'
 import { standingVerdict } from '../review-state'
-import { withdrawnSince } from '../settle'
 import type { RepositorySettings } from '../types'
 import type { DocsOnlyOutcome } from './types'
 import { docsOnlyCompletion, docsOnlySummary, isDocsOnly } from './utils'
@@ -68,7 +67,7 @@ export async function passDocsOnly(
   if (!weighed) return 'reviewable'
   if (weighed.contract.blockers.length > 0) return 'blocked'
   // The last round has named the others itself.
-  const withdrawnSinceLastRound = withdrawnSince(weighed.answered, weighed.threads)
+  const withdrawnSinceLastRound = weighed.withdrawn
   const contract = {
     ...weighed.contract,
     head: head.sha,
@@ -93,6 +92,7 @@ export async function passDocsOnly(
     diffScope: 'docs',
     deltaFrom: last.headSha,
     withdrawnSinceLastRound,
+    answered: weighed.answered.map(answeredBefore(review.id)),
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
     remarks: last.remarks,

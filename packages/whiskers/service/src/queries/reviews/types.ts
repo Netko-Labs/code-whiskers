@@ -1,4 +1,10 @@
-import type { Finding, PullRequest, Review, ReviewListItem } from '@code-whiskers/whiskers-domain'
+import type {
+  AnsweredFinding,
+  Finding,
+  PullRequest,
+  Review,
+  ReviewListItem,
+} from '@code-whiskers/whiskers-domain'
 import type { BandedPull, LayersBeside } from '../pull-requests'
 
 export type ReviewWithFindings = {
@@ -6,18 +12,26 @@ export type ReviewWithFindings = {
   findings: Finding[]
 }
 
+/** `findings` are open; `answered` are no more, since people answered them on GitHub. */
+export type StoredReview = ReviewWithFindings & { answered: AnsweredFinding[] }
+
 /** The completed reviews of a pull request, oldest first, and the findings of all of them. */
 export type LoopHistory = {
   reviews: Review[]
   findings: Finding[]
 }
 
+/** `dismissedAs`: what the console keeps its dismissals under, each `file:title` of some round. */
+type OnPage<F extends Finding> = F & { dismissedAs: string[] }
+
 /** The reviewed pushes of a pull request, newest first; `total` also counts those left out. */
 export type PullRequestReviews = {
   /** Null when no row exists, which only a review older than the table can have. */
   pull: (Omit<BandedPull, 'stackDueAt'> & LayersBeside) | null
   pushes: ReviewListItem[]
-  findings: Finding[]
+  findings: OnPage<Finding>[]
+  /** Raised by one of the pushes, and answered on GitHub after it was read. */
+  answered: OnPage<AnsweredFinding>[]
   total: number
 }
 

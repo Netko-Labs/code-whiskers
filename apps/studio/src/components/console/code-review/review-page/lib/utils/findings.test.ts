@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { finding, review } from '../../../shared/review-fixtures'
+import { answered, finding, review } from '../../../shared/review-fixtures'
 import { findingsAsOf, roundLines } from '../../../shared/review-model'
 import { isNothingOut, standingOut } from './brief'
 import { settledGroups, settledNote } from './findings'
@@ -43,6 +43,40 @@ describe('findings that are no longer open', () => {
     expect(settledNote(entry, rounds)).toBe('answered after round 1')
   })
 
+  test('one answered on GitHub says how, and by whom as far as GitHub does', () => {
+    const push = review('aaaaaaa', 1)
+    const noteOf = (how: string, by: string | null, basis = push) => {
+      const raised = finding('aaaaaaa', 'Retry loop races', { fingerprint: 'f-race' })
+      const [entry] = findingsAsOf([basis], [answered(raised, { how, by })], basis, never)
+      return entry && settledNote(entry, rounds)
+    }
+    expect(noteOf('resolved', 'ada')).toBe('resolved on GitHub by @ada')
+    expect(noteOf('replied', 'ada')).toBe('answered on GitHub by @ada')
+    expect(noteOf('downvoted', 'ada')).toBe('answered on GitHub by @ada')
+    expect(noteOf('resolved', null)).toBe('resolved on GitHub')
+    expect(noteOf('gone', null)).toBe('comment deleted on GitHub')
+    expect(noteOf('a way this bundle does not know', 'ada')).toBe('answered on GitHub by @ada')
+
+    const withdrawn = review('aaaaaaa', 1, { withdrawnSinceLastRound: ['f-race'] })
+    expect(noteOf('withdrawn', 'laptop', withdrawn)).toBe(
+      'withdrawn after an objection from laptop',
+    )
+    expect(noteOf('withdrawn', null, withdrawn)).toBe('withdrawn in round 1')
+    expect(noteOf('resolved', 'ada', withdrawn)).toBe('withdrawn in round 1')
+  })
+
+  test('one dismissed on GitHub says by whom, and leaves the reason to the opened row', () => {
+    const push = review('aaaaaaa', 1)
+    const [entry] = findingsAsOf([push], [finding('aaaaaaa', 'Leaks a handle')], push, () => true)
+    const noteOf = (dismissal: string | null) =>
+      entry && settledNote({ ...entry, dismissal }, rounds)
+    expect(noteOf('ignored on GitHub by @ada: closed by the pool')).toBe(
+      'ignored on GitHub by @ada',
+    )
+    expect(noteOf('ignored on GitHub by @ada')).toBe('ignored on GitHub by @ada')
+    expect(noteOf(null)).toBe('dismissed')
+  })
+
   test('one that no later review raised says where it is from, not that it is fixed', () => {
     const middle = pushes[1]
     if (!middle) throw new Error('No review')
@@ -52,9 +86,15 @@ describe('findings that are no longer open', () => {
   })
 
   test('a blocker that went away without a check stands out before a merge', () => {
-    const out = standingOut({ entries, basis }, undefined)
-    expect(out.unfixed.map(({ finding: { title } }) => title)).toEqual(['Total may be null'])
+    const leak = answered(finding('ccccccc', 'Leaks a handle', { fingerprint: 'f-leak' }))
+    const left = findingsAsOf(pushes, [...found.slice(0, 3), leak], basis, never)
+    const out = standingOut({ entries: left, basis }, undefined)
+    expect(out.unfixed.map(({ finding: { title } }) => title)).toEqual(['Leaks a handle'])
     expect(isNothingOut(out)).toBe(false)
-    expect(isNothingOut(standingOut({ entries: [], basis }, undefined))).toBe(true)
+  })
+
+  test('one that was withdrawn does not: that was a second look at the code', () => {
+    expect(entries.map(({ finding: { title } }) => title)).toContain('Total may be null')
+    expect(isNothingOut(standingOut({ entries, basis }, undefined))).toBe(true)
   })
 })

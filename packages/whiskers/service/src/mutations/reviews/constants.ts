@@ -6,6 +6,7 @@ export const NO_ROUND: Omit<StoredRound, 'round' | 'summary' | 'model'> = {
   loopVerdict: null,
   fixedSinceLastRound: [],
   withdrawnSinceLastRound: [],
+  answered: [],
   unreadFiles: [],
   remarks: [],
   memoryApplied: [],

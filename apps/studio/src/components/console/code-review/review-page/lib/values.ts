@@ -14,7 +14,7 @@ export const NOTHING_READ: Partial<Record<LoopStanding, string>> = {
 
 export const NOTHING_KNOWN = 'No push was read to the end, so nobody knows yet what is in it.'
 
-/** Not that none was raised: one that somebody answered on GitHub has left its round. */
+/** Not that none was raised: older workers kept nothing of one that was answered on GitHub. */
 export const NOTHING_OPEN = 'No finding is open.'
 
 export const NOTHING_OPEN_IN_PART = 'No finding is open in what Whiskers read.'
@@ -28,7 +28,7 @@ export const SETTLED: Omit<SettledGroup, 'entries'>[] = [
   {
     status: 'answered',
     label: 'Answered',
-    hint: 'Dismissed by a person, or withdrawn after a second look at the code.',
+    hint: 'Dismissed or answered by a person, or withdrawn after a second look at the code.',
   },
   {
     status: 'outdated',

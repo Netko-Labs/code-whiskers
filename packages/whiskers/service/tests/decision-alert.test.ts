@@ -7,7 +7,7 @@ import { isBusy } from '../src/shared/busy'
 import * as studio from '../src/shared/studio/studio-client'
 import { endReviews } from './review-run/support'
 import { rule } from './support/alerts'
-import { CART_DIFF, nameOf, ROUNDS, SKIPS } from './support/cart'
+import { CART_DIFF, CART_LINES, cartChange, nameOf, ROUNDS, SKIPS } from './support/cart'
 import { deliverAndWait } from './support/deliver'
 import { eventually } from './support/eventually'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
@@ -82,4 +82,25 @@ test('a docs-only push that counts such an answer tells the rule once, however m
   expect(pull.slices).toHaveLength(1)
   await runAlertPass()
   expect(await alerts()).toEqual(['alert-rules/ready/fire', 'alert-rules/evaluated'])
+})
+
+test('an alert counts the blockers that a dismissal left open', async () => {
+  const pushed = async (head: string, raised = [SKIPS]) => {
+    pull.head = head
+    pull.raises = () => raised
+    await reviewPush(pull)
+  }
+  pull.diff = CART_DIFF
+  await pushed('aaaaaaa1')
+  pull.delta = cartChange(12, 'const tax = 0', CART_LINES[1])
+  await pushed('bbbbbbb1', [])
+  await pushed('ccccccc1', [ROUNDS])
+  expect(await alerts()).toEqual([])
+
+  pull.dismissed = [nameOf(ROUNDS)]
+  expect((await applyDecision(REF)).state).toBe('updated')
+  expect(await alerts()).toEqual(['alert-rules/human/fire'])
+  expect(pull.toStudio.at(-1)?.body).toMatchObject({
+    text: 'acme/shop#41\nRound 3 · 1 blocking finding open',
+  })
 })

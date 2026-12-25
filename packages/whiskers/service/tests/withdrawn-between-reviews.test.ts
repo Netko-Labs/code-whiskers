@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { applyDecision, mergeBriefOf } from '../src/review'
-import { allDone, endReviews } from './review-run/support'
-import { CART_LINES, SKIPS } from './support/cart'
+import { allDone, allReviews, endReviews } from './review-run/support'
+import { CART_LINES, ROUNDS, SKIPS } from './support/cart'
 import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
 import { fakeMentionModel } from './support/model'
 import { useOpenBlocker, withdrawn } from './support/open-blocker'
 import { type PullRequest, REF } from './support/pull-request'
+import { reviewPush } from './support/review-push'
 import { resolveAs } from './support/threads'
 
 const SECTION = '### What the loop withdrew (a second look found no problem)'
@@ -39,16 +40,17 @@ describe('a blocker withdrawn between two reviews', () => {
     expect(await brief()).toContain(`${SECTION}\n- round 2: ${SKIPS.title}`)
   })
 
-  test('has its conversation alone to say why, when no earlier round had raised it', async () => {
-    const id = await idOf()
+  test('is named by its title too when no other round had raised it', async () => {
     fakeMentionModel(() => withdrawn())
     await disagree()
-    expect(await contract()).toMatchObject({ withdrawn_since_last_round: [id] })
-    const said = await brief()
-    expect(said).toContain(
-      `${SECTION}\n- round 1: one raised in that same round; its conversation says why`,
-    )
-    expect(said).not.toContain(id)
+    expect(await brief()).toContain(`${SECTION}\n- round 1: ${SKIPS.title}`)
+    expect((await mergeBriefOf(REF))?.waived).toEqual([])
+    const [review] = await allReviews()
+    const answer = { how: 'withdrawn', by: 'laptop' }
+    expect(review?.answered).toMatchObject([{ title: SKIPS.title, answer }])
+    pull.raises = () => []
+    await push(KEEPS_IT)
+    expect(await contract()).toMatchObject({ round: 2, withdrawn_since_last_round: [] })
   })
 
   test('is named by the review that was under way when that was found', async () => {
@@ -67,7 +69,7 @@ describe('a blocker withdrawn between two reviews', () => {
     }
     const { review } = await push(KEEPS_IT)
     await answerTo(url)
-    expect(review).toMatchObject({ round: 2, withdrawnSinceLastRound: [id] })
+    expect(review).toMatchObject({ round: 2, withdrawnSinceLastRound: [id], answered: [] })
     expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [id] })
     expect(await brief()).toContain(`${SECTION}\n- round 2: ${SKIPS.title}`)
     expect(pull.reviews.at(-1)).toMatchObject({
@@ -110,5 +112,25 @@ describe('a blocker withdrawn between two reviews', () => {
     resolveAs('ana', thread())
     await applyDecision(REF)
     expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [] })
+  })
+
+  test('nor when that person was quicker than the count', async () => {
+    fakeMentionModel(() => withdrawn())
+    await disagree()
+    resolveAs('ana', thread())
+    await applyDecision(REF)
+    expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [] })
+    expect((await mergeBriefOf(REF))?.waived).toMatchObject([{ title: SKIPS.title }])
+  })
+
+  test('leaves a loop that had stood still with a person, counted once or twice', async () => {
+    pull.raises = () => [SKIPS, ROUNDS]
+    await reviewPush(pull, true)
+    await push(KEEPS_IT)
+    await push(KEEPS_IT, 'bbbbbbb3')
+    fakeMentionModel(() => withdrawn())
+    await disagree()
+    const contract = { round: 3, verdict: 'needs_human', blockers: [{ title: ROUNDS.title }] }
+    expect(await applyDecision(REF)).toMatchObject({ state: 'unchanged', contract })
   })
 })

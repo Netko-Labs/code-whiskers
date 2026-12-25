@@ -113,7 +113,7 @@ export type ReviewNotesProps = ReviewProps & {
 export type StandingOut = {
   /** Findings that held the merge and were settled without a look at the code. */
   unfixed: ReviewedFinding[]
-  /** More of them, answered on GitHub after the round that raised them: no push here has them. */
+  /** More of them, which only the brief has: an older worker keeps no answers with its reviews. */
   waived: WhiskersMergeBrief['waived']
   hotspots: WhiskersMergeBrief['hotspots']
   remarks: string[]

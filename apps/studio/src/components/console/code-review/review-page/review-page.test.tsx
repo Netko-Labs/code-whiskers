@@ -279,7 +279,7 @@ describe('what can go wrong around it', () => {
     expect(words).toContain('Fixed 1 finding')
   })
 
-  // The worker takes one that was answered on GitHub off its round, so none here may have been one.
+  // Older workers kept nothing of one that was answered on GitHub, so none here may have been one.
   test('no finding is one quiet sentence, which does not claim that none was raised', async () => {
     const clean = review('fffffff', 1, { loopVerdict: 'mergeable', verdict: 'approve' })
     const ready = await open({ pushes: [clean], findings: [], brief: {} })

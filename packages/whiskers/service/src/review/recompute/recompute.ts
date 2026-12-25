@@ -72,7 +72,7 @@ async function tellAndKeep(
       loopVerdict: contract.verdict,
       fixedSinceLastRound: contract.fixed_since_last_round,
       withdrawnSinceLastRound: contract.withdrawn_since_last_round,
-      removed: answered.map(({ id }) => id),
+      answered,
       added: findingRows(review.id, [...reopened, ...dismissed]),
     })
   }

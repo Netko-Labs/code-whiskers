@@ -7,8 +7,6 @@ export type BriefNote = { kind: string; body: string }
 /**
  * `isReplaced`: another review of the last round's commit was asked for since, and has no verdict.
  * `dismissed`: findings of the last round the console dismissed, which `findings` leaves out.
- * `waived`: blockers that people settled on GitHub, those among them too that no round has a row of;
- * null when GitHub did not say.
  */
 export type BriefInput = {
   pr: string
@@ -17,7 +15,6 @@ export type BriefInput = {
   reviews: Review[]
   findings: Finding[]
   dismissed?: Finding[]
-  waived?: WaivedItem[] | null
 }
 
 export type BriefRound = {
@@ -41,8 +38,6 @@ export type BriefItem = Pick<
   | 'recheck'
   | 'recheckReason'
 >
-
-export type WaivedItem = BriefItem & { fingerprint: string }
 
 export type MergeBrief = {
   pr: string

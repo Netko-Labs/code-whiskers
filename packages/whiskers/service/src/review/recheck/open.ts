@@ -116,18 +116,19 @@ function withRaised(
  * let go of them. Not all of them have a thread.
  */
 export function openBlockers(input: BlockerInput): OpenBlocker[] {
-  const { threads, raised, diff, known } = input
+  const { threads, raised, diff, known, answered } = input
   const rows = input.rows.filter((row) => BLOCKING_SEVERITIES.has(row.severity))
   const standing = threads.filter((thread) => !thread.isFixed)
   const candidates: Candidate[] = [
     ...threads.filter(isOpenBlocker).flatMap((thread) => {
       const row = rows.find((candidate) => isRowOf(candidate, thread))
       // The last review let go of it, and only its thread is still open. One that no round knows was
-      // posted by a review that never ended.
+      // posted by a review that never ended, and one that is kept as answered was opened again.
       const isLetGo =
         !row &&
         thread.isOutdated &&
         !thread.isReopened &&
+        !answered.some((earlier) => isRowOf(earlier, thread)) &&
         known.some((earlier) => isRowOf(earlier, thread))
       return isLetGo ? [] : [{ thread, row }]
     }),

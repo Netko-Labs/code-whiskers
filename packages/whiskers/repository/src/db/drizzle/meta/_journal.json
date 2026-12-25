@@ -162,6 +162,13 @@
       "when": 1798221429120,
       "tag": "0022_sturdy_black_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798233943144,
+      "tag": "0023_plain_starfox",
+      "breakpoints": true
     }
   ]
 }

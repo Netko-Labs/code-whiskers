@@ -183,11 +183,12 @@ describe('what somebody opened again', () => {
   const touched = { from: 'bbbbbbbb2', raw: cartChange(11, CART_LINES[0], SUMS_ALL), own: 'all' }
   const elsewhere = { ...touched, raw: cartChange(40, 'return 1', 'return 2') }
   const forAPerson = { outcome: 'open', reason: expect.stringContaining('A person has to settle') }
+  const noAnswers: Finding[] = []
   /** Two reviews before this one, and the finding the last of them could not check. */
   const seenTwice = (fingerprint = 'wf_another'): RecheckInput['history'] => ({
     reviews: [
-      { id: 'first', headSha: 'aaaaaaaa1' },
-      { id: 'last', headSha: touched.from },
+      { id: 'first', headSha: 'aaaaaaaa1', answered: noAnswers },
+      { id: 'last', headSha: touched.from, answered: noAnswers },
     ] as Review[],
     findings: [{ reviewId: 'last', recheck: 'unchecked', fingerprint }] as Finding[],
   })

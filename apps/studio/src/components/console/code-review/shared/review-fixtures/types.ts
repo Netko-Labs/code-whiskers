@@ -1,5 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { WhiskersFinding, WhiskersPullRequest, WhiskersReview } from '@/integrations/whiskers'
+import type {
+  WhiskersAnsweredFinding,
+  WhiskersFinding,
+  WhiskersPullRequest,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 
 /** What the worker answers about one pull request. */
 export type PullRequestSeed = {
@@ -7,6 +12,7 @@ export type PullRequestSeed = {
   at?: string
   pushes?: WhiskersReview[]
   findings?: WhiskersFinding[]
+  answered?: WhiskersAnsweredFinding[]
   /** Reviews the worker has, when it is more than `pushes`. */
   total?: number
   pullRequest?: Partial<WhiskersPullRequest> | null

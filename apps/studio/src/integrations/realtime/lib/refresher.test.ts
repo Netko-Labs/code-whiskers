@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { whiskersMergeBriefQuery } from '@/integrations/whiskers'
 import { passTime } from '@/shared/pass-time'
 import { createRefresher } from './refresher'
 
@@ -76,14 +75,6 @@ describe('createRefresher', () => {
     await passTime(1)
     expect(page.reads()).toBe(2)
     await passTime(400)
-    expect(page.reads()).toBe(2)
-    page.leave()
-  })
-
-  test('what is asked of GitHub for a page before a merge does not grow with the reviews', async () => {
-    const { meta } = whiskersMergeBriefQuery({ owner: 'acme', repo: 'web', prNumber: 7 })
-    const page = await watching(1, meta)
-    await announce(() => page.refresher.refresh(KEY), 100, 1_000)
     expect(page.reads()).toBe(2)
     page.leave()
   })

@@ -1,6 +1,6 @@
 import type { Finding } from '@code-whiskers/whiskers-domain'
 import { findingTextOf } from '../render'
-import { isOpenBlocker, isRowOf, isSameFinding, threadClaim } from '../settle'
+import { isAnswered, isOpenBlocker, isRowOf, isSameFinding, threadClaim } from '../settle'
 import type { PriorThread, ReviewedFinding } from '../types'
 import { createFingerprintClaim, identityOfThread, lineageOf } from './fingerprint'
 import type { CarryInput, FingerprintClaim, ReopenedInput } from './types'
@@ -48,26 +48,38 @@ function carryMissing(
 }
 
 /**
- * The blockers somebody opened again since the round ended, as its findings. Its review let go of
- * an outdated one, so that counts only when a person says it still holds.
+ * The findings somebody opened again since the round ended, as its own: what had been answered and
+ * is no more, and any other open blocker. The review let go of an outdated one of those, so that
+ * counts only when a person says it still holds.
  */
 export function reopenedFindings(input: ReopenedInput): ReviewedFinding[] {
+  const isAnswerGone = (thread: PriorThread) =>
+    !thread.isFixed && !isAnswered(thread) && input.answered.some((row) => isRowOf(row, thread))
   return carryMissing(
     input,
-    (thread) => isOpenBlocker(thread) && (!thread.isOutdated || thread.isReopened === true),
+    (thread) =>
+      isAnswerGone(thread) ||
+      (isOpenBlocker(thread) && (!thread.isOutdated || thread.isReopened === true)),
   )
 }
 
 /**
  * Findings that left the round for a 👎 or an `ignore` before the console had heard of it: something
  * else was counted before the next reaction scan, or before the webhook came. Now that the console
- * dismissed them, they belong on the review again, to be brought back from there. `since` is when
- * the round began.
+ * dismissed them, they belong on the review again, to be brought back from there. `left` are those
+ * the round lost like that, `since` is when it began.
  */
-export function dismissedLate(input: ReopenedInput, since: Date): ReviewedFinding[] {
+export function dismissedLate(
+  input: ReopenedInput,
+  left: Finding[],
+  since: Date,
+): ReviewedFinding[] {
   return carryMissing(
     input,
-    ({ isDismissed, isFixed, ignoredAt }) =>
-      isDismissed === true && !isFixed && !!ignoredAt && new Date(ignoredAt) > since,
+    (thread) =>
+      thread.isDismissed === true &&
+      !!thread.ignoredAt &&
+      new Date(thread.ignoredAt) > since &&
+      left.some((row) => isRowOf(row, thread)),
   )
 }

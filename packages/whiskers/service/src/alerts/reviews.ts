@@ -1,10 +1,9 @@
-import { findingTable, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import {
   aliasedTable,
   and,
   asc,
-  count,
   desc,
   eq,
   gt,
@@ -13,12 +12,13 @@ import {
   lte,
   ne,
   notExists,
-  or,
   type SQL,
   sql,
 } from 'drizzle-orm'
+import { getLoopHistory } from '../queries'
+import { dismissedAmong } from '../review/dismissed'
 import { nameOfPull } from '../review/github'
-import { LOOP_HEADLINE } from '../review/render'
+import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../review/render'
 import { isPullRequestOfReview } from '../shared/review-state'
 import { plural } from '../shared/words'
 import { ALERT_MAX_FIRINGS } from './constants'
@@ -104,16 +104,6 @@ const isStillSo = (trigger: LoopTrigger, now: Date): SQL[] => [
   sql`coalesce(${pullRequestTable.state}, 'open') = 'open'`,
 ]
 
-const openBlockers = db
-  .select({ value: count() })
-  .from(findingTable)
-  .where(
-    and(
-      eq(findingTable.reviewId, reviewTable.id),
-      or(eq(findingTable.severity, 'high'), eq(findingTable.severity, 'critical')),
-    ),
-  )
-
 const finishedIn = ({ since, until }: TimeRange): SQL[] => [
   gt(reviewTable.completedAt, since),
   lte(reviewTable.completedAt, until),
@@ -132,7 +122,6 @@ async function reviewsWhere(condition: AlertCondition, ...filters: SQL[]): Promi
       round: reviewTable.round,
       loopVerdict: reviewTable.loopVerdict,
       unreadFiles: reviewTable.unreadFiles,
-      blockers: sql<number>`(${openBlockers})`.mapWith(Number),
     })
     .from(reviewTable)
     .leftJoin(pullRequestTable, isPullRequestOfReview)
@@ -164,10 +153,12 @@ export async function finishedReviews(
 ): Promise<AlertNews> {
   const rows = await reviewsWhere(condition, ...finishedIn(range), ...outcomeFilter(trigger))
   const { shown, cursor } = capPass(rows, range.until)
-  const firings = shown.map((review) =>
-    trigger === 'review_failed'
-      ? firingOf(review, trigger, 'Review failed', review.summary)
-      : firingOf(review, trigger, headlineOf(review), blockersOf(review)),
+  const firings = await Promise.all(
+    shown.map(async (review) =>
+      trigger === 'review_failed'
+        ? firingOf(review, trigger, 'Review failed', review.summary)
+        : firingOf(review, trigger, headlineOf(review), await blockersOf(review)),
+    ),
   )
   return { firings, cursor }
 }
@@ -175,19 +166,26 @@ export async function finishedReviews(
 /** What the check of the same push says. */
 const headlineOf = ({ loopVerdict }: ReviewRow) => LOOP_HEADLINE[loopVerdict ?? 'needs_changes']
 
-const blockersOf = ({ blockers }: ReviewRow) =>
-  blockers > 0 ? `${plural(blockers, 'blocking finding')} open` : null
+/** One dismissed in the console keeps its row on the review, and is not open. */
+async function blockersOf({ id, owner, repo, prNumber }: ReviewRow): Promise<string | null> {
+  const history = await getLoopHistory(owner, repo, prNumber)
+  const isDismissed = await dismissedAmong(`${owner}/${repo}`, history)
+  const { length } = history.findings.filter(
+    (row) => row.reviewId === id && BLOCKING_SEVERITIES.has(row.severity) && !isDismissed(row),
+  )
+  return length > 0 ? `${plural(length, 'blocking finding')} open` : null
+}
 
 const unreadOf = ({ unreadFiles }: ReviewRow) =>
   unreadFiles.length > 0 ? `${plural(unreadFiles.length, 'file')} not read in full` : null
 
-function loopFiring(review: ReviewRow, trigger: LoopTrigger): AlertFiring {
+async function loopFiring(review: ReviewRow, trigger: LoopTrigger): Promise<AlertFiring> {
   const round = review.round ? `Round ${review.round}` : null
   if (trigger === 'mergeable') {
     const how = `${round ?? 'Reviewed'} · nothing blocks`
     return firingOf(review, trigger, LOOP_HEADLINE.mergeable, how)
   }
-  const state = [round, blockersOf(review), unreadOf(review)].filter(Boolean).join(' · ')
+  const state = [round, await blockersOf(review), unreadOf(review)].filter(Boolean).join(' · ')
   return firingOf(review, trigger, LOOP_HEADLINE.needs_human, state || null)
 }
 
@@ -204,7 +202,7 @@ export async function settledPullRequests(
     ...isStillSo(trigger, range.until),
   )
   const { shown, cursor } = capPass(rows, range.until)
-  return { firings: shown.map((review) => loopFiring(review, trigger)), cursor }
+  return { firings: await Promise.all(shown.map((row) => loopFiring(row, trigger))), cursor }
 }
 
 /** The pull request of one review whose verdict was just moved, if it was moved to `trigger`. */
@@ -220,5 +218,5 @@ export async function revisedPullRequest(
     eq(reviewTable.loopVerdict, trigger),
     ...isStillSo(trigger, now),
   )
-  return rows.map((review) => loopFiring(review, trigger))
+  return await Promise.all(rows.map((review) => loopFiring(review, trigger)))
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Finding, Review } from '@code-whiskers/whiskers-domain'
+import type { AnsweredFinding, Finding, Review } from '@code-whiskers/whiskers-domain'
 import { buildMergeBrief } from './build'
-import { BRIEF_MARKER } from './constants'
+import { BRIEF_MARKER, LEFT_NO_TITLE } from './constants'
 import type { BriefInput } from './types'
 
 const review = (id: string, round: number, over: Partial<Review> = {}) =>
@@ -12,6 +12,7 @@ const review = (id: string, round: number, over: Partial<Review> = {}) =>
     loopVerdict: 'needs_changes',
     fixedSinceLastRound: [],
     memoryApplied: [],
+    answered: [],
     ...over,
   }) as Review
 
@@ -28,19 +29,12 @@ const finding = (reviewId: string, fingerprint: string, over: Partial<Finding> =
     ...over,
   }) as Finding
 
-/** People settled these blockers, as their conversations on GitHub tell it. */
-const waived = (...ids: string[]): BriefInput['waived'] =>
-  ids.map((fingerprint) => ({
-    fingerprint,
-    severity: fingerprint === 'wf_gone' ? 'critical' : 'high',
-    title: `Title ${fingerprint}`,
-    file: 'src/otp.ts',
-    line: 9,
+/** One that people answered after the round that raised it. */
+const answered = (reviewId: string, fingerprint: string, over: Partial<Finding> = {}) =>
+  finding(reviewId, fingerprint, {
     threadUrl: 'https://github.com/a/b/pull/1#discussion_r2',
-    doneWhen: null,
-    recheck: null,
-    recheckReason: null,
-  }))
+    ...over,
+  }) as AnsweredFinding
 
 describe('buildMergeBrief', () => {
   test('nothing to brief before a loop verdict exists', () => {
@@ -164,19 +158,24 @@ describe('buildMergeBrief', () => {
     expect(again?.waived).toEqual([])
   })
 
-  test('one that only its conversation still names is named too, and none of them twice', () => {
+  test('one that was answered in the round that raised it is named too, and none of them twice', () => {
     const brief = buildMergeBrief({
       pr: 'a/b#1',
       reviews: [
-        review('r1', 1),
+        review('r1', 1, {
+          answered: [
+            answered('r1', 'wf_gone', { severity: 'critical', doneWhen: 'codes have six digits' }),
+            answered('r1', 'wf_small', { severity: 'low' }),
+            answered('r1', 'wf_open'),
+          ],
+        }),
         review('r2', 2, {
-          fixedSinceLastRound: ['wf_fixed'],
-          withdrawnSinceLastRound: ['wf_wrong'],
+          answered: [answered('r2', 'wf_wrong'), answered('r2', 'wf_back')],
+          withdrawnSinceLastRound: ['wf_wrong', 'wf_untitled'],
         }),
       ],
-      findings: [finding('r1', 'wf_answered'), finding('r2', 'wf_open')],
+      findings: [finding('r1', 'wf_answered'), finding('r2', 'wf_open'), finding('r2', 'wf_back')],
       dismissed: [finding('r2', 'wf_dismissed')],
-      waived: waived('wf_fixed', 'wf_wrong', 'wf_answered', 'wf_open', 'wf_dismissed', 'wf_gone'),
     })
     expect(brief?.waived.map(({ title }) => title)).toEqual([
       'Title wf_gone',
@@ -184,8 +183,10 @@ describe('buildMergeBrief', () => {
       'Title wf_dismissed',
     ])
     expect(brief?.markdown).toContain(
-      '- **critical** [Title wf_gone](https://github.com/a/b/pull/1#discussion_r2) `src/otp.ts:9`\n',
+      '- **critical** [Title wf_gone](https://github.com/a/b/pull/1#discussion_r2) `src/otp.ts:9` — done when codes have six digits\n',
     )
+    expect(brief?.open.map(({ title }) => title)).toEqual(['Title wf_open', 'Title wf_back'])
+    expect(brief?.rounds.at(-1)?.withdrawn).toEqual(['Title wf_wrong', LEFT_NO_TITLE])
   })
 
   test('the files it kept coming back to are named, and a list with nothing in it is not', () => {

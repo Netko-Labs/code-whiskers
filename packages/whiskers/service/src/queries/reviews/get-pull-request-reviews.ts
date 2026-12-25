@@ -1,7 +1,9 @@
-import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import { type Finding, findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, count, eq, inArray } from 'drizzle-orm'
-import { isReviewOf, only, type ReviewedPull } from '../../shared/review-state'
+import { dismissalsIn } from '../../review/dismissed'
+import { dismissalsOf } from '../../review/settle'
+import { answeredOn, isReviewOf, only, type ReviewedPull } from '../../shared/review-state'
 import { getLayersBeside, getPullRequest } from '../pull-requests'
 import { listReviews } from './list-reviews'
 import type { PullRequestReviews } from './types'
@@ -16,7 +18,10 @@ const getPullWithLayers = async (reviewed: ReviewedPull): Promise<PullRequestRev
   return { ...shown, ...(await getLayersBeside(pull)) }
 }
 
-/** Every reviewed push of the pull request `reviewId` belongs to, newest first, with all findings. */
+/**
+ * Every reviewed push of the pull request `reviewId` belongs to, newest first, with all findings. A
+ * finding can be dismissed under a title it no longer has, which only the worker can tell.
+ */
 export const getPullRequestReviews = async (
   reviewId: string,
 ): Promise<PullRequestReviews | undefined> => {
@@ -32,15 +37,21 @@ export const getPullRequestReviews = async (
     listReviews(isReviewOf(anchor), PUSH_LIMIT),
     db.select({ total: count() }).from(reviewTable).where(isReviewOf(anchor)).then(only),
   ])
-  const findings = await db
-    .select()
-    .from(findingTable)
-    .where(
-      inArray(
-        findingTable.reviewId,
-        pushes.map((push) => push.id),
-      ),
-    )
-    .orderBy(asc(findingTable.file), asc(findingTable.line))
-  return { pull, pushes, findings, total }
+  const ids = pushes.map((push) => push.id)
+  const [findings, kept, suppressed] = await Promise.all([
+    db
+      .select()
+      .from(findingTable)
+      .where(inArray(findingTable.reviewId, ids))
+      .orderBy(asc(findingTable.file), asc(findingTable.line)),
+    db
+      .select({ id: reviewTable.id, answered: reviewTable.answered })
+      .from(reviewTable)
+      .where(inArray(reviewTable.id, ids)),
+    dismissalsIn(`${anchor.owner}/${anchor.repo}`),
+  ])
+  const answered = answeredOn(kept, findings)
+  const refsOf = dismissalsOf(suppressed, [...findings, ...answered])
+  const onPage = <F extends Finding>(finding: F) => ({ ...finding, dismissedAs: refsOf(finding) })
+  return { pull, pushes, findings: findings.map(onPage), answered: answered.map(onPage), total }
 }

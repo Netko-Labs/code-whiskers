@@ -1,10 +1,11 @@
 import { findingTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, eq } from 'drizzle-orm'
+import { answeredOn } from '../../shared/review-state'
 import { isUuid } from '../shared/ids'
-import type { ReviewWithFindings } from './types'
+import type { StoredReview } from './types'
 
-export const getReview = async (id: string): Promise<ReviewWithFindings | undefined> => {
+export const getReview = async (id: string): Promise<StoredReview | undefined> => {
   if (!isUuid(id)) return undefined
   const review = await db
     .select()
@@ -17,5 +18,5 @@ export const getReview = async (id: string): Promise<ReviewWithFindings | undefi
     .from(findingTable)
     .where(eq(findingTable.reviewId, id))
     .orderBy(asc(findingTable.file), asc(findingTable.line))
-  return { review, findings }
+  return { review, findings, answered: answeredOn([review], findings) }
 }
