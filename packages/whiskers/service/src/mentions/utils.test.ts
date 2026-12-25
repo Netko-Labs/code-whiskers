@@ -9,6 +9,10 @@ describe('answerFrom', () => {
     expect(answerFrom('   ', 'stop')).toBe(NO_ANSWER)
     expect(answerFrom('Half a', 'content-filter')).toBe(NO_ANSWER)
   })
+
+  test('shows code without offering to commit it', () => {
+    expect(answerFrom('Use:\n```suggestion\nlock()\n```', 'stop')).toBe('Use:\n```\nlock()\n```')
+  })
 })
 
 describe('shorten', () => {

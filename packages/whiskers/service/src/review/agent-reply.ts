@@ -1,4 +1,4 @@
-import { splitHidden } from './render'
+import { inert, splitHidden } from './render'
 import type { AgentReply, AgentReplyKind } from './types'
 
 const MARKER = /<!-- whiskers-agent-reply agent="([^"]{1,100})" kind=(fixed|disagree|question) -->/
@@ -11,7 +11,7 @@ const LEAD: Record<AgentReplyKind, string> = {
 
 export function renderAgentReply(agent: string, kind: AgentReplyKind, message: string): string {
   const name = agent.replace(/["\n<>]/g, '').slice(0, 100)
-  return `**${name}** (coding agent, via MCP) ${LEAD[kind]}:\n\n${splitHidden(message).said}\n\n<!-- whiskers-agent-reply agent="${name}" kind=${kind} -->`
+  return `**${name}** (coding agent, via MCP) ${LEAD[kind]}:\n\n${inert(splitHidden(message).said)}\n\n<!-- whiskers-agent-reply agent="${name}" kind=${kind} -->`
 }
 
 /** The agent's words without the label line and the marker, or null for any other comment. */

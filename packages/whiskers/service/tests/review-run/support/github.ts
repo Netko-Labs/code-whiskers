@@ -142,7 +142,7 @@ function writeCheck(id: number | null, body: Record<string, unknown>): Response 
     output: null,
   }
   if (!known) github.checks.push(check)
-  const { status, conclusion, details_url: detailsUrl, output } = body
+  const { status, conclusion, details_url: detailsUrl = check.detailsUrl, output } = body
   const endedAt = conclusion ? inWholeSeconds(body.completed_at) : null
   Object.assign(check, { status, conclusion: conclusion ?? null, detailsUrl, output, endedAt })
   const runs = github.checks.filter(({ headSha }) => headSha === check.headSha)

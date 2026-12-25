@@ -84,6 +84,19 @@ describe('settleFindings', () => {
     expect(result.settled).toHaveLength(1)
   })
 
+  test('a dismissal is about its own file, and not about the same mistake in the one beside it', () => {
+    const title = 'The route has no permission check'
+    const [dismissed, beside] = ['apps/shop/src/routes/users.ts', 'apps/shop/src/routes/teams.ts']
+    const suppressed = suppressedFindings([
+      { itemKind: 'finding', itemRef: `${dismissed}:${title}`, status: 'dismissed', note: null },
+    ])
+    const raisedBeside = [finding(beside, 11, title)]
+    expect(settleFindings(raisedBeside, [], suppressed).fresh).toHaveLength(1)
+    // On one pull request a model files the same claim on file after file.
+    const here = thread(dismissed, 11, title, { isDismissed: true })
+    expect(settleFindings(raisedBeside, [here], suppressed).settled).toHaveLength(1)
+  })
+
   test('a finding is matched to the thread worded most like it, not to the first alike', () => {
     const answered = thread('a.ts', 10, 'Session token is logged on sign in', {
       replies: [{ author: 'ana', body: 'redacted upstream' }],

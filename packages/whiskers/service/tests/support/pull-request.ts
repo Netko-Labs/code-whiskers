@@ -57,9 +57,10 @@ export type PullRequest = {
   /** The reviewer's checks, oldest first; one under way has no conclusion. */
   checks: PostedCheck[]
   insiders: string[]
-  /** The model's answer to each slice it is shown, and how many it was. */
+  /** The model's answer to each slice it is shown, those slices, and what it was told beside each. */
   raises: (diff: string) => LlmFinding[] | Promise<LlmFinding[]>
   slices: string[]
+  contexts: string[]
   /** Its answer about the blockers left open, and each question it was asked about them. */
   rules: (question: string) => LlmRecheck | Promise<LlmRecheck>
   questions: string[]
@@ -255,6 +256,7 @@ export function openPullRequest(): PullRequest {
     insiders: ['ana'],
     raises: () => [],
     slices: [],
+    contexts: [],
     rules: allOpen,
     questions: [],
     isApproved: true,

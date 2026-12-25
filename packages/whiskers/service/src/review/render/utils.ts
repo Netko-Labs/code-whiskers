@@ -15,6 +15,7 @@ import {
   SEVERITY_LABEL,
   SEVERITY_ORDER,
 } from './constants'
+import { inert } from './inert'
 import { cutNote, incompleteNote, skippedNotes, uncheckedNote } from './left-out'
 import { collapsed, quote, runAgainHint } from './text'
 import type { ReportFinding, ReviewCoverage, ReviewReport } from './types'
@@ -26,7 +27,7 @@ function bySeverity(a: LlmFinding, b: LlmFinding): number {
 // A pipe or newline inside a cell ends the table row.
 function tableCell(text: string): string {
   return text
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(/(?<!\s)\s*\n\s*/g, ' ')
     .replace(/\|/g, '\\|')
     .trim()
 }
@@ -123,8 +124,9 @@ function highlights(summary: string): string {
 
 function fix(suggestion: string): string {
   const text = suggestion.trim()
-  if (!text.includes('\n') || text.includes('```')) return `**Fix** — ${text}`
-  return `**Fix**\n\n\`\`\`\n${text}\n\`\`\``
+  if (text.includes('\n') && !text.includes('```')) return `**Fix**\n\n\`\`\`\n${text}\n\`\`\``
+  // A fence behind the lead would open where it should close, and take the rest of the comment.
+  return `**Fix**${text.startsWith('```') ? '\n\n' : ' — '}${inert(text)}`
 }
 
 function doneWhen(finding: LlmFinding): string {

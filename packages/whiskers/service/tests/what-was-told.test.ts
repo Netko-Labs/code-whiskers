@@ -124,6 +124,13 @@ describe('a file that lies in a folder called build', () => {
   })
 })
 
+test('the reviewer hears the title, which may be all its author wrote', async () => {
+  await reviewPush(pull)
+  expect(pull.contexts).toEqual([
+    expect.stringMatching(/<pr-description>\s+Cart totals\s+<\/pr-description>/),
+  ])
+})
+
 test('a pull request with hundreds of comments is read from its newest ones', async () => {
   const pages: Record<number, string[]> = {
     1: ['oldest'],

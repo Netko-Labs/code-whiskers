@@ -125,6 +125,19 @@ describe("the commit of a merge queue gets the reviewer's check", () => {
     await readPull(pull)
     expect(answer).toBe('success')
   })
+
+  test('green though a dismissal is still being told when the queue asks', async () => {
+    await readPull(pull, 'Rounds twice')
+    studio.dismiss('Rounds twice')
+    let answer: ReturnType<typeof queued> | undefined
+    during(/POST .*\/pulls\/1\/reviews$/, async () => {
+      expect(checkOf(pull.head)?.conclusion).toBe('success')
+      answer = queued()
+      await Bun.sleep(100)
+    })
+    await applyDecision(REF)
+    expect(await answer).toBe('success')
+  })
 })
 
 describe('a verdict that was to be replaced clears nothing', () => {

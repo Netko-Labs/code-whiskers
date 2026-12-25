@@ -1,101 +1,22 @@
 import { describe, expect, test } from 'bun:test'
-import type { Finding, LlmFinding } from '@code-whiskers/whiskers-domain'
+import {
+  checked,
+  FILE,
+  FIXED,
+  finding,
+  input,
+  LINEAGE,
+  OTP,
+  OTP_REWORDED,
+  row,
+  STILL,
+  thread,
+  URL,
+} from '../../../tests/support/round'
 import type { CheckedBlocker, Ruling } from '../recheck'
 import type { PriorThread } from '../types'
 import { findingFingerprint } from './fingerprint'
 import { closeRound } from './round'
-import type { RoundInput } from './types'
-
-const REF = { owner: 'acme', repo: 'shop', prNumber: 41 }
-const LINEAGE = 'acme/shop#41'
-const FILE = 'src/auth/verify-otp.ts'
-const URL = 'https://github.com/acme/shop/pull/41#discussion_r1'
-function finding(title: string, patch: Partial<LlmFinding> = {}): LlmFinding {
-  return {
-    file: FILE,
-    line: 88,
-    severity: 'high',
-    category: 'security',
-    title,
-    body: '',
-    suggestion: null,
-    evidence: '',
-    ...patch,
-  }
-}
-
-function thread(title: string, patch: Partial<PriorThread> = {}): PriorThread {
-  return {
-    path: FILE,
-    line: 88,
-    title,
-    severity: 'high',
-    isResolved: false,
-    isOutdated: false,
-    replies: [],
-    id: 'PRRT_1',
-    url: URL,
-    ...patch,
-  }
-}
-
-function row(title: string, patch: Partial<Finding> = {}): Finding {
-  return {
-    id: crypto.randomUUID(),
-    reviewId: crypto.randomUUID(),
-    file: FILE,
-    line: 88,
-    severity: 'high',
-    category: 'security',
-    title,
-    body: 'Any shopper can verify another shopper’s contact.',
-    suggestion: null,
-    fingerprint: null,
-    doneWhen: null,
-    evidence: null,
-    sinceRound: null,
-    threadUrl: null,
-    recheck: null,
-    recheckReason: null,
-    createdAt: new Date(),
-    ...patch,
-  }
-}
-
-function input(patch: Partial<RoundInput>): RoundInput {
-  return {
-    ref: REF,
-    round: 2,
-    fresh: [],
-    repeated: [],
-    priorThreads: [],
-    checked: [],
-    previous: [],
-    before: [],
-    isComplete: true,
-    isTooLong: false,
-    ...patch,
-  }
-}
-
-const STILL: Ruling = { outcome: 'open', reason: 'Line 88 still takes any contact.' }
-const FIXED: Ruling = {
-  outcome: 'fixed',
-  reason: 'The caller checks the owner.',
-  proof: { file: 'src/auth/route.ts', line: 12, headSha: '9f3013a' },
-}
-
-/** An open blocker of an earlier round, what became of it, and whether it was raised again. */
-function checked(
-  prior: PriorThread,
-  ruling: Ruling = STILL,
-  raised: LlmFinding[] = [],
-): CheckedBlocker {
-  return { thread: prior, row: undefined, around: [], gone: null, raised, ruling }
-}
-
-const OTP = 'verifyOtp accepts a contact owned by another shopper'
-const OTP_REWORDED = 'verifyOtp accepts another shopper contact'
 
 describe('closeRound — finding ids', () => {
   test('a new finding gets an id derived from the PR, file and title', () => {
@@ -274,6 +195,24 @@ describe('closeRound — carried blockers and the verdict', () => {
       { sinceRound: 2, threadUrl: null },
     ])
     expect(loop.fixedFingerprints).toEqual(['wf_7c1e00'])
+  })
+
+  test('what is raised in the file beside it is another one, unless it moved there or holds nothing up', () => {
+    const [here, beside] = ['apps/shop/src/auth/verify.ts', 'apps/shop/src/auth/resend.ts']
+    const again = finding(OTP, { file: beside, line: 7 })
+    const roundWith = (prior: PriorThread, checked: CheckedBlocker[]) =>
+      closeRound(input({ repeated: [again], priorThreads: [prior], checked })).findings.map(
+        ({ file, fingerprint, sinceRound, threadUrl }) =>
+          [file, fingerprint === 'wf_7c1e00', sinceRound, threadUrl] as const,
+      )
+    const open = thread(OTP, { path: here, fingerprint: 'wf_7c1e00', round: 1 })
+    expect(roundWith(open, [checked(open)])).toEqual([
+      [beside, false, 2, null],
+      [here, true, 1, URL],
+    ])
+    const moved = checked({ ...open, path: beside, line: 7 }, STILL, [again])
+    expect(roundWith(open, [moved])).toEqual([[beside, true, 1, URL]])
+    expect(roundWith({ ...open, severity: 'medium' }, [])).toEqual([[beside, true, 1, URL]])
   })
 
   test('nothing open, but a file too long to read, is for a human to finish', () => {

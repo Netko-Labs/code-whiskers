@@ -55,7 +55,7 @@ describe('buildMergeBrief', () => {
         review('r2', 2, {
           loopVerdict: 'mergeable',
           fixedSinceLastRound: ['wf_a'],
-          memoryApplied: [{ kind: 'rule', body: 'Money is integer cents.' }],
+          memoryApplied: [{ kind: 'rule', body: 'No @deprecated calls.' }],
         }),
       ],
       findings: [
@@ -69,7 +69,7 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain('## Merge brief — Ready to merge')
     expect(brief?.markdown).toContain('- round 2: Title wf_a')
     expect(brief?.markdown).toContain('Name the constant')
-    expect(brief?.markdown).toContain('(rule) Money is integer cents.')
+    expect(brief?.markdown).toContain('(rule) No `@deprecated` calls.')
     expect(brief?.markdown.endsWith(BRIEF_MARKER)).toBe(true)
   })
 

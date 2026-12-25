@@ -25,7 +25,7 @@ export function isOnlyTooLong({ unread }: ReviewCoverage): boolean {
 /** What gets the missing sections read. */
 export function unreadNextStep({ reason }: IncompleteReview): string {
   return reason === 'too_long'
-    ? 'a person has to read what is missing'
+    ? 'a person has to read what is missing, and the check stays red until the change is smaller'
     : `push again or comment \`${callBot('review')}\` to get it read`
 }
 

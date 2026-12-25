@@ -1,7 +1,7 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
 import { byWeight, MAX_ROUNDS, verdictOf } from '../loop'
-import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../render'
+import { BLOCKING_SEVERITIES, inert, LOOP_HEADLINE } from '../render'
 import type { HumanReason } from '../types'
 import {
   ANSWERS_UNKNOWN,
@@ -36,7 +36,7 @@ const bodiesOf = (notes: BriefNote[], kind: string) =>
 
 function list(title: string, lines: string[]): string {
   if (lines.length === 0) return ''
-  const shown = lines.slice(0, LIST_LIMIT)
+  const shown = lines.slice(0, LIST_LIMIT).map(inert)
   const more = lines.length > shown.length ? `\n- …and ${lines.length - shown.length} more` : ''
   return `\n\n### ${title}\n${shown.join('\n')}${more}`
 }

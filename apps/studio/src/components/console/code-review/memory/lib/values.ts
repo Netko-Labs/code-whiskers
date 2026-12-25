@@ -55,7 +55,7 @@ export const ACTION_VERB = {
 
 export const LIST_FOOTER = {
   active:
-    'A review reads the rules that apply to it first, then the notes closest to its files, while there is room. A change counts from the next review on.',
+    'A review reads the rules that apply to it first, then the notes closest to its files, while there is room. Its page names what did not fit. A change counts from the next review on.',
   retired: 'Reviews do not read these. Use again puts a note back to work.',
 } as const
 

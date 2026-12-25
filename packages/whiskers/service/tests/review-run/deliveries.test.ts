@@ -31,7 +31,9 @@ const attempt = (minutesAgo: number, patch: Partial<WebhookDelivery> = {}): Webh
 describe('an event is lost', () => {
   test('when none of its attempts got through', () => {
     const lost = [attempt(9, { guid: 'lost' }), attempt(3, { guid: 'lost' })]
-    const arrived = [attempt(9, { guid: 'ok' }), attempt(8, { guid: 'ok', statusCode: 200 })]
+    const arrived = [502, 200, 502].map((statusCode, i) =>
+      attempt(9 - i, { guid: 'ok', statusCode }),
+    )
     expect(lostEvents([...arrived, ...lost.toReversed()])).toEqual([
       { attempts: lost, last: lost[1] as WebhookDelivery },
     ])

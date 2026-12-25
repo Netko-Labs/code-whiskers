@@ -34,8 +34,10 @@ function dismissedKeys(named: NamedFinding[], suppressed: Suppressed[]): Readonl
       const about =
         exact.length > 0
           ? exact
-          : named.filter((name) =>
-              isSameFinding({ ...name, line: null }, { file, line: null, title }),
+          : named.filter(
+              (name) =>
+                name.file === file &&
+                isSameFinding({ ...name, line: null }, { file, line: null, title }),
             )
       return about.map(({ key }) => key)
     }),

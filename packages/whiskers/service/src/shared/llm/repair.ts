@@ -1,15 +1,12 @@
-const FENCE = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/
-
 /**
- * Cheap models wrap JSON in markdown fences or append prose after the object.
- * Returns the trimmed object text, or null when there's nothing to salvage.
+ * Cheap models wrap JSON in markdown fences or put prose around the object.
+ * Returns the object's text, or null when there's nothing to salvage.
  */
 export function repairJsonText(text: string): string | null {
-  const unfenced = text.match(FENCE)?.[1] ?? text
-  const start = unfenced.indexOf('{')
-  const end = unfenced.lastIndexOf('}')
-  if (start === -1 || end === -1 || end <= start) return null
-  const candidate = unfenced.slice(start, end + 1)
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start === -1 || end <= start) return null
+  const candidate = text.slice(start, end + 1)
   return candidate === text ? null : candidate
 }
 

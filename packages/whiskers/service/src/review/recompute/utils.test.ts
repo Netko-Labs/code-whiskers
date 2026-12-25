@@ -59,7 +59,7 @@ describe('who dismissed a finding on GitHub reads', () => {
       unread: [{ file: 'src/big.ts', reason }],
     })
     expect(whatIsLeft(weighed([], false, missing('too_long')))).toBe(
-      'No blocker is open, but part of the change was not read: a person has to read what is missing.',
+      'No blocker is open, but part of the change was not read: a person has to read what is missing, and the check stays red until the change is smaller.',
     )
     expect(whatIsLeft(weighed(['low'], false, missing('failed')))).toBe(
       'No blocker is open, but part of the change was not read: push again or comment `@code-whiskers review` to get it read.',

@@ -44,7 +44,9 @@ export function settleFindings(
     const isNamed = suppressed.some((s) => s.file === finding.file && s.title === finding.title)
     const isSettled = thread
       ? isAnswered(thread)
-      : suppressed.some((s) => isSameFinding(finding, { ...s, line: null }))
+      : suppressed.some(
+          (s) => s.file === finding.file && isSameFinding(finding, { ...s, line: null }),
+        )
     if (isNamed || isSettled) result.settled.push(finding)
     else if (thread) result.repeated.push(finding)
     else result.fresh.push(finding)

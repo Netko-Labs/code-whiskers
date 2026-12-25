@@ -1,4 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { isOvertaken } from '../../queries'
@@ -28,6 +29,10 @@ const unsaid = new Map<string, LastWord>()
 /** Two reviews of a commit can end at once: the second must see the runs the first dealt with. */
 const inTurn = createTurns()
 
+/** Where GitHub leads whoever wants more than a check says. */
+const pageOf = ({ id }: Review): string =>
+  new URL(`/console/reviews/${id}`, whiskersEnvConfig.app.webBaseUrl).toString()
+
 const commitOf = ({ owner, repo }: PrRef, headSha: string) => `${owner}/${repo}@${headSha}`
 const keyOf = (ref: PrRef, headSha: string) => `${commitOf(ref, headSha)}#${ref.prNumber}`
 
@@ -48,15 +53,16 @@ const openRunOf = async (ref: PrRef, headSha: string): Promise<number | null> =>
   return found.length > 0 ? Math.max(...found) : null
 }
 
-async function createQueuedRun({ owner, repo, prNumber }: PrRef, headSha: string): Promise<number> {
+async function createQueuedRun({ owner, repo, prNumber }: PrRef, review: Review): Promise<number> {
   const octokit = await octokitFor(owner, repo)
   const { data } = await octokit.request('POST /repos/{owner}/{repo}/check-runs', {
     owner,
     repo,
     name: CHECK_NAME,
-    head_sha: headSha,
+    head_sha: review.headSha,
     external_id: String(prNumber),
     status: 'queued',
+    details_url: pageOf(review),
   })
   return Number(data.id)
 }
@@ -81,20 +87,24 @@ async function markInProgress({ owner, repo }: PrRef, runId: number): Promise<nu
  * one before it at any moment. No review waits for this. Says, once GitHub has the run, whether it
  * is still as it was opened.
  */
-export async function queueCheckRun(ref: PrRef, headSha: string): Promise<boolean> {
+export async function queueCheckRun(ref: PrRef, review: Review): Promise<boolean> {
   if (!hasGithubApp()) return false
+  const { headSha } = review
   const key = keyOf(ref, headSha)
-  const run = createQueuedRun(ref, headSha).catch(withoutCheck(ref, headSha))
+  const run = createQueuedRun(ref, review).catch(withoutCheck(ref, headSha))
   openRuns.set(key, run)
   return (await run) !== null && openRuns.get(key) === run
 }
 
-export function beginCheckRun(ref: PrRef, headSha: string): void {
+export function beginCheckRun(ref: PrRef, review: Review): void {
   if (!hasGithubApp()) return
+  const { headSha } = review
   openRuns.set(
     keyOf(ref, headSha),
     openRunOf(ref, headSha)
-      .then((runId) => (runId === null ? startCheckRun(ref, headSha) : markInProgress(ref, runId)))
+      .then((runId) =>
+        runId === null ? startCheckRun(ref, headSha, pageOf(review)) : markInProgress(ref, runId),
+      )
       .catch(withoutCheck(ref, headSha)),
   )
 }
@@ -139,7 +149,8 @@ export async function postCompletedCheckRun(
   done: CheckCompletion,
 ): Promise<void> {
   if (!hasGithubApp()) return
-  const word: LastWord = { ref, review, done, isRefused: false }
+  const said = { ...done, detailsUrl: pageOf(review) }
+  const word: LastWord = { ref, review, done: said, isRefused: false }
   unsaid.set(review.id, word)
   await inTurn(commitOf(ref, review.headSha), () => say(word))
 }

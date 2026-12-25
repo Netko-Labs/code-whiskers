@@ -30,14 +30,8 @@ afterEach(() => mock.restore())
 const ANAS_COMMENT = 80_000
 
 /** A conversation `ana` opens on a line herself, with these words. */
-function openedByAna(words: string) {
-  const node = threadNode({
-    id: 'PRRT_ana',
-    comment: ANAS_COMMENT,
-    file: CART,
-    line: 12,
-    title: 'x',
-  })
+function openedByAna(words: string, file = CART) {
+  const node = threadNode({ id: 'PRRT_ana', comment: ANAS_COMMENT, file, line: 12, title: 'x' })
   const root = { author: { login: 'ana' }, body: words, url: node.latest.nodes[0]?.url ?? '' }
   rewrite(node.root.nodes[0], root)
   rewrite(node.latest.nodes[0], root)
@@ -128,6 +122,35 @@ describe('a command typed in the conversation', () => {
     await typeInConversation(REF, words)
     expect(inConversation()).toHaveLength(1)
     expect(threadOn(pull).latest.nodes).toHaveLength(1)
+  })
+})
+
+describe('a fix the model wrote as something to commit', () => {
+  const Sums = 'const total = items.reduce(add, 0)'
+  const Fix = JSON.stringify({
+    explanation: `Sums every item.\n\n\`\`\`suggestion\n${Sums}\n\`\`\``,
+    suggestion: Sums,
+  })
+  const offered = (body = '') => body.split('```suggestion').length - 1
+
+  test('is offered once on the lines it was written for', async () => {
+    fakeMentionModel(() => Fix)
+    await typeOnThread(REF, threadOn(pull), 'fix')
+    expect(offered(threadOn(pull).latest.nodes.at(-1)?.body)).toBe(1)
+  })
+
+  test('is shown, not offered, on a workflow, on lines that changed, and in the conversation', async () => {
+    fakeMentionModel(() => Fix)
+    const onWorkflow = openedByAna('@code-whiskers fix', '.github/workflows/ci.yml')
+    await runTyped(REF, onWorkflow)
+    threadOn(pull).isOutdated = true
+    await typeOnThread(REF, threadOn(pull), 'fix')
+    await typeInConversation(REF, 'fix')
+    const said = [onWorkflow, threadOn(pull)].map((node) => node.latest.nodes.at(-1)?.body)
+    for (const body of [...said, inConversation()[0]?.body]) {
+      expect(body).toContain(Sums)
+      expect(offered(body)).toBe(0)
+    }
   })
 })
 
