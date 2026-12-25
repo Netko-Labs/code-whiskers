@@ -29,7 +29,7 @@ const REVIEW_STATE: Record<string, string> = {
   COMMENT: 'COMMENTED',
 }
 const PULL = '/repos/{owner}/{repo}/pulls/{pull_number}'
-const SENT_BY_TIMERS = ['events', 'issues/transition']
+const SENT_BY_A_TIMER = 'events'
 
 export const REF: PrRef = { owner: 'acme', repo: 'shop', prNumber: 41 }
 
@@ -285,7 +285,7 @@ export function openPullRequest(): PullRequest {
     return { value, headers: new Headers(), isKnown }
   })
   spyOn(studio, 'postToStudio').mockImplementation(async (path, body) => {
-    if (!SENT_BY_TIMERS.includes(path)) pull.toStudio.push({ path, body })
+    if (path !== SENT_BY_A_TIMER) pull.toStudio.push({ path, body })
     return true
   })
   // Whoever says what posting comes to says it for both.

@@ -103,6 +103,36 @@ describe('a pull request', () => {
   })
 })
 
+describe('a merge queue', () => {
+  const Queued = 'e'.repeat(40)
+  const ask = async () => {
+    const body = JSON.stringify({
+      action: 'checks_requested',
+      merge_group: {
+        head_sha: Queued,
+        head_ref: `refs/heads/gh-readonly-queue/main/pr-60-${Queued}`,
+      },
+      repository: { ...REPOSITORY, full_name: 'acme/shop' },
+    })
+    return (await post('merge_group', body, sign(body))).status
+  }
+
+  test('is not left waiting for our check on the commit it built', async () => {
+    expect(await ask()).toBe(200)
+    expect(written).toMatchObject([
+      {
+        call: CHECKS,
+        body: { head_sha: Queued, status: 'completed', conclusion: 'neutral', external_id: '60' },
+      },
+    ])
+  })
+
+  test('asks again when GitHub does not take the check', async () => {
+    refused.add(CHECKS)
+    expect(await ask()).toBe(503)
+  })
+})
+
 describe('a mention', () => {
   const comment = (id: number, patch: Record<string, unknown> = {}) => ({
     id,

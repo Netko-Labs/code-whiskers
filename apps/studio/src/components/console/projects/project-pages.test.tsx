@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
 import { ResponseError } from '@/integrations/observability'
-import { whiskersProjectQuery } from '@/integrations/whiskers'
+import { whiskersProjectQuery, whiskersProjectSchema } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
 import { ProjectPage } from './project-page'
@@ -21,6 +21,36 @@ const failWith = (page: ReactNode, status: number) =>
         new ResponseError(`whiskers responded ${status}`, status),
       ),
   })
+
+describe('a project that sent more than it may', () => {
+  const render = (refusedToday?: object | null) =>
+    renderPage(<ProjectPage projectId="7" />, {
+      seed: (queryClient) =>
+        queryClient.setQueryData(
+          whiskersProjectQuery('7').queryKey,
+          whiskersProjectSchema.parse({
+            id: '7',
+            name: 'web',
+            createdAt: '2026-12-25',
+            refusedToday,
+          }),
+        ),
+    })
+
+  test('says so where it says what arrives, and leads to the limit', async () => {
+    const html = await render({
+      errors: 1_240,
+      telemetry: 0,
+      perMinute: { errors: 600, telemetry: 30_000 },
+    })
+    expect(html).toContain('1,240 requests were turned away today')
+    expect(html).toContain('href="/console/settings/general#limits"')
+  })
+
+  test.each([null, undefined])('and nothing where nothing was: %p', async (refusedToday) => {
+    expect(await render(refusedToday)).not.toMatch(/turned away|#limits/)
+  })
+})
 
 describe('a project that cannot be shown', () => {
   test.each(PAGES)('%s offers a retry after an outage, never a new project', async (_, page) => {

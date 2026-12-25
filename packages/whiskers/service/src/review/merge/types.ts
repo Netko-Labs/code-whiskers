@@ -34,4 +34,6 @@ export type BaseRules = {
   allowed: MergeMethod[] | null
   /** Status checks the base branch requires before anything merges. */
   requiredChecks: string[]
+  /** A ruleset sends every merge through GitHub's queue. The older protection does not say so. */
+  hasQueue: boolean
 }

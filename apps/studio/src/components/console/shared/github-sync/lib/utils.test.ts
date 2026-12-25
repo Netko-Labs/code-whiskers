@@ -10,5 +10,5 @@ test('a sync counts with the right plural, or says why nothing synced', () => {
   )
   expect(
     syncMessage({ organizations: 0, repositories: 0, waiting: [], skipped: 'no-github-account' }),
-  ).toMatch(/No GitHub account/)
+  ).toBe('Not synced: GitHub no longer knows this sign-in. Sign out and sign in again.')
 })

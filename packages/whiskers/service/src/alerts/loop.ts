@@ -1,9 +1,10 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { reportMissedTransitions } from '../mutations'
 import { repeat } from '../shared/repeat'
 import { postToStudio } from '../shared/studio'
-import { ALERT_FIRST_RUN_MS, ALERT_INTERVAL_MS } from './constants'
+import { ALERT_FIRST_RUN_MS, ALERT_INTERVAL_MS, ALERT_LOOKBACK_MS } from './constants'
 import { evaluateRule } from './evaluate'
 import { fireRule, readRules } from './report'
 import type { AlertRule } from './types'
@@ -20,7 +21,8 @@ async function runRule(rule: AlertRule, now: Date): Promise<Date | null> {
 
 /**
  * Studio throttles and records each firing; this pass only reports what holds, then moves each
- * rule's cursor so event triggers resume where they stopped.
+ * rule's cursor so event triggers resume where they stopped. Last, it repeats which issues came back
+ * when studio has not heard of it.
  */
 export async function runAlertPass(now = new Date()): Promise<void> {
   const cursors = new Map<string, string[]>()
@@ -36,6 +38,7 @@ export async function runAlertPass(now = new Date()): Promise<void> {
     }
   }
   for (const [at, ids] of cursors) await postToStudio('alert-rules/evaluated', { ids, at })
+  await reportMissedTransitions(new Date(now.getTime() - ALERT_LOOKBACK_MS))
 }
 
 /** One pass a minute. Without an internal token there is nothing to read. */

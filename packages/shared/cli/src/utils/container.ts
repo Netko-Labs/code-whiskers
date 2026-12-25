@@ -1,7 +1,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { getAppDir, getOutDir } from './apps'
-import { query } from './postgres'
+import { isNotMigrated, query } from './postgres'
 import { getRootDir } from './shell'
 import type { Container, MigrationJournal, Railpack } from './types'
 
@@ -85,14 +85,22 @@ export async function assertMigrated({ appName, folder, databaseUrl }: Container
     fs.readFileSync(path.join(drizzle, 'meta', '_journal.json'), 'utf8'),
   ) as MigrationJournal
 
-  // Migrating creates this table even when there is nothing to apply yet
-  const applied = await query<{ hash: string }>(
-    databaseUrl,
-    'select hash from drizzle.__drizzle_migrations',
-  ).catch(() => undefined)
-  if (applied?.length === entries.length) return
+  let applied = 0
+  let refusal = ''
+  try {
+    // Migrating creates this table even when there is nothing to apply yet
+    const statement = 'select hash from drizzle.__drizzle_migrations'
+    applied = (await query(databaseUrl, statement)).length
+    if (applied === entries.length) return
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error)
+    if (!isNotMigrated(error)) {
+      throw new Error(`the database of ${appName} did not say what is applied there: ${said}`)
+    }
+    refusal = ` (${said})`
+  }
   throw new Error(
-    `${appName} answers with ${applied?.length ?? 0} of its ${entries.length} migrations applied: ` +
+    `${appName} answers with ${applied} of its ${entries.length} migrations applied${refusal}: ` +
       'the startCommand in its railpack.json has to run migrate.js first',
   )
 }

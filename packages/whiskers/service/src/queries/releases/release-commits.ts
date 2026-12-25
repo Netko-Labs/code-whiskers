@@ -1,6 +1,6 @@
-import { type ReleaseCommit, releaseCommitTable } from '@code-whiskers/whiskers-domain'
+import { type ReleaseCommit, releaseCommitTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, ne, sql } from 'drizzle-orm'
 import { inList, type Row } from '../shared/sql'
 import { normalizeEvent } from '../tracker'
 import { SUSPECT_EVENT_SAMPLE } from './constants'
@@ -25,22 +25,20 @@ export async function reviewVerdictsOf(
 ): Promise<Map<number, ReviewVerdict>> {
   const [owner, repo] = repository?.split('/') ?? []
   if (!owner || !repo || prNumbers.length === 0) return new Map()
-  const rows = (await db.execute(sql`
-    select distinct on (pr_number) pr_number, id, status, verdict from review
-    where status <> 'superseded'
-      and lower(owner) = ${owner.toLowerCase()} and lower(repo) = ${repo.toLowerCase()}
-      and pr_number in (${inList([...new Set(prNumbers)])})
-    order by pr_number, created_at desc`)) as Row[]
-  return new Map(
-    rows.map((row) => [
-      Number(row.pr_number),
-      {
-        id: String(row.id),
-        status: String(row.status),
-        verdict: row.verdict ? String(row.verdict) : null,
-      },
-    ]),
-  )
+  const { prNumber, id, status, verdict, createdAt } = getTableColumns(reviewTable)
+  const rows = await db
+    .selectDistinctOn([prNumber], { prNumber, id, status, verdict })
+    .from(reviewTable)
+    .where(
+      and(
+        ne(status, 'superseded'),
+        sql`lower(${reviewTable.owner}) = ${owner.toLowerCase()}`,
+        sql`lower(${reviewTable.repo}) = ${repo.toLowerCase()}`,
+        inArray(prNumber, prNumbers),
+      ),
+    )
+    .orderBy(prNumber, desc(createdAt))
+  return new Map(rows.map(({ prNumber, ...review }) => [prNumber, review]))
 }
 
 function payloadOf(value: unknown): unknown {

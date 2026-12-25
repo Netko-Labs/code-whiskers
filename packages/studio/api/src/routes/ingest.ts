@@ -6,7 +6,11 @@ import { forwardToWhiskers } from '../shared'
  * origin is let in and none with credentials. Answered by studio alone — it is the public host — and
  * only on these two paths: `/v1` goes through the same proxy and stays same-origin.
  */
-const ANY_ORIGIN = { 'access-control-allow-origin': '*' }
+const ANY_ORIGIN = {
+  'access-control-allow-origin': '*',
+  // An SDK that cannot read how long to wait after a 429 holds back everything for a minute.
+  'access-control-expose-headers': 'retry-after, x-sentry-rate-limits',
+}
 const PREFLIGHT = {
   ...ANY_ORIGIN,
   'access-control-allow-methods': 'POST',

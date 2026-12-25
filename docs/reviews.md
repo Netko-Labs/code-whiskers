@@ -80,6 +80,14 @@ Two pull requests may share a commit. GitHub shows one check per name and commit
 while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
 all checks** both.
 
+**A merge queue** tests a commit of its own, and the check answers there at once with what stands on
+the pull request; nothing is read again. *Mergeable* lets it through. Anything else, a review that
+has not ended included, takes it out of the queue, and the check names the pull request that held it.
+A paused repository or a pull request nobody reviewed holds no queue: the check ends as `neutral`,
+which GitHub counts as passed. In the queue's settings keep *Only merge non-failing pull requests*
+on, since the check on a group speaks for the last pull request in it alone. The App needs the event
+[*Merge group*](github-app.md#events) for this.
+
 ## Answering a finding
 
 Insiders are heard: owners, members and collaborators of the repository, and whoever has write
@@ -177,7 +185,8 @@ only look.
   is green and GitHub calls the pull request clean. It goes by the repository's merge settings and
   rulesets, never around them. `auto: true` turns on GitHub's auto-merge instead, where the base
   branch requires the check `code-whiskers review`. GitHub then waits for the checks the branch
-  requires and for no others, so require each one that should hold a merge.
+  requires and for no others, so require each one that should hold a merge. Into a branch with a
+  merge queue only the queue merges: `merge_pr` says so, and how to add the pull request to it.
 
 Without MCP, the same verdict is JSON at the end of the check's details, and at
 `GET /v1/reviews/pr/<owner>/<repo>/<number>` with any key: blockers and suggestions with their ids,

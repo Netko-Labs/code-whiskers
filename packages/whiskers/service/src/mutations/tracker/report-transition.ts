@@ -1,40 +1,55 @@
-import { type Event, type IssueTransition, projectTable } from '@code-whiskers/whiskers-domain'
+import { projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
-import { postToStudio } from '../../shared/studio'
-import { MAX_TRANSITION_TITLE, TRANSITION_RETRY_DELAYS_MS } from './constants'
-import type { TransitionReportOptions } from './types'
+import {
+  getReopeningCause,
+  getReopenings,
+  type Reopening,
+  type ReopeningCause,
+} from '../../queries'
+import { type StudioWrite, writeToStudio } from '../../shared/studio'
+import { MAX_TRANSITION_TITLE } from './constants'
+
+/** What studio has from this process. One that starts knows of nothing and tells it once more. */
+const told = new Map<string, Date>()
+
+const keyOf = ({ issueId, kind, at }: Reopening) => `${kind}:${issueId}:${at.getTime()}`
 
 /**
  * Studio writes the reopening to the issue's timeline and alerts on it, so it needs what the rule
- * filters look at. Nothing else would tell it later: this tries for long enough to outlast a studio
- * deploy, and studio ignores an event id it already has.
+ * filters look at. It ignores an event id that it already has.
  */
 export async function reportTransition(
-  stored: Event,
-  transition: IssueTransition,
-  { post = postToStudio, wait = Bun.sleep }: TransitionReportOptions = {},
-): Promise<boolean> {
+  reopening: Reopening,
+  cause: ReopeningCause,
+): Promise<StudioWrite> {
   const [project] = await db
     .select({ repository: projectTable.repository })
     .from(projectTable)
-    .where(eq(projectTable.id, stored.projectId))
+    .where(eq(projectTable.id, cause.projectId))
     .limit(1)
-  const body = {
-    issueId: stored.issueId,
-    projectId: stored.projectId,
-    kind: transition,
-    eventId: stored.id,
-    at: stored.receivedAt.toISOString(),
-    release: stored.release,
-    title: stored.message.slice(0, MAX_TRANSITION_TITLE),
-    level: stored.level,
-    environment: stored.environment,
+  const written = await writeToStudio('issues/transition', {
+    issueId: reopening.issueId,
+    projectId: cause.projectId,
+    kind: reopening.kind,
+    eventId: cause.id,
+    at: cause.receivedAt.toISOString(),
+    release: cause.release,
+    title: cause.message.slice(0, MAX_TRANSITION_TITLE),
+    level: cause.level,
+    environment: cause.environment,
     repository: project?.repository ?? null,
+  })
+  if (written.isDone) told.set(keyOf(reopening), reopening.at)
+  return written
+}
+
+/** What studio did not answer for since then, or what the worker was stopped before it told. */
+export async function reportMissedTransitions(since: Date): Promise<void> {
+  for (const [key, at] of told) if (at <= since) told.delete(key)
+  for (const reopening of await getReopenings(since)) {
+    if (told.has(keyOf(reopening))) continue
+    const cause = await getReopeningCause(reopening)
+    if (cause && (await reportTransition(reopening, cause)).status === null) return
   }
-  for (const delay of [0, ...TRANSITION_RETRY_DELAYS_MS]) {
-    if (delay > 0) await wait(delay)
-    if (await post('issues/transition', body)) return true
-  }
-  return false
 }

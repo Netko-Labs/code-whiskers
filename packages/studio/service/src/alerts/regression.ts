@@ -63,9 +63,10 @@ async function recordAlerts(tx: Transaction, body: IssueTransitionBody): Promise
 }
 
 /**
- * Whiskers posts a reopening until studio says yes, and never after that. So the entry on the
- * timeline and the alerts it sets off are written together or not at all: a studio that goes away in
- * between is told again, and one that goes away afterwards finds what it still has to send.
+ * Whiskers posts a reopening until studio says yes, and a repeat of one that is written changes
+ * nothing. So the entry on the timeline and the alerts it sets off are written together or not at
+ * all: a studio that goes away in between is told again, and one that goes away afterwards finds what
+ * it still has to send.
  */
 export const acceptIssueTransition = async (body: IssueTransitionBody): Promise<boolean> => {
   const firings = await db.transaction(async (tx) =>

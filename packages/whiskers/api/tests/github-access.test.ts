@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 test('studio is told which variable keeps the worker from asking GitHub', async () => {
-  spyOn(service, 'hasGithubApp').mockReturnValue(false)
+  spyOn(service, 'githubAccessFor').mockResolvedValue(null)
   expect(await ask()).toEqual({
     status: 501,
     body: { error: 'set GITHUB_APP_PRIVATE_KEY_B64 on the worker' },
@@ -33,7 +33,6 @@ test('studio is told which variable keeps the worker from asking GitHub', async 
 })
 
 test('studio is told so too when it is GitHub that turned the App away', async () => {
-  spyOn(service, 'hasGithubApp').mockReturnValue(true)
   spyOn(service, 'githubAccessFor').mockRejectedValue(new Error('Bad credentials'))
   spyOn(service, 'appProblem').mockReturnValue('check GITHUB_APP_ID')
   expect(await ask()).toEqual({ status: 502, body: { error: 'check GITHUB_APP_ID' } })

@@ -239,6 +239,13 @@ export function signalRing(last: Date | null, now = new Date()): RingSpec {
   return { state: 'open', tone: 'neutral', label: 'Quiet' }
 }
 
+/** A limit cut off part of what a project sent. */
+export const TURNED_AWAY_RING: RingSpec = {
+  state: 'broken',
+  tone: 'warning',
+  label: 'Turned away',
+}
+
 export const isShut = ({ keys }: Pick<ProjectState, 'keys'>): boolean =>
   !keys.some((key) => key.isEnabled)
 

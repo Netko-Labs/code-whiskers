@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { createHmac } from 'node:crypto'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { PullRequestEvent } from '@code-whiskers/whiskers-domain'
+import type { MergeGroupEvent, PullRequestEvent } from '@code-whiskers/whiskers-domain'
 import { fakeService } from './support/service'
 
 const SECRET = 'webhook-test-secret'
@@ -39,6 +39,7 @@ const server = Bun.serve({
 
 const reviewed: string[] = []
 const mentioned: string[] = []
+const queued: string[] = []
 
 await fakeService({
   receivePullRequest: async ({ repository }: PullRequestEvent) => {
@@ -47,6 +48,10 @@ await fakeService({
   },
   runMention: async ({ owner, repo }: { owner: string; repo: string }) => {
     mentioned.push(`${owner}/${repo}`)
+  },
+  answerMergeQueue: async ({ repository }: MergeGroupEvent) => {
+    queued.push(repository.full_name)
+    return 'neutral'
   },
 })
 const { webhookRoutes } = await import('../src/routes/webhooks')
@@ -73,6 +78,7 @@ beforeEach(() => {
   Object.assign(studio, { isSilent: false, asked: 0, told: [] })
   reviewed.length = 0
   mentioned.length = 0
+  queued.length = 0
 })
 
 async function deliver(
@@ -151,6 +157,20 @@ describe('a pull request from an installation nobody approved', () => {
     studio.approved.add(installationId)
     await deliver('issue_comment', mention)
     expect(mentioned).toEqual(['mallory/api'])
+  })
+
+  test('nor do its merge queues hear anything', async () => {
+    const asked = {
+      action: 'checks_requested',
+      merge_group: { head_sha: 'e'.repeat(40), head_ref: 'refs/heads/any' },
+      installation: { id: installationId },
+      repository: { name: 'api', full_name: 'mallory/api', owner: ACCOUNT },
+    }
+    expect((await deliver('merge_group', asked)).skipped).toContain('approve')
+    expect(queued).toEqual([])
+    studio.approved.add(installationId)
+    await deliver('merge_group', asked)
+    expect(queued).toEqual(['mallory/api'])
   })
 })
 

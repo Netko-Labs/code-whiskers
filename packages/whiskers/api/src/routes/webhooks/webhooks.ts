@@ -4,6 +4,7 @@ import { Elysia } from 'elysia'
 import { handleCheckRerun } from './check-run'
 import { CHECK_EVENTS, MENTION_EVENTS } from './constants'
 import { handleMention } from './mention'
+import { handleMergeGroup } from './merge-group'
 import { handlePullRequest } from './pull-request'
 import { handleReviewThread } from './review-thread'
 import { validSignature } from './signature'
@@ -30,6 +31,7 @@ async function answerTo(event: string | null, raw: string, delivery: string | nu
   if (event === 'pull_request_review_thread') return handleReviewThread(raw)
   if (event && MENTION_EVENTS.has(event)) return await handleMention(event, raw, delivery)
   if (event && CHECK_EVENTS.has(event)) return await handleCheckRerun(raw)
+  if (event === 'merge_group') return await handleMergeGroup(raw)
   return { ok: true }
 }
 

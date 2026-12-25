@@ -54,7 +54,8 @@ crosses. Tables, jobs, routes and flows are in `docs/architecture.md`.
   are about 1.x. Routes live in the api packages, composed into one `app` each, and validators take
   the zod schemas of `domain` as they are. What studio serves beside its `app` (`/api/auth`,
   `/api/health`, `/api/monitor`, `/v1`, `/otlp`, `/webhooks`) are route files in
-  `apps/studio/src/routes`.
+  `apps/studio/src/routes`. What the console and studio read of the worker is held against its
+  routes in `apps/studio/contract`, by `check-types`: a new read gets its line there.
 - **a table**: `bun run repo db:generate --app {app}` writes the migration; commit its SQL, snapshot
   and journal entry together, or CI fails. Drizzle skips an entry whose `when` is not later than the
   last one it ran, without a word. Migrations run in the new container while the old one still

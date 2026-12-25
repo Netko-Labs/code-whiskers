@@ -8,6 +8,8 @@ export const StudioLimitsSchema = z.object({
   maxConcurrentReviews: InheritedCountSchema,
   errorRetentionDays: InheritedCountSchema,
   telemetryRetentionDays: InheritedCountSchema,
+  ingestErrorsPerMinute: InheritedCountSchema,
+  ingestTelemetryPerMinute: InheritedCountSchema,
 })
 export type StudioLimits = z.infer<typeof StudioLimitsSchema>
 export type LimitName = keyof StudioLimits
@@ -23,5 +25,7 @@ export const LimitsReportSchema = z.object({
   maxConcurrentReviews: LimitOriginSchema,
   errorRetentionDays: LimitOriginSchema,
   telemetryRetentionDays: LimitOriginSchema,
+  ingestErrorsPerMinute: LimitOriginSchema,
+  ingestTelemetryPerMinute: LimitOriginSchema,
 })
 export type LimitsReport = z.infer<typeof LimitsReportSchema>

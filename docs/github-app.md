@@ -34,6 +34,7 @@ New GitHub App.
 | Repository: Issues | Read and write | GitHub keeps a pull request's conversation under issues: mentions there, and the 👀 that says one was heard | Mentions work on review threads only |
 | Repository: Commit statuses | Read | CI that reports statuses instead of checks, before an agent merges | The check runs decide alone and the agent is told so; it waits when GitHub shows that something else is not passing |
 | Account: Email addresses | Read | The address of people who keep theirs private | They sign in with their GitHub `noreply` address |
+| Repository: Merge queues | Read | Only for a repository with a merge queue: GitHub lists the event *Merge group* once this is granted | Nothing, as long as no queue waits for the check |
 
 ### Events
 
@@ -44,6 +45,7 @@ New GitHub App.
 | Pull request review comment | `@<slug>` on a review thread | The bot does not hear mentions there |
 | Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts within about a minute, or a quarter of an hour once the last review is three days old, and the worker spends some of GitHub's hourly quota on looking |
 | Check run, check suite | *Re-run* on the check reviews its pull request again, *Re-run all checks* every open one on that commit | Nothing to tick: GitHub sends both to every App that may write checks |
+| Merge group | Only for a repository with a merge queue that requires the `code-whiskers review` check: the queue tests a commit of its own, and gets the check there at once | The queue waits for the check until it gives up, and drops the pull request |
 
 A permission added later counts once every organization has accepted it: GitHub emails the owners,
 and the installation's page asks too.

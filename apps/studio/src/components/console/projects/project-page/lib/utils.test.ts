@@ -14,6 +14,7 @@ import {
   keyFailureWords,
   lastUsedWords,
   projectDeletionWords,
+  refusalWords,
   signalRowsOf,
   sortKeys,
 } from './utils'
@@ -84,6 +85,21 @@ describe('signalRowsOf', () => {
     const platforms = signalRowsOf(project(), NOW).map(({ platform }) => platform)
     expect(platforms).toEqual(['node', 'otlp', 'otlp'])
   })
+})
+
+test('what was turned away is told in requests, each limit by itself', () => {
+  const perMinute = { errors: 600, telemetry: 30_000 }
+  const wordsFor = (errors: number, telemetry: number) =>
+    refusalWords(project({ refusedToday: { errors, telemetry, perMinute } }))
+  expect(wordsFor(1_240, 0)).toEqual([
+    '1,240 requests were turned away today (UTC). The limit is 600 errors a minute.',
+  ])
+  expect(wordsFor(2, 1)).toEqual([
+    '2 requests were turned away today (UTC). The limit is 600 errors a minute.',
+    '1 request was turned away today (UTC). The limit is 30,000 log lines and spans a minute.',
+  ])
+  expect(refusalWords(project({ refusedToday: null }))).toEqual([])
+  expect(refusalWords(project())).toEqual([])
 })
 
 test('keys in use come first, and the DSN on show says whose it is once there are two', () => {

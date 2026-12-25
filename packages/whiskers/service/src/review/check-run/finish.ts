@@ -4,12 +4,12 @@ import { octokitFor, type PrRef, startCheckRun } from '../github'
 import type { CheckCompletion } from '../types'
 import { isPassed, lastEndOf, sharersOf } from './commit-runs'
 import { sayAgain } from './say-again'
-import type { CheckRun, SharedHead } from './types'
+import type { CheckRun, CheckSubject, SharedHead } from './types'
 import { inSeconds } from './utils'
 
 /** Ends a run, or adds one that is done the moment it exists. */
-async function sendCompletion(
-  { owner, repo, prNumber }: PrRef,
+export async function sendCompletion(
+  { owner, repo, prNumber }: CheckSubject,
   headSha: string,
   runId: number | null,
   done: CheckCompletion,
@@ -30,7 +30,7 @@ async function sendCompletion(
           ...completed,
           name: CHECK_NAME,
           head_sha: headSha,
-          external_id: String(prNumber),
+          ...(prNumber !== null && { external_id: String(prNumber) }),
           output,
         })
       : octokit.request('PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}', {

@@ -11,12 +11,14 @@ const { botHandle } = whiskersEnvConfig.github
 
 const received: { action: string; wanted: string }[] = []
 const rerun: CheckRerunEvent[] = []
+const queued: unknown[] = []
 const mentions: unknown[] = []
 const read: Mention[] = []
 const decided: unknown[] = []
 let isDatabaseDown = false
 let isGithubDown = false
 let isMentionBroken = false
+let isCheckRefused = false
 let isStopping = false
 
 await fakeService({
@@ -29,6 +31,11 @@ await fakeService({
     rerun.push(event)
     const one: CheckRerun = { prNumber: 7, state: 'started', message: 'Reviewing abc1234.' }
     return event.check_suite ? [one, { ...one, prNumber: 8, state: 'running' }] : [one]
+  },
+  answerMergeQueue: async (event: unknown) => {
+    if (isCheckRefused) throw new Error('no answer from GitHub in 8s')
+    queued.push(event)
+    return 'success'
   },
   readMention: async (_ref: unknown, mention: Mention) => {
     if (isGithubDown) throw new Error('no answer from GitHub in 8s')
@@ -74,10 +81,11 @@ const pullRequest = (action: string, patch: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
-  for (const calls of [received, rerun, mentions, read, decided]) calls.length = 0
+  for (const calls of [received, rerun, queued, mentions, read, decided]) calls.length = 0
   isDatabaseDown = false
   isGithubDown = false
   isMentionBroken = false
+  isCheckRefused = false
 })
 // The mock above outlives this file.
 afterEach(() => {
@@ -147,6 +155,37 @@ describe('a check webhook', () => {
     }
     await deliver('check_suite', { action: 'requested', check_suite: { head_sha: 'abc' } })
     expect(rerun).toEqual([])
+  })
+})
+
+describe('a merge queue', () => {
+  const group = {
+    head_sha: 'e'.repeat(40),
+    head_ref: `refs/heads/gh-readonly-queue/main/pr-7-${'0'.repeat(40)}`,
+    base_sha: '0'.repeat(40),
+    base_ref: 'refs/heads/main',
+  }
+  const ask = (patch: Record<string, unknown> = {}) =>
+    deliver('merge_group', { action: 'checks_requested', merge_group: group, repository, ...patch })
+
+  test('that asks for its checks gets ours at once', async () => {
+    const response = await ask()
+    expect([response.status, await response.json()]).toEqual([200, { ok: true, check: 'success' }])
+    expect(queued).toMatchObject([{ merge_group: { head_sha: group.head_sha } }])
+  })
+
+  test('that is done with a commit, or says nothing we can read, gets none', async () => {
+    for (const patch of [{ action: 'destroyed', reason: 'merged' }, { merge_group: undefined }]) {
+      expect((await ask(patch)).status).toBe(200)
+    }
+    expect(queued).toEqual([])
+  })
+
+  test('whose check GitHub did not take is a failed delivery, and asks again', async () => {
+    isCheckRefused = true
+    expect((await ask()).status).toBe(503)
+    isCheckRefused = false
+    expect((await ask()).status).toBe(200)
   })
 })
 

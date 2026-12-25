@@ -10,6 +10,13 @@ export const whiskersProjectKeySchema = z.object({
   lastUsedAt: z.coerce.date().nullable().default(null),
 })
 
+/** Requests turned away unread since midnight UTC, and what the project may send in a minute now. */
+const whiskersRefusedSchema = z.object({
+  errors: z.number(),
+  telemetry: z.number(),
+  perMinute: z.object({ errors: z.number(), telemetry: z.number() }),
+})
+
 export const whiskersProjectSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -22,6 +29,8 @@ export const whiskersProjectSchema = z.object({
   lastEventAt: z.coerce.date().nullable().default(null),
   lastLogAt: z.coerce.date().nullish(),
   lastSpanAt: z.coerce.date().nullish(),
+  /** Null while nothing was; an older worker does not say. */
+  refusedToday: whiskersRefusedSchema.nullish(),
 })
 export const whiskersProjectListSchema = z.array(whiskersProjectSchema)
 

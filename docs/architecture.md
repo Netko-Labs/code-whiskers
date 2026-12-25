@@ -10,7 +10,7 @@ limits are. What the reviewer does for the people on a pull request is in
 | Data | [Studio's tables](#studios-tables) · [Whiskers' tables](#whiskers-tables) · [Postgres](#postgres) |
 | Access and decisions | [Who gets in](#who-gets-in) · [Decisions about issues](#decisions-about-issues) · [Alerts](#alerts) |
 | Reviews | [The life of a review](#the-life-of-a-review) · [The fix loop](#the-fix-loop) · [Review providers](#review-providers) |
-| Incoming data | [Errors](#errors) · [Releases](#releases) · [Logs and traces](#logs-and-traces) |
+| Incoming data | [What a project may send](#what-a-project-may-send) · [Errors](#errors) · [Releases](#releases) · [Logs and traces](#logs-and-traces) |
 | Operation | [Background work](#background-work) · [Deploying](#deploying) · [Known limits](#known-limits) · [Not built](#not-built) |
 
 ## The one rule
@@ -90,6 +90,11 @@ and `/v1/repositories` therefore return the statuses named in `?status=`, and wi
 `latest`. For the same reason a topic from after the first release of `/realtime` goes out in a
 message of its own (`LATE_TOPICS`): an older tab drops that one and still hears the others.
 
+**A field that is read is a field that is sent.** `apps/studio/contract` puts the worker's routes
+next to the schemas the console and studio read them with, and `check-types` fails when a schema
+names what no route sends, or in another form. It is types alone, so nothing of the worker gets into
+studio's build. A new read gets its line there; a test names the one that is missing.
+
 ## Routes
 
 Studio has the public address. What it answers itself:
@@ -123,7 +128,7 @@ The worker's `/v1`, the way studio and scripts read it:
 
 | Under `/v1` | |
 | --- | --- |
-| `overview`, `instance`, `usage` | What happened in a range; what is stored and whether reviews keep up; rows per day |
+| `overview`, `instance`, `usage` | What happened in a range; what is stored and whether reviews keep up; rows per day, and what its reviews cost |
 | `pull-requests`, `repositories`, `reviews`, `reviews/:id`, `reviews/:id/pull-request` | Reviews and their findings |
 | `reviews/pr/:owner/:repo/:number`, `…/brief`, `POST reviews/rerun` | The verdict contract, the merge brief, another review |
 | `hotspots`, `hotspots/findings` | Findings per directory |
@@ -314,7 +319,7 @@ account, and only its owner changes it. `tab`, `query` and `service` are how old
 | Key | |
 | --- | --- |
 | `instance.name` | |
-| `instance.limits` | Reviews at once, days to keep errors, days to keep logs and traces |
+| `instance.limits` | Reviews at once, days to keep errors, days to keep logs and traces, what a project may send in a minute |
 | `reviewer.settings` | Provider, models, effort, turns, budget |
 | `reviewer.credential.<NAME>` | One provider key, encrypted with `ENCRYPTION_KEY` |
 | `github.approved_installations` | Who gets in |
@@ -378,8 +383,8 @@ because the event it came with is the first one retention deletes. `culprit` is 
 app's own code in the newest event that had one. The columns of the lifecycle mirror what studio
 decided: `status`, `resolved_at`, `resolved_in_release`, `archived_until`, and
 `archive_until_events` and `archive_until_users`, which are totals to reach. `regressed_at` and
-`unarchived_at` are the last time a resolve did not hold and an archive ran out; a later decision
-keeps both.
+`unarchived_at` are the last time a resolve did not hold and an archive ran out, which is when the
+event arrived that showed it; a later decision keeps both.
 
 **`event`** is one error as the SDK sent it, unique by `project_id` and `event_id`, so a retry is
 stored once. `user_key` is a hash of the user's id, else email, else IP: counting people needs no
@@ -401,7 +406,8 @@ which put the spans of a short trace in order.
 
 **`usage_day`** counts what was stored per UTC day, kind and project. It outlives the rows and the
 project. A counted day has a row even at zero, so a day without one is unknown. A count never
-shrinks.
+shrinks. `refused_errors` and `refused_telemetry` count requests a limit turned away. They leave no
+row behind to count again, so they are added up as they happen, and `/v1/usage` leaves them out.
 
 ## Postgres
 
@@ -439,7 +445,8 @@ somebody known without access gets a 403 with `reason: "no-instance-access"`.
   is posted to it; a removal it did not hear is a lost webhook, which GitHub is asked for again.
 - **GitHub is asked again** on every load of the console, and for each membership once a day, so an
   API key does not outlive its owner's access. When GitHub does not answer for an account, nothing
-  about it changes.
+  about it changes. Somebody who took their consent back on GitHub signs in again before their own
+  sync runs; any other failure is said as one, and may be tried again.
 - **A reinstall is the same account.** It gets a new `installation_id`, and the next sync moves
   everything over from the old one: approval, members, memory, rules, destinations, saved queries
   and decisions.
@@ -485,9 +492,10 @@ sequenceDiagram
   issue whose events name no release is resolved now, and the console says so.
 - **An undo sends what was held before** (when it was resolved, the release, the totals), and the
   worker puts that back instead of deciding again.
-- **The way back is told until studio answers**, for two minutes. The entry carries the id of the
-  event behind it, so a repeat changes nothing and a late one leaves a newer decision alone. The
-  timeline and the alerts of a regression are one transaction.
+- **The way back is told at once, then every minute until studio answers.** What the worker did not
+  get to say before it was stopped, the next one says: it looks 15 minutes back, as for the alerts.
+  The entry carries the id of the event behind it, so a repeat changes nothing and a late one leaves
+  a newer decision alone. The timeline and the alerts of a regression are one transaction.
 
 ## Alerts
 
@@ -595,6 +603,14 @@ stateDiagram-v2
   a check is for its own pull request, *Re-run all checks* for each of them (`review/run/rerun.ts`).
   One that GitHub is silent about is queued as we know it: another delivery of the event would have
   the others read twice.
+- **A merge queue** waits for the required checks on commits it builds itself. `merge_group` is
+  answered at once, from the database (`review/merge-queue`): the name of the queue's branch says
+  which pull request is last on it, and the check carries what stands there. A review whose verdict
+  is on GitHub while its row is still open counts already, because that green check is what let the
+  pull request into the queue. `neutral` stands for nothing to go by: a paused repository, no
+  review, a branch that names no pull request. When GitHub does not take the check, or studio does
+  not say which blocker of a green pull request was dismissed, the answer is 503, and the event is
+  asked for again.
 - **A new base branch is another diff**, whichever webhook names it first; the one about it
   (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
   one transaction. A verdict stands only for the branch it was about (`base_ref`).
@@ -724,6 +740,28 @@ so another agent SDK fits beside it.
 keys the worker holds, and every problem among them by the name of the variable that mends it,
 GitHub's included.
 
+## What a project may send
+
+The key in a DSN is public: whoever opens the page can read it. So each project has two budgets,
+**errors** (an envelope or a `/store` that brings an event, a deploy report) and **telemetry** (each
+log line and each span). A budget holds one minute's worth, 600 and 30,000 unless `instance.limits`
+says otherwise, and refills evenly. It lives in the worker's memory while a project sends.
+
+- **An empty budget is noticed before the body is read.** The answer is a 429 with `Retry-After`,
+  the whole seconds until something fits again, 60 at most. A Sentry SDK gets
+  `X-Sentry-Rate-Limits` beside it, which holds back errors and nothing else it sends.
+- **A batch goes in whole.** One bigger than what is left takes the budget below zero. An exporter
+  sends a refused batch again as it was, so one that never fits would come back for ever.
+- **Some things cost nothing**: an envelope without an event, and the event the console sends to
+  test a DSN.
+- **Ingest does not ask studio.** It goes by the limits studio named last, which a loop asks for
+  every minute.
+- **What was turned away is said** once a minute: a line in the worker's log, `usage_day`, and
+  `refusedToday` of the project. It counts requests, not errors or lines: one is turned away
+  unread, an SDK that was told to wait sends none, and an exporter's refused batch comes again.
+- **An alert counts what was let in**, which by default is 3,600 errors in 5 minutes at most. A rule
+  that waits for more never fires, so a high threshold needs a limit to match.
+
 ## Errors
 
 **Coming in.** A Sentry SDK posts to `/api/:projectId/envelope` or `/store` with an enabled client
@@ -814,7 +852,8 @@ processes, each safe to run in two containers at once.
 | Open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub |
 | Lost webhooks | 2 min | Reads the App's delivery log, which GitHub keeps for three days, and asks again for events that never arrived. The only way a push nobody heard of gets reviewed |
 | Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and which conversations were resolved until GitHub sends their events. [How long](reviews.md#answering-a-finding) |
-| Alerts | 1 min | Evaluates the rules |
+| Alerts | 1 min | Evaluates the rules, and says again which issues came back when studio has not heard of it |
+| Intake | 1 min | Asks studio what a project may send, and stores how many requests were turned away |
 | Usage | 1 h | Counts yesterday and today into `usage_day`, further back after the worker was down |
 | Retention | 1 h | Deletes logs, spans and events past their days |
 
@@ -871,6 +910,8 @@ database: `update alert_rule set state = 'muted' where state = 'waiting'`.
 - **An outgoing proxy that allows by host name refuses webhooks.** An alert's address is resolved
   and checked, and then connected to by that address. Let studio out directly, or allow the
   addresses.
+- **Each worker counts for itself what a project may send.** Two of them let in twice as much, and
+  one that starts knows of nothing that was sent before.
 - **An export delivered twice counts twice.** OTLP gives a batch no id. It happens when the answer
   to the first one got lost on the way; one the worker refused was never stored.
 - **An alert may arrive twice** when the receiver takes longer than eight seconds to answer, because
@@ -887,7 +928,6 @@ database: `update alert_rule set state = 'muted' where state = 'waiting'`.
 | Usage pushed into studio | Machines produce it at volume. And a copy that stops moving would read as a quiet day instead of a worker that is down |
 | Daily partitions, and rollups per minute | A time index and deletion by age carry seven days. Next when volume asks for it; after that TimescaleDB, then old rows as Parquet read with DuckDB, before any second database |
 | A table of services, or of regressions | A service is the name its rows carry. When an issue came back is on the issue and in its timeline |
-| A limit on what may be sent | Retention holds the disk, and Settings → General shows what comes in |
 | A vector store for memory | Full text ranks a few hundred notes well enough, and people can see why a note matched |
 | Roles, or members who see only some accounts | One team runs one instance |
 | Commits pushed by the bot, and a sandbox for them | It suggests, people and their agents push. A reviewer that cannot write needs no sandbox |

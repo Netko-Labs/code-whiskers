@@ -86,11 +86,23 @@ describe('PATCH /instance', () => {
 })
 
 describe('PATCH /instance/limits', () => {
-  const limits = { maxConcurrentReviews: 5, errorRetentionDays: 365, telemetryRetentionDays: null }
+  const limits = {
+    maxConcurrentReviews: 5,
+    errorRetentionDays: 365,
+    telemetryRetentionDays: null,
+    ingestErrorsPerMinute: 1_200,
+    ingestTelemetryPerMinute: null,
+  }
 
   test('a member sets them, and clears one with null', async () => {
     expect((await request('PATCH', '/limits', limits)).status).toBe(200)
     expect(limitsSaved).toEqual([{ userId: 'u1', limits }])
+  })
+
+  test('a tab from before the last two may leave them out', async () => {
+    const { ingestErrorsPerMinute: _, ingestTelemetryPerMinute: __, ...known } = limits
+    expect((await request('PATCH', '/limits', known)).status).toBe(200)
+    expect(limitsSaved).toEqual([{ userId: 'u1', limits: known }])
   })
 
   test.each([
@@ -99,6 +111,8 @@ describe('PATCH /instance/limits', () => {
     { errorRetentionDays: 0 },
     { telemetryRetentionDays: 1.5 },
     { errorRetentionDays: '30' },
+    { ingestErrorsPerMinute: 0 },
+    { ingestTelemetryPerMinute: 10_000_001 },
   ])('refuses %o', async (wrong) => {
     expect((await request('PATCH', '/limits', { ...limits, ...wrong })).status).toBe(422)
     expect(limitsSaved).toEqual([])

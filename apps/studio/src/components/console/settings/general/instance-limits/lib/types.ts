@@ -27,8 +27,8 @@ export type LimitsForm = {
   errors: ParsedLimits['errors']
   /** What the worker runs with now; empty while it has not said. */
   origins: LimitOrigins
-  /** The worker was asked and did not say. */
-  isWorkerSilent: boolean
+  /** The worker was asked and has not answered yet. */
+  isWorkerPending: boolean
   /** What saving deletes, or null when it deletes nothing. */
   loss: string | null
   isEdited: (name: LimitName) => boolean

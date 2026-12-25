@@ -1,57 +1,19 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { app } from '@code-whiskers/whiskers-api'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { MAX_EVENT_BYTES } from '@code-whiskers/whiskers-service'
-import { INTERNAL_TOKEN, logged } from './setup'
-
-type Key = { id: string; publicKey: string }
-type Project = { id: string; keys: [Key, ...Key[]] }
-type IssuePage = { issues: { id: string; title: string; eventCount: number }[]; total: number }
-
-const call = (
-  method: string,
-  path: string,
-  body?: RequestInit['body'],
-  headers: Record<string, string> = {},
-) => app.handle(new Request(`http://whiskers.test${path}`, { method, headers, body }))
-
-/** `/v1` as studio reaches it. */
-async function v1<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const answer = await call(method, `/v1${path}`, body ? JSON.stringify(body) : undefined, {
-    authorization: `Bearer ${INTERNAL_TOKEN}`,
-    'content-type': 'application/json',
-  })
-  expect(answer.status).toBe(200)
-  return (await answer.json()) as T
-}
-
-const newProject = (name: string) => v1<Project>('POST', '/projects', { name })
-const issuesOf = (project: Project) => v1<IssuePage>('GET', `/issues?projectId=${project.id}`)
-
-const thrown = (value: string, patch: Record<string, unknown> = {}) => ({
-  event_id: crypto.randomUUID().replaceAll('-', ''),
-  exception: {
-    values: [
-      {
-        type: 'TypeError',
-        value,
-        stacktrace: { frames: [{ filename: 'src/cart.ts', function: 'total', lineno: 12 }] },
-      },
-    ],
-  },
-  ...patch,
-})
-
-/** As the SDKs send it: a header line, then an item header and its payload. */
-const envelope = (event: Record<string, unknown>) =>
-  [{ event_id: event.event_id }, { type: 'event' }, event].map((x) => JSON.stringify(x)).join('\n')
-
-const send = (project: Project, event: Record<string, unknown>, key = project.keys[0].publicKey) =>
-  call('POST', `/api/${project.id}/envelope/`, envelope(event), {
-    'x-sentry-auth': `Sentry sentry_version=7, sentry_key=${key}, sentry_client=test/1`,
-  })
+import {
+  call,
+  issuesOf,
+  type Key,
+  logged,
+  newProject,
+  type Project,
+  send,
+  thrown,
+  v1,
+} from './setup'
 
 beforeEach(() => emptyTestDatabase(db))
 

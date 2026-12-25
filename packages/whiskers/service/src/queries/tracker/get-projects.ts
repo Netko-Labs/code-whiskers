@@ -1,6 +1,7 @@
 import { issueTable, projectKeyTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { asc, count, eq, sql } from 'drizzle-orm'
+import { getRefusedToday } from '../usage'
 import type { ProjectSummary } from './types'
 
 const PROJECT_COLUMNS = {
@@ -15,7 +16,7 @@ const PROJECT_COLUMNS = {
 
 /** Projects with their keys and how much they have sent: a DSN is only useful next to proof. */
 async function summaries(projectId?: string): Promise<ProjectSummary[]> {
-  const [projects, keys, issues] = await Promise.all([
+  const [projects, keys, issues, refused] = await Promise.all([
     db
       .select(PROJECT_COLUMNS)
       .from(projectTable)
@@ -35,6 +36,7 @@ async function summaries(projectId?: string): Promise<ProjectSummary[]> {
       .from(issueTable)
       .where(projectId ? eq(issueTable.projectId, projectId) : undefined)
       .groupBy(issueTable.projectId),
+    getRefusedToday(),
   ])
   const issuesBy = new Map(issues.map((row) => [row.projectId, row]))
   return projects.map((project) => ({
@@ -42,6 +44,7 @@ async function summaries(projectId?: string): Promise<ProjectSummary[]> {
     keys: keys.filter((key) => key.projectId === project.id),
     issues: issuesBy.get(project.id)?.all ?? 0,
     openIssues: issuesBy.get(project.id)?.open ?? 0,
+    refusedToday: refused.get(project.id) ?? null,
   }))
 }
 

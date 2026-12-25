@@ -7,7 +7,7 @@ import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
 import { inTime } from '../in-time'
 import { applyDecision } from '../recompute'
-import { COUNTING_MS, GRAPHQL_METHOD, HISTORY_DEPTH } from './constants'
+import { COUNTING_MS, GRAPHQL_METHOD, HISTORY_DEPTH, QUEUE_ONLY, QUEUE_REFUSAL } from './constants'
 import type { BaseRules, MergeMethod, MergeOutcome } from './types'
 import { blockedReason, historyOf, pickMergeMethod } from './utils'
 
@@ -46,7 +46,7 @@ async function baseRules(octokit: Octokit, ref: PrRef, branch: string): Promise<
       requiredChecks.push(...checks.map((check) => check.context))
     }
   }
-  return { allowed, requiredChecks }
+  return { allowed, requiredChecks, hasQueue: rules.some(({ type }) => type === 'merge_queue') }
 }
 
 async function enableAutoMerge(
@@ -136,6 +136,7 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
       .then(({ data }) => data.map((c) => ({ parents: c.parents, message: c.commit.message })))
       .catch(() => []),
   ])
+  if (rules.hasQueue && !body.isAuto) return { error: QUEUE_ONLY }
   const choice = pickMergeMethod({
     repoAllows: {
       merge: repo.allow_merge_commit,
@@ -193,7 +194,10 @@ export async function mergePullRequest(body: AgentMergeBody): Promise<MergeOutco
   } catch (error) {
     // When GitHub's answer gets lost, Octokit asks again, and a merged pull request is refused.
     const sha = await mergeCommitOf(octokit, ref)
-    if (!sha) return { error: `GitHub refused the merge: ${messageOf(error)}` }
+    if (!sha) {
+      const why = messageOf(error)
+      return { error: QUEUE_REFUSAL.test(why) ? QUEUE_ONLY : `GitHub refused the merge: ${why}` }
+    }
     logger.info({ ...ref, method, sha }, 'merged for a coding agent, though GitHub did not say so')
     return { merged: true, method, sha }
   }

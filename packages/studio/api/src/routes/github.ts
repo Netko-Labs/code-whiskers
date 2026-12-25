@@ -4,7 +4,6 @@ import {
   RepositoryWatchSchema,
 } from '@code-whiskers/studio-domain'
 import {
-  GithubUnasked,
   getOrganizationsForUser,
   getRepositoriesForUser,
   setRepositoryWatched,
@@ -32,14 +31,7 @@ export const githubRoutes = new Elysia({ name: 'github' })
     },
   )
   // (◕‿◕) match GitHub again — on every console load, or `fresh` when a person asks
-  .post(
-    '/orgs/sync',
-    { auth: true, query: GithubSyncQuerySchema },
-    ({ request, query, user, status }) => {
-      allowSlowAnswer(request)
-      return syncGithubInstallations(user.id, { isFresh: query.fresh }).catch((error: unknown) => {
-        if (error instanceof GithubUnasked) return status(424, error.message)
-        throw error
-      })
-    },
-  )
+  .post('/orgs/sync', { auth: true, query: GithubSyncQuerySchema }, ({ request, query, user }) => {
+    allowSlowAnswer(request)
+    return syncGithubInstallations(user.id, { isFresh: query.fresh })
+  })

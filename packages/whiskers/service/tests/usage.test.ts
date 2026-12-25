@@ -26,8 +26,13 @@ const logLines = (project: string, ...times: string[]) =>
     times.map((time) => ({ service: 's', level: 'INFO', message: 'm', timestamp: at(time) })),
   )
 
-const reviewOn = (time: string, status: Review['status'] = 'completed') =>
+const reviewOn = (
+  time: string,
+  status: Review['status'] = 'completed',
+  spent: Partial<Review> = {},
+) =>
   db.insert(reviewTable).values({
+    ...spent,
     owner: 'acme',
     repo: 'web',
     prNumber: 1,
@@ -77,13 +82,15 @@ describe('the first pass', () => {
     await eventOn('18T08:00')
     await reviewOn('17T08:00')
     await rollUpUsage(NOW)
-    expect(await getUsage(5, NOW)).toEqual([
-      { day: '2026-12-16', events: null, logs: null, spans: null, reviews: null },
-      { day: '2026-12-17', events: null, logs: null, spans: null, reviews: 1 },
-      { day: '2026-12-18', events: 1, logs: 1, spans: null, reviews: 0 },
-      { day: '2026-12-19', events: 0, logs: 1, spans: 1, reviews: 0 },
-      { day: '2026-12-20', events: 0, logs: 2, spans: 0, reviews: 0 },
-    ])
+    expect(await getUsage(5, NOW)).toEqual(
+      [
+        { day: '2026-12-16', events: null, logs: null, spans: null, reviews: null },
+        { day: '2026-12-17', events: null, logs: null, spans: null, reviews: 1 },
+        { day: '2026-12-18', events: 1, logs: 1, spans: null, reviews: 0 },
+        { day: '2026-12-19', events: 0, logs: 1, spans: 1, reviews: 0 },
+        { day: '2026-12-20', events: 0, logs: 2, spans: 0, reviews: 0 },
+      ].map((entry) => ({ ...entry, costUsd: null })),
+    )
   })
 
   test('leaves out the day retention has already taken a part of', async () => {
@@ -119,6 +126,18 @@ test('a push is a review once it was read, not while it waits nor when a newer o
     .where(eq(reviewTable.status, 'pending'))
   await rollUpUsage(NOW)
   expect(await reviews()).toEqual([1, 1])
+})
+
+test('a day has a cost when every review that a model read that day has a price', async () => {
+  const paid = (costUsd: number | null) => ({ inputTokens: 900, costUsd })
+  await reviewOn('18T08:00', 'completed', paid(0.25))
+  await reviewOn('18T09:00', 'failed', paid(0.5))
+  await reviewOn('18T10:00', 'completed', { diffScope: 'docs' })
+  await reviewOn('18T11:00', 'superseded', paid(4))
+  await reviewOn('19T08:00', 'completed', paid(0.25))
+  await reviewOn('19T09:00', 'completed', paid(null))
+  await reviewOn('20T09:00', 'completed', { diffScope: 'docs' })
+  expect((await getUsage(3, NOW)).map((entry) => entry.costUsd)).toEqual([0.75, null, null])
 })
 
 describe('with a retention set in the console', () => {

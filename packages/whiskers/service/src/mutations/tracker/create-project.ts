@@ -75,6 +75,7 @@ export const createProject = async (
       keys: [key],
       issues: 0,
       openIssues: 0,
+      refusedToday: null,
       lastEventAt: null,
       lastLogAt: null,
       lastSpanAt: null,

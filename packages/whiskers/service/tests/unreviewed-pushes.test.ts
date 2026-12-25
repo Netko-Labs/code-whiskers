@@ -29,7 +29,7 @@ describe('a push that a newer one, or the merge, took the point from', () => {
     await pushed({ status: 'completed', verdict: 'approve', createdAt: minutesAgo(5) })
     await pushed({ status: 'superseded', createdAt: minutesAgo(1) })
     await pushed({ prNumber: 2, status: 'superseded' })
-    const verdicts = await reviewVerdictsOf('acme/shop', [1, 2])
+    const verdicts = await reviewVerdictsOf('Acme/Shop', [1, 2])
     expect([...verdicts]).toMatchObject([[1, { status: 'completed', verdict: 'approve' }]])
   })
 })

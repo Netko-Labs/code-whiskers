@@ -25,6 +25,9 @@ const SERVER = `
   })
 `
 
+const JOURNAL = 'apps/demo/dist/migrate/drizzle/meta/_journal.json'
+const ONE_MIGRATION = '{"entries":[{"tag":"0000_notes"}]}'
+
 // A third of the minute a test gets, so what ends it says what was missing.
 const PATIENCE_MS = 20_000
 
@@ -88,15 +91,31 @@ describe('smoke', () => {
   test('fails when the app answers and its migrations never ran', async () => {
     repo.write('apps/demo/dist/migrate.js', MIGRATE)
     repo.write('apps/demo/dist/index.js', SERVER)
-    repo.write(
-      'apps/demo/dist/migrate/drizzle/meta/_journal.json',
-      '{"entries":[{"tag":"0000_notes"}]}',
-    )
+    repo.write(JOURNAL, ONE_MIGRATION)
 
     const { exitCode, output } = await repo.runBeside('smoke')
 
     expect(exitCode).toBe(1)
     expect(output).toContain('demo answers with 0 of its 1 migrations applied')
+    expect(output).toContain('relation "drizzle.__drizzle_migrations" does not exist')
+  })
+
+  test('says what the database said when that is not about migrations', async () => {
+    repo.write(
+      'apps/demo/dist/migrate.js',
+      `const database = new Bun.SQL(process.env.DATABASE_URL)
+       await database.unsafe('create schema drizzle')
+       await database.unsafe('create view drizzle.__drizzle_migrations as select 1 / 0 as hash')
+       await database.close()`,
+    )
+    repo.write('apps/demo/dist/index.js', SERVER)
+    repo.write(JOURNAL, ONE_MIGRATION)
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('did not say what is applied there: division by zero')
+    expect(output).not.toContain('migrate.js first')
   })
 
   test('fails when the command it ran does', async () => {

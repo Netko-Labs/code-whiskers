@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { countOf } from '@/components/shared/stats'
+import { countOf, formatInteger } from '@/components/shared/stats'
 import {
   type WhiskersProject,
   type WhiskersProjectKey,
@@ -65,6 +65,22 @@ export function signalRowsOf(project: WhiskersProject, now = new Date()): Signal
       platform: 'otlp',
     },
   ]
+}
+
+/** Requests, because nobody read what was in one that was turned away. */
+export function refusalWords({ refusedToday }: WhiskersProject): string[] {
+  if (!refusedToday) return []
+  const { errors, telemetry, perMinute } = refusedToday
+  const words: [number, string][] = [
+    [errors, countOf(perMinute.errors, 'error')],
+    [telemetry, `${formatInteger(perMinute.telemetry)} log lines and spans`],
+  ]
+  return words
+    .filter(([count]) => count > 0)
+    .map(
+      ([count, limit]) =>
+        `${countOf(count, 'request was', 'requests were')} turned away today (UTC). The limit is ${limit} a minute.`,
+    )
 }
 
 export const lastUsedWords = (

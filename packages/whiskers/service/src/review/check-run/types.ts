@@ -13,6 +13,9 @@ export type LastWord = {
 
 type ListedRuns = Awaited<ReturnType<Octokit['rest']['checks']['listForRef']>>
 
+/** Whom a run is about; null on a commit that names no pull request. */
+export type CheckSubject = Omit<PrRef, 'prNumber'> & { prNumber: number | null }
+
 /** One of our runs on a commit; its `external_id` is the number of the pull request it is about. */
 export type CheckRun = Pick<
   ListedRuns['data']['check_runs'][number],

@@ -7,8 +7,8 @@ import { cursorFor } from './utils'
 
 /**
  * Event triggers (new issue, reviews) read since the cursor and fire per subject; rate triggers
- * read their sliding window. Regressions are not here: studio alerts on them as ingest reports
- * them. Studio throttles and dedupes; this only finds what holds.
+ * read their sliding window. Regressions are not here: studio alerts on them when it hears that the
+ * issue came back. Studio throttles and dedupes; this only finds what holds.
  */
 export async function evaluateRule(rule: AlertRule, now = new Date()): Promise<AlertEvaluation> {
   const range = { since: cursorFor(rule, now), until: now }

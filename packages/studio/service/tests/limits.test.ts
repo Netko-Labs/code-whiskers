@@ -10,6 +10,8 @@ const INHERITED: Limits = {
   maxConcurrentReviews: null,
   errorRetentionDays: null,
   telemetryRetentionDays: null,
+  ingestErrorsPerMinute: null,
+  ingestTelemetryPerMinute: null,
 }
 
 beforeEach(async () => {
@@ -28,9 +30,23 @@ describe('limits', () => {
   })
 
   test('reach the worker with the reviewer settings it already asks for', async () => {
-    const limits = { maxConcurrentReviews: 5, errorRetentionDays: 365, telemetryRetentionDays: 14 }
+    const limits = {
+      maxConcurrentReviews: 5,
+      errorRetentionDays: 365,
+      telemetryRetentionDays: 14,
+      ingestErrorsPerMinute: 1_200,
+      ingestTelemetryPerMinute: 60_000,
+    }
     await updateLimits('mina', limits)
     expect((await getReviewerSecrets()).limits).toEqual(limits)
+  })
+
+  test('saved without one of them, as an older tab does, keep that one', async () => {
+    await updateLimits('mina', { ...INHERITED, errorRetentionDays: 30, ingestErrorsPerMinute: 50 })
+    const { limits } = await updateLimits('mina', { errorRetentionDays: null })
+    expect(limits).toEqual({ ...INHERITED, ingestErrorsPerMinute: 50 })
+    await updateLimits('mina', { maxConcurrentReviews: 4 })
+    expect((await getLimits()).limits).toEqual({ ...limits, maxConcurrentReviews: 4 })
   })
 
   test('a row written before a limit existed leaves that one inherited', async () => {

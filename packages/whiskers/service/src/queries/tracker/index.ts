@@ -6,6 +6,7 @@ export * from './get-issues'
 export * from './get-overview'
 export * from './get-project'
 export * from './get-projects'
+export * from './get-reopenings'
 export * from './get-repository-issues'
 export {
   FIRST_RELEASE,
