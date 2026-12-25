@@ -253,7 +253,7 @@ for a list of their own with `regressed=true` and `returned=true`, everything th
 person with `attention=true`) and a 14-day trend;
 `/v1/issues/:id`, `/v1/issues/:id/events` and `/v1/issues/:id/events/:eventId` read one issue, an
 event with its chain of causes, request, user and contexts as sent (credentials are named, their
-values hidden); `/v1/issues/environments` lists what `environment` can filter on.
+values and any card number hidden); `/v1/issues/environments` lists what `environment` can filter on.
 
 ## Deploy
 

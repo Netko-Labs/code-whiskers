@@ -9,8 +9,8 @@ export type Railpack = {
   }
 }
 
-/** Drizzle's list of the migrations there are, next to their SQL. */
-export type MigrationJournal = { entries: { tag: string }[] }
+/** Drizzle's list of the migrations there are, next to their SQL; `when` is what it applies them by. */
+export type MigrationJournal = { entries: { tag: string; when: number }[] }
 
 export type Container = {
   appName: string

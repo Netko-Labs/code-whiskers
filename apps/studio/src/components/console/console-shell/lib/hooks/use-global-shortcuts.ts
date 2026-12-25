@@ -16,7 +16,7 @@ export function useGlobalShortcuts(): void {
       const store = useConsoleStore.getState()
       if (isCombo(event, 'mod+k')) {
         event.preventDefault()
-        store.setPaletteOpen(!store.isPaletteOpen)
+        if (!event.repeat) store.setPaletteOpen(!store.isPaletteOpen)
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
@@ -29,7 +29,7 @@ export function useGlobalShortcuts(): void {
       }
       if (event.key === '[' && hasSidebar()) {
         event.preventDefault()
-        store.toggleNav()
+        if (!event.repeat) store.toggleNav()
         return
       }
       const target =

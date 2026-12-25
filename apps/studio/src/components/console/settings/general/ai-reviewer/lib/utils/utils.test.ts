@@ -218,6 +218,15 @@ describe('model search', () => {
     ])
   })
 
+  test.each([
+    [1_048_576, '1.05M context'],
+    [4_194_304, '4.19M context'],
+    [262_144, '262k context'],
+  ])('a context of %p tokens reads %p', (context, words) => {
+    const summary = modelSummary({ ...haiku, context, inputCost: null, tier: null })
+    expect(summary.replaceAll('\u00a0', ' ')).toBe(words)
+  })
+
   test('matches id or name, any case', () => {
     expect(matchesModel(haiku, 'HAIKU 5')).toBe(true)
     expect(matchesModel(haiku, 'claude-haiku')).toBe(true)

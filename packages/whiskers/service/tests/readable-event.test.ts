@@ -78,6 +78,28 @@ describe('what a reader is not shown', () => {
       cvv: '',
     })
   })
+
+  test.each([
+    ['card=4111 1111 1111 1111&step=2', 'card=[hidden]&step=2'],
+    ['pan=4111111111111111', 'pan=[hidden]'],
+    ['cc=4111+1111+1111+1111&dd=4111%201111%201111%201111', 'cc=[hidden]&dd=[hidden]'],
+    ['charging 5555-5555-5555-4444 failed.', 'charging [hidden] failed.'],
+    ['{"payment":{"account":"3782 822463 10005"}}', { payment: { account: '[hidden]' } }],
+    ['{"payment":{"account":378282246310005}}', { payment: { account: '[hidden]' } }],
+  ])('a card number is hidden under any name: %p', (data, shown) => {
+    expect(normalizeEvent({ request: { data } }).request?.data).toEqual(shown)
+  })
+
+  test.each([
+    'order=4111111111111112',
+    'at 1798168352466003',
+    'call +49 1512 3456 789',
+    'rate 0.4111111111111111',
+    'trace 4111111111111111abcdef0123456789',
+    '4111111111111111-2222-3333',
+  ])('a long number that is no card stays: %p', (data) => {
+    expect(normalizeEvent({ request: { data } }).request?.data).toBe(data)
+  })
 })
 
 describe('what a page cannot hold', () => {

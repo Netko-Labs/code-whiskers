@@ -103,6 +103,47 @@ describe('db:generate', () => {
   })
 })
 
+describe('build', () => {
+  const drizzle = 'packages/demo/repository/src/db/drizzle'
+  const building = (entries: { tag: string; when: number }[]) => {
+    repo.write('apps/demo/src/index.ts', 'export {}')
+    repo.write('packages/demo/repository/src/db/migrate.ts', 'export {}')
+    repo.write(`${drizzle}/0000_notes.sql`)
+    repo.write(`${drizzle}/0001_tags.sql`)
+    repo.write(`${drizzle}/meta/_journal.json`, JSON.stringify({ entries }))
+    return repo.runBeside('build', '--app', 'demo')
+  }
+
+  test('ships the migrations next to the server', async () => {
+    const { exitCode } = await building([
+      { tag: '0000_notes', when: 1 },
+      { tag: '0001_tags', when: 2 },
+    ])
+
+    expect(exitCode).toBe(0)
+    expect(repo.has('apps/demo/dist/migrate/migrate.js')).toBe(true)
+    expect(repo.has('apps/demo/dist/migrate/drizzle/0001_tags.sql')).toBe(true)
+  })
+
+  test('fails on a migration whose file is missing', async () => {
+    const { exitCode, output } = await building([{ tag: '0002_lost', when: 1 }])
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('files that do not exist: 0002_lost.sql')
+  })
+
+  // Drizzle applies what is stamped later than the last one a database has, and says nothing of the rest
+  test('fails on a migration that a database with the one before it would skip', async () => {
+    const { exitCode, output } = await building([
+      { tag: '0000_notes', when: 2 },
+      { tag: '0001_tags', when: 1 },
+    ])
+
+    expect(exitCode).toBe(1)
+    expect(output).toContain('a deploy would skip: 0001_tags')
+  })
+})
+
 describe('without portless', () => {
   const inherited = process.env.PORT
   beforeEach(() => {

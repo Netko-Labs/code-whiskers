@@ -1,4 +1,5 @@
 import { MAX_VALUE_DEPTH } from '../../../shared/jsonb'
+import { withoutCards } from './cards'
 import { HIDDEN, MAX_KEYS, MAX_VALUE_CHARS } from './constants'
 import { cut, record } from './loose'
 import type { Loose } from './types'
@@ -26,7 +27,9 @@ const CREDENTIAL_TEXTS = [
 ].map((pattern) => new RegExp(pattern, 'gi'))
 
 export const withoutCredentials = (text: string) =>
-  CREDENTIAL_TEXTS.reduce((shown, pattern) => shown.replace(pattern, `$1${HIDDEN}`), text)
+  withoutCards(
+    CREDENTIAL_TEXTS.reduce((shown, pattern) => shown.replace(pattern, `$1${HIDDEN}`), text),
+  )
 
 /** An SDK sends a body as the text it was. When that is JSON, its names say what to hide. */
 function fieldsOf(text: string): unknown {
@@ -49,6 +52,7 @@ function masked(value: unknown, isCredential: boolean, level = 0, group = ''): u
   const inside = (entry: unknown, isNamed = false, name = '') =>
     masked(entry, isCredential || isNamed, level + 1, name)
   if (typeof value === 'string') return maskedText(value, isCredential, level)
+  if (typeof value === 'number') return withoutCards(`${value}`) === HIDDEN ? HIDDEN : value
   if (Array.isArray(value)) return value.map((entry) => inside(entry))
   if (value === null || typeof value !== 'object') return value
   return Object.fromEntries(
