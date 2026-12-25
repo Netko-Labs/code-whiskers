@@ -1,5 +1,7 @@
 /** The check run the reviewer posts on every head it reviews. */
 export const CHECK_NAME = 'code-whiskers review'
+/** GitHub's list of conversations can be a moment behind what GitHub has just taken. */
+export const LISTED_WITHIN_MS = 60_000
 /**
  * How long someone who is waiting gives GitHub to say where a pull request stands. They hang up after
  * ten seconds, and should hear before that it is GitHub who does not answer.

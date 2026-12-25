@@ -14,7 +14,7 @@ afterEach(() => {
 
 test('what the console says is asked for each decision, however short ago the last one was', async () => {
   Object.assign(app, { internalToken: 'studio' })
-  spyOn(threads, 'fetchBotThreads').mockResolvedValue([])
+  spyOn(threads, 'listThreads').mockResolvedValue({ own: [], foreign: [] })
   let dismissed = ['src/cart.ts: Skips the first item']
   const listed = () => dismissed.map((itemRef) => ({ itemKind: 'finding', itemRef }))
   spyOn(globalThis, 'fetch').mockImplementation((async () => Response.json(listed())) as never)

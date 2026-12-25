@@ -1,8 +1,9 @@
+import { isBotLogin } from '../../shared/bot'
 import { type AskInsider, insidersAmong, isInsider, octokitFor, type PrRef } from '../github'
 import type { PriorThread } from '../types'
 import { MAX_PAGES, THREAD_PAGE, THREADS_QUERY } from './constants'
 import { actorsOf, isOwnFinding, priorThreadOf } from './parse'
-import type { ThreadNode, ThreadsPage } from './types'
+import type { ListedThreads, ThreadNode, ThreadsPage } from './types'
 
 async function threadNodes(ref: PrRef): Promise<ThreadNode[]> {
   const octokit = await octokitFor(ref.owner, ref.repo)
@@ -25,20 +26,34 @@ async function threadNodes(ref: PrRef): Promise<ThreadNode[]> {
   throw new Error(`more than ${MAX_PAGES * THREAD_PAGE} conversations on the pull request`)
 }
 
-/**
- * Every inline thread CodeWhiskers opened on this PR, with whether it was resolved and what
- * insiders answered. This is the reviewer's memory: REST has no resolved flag, so it is GraphQL.
- */
-export async function fetchBotThreads(
+/** Every inline thread on this PR. REST has no resolved flag, so it is GraphQL. */
+export async function listThreads(
   ref: PrRef,
   botHandle: string,
   ask: AskInsider = isInsider,
-): Promise<PriorThread[]> {
-  const nodes = (await threadNodes(ref)).filter((node) => isOwnFinding(node, botHandle))
+): Promise<ListedThreads> {
+  const nodes = await threadNodes(ref)
+  const own = nodes.filter((node) => isOwnFinding(node, botHandle))
   const insiders = await insidersAmong(
     ref,
-    nodes.flatMap((node) => actorsOf(node, botHandle)),
+    own.flatMap((node) => actorsOf(node, botHandle)),
     ask,
   )
-  return nodes.flatMap((node) => priorThreadOf(node, { botHandle, insiders }) ?? [])
+  return {
+    own: own.flatMap((node) => priorThreadOf(node, { botHandle, insiders }) ?? []),
+    foreign: nodes
+      .flatMap(({ root }) => root.nodes)
+      .filter(({ author }) => !isBotLogin(author?.login, botHandle))
+      .map(({ url }) => url),
+  }
+}
+
+/**
+ * Every inline thread CodeWhiskers opened on this PR, with whether it was resolved and what
+ * insiders answered: the reviewer's memory.
+ */
+export async function fetchBotThreads(
+  ...asked: Parameters<typeof listThreads>
+): Promise<PriorThread[]> {
+  return (await listThreads(...asked)).own
 }
