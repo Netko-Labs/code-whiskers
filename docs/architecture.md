@@ -1,534 +1,543 @@
 # Architecture
 
-Two databases, one rule.
+Who owns what, every table, how the parts work together, what runs in the background, and where the
+limits are. What the reviewer does for the people on a pull request is in
+[`reviews.md`](reviews.md), how to run an instance in the [README](../README.md).
 
-> **studio owns what a human creates, configures or owns. whiskers owns what machines
-> produce at volume.**
+| Part | Sections |
+| --- | --- |
+| The two apps | [The one rule](#the-one-rule) · [Between the two apps](#between-the-two-apps) · [Routes](#routes) · [Console pages](#console-pages) |
+| Data | [Studio's tables](#studios-tables) · [Whiskers' tables](#whiskers-tables) · [Postgres](#postgres) |
+| Access and decisions | [Who gets in](#who-gets-in) · [Decisions about issues](#decisions-about-issues) · [Alerts](#alerts) |
+| Reviews | [The life of a review](#the-life-of-a-review) · [The fix loop](#the-fix-loop) · [Review providers](#review-providers) |
+| Incoming data | [Errors](#errors) · [Releases](#releases) · [Logs and traces](#logs-and-traces) |
+| Operation | [Background work](#background-work) · [Deploying](#deploying) · [Known limits](#known-limits) · [Not built](#not-built) |
 
-The test for any table: *if this database vanished, would a human have to re-enter
-something?* Yes → studio. It just re-accumulates → whiskers.
+## The one rule
 
-Studio is the source of truth. Whiskers is a worker: webhooks, LLM reviews, ingest,
-rollups, scheduled jobs. They talk over HTTP, never over each other's tables.
+> **Studio owns what a person creates or decides. Whiskers owns what machines produce at volume.**
 
-**CodeWhiskers is a self-hosted tool, not a service.** One team runs one instance against
-their own GitHub installations. That is a design constraint, not a footnote:
+The test for any table: *if this database vanished, would somebody have to enter something again?*
+Yes: studio. It fills up again by itself: whiskers. One thing breaks the rule. Projects and their
+client keys are made by people and live in whiskers, because ingest checks a key on every event.
 
-- **There is no billing, no plan, no seat count, no quota tier.** Limits are operator
-  settings, not entitlements.
-- **Footprint is a feature.** The whole thing must run on a modest box next to its own
-  Postgres. A design that needs a ClickHouse cluster to show a log chart is a design
-  that does not get installed.
-- **Defaults matter more than ceilings.** Tune for a team of ten with a handful of
-  repos; make the numbers configurable for anyone larger.
-- **`installation_id` is a dimension, not a tenant.** An instance may watch several
-  GitHub orgs; it is not multi-tenant isolation and should not be built like it.
+A team runs CodeWhiskers for itself, against its own GitHub accounts. That shapes the design:
 
-## Boundary contract
+- There is no billing, plan, seat or quota. A limit is a setting of whoever runs the instance.
+- It has to run on a modest box beside its own Postgres. So there is no broker, no cache server and
+  no second kind of store, and defaults fit a team of ten with a handful of repositories.
+- `installation_id` says which GitHub account something belongs to. It narrows what is shown and is
+  no wall: every member sees every approved account.
 
-1. **No foreign keys across databases.** Whiskers stores `installation_id` and `repository_id` as
-   plain values, and studio `project_id` and the ids of issues, reviews and findings. Referential
-   integrity across a network boundary is a lie: a row has to read well when what it names is gone
-   on the other side, and a deleted project is announced.
-2. **Neither app opens the other's connection.** Studio reads whiskers through
-   `/v1/*`, and through `/internal/*` what no browser or script may ask. Whiskers reads studio
-   through `/api/internal/*`, and announces what changed through `POST /api/internal/events` — a
-   refetch hint, never the data. Studio pushes it to open consoles over `/realtime`, a burst as at
-   most one message a second each, next to what changed in studio itself (`triage`: whatever people
-   decide, a finding included, `alerts`, `memory`, `repositories`: whether and how each is
-   reviewed); the browser then reads through `/v1` and `/api` as before. What only the other may
-   write, each posts there: whiskers a dismissal made on GitHub, a note it learned, an alert to
-   deliver, an installation or a project studio has not met; studio a decision about a finding, and
-   the review, reply or merge an agent asks for. One decision is stored on both sides, the **issue
-   lifecycle mirror** below.
-3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
-   `authorization: Bearer …`; the other side compares it in constant time, and an unset token
-   leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
-   On `/v1/*` studio puts it in place of whatever the browser or script sent, once it knows who
-   they are and that they may read; `/internal/*` it never forwards. Webhooks, ingest, OTLP and
-   deploys pass through with their sender's own key. No route takes a body over 25 MiB, GitHub's
-   largest webhook, and studio answers 413 past it. Ingest has tighter limits of its own; sign-in, a
-   deploy report and studio's own routes take 1 MiB at most, because they parse a body before they
-   know who sent it (`withBodyLimit`). The worker's open `/health` answers `checks.token` to whoever
-   presents one, so two apps that hold different tokens are named in Settings → General and not
-   taken for healthy. A shared secret rather than signed tokens: one operator sets both apps up, and
-   a keypair per app is ceremony without a threat behind it.
-4. **Whiskers caches studio config** (approved installations, the reviewer's settings) with a short
-   TTL. A webhook must not block on a studio round trip per event. What a pause has to change at once,
-   and what people decided and taught, the review itself asks afresh, so the next one has it.
-5. **A list keeps to what its reader knows.** The browser parses a review's `status` strictly, and
-   an open tab outlives a deploy, so one new status would empty its lists. `GET /v1/reviews` and
-   `GET /v1/reviews/:id/pull-request` take the statuses to return (`?status=completed,superseded`);
-   without it, `pending`, `running`, `completed` and `failed`. So does `GET /v1/repositories`, which
-   names every repository ever reviewed with its newest review in one of them.
-   `GET /v1/pull-requests` takes them for the review it calls `latest`; without it, any.
+## Between the two apps
 
 ```
-                    studio (source of truth)                whiskers (worker)
+                    studio, the source of truth            whiskers, the worker
                  ┌──────────────────────────┐            ┌────────────────────┐
-  human ────────▶│ identity, connections,   │──/v1/*────▶│ reviews, findings, │
-                 │ rules, projects, triage, │◀─internal──│ issues, events,    │
-                 │ keys, settings           │            │ logs, spans, jobs  │
-                 └──────────────────────────┘            └────────────────────┘
-                          studio-db                            whiskers-db
+  people ───────▶│ accounts, access, memory │── /v1 ────▶│ reviews, findings, │
+  agents         │ decisions, alert rules,  │─ /internal▶│ projects, issues,  │
+  apps           │ keys, settings           │◀─ /api/ ───│ events, releases,  │
+                 └──────────────────────────┘  internal  │ logs, spans        │
+                          studio's database              └────────────────────┘
+                                                          whiskers' database
 ```
 
-## studio-db
+**Neither opens the other's database.** Studio asks the worker on `/v1/*`, and on `/internal/*` for
+what no browser or script may ask. The worker asks studio on `/api/internal/*`. Ids of the other
+side (`installation_id`, `repository_id`, `project_id`, an issue's or a review's) are plain values
+without a foreign key, so a row has to read well when what it names is gone.
 
-### Identity — exists
+**What only the other may store, each sends there.** Whiskers sends a dismissal made on GitHub, a
+note it learned, an alert to deliver, and an installation or a project studio has not met. Studio
+sends a decision about a finding, and the review, reply or merge a coding agent asks for. One thing
+is stored on both sides: an issue's lifecycle, which studio decides and ingest acts on.
 
-`user` `session` `account` `verification` `jwks` — better-auth owns these. `user.github_login`
-is ours, and better-auth never reads it. It copies `name` and `image` from GitHub once, at the first
-sign-in; the GitHub sync writes all three on every console load, so a rename shows.
+**One token, both ways.** Both apps hold the same `INTERNAL_TOKEN` and present it as
+`authorization: Bearer …`; the other side compares it in constant time, and without a token
+`/api/internal/*`, `/v1/*` and `/internal/*` stay closed. On `/v1/*` studio puts it in place of
+whatever the browser or script sent, once it knows who they are and that they may read.
+`/internal/*` is never forwarded. Webhooks, errors, OTLP and deploys pass through with their
+sender's own key, byte for byte, because the worker checks their signature. The worker's `/health`
+says in `checks.token` whether the token it was shown is its own, and Settings → General names two
+apps that hold different ones. A shared secret rather than a pair of keys, because one operator sets
+up both.
 
-better-auth's limiter counts per address and path, and starts over only after ten quiet seconds. A
-team shares one address, and behind two proxies nobody has one and everybody shares a count, so
-reading a session is not counted and a sign-in may be asked for as often as anything else
-(`AUTH_RATE_LIMIT`). Only an answer that says there is no session signs a person out.
+**What the worker remembers of studio** is what a webhook may not wait for: approved installations
+and the reviewer's settings, for a minute. What a pause has to change at once, and what people
+decided and taught, every review asks for afresh.
 
-### GitHub connection
+**Live updates.** Whoever changes something announces its topic, never the data. The worker gathers
+topics for a second and posts them to `/api/internal/events`; studio's own go straight to the bus in
+its process. `/realtime`, a Nitro WebSocket bound to the session and checked for its `Origin`,
+passes them on at once, then at most once a second, and the console asks the matching queries again.
 
-Keyed by installation: an org we can see but are not installed on has nothing to show.
+| Topic | Says that this changed |
+| --- | --- |
+| `reviews` | A review or a pull request, or a decision about a finding |
+| `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened |
+| `logs`, `traces` | Lines or spans came in |
+| `triage` | Somebody decided, assigned or commented, whatever it was about |
+| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges |
+| `alerts` | A rule, a destination or a firing |
+| `memory` | A note |
 
-**Who gets in.** Anyone with a GitHub account can sign in and anyone can install a public App, so
-neither is access. Access is a membership in an installation a member of this instance **approved**.
-The approved ids are one `setting` row, `github.approved_installations`, so one lock covers every
-decision about them. `hasInstanceAccess` is the one check, behind sessions, API keys, the realtime
-socket and the MCP server; a known caller without access gets a 403 whose body says
-`reason: "no-instance-access"`, and `GET /api/me` answers `hasAccess`.
+**A tab outlives a deploy**, so an answer keeps to what its reader knows. The browser parses
+strictly, and one unknown word would empty a list. `GET /v1/reviews`, `/v1/reviews/:id/pull-request`
+and `/v1/repositories` therefore return the statuses named in `?status=`, and without it `pending`,
+`running`, `completed` and `failed`; `/v1/pull-requests` takes them for the review it calls
+`latest`. For the same reason a topic from after the first release of `/realtime` goes out in a
+message of its own (`LATE_TOPICS`): an older tab drops that one and still hears the others.
 
-- *The first installation approves itself.* Until somebody connects GitHub there is no member to
-  ask: whoever signs in gets in, and the oldest installation their sync brings is the approved one.
-  A webhook that arrives before that is acted on too, but loses its place to the person who connects
-  first. Every later installation waits in Settings → GitHub, where a member approves or ignores it.
-- *The gate is at the write.* The sync drops what is not approved before it reaches `organization`,
-  `organization_member` or `repository`, so what waits is never in those tables. An account whose
-  approval was taken back keeps its rows there, without members: a read that does not start from a
-  member asks `isApprovedInstallation`, as the default rules of a new project do. The worker asks
-  `GET /api/internal/installation?id=` before it acts on a webhook or on a reaction (a yes is cached
-  for a minute, a no never) and posts the ones studio does not know to `/api/internal/installations`;
-  while studio is silent, its last clear answer stands. An install or a removal studio did not hear is a lost webhook,
-  so GitHub is asked for it again.
-- *A missing row means nobody decided yet*: everything connected counts, and the next sync writes the
-  row with exactly that. This is how an instance from before approvals keeps everyone in.
-- *The way back in after a lockout is the database*: once nobody belongs to an approved installation
-  there is no member left to approve one. Look up the id in `installation_request`, run
-  `update setting set value = value || '<id>'::jsonb where key = 'github.approved_installations'`
-  and open the console. Deleting the row does not help: the next sync writes the same list again.
-- *An approval can be taken back*, by someone who belongs to another approved installation, so nobody
-  locks themselves out. Memberships go and the installation's alert rules are muted at once; memory,
-  rules and destinations stay for the day it is approved again.
-- *Every member sees everything* and may do the same things. Approval is the only line: no roles, no
-  filtering per installation.
+## Routes
 
-**`organization`**
+Studio has the public address. What it answers itself:
 
-| column | type | note |
+| Route | |
+| --- | --- |
+| `/api/auth/*` | better-auth: sign-in with GitHub, sessions |
+| `/api/me`, `/api/orgs`, `/api/repositories`, `/api/installations`, `/api/members` | Who somebody is, what GitHub lets them see, which accounts are in |
+| `/api/triage`, `/api/memory`, `/api/alerts`, `/api/integrations`, `/api/saved-queries`, `/api/keys` | What people decide and set up |
+| `/api/instance` | Name, health, storage, limits, the reviewer's settings and keys |
+| `/api/mcp` | The MCP server for coding agents |
+| `/api/internal/*` | For the worker alone |
+| `/realtime` | The console's WebSocket |
+| `/api/health`, `/api/monitor` | Whether it is well; the console's own error reports |
+
+The MCP server keeps no session and opens no stream: it answers each `POST`, which may have 256 KB,
+and anything else gets a 405.
+
+What it hands to the worker: `/webhooks/*`, `/api/:projectId/envelope|store` (Sentry SDKs, from any
+origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's session or API key. When
+the worker does not answer, studio says 503, which makes GitHub and an exporter send again.
+
+Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
+of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
+
+A body may have 25 MiB, as much as GitHub's largest webhook; past that studio answers 413 on every
+route. Its own routes, sign-in and a deploy report take 1 MiB (`withBodyLimit`), and ingest has
+limits of its own ([errors](#errors), [logs and traces](#logs-and-traces)).
+
+The worker's `/v1`, the way studio and scripts read it:
+
+| Under `/v1` | |
+| --- | --- |
+| `overview`, `instance`, `usage` | What happened in a range; what is stored and whether reviews keep up; rows per day |
+| `pull-requests`, `repositories`, `reviews`, `reviews/:id`, `reviews/:id/pull-request` | Reviews and their findings |
+| `reviews/pr/:owner/:repo/:number`, `…/brief`, `POST reviews/rerun` | The verdict contract, the merge brief, another review |
+| `hotspots`, `hotspots/findings` | Findings per directory |
+| `issues`, `issues/environments`, `issues/:id` with `/events`, `/events/:eventId`, `/latest-event`, `/suspect-commits` | Errors |
+| `releases`, `releases/detail`, `releases/issues`, `releases/deploys` | Releases |
+| `logs`, `logs/volume`, `log-patterns`, `traces`, `traces/stats`, `traces/:id`, `traces/:id/context`, `services`, `services/stats`, `telemetry/latest` | Logs and traces |
+| `projects`, `projects/:id` with `/repository`, `/test-event`, `/keys`, `/keys/:keyId` | Projects and client keys, writes included |
+
+`projectId` takes up to 200 ids on every read, and more are refused with a 422 rather than answered
+in part. A text with a NUL in it, or a date outside what Postgres knows, gets a 422 with the reason
+from either app.
+
+Between the apps:
+
+| Studio asks the worker | |
+| --- | --- |
+| `/internal/issues/lifecycle` | Take a decision about issues |
+| `/internal/reviews/recompute` | A finding was dismissed or brought back: weigh the verdict again |
+| `/internal/loop/status`, `/review`, `/readiness`, `/reply`, `/merge` | What the MCP tools need |
+| `/internal/reviewer`, `/internal/reviewer/test` | Which settings are in force and where from; one tiny question to each model |
+| `/internal/github/access` | What a GitHub account can reach through the App |
+| `/internal/alerts/preview`, `/internal/alerts/projects` | How often a rule would have fired; the projects default rules are for |
+
+| The worker asks studio, under `/api/internal` | |
+| --- | --- |
+| `installation`, `installations`, `installations/removed` | May it act on this one; one it has not met; one that is gone |
+| `repository` | Is it reviewed, and which paths are docs |
+| `reviewer` | Settings, limits and decrypted keys |
+| `memory`, `memory/used`, `suppressions`, `findings/dismiss` | Notes and decisions for a review, and those made on GitHub |
+| `alert-rules`, `alert-rules/:id/fire`, `alert-rules/:id/quiet`, `alert-rules/evaluated` | Rules to evaluate, and what came of it |
+| `issues/transition`, `projects/created`, `projects/deleted` | An issue came back; a project came or went |
+| `events` | Topics for the consoles |
+
+`suppressions` answers a thousand decisions at a time, newest first. The header
+`x-suppressions-next` names the `after` of the next page, and the worker reads on until there is
+none.
+
+## Console pages
+
+| Page | Studio | Whiskers |
 | --- | --- | --- |
-| `installation_id` | bigint PK | GitHub App installation |
-| `account_id` | bigint | GitHub's id for the account; a login can change hands |
-| `login` `name` `avatar_url` | text | |
-| `account_type` | enum | `User` \| `Organization` |
-| `synced_at` | timestamp | the last time GitHub listed it for somebody |
-| `uninstalled_at` | timestamp null | set by the `installation` webhook when the App is removed there, cleared when a sync lists it or the account installs the App anew; only the settings page reads it |
+| Overview | `triage_state` `triage_activity` `alert_firing` | `review` `issue` `event` `deploy` |
+| Inbox, Assigned to me, Snoozed | `triage_state` `triage_activity` `triage_comment` `alert_rule` `alert_firing` | `pull_request` `review` `issue` `log_line` |
+| Issues, Regressions | `triage_state` `triage_activity` `triage_comment` `saved_query` | `issue` `event` `release_commit` |
+| Releases | | `release` `deploy` `release_commit` `issue` `event` |
+| Alerts | `alert_rule` `alert_firing` `integration` | the counts a rule's preview shows |
+| Pull requests | `triage_state` | `pull_request` `review` `finding` |
+| Repositories | `repository` `organization` | `review` |
+| Codebase map | | `finding`, CODEOWNERS from GitHub |
+| Memory | `memory_note` `memory_activity` | |
+| Live logs, Traces | `saved_query` | `log_line` `span` |
+| Services | | `log_line` `span` |
+| Saved queries | `saved_query` | |
+| Projects | | `project` `project_key` |
+| Integrations | `organization` `integration` `api_key` | `project`: when each signal last came |
+| Settings | `setting` `organization` `installation_request` `organization_member` `api_key` | `usage_day`, sizes and counts |
 
-**`organization_member`** — `(installation_id, user_id)` PK. Which signed-in users belong to
-which approved installation. GitHub decides: on a personal account its
-owner, in an organization whoever is a collaborator on one of the installed repositories (being
-able to read a public one is not enough). Written by the sync on every console load and re-checked
-within a day by a sweep, so an API key does not outlive its holder's access. When GitHub will not
-answer for an installation, nothing about it changes. A repository row goes only when its
-installation no longer holds it, never because one member cannot see it: a personal account's
-owner sees them all, so their sync prunes at once, and an organization's wait for the sweep.
+`?scope=owner/name` shows one repository: its reviews, and the telemetry of every project linked to
+it. `?scope=project:<id>` is a project without a repository, and `?org=<login>` a whole account. A
+repository or project picked beside an account is narrower and wins; one of another account is
+dropped from the address.
 
-An installation outlives its last member, because memory, alert rules and destinations hang off
-it. A reinstall gets a new `installation_id`: the next sync moves everything over from the old row
-of the same `account_id`, its approval included. A row saved before the id was kept counts as the
-same account when the login matches and the new installation holds one of its repositories.
+## Studio's tables
 
-**`installation_request`** — an installation nobody approved: `installation_id` PK, `account_id`,
-`login`, `avatar_url`, `account_type`, `installed_by` (a GitHub login, from the `installation`
-webhook), `is_ignored`, `created_at`. Written by a sync or a webhook that brings one, deleted when it
-is approved or the App is uninstalled. An ignored one stays ignored for as long as the App stays
-installed there; installing it again is a new installation, and asks again.
+Columns and types are in `packages/studio/domain/src/db`. Here is what they mean where the name does
+not say it.
 
-**`repository`**
+### Accounts
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | bigint PK | GitHub repo id |
-| `installation_id` | bigint | |
-| `owner` `name` `language` `default_branch` | text | |
-| `is_private` `is_watched` | boolean | `is_watched` gates reviewing |
-| `is_agent_merge_allowed` | boolean | off by default; `merge_pr` asks it |
-| `is_docs_only_skipped` `docs_paths` | boolean, text[] | a push that touches only these paths asks no model |
-| `pushed_at` `synced_at` | timestamp | |
+`user`, `session`, `account` and `verification` belong to better-auth, `user.github_login` to us:
+better-auth copies name and picture from GitHub once, at the first sign-in, and the GitHub sync
+writes all three on every load of the console, so a rename shows. `jwks` and `passkey` are left from
+better-auth plugins nothing asks any more.
 
-### Ingest identity
+better-auth counts requests per address and path. A team shares one address, so reading a session is
+not counted (`AUTH_RATE_LIMIT`). Only an answer that says there is no session signs somebody out.
 
-**`project`** — a human creates a DSN, so by the rule it belongs here. Today it lives in whiskers,
-because ingest checks the key on every event.
+### GitHub
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | text PK | DSN path segment |
-| `name` | text | |
-| `repository` | text null | `owner/name`; its errors, logs and spans show under that repository |
-| `repository_linked_at` | timestamp null | when that link last changed; null while it is the one the project was created with |
-| `public_key` | text null | legacy single key, copied into `project_key` by whiskers 0007; read by nothing |
-| `created_at` | timestamp | |
-| `last_event_at` `last_log_at` `last_span_at` | timestamp null | when each signal last arrived, written at most every 10 s per kind; null is never. The console's own test event does not count: it says nothing about the app |
+**`organization`** is an account the App is installed on, keyed by `installation_id`. `account_id`
+is GitHub's id of the account, by which a reinstall is recognized; a login can change hands.
+`synced_at` is the last time GitHub listed it for somebody. `uninstalled_at` is set by the
+`installation` webhook, and cleared when a sync lists it or the account installs the App anew.
 
-**`project_key`** — a project's client keys; each enabled one is a DSN.
+**`organization_member`** says which signed-in people belong to which account. GitHub decides: on a
+personal account its owner, in an organization whoever collaborates on one of the installed
+repositories. Being able to read a public one is not enough.
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | uuid PK | |
-| `project_id` | text FK → project, cascade | |
-| `public_key` | text unique | what SDKs send as `sentry_key`, OTLP exporters as `x-codewhiskers-key` or a bearer |
-| `label` | text | `Default` for the migrated key |
-| `is_enabled` | boolean | any enabled key ingests; a disabled one 401s |
-| `created_at` `last_used_at` | timestamp | `last_used_at` written at most once a minute per key |
+**`installation_request`** is an installation nobody approved: who installed it, and `is_ignored`.
+It is kept apart from `organization` because every read of that table takes its rows for approved.
+It goes when the account is approved or the App is removed there.
 
-The last enabled key cannot be deleted (disabling it is allowed: that pauses ingest). Project ids
-come from `project_id_seq` — Sentry SDKs need a numeric id, and a sequence never hands out a deleted
-project's id again.
+**`repository`** has GitHub's id as its key. The sync writes what GitHub says and never the
+settings: `is_watched` (reviews), `is_docs_only_skipped` with `docs_paths`, and
+`is_agent_merge_allowed` (off by default). A row goes only when its installation no longer holds the
+repository, never because one member cannot see it.
 
-Deleting a project turns its keys off first, because events that keep coming in would hold its row in
-turns, and on again if the deletion fails. Its keys, issues, events, logs and spans go with it, then
-whiskers posts `POST /api/internal/projects/deleted` and studio drops the `triage_state` /
-`triage_comment` / `triage_activity` rows under `project:<id>`, its firings and the alert rules that
-watched nothing else (best effort: if studio is down they stay orphaned, harmless since the id is
-never reused). A rule that also watches other projects only loses this one: an emptied list would
-mean every project.
+### Memory
 
-The console's `?scope=owner/name` reads reviews by repository and telemetry by every project linked
-to it; `?scope=project:<id>` covers a project with no repository. `?org=<login>` is a whole
-organization: its repositories and every project linked to one of them. A repository or a project
-picked beside it is narrower and wins; a repository of another organization is dropped from the
-address.
+**`memory_note`** is what the reviewer knows about a codebase, in 3 to 600 characters.
 
-Ingest reads the project's keys from its own database on each envelope; no studio round trip.
+| Column | |
+| --- | --- |
+| `repository_id`, `paths` | Where it applies: no repository is the whole account, no path every file. A path is a glob, and also a name as it is spelled, so `app/[slug]/page.tsx` means that file |
+| `kind` | `rule`, `preference`, `dont_flag`, `context` or `lesson` |
+| `source`, `source_url`, `author_user_id`, `author_label` | A person, a review, a fix or an agent; the pull request or commit; a user, or a GitHub login, `whiskers` or an agent's name |
+| `status` | `active` or `retired` |
+| `uses`, `last_used_at` | How often a review was told |
+| `search` | Full text of `body`, generated, with a GIN index |
 
-### Rules
+A note applies as soon as it is written, and people audit afterwards. The worker asks for a
+repository's notes with the title and the changed paths of the pull request, keeps those whose paths
+match, and tells the reviewer the best matches, each kind in room of its own
+([sizes](reviews.md#team-memory)). A lesson is one note however often its bug returns: its text
+carries no commit, `source_url` does.
 
-**`memory_note`** — what the reviewer knows about a codebase, in a sentence or three anyone can
-read and edit (it replaced `review_rule` in studio 0016–0017; old rules became notes). Scoped
-org → repo → folders: no `repository_id` means the whole installation, `paths` (globs) narrow it
-to matching files. Notes apply as soon as they are written — by a person, or by whiskers through
-`POST /api/internal/memory` — and humans audit them in `memory_activity`.
+**`memory_activity`** keeps every change with the note `before` and `after` it, and who made it. It
+has no foreign key to the note, so a deletion can be undone. An undo puts back what that one change
+took: a retired note stays retired when an older edit is undone, and a deleted one returns only
+through the change that deleted it. It is a change itself. The route answers 409 with the reason
+when the change was already undone, or its note or repository is gone.
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | uuid PK | |
-| `installation_id` | bigint | |
-| `repository_id` | bigint? | null = every repository in the installation |
-| `kind` | enum | `rule` (blocks) \| `preference` (suggestion) \| `dont_flag` \| `context` \| `lesson` |
-| `body` | text | 3–600 chars, plain English |
-| `paths` | text[] | globs; empty = every file |
-| `source` | enum | `human` \| `review` \| `fix` \| `agent`, plus `source_url` (the PR, or the commit of a lesson) |
-| `author_user_id` / `author_label` | text | a user, or a GitHub login / `whiskers` |
-| `status` | enum | `active` \| `retired` |
-| `uses`, `last_used_at` | | bumped when a review reads it (`POST /api/internal/memory/used`) |
-| `search` | tsvector | generated from `body`, GIN-indexed |
+### Decisions
 
-Retrieval is Postgres full text, not a vector store: whiskers asks `GET /api/internal/memory?repo=&q=`
-with the PR title and changed paths, filters by `paths` itself, and tells the reviewer what fits,
-best match first, then narrowest scope. A path is a glob and also a name as it is spelled, so a note
-on `app/[slug]/page.tsx` applies to that file. Every kind has room of its own, so none pushes out
-another: 9k characters of rules, 6k of `dont_flag`, 2k of `context` and `preference`, 1.5k of
-lessons, three a file at most. What applied but did not fit is kept in `review.memory_skipped`; the
-rules and `dont_flag` notes among it are named on the review, its check and the merge brief, because
-nobody checked the first and what the second silence may come back. A lesson about a file is one
-note however often the bug returns: its text carries no sha, the commit is in `source_url`.
+**`triage_state`** is one decision about something a machine produced, unique per `scope`,
+`item_kind` and `item_ref`.
 
-**`memory_activity`** — every change to a note with its `before`/`after` snapshot and actor, no
-foreign key to the note so a deletion stays undoable. `POST /api/memory/activity/:id/undo` puts
-the note back the way it was before that one change; a deleted one returns with its use count and
-age, and only through the change that took it away. In the same way a retired one stays retired when
-an older edit is taken back. An undo is recorded as a change of its own, so it can be undone too. The
-route answers 409, with the reason, when the change was already taken back, the note was deleted since
-or its repository is not connected any more. `PATCH` and `DELETE /api/memory/:id` answer with the
-`activityId` of the change they made, null when a save changed nothing. All three say what became of
-the findings the note came from (`findings: { status, count }`, null when they stayed), and the
-console tells whoever changed it.
+| Column | |
+| --- | --- |
+| `scope` | `owner/repo`, or `project:<id>` |
+| `item_kind`, `item_ref` | `issue` or `review` with the worker's row id, `log` with the hash of a pattern, `finding` with `file:title`, which survives a second review |
+| `status` | `open`, `resolved`, `archived`, `snoozed` or `dismissed`; an issue is one of the first three. A row from before 5 October 2026 may say `approved` or `tracked`, which counts as done |
+| `assignee_user_id`, `snoozed_until`, `note` | The note says why a finding was dismissed; the reviewer is told |
+| `resolve_mode`, `archive_mode`, `archive_value`, `mirrored_at` | Issues only, see [Decisions about issues](#decisions-about-issues) |
+| `memory_note_id` | The `dont_flag` note that came with a finding ignored on GitHub |
 
-**`alert_rule`** — WHEN a trigger fires, IF the filters hold, THEN notify destinations.
+`GET /api/triage` answers with the 2,000 newest decisions on somebody's repositories and as many on
+projects. What is still assigned, snoozed or archived until a date comes on top, so only old
+finished ones are left out.
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | uuid PK | |
-| `installation_id` | bigint FK → organization | |
-| `name` | text | |
-| `triggers` | text[] | `new_issue` \| `issue_regressed` (these two combine) \| `issue_frequency` \| `error_rate` \| `review_failed` \| `blocking_review` \| `needs_human` \| `mergeable` |
-| `project_ids` | text[] | empty = every project the installation owns (below); one newly named must be its own, or nobody's |
-| `environment` `release` | text null | exact match on the event |
-| `min_level` | text null | floor: `debug` < `info` < `warning` < `error` < `fatal` |
-| `threshold` `window_minutes` | integer | rate triggers: N events within W minutes |
-| `notify_all` `destination_ids` | boolean, uuid[] | every `integration` on the installation, or the chosen ones |
-| `action_interval_minutes` | integer | 5/30/60/180/1440: at most once per subject per interval |
-| `default_for` | text null | the project a default rule was created for; unique per installation |
-| `state` | enum | `armed` \| `firing` (a rate condition holds) \| `muted` (by a person, or by a disconnect) \| `waiting` (nobody to tell yet) |
-| `last_fired_at` `last_evaluated_at` | timestamp | `last_evaluated_at` is the worker's cursor |
+A finding ignored on GitHub and its note stand and fall together. Studio stores both in one
+transaction and locks the decision first, the note second, whichever way a change comes. The answer
+to a change, a deletion or an undo names the findings that went along
+(`findings: { status, count }`, null when none did), and the console says that they are open or
+dismissed again. GitHub may deliver an `ignore` days late, so the message says when it was typed
+(`saidAt`): one that is older than the decision to bring the finding back gets a 409, and the bot
+says so on the conversation.
 
-**`alert_firing`** — a rule that fired: `rule_id` (cascade), `installation_id`, `trigger`,
-`subject_kind` (`issue` \| `review` \| `project`) + `subject_ref`, `project_id`, `title`,
-`text`, `url`, `status` (`delivered` \| `partial` \| `failed` \| `undelivered`: no destination,
-or attempts still being made), `deliveries` jsonb (per destination: name, kind, delivered, error,
-attempts, `pendingSince` while it is being sent), `created_at`. Kept 90 days. Throttled repeats are
-not recorded.
+**`triage_comment`** holds comments. **`triage_activity`** is the timeline: what somebody did
+(`actor_user_id`, null for the worker) and `data`, such as the release a regression came with. A
+finding has none; its review shows the dismissal.
 
-How it runs. Whiskers reads `/api/internal/alert-rules` every minute: new issues and finished
-reviews since the rule's cursor, per-issue and per-project event counts over the window, and posts
-one `/fire` per subject; then `/alert-rules/evaluated` moves the cursors. A pass sends at most 20
-per rule and the next one goes on from there, never more than 15 minutes back: past about 300 at
-once the rest shows in the console only. An issue is new to a rule when its first event that passes
-the filters arrives, so a bug known in staging still alerts the day production sees it. `new_issue`
-and `issue_frequency` only look at unresolved issues; `error_rate` is project volume and counts them
-all. `needs_human` and `mergeable` read `review.loop_verdict` and fire on the review that brought an
-open pull request there, not on the pushes that repeat it. `review_failed` and `blocking_review`
-fire once per push, however often it is read again. The pass reads reviews by when they finished, so
-whatever moves the verdict of a finished one calls `alertOnRevisedReview`: the recompute after a
-decision does. Studio throttles (`new_issue` and reviews are news once; everything else
-once per subject per action interval, across the rule's triggers), records the firing, answers, and
-delivers in the background: three attempts per destination on 429, 5xx, timeouts and connection
-errors, honoring `Retry-After` up to a minute and spread out, so a storm does not meet the same rate
-limit together again. What a restart cuts off is picked up a few minutes later by one of the
-processes running then (`alert-deliveries` plugin), and `POST /api/alerts/firings/:id/resend` sends
-a firing to whoever its rule tells today and has not got it. A firing that reached nobody still
-counts for the throttle. The words are the error's own: cut to 200 and 2,000 characters, escaped for
-Slack and Discord, and unable to mention anyone. Every write publishes the `alerts` realtime topic.
-Regressions skip the loop: the ingest transition hook (`/api/internal/issues/transition`, which
-carries title, level, environment and the project's repository) fires matching `issue_regressed`
-rules at once. The timeline entry and those firings are one transaction: whiskers posts until studio
-says yes, so a studio that goes away in between is told again and loses neither. The editor's
-preview is `POST /api/alerts/preview` → whiskers `POST /internal/alerts/preview`: 7 days, the same
-conditions (tumbling windows for rate triggers) and the same throttle, answered as what the rule
-reads and where it would have fired, 28 buckets on one clock, plus the last three by name and the
-busiest window of a rate rule.
+### Alerting
 
-**Scoping.** A rule with no project filter counts the projects its installation owns: a
-project belongs to the installation whose account owns the project's linked repository
-(`owner/name` → `owner` = `organization.login`, case-insensitive). A project with no linked
-repository has no owner — its triage scope is instance-wide too — so it counts for every
-installation. Reviews follow the installation's account; a project filter narrows them to those
-projects' repositories.
+**`alert_rule`**: when a trigger fires and the filters hold, tell the destinations.
 
-**Defaults.** Creating a project (whiskers posts `/api/internal/projects/created`) gives the
-owning installation (every installation when unlinked) "new or regressed issue in production →
-all destinations, once per issue per 30 min". Linking a project to another repository posts the same
-with `previousRepository`: the default rule moves to the new owner with its history, once that owner
-is connected; rules people wrote stay. An installation gets the rules of the projects that were there
-before it (whiskers lists them at `GET /internal/alerts/projects`) once it is in: with the sync that
-connects the first one, with a member's approval for every later one. An account that was disconnected
-and is approved again gets those of the projects made or linked to it while it was away, and takes
-them over from whoever was told meanwhile; a rule somebody deleted stays deleted.
-A rule on an installation with no destination is `waiting`, whoever wrote it and however often it is
-edited: the first destination added arms it, and a default rule also arms when it moves to an owner
-that has one. A minute's sweep arms any that still waits beside a destination, because the container
-that took it was the older one of a deploy or went away in between. Only a mute ends the wait, and
-unmuting there waits again. `/api/alerts` answers it as
-`muted` with `isWaiting`, which a console from before the state can read; so does a row that was
-saved muted back then and never touched since (`updated_at = created_at`). A disconnect mutes the
-account's live rules like a person would, until someone turns them on; a default rule that leaves it
-with its project waits like a new one instead.
+| Column | |
+| --- | --- |
+| `triggers` | `new_issue`, `issue_regressed` (these two combine), `issue_frequency`, `error_rate`, `review_failed`, `blocking_review`, `needs_human`, `mergeable` |
+| `project_ids`, `environment`, `release`, `min_level` | Filters. No project means every project of the account; a level is a floor |
+| `threshold`, `window_minutes` | For the two rates: so many events in so many minutes |
+| `notify_all`, `destination_ids` | Every destination of the account, or these |
+| `action_interval_minutes` | At most one alert per subject in 5, 30, 60, 180 or 1,440 minutes |
+| `default_for` | The project this rule was created for, one per project and account |
+| `state` | `armed`; `firing` while a rate holds; `muted` by a person or a disconnect; `waiting` for a first destination |
+| `last_evaluated_at` | How far the worker has read |
 
-**`saved_query`** — a view someone wants back: `user_id` (its owner), `name`, `section`
-(`live-logs` \| `traces` \| `issues`), `params` jsonb, `is_shared`, `installation_id`. `params` is the
-page's whole search, range, `scope` and `org` included, restored verbatim when opened; `tab`, `query` and
-`service` are what views saved before `params` carried. A shared one opens for every member of its
-installation, and only its owner renames, updates or deletes it. It follows its installation through a
-reinstall. An owner who is no longer a member there, as after an uninstall, has to stop sharing it or
-share it with another of theirs before anything else about it changes.
+**`alert_firing`** is one alert that went out: rule, trigger, subject, the words, and `deliveries`
+with the outcome per destination. `status` is `delivered`, `partial`, `failed`, or `undelivered`
+when there was nobody to tell or attempts are still being made. Kept for 90 days. What the interval
+held back is not recorded.
 
-### Access
+**`integration`** is a destination: Slack, Discord or a webhook. Its address is a credential, so it
+is stored encrypted and never read back; `url_host` is what the console shows. Deleting one takes it
+out of every rule.
 
-**`integration`** — an alert destination: `id`, `installation_id`, `kind`
-(`slack` \| `discord` \| `webhook`), `name`, `url_encrypted` (the URL is a credential),
-`url_host`, `last_delivered_at`, `last_error`. `PATCH /api/integrations/:id` renames it or points it
-elsewhere (the URL is never read back, so leaving it out keeps it). Deleting one removes it from
-every rule's `destination_ids`; a rule left with none stays, armed and telling nobody, and the
-console says so.
+### Keys, views and settings
 
-**`api_key`** — `id`, `user_id`, `name`, `prefix` (shown in the UI), `hash` (never the key),
-`scope` (`read`: GET /v1 through the forwarder and the MCP tools that only look; `loop`: also those
-that act: replies, another review, context notes, and merges where `is_agent_merge_allowed` is on),
-`last_used_at`, `revoked_at`. `/api/mcp` is a stateless MCP server on studio (keys only, never a
-session; a body over 256 KB is refused unread, and anything but a `POST` gets the 405 that tells a
-client there is no stream to open): memory tools read studio directly, review tools read
-whiskers' `GET /v1/reviews/pr/:owner/:repo/:number` on the internal network, and `reply_to_finding`
-goes through whiskers' `POST /internal/loop/reply`, which posts on the finding's thread as the App
-with a hidden `whiskers-agent-reply` marker. An agent's word never settles a finding: a question is
-answered on the thread, an objection is ruled on there (*Disputed* below), and the next review
-lists either as pushback to re-check.
+**`api_key`** keeps the hash of a key, its first characters, and its scope: `read`, or `loop` for
+what changes a pull request. A key is as good as its owner's access.
 
-### Triage decisions
+**`saved_query`** is a page's whole search under a name. A shared one opens for every member of its
+account, and only its owner changes it. `tab`, `query` and `service` are how older ones were saved.
 
-**`triage_state`** — the console's resolve / archive / approve / assign / snooze. Human decisions
-*about* machine output, so they live on the human side and reference whiskers by id.
+**`setting`** has one row per knob. A missing row means the default.
 
-| column | type | note |
-| --- | --- | --- |
-| `id` | uuid PK | |
-| `installation_id` | bigint null | null for a `project:` scope |
-| `scope` | text | `owner/repo`, or `project:<id>` |
-| `item_kind` | enum | `issue` \| `review` \| `log` \| `finding` |
-| `item_ref` | text | the whiskers row id, for a finding `file:title`, which survives a re-review — no FK |
-| `status` | enum | `open` \| `resolved` \| `archived` \| `snoozed` \| `dismissed` — issues use `open` / `resolved` / `archived`; an `approved` or `tracked` from before 5 October 2026 reads as `archived` |
-| `assignee_user_id` | text | nullable |
-| `snoozed_until` | timestamp | nullable; reviews and logs |
-| `resolve_mode` | text | issues: `now` \| `next_release` |
-| `archive_mode` `archive_value` | text | issues: `forever` \| `until` (ISO time) \| `events` \| `users` (count) |
-| `mirrored_at` | timestamp | issues: when whiskers took the decision; null = not yet |
-| `note` | text | why it was dismissed |
-| `memory_note_id` | uuid | findings ignored on GitHub: the `dont_flag` note that came with it, no FK |
-| `updated_by` `updated_at` | | |
+| Key | |
+| --- | --- |
+| `instance.name` | |
+| `instance.limits` | Reviews at once, days to keep errors, days to keep logs and traces |
+| `reviewer.settings` | Provider, models, effort, turns, budget |
+| `reviewer.credential.<NAME>` | One provider key, encrypted with `ENCRYPTION_KEY` |
+| `github.approved_installations` | Who gets in |
 
-Unique on `(scope, item_kind, item_ref)`. `GET /api/triage` answers with up to 2,000 decisions on
-the repositories a person can see and as many on projects, each with whoever made it
-(`decidedByName`; handing an item over changes neither that nor its date). What is still open and
-assigned, snoozed or archived until a date comes on top, up to another 2,000: only old closed ones
-are left out.
+An empty field takes the worker's variable, then the default. The worker says of every value in
+force which of the three set it. While studio does not answer it keeps to the last answer, and
+without one it deletes no telemetry: rows a setting wanted kept would be gone.
 
-A finding ignored on GitHub arrives as one `POST /api/internal/findings/dismiss`, and studio keeps
-the decision and its note in one transaction. From then on one stands while the other does: opening
-the finding retires the note and dismissing it again restores it, while a note that is retired,
-deleted or undone opens the finding, and whiskers corrects its checks. Both ways lock the decision
-first and the note second. A reason given later takes the place of the first in the same note; one
-that a person reworded in Memory stays as it is. GitHub may deliver an `ignore` days after it was
-typed, so the message says when that was (`saidAt`): one that is older than the decision to bring the
-finding back is refused with a 409, and the thread says so.
+## Whiskers' tables
 
-**`triage_activity`** — `id`, `scope`, `item_kind`, `item_ref`, `kind` (`resolved` \|
-`unresolved` \| `archived` \| `regressed` \| `unarchived` \| `assigned` \| `commented`, and for a
-review or a log pattern `done` \| `snoozed` \| `moved_back`), `actor_user_id` (null = whiskers),
-`data` jsonb, `created_at`. The item's timeline, except for a finding, whose dismissal its review shows;
-`triage_comment` keeps comment bodies, and `GET /api/triage/activity` merges the two.
-`GET /api/triage/activity/recent` is the cross-item stream the console overview reads: the
-newest entries on every repository the user is a member of plus every `project:` scope, scoped
-exactly like `GET /api/triage`.
+Columns and types are in `packages/whiskers/domain/src/db`.
 
-#### The issue lifecycle mirror
+### Projects
+
+**`project`** is an app that sends. `id` is the number in its DSN, from the sequence
+`project_id_seq`: Sentry SDKs need a number, and a sequence never hands out a deleted project's
+again. `repository` (`owner/name`) puts its errors, logs and spans under that repository;
+`repository_linked_at` is when that last changed. `last_event_at`, `last_log_at` and `last_span_at`
+say when each signal last came, written every ten seconds at most; the console's test event does not
+count. `public_key` is the one key a project had before `project_key`, and nothing reads it.
+
+**`project_key`** is a client key: `sentry_key` for an SDK, `x-codewhiskers-key` or a bearer for an
+exporter. Every enabled one works and a disabled one gets a 401. The last enabled one cannot be
+deleted, only disabled, which pauses ingest. `last_used_at` is written once a minute at most.
+
+Deleting a project turns its keys off first, because events that keep coming would hold its row, and
+on again if the deletion fails. Issues, events, releases, logs and spans go with it. Studio is told
+and drops the decisions under `project:<id>`, the firings, and the rules that watched nothing else.
+
+### Pull requests and reviews
+
+**`pull_request`** is GitHub's latest word on one, unique by `owner`, `repo` and `number`.
+`updated_at` is GitHub's clock, so an older word that comes late changes nothing. `synced_at` is
+null while `state` is a guess: the row was made from old reviews, or GitHub does not show the pull
+request. A repository heard of under a new name has its rows here and in `review` renamed.
+
+**`review`** is one review of one commit.
+
+| Column | |
+| --- | --- |
+| `status` | `pending`, `running`, `completed`, `failed`, or `superseded` when something newer took its place |
+| `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`, `delta` since the sha in `delta_from`, or `docs`, which asked no model |
+| `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
+| `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
+| `summary`, `unread_files`, `remarks` | A summary that starts with `Partial review` when parts were skipped; the files no model read; what else the reviewer did not know |
+| `memory_applied`, `memory_skipped` | The notes it was given, and those that did not fit |
+| `model`, `verify_model`, `turns`, `cost_usd` and the token counts | A null cost means the provider named none, which is not free |
+| `created_at`, `started_at`, `heartbeat_at`, `completed_at` | Asked for, left the queue, last seen alive, done |
+
+**`finding`** belongs to a review. A review holds every finding that is open at its commit: new
+ones, repeated ones, and blockers of earlier rounds that nothing settled. `fingerprint` is the id
+that survives the rounds, `since_round` where it began, `done_when` what settles it, `evidence` the
+lines it quotes with any token in them masked, and `thread_url` its conversation. For a blocker of
+an earlier round `recheck` says `open` or `unchecked`, and `recheck_reason` what is missing or why
+nobody could tell.
+
+### Errors
+
+**`issue`** groups events, unique by `project_id` and `fingerprint`. `first_release` is kept here
+because the event it came with is the first one retention deletes. `culprit` is the top frame of the
+app's own code in the newest event that had one. The columns of the lifecycle mirror what studio
+decided: `status`, `resolved_at`, `resolved_in_release`, `archived_until`, and
+`archive_until_events` and `archive_until_users`, which are totals to reach. `regressed_at` and
+`unarchived_at` are the last time a resolve did not hold and an archive ran out; a later decision
+keeps both.
+
+**`event`** is one error as the SDK sent it, unique by `project_id` and `event_id`, so a retry is
+stored once. `user_key` is a hash of the user's id, else email, else IP: counting people needs no
+more. `payload` is everything the SDK sent until the event expires. The console hides the values of
+credentials and any card number when it shows one.
+
+**`release`** is a version of a project, made by the first event that names it or by a deploy.
+`repository` and `commit_sha` may be null: the project's repository counts then, and a version that
+looks like a sha. **`deploy`** says that a release went to an environment, and the newest per
+environment is what runs there. **`release_commit`** is a commit the release brought, with its files
+and pull request; `commits_synced_at` on the release says that they were read.
+
+### Logs, traces and usage
+
+**`log_line`** and **`span`** are append-only and deleted by age. `environment`, `version` and
+`owner` come from the exporter's resource and are columns, because the console filters and groups by
+them. A service has no table: it is whatever name the rows carry. A span's start keeps microseconds,
+which put the spans of a short trace in order.
+
+**`usage_day`** counts what was stored per UTC day, kind and project. It outlives the rows and the
+project. A counted day has a row even at zero, so a day without one is unknown. A count never
+shrinks.
+
+## Postgres
+
+Both databases are plain Postgres 17; whiskers' is the one that grows.
+
+- **Time is a BRIN index** on `log_line.timestamp` and `span.start_time`: a few pages for the whole
+  table where a btree grows with every row. It does not order, so a list reads the newest slice of
+  its window first and widens it until the page is full.
+- **Every query gets a plan of its own.** The worker connects with
+  `plan_cache_mode=force_custom_plan`. Postgres otherwise settles on one plan after five runs of a
+  statement, without looking at the time window: over three million spans a week of traces took 600
+  ms instead of 13.
+- **Sessions are in UTC**, in both apps: timestamps carry no zone and are read back as UTC, `now()`
+  included.
+- **What JSON it takes** is checked on the way in. Characters Postgres refuses are dropped, and a
+  value nested deeper than 100 levels is cut: Postgres stores one nested by the thousands, and then
+  fails every query that opens it.
+
+## Who gets in
+
+Anyone with a GitHub account can sign in and anyone can install a public App, so neither is access.
+Access is a membership in an account that a member of this instance **approved**.
+`hasInstanceAccess` is the one check, behind sessions, API keys, `/realtime` and the MCP server;
+somebody known without access gets a 403 with `reason: "no-instance-access"`.
+
+- **The first installation approves itself.** Until somebody connects GitHub there is no member to
+  ask, so the oldest installation the first sync brings is the approved one. Every later one waits
+  in Settings → GitHub until a member approves or ignores it.
+- **The gate is where it is written.** The sync drops what is not approved before it reaches
+  `organization`, `organization_member` or `repository`. An account whose approval was taken back
+  keeps its rows there without members, so a read that does not start from a member asks
+  `isApprovedInstallation`.
+- **The worker asks before it acts** on a webhook or a reaction. A yes counts for a minute, a no
+  never. While studio is silent, its last clear answer stands. An installation studio does not know
+  is posted to it; a removal it did not hear is a lost webhook, which GitHub is asked for again.
+- **GitHub is asked again** on every load of the console, and for each membership once a day, so an
+  API key does not outlive its owner's access. When GitHub does not answer for an account, nothing
+  about it changes.
+- **A reinstall is the same account.** It gets a new `installation_id`, and the next sync moves
+  everything over from the old one: approval, members, memory, rules, destinations, saved queries
+  and decisions.
+- **An approval can be taken back** by somebody who belongs to another approved account, so nobody
+  locks themselves out. Memberships go and the account's rules are muted at once; the rest stays for
+  the day it is approved again.
+- **Every member sees everything** and may do the same things. There are no roles.
+
+`github.approved_installations` is one row, so one lock covers every decision about it. Without the
+row nobody has decided yet: everything connected counts, and the next sync writes it down.
+
+When nobody belongs to an approved account any more, the way back in is the database. Look the id up
+in `installation_request`, run
+`update setting set value = value || '<id>'::jsonb where key = 'github.approved_installations'` and
+open the console. Deleting the row does not help: the next sync writes the same list again.
+
+## Decisions about issues
 
 An issue is `unresolved`, `resolved` (now, or in the next release) or `archived` (forever, until a
-time, or until N more events / distinct users). Studio decides; whiskers has to *act* on the
-decision at ingest, where a studio round trip per event is not an option. So whiskers keeps a
-mirror on `issue`, and the two sides talk both ways with `INTERNAL_TOKEN`:
+time, or until so many more events or people). Studio decides. Ingest has to act on it, and cannot
+ask studio about every event, so whiskers keeps a copy on `issue`:
 
-```
- console ──POST /api/triage/issues/lifecycle (scope project:<id>)──▶ studio authorizes
-                                                  │  write-through (bulk, ≤100 ids + projectId)
-                                                  ▼
-                                   whiskers POST /internal/issues/lifecycle → issue.status…
-                                                  │  only that project's ids come back
-                                                  ▼
-                                   studio: triage_state + triage_activity for those ids
- SDK event ──▶ whiskers ingest: resolved + recurrence → unresolved (`regressed_at`)
-                                archived + condition met → unresolved (`unarchived_at`)
-                                  │
-                                  ▼
-               studio POST /api/internal/issues/transition → triage_state `open`,
-                                system activity, realtime `issues` and `triage`
+```mermaid
+sequenceDiagram
+  participant C as Console
+  participant S as Studio
+  participant W as Whiskers
+  C->>S: POST /api/triage/issues/lifecycle
+  S->>W: POST /internal/issues/lifecycle (up to 100 ids of one project)
+  W-->>S: the ids that belong to it
+  S->>S: triage_state, triage_activity
+  Note over W: an event of a resolved issue, or an archive that ran out
+  W->>S: POST /api/internal/issues/transition
+  S->>S: open again, timeline, matching alerts
 ```
 
-The transition is posted until studio answers, for two minutes, so a regression during a studio
-deploy still alerts. Its timeline entry carries the id of the event that caused it: a repeat changes
-nothing, and one that lands late leaves a newer decision alone.
+- **Only that project's ids count**, on both sides.
+- **When the worker does not answer**, studio keeps the decision with `mirrored_at` null, says
+  `mirrored: false`, and sends it again every half minute. Until then the lists show the issue as it
+  was.
+- **Resolved in the next release** remembers the issue's latest release. An event brings the issue
+  back only when its release is another one *and* first reached the project after the decision. An
+  issue whose events name no release is resolved now, and the console says so.
+- **An undo sends what was held before** (when it was resolved, the release, the totals), and the
+  worker puts that back instead of deciding again.
+- **The way back is told until studio answers**, for two minutes. The entry carries the id of the
+  event behind it, so a repeat changes nothing and a late one leaves a newer decision alone. The
+  timeline and the alerts of a regression are one transaction.
 
-Resolve-in-next-release records the issue's latest release, which the timeline names; an event
-regresses it only when its release differs *and* first reached the project (`release.first_seen`)
-after the resolve. A deploy sets that date, so a release that was out before the resolve is not the
-next one, however late its first error comes. An issue whose events carry no release has no next one
-to wait for: it is resolved now, and the toast and the timeline say so.
+## Alerts
 
-An undo sends what the decision held (`restore`: when it was resolved, the release it waits on, an
-archive's target totals) and whiskers puts that back instead of deciding again now; a resolve the
-sweep delivers late keeps the time it was made the same way. Whiskers updates only
-`issue.project_id = projectId`, so an id from another project changes nothing on either side. A
-write-through that fails cannot check the ids: studio records the whole selection under the
-authorized scope with `mirrored_at` null, the response says `mirrored: false`, and a sweep every
-thirty seconds pushes every unmirrored issue decision bound to its row's project (whiskers ignores
-mismatches; the sweep also carried the decisions made before the mirror existed) and tells the open
-consoles. One that whiskers refuses stays, and holds up no other. Until then the lists show such an
-issue as it was.
+Studio keeps the rules and the secrets, the worker evaluates.
 
-### Instance settings
+**Every minute** the worker reads the rules and looks at what is new since `last_evaluated_at`:
+issues, finished reviews, and event counts for the rates. It posts one `fire` per subject and then
+`evaluated`. A pass sends 20 per rule at most and the next goes on from there, never more than 15
+minutes back: of more than about 300 errors at once the rest shows in the console only. Regressions
+do not wait for the loop: they fire with the transition above.
 
-No billing tables. A self-hosted instance has an operator, not a customer.
+- `new_issue` means the first event that passes the rule's filters, so a bug known in staging still
+  alerts the day production sees it. It and `issue_frequency` look at unresolved issues;
+  `error_rate` counts every event of the project.
+- `needs_human` and `mergeable` fire on the review that brought an open pull request there, and
+  `review_failed` and `blocking_review` once per push. A decision can move a finished verdict, so
+  the recompute asks too (`alertOnRevisedReview`).
 
-**`setting`** — `key` PK, `value` jsonb, `updated_by`, `updated_at`. One row per knob, the things a
-plan tier would have decided for you. Exists since migration 0012:
+**Studio throttles, records, answers, and then delivers.** A new issue and a review are news once,
+everything else once per subject and interval. Each destination gets three attempts, on a 429, a
+5xx, a timeout of eight seconds or a broken connection: the second after 3 to 6 seconds, the third
+after 30 to 60 more. A `Retry-After` that asks for longer is kept to, up to a minute; one beyond
+that ends the attempts. What a restart cuts off, one of the processes running then picks up within a
+few minutes. A firing that reached nobody still counts for the interval, and
+`POST /api/alerts/firings/:id/resend` sends it to whoever the rule tells today and has not got it.
 
-- `instance.name` — a missing row reads as "CodeWhiskers".
-- `instance.limits` — how many reviews run at once, and how many days errors, and logs and traces,
-  are kept. Null inherits the worker's `MAX_CONCURRENT_REVIEWS` (3), `ERROR_EVENT_RETENTION_DAYS`
-  (90) and `TELEMETRY_RETENTION_DAYS` (7).
-- `reviewer.settings` — provider, models, effort, turns, budget; null fields inherit the worker's env.
-- `reviewer.credential.<NAME>` — one row per stored key, encrypted.
-- `github.approved_installations` — who gets in (above).
+**What is sent** is the error's own words, cut to 200 and 2,000 characters, escaped for Slack and
+Discord and unable to mention anyone. An address has to resolve to a public one, is connected to as
+it was checked, and a redirect is not followed.
 
-The worker fetches the limits together with the reviewer settings. While studio does not answer it
-holds to the last answer, and with none it deletes no telemetry: rows kept longer than the env says
-would be gone for good. Its `GET /internal/reviewer` tells the console, for every value in force,
-whether the console, an env variable (by name) or the default set it. Env-driven values (base URL,
-release) stay read-only.
+**Which projects a rule means.** Without a project filter, those its account owns: `owner` in the
+project's linked repository is the account's login. A project without a repository belongs to nobody
+and counts for every account. Reviews follow the account; a project filter narrows them to those
+projects' repositories.
 
-## whiskers-db
+**Default rules.** A new project gets "new or regressed issue in production, to every destination,
+once per issue in 30 minutes" on the account that owns it, or on every account when it has no
+repository. Linked to another repository, the rule moves to the new owner with its history. An
+account that comes in later gets the rules of the projects that were there before. A rule somebody
+deleted stays deleted.
 
-### Code review
+**Waiting.** A rule on an account without a destination is `waiting`, whoever wrote it, and the
+first destination arms it. `/api/alerts` answers it as `muted` with `isWaiting`, for a console from
+before the state.
 
-**`pull_request`** (whiskers 0013) — GitHub's latest word on one pull request. `owner`, `repo`,
-`number` (unique together), `repository_id`, `installation_id`, `title`, `author`, `state`
-(`open` \| `merged` \| `closed`), `is_draft`, `base_ref`, `head_ref`, `head_sha`, `opened_at`,
-`closed_at`, `merged_at`, `updated_at` (on GitHub's clock, so an older word that comes late changes
-nothing; it ticks in seconds, so GitHub is asked when two webhooks of one second disagree),
-`synced_at` (null while `state` is a guess: the row was made from old reviews, or GitHub does not
-show the pull request). Reviews join it on `owner`, `repo` and `number`; a repository heard of under
-a new name, by its `repository_id` or when GitHub answers for the old one, has the rows of both
-tables renamed.
-`GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&owner=&q=&author=&cursor=&limit=`
-lists them, the most recently active first and the open ones by `band` before that: each row with
-`latest` (its newest review, with finding counts), `settled` (the newest one with a verdict),
-`rounds` (the last five and their verdicts), `open` (what `settled` still holds against it, per
-severity, without what the console dismissed), `raised` (how many critical and high findings there
-were over all rounds, each once) and `pushes` (how many of its commits came up for review), beside
-`total`, the `counts` per state, the open ones per band in `bands`, and the `nextCursor`. The `band`
-is what an open pull request waits for: `needs_you` (blocked, handed to a person, or its review
-failed), `in_loop` (findings left, a push waiting or being read, or a draft), `ready` (mergeable) or
-`unread` (nothing has read its newest push, or only against another base branch, and nothing is about
-to). Rows of `/v1/reviews` carry the pull request's `{ state, isDraft, closedAt, mergedAt }`.
+**The preview** in the editor runs the same conditions and the same throttle over the last seven
+days.
 
-**`review`** — one per review of a push. `id`, `owner`, `repo`, `pr_number`, `repository_id`,
-`installation_id` (both null until GitHub names them, for reviews from before 0013),
-`head_sha`, `head_ref` (the PR branch), `base_ref` (whiskers 0020: the branch it was compared with;
-null before, which counts as any), `title`, `author`, `additions`, `deletions`, `status`
-(`pending` \| `running` \| `completed` \| `failed` \| `superseded`), `heartbeat_at`, `verdict`
-(`approve` \| `request_changes` \| `comment`), `summary` (starts `Partial review` when sections
-were skipped), `unread_files` (whiskers 0013: the changed files no model read, whole or in part),
-`remarks` (whiskers 0020: what else the reviewer did not know or look at, one sentence each: team
-memory the console did not give, sections of the conventions, the description or the conversation
-that did not fit; the review, its check and the console print them),
-`model`, `verify_model` (the checker, when it is another model), `diff_scope` (what was read: `full`
-\| `delta` \| `docs`, a push that only changed documentation and asked no model; null on reviews
-before whiskers 0008; until a review finishes, `full` says that the whole diff was asked for),
-`delta_from` (the last reviewed sha a delta read from), token counts, `turns` (agents only),
-`cost_usd` (null: the provider named no price, which is not the same as free), `created_at` (when it
-was asked for), `started_at` (whiskers 0018: when it left the queue; null while it waits and on
-reviews from before), `completed_at`. `GET /v1/reviews/:id/pull-request` returns the newest 100
-reviews of that PR with their findings, the `total`, and the pull request itself with its `band` as
-`pull` (null for one from before its table).
-The fix loop (whiskers 0011): `round` (one more than the PR's last completed round; a push that
-left nothing to read repeats it, and so does every further review of the same commit, whoever asked
-for it), `loop_verdict` (`mergeable` \| `needs_changes` \| `blocked` \| `needs_human`; on a
-`running` row it says that the round is stored and only has to be told),
-`fixed_since_last_round` and `withdrawn_since_last_round` (finding ids, the second whiskers 0020),
-`memory_applied` (jsonb, whiskers 0012: the team notes the
-review was given, for the merge brief) and `memory_skipped` (jsonb, whiskers 0013: those that
-applied but did not fit). Older reviews have none of these; the contract derives round and verdict.
+## The life of a review
 
-**The life of a review.** The `review` table is the queue. A webhook is answered once its push is in
-it, any worker may start what waits there, and a push survives the process that heard of it. Only the
-newest head of an open pull request gets in, and only once, unless somebody asks for it again.
+The `review` table is the queue. A webhook is answered once its push is in it, any worker may start
+what waits there, and a push survives the process that heard of it. Only the newest commit of an
+open pull request gets in, and only once, unless somebody asks again.
 
 ```mermaid
 stateDiagram-v2

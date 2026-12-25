@@ -3,8 +3,8 @@
 The contract for every console screen. Brand rules (`docs/brand.md`) still win; code style and
 folders follow `docs/conventions.md`. Direction: Sentry's evidence, PostHog's breadth, Linear's
 calm. Dark-first with full light parity, dense but airy, hairlines over boxes, one accent (ink /
-paper), chromatic color only for severity or data, mono for evidence, motion that explains a
-state change and then gets out of the way.
+paper), chromatic color only for severity or data, mono for evidence, motion that explains a state
+change and then gets out of the way.
 
 Three ideas carry the console:
 
@@ -15,6 +15,12 @@ Three ideas carry the console:
    toolbar, right under it. Only the page of one thing has a `PageHeader`.
 3. **Numbers sit on their evidence.** A total labels the lane, row or chart it was counted from;
    there are no cards of loose statistics.
+
+Contents: [Tokens](#tokens) · [Motion](#motion) · [Shell](#shell) · [Components](#components) ·
+[Page anatomy](#page-anatomy) · [Pages](#pages) · [Code review](#code-review) ·
+[Telemetry](#telemetry) · [Empty, loading and error](#empty-loading-and-error) ·
+[Accessibility](#accessibility) · [Copy](#copy) · [Where things go](#where-things-go) ·
+[References](#references)
 
 ## Tokens
 
@@ -30,28 +36,29 @@ They resolve by theme; a component never picks a hex. Use the Tailwind names bel
 | Raised box, popover, dialog | `bg-card`, `bg-popover` | dark: one step lighter than background |
 | Row hover / selected | `bg-surface-hover`, `bg-surface-selected` | translucent, work on any ground |
 | Band / code chip / group header | `bg-surface-subtle`, `bg-muted` | |
-| Every border | `border-border` | 1px hairline; `rule-soft` for row dividers, `rule-strong` for emphasis |
+| Every border | `border-border` | 1px hairline; `border-rule-soft` between rows, `border-rule-strong` for emphasis |
 | Text | `text-foreground`, `text-body`, `text-muted-foreground`, `text-faint` | primary → hint; all four pass 4.5:1 on every ground, so never fade text with opacity |
 | Severity fill (rings, dots, bars) | `bg-severity-{error,warning,resolved,info}` | never a filled card |
 | Severity text | `text-severity-{name}-ink` | contrast-safe in both themes |
-| Charts | `chart-1` … `chart-5` | the five system blues; an error series alone may be red. A chart of log levels keeps the levels' own colors: errors red, warnings amber |
+| Charts | `bg-chart-1` | one blue, whole or pale (`/50`, `/30`, `/25`); errors keep their red and warnings their amber |
 | Focus | `ring` (blue) | via `focus-ring` utilities, never custom outlines |
 
-`ink`, `paper`, `fog`, `hairline`, `ash` and `ink-*` are fixed brand constants for surfaces that
-are dark (or light) in both themes, e.g. code panes. A pane that is dark regardless of theme
-carries the `dark` class so tokens inside it resolve dark (toasts, log and stack panes), and
-`text-foreground` beside it: an inherited color was resolved outside, so its buttons would be ink
-on ink in light mode.
+`ink`, `paper`, `fog`, `hairline`, `ash` and `ink-*` are fixed brand constants for surfaces that are
+dark (or light) in both themes, e.g. code panes. A pane that is dark regardless of theme carries the
+`dark` class so tokens inside it resolve dark (toasts, log and stack panes), and `text-foreground`
+beside it: an inherited color was resolved outside, so its buttons would be ink on ink in light
+mode.
 
 ### Type
 
 | Step | Class | Use |
 | --- | --- | --- |
-| Display 44/48 | `text-display font-bold` | marketing; no console page uses it |
-| Heading 30/36 | `text-heading font-semibold` | one sentence per app: the overview's answer |
-| Title 20/28 | `text-title font-semibold` | the name of one thing (`PageHeader`) |
+| Display 44/48 | `text-display font-bold` | the headline of the sign-in page, and nothing else |
+| Heading 30/36 | `text-heading font-semibold` | the one sentence of the overview, and of a page without the console around it |
+| Title 20/28 | `text-title font-semibold` | the name of one thing (`PageHeader`); in mono the total of a chart's lane |
 | Lead 15/22 | `text-lead font-semibold` | what a dialog or an empty state calls itself |
 | UI 13/20 | `text-ui` | console body, rows, menus, buttons, fields — the default |
+| Evidence 12/20 | `font-mono text-xs leading-5` | paths, frames, log lines and ids that stand by themselves, and the fields that take them (`EVIDENCE_FIELD`) |
 | Nav 12/16 | `text-nav` | sidebar rows, workspace switcher, search button, user menu — a step under the page |
 | Small 11/16 | `text-2xs` | labels, meta, column headers, hints |
 
@@ -65,8 +72,8 @@ Sentence case and curly apostrophes everywhere.
 
 ### Density, radii, elevation
 
-- Spacing tokens: `h-row` (36px list row), `h-row-compact` (30px), `h-topbar` (44px),
-  `w-sidebar` (240px), `w-rail` (52px), `px-gutter` (the page gutter: 24px, 16px on a phone).
+- Spacing tokens: `h-row` (36px list row), `h-row-compact` (30px), `h-topbar` (44px), `w-sidebar`
+  (240px), `w-rail` (52px), `px-gutter` (the page gutter: 24px, 16px on a phone).
 - Controls have three heights, `h-control-xs` (24px, beside a row's text), `h-control-sm` (28px,
   toolbars, headers, dialogs) and `h-control` (32px, forms); the sizes of `Button`, `Input`,
   `NativeSelect` and `Segmented` are these, so never write an `h-7`. Under a finger
@@ -78,10 +85,13 @@ Sentence case and curly apostrophes everywhere.
   own needs it too, which a test checks. A line that truncates around such a link, or a link that
   truncates itself, takes `tap-room`, or the ellipsis cuts that area off. What stands under another
   thing one can press needs the room itself: the area of whatever comes later wins.
-- Radius base 8px: `rounded-md` controls, `rounded-lg` menus/inputs, `rounded-xl` panels and
-  dialogs. Pills `rounded-full`.
-- Elevation: `shadow-raised` (buttons, toggles), `shadow-panel` (the inset page panel),
-  `shadow-overlay` (popovers, menus, dialogs, toasts). Depth is a hairline plus a soft shadow.
+- Radius: `rounded-xl` (12px) for panels, dark panes and dialogs, `rounded-lg` (8px) for controls of
+  32px, fields and menus, `rounded-md` (7px) for controls of 24 and 28px, `rounded-sm` (6px) for
+  what stands in a line of text, `rounded-full` for faces and pills.
+- Elevation is a hairline and a soft shadow: `shadow-panel` under the page's panel, `shadow-overlay`
+  under what floats over it (menus, popovers, dialogs, toasts, a chart's readout, the bar for picked
+  rows), `shadow-raised` under the chosen part of a `Segmented` and the sidebar's search button. A
+  button has none.
 
 ## Motion
 
@@ -102,42 +112,44 @@ Tokens: `--motion-fast` 120ms, `--motion-base` 180ms, `--motion-slow` 240ms; eas
 | `animate-draw` | sparkline stroke drawing in |
 | `duration-fast` / `duration-base` / `duration-slow` | with `transition-*`, which is as fast as `duration-fast` on its own |
 
-Rules: motion explains a change (arrived, moved, opened); 120–240ms, ease-out, no bounce, no
-loops except waiting states (`skeleton`, `LiveDot`, a running ring, the mouse). A pointer changes a
-color, an underline or a background and never moves a thing. What folds has a chevron that points
-right and turns down: at the end of a row, before the label of a band or a branch. Alerts arrive, they
-don't shake. Route changes cross-fade the page panel only (View Transitions, path changes only;
-search-param changes never animate). Reduced motion zeroes every token: nothing moves, fades
-become instant, `EmptyState` keeps the mouse still. It comes from the OS setting or from Settings →
-Account → Motion, which sets `data-motion="reduce"` on `<html>` (`useMotionPreference`, restored by
-the shell with `useStoredMotion`); read it with `usePrefersReducedMotion` from `@/shared/motion`,
-never `matchMedia` directly. Never add an animation library; CSS covers it.
+Rules: motion explains a change (arrived, moved, opened); 120–240ms, ease-out, no bounce, no loops
+except waiting states (`skeleton`, `LiveDot`, a running ring, the mouse). A pointer changes a color,
+an underline or a background and never moves a thing. What folds has a chevron that points right and
+turns down: at the end of a row, before the label of a band or a branch. Alerts arrive, they don't
+shake. Route changes cross-fade the page panel only (View Transitions, path changes only;
+search-param changes never animate). Reduced motion zeroes every token: nothing moves, fades become
+instant, `EmptyState` keeps the mouse still. It comes from the OS setting or from Settings → Account
+→ Motion, which sets `data-motion="reduce"` on `<html>` (`useMotionPreference`, restored by the
+shell with `useStoredMotion`); read it with `usePrefersReducedMotion` from `@/shared/motion`, never
+`matchMedia` directly. Never add an animation library; CSS covers it.
 
 ## Shell
 
 `components/console/console-shell`: the sidebar sits on the canvas, the route renders inside an
-inset panel (`rounded-xl border shadow-panel`) with a 44px top bar. Below `lg` the icon rail is
-the nav; below `md` the page fills the screen and `ConsoleTabBar` sits under the thumb: the four
-places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
+inset panel (`rounded-xl border shadow-panel`) with a 44px top bar. Below `lg` the icon rail is the
+nav; below `md` the page fills the screen and `ConsoleTabBar` sits under the thumb: the four places
+you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 
-- **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when
-  none; what it picks is `?org=` and goes along from page to page), search button (⌘K), `NAV_PRIMARY`
+- **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when none;
+  what it picks is `?org=` and goes along from page to page), search button (⌘K), `NAV_PRIMARY`
   (Overview, then the inbox buckets), collapsible `NAV_GROUPS`, the six projects at hand
-  (`projectsAtHand`: opened in this browser last, then heard from last; listed by name, so a row keeps
-  its place), account menu (theme, shortcuts, sign out). `[` folds it to the rail.
-- **Where you are** is lit in the sidebar, the rail and the phone's tabs alike (`isNavActive`): on the
-  page itself, the pages under it, and what its item `covers` elsewhere (a review belongs to Pull
-  requests). On a phone More is lit when no tab is. The lit row is scrolled into view inside the
-  navigation alone (`revealIn`, `@/shared/dom-events`); `scrollIntoView` would take the page along.
+  (`projectsAtHand`: opened in this browser last, then heard from last; listed by name, so a row
+  keeps its place), account menu (theme, shortcuts, Account, API keys, Settings, sign out). `[`
+  folds it to the rail.
+- **Where you are** is lit in the sidebar, the rail and the phone's tabs alike (`isNavActive`): on
+  the page itself, the pages under it, and what its item `covers` elsewhere (a review belongs to
+  Pull requests). On a phone More is lit when no tab is. The lit row is scrolled into view inside
+  the navigation alone (`revealIn`, `@/shared/dom-events`); `scrollIntoView` would take the page
+  along.
 - **Top bar** (`console-topbar`): the page's one header. Breadcrumbs come from the URL
-  (`crumbsFor`), a pull request's last one from its number; on a list page the last crumb is the `h1`
-  (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name, `<TopbarNote>` words
-  ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's buttons on the right
-  (one primary, icon-only below `md` when there are two). On a phone the earlier crumbs become a back
-  chevron. The bell lists what is assigned to you, then what the inbox gained in the last week. Yours
-  take at most half of its ten lines while there is other news, so what just broke always rings. Each
-  line opens that issue, review or rule, what was read stays read in this browser, and what did not fit
-  is counted at the foot.
+  (`crumbsFor`), a pull request's last one from its number; on a list page the last crumb is the
+  `h1` (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name, `<TopbarNote>`
+  words ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's buttons on the
+  right (one primary, icon-only below `md` when there are two). On a phone the earlier crumbs become
+  a back chevron. The bell lists what is assigned to you, then what the inbox gained in the last
+  week. Yours take at most half of its ten lines while there is other news, so what just broke
+  always rings. Each line opens that issue, review or rule, what was read stays read in this
+  browser, and what did not fit is counted at the foot.
 
   ```tsx
   <TopbarMeta>{formatInteger(total)}</TopbarMeta>
@@ -152,40 +164,40 @@ places you act (`TAB_ITEMS`) and **More**, the whole sidebar as a bottom sheet.
 - **Shortcuts sheet** (`shortcuts-sheet`, `?`) lists `SHORTCUT_GROUPS`, less what this window has no
   use for. A test compares its keys for the inbox and for an issue with the `aria-keyshortcuts` on
   their buttons, so a new key goes on both.
-- **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A page of one
-  thing calls `useTabName(name)` once it knows what it shows; until then the address names the tab.
-  The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A page
-  without the console around it goes by its heading.
-- **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only
-  said, and `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with Undo
-  or a reason to read, and longer while someone points at it. They stand above an open dialog, and are
+- **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A page of
+  one thing calls `useTabName(name)` once it knows what it shows; until then the address names the
+  tab. The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A
+  page without the console around it goes by its heading.
+- **Toasts** (`console/shared/flash`): `flash(message, onUndo?)` for what happened, which is only said, and
+  `flashFailure(message)` for what did not, which carries a broken ring. 3.6 s, 7 s with Undo or a
+  reason to read, and longer while someone points at it. They stand above an open dialog, and are
   heard over it.
-- **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the page's
-  name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps back while
-  the page says so itself, as every `ErrorState` does; a page with words of its own for it puts them in
-  `SaysWhy` (`@/components/shared/empty-state`). The shell asks
-  studio's health check only once a read got no answer (`watchOutages`), then ever more slowly until
-  it is over, and reads again whatever failed on the page that is open. While everything works nothing
-  is asked. No page reconnects or polls for this by itself. The code of every page is fetched two
-  seconds after the first (`usePagesAtHand`), so a page never opened before opens without studio too.
+- **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the
+  page's name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps
+  back while the page says so itself, as every `ErrorState` does; a page with words of its own for
+  it puts them in `SaysWhy` (`@/components/shared/empty-state`). The shell asks studio's health
+  check only once a read got no answer (`watchOutages`), then ever more slowly until it is over, and
+  reads again whatever failed on the page that is open. While everything works nothing is asked. No
+  page reconnects or polls for this by itself. The code of every page is fetched two seconds after
+  the first (`usePagesAtHand`), so a page never opened before opens without studio too.
 - **A page that throws** is replaced in its place (`PageFailed`, the router's default); the console
   around it goes on, and "Try again" loads it anew. What threw around the pages is `AppFailed`
   (`components/core/root`). **An address no page answers** says so inside the console when it starts
-  with `/console` (`PageNotFound`), with the address in the top bar, and on a page of its own when not.
-  Pages without the console around them stand in `StandaloneFrame` (`components/core/standalone`).
+  with `/console` (`PageNotFound`), with the address in the top bar, and on a page of its own when
+  not. Pages without the console around them are under [Outside the console](#outside-the-console).
 - The first Tab stop is **Skip to content**, past the nav and the top bar.
 - Adding a page: give it a route under `routes/console/`, then add its item to `NAV_GROUPS`
   (`shared/console-data/values/nav-groups.ts`) and it appears in the sidebar, palette and
-  breadcrumbs. A `g` jump goes in `GO_TARGETS` (`components/console/lib/values.ts`), which also feeds
-  the shortcuts sheet. Addresses are typed `ConsolePath`, read off the route tree, so one that no
-  route answers fails the type check.
-- Moving a page: leave a route of only a `redirect` behind, as `routes/console/members.tsx` does, and
-  its line in `src/addresses.test.ts`. An address that is neither gets "not found".
+  breadcrumbs. A `g` jump goes in `GO_TARGETS` (`components/console/lib/values.ts`), which also
+  feeds the shortcuts sheet. Addresses are typed `ConsolePath`, read off the route tree, so one that
+  no route answers fails the type check.
+- Moving a page: leave a route of only a `redirect` behind, as `routes/console/members.tsx` does,
+  and its line in `src/addresses.test.ts`. An address that is neither gets "not found".
 
 ## Components
 
-Shared UI lives in `apps/studio/src/components/shared/*`; import through each barrel.
-Low-level primitives (Button, DropdownMenu, Dialog, Tooltip, Skeleton, Kbd, Command…) come from
+Shared UI lives in `apps/studio/src/components/shared/*`; import through each barrel. Low-level
+primitives (Button, DropdownMenu, Dialog, Tooltip, Skeleton, Kbd, Command…) come from
 `@code-whiskers/ui/components/*`; icons from `@tabler/icons-react` at `stroke={1.75}`.
 
 ### Page — `@/components/shared/page`
@@ -195,17 +207,17 @@ old place, so one that must not move the reader passes `resetScroll: false`), `P
 (`width="default" | "narrow" | "full"`), `PageHeader` (the page of one thing: `lead`, a gauge or a
 ring in `size="lg"`, which the header centres on the first line of the title; the title, `meta`
 evidence, actions; `titleAs="h2"` in a pane beside a list, where the top bar has the page's `h1`),
-`PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Section` (a heading over its content,
-never in a box; its heading line is as high as a control with or without one, so two beside each
-other start together, its buttons are on that line and its description under both),
+`PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Section` (a heading over its content, never
+in a box; its heading line is as high as a control with or without one, so two beside each other
+start together, its buttons are on that line and its description under both),
 `KeyValueList`/`KeyValue` (detail rail; a long value wraps, never cut), `SettingRow` (label and
 description left, control or value right, a hairline under it; `htmlFor` ties the label to the
 control), skeletons `PageHeaderSkeleton`, `SectionSkeleton`, `KeyValueSkeleton`.
 
 Evidence with a rail beside it has one set of columns, `PAGE_COLUMNS` (`RAIL_COLUMNS` without the
-padding), inside a `Page` that is a `@container`: the rail is 280px from 64rem of the page, 320px from
-72rem, 48px away, and under the evidence before that. A rail that is short, or scrolls by itself, stays
-in view with `RAIL_STICKY`. Never write these widths into a page.
+padding), inside a `Page` that is a `@container`: the rail is 280px from 64rem of the page, 320px
+from 72rem, 48px away, and under the evidence before that. A rail that is short, or scrolls by
+itself, stays in view with `RAIL_STICKY`. Never write these widths into a page.
 
 ```tsx
 <Page>
@@ -222,36 +234,39 @@ in view with `RAIL_STICKY`. Never write these widths into a page.
 
 ### Toolbar — `@/components/shared/toolbar`
 
-`Toolbar` is the row under the top bar, on every list in this order: the `ScopePicker`, the tabs, the
-filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the range.
+`Toolbar` is the row under the top bar, on every list in this order: the `ScopePicker`, the tabs,
+the filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the range.
 
-- **The scope** is one repository, or a project nobody linked to one yet. Its menu starts with what needs
-  somebody, finds the rest by name, and names an owner only where the list holds more than one.
-- **A filter is one button** that says what it filters by and, once something is chosen, what that is.
-  `FacetMenu` takes one choice (`allLabel` lifts it), `FilterMenu` several ("Lessons +2"),
-  `FilterToggle` is on or off. Each has an icon. One choice closes its menu, several leave it open. A
-  choice the list no longer offers still says its name, and a short list says why in its menu (`note`).
+- **The scope** is one repository, or a project nobody linked to one yet. Its menu starts with what
+  needs somebody, finds the rest by name, and names an owner only where the list holds more than
+  one.
+- **A filter is one button** that says what it filters by and, once something is chosen, what that
+  is. `FacetMenu` takes one choice (`allLabel` lifts it), `FilterMenu` several ("Lessons +2"),
+  `FilterToggle` is on or off. Each has an icon. One choice closes its menu, several leave it open.
+  A choice the list no longer offers still says its name, and a short list says why in its menu
+  (`note`).
 - **`ClearFilters`** follows the last of them while the page is filtered, typed words included.
 - **`FilterChips`** name only what a link narrowed the page to and no button shows (one project's
   releases, an attribute of a log line), on a line under the rest. Nothing is said twice.
-- **`ToolbarSearch`** is controlled; `/` focuses it. Its placeholder names what it looks in: "Message
-  or file…". Words narrow the list while they are typed, and the address keeps them (`?q=`), so a
-  reload and Back show the same rows: `useListSearch` of `console/shared/list-search` where the whole
-  list is loaded, `useDebouncedText` of `@/shared/debounced-text` where the worker looks. What must not
-  be applied half typed (`status:500`) waits for Enter: pass `onEnter` while something does, and the
-  field has the key to press or tap. `TOOLBAR_BUTTON` styles any extra trigger the same way.
+- **`ToolbarSearch`** is controlled; `/` focuses it. Its placeholder names what it looks in:
+  "Message or file…". Words narrow the list while they are typed, and the address keeps them
+  (`?q=`), so a reload and Back show the same rows: `useListSearch` of `console/shared/list-search`
+  where the whole list is loaded, `useDebouncedText` of `@/shared/debounced-text` where the worker
+  looks. What must not be applied half typed (`status:500`) waits for Enter: pass `onEnter` while
+  something does, and the field has the key to press or tap. `TOOLBAR_BUTTON` styles any extra
+  trigger the same way.
 
 `Segmented` is a choice of two to five, all in view (a theme, a period): one tab stop, and the arrow
-keys move and choose. `isMono` is for ranges, an option's `count` says how much is behind it. Where the
-choices are links, `SEGMENTED` goes around them and `SEGMENT` on each: the chosen look follows the
-`aria-current` a router link sets on itself.
+keys move and choose. `isMono` is for ranges, an option's `count` says how much is behind it. Where
+the choices are links, `SEGMENTED` goes around them and `SEGMENT` on each: the chosen look follows
+the `aria-current` a router link sets on itself.
 
 The toolbar reads its own width, not the window's. Under 960px the tabs take the last line, on the
 hairline, the sort keeps its icon and the range its short name ("24h"). Under 672px the scope, the
 search and the sort fill the first line and the filters start the second. Tabs that still don't fit
 scroll sideways in their own box, with the active one in view. On a phone the toolbar scrolls away
-with its list. The scope and the sort are known by their `data-toolbar`, never by their place: an open
-popover stands a focus guard in front of its trigger.
+with its list. The scope and the sort are known by their `data-toolbar`, never by their place: an
+open popover stands a focus guard in front of its trigger.
 
 ```tsx
 <Toolbar>
@@ -272,48 +287,48 @@ popover stands a focus guard in front of its trigger.
 button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or an icon),
 `DataRowText` (title + description), `DataRowMeta` (one value, in mono: an age, a sha),
 `DataRowNote` (words: "5 rules"; of both, `isOptional` goes first when space runs out),
-`DataRowTrail`, `DataListHeader` (column labels), `DataGroupHeader` (Linear group band),
+`DataRowTrail`, `DataListHeader` (column labels), `DataGroupHeader` (the band over a group),
 `DataListSkeleton`.
 
 - **Height** is the list's, never the page's: 36px for one line, 52px for two, 30px for `compact`
   rows beside something bigger. `density="auto"` is for rows that always have more than one line,
   `density="columns"` for one line beside columns of its own (Releases, Projects).
-- **What stands where**: the ring is on the line of the title. What ends the row stands in its middle:
-  its numbers, its button, the age last. Where the row folds the age moves up to the title's line; a
-  button stays in the middle, or goes under the words when they need the width.
+- **What stands where**: the ring is on the line of the title. What ends the row stands in its
+  middle: its numbers, its button, the age last. Where the row folds the age moves up to the title's
+  line; a button stays in the middle, or goes under the words when they need the width.
 - **Short of room** a name is cut last. What stands beside it on one line wears `GIVES_WAY` with the
-  least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts, never
-  starts with it: `FACT_DOT` (`@/shared/facts`).
+  least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts,
+  never starts with it: `FACT_DOT` (`@/shared/facts`).
 - **Column labels** are a `DataListHeader`. A table that draws its own rows wears `COLUMN_LABELS`.
 - **Keys**: ↑↓, `j` `k`, Home and End move along the rows. `j` or `k` from anywhere on a page goes
   into its first list, where it was left; a trace's tree enters the same way (`useListEntry`). Back
-  from what a row opened puts the focus on that row. A page that walks its list itself (the inbox, by
-  address) says `hasOwnKeys`.
+  from what a row opened puts the focus on that row. A page that walks its list itself (the inbox,
+  by address) says `hasOwnKeys`.
 - **Hairlines** end every row of a list that runs edge to edge. `isInset` (on the list and its
   skeleton) is for one inside a padded page: it has none, its text starts on the heading's edge and
   only the hover reaches past it.
 - **Controls**: a row that can be picked passes its checkbox as `control`: it is laid over the row,
-  beside the link, because a control inside a link is invalid. A row with a switch, a menu or a second
-  link of its own takes no `render`: the link or button that fills it wears `ROW_LINK`, and the others
-  sit beside it as `ROW_CONTROL`, over the link and under the toolbar. One that waits still takes its
-  press there, or a double click would open the row.
-- **A row's menu** is a `RowMenu` (`console/shared/row-menu`): its verbs in plain words, no dots after
-  the one that opens a dialog, and `RowMenuDelete` last, under a line.
-- **Opening in place**: the row is a button with `aria-expanded` that ends in a `DataRowChevron`, and
-  what it opens is its `detail`, a `DataRowDetail` under it and on the same ground.
+  beside the link, because a control inside a link is invalid. A row with a switch, a menu or a
+  second link of its own takes no `render`: the link or button that fills it wears `ROW_LINK`, and
+  the others sit beside it as `ROW_CONTROL`, over the link and under the toolbar. One that waits
+  still takes its press there, or a double click would open the row.
+- **A row's menu** is a `RowMenu` (`console/shared/row-menu`): its verbs in plain words, no dots
+  after the one that opens a dialog, and `RowMenuDelete` last, under a line.
+- **Opening in place**: the row is a button with `aria-expanded` that ends in a `DataRowChevron`,
+  and what it opens is its `detail`, a `DataRowDetail` under it and on the same ground.
 
 `DataListFooter` is the end of every list. While there is more than is on screen it says how much of
 it is there ("100 of 214 issues") and takes `more` (`noun`, `isLoading`, `isError`, `onMore`, and a
 `label` when "Load more" can be said better); a next page that did not load is named and asked for
-again in that same place. With everything on screen it holds the one thing to know about the list, or
-is left out.
+again in that same place. With everything on screen it holds the one thing to know about the list,
+or is left out.
 
 A list is a container (`@container/list`): under 672px of its own width a row folds, title over
 description, and optional evidence drops. The title takes a second line before it is cut; a
-description does where the row says `isWhole`, because the end of it matters as much. That is how the
-same list works on a phone and in a split pane; never branch on the viewport inside a row. A row with
-columns folds in two steps: under 896px, half a wide screen, its words already stack, because a name cut
-by its own columns looks like the next one; under 672px the columns go.
+description does where the row says `isWhole`, because the end of it matters as much. That is how
+the same list works on a phone and in a split pane; never branch on the viewport inside a row. A row
+with columns folds in two steps: under 896px, half a wide screen, its words already stack, because a
+name cut by its own columns looks like the next one; under 672px the columns go.
 
 ```tsx
 <DataList label="Issues">
@@ -336,21 +351,21 @@ by its own columns looks like the next one; under 672px the columns go.
 
 A link in the text is one of four, and nothing else draws its own underline:
 
-- **`INLINE_LINK`** inside a sentence: underlined, because color alone does not tell it from the words
-  around it.
+- **`INLINE_LINK`** inside a sentence: underlined, because color alone does not tell it from the
+  words around it.
 - **`QUIET_LINK`** on a name, an id or a number that leads somewhere: it looks like the evidence it
   is until pointed at.
 - **`WayOn`** at the end of a heading or a list, to the page with all of it: "Open in Live logs →".
 - **`ExternalLink`** leaves CodeWhiskers, in a new tab: "Edit on GitHub ↗".
 
-All four are as big as a finger needs. A step someone should take is a button, also where it navigates
-(`buttonVariants` on the `Link`).
+All four are as big as a finger needs. A step someone should take is a button, also where it
+navigates (`buttonVariants` on the `Link`).
 
 ### Split view — `@/components/shared/split-view`
 
 `SplitView list={…} detail={selected ? <Detail /> : null}`: resizable list + detail
-(react-resizable-panels). The list keeps its identity when the detail opens; the detail slides
-in. On a phone one of them shows at a time: pass `onBack` (clear the selection) and `backLabel` (the
+(react-resizable-panels). The list keeps its identity when the detail opens; the detail slides in.
+On a phone one of them shows at a time: pass `onBack` (clear the selection) and `backLabel` (the
 list's name), and open the detail only for an explicit selection. `backActions` stand at the end of
 that line: the inbox puts the way to the next item there (`TriageStepper`, what `j` and `k` are to a
 thumb). Focus moves to the way back and returns to the row it left. An item opened from the list is
@@ -366,14 +381,14 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
   `query` and whether something else narrows the list, and offers to clear them. A way to something
   that does match (`action`) comes before that, a wider place to look (`secondary`) after it.
 - **`NotFound`**: the page of one thing that is not there, with the way `back` to its list.
-- **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release did
-  not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with what it
-  knows of an outage), so a page gives a `description` only when it knows what still works.
+- **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release
+  did not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with
+  what it knows of an outage), so a page gives a `description` only when it knows what still works.
 
 Where one stands in for a whole record its title is the page's `h1` (`isPageTitle`, which `NotFound`
 has on), because no other heading is there. `LoadNote` is for a part of a page: one line that names
-what did not load, beside everything that did, with its own retry (`isPending` while it is only slow,
-`isStrip` across the page over a list).
+what did not load, beside everything that did, with its own retry (`isPending` while it is only
+slow, `isStrip` across the page over a list).
 
 ```tsx
 <EmptyState
@@ -389,13 +404,15 @@ what did not load, beside everything that did, with its own retry (`isPending` w
 every row of a list on one scale, so a release with 3 errors looks quieter than one with 300),
 `formatCompact`, `formatInteger`, `countOf(3, 'issue')` for "3 issues" and `nounFor` for the noun
 alone. A number labels the thing it counts: there is no page of loose stat cards, usage included
-(`settings/general/instance-usage`).
+(`settings/general/instance-usage`). Charts are drawn with `div`s and SVG on shared columns, without
+a library.
 
 Numbers, months and weekdays are written in English and clocks run to 24, whatever the browser's
-language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'` and
-`hourCycle: 'h23'`. A date and its clock are two formats with a comma between them (`Dec 23, 14:02`),
-never one, because each browser joins them its own way. A span inside one day is closed
-(`Dec 23, 21:30–22:30`), one that names a second day is not (`Dec 22, 21:30 – Dec 23, 09:30`).
+language: the words around them are English. So no bare `toLocaleString()`; a date takes `'en-US'`
+and `hourCycle: 'h23'`. A date and its clock are two formats with a comma between them
+(`Dec 23, 14:02`), never one, because each browser joins them its own way. A span inside one day is
+closed (`Dec 23, 21:30–22:30`), one that names a second day is not
+(`Dec 22, 21:30 – Dec 23, 09:30`).
 
 What the colors of a chart mean stands on the line above it, its peak at the right end of that line.
 A chart drawn on columns reads through `useChartCursor` (`console/shared/chart-cursor`): hover, a
@@ -415,10 +432,10 @@ column stays until the next press outside `frame`; a finger that went on to scro
 | `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a rule that waits for its first destination, a replaced deploy, a revoked or disabled key, a project that never received anything or takes nothing any more, a setup step nobody could check |
 | `running` | a turning arc | in flight | a review reading a push, the wait for a project's first event |
 
-`tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's color
-only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew` fills
-the centre (nobody has dealt with it), `size` is `sm` (beside small text), `md` (rows), `lg` (page
-headers). Never pick a state in a component: the mapping from a real thing lives in
+`tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's
+color only while it is new, spiking or back. If every row of a list is red, none of them is. `isNew`
+fills the centre (nobody has dealt with it), `size` is `sm` (beside small text), `md` (rows), `lg`
+(page headers). Never pick a state in a component: the mapping from a real thing lives in
 `console/shared/ring-state` (`issueRing`, `loopRing`, `roundRing`, `findingRing`, `reviewRing`,
 `alertRing`, `firingRing`, `destinationRing`, `releaseRing`, `deployRing`, `projectRing`,
 `signalRing`, `keyRing`, `setupStepRing`, `arrivalRing`, `traceRing`, `itemRing`) with tests, and
@@ -429,9 +446,10 @@ number a page is about: findings fixed on a review, setup steps done. At most on
 
 `LiveDot` is a pulsing "Live" / grey "Paused"; a page that refreshes itself shows `LiveStatus`
 (`console/shared/live-status`), the same dot while changes really arrive and nothing while they do
-not, never a fixed "Live". `SeverityDot` is left for what has a severity and no state: a log line's
-level, a chart key. `Tone` is `'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`,
-`TONE_INK`, `TONE_STROKE` map it to classes.
+not, never a fixed "Live". `SeverityDot` is that dot alone, and what stands before each error of a
+trace. A log line's level is a word in its color, a chart's key a small square in it. `Tone` is
+`'error' | 'warning' | 'resolved' | 'info' | 'neutral'`; `TONE_DOT`, `TONE_INK`, `TONE_STROKE` map
+it to classes.
 
 A person is a `PersonAvatar` (`console/shared/console-ui`), their picture or their initials: `xs` in
 the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person is the subject.
@@ -439,52 +457,56 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
 ### Changes that fail, ask or can be taken back
 
 - **Failed**: say what was not done, then why:
-  `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). A refusal answers with the server's own sentence, anything else
-  with "the server did not answer". Never show a route or a status.
-- **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence with the
-  names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the button
-  beside it leads to where that is set: `remedyOf` (`console/shared/setup-checklist`) knows it from the
-  words, for a setup step and for a review that failed.
-- **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question first.
-- **Cannot**: one dialog asks (`console/shared/confirm-dialog`): `ConfirmAction` around the button that
-  does it, `ConfirmDialog` when a menu opens it or the answer takes a while. The question names the
-  thing and its noun ("Delete the key Laptop?"), the words say what stops working, `evidence` lists
-  what goes along, and the answers are "Keep it" and the verb ("Delete key"). `typed` also asks for the
-  name, for what takes other people's data along. `isDestructive={false}` is for what reaches others
-  but takes nothing away; its way out is "Cancel".
-- **Leaving a draft**: a form long enough to be a page of its own asks before a link, a key, the back
-  button or a closed tab drops what was typed (`LeaveGuard`, `console/shared/leave-guard`): "Keep
-  editing" or "Discard changes", under a line that says what stays as it was.
-- **The focus never falls to the page.** What answers a question often takes the row that asked along;
-  the dialog hands the focus to the list around it, and so does a button that takes its own row away
-  (`useFocusAround`). Save and Discard that show only while something is unsaved give it back to the
-  field that changed (`useBackToField`, both in `@/shared/dom-events`). `ShowMore` leads on to the first
-  entry it showed.
-- **A double click acts once.** Where the answer moves the rows, the second click would land on the next
-  one: `onFirstClick` (`@/shared/dom-events`) takes only the first.
-- **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a sentence
-  (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime` (`14:02`) or
-  `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so whatever renders
-  ages calls `useMinute()`, once, above them: they keep counting while nothing new arrives
-  (`src/ages.test.ts` names a page that forgot). It tells everybody on the full minute, so two places
-  that show the same age agree. What judges by the time (a snooze that runs out, a day that ends) takes
-  `now` as an argument, `useConsoleItems` hands it on.
+  `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). A refusal
+  answers with the server's own sentence, anything else with "the server did not answer". Never show
+  a route or a status.
+- **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence
+  with the names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the
+  button beside it leads to where that is set: `remedyOf` (`console/shared/setup-checklist`) knows
+  it from the words, for a setup step and for a review that failed.
+- **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question
+  first.
+- **Cannot**: one dialog asks (`console/shared/confirm-dialog`): `ConfirmAction` around the button
+  that does it, `ConfirmDialog` when a menu opens it or the answer takes a while. The question names
+  the thing and its noun ("Delete the key Laptop?"), the words say what stops working, `evidence`
+  lists what goes along, and the answers are "Keep it" and the verb ("Delete key"). `typed` also
+  asks for the name, for what takes other people's data along. `isDestructive={false}` is for what
+  reaches others but takes nothing away; its way out is "Cancel".
+- **Leaving a draft**: a form long enough to be a page of its own asks before a link, a key, the
+  back button or a closed tab drops what was typed (`LeaveGuard`, `console/shared/leave-guard`):
+  "Keep editing" or "Discard changes", under a line that says what stays as it was.
+- **The focus never falls to the page.** What answers a question often takes the row that asked
+  along; the dialog hands the focus to the list around it, and so does a button that takes its own
+  row away (`useFocusAround`). Save and Discard that show only while something is unsaved give it
+  back to the field that changed (`useBackToField`, both in `@/shared/dom-events`). `ShowMore` leads
+  on to the first entry it showed.
+- **A double click acts once.** Where the answer moves the rows, the second click would land on the
+  next one: `onFirstClick` (`@/shared/dom-events`) takes only the first.
+- **When** (`@/shared/format-date`): `formatAge` in a column of ages (`4m`), `formatAgo` in a
+  sentence (`4m ago`, `just now`), `formatDateTime` in the tooltip of either, `formatMessageTime`
+  (`14:02`) or `formatTimeOfDay` (`14:02:07`) for a clock alone. A page stays open for hours, so
+  whatever renders ages calls `useMinute()`, once, above them: they keep counting while nothing new
+  arrives (`src/ages.test.ts` names a page that forgot). It tells everybody on the full minute, so
+  two places that show the same age agree. What judges by the time (a snooze that runs out, a day
+  that ends) takes `now` as an argument, `useConsoleItems` hands it on.
 
 ### Forms
 
 - **What is made, named or changed away from its own page** opens in `FormDialog`
-  (`console/shared/form-dialog`), 512px wide, called like the button that opened it ("New key"), with
-  `FormDialogFooter`: Cancel, the verb, and beside them what went wrong, because a toast is for what
-  worked. A press outside does not close it, Escape does. `returnTo` is where the focus goes when the
-  empty page's button left with the first of its kind; the form reads the list again before it closes,
-  or that place is not there yet. `useDialogSubject` keeps what a dialog is about while it fades.
-- **A field** is a `FormField` (`console/shared/form-field`): label, control, and under it either the
-  `hint` or the `problem`, which takes its place. Nothing is wrong before the first try to send; then
-  the first problem gets the focus (`focusFirstProblem`) and each one leaves as it is fixed.
-- **What takes evidence** (a path, a URL, a number) wears `EVIDENCE_FIELD`, 12px mono. A placeholder that
-  is an example looks the same; one that says something ("Paste a key") adds `WORDS_PLACEHOLDER`.
-- **A choice** of plain words is a `Segmented`; one whose options need a line each to tell them apart is
-  a `ChoiceField`, the hints on one column.
+  (`console/shared/form-dialog`), 512px wide, called like the button that opened it ("New key"),
+  with `FormDialogFooter`: Cancel, the verb, and beside them what went wrong, because a toast is for
+  what worked. A press outside does not close it, Escape does. `returnTo` is where the focus goes
+  when the empty page's button left with the first of its kind; the form reads the list again before
+  it closes, or that place is not there yet. `useDialogSubject` keeps what a dialog is about while
+  it fades.
+- **A field** is a `FormField` (`console/shared/form-field`): label, control, and under it either
+  the `hint` or the `problem`, which takes its place. Nothing is wrong before the first try to send;
+  then the first problem gets the focus (`focusFirstProblem`) and each one leaves as it is fixed.
+- **What takes evidence** (a path, a URL, a number) wears `EVIDENCE_FIELD`, 12px mono. A placeholder
+  that is an example looks the same; one that says something ("Paste a key") adds
+  `WORDS_PLACEHOLDER`.
+- **A choice** of plain words is a `Segmented`; one whose options need a line each to tell them
+  apart is a `ChoiceField`, the hints on one column.
 - **What is copied** stands in a `CodeBlock` (`console/shared/project-setup`), one dark pane in both
   themes, its lines wrapped so that what is copied is what is seen. `CopyButton`
   (`console/shared/copy-text`) is the way to copy anything: its icon turns into a check, "Copied" is
@@ -497,32 +519,54 @@ bold lines: the page owns its outline), nested and task lists, fences, quotes, t
 **bold**, *emphasis* and links. `CodeText` does one line (titles, table cells) and reads only `code`
 and **bold**, so it can sit inside a link. A mark nobody closed stays as it was written.
 
-Pass the text as it came: it is treated as a stranger's. HTML in it stays text, an image is a link to
-it and never loads, and only `http(s)` and `mailto:` targets are links; any other is shown.
+Pass the text as it came: it is treated as a stranger's. HTML in it stays text, an image is a link
+to it and never loads, and only `http(s)` and `mailto:` targets are links; any other is shown.
 
 ### Keys — `@/components/shared/kbd`
 
 `Shortcut keys={['mod', 'k']}` (`mod` = ⌘ / Ctrl; not drawn where a finger does the pointing),
 `isCombo(event, 'mod+k')`, `keyLabel`. `ButtonKey name="e"` draws a key at the end of the button or
-link it presses, not under a finger; the control itself carries `aria-keyshortcuts`, so its name stays
-its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use
+link it presses, not under a finger; the control itself carries `aria-keyshortcuts`, so its name
+stays its words. Global keys are handled by the shell: ⌘K, `?`, `[`, `g` + key. Page keys use
 `usePageKeydown` from `components/console/shared/page-keys`: it stands down while typing, with a
-modifier held, inside a menu or dialog, and for the key after `g`. A key that opens a menu presses its
-button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it. Held down, only the keys
-that walk go on (`j`, `k`, the arrows, `o` and `n`): an action happens once a press, or it would take
-every item that moves up next.
+modifier held, inside a menu or dialog, and for the key after `g`. A key that opens a menu presses
+its button (`useKeyedMenus`), so the first choice is marked and `Enter` takes it. Held down, only
+the keys that walk go on (`j`, `k`, the arrows, `o` and `n`): an action happens once a press, or it
+would take every item that moves up next.
+
+### One of each
+
+Before writing one of these, take the one there is. `console/shared` is
+`apps/studio/src/components/console/shared`, `@/shared` is `apps/studio/src/shared`.
+
+| For | Use |
+| --- | --- |
+| What waits, what was decided, who is signed in, the members, the organizations | `useConsoleItems`, `useDoneItems`, `useTriageRecords`, `useViewer`, `useMembers`, `useOrganizations` of `console/shared/console-data`: every list and every count reads these |
+| What the scope covers | `useConsoleScope`, `isInScope`, `scopeReachOf` of `console/shared/console-scope` |
+| What an address asks for | the parsers of `console/shared/console-routing` |
+| Resolving, archiving, snoozing an issue | `useIssueLifecycle` (`console/shared/issue-lifecycle`), which shows it at once and takes it back, and the menus of `console/shared/issue-ui` |
+| Assigning | `AssignMenu` (`console/shared/assign-menu`): you first, then the other members |
+| The thread beside a thing | `ItemActivity` (`console/shared/item-activity`) |
+| A log pattern | `PatternText`, `PatternSamples` (`console/shared/log-pattern`) |
+| A commit, the suspects of an issue, the line that reports a deploy | `CommitRow`, `SuspectCommits`, `DeploySnippet` (`console/shared/release-ui`) |
+| The rest of a long group, opened in place | `firstShown`, `ShowMore` (`console/shared/show-more`) |
+| The theme, and leaving | `ThemeChoice` (`console/shared/theme-choice`), `signOutOrSay` (`console/shared/sign-out`) |
+| Copying | `CopyButton` (`console/shared/copy-text`); where the button is another, `copyText` (`@/shared/clipboard`), which answers whether it worked |
+| Money, a few of many names | `formatCost` (`@/shared/format-cost`), `formatNames` (`@/shared/format-names`): "acme, beta, and 38 more" |
+| Typed words over a list that is loaded | `matchOf` (`@/shared/text-match`) |
+| Something this browser remembers | `readStoredList`, `keepStoredList` (`@/shared/stored-list`) |
+| More than an endpoint takes at a time | `inBatches` (`@/shared/batches`) |
 
 ## Page anatomy
 
 - **List page**: `Page` → `TopbarMeta` (the count) and `TopbarActions` (the primary action) →
   `Toolbar` (scope, tabs, filters, then search, sort and range) → `DataList` edge to edge →
-  `DataListFooter`. No title, no description: the top bar has the name. Loading:
-  `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to nothing: `NoMatches`,
-  never the setup prompt.
+  `DataListFooter`. No title, no description: the top bar has the name. Loading: `DataListSkeleton`.
+  Empty: `EmptyState` with the next step. Filtered to nothing: `NoMatches`, never the setup prompt.
 - **The main action** of a page that makes things is its one filled button, in the top bar:
   `NewLabel` of `console/console-topbar`, "+ New rule". The page or dialog it opens is called "New
-  rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because its
-  one action says the same as a sentence would: "Set up a project", "Create a rule", "Add a
+  rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because
+  its one action says the same as a sentence would: "Set up a project", "Create a rule", "Add a
   destination". What cannot exist before an organization does shows `ConnectGithub`
   (`console/shared/connect-github`). Where what the App can see is listed, `SyncNow`
   (`console/shared/github-sync`) beside it asks GitHub again.
@@ -537,27 +581,27 @@ every item that moves up next.
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
   `PAGE_COLUMNS`: evidence left (`Section`s, code in dark panes), context right in `Section`s of its
-  own (`KeyValueList`, activity). On a phone the context follows the evidence. A section with nothing
-  in it is one quiet sentence beside the others', not a heading over an empty space.
+  own (`KeyValueList`, activity). On a phone the context follows the evidence. A section with
+  nothing in it is one quiet sentence beside the others', not a heading over an empty space.
 - **Settings page**: `SettingsSection`s of `console/shared/settings-ui`, 48px apart: a heading, one
-  line, hairline rows, no box and no second title. The page of a project is one too. The way to undo it
-  all comes last, its button `variant="destructive"`. Instance and account settings live under
+  line, hairline rows, no box and no second title. The page of a project is one too. The way to undo
+  it all comes last, its button `variant="destructive"`. Instance and account settings live under
   `/console/settings/<tab>` (`components/console/settings`): a 220px rail (`SETTINGS_NAV` in
-  `shared/console-data`; a scrolling tab row below `md`) beside a `SettingsPage`. Things in a section
-  (keys, members, organizations) are `SettingsRow`s in a `SettingsRows`: a face or a
-  `SettingsRowRing`, name over its evidence, controls right, a line over the first and none under the
-  last. What is wrong comes first, then what people change, then what they only read; each part loads
-  and fails on its own (`Unanswered` names who is silent). A setting is a
-  `SettingField`: label left, control on one 256px column, and under it `ValueOrigin`, which says
-  whether the value was set here, comes from an env variable (by name) or is the default; an
-  inherited value is grey, one set here is not. Rows few people need go in a `Fold` whose summary
-  says what is inside. Forms validate inline with the domain's zod schema (`formError`), the error
-  under the field in `text-severity-error-ink`; `SaveBar` appears with the first change under
-  what it saves, Escape reverts the field, and a save that deletes something says so first. States are
-  a ring with its words (`StateText`). Safe writes are optimistic (rename, revoke) and roll back with a
-  toast; every save toasts; what reaches other people or cannot be undone asks first. Rail
-  entries that live elsewhere (Projects, Alert destinations) carry an arrow. Secrets are shown once in
-  a dialog with copy and a "won't be shown again" line.
+  `shared/console-data`; a scrolling tab row below `md`) beside a `SettingsPage`. Things in a
+  section (keys, members, organizations) are `SettingsRow`s in a `SettingsRows`: a face or a
+  `SettingsRowRing`, name over its evidence, controls right, a line over the first and none under
+  the last. What is wrong comes first, then what people change, then what they only read; each part
+  loads and fails on its own (`Unanswered` names who is silent). A setting is a `SettingField`:
+  label left, control on one 256px column, and under it `ValueOrigin`, which says whether the value
+  was set here, comes from an env variable (by name) or is the default; an inherited value is grey,
+  one set here is not. Rows few people need go in a `Fold` whose summary says what is inside. Forms
+  validate inline with the domain's zod schema (`formError`), the error under the field in
+  `text-severity-error-ink`; `SaveBar` appears with the first change under what it saves, Escape
+  reverts the field, and a save that deletes something says so first. States are a ring with its
+  words (`StateText`). Safe writes are optimistic (rename, revoke) and roll back with a toast; every
+  save toasts; what reaches other people or cannot be undone asks first. Rail entries that live
+  elsewhere (Projects, Alert destinations) carry an arrow. Secrets are shown once in a dialog with
+  copy and a "won't be shown again" line.
 - **Triage (split)**: `SplitView` with a dense list left and the detail right; `j/k` move, `e`/`s`
   act, the URL (`?sel=`) owns the selection.
 
