@@ -134,6 +134,15 @@ export type IssueLifecycle = z.infer<typeof IssueLifecycleSchema>
 
 export const IssueLifecycleListSchema = z.object({ issues: z.array(IssueLifecycleSchema) })
 
+/** One issue at a time: nobody can take it back. Studio keeps its id as text, in small letters. */
+export const IssueDeleteRequestSchema = IssueLifecycleRequestSchema.pick({ scope: true }).extend({
+  issueId: z.guid().toLowerCase(),
+})
+export type IssueDeleteRequest = z.infer<typeof IssueDeleteRequestSchema>
+
+/** What whiskers answers; false says there was no such issue any more. */
+export const IssueDeletedSchema = z.object({ deleted: z.boolean() })
+
 /** Whiskers → studio: ingest reopened an issue a human had resolved or archived. */
 export const IssueTransitionBodySchema = z.object({
   issueId: z.guid(),

@@ -156,7 +156,7 @@ Between the apps:
 
 | Studio asks the worker | |
 | --- | --- |
-| `/internal/issues/lifecycle` | Take a decision about issues |
+| `/internal/issues/lifecycle`, `/internal/issues/delete` | Take a decision about issues; delete one with its events |
 | `/internal/reviews/recompute` | A finding was dismissed or brought back: weigh the verdict again |
 | `/internal/loop/status`, `/review`, `/readiness`, `/reply`, `/merge` | What the MCP tools need |
 | `/internal/reviewer`, `/internal/reviewer/test` | Which settings are in force and where from; one tiny question to each model |
@@ -915,6 +915,14 @@ the week before. `regressed=true` and `returned=true` ask for a list of their ow
 The event the console sends to test a DSN makes an issue like any other, but it earns no badge, and
 the overview's series and totals leave it out.
 
+**Deleting.** Retention takes events and never a title, so a person can delete an issue; a key cannot.
+Studio leads, because it can ask again: it notes the deletion in the issue's history, then the worker
+takes the issue's words and its fingerprint, and after that the issue with its events. What was
+decided, said and alerted about it goes last. From the worker's first step on, the same error opens a
+new issue. The sweep of issue decisions finishes what broke off, and a minute later takes what was
+written in the same second. The words stay in log lines and spans until those expire, in what a
+review or a memory note quotes, and in messages an alert has sent.
+
 `GET /v1/overview?range=24h|7d|30d` counts events, new issues, what came back, deploys and finished
 reviews, by the hour, six hours or day. `projectId` narrows errors and deploys, `repository` or
 `owner` the reviews; a project alone counts none of those.
@@ -991,7 +999,7 @@ processes, each safe to run in two containers at once.
 
 | In studio | Every | |
 | --- | --- | --- |
-| Issue decisions | 30 s | Sends the worker what it did not take, and tells the consoles |
+| Issue decisions | 30 s | Sends the worker what it did not take, finishes deletions, and tells the consoles |
 | Alert deliveries | 1 min | Takes up deliveries a restart cut off, and arms rules that wait beside a destination |
 | Memberships | 1 h | Asks GitHub again about every membership older than a day |
 

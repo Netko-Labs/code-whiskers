@@ -6,6 +6,9 @@ import type { RealtimeTopic } from '@code-whiskers/studio-domain'
  */
 export const FINDING_DECISION_TOPICS: RealtimeTopic[] = ['reviews', 'triage']
 
+/** An issue goes with what was decided and said about it, and with its alerts. */
+export const ISSUE_DELETION_TOPICS: RealtimeTopic[] = ['issues', 'triage', 'alerts']
+
 /**
  * What studio keeps is read by account and repository, so one more, one less or one under a new name
  * changes what every list of it answers. A sync moves what was decided, learned and set up along.

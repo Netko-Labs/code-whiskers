@@ -1,5 +1,5 @@
-import { IssueLifecycleBodySchema } from '@code-whiskers/whiskers-domain'
-import { setIssueLifecycle } from '@code-whiskers/whiskers-service'
+import { IssueDeleteBodySchema, IssueLifecycleBodySchema } from '@code-whiskers/whiskers-domain'
+import { deleteIssue, setIssueLifecycle } from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { authorized } from './authorized'
 
@@ -11,4 +11,12 @@ export const issueMirrorRoutes = new Elysia({ name: 'internal-issues', prefix: '
       return { error: 'unauthorized' }
     }
     return { issues: await setIssueLifecycle(body) }
+  })
+  // (︶︹︺) a person deleted an issue in studio; its events go too, and one that is gone is fine
+  .post('/issues/delete', { body: IssueDeleteBodySchema }, async ({ request, body, set }) => {
+    if (!authorized(request.headers.get('authorization'))) {
+      set.status = 401
+      return { error: 'unauthorized' }
+    }
+    return { deleted: await deleteIssue(body) }
   })

@@ -1,4 +1,5 @@
 import {
+  IssueDeleteRequestSchema,
   IssueLifecycleRequestSchema,
   RecentTriageActivityQuerySchema,
   TriageAssignSchema,
@@ -10,6 +11,7 @@ import {
   addTriageComment,
   assignTriageItem,
   authorizeTriageScope,
+  deleteIssue,
   getRecentTriageActivity,
   getTriageActivity,
   getTriageComments,
@@ -20,6 +22,7 @@ import {
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
+import { allowSlowAnswer } from '../shared'
 
 export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
   .use(authPlugin)
@@ -42,6 +45,20 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
       if (!result) return status(403, 'Forbidden')
       realtimeBus.publish(['issues', 'triage'])
       return result
+    },
+  )
+  // (︶︹︺) an issue goes for good, with everything about it; a large one takes whiskers seconds
+  .post(
+    '/issues/delete',
+    { auth: true, body: IssueDeleteRequestSchema },
+    async ({ body, request, user, status }) => {
+      allowSlowAnswer(request)
+      const outcome = await deleteIssue(user.id, body)
+      if (outcome === 'forbidden') return status(403, 'Forbidden')
+      if (outcome === 'away') {
+        return status(424, 'Whiskers is not answering. Try again in a moment.')
+      }
+      return { isGone: outcome === 'gone' }
     },
   )
   // (ง •̀_•́)ง hand it (or a selection) to a teammate, or take it back

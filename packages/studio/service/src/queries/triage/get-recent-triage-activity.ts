@@ -1,6 +1,6 @@
 import { organizationMember, repository, triageActivity, user } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq, like, sql } from 'drizzle-orm'
+import { and, desc, eq, like, ne, sql } from 'drizzle-orm'
 import { hasInstanceAccess } from '../github'
 import { PROJECT_SCOPE_PREFIX } from './authorize-triage-scope'
 import type { RecentTriageActivity } from './types'
@@ -18,7 +18,10 @@ const COLUMNS = {
   createdAt: triageActivity.createdAt,
 }
 
-/** The newest activity across every item the user may see: the console's live feed. */
+/**
+ * The newest activity across every item the user may see: the console's live feed. That an issue was
+ * deleted is noted for the sweep alone: the entry goes a minute later, and leads nowhere.
+ */
 export const getRecentTriageActivity = async (
   userId: string,
   limit: number,
@@ -47,7 +50,12 @@ export const getRecentTriageActivity = async (
           .select(COLUMNS)
           .from(triageActivity)
           .leftJoin(user, eq(user.id, triageActivity.actorUserId))
-          .where(like(triageActivity.scope, `${PROJECT_SCOPE_PREFIX}%`))
+          .where(
+            and(
+              like(triageActivity.scope, `${PROJECT_SCOPE_PREFIX}%`),
+              ne(triageActivity.kind, 'deleted'),
+            ),
+          )
           .orderBy(desc(triageActivity.createdAt))
           .limit(limit)
       : Promise.resolve([]),

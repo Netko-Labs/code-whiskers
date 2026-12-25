@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { SentryEventSchema } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { ingestEvent } from '../src/mutations'
+import { sql } from 'drizzle-orm'
+import { deleteIssue, ingestEvent } from '../src/mutations'
 import { getRepositoryIssues } from '../src/queries'
 import * as outcome from '../src/review/outcome'
 import { productionSignals } from '../src/review/production'
@@ -21,6 +22,21 @@ const raise = (frame: Sent) => send({ values: [errorAt(frame)] })
 
 const heardOf = async (...changedFiles: string[]) =>
   productionSignals(await getRepositoryIssues('acme/shop'), changedFiles)
+
+/** Every table of the database that says it, in whichever column. */
+async function tablesSaying(word: string): Promise<string[]> {
+  const tables = await db.execute<{ name: string }>(
+    sql`select tablename as name from pg_tables where schemaname = 'public' order by name`,
+  )
+  const rows = await Promise.all(
+    tables.map(({ name }) =>
+      db.execute(
+        sql`select from ${sql.identifier(name)} t where t::text ilike ${`%${word}%`} limit 1`,
+      ),
+    ),
+  )
+  return tables.flatMap(({ name }, at) => (rows[at]?.length ? [name] : []))
+}
 
 beforeEach(async () => {
   await emptyTestDatabase(db)
@@ -136,4 +152,18 @@ test('the reviewer is told of the most frequent, and the review counts what was 
     'Left out of what the reviewer was told: 3 live errors in the changed files.',
   ])
   expect(pull.reviews.at(-1)?.body).toContain('3 live errors in the changed files')
+})
+
+test('once the issue is deleted, nothing the reviewer was told of it is left', async () => {
+  const pull = openPullRequest()
+  pull.diff = CART_DIFF
+  const told = { ...errorAt({ filename: `/app/${CART}`, function: 'hunter2' }), value: 'hunter2' }
+  const stored = await send({ values: [told] })
+  const asked = spyOn(outcome, 'reviewChunks')
+  await reviewPush(pull)
+  expect(asked.mock.calls[0]?.[2]).toContain('`Error: hunter2`')
+  expect(await tablesSaying('hunter2')).toEqual(['event', 'issue'])
+
+  await deleteIssue({ projectId: '1', issueId: stored?.issueId ?? '' })
+  expect(await tablesSaying('hunter2')).toEqual([])
 })

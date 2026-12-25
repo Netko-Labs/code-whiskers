@@ -740,7 +740,9 @@ it.
 - **Header**: what broke, what caused it when the title only wraps that (a press goes to its stack),
   where in our code, and one sentence with whether it still happens and since which release. No
   badges: the ring and that sentence have said it. Resolve, archive, snooze and assign have keys,
-  drawn on their buttons (`ButtonKey`).
+  drawn on their buttons (`ButtonKey`). Delete issue has none, and only the page offers it: last in
+  the menu beside Resolve, or Reopen. Its question asks for no title to be typed: that is long, no
+  name, and maybe the very words that have to go.
 - **Timeline**: events over the releases they were first seen in, read out like the overview's. A
   diamond is a release it was first seen in, a ring where it was resolved or came back, and the
   level's color marks where it began or came back.
@@ -758,8 +760,9 @@ it.
 - **Rail**: the commits that may have caused it, the thread with what the team decided, then how the
   recent events spread: what differs between them first (a release, an environment, a tag, each with
   its shares), then what was the same every time.
-- A 404, a read that failed and one on its way are three different pages. A part that failed says so
-  in a `LoadNote` beside the parts that did not.
+- A 404, a read that failed and one on its way are three different pages; the first also takes the
+  place of an issue that is deleted while it is open. A part that failed says so in a `LoadNote`
+  beside the parts that did not.
 
 ### Inbox (`/console/triage/$bucket`)
 

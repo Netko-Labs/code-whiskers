@@ -119,16 +119,19 @@ function asDeliveryError(error: unknown): DeliveryError {
 /** A few tries over about a minute: enough for a rate limit or a restart on the other side. */
 export async function sendWithRetries(
   send: () => Promise<void>,
-  { maxAttempts = DELIVERY_ATTEMPTS, onRetry, wait = Bun.sleep }: SendOptions = {},
+  { maxAttempts = DELIVERY_ATTEMPTS, onRetry, isDue, wait = Bun.sleep }: SendOptions = {},
 ): Promise<SendOutcome> {
+  let last: SendOutcome | undefined
   for (let attempts = 1; ; attempts += 1) {
     try {
+      if (last && isDue && !(await isDue())) return last
       await send()
       return { isDelivered: true, attempts, error: null }
     } catch (thrown) {
       const error = asDeliveryError(thrown)
+      last = { isDelivered: false, attempts, error: error.message }
       const delay = delayBefore(attempts, error, maxAttempts)
-      if (delay === null) return { isDelivered: false, attempts, error: error.message }
+      if (delay === null) return last
       onRetry?.(attempts, error.message)
       await wait(delay)
     }

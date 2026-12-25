@@ -24,3 +24,6 @@ export const issueLifecycleResultSchema = z.object({
   issues: z.array(issueLifecycleSchema),
   mirrored: z.boolean(),
 })
+
+/** `isGone: false` — some of it is still there, and studio goes on by itself until none is. */
+export const issueDeletionResultSchema = z.object({ isGone: z.boolean() })

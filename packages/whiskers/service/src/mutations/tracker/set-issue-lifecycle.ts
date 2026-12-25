@@ -4,8 +4,8 @@ import {
   issueTable,
 } from '@code-whiskers/whiskers-domain'
 import { db, type Transaction } from '@code-whiskers/whiskers-repository'
-import { and, eq, inArray, sql } from 'drizzle-orm'
-import { REOPENED } from './constants'
+import { and, eq, inArray, ne, sql } from 'drizzle-orm'
+import { DELETED_FINGERPRINT, REOPENED } from './constants'
 import type { IssueLifecycle, IssuePatch } from './types'
 
 const NOT_RESOLVED = { resolvedInRelease: null, resolvedAt: null } as const
@@ -71,7 +71,7 @@ function heldPatchOf(status: IssueLifecycleBody['status'], held: IssueRestore, n
   return status !== 'unresolved' && Object.keys(patch).length > 0 ? patch : null
 }
 
-/** Only the authorized project's issues change, and only those come back. */
+/** Only the authorized project's issues change, and only those come back. One on its way out is none. */
 export const lifecycleUpdateOf = (
   body: Omit<IssueLifecycleBody, 'restore'>,
   now: Date,
@@ -80,7 +80,13 @@ export const lifecycleUpdateOf = (
   on
     .update(issueTable)
     .set(patchOf(body, now))
-    .where(and(eq(issueTable.projectId, body.projectId), inArray(issueTable.id, body.issueIds)))
+    .where(
+      and(
+        eq(issueTable.projectId, body.projectId),
+        inArray(issueTable.id, body.issueIds),
+        ne(issueTable.fingerprint, DELETED_FINGERPRINT),
+      ),
+    )
 
 /** `restore` is an undo: each issue it names goes back to exactly the decision it had. */
 export const setIssueLifecycle = async ({

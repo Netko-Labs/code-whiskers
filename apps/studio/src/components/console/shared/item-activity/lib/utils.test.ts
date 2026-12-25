@@ -91,6 +91,13 @@ describe('activityView', () => {
     expect(said('moved_back')).toBe('moved this back to the inbox')
   })
 
+  test('an issue that is still there while its deletion goes on says who deleted it', () => {
+    expect(activityView(entry({ kind: 'deleted' }))).toMatchObject({
+      who: 'Ana',
+      text: 'deleted this',
+    })
+  })
+
   test('the newest entry comes first', () => {
     const entries = [entry({ id: 'old', createdAt: TWO_DAYS_AGO }), entry({ id: 'new' })]
     expect(newestFirst(entries).map(({ id }) => id)).toEqual(['new', 'old'])

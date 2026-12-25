@@ -1,1 +1,1 @@
-export * from './loop'
+export { startIssueMirrorSweep } from './loop'

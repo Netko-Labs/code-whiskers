@@ -49,6 +49,12 @@ export const IssueLifecycleBodySchema = z.object({
 })
 export type IssueLifecycleBody = z.infer<typeof IssueLifecycleBodySchema>
 
+/** Studio → whiskers: somebody it let in deletes this issue of this project. */
+export const IssueDeleteBodySchema = IssueLifecycleBodySchema.pick({ projectId: true }).extend({
+  issueId: z.guid(),
+})
+export type IssueDeleteBody = z.infer<typeof IssueDeleteBodySchema>
+
 const PageLimitSchema = z.coerce
   .number()
   .int()

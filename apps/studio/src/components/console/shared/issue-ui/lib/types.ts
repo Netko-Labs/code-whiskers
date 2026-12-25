@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { ResolveMode } from '@/integrations/studio-api'
 import type { ArchiveChoice } from '../../issue-lifecycle'
 import type { KeyedMenuProps } from '../../page-keys'
@@ -20,6 +20,7 @@ type IssueMenuProps<T> = {
   align?: 'start' | 'end'
 }
 
-export type IssueResolveMenuProps = IssueMenuProps<ResolveMode>
+/** Its children stand under the ways to resolve. */
+export type IssueResolveMenuProps = IssueMenuProps<ResolveMode> & { children?: ReactNode }
 export type IssueArchiveMenuProps = IssueMenuProps<ArchiveChoice> & KeyedMenuProps
 export type IssueSnoozeMenuProps = IssueArchiveMenuProps

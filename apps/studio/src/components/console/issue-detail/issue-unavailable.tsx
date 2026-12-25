@@ -11,7 +11,7 @@ export function IssueUnavailable({ state, isPage }: IssueUnavailableProps) {
       <NotFound
         noun="Issue"
         isPageTitle={isPage}
-        description="Its project was deleted or is not one you can see, or the link to it is incomplete."
+        description="It was deleted, it is in a project you cannot see, or the link to it is incomplete."
         back={isPage ? { to: '/console/issues', label: 'All issues' } : undefined}
       />
     )

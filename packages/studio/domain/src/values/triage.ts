@@ -11,4 +11,6 @@ export const TRIAGE_ACTIVITY_KINDS = [
   'done',
   'snoozed',
   'moved_back',
+  /** Of an issue, until nothing about it is left: the entry goes last. */
+  'deleted',
 ] as const

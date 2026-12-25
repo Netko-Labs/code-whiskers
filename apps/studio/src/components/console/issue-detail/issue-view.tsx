@@ -15,7 +15,7 @@ export function IssueView({ issueId, seed, eventChoice, isPage = false }: IssueV
   const isFailed = status === 'failed'
   useTabName(isPage ? issue?.title : null)
 
-  if (!issue || status === 'missing') return <IssueUnavailable state={state} isPage={isPage} />
+  if (!issue) return <IssueUnavailable state={state} isPage={isPage} />
 
   return (
     <Page className="@container">

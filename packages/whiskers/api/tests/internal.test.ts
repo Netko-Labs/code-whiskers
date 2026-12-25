@@ -5,12 +5,17 @@ import { fakeService } from './support/service'
 whiskersEnvConfig.app.internalToken = 'internal-test-token'
 
 const mirrored: unknown[] = []
+const deleted: unknown[] = []
 const previewed: unknown[] = []
 
 await fakeService({
   setIssueLifecycle: async (body: unknown) => {
     mirrored.push(body)
     return []
+  },
+  deleteIssue: async (body: unknown) => {
+    deleted.push(body)
+    return true
   },
   previewCondition: async (body: unknown) => {
     previewed.push(body)
@@ -23,9 +28,9 @@ const { internalRoutes } = await import('../src/routes/internal')
 
 const ISSUE_ID = '6762076c-880a-40ba-ac33-2830f16207d5'
 
-const postLifecycle = (body: unknown, token?: string) =>
+const postAbout = (what: 'lifecycle' | 'delete') => (body: unknown, token?: string) =>
   internalRoutes.handle(
-    new Request('http://whiskers.test/internal/issues/lifecycle', {
+    new Request(`http://whiskers.test/internal/issues/${what}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -34,6 +39,8 @@ const postLifecycle = (body: unknown, token?: string) =>
       body: JSON.stringify(body),
     }),
   )
+const postLifecycle = postAbout('lifecycle')
+const postDelete = postAbout('delete')
 
 describe('POST /internal/issues/lifecycle', () => {
   const body = {
@@ -69,6 +76,27 @@ describe('POST /internal/issues/lifecycle', () => {
   test('a selection past 100 issues is refused', async () => {
     const tooMany = { ...body, issueIds: Array.from({ length: 101 }, () => ISSUE_ID) }
     expect((await postLifecycle(tooMany, 'internal-test-token')).status).toBe(422)
+  })
+})
+
+describe('POST /internal/issues/delete', () => {
+  const body = { projectId: 'p1', issueId: ISSUE_ID }
+
+  test('studio with the token deletes an issue of a project; nobody else does', async () => {
+    expect((await postDelete(body)).status).toBe(401)
+    expect((await postDelete(body, 'internal-test-tokeX')).status).toBe(401)
+    expect(deleted).toEqual([])
+    const response = await postDelete(body, 'internal-test-token')
+    expect(await response.json()).toEqual({ deleted: true })
+    expect(deleted).toEqual([body])
+  })
+
+  test('one that is not bound to a project, or names no issue, is refused', async () => {
+    const before = deleted.length
+    for (const half of [{ issueId: ISSUE_ID }, { projectId: 'p1' }]) {
+      expect((await postDelete(half, 'internal-test-token')).status).toBe(422)
+    }
+    expect(deleted).toHaveLength(before)
   })
 })
 

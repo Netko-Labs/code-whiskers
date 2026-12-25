@@ -8,6 +8,7 @@ import {
   whiskersIssuesQuery,
 } from '@/integrations/whiskers'
 import {
+  dropIssue,
   invalidateIssueQueries,
   patchIssueCaches,
   readIssue,
@@ -71,6 +72,17 @@ test('an issue a list or a page already read is known before its own answer', ()
   queryClient.removeQueries({ queryKey: LIST_KEY })
   expect(readIssue(queryClient, 'b')?.title).toBe('Issue b')
   expect(readIssue(queryClient, 'a')).toBeUndefined()
+})
+
+test('a deleted issue leaves every list that shows it, and the count over it', () => {
+  const queryClient = seeded()
+  const other = [...LIST_KEY, 'other']
+  const page = { issues: [issue('a')], nextCursor: null, total: 1 }
+  const untouched = { pages: [page], pageParams: [null] }
+  queryClient.setQueryData(other, untouched)
+  dropIssue(queryClient, 'b')
+  expect(queryClient.getQueryData<InfiniteData<WhiskersIssuePage>>(LIST_KEY)?.pages).toEqual([page])
+  expect(queryClient.getQueryData<InfiniteData<WhiskersIssuePage>>(other)).toBe(untouched)
 })
 
 test('an optimistic resolve leaves the unresolved tab; regressions keep the badge only', () => {

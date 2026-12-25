@@ -158,6 +158,20 @@ function dropEmptiedPages(queryClient: QueryClient): void {
   }
 }
 
+/** The lists stop showing a deleted issue now, not after their next read. */
+export function dropIssue(queryClient: QueryClient, issueId: string): void {
+  const isAnother = ({ id }: WhiskersIssue) => id !== issueId
+  queryClient.setQueriesData<InfiniteData<WhiskersIssuePage>>({ queryKey: LIST_KEY }, (data) => {
+    if (!data || data.pages.every(({ issues }) => issues.every(isAnother))) return undefined
+    const pages = data.pages.map((page) => ({
+      ...page,
+      issues: page.issues.filter(isAnother),
+      total: page.total - 1,
+    }))
+    return { ...data, pages }
+  })
+}
+
 export function invalidateIssueQueries(queryClient: QueryClient): void {
   dropEmptiedPages(queryClient)
   void queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY, 'issues'] })

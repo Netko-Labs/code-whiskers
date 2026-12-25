@@ -1,4 +1,5 @@
 export * from './crumbs'
+export * from './deletion'
 export * from './facts'
 export * from './folds'
 export * from './logs'

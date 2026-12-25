@@ -6,7 +6,8 @@ import { SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
 import type { ArchiveChoice, ChangeFailure, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
-function clip(title: string): string {
+/** Enough of a title to know which issue is meant; an error can be pages long. */
+export function clip(title: string): string {
   return title.length > TOAST_TITLE_LENGTH ? `${title.slice(0, TOAST_TITLE_LENGTH - 1)}…` : title
 }
 

@@ -1,7 +1,7 @@
 export { armRulesAwaitingDestination } from './defaults'
 export { getEvaluableRules, markRulesEvaluated, quietAlertRule } from './evaluable'
 export { fireAlertRule } from './fire'
-export { getAlertFiringsForUser } from './firings'
+export { forgetIssueFirings, getAlertFiringsForUser } from './firings'
 export { previewAlertRule } from './preview'
 export {
   createDefaultRules,

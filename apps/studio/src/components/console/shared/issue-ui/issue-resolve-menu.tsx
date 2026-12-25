@@ -8,7 +8,12 @@ import { Shortcut } from '@/components/shared/kbd'
 import { RESOLVE_OPTIONS } from '../issue-lifecycle'
 import type { IssueResolveMenuProps } from './lib'
 
-export function IssueResolveMenu({ trigger, onSelect, align = 'end' }: IssueResolveMenuProps) {
+export function IssueResolveMenu({
+  trigger,
+  onSelect,
+  align = 'end',
+  children,
+}: IssueResolveMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
@@ -19,6 +24,7 @@ export function IssueResolveMenu({ trigger, onSelect, align = 'end' }: IssueReso
             <Shortcut keys={option.keys} className="ml-auto" />
           </DropdownMenuItem>
         ))}
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   )
