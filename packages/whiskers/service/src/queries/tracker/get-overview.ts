@@ -11,6 +11,9 @@ import type {
 } from './types'
 import { denseSeries, overviewWindowOf } from './utils'
 
+/** Out of resolved or out of the archive, whichever was later. */
+const CAME_BACK = 'greatest(issue.regressed_at, issue.unarchived_at)'
+
 type Row = Record<string, unknown>
 type BucketRow = { bucket: number; count: number }
 
@@ -61,7 +64,7 @@ async function eventRows(scope: OverviewScope, window: OverviewWindow): Promise<
   return (await db.execute(sql`
     select ${received} as bucket, count(*)::int as n,
       (count(*) filter (where issue.status = 'unresolved' and ${received} in (
-        ${bucketOf('issue.first_seen', window)}, ${bucketOf('issue.regressed_at', window)}
+        ${bucketOf('issue.first_seen', window)}, ${bucketOf(CAME_BACK, window)}
       )))::int as fresh
     from event join issue on issue.id = event.issue_id
     where ${sinceOf('event.received_at', window)}
@@ -128,7 +131,7 @@ export const getOverview = async (scope: OverviewScope, now = new Date()): Promi
     await Promise.all([
       eventRows(scope, window),
       bucketed('issue', 'first_seen', scope, window),
-      bucketed('issue', 'regressed_at', scope, window),
+      bucketed('issue', CAME_BACK, scope, window),
       reviewRows(scope, window),
       deployRows(scope, window),
       deploysIn(scope, window),

@@ -20,6 +20,9 @@ export const WhiskersHealthBodySchema = z.object({
   environment: z.string().nullish(),
 })
 
+/** How whiskers says no: what is wrong, in words for whoever runs the instance. */
+export const WhiskersRefusalSchema = z.object({ error: z.string().min(1) })
+
 const HeldCredentialsSchema = z.array(z.object({ name: z.string(), isSet: z.boolean() }))
 
 /**
@@ -49,6 +52,11 @@ export const WhiskersReviewerSchema = z.object({
     .optional(),
   /** Every provider key the worker holds, from studio or its env, whichever provider is in use. */
   keys: HeldCredentialsSchema.optional(),
+  /** What to do so that it can act on GitHub, and so that GitHub's webhooks get in. */
+  github: z
+    .object({ app: z.string().nullable(), webhooks: z.string().nullable() })
+    .optional()
+    .catch(undefined),
   origins: ReviewerOriginsSchema.optional().catch(undefined),
   limits: WhiskersLimitsSchema.optional().catch(undefined),
 })

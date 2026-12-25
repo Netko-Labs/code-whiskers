@@ -1,11 +1,12 @@
 import {
   alertRule,
   installationRequest,
+  LIVE_RULE_STATES,
   organization,
   organizationMember,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import { isListedInstallation } from '../../queries/installation'
 import type { Transaction } from '../github'
 import { lockApprovals, saveApprovals } from './approvals'
@@ -49,10 +50,7 @@ async function letIn(tx: Transaction, installationId: number): Promise<boolean> 
   return true
 }
 
-/**
- * Everyone who came through it loses access; what was set up on it stays, with its rules muted. The
- * new `updated_at` marks a mute as a person's, so a rule that waits for a destination keeps its own.
- */
+/** Everyone who came through it loses access; what was set up on it stays, with its rules muted. */
 async function takeBack(tx: Transaction, installationId: number): Promise<void> {
   const [row] = await tx
     .select()
@@ -65,7 +63,9 @@ async function takeBack(tx: Transaction, installationId: number): Promise<void> 
   await tx
     .update(alertRule)
     .set({ state: 'muted', updatedAt: new Date() })
-    .where(and(eq(alertRule.installationId, installationId), ne(alertRule.state, 'muted')))
+    .where(
+      and(eq(alertRule.installationId, installationId), inArray(alertRule.state, LIVE_RULE_STATES)),
+    )
 }
 
 /** A member lets an installation in, ignores one that waits, or takes back an earlier approval. */

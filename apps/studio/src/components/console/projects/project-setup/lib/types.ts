@@ -1,4 +1,5 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
+import type { WhiskersProject } from '@/integrations/whiskers'
 import type { PlatformId } from '../../../shared/project-setup'
 
 export type SetupSearch = {
@@ -11,5 +12,10 @@ export type SetupSearchInput = {
 
 export type ProjectSetupPageProps = {
   projectId: string
+  search: SetupSearch
+}
+
+export type SetupStepsProps = {
+  project: WhiskersProject
   search: SetupSearch
 }

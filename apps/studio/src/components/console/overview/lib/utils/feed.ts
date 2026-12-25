@@ -2,7 +2,7 @@ import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import { repositoryName, type ScopedSubject } from '../../../shared/console-scope'
 import { shortRelease } from '../../../shared/issue-lifecycle'
-import { issueRing, reviewRing } from '../../../shared/ring-state'
+import { reviewRing, whiskersActRing } from '../../../shared/ring-state'
 import type { FeedEntry, FeedLink, FeedSources } from '../types'
 import { PERSON_VERBS, REVIEW_VERBS, WHISKERS_VERBS } from '../values'
 
@@ -31,11 +31,6 @@ function personVerb({ kind, data, actorUserId }: RecentTriageActivity): string {
   return typeof data?.assigneeName === 'string' ? `assigned ${data.assigneeName} to` : 'assigned'
 }
 
-function whiskersRing(kind: string): FeedEntry['ring'] {
-  const status = kind === 'resolved' || kind === 'archived' ? kind : 'unresolved'
-  return issueRing({ status, level: 'error', badges: kind === 'regressed' ? ['regressed'] : [] })
-}
-
 function linkOf(entry: RecentTriageActivity, reviews: WhiskersReview[]): FeedLink | null {
   if (entry.itemKind === 'issue') return { kind: 'issue', issueId: entry.itemRef }
   const review = reviews.find(
@@ -61,7 +56,7 @@ function activityEntry(entry: RecentTriageActivity, { titles, reviews }: FeedSou
       entry.itemKind === 'issue'
         ? (titles.get(entry.itemRef) ?? `issue ${entry.itemRef.slice(0, 8)}`)
         : `${repositoryName(entry.scope)} ${entry.itemRef}`,
-    ring: isWhiskers ? whiskersRing(entry.kind) : null,
+    ring: isWhiskers ? whiskersActRing(entry.kind) : null,
     link: linkOf(entry, reviews),
   }
 }

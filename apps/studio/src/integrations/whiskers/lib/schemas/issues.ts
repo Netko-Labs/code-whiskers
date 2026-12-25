@@ -4,35 +4,45 @@ export const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
 
 export const ISSUE_STATUS_FILTERS = [...ISSUE_STATUSES, 'all'] as const
 
-export const ISSUE_BADGES = ['new', 'regressed', 'spiking'] as const
+export const ISSUE_BADGES = ['new', 'regressed', 'returned', 'spiking'] as const
 
 export const ISSUE_SORTS = ['last_seen', 'first_seen', 'events', 'users'] as const
 
 export const ISSUE_PERIODS = ['24h', '14d'] as const
 
-export const whiskersIssueSchema = z.object({
-  id: z.string(),
-  projectId: z.string(),
-  fingerprint: z.string(),
-  title: z.string(),
-  level: z.string(),
-  status: z.enum(ISSUE_STATUSES),
-  eventCount: z.number(),
-  userCount: z.number().default(0),
-  firstSeen: z.coerce.date(),
-  lastSeen: z.coerce.date(),
-  firstRelease: z.string().nullable().default(null),
-  lastRelease: z.string().nullable().default(null),
-  resolvedInRelease: z.string().nullable().default(null),
-  resolvedAt: z.coerce.date().nullable().default(null),
-  archivedUntil: z.coerce.date().nullable().default(null),
-  archiveUntilEvents: z.number().nullable().default(null),
-  archiveUntilUsers: z.number().nullable().default(null),
-  regressedAt: z.coerce.date().nullable().default(null),
-  badges: z.array(z.enum(ISSUE_BADGES)).default([]),
-  trend: z.array(z.number()).default([]),
-  culprit: z.string().nullable().default(null),
-})
+export const whiskersIssueSchema = z
+  .object({
+    id: z.string(),
+    projectId: z.string(),
+    fingerprint: z.string(),
+    title: z.string(),
+    level: z.string(),
+    status: z.enum(ISSUE_STATUSES),
+    eventCount: z.number(),
+    userCount: z.number().default(0),
+    firstSeen: z.coerce.date(),
+    lastSeen: z.coerce.date(),
+    firstRelease: z.string().nullable().default(null),
+    lastRelease: z.string().nullable().default(null),
+    resolvedInRelease: z.string().nullable().default(null),
+    resolvedAt: z.coerce.date().nullable().default(null),
+    archivedUntil: z.coerce.date().nullable().default(null),
+    archiveUntilEvents: z.number().nullable().default(null),
+    archiveUntilUsers: z.number().nullable().default(null),
+    regressedAt: z.coerce.date().nullable().default(null),
+    unarchivedAt: z.coerce.date().nullable().default(null),
+    badges: z.array(z.string()).default([]),
+    isReturned: z.boolean().default(false),
+    trend: z.array(z.number()).default([]),
+    culprit: z.string().nullable().default(null),
+  })
+  // `returned` comes apart: the consoles before this one refuse a list with a badge they don't know.
+  .transform(({ isReturned, badges, ...issue }) => ({
+    ...issue,
+    badges: ISSUE_BADGES.filter((badge) =>
+      badge === 'returned' ? isReturned || badges.includes(badge) : badges.includes(badge),
+    ),
+  }))
 
 export const whiskersIssuePageSchema = z.object({
   issues: z.array(whiskersIssueSchema),

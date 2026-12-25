@@ -1,6 +1,10 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { LimitsReportSchema, ReviewerOriginsSchema } from '@code-whiskers/whiskers-domain'
+import {
+  GithubProblemsSchema,
+  LimitsReportSchema,
+  ReviewerOriginsSchema,
+} from '@code-whiskers/whiskers-domain'
 
 const SECRET = 'sk-ant-never-in-an-answer'
 let model = 'claude-from-the-console'
@@ -15,9 +19,10 @@ const server = Bun.serve({
 })
 const { reviewerRoutes } = await import('../src/routes/internal/reviewer')
 
-const before = { ...whiskersEnvConfig.app }
+const before = { app: { ...whiskersEnvConfig.app }, github: { ...whiskersEnvConfig.github } }
 afterAll(() => {
-  Object.assign(whiskersEnvConfig.app, before)
+  Object.assign(whiskersEnvConfig.app, before.app)
+  Object.assign(whiskersEnvConfig.github, before.github)
   server.stop(true)
 })
 
@@ -34,13 +39,17 @@ const report = () => {
 }
 
 describe('GET /internal/reviewer', () => {
-  test('says where each value comes from and which limits hold, never a key', async () => {
+  test('says where each value comes from, which limits hold and what GitHub lacks, never a key', async () => {
+    Object.assign(whiskersEnvConfig.github, { appId: '', appPrivateKey: '', token: '' })
     const text = await (await report()).text()
     expect(text).not.toContain(SECRET)
     const body = JSON.parse(text)
     expect(ReviewerOriginsSchema.parse(body.origins)).toMatchObject({
       provider: { value: 'claude', source: 'console' },
       model: { value: 'claude-from-the-console', source: 'console' },
+    })
+    expect(GithubProblemsSchema.parse(body.github)).toMatchObject({
+      app: 'set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY_B64 on the worker',
     })
     expect(LimitsReportSchema.parse(body.limits)).toMatchObject({
       maxConcurrentReviews: { value: 5, source: 'console' },

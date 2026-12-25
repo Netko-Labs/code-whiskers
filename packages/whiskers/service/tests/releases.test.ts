@@ -71,6 +71,26 @@ describe('suspect commits', () => {
     expect(isSameFile('', 'cart.ts')).toBe(false)
   })
 
+  test('a compiled frame matches the source it was made from', () => {
+    expect(isSameFile('/srv/app/dist/checkout/cart.js', 'apps/web/src/checkout/cart.ts')).toBe(true)
+    expect(isSameFile('/srv/app/dist/cart.js', 'src/cart.tsx')).toBe(true)
+    expect(isSameFile('/srv/apps/web/build/cart.mjs', 'apps/web/src/cart.mts')).toBe(true)
+    expect(isSameFile('/srv/app/dist/checkout/cart.js', 'src/checkout/cart.py')).toBe(false)
+    expect(isSameFile('/srv/app/dist/checkout/cart.js', 'src/checkout/pay.ts')).toBe(false)
+  })
+
+  test('a bundle’s entry is not the entry of every package', () => {
+    expect(isSameFile('/srv/app/dist/index.js', 'packages/cart/src/index.ts')).toBe(false)
+    expect(isSameFile('/srv/app/dist/index.js', 'src/index.ts')).toBe(true)
+  })
+
+  test('nor is it when the SDK cut its folder off', () => {
+    expect(isSameFile('app:///index.js', 'packages/cart/src/index.ts')).toBe(false)
+    expect(isSameFile('app:///index.js', 'src/index.ts')).toBe(true)
+    expect(isSameFile('app:///index.js', 'index.ts')).toBe(true)
+    expect(isSameFile('app:///checkout/cart.js', 'apps/web/src/checkout/cart.ts')).toBe(true)
+  })
+
   test('commits touching more of the stack rank first; untouched ones drop out', () => {
     const commits = [
       { sha: 'a', files: ['README.md'] },

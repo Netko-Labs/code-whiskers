@@ -131,6 +131,11 @@ export interface IssueStats {
 export type IssueRow = Issue & {
   firstRelease: string | null
   badges: IssueBadge[]
+  /**
+   * Back because an archive ran out. Apart from `badges`: a console opened before this one existed
+   * refuses a whole list over a badge it does not know.
+   */
+  isReturned: boolean
   /** Daily event counts, oldest first, today last. */
   trend: number[]
 }

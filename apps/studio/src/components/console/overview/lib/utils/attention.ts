@@ -1,5 +1,6 @@
 import type { CatExpressionName } from '@code-whiskers/ui/brand'
 import { countOf, formatInteger } from '@/components/shared/stats'
+import { type IssueBadge, loudestBadge } from '@/integrations/whiskers'
 import { LATEST_ISSUES_ONLY, WORKER_SILENT } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import type { SignalGaps } from '../types'
@@ -8,14 +9,15 @@ import { isWorkerDown } from './gaps'
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
-/** Loudest first: firing alerts, regressions, spikes, blocked or failed reviews, then new. */
+const BADGE_RANK: Record<IssueBadge, number> = { regressed: 1, returned: 2, spiking: 3, new: 5 }
+
+const badgeOf = ({ issue }: ConsoleItem): IssueBadge => (issue && loudestBadge(issue)) ?? 'new'
+
+/** Loudest first: firing alerts, what came back, spikes, blocked or failed reviews, then new. */
 export function attentionRank(item: ConsoleItem): number {
   if (item.kind === 'alert') return 0
-  const badges = item.issue?.badges ?? []
-  if (badges.includes('regressed')) return 1
-  if (badges.includes('spiking')) return 2
-  if (item.kind === 'review') return 3
-  return item.issue ? 4 : 5
+  if (item.kind === 'review') return 4
+  return item.issue ? BADGE_RANK[badgeOf(item)] : 6
 }
 
 export function rankAttention(items: ConsoleItem[]): ConsoleItem[] {
@@ -29,9 +31,7 @@ function attentionKind(item: ConsoleItem): keyof typeof ATTENTION_KINDS {
   if (item.kind === 'alert') return 'alert'
   if (item.kind === 'log') return 'log'
   if (item.kind === 'review') return item.badge === 'FAILED' ? 'failed' : 'blocked'
-  const badges = item.issue?.badges ?? []
-  if (badges.includes('regressed')) return 'regressed'
-  return badges.includes('spiking') ? 'spiking' : 'new'
+  return badgeOf(item)
 }
 
 /** Lists out of sight can only add; decisions out of sight can only take away. */

@@ -76,7 +76,7 @@ describe('a disconnected account', () => {
     await projectCreated('shop', 'acme/shop')
     await disconnect()
     await letBackIn()
-    expect(await rulesOf(ACME)).toMatchObject([{ state: 'muted' }])
+    expect(await rulesOf(ACME)).toMatchObject([{ state: 'waiting' }])
 
     await addDestination(ACME)
     expect(await rulesOf(ACME)).toMatchObject([{ state: 'armed' }])
@@ -89,7 +89,7 @@ describe('a disconnected account', () => {
     await disconnect()
 
     await projectMoved('shop', 'netko/shop', 'acme/shop')
-    expect(await rulesOf(NETKO)).toMatchObject([{ projectIds: ['shop'], state: 'muted' }])
+    expect(await rulesOf(NETKO)).toMatchObject([{ projectIds: ['shop'], state: 'waiting' }])
     await addDestination(NETKO)
     expect(await rulesOf(NETKO)).toMatchObject([{ projectIds: ['shop'], state: 'armed' }])
 

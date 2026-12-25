@@ -1,6 +1,8 @@
 import type { Query, QueryClient } from '@tanstack/react-query'
+import { ResponseError } from '@/integrations/observability'
 import { organizationsQuery, repositoriesQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
+import { failureReason } from '@/shared/failure-reason'
 import { READS_BY_ACCESS } from '../values'
 
 const hasFailed = (query: Query) => query.state.status === 'error'
@@ -35,4 +37,15 @@ export async function refetchAfterSync(queryClient: QueryClient): Promise<void> 
     await queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY], predicate: isByAccess })
   }
   await retried
+}
+
+/**
+ * What to say of a failed sync the console ran by itself: a cause someone can mend, else what it
+ * leaves open. Nothing before the first account, where the setup already names the cause.
+ */
+export function uncheckedNote(error: unknown, hasAccount: boolean): string | null {
+  const isMendable = error instanceof ResponseError && error.status < 500
+  if (isMendable && !hasAccount) return null
+  const reason = isMendable ? failureReason(error) : 'repositories and access may be out of date'
+  return `GitHub could not be checked: ${reason}`
 }

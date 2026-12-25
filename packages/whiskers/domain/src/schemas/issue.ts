@@ -6,6 +6,7 @@ import {
   ISSUE_SORTS,
   ISSUE_STATUSES,
   ISSUE_TRANSITIONS,
+  MAX_EVENT_NAME,
   MAX_ISSUE_PAGE,
   MAX_LIFECYCLE_ISSUES,
   RESOLVE_MODES,
@@ -27,6 +28,16 @@ export const ArchiveSchema = z.discriminatedUnion('mode', [
 ])
 export type Archive = z.infer<typeof ArchiveSchema>
 
+/** What a decision held for one issue: an undo puts it back, where deciding again would move it. */
+export const IssueRestoreSchema = z.object({
+  issueId: z.guid(),
+  resolvedAt: z.coerce.date().nullish(),
+  resolvedInRelease: z.string().max(MAX_EVENT_NAME).nullish(),
+  archiveUntilEvents: z.number().int().positive().nullish(),
+  archiveUntilUsers: z.number().int().positive().nullish(),
+})
+export type IssueRestore = z.infer<typeof IssueRestoreSchema>
+
 /**
  * Studio → whiskers: a human's lifecycle decision, mirrored so ingest can act on it. `projectId`
  * is the project studio authorized; ids outside it are left alone.
@@ -37,6 +48,7 @@ export const IssueLifecycleBodySchema = z.object({
   status: IssueStatusSchema,
   resolve: ResolveSchema.optional(),
   archive: ArchiveSchema.optional(),
+  restore: z.array(IssueRestoreSchema).max(MAX_LIFECYCLE_ISSUES).optional(),
 })
 export type IssueLifecycleBody = z.infer<typeof IssueLifecycleBodySchema>
 
@@ -54,6 +66,8 @@ export const IssueListQuerySchema = ProjectScopeSchema.extend({
   q: QueryTextSchema.max(200).optional(),
   /** Only issues that came back from resolved within the badge window. */
   regressed: z.enum(['true', 'false']).optional(),
+  /** Only issues an archive that ran out brought back, within the same window. */
+  returned: z.enum(['true', 'false']).optional(),
   sort: z.enum(ISSUE_SORTS).default('last_seen'),
   ids: z.string().max(4_000).optional(),
   cursor: z.string().max(400).optional(),

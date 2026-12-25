@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../../shared/failed-reads'
-import { byName } from '../../../shared/rule-names'
+import { byName, isProjectOf } from '../../../shared/rule-names'
 import type { RuleChoices } from '../types'
 
 /** What a rule of one organization can watch and tell. */
@@ -10,13 +10,11 @@ export function useRuleChoices(installationId: number | null): RuleChoices {
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
   const destinations = useQuery({ ...integrationsQuery(), retry: false })
-  const owner = orgs.data?.find((org) => org.installationId === installationId)?.login.toLowerCase()
+  const owner = orgs.data?.find((org) => org.installationId === installationId)
 
   return {
     installations: orgs.data ?? [],
-    projects: projects.data?.filter(
-      ({ repository }) => !repository || repository.split('/')[0]?.toLowerCase() === owner,
-    ),
+    projects: projects.data?.filter((project) => isProjectOf(owner?.login, project)),
     destinations: destinations.data
       ?.filter((destination) => destination.installationId === installationId)
       .sort(byName),

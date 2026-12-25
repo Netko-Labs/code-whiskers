@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { TriageActivity } from '@/integrations/studio-api'
+import { issueRing } from '../../../shared/ring-state'
 import { activityView, newestFirst } from './activity'
 import { spreadOf } from './spread'
 import { firstPeriodOf, standingOf } from './standing'
@@ -41,6 +42,9 @@ describe('standingOf', () => {
     expect(
       standingOf(issueWith({ badges: ['regressed'], regressedAt: daysAgo(1) }), NOW).lead,
     ).toBe('Came back 1d ago')
+    expect(
+      standingOf(issueWith({ badges: ['returned'], unarchivedAt: daysAgo(1) }), NOW).lead,
+    ).toBe('Back from the archive 1d ago')
   })
 
   test('the first look fits the issue: a day for one that began today, a fortnight for the rest', () => {
@@ -150,6 +154,13 @@ describe('activityView', () => {
       ring: { state: 'broken' },
       text: 'saw it again in v2.0.0',
     })
+  })
+
+  test('what brought an issue back has the ring the issue got by it', () => {
+    const back = entry({ kind: 'unarchived', actorUserId: null, actorName: null })
+    const issue = issueWith({ badges: ['returned'], unarchivedAt: NOW, level: 'warning' })
+    expect(activityView(back, issue.level).ring).toEqual(issueRing(issue))
+    expect(activityView(back, 'error').ring).toMatchObject({ state: 'open', tone: 'error' })
   })
 
   test('someone who left is still not Whiskers', () => {

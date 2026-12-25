@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { PLATFORM_IDS, TEST_ERROR_MESSAGE } from '../constants'
 import type { GuideStep, PlatformId } from '../types'
 import { PLATFORMS } from '../values'
-import { guideFor, isPlatformId, serviceNameOf } from './guide'
+import { firstPlatformOf, guideFor, isPlatformId, serviceNameOf } from './guide'
 
 const KEY = '0123456789abcdef0123456789abcdef'
 const DSN = `https://${KEY}@whiskers.example.com/42`
@@ -92,4 +92,12 @@ test('a service name can be set in a shell without quotes', () => {
   expect(serviceNameOf('Checkout API (EU)')).toBe('checkout-api-eu')
   expect(serviceNameOf('jobs-worker')).toBe('jobs-worker')
   expect(serviceNameOf('支払い')).toBe('app')
+})
+
+test('a project that sends logs and traces opens on the steps it follows, any other on an SDK', () => {
+  const at = new Date()
+  const silent = { lastEventAt: null, lastLogAt: null, lastSpanAt: null }
+  expect(firstPlatformOf(silent)).toBe('node')
+  expect(firstPlatformOf({ ...silent, lastSpanAt: at })).toBe('otlp')
+  expect(firstPlatformOf({ ...silent, lastLogAt: at, lastEventAt: at })).toBe('node')
 })

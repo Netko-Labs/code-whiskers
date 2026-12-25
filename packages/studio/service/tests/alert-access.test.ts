@@ -41,7 +41,7 @@ test('a rule and what it sent are out of reach for people outside its organizati
   expect(await getAlertRulesForUser('ana')).toEqual([])
   expect(await getAlertRuleForUser('ana', id)).toBeNull()
   expect(await getAlertFiringsForUser('ana', { ruleId: id, limit: 20 })).toEqual([])
-  expect(await updateAlertRule('ana', id, { isMuted: true })).toBe(false)
+  expect(await updateAlertRule('ana', id, { isMuted: true })).toBe('missing')
   expect(await deleteAlertRule('ana', id)).toBe(false)
 
   expect(await ruleOf(id)).toEqual(before)
@@ -50,7 +50,7 @@ test('a rule and what it sent are out of reach for people outside its organizati
 })
 
 test('nobody sets anything up for an organization they are not in, or tries it on its errors', async () => {
-  expect(await createAlertRule('ana', AlertRuleCreateSchema.parse(DRAFT))).toBeNull()
+  expect(await createAlertRule('ana', AlertRuleCreateSchema.parse(DRAFT))).toBe('missing')
   expect(await previewAlertRule('ana', AlertPreviewSchema.parse(DRAFT))).toBe('forbidden')
   const destination = { installationId: NETKO, name: 'mine', url: hookUrl('mine') }
   expect(await createIntegration('ana', { ...destination, kind: 'webhook' })).toBeNull()

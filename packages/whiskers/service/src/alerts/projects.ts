@@ -10,6 +10,7 @@ export const getRuleProjects = () =>
       name: projectTable.name,
       repository: projectTable.repository,
       createdAt: projectTable.createdAt,
+      linkedAt: projectTable.repositoryLinkedAt,
     })
     .from(projectTable)
-    .orderBy(asc(projectTable.createdAt))
+    .orderBy(asc(projectTable.createdAt), asc(projectTable.id))

@@ -12,6 +12,7 @@ const error = (id: string, ...badges: IssueBadge[]) =>
 
 const ITEMS = [
   error('issue:back', 'regressed'),
+  error('issue:unarchived', 'returned'),
   error('issue:old'),
   item('review:1', { kind: 'review', badge: 'FAILED' }),
 ]
@@ -37,7 +38,7 @@ function counts(patch: Partial<Record<CountSource, SourceStatus>> = {}, isCut = 
 describe('navCountsOf', () => {
   test('everything answered: Issues is all there are, not the ones that were read', () => {
     expect(counts()).toEqual({
-      '/console/triage/inbox': '2',
+      '/console/triage/inbox': '3',
       '/console/triage/assigned': '',
       '/console/triage/snoozed': '',
       '/console/pull-requests': '1',
@@ -48,7 +49,7 @@ describe('navCountsOf', () => {
 
   test('more issues than were read: the inbox has at least these, the rest is still exact', () => {
     const shown = counts({}, true)
-    expect(shown['/console/triage/inbox']).toBe('2+')
+    expect(shown['/console/triage/inbox']).toBe('3+')
     expect(shown['/console/triage/assigned']).toBe('')
     expect(shown['/console/issues']).toBe('1,480')
   })
@@ -71,6 +72,6 @@ describe('navCountsOf', () => {
   })
 
   test('an answer that could not be refreshed still counts', () => {
-    expect(counts({ issues: 'stale' })['/console/triage/inbox']).toBe('2')
+    expect(counts({ issues: 'stale' })['/console/triage/inbox']).toBe('3')
   })
 })

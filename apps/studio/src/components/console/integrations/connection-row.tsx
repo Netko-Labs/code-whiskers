@@ -4,6 +4,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconArrowRight, IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowNote } from '@/components/shared/data-list'
+import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
 import { endLinesOnDots, FACT_DOT } from '@/shared/facts'
 import { formatAgo } from '@/shared/format-date'
@@ -43,7 +44,7 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
     )
   }
 
-  const { ring, state, trouble, seen, link } = entry
+  const { ring, state, trouble, remedy, seen, link } = entry
   const Arrow = 'href' in link ? IconArrowUpRight : IconArrowRight
   return (
     <DataRow density="auto" className={ROW_GRID} render={targetOf(entry)}>
@@ -55,6 +56,12 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
         {state && endLinesOnDots(state)}
         {state && trouble && FACT_DOT}
         {trouble && <span className={TONE_INK[ring.tone]}>{trouble}</span>}
+        {remedy && (
+          <>
+            {'. '}
+            <CodeText>{remedy}</CodeText>
+          </>
+        )}
       </span>
       {seen && (
         <DataRowNote isOptional className={ROW_SEEN}>

@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { credentialFieldId } from '../ai-reviewer'
+import { credentialFieldId } from '../../general/ai-reviewer'
 import type { ProblemButtonProps } from './lib'
 
 export function ProblemButton({ action, isChecking, onRecheck }: ProblemButtonProps) {

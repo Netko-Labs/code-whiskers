@@ -2,8 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { parseRuleEditorSearch, RuleEditorPage } from '@/components/console'
 
 function NewRuleRoute() {
-  const { template } = Route.useSearch()
-  return <RuleEditorPage template={template} />
+  return <RuleEditorPage start={Route.useSearch()} />
 }
 
 export const Route = createFileRoute('/console/alerts/new')({

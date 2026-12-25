@@ -98,6 +98,43 @@ describe('an organization connected after its projects were made', () => {
     expect(await rulesOnceThere(1)).toEqual([defaultRuleFor('p4', paws.installationId)])
   })
 
+  test('takes over the rule of a project linked to it while it was away', async () => {
+    const shop = madeAt({ projectId: 'p1', name: 'shop', repository: 'netko/shop' }, 1)
+    await createDefaultRules(shop)
+    whiskersKnows([])
+    await sync()
+    await letIn()
+    await disconnect()
+    const linked = { ...shop, repository: 'paws/shop' }
+    await createDefaultRules({ ...linked, previousRepository: 'netko/shop' })
+    expect(await allRules()).toEqual([defaultRuleFor('p1', NETKO)])
+
+    whiskersKnows([{ ...linked, linkedAt: new Date(Date.now() + 1_000) }])
+    await letIn()
+    for (let tries = 0; tries < 200; tries += 1) {
+      const [rule] = await allRules()
+      if (rule?.installationId === paws.installationId) break
+      await Bun.sleep(5)
+    }
+    expect(await allRules()).toEqual([defaultRuleFor('p1', paws.installationId)])
+  })
+
+  test('gets a rule for a project that belonged to nobody until then, and says nothing twice', async () => {
+    const lab = madeAt({ projectId: 'p3', name: 'lab', repository: null }, 1)
+    whiskersKnows([lab])
+    await sync()
+    await letIn()
+    await rulesOnceThere(1)
+    await db.delete(alertRule)
+    await disconnect()
+    const linked = { ...lab, repository: 'paws/lab' }
+    await createDefaultRules({ ...linked, previousRepository: null })
+
+    whiskersKnows([{ ...linked, linkedAt: new Date(Date.now() + 1_000) }])
+    await letIn()
+    expect(await rulesOnceThere(1)).toEqual([defaultRuleFor('p3', paws.installationId)])
+  })
+
   test('reinstalled while disconnected, keeps what people made of its rules', async () => {
     const again = 4
     const shop = madeAt({ projectId: 'p1', name: 'shop', repository: 'paws/shop' }, 1)
@@ -117,7 +154,7 @@ describe('an organization connected after its projects were made', () => {
     await fetched.mock.results[1]?.value
     await sync(again)
     expect(await db.select().from(alertRule)).toMatchObject([
-      { installationId: again, name: 'Only the loud ones', minLevel: 'fatal', state: 'muted' },
+      { installationId: again, name: 'Only the loud ones', minLevel: 'fatal', state: 'waiting' },
     ])
   })
 

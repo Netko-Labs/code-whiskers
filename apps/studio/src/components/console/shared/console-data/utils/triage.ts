@@ -72,8 +72,9 @@ export function statusFor(
 }
 
 /**
- * What earns a place in the inbox: a new, regressed or spiking issue, a review that blocks or
- * failed, a log pattern active this hour, a firing alert. Everything else waits in its own page.
+ * What earns a place in the inbox: an issue that is new, regressed, spiking or back from the archive,
+ * a review that blocks or failed, a log pattern active this hour, a firing alert. Everything else
+ * waits in its own page.
  */
 export function needsAttention(item: ConsoleItem): boolean {
   if (item.issue) return item.issue.badges.length > 0

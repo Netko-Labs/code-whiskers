@@ -36,12 +36,11 @@ async function moveDefaultRules(
 ): Promise<void> {
   const ownerIds = owners.map(({ installationId }) => installationId)
   const isDefault = eq(alertRule.defaultFor, projectId)
-  await db.transaction(async (tx) => {
+  const isChanged = await db.transaction(async (tx) => {
     const rules = await tx.select().from(alertRule).where(isDefault)
-    const following = rules.filter(
-      ({ installationId, projectIds }) =>
-        !ownerIds.includes(installationId) && projectIds.join() === projectId,
-    )
+    const elsewhere = rules.filter(({ installationId }) => !ownerIds.includes(installationId))
+    if (elsewhere.length === 0) return false
+    const following = elsewhere.filter(({ projectIds }) => projectIds.join() === projectId)
     // It can have one already: studio may have been away for the link that took the others.
     const hasOwn = rules.some(({ installationId }) => installationId === newcomer?.installationId)
     const moving = newcomer && !hasOwn && following.shift()
@@ -55,7 +54,7 @@ async function moveDefaultRules(
           notifyAll: true,
           destinationIds: [],
           // A disconnect muted it, which is no opinion about the project: it waits like a new one.
-          ...(!isOwnerIn && { updatedAt: sql`${alertRule.createdAt}` }),
+          ...(!isOwnerIn && { state: 'waiting' as const }),
         })
         .where(eq(alertRule.id, moving.id))
       await tx.update(alertFiring).set({ installationId }).where(eq(alertFiring.ruleId, moving.id))
@@ -65,7 +64,9 @@ async function moveDefaultRules(
       .update(alertRule)
       .set({ defaultFor: null })
       .where(and(isDefault, notInArray(alertRule.installationId, ownerIds)))
+    return true
   })
+  if (!isChanged) return
   realtimeBus.publish(['alerts'])
   if (newcomer) await armRulesAwaitingDestination(newcomer.installationId)
 }
@@ -99,17 +100,16 @@ async function readProjects({
 
 /**
  * Projects made before their installation was connected get the rule they missed; one that comes back
- * gets those of what was made while it was away. What GitHub names and studio did not connect has no
- * part in it.
+ * gets those of what was made, or linked to it, while it was away. What GitHub names and studio did
+ * not connect has no part in it.
  */
 export const welcomeInstallations = async (
   newcomers: Newcomer[],
   options: ReadProjectsOptions = {},
 ): Promise<number> => {
   const awaySince = new Map(newcomers.map((one) => [one.installationId, one.awaySince]))
-  const installations = (await getInstallations()).filter(({ installationId }) =>
-    awaySince.has(installationId),
-  )
+  const connected = await getInstallations()
+  const installations = connected.filter(({ installationId }) => awaySince.has(installationId))
   if (installations.length === 0) return 0
   const projects = await readProjects(options)
   if (!projects) {
@@ -121,6 +121,10 @@ export const welcomeInstallations = async (
     const owners = ownersOf(project.repository, installations).filter(({ installationId }) =>
       isMissedProject(project, awaySince.get(installationId)),
     )
+    // Its own by a repository: whoever was told in its place until now gives the rule up.
+    if (project.repository && owners[0]) {
+      await moveDefaultRules(project.projectId, owners, owners[0], connected)
+    }
     created += await giveDefaultRules(project, owners)
   }
   return created

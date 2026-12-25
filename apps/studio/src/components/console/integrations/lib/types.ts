@@ -15,6 +15,8 @@ export type Connection = {
   state: string | null
   /** What does not work, in the words of whoever answered; in the color of the ring. */
   trouble?: string
+  /** What ends it, where the page the line leads to cannot: a setting of the worker, by name. */
+  remedy?: string
   /** The last sign of life with its verb, "last event": what "connected" rests on. */
   seen: { verb: string; at: Date } | null
   link: ConnectionLink

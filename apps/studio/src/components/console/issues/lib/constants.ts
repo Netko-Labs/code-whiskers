@@ -6,7 +6,7 @@ export const DEFAULT_SORT: IssueSort = 'last_seen'
 /** The longest name studio saves a view under. */
 export const VIEW_NAME_LIMIT = 80
 
-/** Past this many, reading the rest of the list to select it takes too long to be one click. */
+/** Reading more than this to select it takes too long to be one click: a longer list goes in parts. */
 export const SELECT_ALL_LIMIT = 1_000
 
 /** Ties a focused or hovered row to its issue, for the keys that act on it. */

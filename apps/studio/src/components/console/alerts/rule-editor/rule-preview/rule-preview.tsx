@@ -45,8 +45,8 @@ export function RulePreview({ preview, rule }: RulePreviewProps) {
     return (
       <Section title="The last 7 days">
         <LoadNote onRetry={preview.retry}>
-          Whiskers is not answering, so this cannot be tried on what happened. The rule can still be
-          saved.
+          Whiskers is not answering, so this cannot be tried on what happened.
+          {rule.projectIds.length === 0 && ' The rule can still be saved.'}
         </LoadNote>
       </Section>
     )

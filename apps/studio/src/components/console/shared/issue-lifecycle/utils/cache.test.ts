@@ -29,6 +29,7 @@ function issue(id: string, status: WhiskersIssue['status'] = 'unresolved'): Whis
     resolvedInRelease: null,
     resolvedAt: null,
     regressedAt: null,
+    unarchivedAt: null,
     archivedUntil: null,
     archiveUntilEvents: null,
     archiveUntilUsers: null,
@@ -89,6 +90,22 @@ describe('partial lifecycle failure', () => {
       list: ['resolved', 'unresolved'],
       detail: 'unresolved',
     })
+  })
+
+  test('one that came back is still one that came back', () => {
+    const queryClient = seeded()
+    const [regressedAt, unarchivedAt] = [new Date(1), new Date(2)]
+    patchIssueCaches(queryClient, (row) => ({
+      ...row,
+      badges: ['regressed', 'returned'],
+      regressedAt,
+      unarchivedAt,
+    }))
+    const before = readIssue(queryClient, 'b')
+    const snapshot = patchIssueCaches(queryClient, (row) => issue(row.id, 'resolved'))
+    rollbackIssues(queryClient, snapshot, ['b'])
+    expect(before?.badges).toHaveLength(2)
+    expect(readIssue(queryClient, 'b')).toEqual(before)
   })
 
   test('each cached copy keeps its own counts; only the lifecycle goes back', () => {

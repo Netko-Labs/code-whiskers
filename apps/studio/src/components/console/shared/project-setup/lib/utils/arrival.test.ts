@@ -93,7 +93,7 @@ describe('arrivalWords', () => {
   test('a test event that landed does not pass for a test of the alerts', () => {
     const { title, note } = said('arrived', event('a', NOW, TEST_EVENT_TITLE))
     expect(title).toBe('The test event landed')
-    expect(note).toContain('Alerts are not tested')
+    expect(note).toContain('not the way out')
     expect(note).toContain('production')
   })
 

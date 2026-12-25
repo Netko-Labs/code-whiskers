@@ -81,9 +81,8 @@ describe('signalRowsOf', () => {
   })
 
   test('what is missing leads to the steps that send it', () => {
-    const [errors, logs, traces] = signalRowsOf(project(), NOW)
-    expect(errors?.platform).toBeUndefined()
-    expect([logs?.platform, traces?.platform]).toEqual(['otlp', 'otlp'])
+    const platforms = signalRowsOf(project(), NOW).map(({ platform }) => platform)
+    expect(platforms).toEqual(['node', 'otlp', 'otlp'])
   })
 })
 

@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
 import { Page, RAIL_STICKY } from '@/components/shared/page'
 import { focusFirstProblem } from '../../shared/form-field'
+import { LeaveGuard } from '../../shared/leave-guard'
 import { CalledStep } from './called-step'
 import {
   EDITOR_GRID,
@@ -31,6 +32,9 @@ export function RuleEditor({ initial, rule }: RuleEditorProps) {
   return (
     <Page className="@container">
       <RuleHeader model={model} rule={rule} />
+      <LeaveGuard isDirty={model.isDirty}>
+        {rule ? 'The rule goes on as it was last saved.' : 'The rule has not been created yet.'}
+      </LeaveGuard>
       <form
         ref={ref}
         id={RULE_FORM_ID}

@@ -72,6 +72,31 @@ describe('problemsOf', () => {
     expect(problems.map((problem) => problem.id)).toEqual(['worker'])
   })
 
+  test('what keeps GitHub away comes before the reviewer, which has nothing to read without it', () => {
+    const asked = {
+      ...reviewer('add OPENAI_API_KEY in the AI reviewer settings'),
+      github: {
+        app: 'set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY_B64 on the worker',
+        webhooks: 'set GITHUB_WEBHOOK_SECRET on the worker',
+      },
+    }
+    const [app, webhooks, key] = problemsOf({ ...fine, reviewer: asked }, NOW)
+    expect(app).toMatchObject({
+      area: 'github',
+      title: 'Whiskers cannot act on GitHub',
+      detail:
+        'Nothing there is read or reviewed until it can. Set `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_B64` on the worker.',
+    })
+    expect(webhooks).toMatchObject({
+      area: 'github',
+      detail: expect.stringContaining('Set `GITHUB_WEBHOOK_SECRET` on the worker.'),
+    })
+    expect(key).toMatchObject({ area: 'reviewer', title: 'No key for OpenAI' })
+
+    const settled = { ...asked, problems: [], github: { app: null, webhooks: null } }
+    expect(problemsOf({ ...fine, reviewer: settled }, NOW)).toEqual([])
+  })
+
   test('a missing key names the provider, what stops, and leads to its field', () => {
     const [reviews, mentions] = problemsOf(
       {

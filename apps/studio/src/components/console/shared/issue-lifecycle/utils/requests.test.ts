@@ -29,6 +29,7 @@ function issue(id: string, overrides: Partial<WhiskersIssue> = {}): WhiskersIssu
     resolvedInRelease: null,
     resolvedAt: null,
     regressedAt: null,
+    unarchivedAt: null,
     archivedUntil: null,
     archiveUntilEvents: null,
     archiveUntilUsers: null,
@@ -138,11 +139,21 @@ describe('a selection larger than one request', () => {
 })
 
 describe('restoreRequests (undo)', () => {
-  test('puts each issue back the way it was', () => {
+  const held = (issueId: string, patch: object = {}) => ({
+    issueId,
+    resolvedAt: null,
+    resolvedInRelease: null,
+    archiveUntilEvents: null,
+    archiveUntilUsers: null,
+    ...patch,
+  })
+
+  test('puts each issue back the way it was, from when it was decided', () => {
     const until = new Date('2026-10-05T00:00:00.000Z')
+    const resolvedAt = new Date('2026-10-01T08:00:00.000Z')
     const requests = restoreRequests([
       issue('open'),
-      issue('next', { status: 'resolved', resolvedInRelease: 'v1.2.0' }),
+      issue('next', { status: 'resolved', resolvedAt, resolvedInRelease: 'v1.2.0' }),
       issue('timed', { status: 'archived', archivedUntil: until }),
       issue('counted', { status: 'archived', archiveUntilEvents: 140 }),
     ])
@@ -153,27 +164,43 @@ describe('restoreRequests (undo)', () => {
         issueIds: ['next'],
         status: 'resolved',
         resolve: { mode: 'next_release' },
+        restore: [
+          held('next', { resolvedAt: resolvedAt.toISOString(), resolvedInRelease: 'v1.2.0' }),
+        ],
       },
       {
         scope: 'project:p1',
         issueIds: ['timed'],
         status: 'archived',
         archive: { mode: 'until', until: until.toISOString() },
+        restore: [held('timed')],
       },
       {
         scope: 'project:p1',
         issueIds: ['counted'],
         status: 'archived',
         archive: { mode: 'events', count: 100 },
+        restore: [held('counted', { archiveUntilEvents: 140 })],
       },
+    ])
+  })
+
+  test('issues resolved at different times still go back in one request', () => {
+    const resolved = (id: string, day: number) =>
+      issue(id, { status: 'resolved', resolvedAt: new Date(Date.UTC(2026, 8, day)) })
+    const [request, ...others] = restoreRequests([resolved('a', 1), resolved('b', 2)])
+    expect(others).toEqual([])
+    expect(request?.restore?.map(({ issueId, resolvedAt }) => [issueId, resolvedAt])).toEqual([
+      ['a', '2026-09-01T00:00:00.000Z'],
+      ['b', '2026-09-02T00:00:00.000Z'],
     ])
   })
 })
 
 describe('applyAction (optimistic row)', () => {
-  test('resolving in the next release waits on the latest release and drops the regression', () => {
+  test('resolving in the next release waits on the latest release and drops how it came back', () => {
     const next = applyAction(
-      issue('a', { badges: ['regressed', 'spiking'] }),
+      issue('a', { badges: ['regressed', 'returned', 'spiking'] }),
       { kind: 'resolve', mode: 'next_release' },
       NOW,
     )

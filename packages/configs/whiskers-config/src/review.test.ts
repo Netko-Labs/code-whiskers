@@ -8,8 +8,7 @@ const PRODUCTION = {
   WEB_BASE_URL: 'https://x',
   INTERNAL_TOKEN: 't',
   GITHUB_WEBHOOK_SECRET: 's',
-  GITHUB_APP_ID: '1',
-  GITHUB_APP_PRIVATE_KEY_B64: 'a2V5',
+  GITHUB_TOKEN: 'ghp',
 } as const
 
 describe('reviewConfigFrom', () => {
@@ -102,17 +101,6 @@ describe('assertProductionEnv', () => {
 
   test('development never warns', () => {
     expect(assertProductionEnv({ REVIEW_PROVIDER: 'claude' })).toEqual([])
-  })
-
-  test('says at boot when GitHub cannot reach it or it cannot reach GitHub', () => {
-    expect(assertProductionEnv({ ...PRODUCTION, GITHUB_WEBHOOK_SECRET: '' })).toEqual([
-      'every webhook from GitHub is refused: set GITHUB_WEBHOOK_SECRET',
-    ])
-    const withoutKey = { ...PRODUCTION, GITHUB_APP_PRIVATE_KEY_B64: '' }
-    expect(assertProductionEnv(withoutKey)).toEqual([
-      'no pull request can be reviewed: set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY_B64',
-    ])
-    expect(assertProductionEnv({ ...withoutKey, GITHUB_TOKEN: 'ghp' })).toEqual([])
   })
 
   test('the token everyone can read in sample.env is not a secret', async () => {

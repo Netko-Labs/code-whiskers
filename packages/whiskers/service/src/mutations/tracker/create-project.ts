@@ -91,9 +91,10 @@ export const updateProject = async (id: string, patch: ProjectUpdate) => {
       .from(projectTable)
       .where(eq(projectTable.id, id))
       .for('update')
+    const isRelinked = patch.repository !== undefined && patch.repository !== before?.repository
     const [project] = await tx
       .update(projectTable)
-      .set(patch)
+      .set({ ...patch, ...(isRelinked && { repositoryLinkedAt: new Date() }) })
       .where(eq(projectTable.id, id))
       .returning()
     return { before, project }

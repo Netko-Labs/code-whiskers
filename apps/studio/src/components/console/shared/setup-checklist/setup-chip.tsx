@@ -32,7 +32,7 @@ export function SetupChip({ className }: SetupChipProps) {
         <PopoverTitle className="px-2 pt-1.5 text-ui">Finish setting up</PopoverTitle>
         <div className="flex flex-col">
           {progress.next.map((step) => (
-            <SetupStepLink key={step.step} step={step} />
+            <SetupStepLink key={step.step} step={step} hasDetail />
           ))}
         </div>
         <div className="flex items-center justify-between border-rule-soft border-t pt-2 pb-1">

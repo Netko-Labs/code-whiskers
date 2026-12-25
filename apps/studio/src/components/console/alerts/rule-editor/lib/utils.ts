@@ -1,7 +1,8 @@
 import { formatInteger } from '@/components/shared/stats'
 import type { AlertRule, AlertRuleInput, AlertRulePatch } from '@/integrations/alerts-api'
-import type { Integration } from '@/integrations/studio-api'
+import type { Integration, Organization } from '@/integrations/studio-api'
 import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
+import { searchText } from '../../../shared/console-routing'
 import {
   ENVIRONMENT_SUGGESTIONS,
   isRateRule,
@@ -13,7 +14,7 @@ import {
   suggestedName,
   toggleTrigger,
 } from '../../shared/rule-copy'
-import { namesOf } from '../../shared/rule-names'
+import { isProjectOf, namesOf } from '../../shared/rule-names'
 import type {
   DraftAction,
   DraftProblems,
@@ -86,6 +87,19 @@ export function draftFromTemplate(key: RuleTemplateKey | undefined): RuleDraft {
     actionIntervalMinutes: template.actionIntervalMinutes,
     environment: template.environment ?? '',
   }
+}
+
+/** A new rule is the first organization's, or watches one project for whoever owns that. */
+export function newRuleDraft(
+  template: RuleTemplateKey | undefined,
+  project: WhiskersProject | undefined,
+  orgs: Organization[],
+): RuleDraft | null {
+  const owner = project && orgs.find(({ login }) => isProjectOf(login, project))
+  const { installationId } = owner ?? orgs[0] ?? {}
+  if (installationId === undefined) return null
+  const draft = { ...draftFromTemplate(template), installationId }
+  return owner ? { ...draft, isAnyProject: false, projectIds: [project.id] } : draft
 }
 
 /** NaN for anything but a whole number the API takes. */
@@ -250,5 +264,8 @@ export function suggestionsOf(
 
 /** Always names its key: the router lays this over the address, and would hand on what was typed. */
 export function parseRuleEditorSearch(search: RuleEditorSearchInput): RuleEditorSearch {
-  return { template: RULE_TEMPLATES.find(({ key }) => key === search.template)?.key }
+  return {
+    template: RULE_TEMPLATES.find(({ key }) => key === search.template)?.key,
+    project: searchText(search.project),
+  }
 }

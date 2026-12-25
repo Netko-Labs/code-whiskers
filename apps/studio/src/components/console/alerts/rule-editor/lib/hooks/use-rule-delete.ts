@@ -22,7 +22,7 @@ export function useRuleDelete(rule: AlertRule): () => void {
     onSuccess: async () => {
       flash(`${rule.name} deleted`)
       // Leaves first: refetching the rule this page shows would only find it gone.
-      await navigate({ to: '/console/alerts' })
+      await navigate({ to: '/console/alerts', ignoreBlocker: true })
       queryClient.setQueryData(alertRulesQuery().queryKey, (rules) =>
         rules?.filter(({ id }) => id !== rule.id),
       )

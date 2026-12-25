@@ -78,6 +78,8 @@ export interface PreviewFiring {
   at: Date
   kind: AlertSubjectKind
   ref: string
+  /** The same issue may have been new that week too, and then it is listed twice. */
+  isReturn?: true
 }
 
 export interface PreviewBucket {

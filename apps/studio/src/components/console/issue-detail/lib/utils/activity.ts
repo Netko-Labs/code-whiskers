@@ -1,15 +1,9 @@
 import { countOf } from '@/components/shared/stats'
 import type { TriageActivity } from '@/integrations/studio-api'
 import { formatUntil, shortRelease } from '../../../shared/issue-lifecycle'
-import type { RingSpec } from '../../../shared/ring-state'
+import { whiskersActRing } from '../../../shared/ring-state'
 import type { ActivityData, ActivityView } from '../types'
 import { FORMER_MEMBER, SYSTEM_ACTOR } from '../values'
-
-const SYSTEM_RINGS: Record<string, RingSpec> = {
-  regressed: { state: 'broken', tone: 'error', label: 'Came back' },
-  resolved: { state: 'closed', tone: 'resolved', label: 'Resolved' },
-}
-const SEEN_AGAIN: RingSpec = { state: 'open', tone: 'warning', label: 'Open again' }
 
 function text(data: ActivityData, key: string): string | null {
   const value = data?.[key]
@@ -65,14 +59,14 @@ function activityText({ kind, data, createdAt, actorUserId }: TriageActivity): s
   }
 }
 
-/** Who did what, and when. */
-export function activityView(entry: TriageActivity): ActivityView {
+/** Who did what, and when. `level` is the issue's own, for the ring of what nobody did. */
+export function activityView(entry: TriageActivity, level?: string): ActivityView {
   const isSystem = entry.actorUserId === null && entry.actorName === null
   return {
     id: entry.id,
     who: isSystem ? SYSTEM_ACTOR : (entry.actorName ?? FORMER_MEMBER),
     image: entry.actorImage,
-    ring: isSystem ? (SYSTEM_RINGS[entry.kind] ?? SEEN_AGAIN) : null,
+    ring: isSystem ? whiskersActRing(entry.kind, level) : null,
     text: activityText(entry),
     body: entry.kind === 'commented' ? entry.body : null,
     at: entry.createdAt,

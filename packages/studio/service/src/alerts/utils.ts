@@ -4,10 +4,18 @@ import {
   type AlertDeliveryRecord,
   type AlertLevel,
   type AlertTrigger,
+  LIVE_RULE_STATES,
   type RuleProject,
 } from '@code-whiskers/studio-domain'
 import type { Destination } from '../integrations'
-import type { AlertRuleRecord, FiringStatus, IssueSignal, RuleFilters } from './types'
+import type {
+  AlertRuleState,
+  FiringStatus,
+  IssueSignal,
+  RuleFilters,
+  StoredRuleState,
+  WireRuleState,
+} from './types'
 
 const LEVEL_RANK = new Map<string, number>(ALERT_LEVELS.map((level, rank) => [level, rank]))
 
@@ -42,10 +50,13 @@ export function isProjectInInstallation(
 }
 
 /** Everything is news to an installation that was never here; to one that was, what came since. */
-export const isMissedProject = (
-  { createdAt }: Pick<RuleProject, 'createdAt'>,
+export function isMissedProject(
+  { createdAt, linkedAt }: Pick<RuleProject, 'createdAt' | 'linkedAt'>,
   awaySince: Date | null | undefined,
-): boolean => !awaySince || (createdAt !== undefined && createdAt > awaySince)
+): boolean {
+  const ownedSince = linkedAt ?? createdAt
+  return !awaySince || (ownedSince !== undefined && ownedSince > awaySince)
+}
 
 /** A filter the signal cannot answer (an older worker omits environment) does not match. */
 export function matchesIssueFilters(rule: RuleFilters, signal: IssueSignal): boolean {
@@ -58,16 +69,24 @@ export function matchesIssueFilters(rule: RuleFilters, signal: IssueSignal): boo
   return isLevelAtLeast(signal.level, rule.minLevel)
 }
 
+const LIVE_STATES: readonly AlertRuleState[] = LIVE_RULE_STATES
+
+export const isLiveRule = ({ state }: Pick<StoredRuleState, 'state'>): boolean =>
+  LIVE_STATES.includes(state)
+
 /**
- * Saved muted for want of a destination; the first one arms it. `updated_at` having moved is what
- * tells a mute of a human's apart, so nothing else may move it on such a rule.
+ * Before `waiting` was a state such a rule was saved muted, and nobody touched it since: whatever
+ * mutes a rule moves its `updated_at`.
  */
-export const isAwaitingDestination = ({
-  state,
-  createdAt,
-  updatedAt,
-}: Pick<AlertRuleRecord, 'state' | 'createdAt' | 'updatedAt'>): boolean =>
-  state === 'muted' && updatedAt.getTime() === createdAt.getTime()
+export const isAwaitingDestination = ({ state, createdAt, updatedAt }: StoredRuleState): boolean =>
+  state === 'waiting' || (state === 'muted' && updatedAt.getTime() === createdAt.getTime())
+
+export const wireStateOf = (
+  rule: StoredRuleState,
+): { state: WireRuleState; isWaiting: boolean } => ({
+  state: rule.state === 'waiting' ? 'muted' : rule.state,
+  isWaiting: isAwaitingDestination(rule),
+})
 
 const ONCE_PER_SUBJECT: readonly AlertTrigger[] = ['new_issue', ...ALERT_REVIEW_TRIGGERS]
 

@@ -1,4 +1,5 @@
-import type { OverviewRange, WhiskersInstance } from '@/integrations/whiskers'
+import type { OverviewRange, WhiskersInstance, WhiskersProject } from '@/integrations/whiskers'
+import { lastSignalAt } from '../../../shared/ring-state'
 import type { OverviewSearch, OverviewSearchInput } from '../types'
 import { DEFAULT_RANGE, RANGE_OPTIONS } from '../values'
 
@@ -12,9 +13,18 @@ export function rangeTitle(range: OverviewRange): string {
   return RANGE_OPTIONS.find((option) => option.value === range)?.long ?? range
 }
 
-/** No review and no error event yet: the dashboard would be all zeros, so setup leads instead. */
-export function isFreshInstance(worker: WhiskersInstance | undefined): boolean {
-  if (!worker) return false
-  const rows = (table: string) => worker.stores.find((store) => store.table === table)?.rows ?? 0
-  return rows('review') === 0 && rows('event') === 0
+/**
+ * No review has finished and no app was heard from: the dashboard would be all zeros, so setup leads
+ * instead. An older worker counts reviews of any outcome.
+ */
+export function isFreshInstance(
+  worker: WhiskersInstance | undefined,
+  projects: WhiskersProject[] | undefined,
+): boolean {
+  if (!worker || !projects) return false
+  const reviews =
+    worker.activity.completedReviews ??
+    worker.stores.find((store) => store.table === 'review')?.rows ??
+    0
+  return reviews === 0 && !projects.some((project) => lastSignalAt(project))
 }

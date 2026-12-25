@@ -22,7 +22,7 @@ export const TEST_LOG_MESSAGE = 'CodeWhiskers test log'
 export const OTLP_KEY_HEADER = 'x-codewhiskers-key'
 /** The worker reads OTLP as JSON only. */
 export const PROTOBUF_ONLY_NOTE =
-  'JavaScript, PHP and Go traces send JSON when told to, Python with the package opentelemetry-exporter-otlp-json-http. Java, .NET, Ruby and Go logs only send protobuf: put an OpenTelemetry Collector in front of them whose otlp_http exporter has encoding: json.'
+  'JavaScript, PHP and Go traces send JSON when told to, Python with the package `opentelemetry-exporter-otlp-json-http`. Java, .NET, Ruby and Go logs only send protobuf: put an OpenTelemetry Collector in front of them whose `otlp_http` exporter has `encoding: json`.'
 /** Realtime closes the ring; this only covers a socket that is down. */
 export const ARRIVAL_FALLBACK_MS = 8_000
 /** The title the worker gives the event it makes for "Send a test event". */

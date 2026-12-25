@@ -1,5 +1,7 @@
 import { REFRESH_CHART_MAX_MS, REFRESH_MAX_MS, WINDOW_GRAINS } from './constants'
 import type {
+  IssueBadge,
+  IssueMarks,
   IssueSort,
   LogFilterParams,
   ProjectScope,
@@ -91,6 +93,15 @@ export function scopeKey(projectIds: ProjectScope): string | null {
 /** Open until the worker says otherwise: one from before it knew names no state. */
 export function pullRequestState(review: Pick<WhiskersReview, 'pullRequest'>): PullRequestState {
   return review.pullRequest?.state ?? 'open'
+}
+
+/** What an issue is here for, loudest first. Of two ways it came back, the later one speaks. */
+export function loudestBadge({ badges, regressedAt, unarchivedAt }: IssueMarks): IssueBadge | null {
+  const isRegressionNewer = (regressedAt?.getTime() ?? 0) > (unarchivedAt?.getTime() ?? 0)
+  const comebacks: IssueBadge[] = isRegressionNewer
+    ? ['regressed', 'returned']
+    : ['returned', 'regressed']
+  return [...comebacks, 'spiking' as const, 'new' as const].find((b) => badges.includes(b)) ?? null
 }
 
 const SORT_VALUE: Record<IssueSort, (issue: WhiskersIssue) => number> = {

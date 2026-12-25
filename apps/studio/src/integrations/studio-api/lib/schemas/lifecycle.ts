@@ -15,6 +15,7 @@ export const issueLifecycleSchema = z.object({
   archiveUntilEvents: z.number().nullable(),
   archiveUntilUsers: z.number().nullable(),
   regressedAt: z.coerce.date().nullable(),
+  unarchivedAt: z.coerce.date().nullish(),
   eventCount: z.number(),
   userCount: z.number(),
   lastRelease: z.string().nullable(),

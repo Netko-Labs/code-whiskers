@@ -111,6 +111,31 @@ describe('GitHub', () => {
     )
   })
 
+  test('what keeps the worker from it outranks the accounts, which are true and come to nothing', () => {
+    const refused = (trouble: { app: string | null; webhooks: string | null }) =>
+      githubConnection([org], [repository('web', true)], INSTALL_URL, trouble)
+    const app = 'set GITHUB_APP_ID on the worker'
+    const webhooks = 'set GITHUB_WEBHOOK_SECRET on the worker'
+
+    expect(refused({ app, webhooks })).toMatchObject({
+      isConnected: false,
+      ring: { state: 'broken' },
+      trouble: 'Whiskers cannot act on it',
+      remedy: 'Set `GITHUB_APP_ID` on the worker.',
+      seen: { at: AT },
+      link: { to: '/console/settings/github' },
+    })
+    expect(refused({ app: null, webhooks })).toMatchObject({
+      trouble: 'Its webhooks are turned away',
+      remedy: 'Set `GITHUB_WEBHOOK_SECRET` on the worker.',
+    })
+    expect(refused({ app: null, webhooks: null }).isConnected).toBe(true)
+    // Installing the App would lead nowhere until the worker can read it.
+    expect(
+      githubConnection([], [], INSTALL_URL, { app, webhooks: null }).link.isStep,
+    ).toBeUndefined()
+  })
+
   test('says how much of it is reviewed', () => {
     const repositories = [
       repository('web', true),
@@ -148,6 +173,18 @@ describe('error SDKs', () => {
       isConnected: true,
       ring: { state: 'progress', value: 0.5 },
       state: '1 of 2 projects · waiting for a first event from worker',
+    })
+  })
+
+  test('waits for no error from a project that works by sending logs and traces', () => {
+    const traced = project('gateway', { lastEventAt: null, lastSpanAt: LATER })
+    expect(errorsConnection([traced, project('web')])).toMatchObject({
+      ring: { state: 'closed' },
+      state: '1 project: web',
+    })
+    expect(errorsConnection([traced])).toMatchObject({
+      isConnected: false,
+      state: 'No errors from gateway, only logs and traces',
     })
   })
 })

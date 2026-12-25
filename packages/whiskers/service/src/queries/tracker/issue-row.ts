@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { TREND_DAYS } from './constants'
 import { getIssueStats } from './issue-stats'
 import type { IssueRow } from './types'
-import { badgesOf } from './utils'
+import { badgesOf, isReturnedIssue } from './utils'
 
 /**
  * The stored one; the oldest event only answers for an issue a worker from before that column
@@ -44,6 +44,7 @@ export async function toIssueRows(
         },
         now,
       ),
+      isReturned: isReturnedIssue(issue, now),
     }
   })
 }

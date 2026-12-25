@@ -27,7 +27,7 @@ export function useRuleEditor(initial: RuleDraft, rule: AlertRule | null): RuleE
       : standingProblems(problems, problemsOf(base, choices.destinations)),
     sentence: ruleSentence(shape, names),
     suggestedName: name,
-    isWaiting: rule ? Boolean(rule.isWaiting) : true,
+    isWaiting: !rule || rule.state === 'waiting',
     isDirty,
     isSaving,
     submit: () => {

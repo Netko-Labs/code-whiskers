@@ -42,6 +42,15 @@ describe('a week of reviews', () => {
     expect(reviewer).toMatchObject({ costUsd7d: null, pricedReviews7d: 0, turnsPerReview7d: null })
   })
 
+  test('remembers that a review ever finished, which one that failed or still runs does not', async () => {
+    await reviewed({ status: 'failed' })
+    await reviewed({ status: 'running' })
+    await reviewed({ status: 'superseded' })
+    expect((await getInstanceStats()).activity.completedReviews).toBe(0)
+    await reviewed({ createdAt: new Date(Date.now() - 400 * DAY_MS) })
+    expect((await getInstanceStats()).activity.completedReviews).toBe(1)
+  })
+
   test('leaves out pushes that were never reviewed, but not what was spent on them', async () => {
     await reviewed({})
     await reviewed({ status: 'superseded', costUsd: 0.1 })

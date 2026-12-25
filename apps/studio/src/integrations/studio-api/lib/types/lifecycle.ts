@@ -14,6 +14,15 @@ export type ArchiveSpec =
   | { mode: 'events'; count: number }
   | { mode: 'users'; count: number }
 
+/** What a decision held for one issue; whiskers puts it back instead of deciding again now. */
+export type IssueRestoreSpec = {
+  issueId: string
+  resolvedAt: string | null
+  resolvedInRelease: string | null
+  archiveUntilEvents: number | null
+  archiveUntilUsers: number | null
+}
+
 /** One scope per request: the bulk endpoint authorizes a single project at a time. */
 export type IssueLifecycleInput = {
   scope: string
@@ -21,6 +30,7 @@ export type IssueLifecycleInput = {
   status: 'unresolved' | 'resolved' | 'archived'
   resolve?: { mode: ResolveMode }
   archive?: ArchiveSpec
+  restore?: IssueRestoreSpec[]
 }
 
 export type IssueLifecycle = z.infer<typeof issueLifecycleSchema>

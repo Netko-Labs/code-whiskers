@@ -1,4 +1,5 @@
 export { octokitForUser } from './client'
+export { GithubUnasked } from './github-unasked'
 export { getGithubLogin } from './login'
 export { decideAndWelcome } from './save'
 export { fetchGithubSnapshot } from './snapshot'

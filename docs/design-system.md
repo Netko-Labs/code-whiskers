@@ -372,11 +372,11 @@ column stays until the next press outside `frame`; a finger that went on to scro
 
 | `state` | Drawn as | Means | For example |
 | --- | --- | --- | --- |
-| `open` | a ring with a gap | waiting on someone | an unresolved issue, changes requested, a release whose new issues are open, a quiet project, a key nobody used yet |
+| `open` | a ring with a gap | waiting on someone | an unresolved issue, one back from the archive, changes requested, a release whose new issues are open, a quiet project, a key nobody used yet |
 | `progress` | an arc over a faint track, `value` 0–1 | part done; at 0 only the track | 2 of 3 findings fixed, a queued review |
 | `closed` | a full ring and a check | finished and good | resolved, approved, armed, a project that receives, the deploy that runs now |
 | `broken` | three arcs | came back, failed, firing or cut off | a regression, a failed review, a rule with nobody to tell, a release that brought issues back |
-| `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a replaced deploy, a revoked or disabled key, a project that never received anything or takes nothing any more |
+| `dashed` | a dashed ring | put away, or nothing in it | archived, snoozed, muted, dismissed, a push nobody read, a rule that waits for its first destination, a replaced deploy, a revoked or disabled key, a project that never received anything or takes nothing any more, a setup step nobody could check |
 | `running` | a turning arc | in flight | a review reading a push, the wait for a project's first event |
 
 `tone` is how loud it is right now: an open issue everyone knows is grey, and takes its level's color
@@ -385,8 +385,8 @@ the centre (nobody has dealt with it), `size` is `sm` (badges, meta), `md` (rows
 headers). Never pick a state in a component: the mapping from a real thing lives in
 `console/shared/ring-state` (`issueRing`, `loopRing`, `roundRing`, `findingRing`, `reviewRing`,
 `alertRing`, `firingRing`, `destinationRing`, `releaseRing`, `deployRing`, `projectRing`,
-`signalRing`, `keyRing`, `arrivalRing`, `traceRing`, `itemRing`) with tests, and gives the `label`
-too. The words beside a ring always say the state; without them pass `label`.
+`signalRing`, `keyRing`, `setupStepRing`, `arrivalRing`, `traceRing`, `itemRing`) with tests, and
+gives the `label` too. The words beside a ring always say the state; without them pass `label`.
 
 `EnsoGauge` is the same ring as one large brush stroke with a figure in the middle, for the one
 number a page is about: findings fixed on a review, setup steps done. At most one per page.
@@ -414,6 +414,9 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   what goes along, and the answers are "Keep it" and the verb ("Delete key"). `typed` also asks for the
   name, for what takes other people's data along. `isDestructive={false}` is for what reaches others
   but takes nothing away; its way out is "Cancel".
+- **Leaving a draft**: a form long enough to be a page of its own asks before a link, a key, the back
+  button or a closed tab drops what was typed (`LeaveGuard`, `console/shared/leave-guard`): "Keep
+  editing" or "Discard changes", under a line that says what stays as it was.
 - **The focus never falls to the page.** What answers a question often takes the row that asked along;
   the dialog hands the focus to the list around it. Save and Discard that show only while something is
   unsaved give it back to the field that changed (`useBackToField`, `@/shared/dom-events`).
@@ -428,8 +431,8 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   (`console/shared/form-dialog`), 512px wide, called like the button that opened it ("New key"), with
   `FormDialogFooter`: Cancel, the verb, and beside them what went wrong, because a toast is for what
   worked. A press outside does not close it, Escape does. `returnTo` is where the focus goes when the
-  empty page's button left with the first of its kind; `useDialogSubject` keeps what a dialog is about
-  while it fades.
+  empty page's button left with the first of its kind; the form reads the list again before it closes,
+  or that place is not there yet. `useDialogSubject` keeps what a dialog is about while it fades.
 - **A field** is a `FormField` (`console/shared/form-field`): label, control, and under it either the
   `hint` or the `problem`, which takes its place. Nothing is wrong before the first try to send; then
   the first problem gets the focus (`focusFirstProblem`) and each one leaves as it is fixed.
@@ -527,8 +530,11 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   The worker buckets everything (`GET /v1/overview`, `offset` lines days up with the reader's
   midnight); alert firings come from studio and drop into the same buckets (`timelineOf`).
 - **Activity**: people carry their face, Whiskers the ring of what it did. It follows the scope too.
-- **Setup**: a chip in the top bar (`SetupChip`) until every step is done or someone hides it. With no
-  review and no error yet the steps are the whole page, around an `EnsoGauge`.
+- **Setup**: the way from an empty instance to an alert that arrives (`setupStepsOf` in
+  `console/shared/setup-checklist`). A step is done when the thing works, not when a row exists, and
+  an open one says what stands in its way: the worker's missing variable, a key, a failed review. The
+  chip in the top bar (`SetupChip`) stays until every step is done or someone hides it. Until a review
+  finished or an app was heard from the steps are the whole page, around an `EnsoGauge`.
 
 ### Issues (`/console/issues`, `/console/regressions`)
 
@@ -544,7 +550,8 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
   address, so opening one brings every filter back.
 - **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar where
   nothing hovers. The bar offers what the picked issues can still take (Reopen among it), works on
-  any number of them, and the toast counts what failed.
+  any number of them, and the toast counts what failed. It picks the whole list, or the first thousand
+  of a longer one.
 
 ### One issue (`/console/issues/$issueId`, and the inbox's pane)
 
@@ -570,9 +577,10 @@ typing, with a modifier held, inside a menu or dialog, and for the key after `g`
 
 ### Inbox (`/console/triage/$bucket`)
 
-Linear's inbox. The inbox bucket holds only what needs a human: new, regressed or spiking issues,
-reviews that request changes or failed, log patterns active this hour, firing alerts
-(`needsAttention` in `shared/console-data`; the sidebar count and the bell use the same rule).
+Linear's inbox. The inbox bucket holds only what needs a human: issues that are new, regressed,
+spiking or back from the archive, reviews that request changes or failed, log patterns active this
+hour, firing alerts (`needsAttention` in `shared/console-data`; the sidebar count and the bell use the
+same rule). An issue with several of those marks speaks with one, everywhere: `loudestBadge`.
 Assigned and Snoozed show anything assigned or snoozed. A pull request that merged or closed leaves
 every bucket (`latestReviewPerOpenPullRequest`). Rows are two lines (title, then why it is here) in
 Today / This week / Earlier bands inside one `DataList`. `e` resolves an issue (the issue detail
@@ -597,7 +605,8 @@ last row that leads to Issues.
 - **An alert says whether it arrived**: who has it, then every service that did not take it, in that
   service's own words, and Send again only while someone still has not got it.
 - **Integrations is a map**: one line of real state per source and the page that manages it. Nothing
-  is managed there, so it never needs a second copy of a list.
+  is managed there, so it never needs a second copy of a list. What keeps the worker from GitHub is
+  the state of the GitHub line, whoever is connected.
 
 ### Releases (`/console/releases`, `/console/releases/$version`)
 
@@ -615,13 +624,18 @@ review, and why it is a suspect.
 The list answers "is it alive": receiving (something in the last 24 hours), quiet, or nothing yet,
 and when each kind of thing last came. The page of one project goes from the answer to the danger:
 what arrives, the DSN, name and repository, client keys, deploys, delete. `#keys` and `#deploys`
-land on their sections. A project that is gone and a project that could not be read are two screens
-(`ProjectGate`).
+land on their sections. One that sends logs and traces and never an error works: nothing waits for its
+first event, and its setup opens on the OpenTelemetry steps. A project that is gone and a project that
+could not be read are two screens (`ProjectGate`).
 
 Setup is one column around one dark pane (`console/shared/project-setup`: `ProjectGuide`, also on an
 empty issue list as `ProjectInstallPanel`): pick a platform, copy the steps, and the ring at the foot of
 the pane turns until the first event closes it. A step's lines wrap, so what is copied is what is
-seen. The console's own test event closes the ring for whoever sent it and never counts as the app.
+seen. The console's own test event closes the ring for whoever sent it and never counts as the app: it
+proves the way in. The way out has its own end of the page, **When it breaks** (`ProjectAlerts`, from
+`console/alerts`): the rules an error of this project can set off, each as its sentence with what
+became of its last alert under it, and everyone they tell with Send test beside them. A rule with
+nobody to tell gets its first destination right there, and that one is sent a test message at once.
 The steps were run against the SDKs of December 2026, except PHP, Java and .NET, which were only
 read against their docs. When an SDK changes, change `guide-*.ts` and run it.
 

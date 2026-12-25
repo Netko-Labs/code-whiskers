@@ -40,6 +40,7 @@ export const BAR_FILL = {
 export const ATTENTION_KINDS = {
   alert: ['firing alert', 'firing alerts'],
   regressed: ['regression', 'regressions'],
+  returned: ['issue back from the archive', 'issues back from the archive'],
   spiking: ['spike', 'spikes'],
   blocked: ['blocked pull request', 'blocked pull requests'],
   failed: ['failed review', 'failed reviews'],

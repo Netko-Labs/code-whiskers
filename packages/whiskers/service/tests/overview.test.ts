@@ -67,11 +67,11 @@ describe('getOverview', () => {
     const [row] = await db
       .insert(issueTable)
       .values({ projectId: '1', fingerprint, title: fingerprint, lastSeen: NOW, ...fields })
-      .returning({ id: issueTable.id })
+      .returning({ id: issueTable.id, projectId: issueTable.projectId })
     if (!row) throw new Error('the issue was not stored')
     await db.insert(eventTable).values(
       events.map((receivedAt) => ({
-        projectId: '1',
+        projectId: row.projectId,
         issueId: row.id,
         message: fingerprint,
         payload: {},
@@ -121,6 +121,15 @@ describe('getOverview', () => {
     expect(series[10]).toMatchObject({ events: 4, newIssues: 2, newEvents: 2 })
     expect(series[12]).toMatchObject({ events: 3, regressions: 1, newEvents: 2 })
     expect(totals).toMatchObject({ events: 7, newEvents: 4, unresolved: 2 })
+  })
+
+  test('back from the archive is back too, and an issue counts where it came back last', async () => {
+    await db.insert(projectTable).values({ id: '2', name: 'api' })
+    const both = { firstSeen: longAgo, regressedAt: at(3), unarchivedAt: at(14) }
+    await issue('back twice', { ...both, projectId: '2' }, [at(3), at(14), at(14, 45), at(16)])
+    const { series, totals } = await getOverview({ range: '24h', projectIds: ['2'] }, NOW)
+    expect(series[14]).toMatchObject({ events: 2, regressions: 1, newEvents: 2 })
+    expect(totals).toMatchObject({ events: 4, regressions: 1, newEvents: 2 })
   })
 
   test('a review counts when it finished; one a newer push overtook never happened', async () => {

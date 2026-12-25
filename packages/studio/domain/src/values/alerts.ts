@@ -13,7 +13,10 @@ export const ALERT_TRIGGERS = [
   ...ALERT_REVIEW_TRIGGERS,
 ] as const
 
-export const ALERT_RULE_STATES = ['armed', 'firing', 'muted'] as const
+/** `waiting` has nobody to tell yet: the first destination on its installation arms it. */
+export const ALERT_RULE_STATES = ['armed', 'firing', 'muted', 'waiting'] as const
+/** The states in which a rule is checked, and tells. */
+export const LIVE_RULE_STATES = ['armed', 'firing'] as const
 export const ALERT_LEVELS = ['debug', 'info', 'warning', 'error', 'fatal'] as const
 export const ALERT_ACTION_INTERVALS = [5, 30, 60, 180, 1440] as const
 export const DEFAULT_ACTION_INTERVAL = 30

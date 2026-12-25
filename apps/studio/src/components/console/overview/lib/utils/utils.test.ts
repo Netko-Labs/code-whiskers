@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { RecentTriageActivity } from '@/integrations/studio-api'
-import type { WhiskersInstance, WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
+import type {
+  WhiskersInstance,
+  WhiskersIssue,
+  WhiskersProject,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../../shared/console-model'
 import type { OverviewSearchInput } from '../types'
 import {
@@ -142,17 +147,19 @@ describe('activityIssueIds', () => {
 })
 
 describe('rankAttention', () => {
-  test('alerts, then regressions, spikes, reviews, new issues', () => {
+  test('alerts, then what came back, spikes, reviews, new issues', () => {
     const ranked = rankAttention([
       item('new', { issue: { badges: ['new'] } as WhiskersIssue }),
       item('review', { kind: 'review' }),
       item('spike', { issue: { badges: ['spiking'] } as WhiskersIssue }),
+      item('returned', { issue: { badges: ['new', 'returned', 'spiking'] } as WhiskersIssue }),
       item('alert', { kind: 'alert' }),
       item('regressed', { issue: { badges: ['new', 'regressed'] } as WhiskersIssue }),
     ])
     expect(ranked.map((entry) => entry.id)).toEqual([
       'alert',
       'regressed',
+      'returned',
       'spike',
       'review',
       'new',
@@ -161,7 +168,7 @@ describe('rankAttention', () => {
 })
 
 describe('the hero sentence', () => {
-  const issue = (badge: 'new' | 'regressed') =>
+  const issue = (badge: 'new' | 'regressed' | 'returned') =>
     item(badge, { issue: { badges: [badge] } as WhiskersIssue })
 
   test('counts, then names what they are, loudest first', () => {
@@ -176,6 +183,12 @@ describe('the hero sentence', () => {
     expect(expressionOf(items)).toBe('found')
   })
 
+  test('what the archive gave back is named apart from what a fix did not hold', () => {
+    expect(breakdownOf([issue('returned'), issue('regressed'), issue('returned')])).toBe(
+      '1 regression and 2 issues back from the archive.',
+    )
+  })
+
   test('an alert breaks the ring, an empty inbox closes it', () => {
     expect(headlineOf(1)).toBe('One thing needs you.')
     expect(expressionOf([issue('new'), item('rule', { kind: 'alert' })])).toBe('blocker')
@@ -185,18 +198,28 @@ describe('the hero sentence', () => {
 })
 
 describe('isFreshInstance', () => {
-  const worker = (review: number, event: number) =>
+  const worker = (completedReviews: number | undefined, rows = 0) =>
     ({
-      stores: [
-        { table: 'review', rows: review },
-        { table: 'event', rows: event },
-      ],
+      activity: { completedReviews },
+      stores: [{ table: 'review', rows }],
     }) as WhiskersInstance
+  const project = (patch: Partial<WhiskersProject> = {}) =>
+    ({ lastEventAt: null, ...patch }) as WhiskersProject
 
-  test('fresh until the first review or error', () => {
-    expect(isFreshInstance(worker(0, 0))).toBe(true)
-    expect(isFreshInstance(worker(1, 0))).toBe(false)
-    expect(isFreshInstance(worker(0, 3))).toBe(false)
-    expect(isFreshInstance(undefined)).toBe(false)
+  test('fresh until a review finished or an app was heard from', () => {
+    expect(isFreshInstance(worker(0), [])).toBe(true)
+    expect(isFreshInstance(worker(1), [])).toBe(false)
+    expect(isFreshInstance(worker(0), [project(), project({ lastEventAt: at(1) })])).toBe(false)
+    expect(isFreshInstance(worker(0), [project({ lastLogAt: at(1) })])).toBe(false)
+  })
+
+  test('a review that failed and a project nothing was sent to leave the guide where it is', () => {
+    expect(isFreshInstance(worker(0, 3), [project()])).toBe(true)
+  })
+
+  test('unknown is not fresh, and an older worker counts the reviews it holds', () => {
+    expect(isFreshInstance(undefined, [])).toBe(false)
+    expect(isFreshInstance(worker(0), undefined)).toBe(false)
+    expect(isFreshInstance(worker(undefined, 2), [])).toBe(false)
   })
 })

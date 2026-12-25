@@ -1,5 +1,5 @@
 import { countOf } from '@/components/shared/stats'
-import type { WhiskersIssue } from '@/integrations/whiskers'
+import { loudestBadge, type WhiskersIssue } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
 import { formatAgo, formatMessageTime } from '@/shared/format-date'
 import { DAY_MS, SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
@@ -43,7 +43,11 @@ export function formatUntil(until: Date, now = new Date()): string {
 }
 
 function archivedNote(issue: WhiskersIssue, now: Date): string {
-  if (issue.archivedUntil) return `snoozed until ${formatUntil(issue.archivedUntil, now)}`
+  if (issue.archivedUntil) {
+    // Time alone brings nothing back: ingest ends a snooze with the first event after it.
+    const isOver = issue.archivedUntil <= now
+    return `snoozed until ${isOver ? 'its next event' : formatUntil(issue.archivedUntil, now)}`
+  }
   if (issue.archiveUntilEvents !== null) {
     const left = Math.max(1, issue.archiveUntilEvents - issue.eventCount)
     return `archived until ${countOf(left, 'more event')}`
@@ -67,10 +71,11 @@ export function stateNote(issue: WhiskersIssue, now: Date): string | null {
     }
     return issue.resolvedAt ? `resolved ${formatAgo(issue.resolvedAt, now)}` : 'resolved'
   }
-  if (issue.badges.includes('regressed')) {
-    return issue.regressedAt ? `came back ${formatAgo(issue.regressedAt, now)}` : 'came back'
-  }
-  return issue.badges.includes('spiking') ? 'spiking' : null
+  const since = (words: string, at: Date | null) => (at ? `${words} ${formatAgo(at, now)}` : words)
+  const badge = loudestBadge(issue)
+  if (badge === 'regressed') return since('came back', issue.regressedAt)
+  if (badge === 'returned') return since('back from the archive', issue.unarchivedAt)
+  return badge === 'spiking' ? 'spiking' : null
 }
 
 function snoozeLabel(ms: number): string {
@@ -89,15 +94,22 @@ function clip(title: string): string {
   return title.length > TOAST_TITLE_LENGTH ? `${title.slice(0, TOAST_TITLE_LENGTH - 1)}…` : title
 }
 
+/** Whiskers resolves an issue without a release at once: there is no next one to wait for. */
+function nextReleaseMessage(issues: WhiskersIssue[], what: string): string {
+  const later = `Resolved ${what} in the next release`
+  const unnamed = issues.filter(({ lastRelease }) => !lastRelease).length
+  if (unnamed === 0) return later
+  const done = unnamed === issues.length ? `Resolved ${what}` : `${later}, ${unnamed} of them now`
+  return `${done} — ${unnamed === 1 ? 'its' : 'their'} events carry no release to wait for`
+}
+
 /** The toast after a change: what happened, to what. */
 export function lifecycleMessage(action: LifecycleAction, issues: WhiskersIssue[]): string {
   const [only] = issues
   const what = issues.length === 1 && only ? clip(only.title) : countOf(issues.length, 'issue')
   if (action.kind === 'unresolve') return `Reopened ${what}`
   if (action.kind === 'resolve') {
-    return action.mode === 'next_release'
-      ? `Resolved ${what} in the next release`
-      : `Resolved ${what}`
+    return action.mode === 'next_release' ? nextReleaseMessage(issues, what) : `Resolved ${what}`
   }
   return archivedMessage(action.choice, what)
 }

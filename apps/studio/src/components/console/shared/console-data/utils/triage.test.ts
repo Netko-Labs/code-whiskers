@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { TriageRecord } from '@/integrations/studio-api'
-import type { WhiskersIssue } from '@/integrations/whiskers'
+import { type WhiskersIssue, whiskersIssueSchema } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../console-model'
+import { issueToConsoleItem, reasonOf } from './items'
 import { inBucket, inboxItems, needsAttention, statusFor, triageKey } from './triage'
 
 const NOW = new Date('2026-10-05T12:00:00.000Z')
@@ -73,11 +74,43 @@ describe('needsAttention', () => {
   test('issues need a badge', () => {
     expect(needsAttention(issue([]))).toBe(false)
     expect(needsAttention(issue(['regressed']))).toBe(true)
+    expect(needsAttention(issue(['returned']))).toBe(true)
   })
 
   test('reviews need to block or fail', () => {
     expect(needsAttention(review(NOW, 'critical'))).toBe(true)
     expect(needsAttention(review(NOW, 'warning'))).toBe(false)
+  })
+})
+
+describe('an issue whose archive ran out', () => {
+  /** As the worker answers it: the mark is not among the badges an older console reads. */
+  const wire = {
+    id: 'i1',
+    projectId: '1',
+    fingerprint: 'f',
+    title: 'boom',
+    level: 'error',
+    status: 'unresolved',
+    eventCount: 19,
+    firstSeen: '2026-08-01T00:00:00.000Z',
+    lastSeen: NOW.toISOString(),
+    unarchivedAt: NOW.toISOString(),
+    badges: [],
+    isReturned: true,
+  }
+  const itemOf = (issue: object) =>
+    issueToConsoleItem(whiskersIssueSchema.parse({ ...wire, ...issue }), undefined)
+
+  test('is back in the inbox and says why', () => {
+    const item = itemOf({})
+    expect(inboxItems([item], new Map(), null, NOW)).toEqual([item])
+    expect(reasonOf(item)).toBe('back from the archive · 19 events')
+  })
+
+  test('is one more open issue to a worker that does not tell, or once the week is over', () => {
+    expect(needsAttention(itemOf({ isReturned: undefined, unarchivedAt: undefined }))).toBe(false)
+    expect(needsAttention(itemOf({ isReturned: false }))).toBe(false)
   })
 })
 

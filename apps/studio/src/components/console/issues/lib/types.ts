@@ -67,6 +67,14 @@ export type AssignedIds = {
   isFailed: boolean
 }
 
+/** What an infinite query answers when it is asked for another page. */
+export type IssuePagesRead = {
+  data: { pages: { issues: WhiskersIssue[] }[] } | undefined
+  hasNextPage: boolean
+  isError: boolean
+  fetchNextPage: () => Promise<IssuePagesRead>
+}
+
 export type LoadedIssues = {
   ids: string[]
   isComplete: boolean
@@ -91,8 +99,8 @@ export type IssueListState = {
   isLoadingMore: boolean
   isLoadMoreFailed: boolean
   loadMore: () => void
-  /** Reads every page that is left, for a selection of the whole list. */
-  loadAll: () => Promise<LoadedIssues>
+  /** Reads on until this many are there, or all of them, to select them at once. */
+  loadUpTo: (count: number) => Promise<LoadedIssues>
   retry: () => void
 }
 

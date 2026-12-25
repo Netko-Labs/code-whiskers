@@ -18,14 +18,23 @@ import {
 import { Elysia } from 'elysia'
 import { authPlugin } from '../setup'
 
+const REFUSAL = {
+  foreign_project: {
+    code: 422,
+    words: 'a chosen project is gone, or belongs to another organization. Choose again.',
+  },
+  worker_away: { code: 503, words: 'Whiskers is not answering, so the projects were not checked.' },
+} as const
+
 export const alertRoutes = new Elysia({ name: 'alerts', prefix: '/alerts' })
   .use(authPlugin)
   // (ﾟДﾟ;) WHEN → IF → THEN, evaluated by whiskers, delivered by studio
   .get('', { auth: true }, ({ user }) => getAlertRulesForUser(user.id))
   .post('', { auth: true, body: AlertRuleCreateSchema }, async ({ body, user, status }) => {
     const created = await createAlertRule(user.id, body)
-    if (!created) return status(403, 'Forbidden')
-    return created
+    if (typeof created !== 'string') return created
+    if (created === 'missing') return status(403, 'Forbidden')
+    return status(REFUSAL[created].code, REFUSAL[created].words)
   })
   // (・∀・) what fired, where it went, newest first
   .get('/firings', { auth: true, query: AlertFiringsQuerySchema }, ({ user, query }) =>
@@ -59,8 +68,10 @@ export const alertRoutes = new Elysia({ name: 'alerts', prefix: '/alerts' })
     '/:id',
     { auth: true, params: IdParamSchema, body: AlertRuleUpdateSchema },
     async ({ params, body, user, status }) => {
-      if (!(await updateAlertRule(user.id, params.id, body))) return status(404, 'Not found')
-      return { ok: true }
+      const outcome = await updateAlertRule(user.id, params.id, body)
+      if (outcome === 'done') return { ok: true }
+      if (outcome === 'missing') return status(404, 'Not found')
+      return status(REFUSAL[outcome].code, REFUSAL[outcome].words)
     },
   )
   .delete('/:id', { auth: true, params: IdParamSchema }, async ({ params, user, status }) => {

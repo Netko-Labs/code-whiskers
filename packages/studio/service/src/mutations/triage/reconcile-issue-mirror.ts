@@ -12,7 +12,9 @@ import { chunks, lifecycleOf } from './utils'
 /**
  * Pushes issue decisions whiskers has not taken yet: write-throughs that failed, and every
  * decision made before whiskers kept a mirror. Each push is bound to the row's project, and
- * whiskers ignores ids outside it. Rows with nothing to push are marked done.
+ * whiskers ignores ids outside it. A resolve keeps the time it was made: a release that shipped
+ * since then is the next one. Rows with nothing to push are marked done, and one whiskers refuses
+ * does not hold up those decided after it.
  * Returns how many decisions were settled.
  */
 export const reconcileIssueMirror = async (): Promise<number> => {
@@ -27,6 +29,7 @@ export const reconcileIssueMirror = async (): Promise<number> => {
       archiveMode: triageState.archiveMode,
       archiveValue: triageState.archiveValue,
       snoozedUntil: triageState.snoozedUntil,
+      updatedAt: triageState.updatedAt,
     })
     .from(triageState)
     .where(and(eq(triageState.itemKind, 'issue'), isNull(triageState.mirroredAt)))
@@ -54,12 +57,16 @@ export const reconcileIssueMirror = async (): Promise<number> => {
   await markMirrored(nothingToPush, startedAt)
   for (const { projectId, lifecycle, rows: grouped } of groups.values()) {
     for (const batch of chunks(grouped, MAX_BULK_TRIAGE)) {
-      const issues = await mirrorIssueLifecycle({
+      const { issues, isAway } = await mirrorIssueLifecycle({
         ...lifecycle,
         projectId,
         issueIds: batch.map((row) => row.itemRef),
+        ...(lifecycle.status === 'resolved' && {
+          restore: batch.map((row) => ({ issueId: row.itemRef, resolvedAt: row.updatedAt })),
+        }),
       })
-      if (!issues) return settled
+      if (isAway) return settled
+      if (!issues) continue
       await markMirrored(
         batch.map((row) => row.id),
         startedAt,

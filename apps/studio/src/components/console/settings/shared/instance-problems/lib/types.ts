@@ -11,8 +11,11 @@ export type ProblemAction =
   | { kind: 'key'; name: ReviewerCredentialName }
   | { kind: 'installations' }
 
+export type ProblemArea = 'worker' | 'github' | 'reviewer' | 'accounts'
+
 export type Problem = {
   id: string
+  area: ProblemArea
   state: RingState
   tone: Tone
   title: string
@@ -33,6 +36,10 @@ export type InstanceProblems = {
   problems: Problem[]
   isChecking: boolean
   recheck: () => void
+}
+
+export type InstanceProblemsProps = {
+  about?: ProblemArea
 }
 
 export type ProblemRowProps = {

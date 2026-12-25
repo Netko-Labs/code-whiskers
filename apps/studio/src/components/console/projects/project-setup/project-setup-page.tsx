@@ -1,16 +1,14 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
 import { PageBody, PageHeader } from '@/components/shared/page'
-import { DEFAULT_PLATFORM, ProjectGuide } from '../../shared/project-setup'
 import { ProjectColumn } from '../shared/project-column'
 import { ProjectGate } from '../shared/project-gate'
-import { type ProjectSetupPageProps, useSetupPlatform } from './lib'
+import type { ProjectSetupPageProps } from './lib'
 import { SetupSkeleton } from './setup-skeleton'
+import { SetupSteps } from './setup-steps'
 
-/** From an empty project to its first event, on one page. */
+/** From an empty project to its first event, and to whoever hears about the next one. */
 export function ProjectSetupPage({ projectId, search }: ProjectSetupPageProps) {
-  const setPlatform = useSetupPlatform(projectId)
-
   return (
     <ProjectGate projectId={projectId} skeleton={<SetupSkeleton />}>
       {(project) => (
@@ -29,12 +27,8 @@ export function ProjectSetupPage({ projectId, search }: ProjectSetupPageProps) {
               </Link>
             }
           />
-          <PageBody className="animate-enter-up pt-2">
-            <ProjectGuide
-              project={project}
-              platform={search.platform ?? DEFAULT_PLATFORM}
-              onPlatform={setPlatform}
-            />
+          <PageBody className="animate-enter-up gap-12 pt-2">
+            <SetupSteps project={project} search={search} />
           </PageBody>
         </ProjectColumn>
       )}

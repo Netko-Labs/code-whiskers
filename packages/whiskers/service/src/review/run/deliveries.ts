@@ -1,5 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
-import { githubAppOctokit } from '../../github-access'
+import { githubAppOctokit, noteDeliveries } from '../../github-access'
 import {
   DELIVERY_LOOKBACK_MS,
   DELIVERY_OVERLAP_MS,
@@ -96,6 +96,7 @@ export async function redeliverLostWebhooks(now = Date.now()): Promise<void> {
   if (!octokit) return
   const oldest = now - DELIVERY_LOOKBACK_MS
   const read = await readDeliveries(octokit, Math.max(oldest, readUntil - DELIVERY_OVERLAP_MS))
+  noteDeliveries(read)
   const known = new Map([...undelivered, ...read].map((delivery) => [delivery.id, delivery]))
   const recent = [...known.values()].filter(({ deliveredAt }) => deliveredAt >= oldest)
   readUntil = now

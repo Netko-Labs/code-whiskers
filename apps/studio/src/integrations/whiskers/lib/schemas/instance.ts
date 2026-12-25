@@ -18,6 +18,8 @@ export const whiskersInstanceSchema = z.object({
     reviews7d: z.number(),
     failed7d: z.number(),
     inFlight: z.number(),
+    /** How many ever finished. */
+    completedReviews: z.number().optional(),
     medianReviewSeconds: z.number().nullable(),
     events24h: z.number(),
     events7d: z.number(),

@@ -1,4 +1,6 @@
-import { PLATFORM_IDS } from '../constants'
+import type { WhiskersProject } from '@/integrations/whiskers'
+import { lastSignalAt } from '../../../ring-state'
+import { DEFAULT_PLATFORM, PLATFORM_IDS } from '../constants'
 import type { GuideContext, GuideStep, Platform, PlatformId } from '../types'
 import { PLATFORMS } from '../values'
 import {
@@ -41,6 +43,15 @@ export function platformOf(id: PlatformId): Platform {
   if (!platform) throw new Error(`No platform ${id}`)
   return platform
 }
+
+/** Logs and traces and never an error: OpenTelemetry is what it runs, and all it needs. */
+export const isTelemetryOnly = (
+  project: Pick<WhiskersProject, 'lastEventAt' | 'lastLogAt' | 'lastSpanAt'>,
+): boolean => !project.lastEventAt && lastSignalAt(project) !== null
+
+/** The steps a project opens with: the ones it follows already, or else the most common. */
+export const firstPlatformOf = (project: Parameters<typeof isTelemetryOnly>[0]): PlatformId =>
+  isTelemetryOnly(project) ? 'otlp' : DEFAULT_PLATFORM
 
 /** A name a shell can take without quotes: `Checkout API` runs as `checkout-api`. */
 export function serviceNameOf(projectName: string): string {

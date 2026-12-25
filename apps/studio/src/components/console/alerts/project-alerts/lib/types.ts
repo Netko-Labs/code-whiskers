@@ -1,0 +1,36 @@
+import type { AlertRule } from '@/integrations/alerts-api'
+import type { Integration, Organization } from '@/integrations/studio-api'
+import type { WhiskersProject } from '@/integrations/whiskers'
+import type { SentencePart } from '../../shared/rule-copy'
+
+export type WatchedProject = Pick<WhiskersProject, 'id' | 'name' | 'repository'>
+
+export type ProjectAlertsProps = {
+  project: WatchedProject
+  /** Its steps send logs and traces, which no rule reads. */
+  isTelemetry: boolean
+}
+
+export type WatchingRule = {
+  rule: AlertRule
+  sentence: SentencePart[]
+}
+
+export type ProjectAlertsModel =
+  | { status: 'loading' }
+  | { status: 'failed'; retry: () => void }
+  | { status: 'unconnected' }
+  | {
+      status: 'ready'
+      rules: WatchingRule[]
+      /** Everyone those rules tell; undefined when the list did not load. */
+      destinations: Integration[] | undefined
+      /** Whose rules have nobody to tell yet. */
+      unheard: Organization[]
+      isOwnerShown: boolean
+      retry: () => void
+    }
+
+export type AlertListProps = {
+  model: Extract<ProjectAlertsModel, { status: 'ready' }>
+}

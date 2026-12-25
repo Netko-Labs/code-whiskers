@@ -15,6 +15,7 @@ const row = (fields: Partial<Parameters<typeof lifecycleOf>[0]>) => ({
   archiveMode: null,
   archiveValue: null,
   snoozedUntil: null,
+  updatedAt: new Date(0),
   ...fields,
 })
 

@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import {
+  type Archive,
   type Event,
   eventTable,
+  IssueListQuerySchema,
   issueTable,
   releaseTable,
   type SentryEvent,
@@ -18,6 +20,7 @@ import { getSuspectCommits } from '../src/queries/releases/get-suspect-commits'
 import { newIssueCountsOf } from '../src/queries/releases/release-reads'
 import { getIssue } from '../src/queries/tracker/get-issue'
 import { getIssueEvent } from '../src/queries/tracker/get-issue-event'
+import { getIssues } from '../src/queries/tracker/get-issues'
 import { parseStoreEvent, UNTITLED_EVENT } from '../src/tracker'
 
 const PROJECT = '41'
@@ -167,6 +170,19 @@ describe('regressions', () => {
     }
   })
 
+  test('undoing the resolve of one that came back brings the regression back too', async () => {
+    const { issueId } = await send(thrown('boom'))
+    const decide = (status: 'resolved' | 'unresolved') =>
+      setIssueLifecycle({ projectId: PROJECT, issueIds: [issueId], status })
+    await decide('resolved')
+    await send(thrown('boom'))
+    const before = await issueOf(issueId)
+    expect(before?.badges).toContain('regressed')
+    await decide('resolved')
+    await decide('unresolved')
+    expect(await issueOf(issueId)).toEqual(before)
+  })
+
   test('studio hears about it again and again until it answers, always as the same event', async () => {
     const stored = await send(thrown('boom', { release: 'web@2', environment: 'production' }))
     const [posts, waits]: [unknown[], number[]] = [[], []]
@@ -195,5 +211,67 @@ describe('regressions', () => {
     })
     expect(isKnown).toBe(false)
     expect(waited).toBeGreaterThanOrEqual(120_000)
+  })
+})
+
+describe('an issue archived until something happens', () => {
+  const archive = (issueId: string, until: Archive) =>
+    setIssueLifecycle({
+      projectId: PROJECT,
+      issueIds: [issueId],
+      status: 'archived',
+      archive: until,
+    })
+  const returned = async () => {
+    const query = IssueListQuerySchema.parse({ returned: 'true' })
+    return (await getIssues({ query }))?.issues.map(({ id }) => id)
+  }
+
+  test('comes back marked with the event that was one too many', async () => {
+    const { issueId } = await send(thrown('boom'))
+    await archive(issueId, { mode: 'events', count: 2 })
+    await send(thrown('boom'))
+    expect(await issueOf(issueId)).toMatchObject({ status: 'archived', isReturned: false })
+    expect(await returned()).toEqual([])
+    await send(thrown('boom'))
+    const back = await issueOf(issueId)
+    expect(back).toMatchObject({ status: 'unresolved', isReturned: true, badges: ['new'] })
+    expect(back?.unarchivedAt).toBeInstanceOf(Date)
+    expect(await returned()).toEqual([issueId])
+  })
+
+  test('comes back marked after its time, and after its users', async () => {
+    const { issueId } = await send(thrown('boom'))
+    await archive(issueId, { mode: 'until', until: ago(1) })
+    await send(thrown('boom'))
+    expect(await issueOf(issueId)).toMatchObject({ isReturned: true })
+    await archive(issueId, { mode: 'users', count: 1 })
+    expect(await issueOf(issueId)).toMatchObject({ isReturned: false })
+    await send(thrown('boom', { user: { id: 'mina' } }))
+    expect(await issueOf(issueId)).toMatchObject({ isReturned: true })
+  })
+
+  test('a decision takes the mark away, and undoing the decision gives it back', async () => {
+    const { issueId } = await send(thrown('boom'))
+    await archive(issueId, { mode: 'events', count: 1 })
+    await send(thrown('boom'))
+    const before = await issueOf(issueId)
+    const [resolved] = await setIssueLifecycle({
+      projectId: PROJECT,
+      issueIds: [issueId],
+      status: 'resolved',
+    })
+    expect(resolved).toMatchObject({ unarchivedAt: before?.unarchivedAt })
+    expect(await issueOf(issueId)).toMatchObject({ isReturned: false })
+    expect(await returned()).toEqual([])
+    await setIssueLifecycle({ projectId: PROJECT, issueIds: [issueId], status: 'unresolved' })
+    expect(await issueOf(issueId)).toEqual(before)
+  })
+
+  test('is one more open issue a week later', async () => {
+    const { issueId } = await send(thrown('boom'))
+    await db.update(issueTable).set({ unarchivedAt: ago(8 * DAY) })
+    expect(await issueOf(issueId)).toMatchObject({ status: 'unresolved', isReturned: false })
+    expect(await returned()).toEqual([])
   })
 })

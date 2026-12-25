@@ -1,24 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ALERTS_KEY } from '@/integrations/alerts-api'
-import {
-  deleteIntegration,
-  integrationsQuery,
-  STUDIO_QUERY_KEY,
-  testIntegration,
-} from '@/integrations/studio-api'
+import { useMutation } from '@tanstack/react-query'
+import { deleteIntegration, testIntegration } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
 import { useConsoleStore } from '../../../../use-console-store'
 import type { DestinationActions, DestinationTarget } from '../types'
+import { useRefreshDestinations } from './use-refresh-destinations'
 
 const flash = (message: string) => useConsoleStore.getState().flash(message)
 
 export function useDestinationActions(): DestinationActions {
-  const queryClient = useQueryClient()
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: integrationsQuery().queryKey }),
-      queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, ALERTS_KEY] }),
-    ])
+  const refresh = useRefreshDestinations()
   const test = useMutation({
     mutationFn: ({ id }: DestinationTarget) => testIntegration(id),
     onSuccess: (result, { name }) =>

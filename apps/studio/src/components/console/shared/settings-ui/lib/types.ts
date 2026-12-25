@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { RingState, Tone } from '@/components/shared/status'
 import type { SettingOrigin } from '@/integrations/studio-api'
 import type { RingSpec } from '../../ring-state'
@@ -62,6 +62,7 @@ export type SettingsGroupProps = {
 }
 
 export type SettingsRowsProps = {
+  ref?: Ref<HTMLUListElement>
   /** Names the list for whoever cannot see the heading above it. */
   label: string
   children: ReactNode

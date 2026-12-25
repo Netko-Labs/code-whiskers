@@ -5,7 +5,7 @@ import { formatNames } from '@/shared/format-names'
 import { useConsoleStore } from '../../../use-console-store'
 import type { ConsoleOrg } from '../../console-model'
 import type { OrganizationsResult } from '../types'
-import { refetchAfterSync } from '../utils'
+import { refetchAfterSync, uncheckedNote } from '../utils'
 
 const TINTS = ['#e4e4e7', '#a3e635', '#93c5fd', '#fca5a5', '#fcd34d']
 
@@ -39,10 +39,11 @@ export function useGithubSync(): void {
       }
       return refetchAfterSync(queryClient)
     },
-    onError: () =>
-      useConsoleStore
-        .getState()
-        .flash('GitHub could not be checked: repositories and access may be out of date'),
+    onError: (error) => {
+      const known = queryClient.getQueryData(organizationsQuery().queryKey)
+      const note = uncheckedNote(error, known?.length !== 0)
+      if (note) useConsoleStore.getState().flash(note)
+    },
   })
 
   useEffect(() => {

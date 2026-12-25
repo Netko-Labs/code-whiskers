@@ -1,8 +1,8 @@
 import { SettingsPage } from '../../shared/settings-ui'
+import { InstanceProblems } from '../shared/instance-problems'
 import { AiReviewer } from './ai-reviewer'
 import { InstanceDetails } from './instance-details'
 import { InstanceLimits } from './instance-limits'
-import { InstanceProblems } from './instance-problems'
 import { InstanceStorage } from './instance-storage'
 import { InstanceUsage } from './instance-usage'
 

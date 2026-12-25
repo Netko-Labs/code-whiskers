@@ -77,6 +77,17 @@ describe('previewing a new-issue rule', () => {
     expect((await preview({ ...both, actionIntervalMinutes: 30 })).count).toBe(2)
     expect((await preview({ ...both, actionIntervalMinutes: 180 })).count).toBe(1)
   })
+
+  test('says which row is the return of an issue that was new the same week', async () => {
+    const ref = await addIssue({ firstSeen: ago(3 * DAY), regressedAt: ago(DAY) })
+    await addEvent(ref, { receivedAt: ago(3 * DAY) })
+    await addEvent(ref, { receivedAt: ago(DAY) })
+    const { recent } = await preview({ triggers: ['new_issue', 'issue_regressed'] })
+    expect(recent.map((row) => [row.ref, row.isReturn ?? false])).toEqual([
+      [ref, true],
+      [ref, false],
+    ])
+  })
 })
 
 describe('previewing a rate rule', () => {

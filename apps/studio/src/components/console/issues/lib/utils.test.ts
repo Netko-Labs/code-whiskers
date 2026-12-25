@@ -39,6 +39,7 @@ function issue(id: string, overrides: Partial<WhiskersIssue> = {}): WhiskersIssu
     archiveUntilEvents: null,
     archiveUntilUsers: null,
     regressedAt: null,
+    unarchivedAt: null,
     badges: [],
     trend: [],
     culprit: null,

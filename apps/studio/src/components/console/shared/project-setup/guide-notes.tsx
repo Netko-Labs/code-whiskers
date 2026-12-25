@@ -1,9 +1,10 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { CodeText } from '@/components/shared/prose'
+import { INLINE_LINK } from '@/components/shared/text-link'
 import { GuideNote } from './guide-note'
 import { type GuideNotesProps, PROTOBUF_ONLY_NOTE, platformOf } from './lib'
 
-const CODE = 'font-mono text-xs'
-const SWITCH =
-  'focus-ring cursor-pointer rounded-sm text-foreground underline underline-offset-2 hover:no-underline'
+const SWITCH = cn(INLINE_LINK, 'tap-area')
 
 /** What the steps leave out and the next hour asks for. */
 export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
@@ -18,17 +19,21 @@ export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
             </button>
           </GuideNote>
           <GuideNote term="Metrics are not kept">
-            <code className={CODE}>OTEL_METRICS_EXPORTER=none</code> stops the exporter from sending
-            them for nothing.
+            <CodeText>
+              `OTEL_METRICS_EXPORTER=none` stops the exporter from sending them for nothing.
+            </CodeText>
           </GuideNote>
-          <GuideNote term="Why a Collector">{PROTOBUF_ONLY_NOTE}</GuideNote>
+          <GuideNote term="Why a Collector">
+            <CodeText>{PROTOBUF_ONLY_NOTE}</CodeText>
+          </GuideNote>
         </>
       ) : (
         <>
           <GuideNote term="Name the environment and the release">
-            Alert rules and releases go by them. Pass <code className={CODE}>environment</code> and{' '}
-            <code className={CODE}>release</code> to init. Most SDKs say production until told
-            otherwise, on a laptop too.
+            <CodeText>
+              Alert rules and releases go by them. Pass `environment` and `release` to init. Most
+              SDKs say production until told otherwise, on a laptop too.
+            </CodeText>
           </GuideNote>
           <GuideNote term="Logs and traces come over OpenTelemetry">
             A Sentry SDK sends its errors here, nothing else.{' '}

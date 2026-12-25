@@ -14,6 +14,7 @@ import {
   projectRing,
   releaseRing,
   reviewRing,
+  setupStepRing,
   traceRing,
 } from './utils'
 
@@ -27,6 +28,23 @@ describe('issueRing', () => {
     expect(
       issueRing({ status: 'unresolved', level: 'fatal', badges: ['new', 'regressed'] }),
     ).toEqual({ state: 'broken', tone: 'error', label: 'Regressed' })
+  })
+
+  test('back from the archive is a mark of its own; of two ways back the later one speaks', () => {
+    const back = {
+      status: 'unresolved',
+      level: 'warning',
+      badges: ['regressed', 'returned'],
+    } as const
+    const [earlier, later] = [new Date(2026, 9, 1), new Date(2026, 9, 3)]
+    const ring = (regressedAt: Date, unarchivedAt: Date) =>
+      issueRing({ ...back, badges: [...back.badges], regressedAt, unarchivedAt })
+    expect(ring(earlier, later)).toEqual({
+      state: 'open',
+      tone: 'warning',
+      label: 'Back from archive',
+    })
+    expect(ring(later, earlier).label).toBe('Regressed')
   })
 
   test('new fills the centre, the level picks the color', () => {
@@ -135,12 +153,11 @@ describe('alertRing', () => {
     expect(alertRing({ state: 'firing', destinationCount: 0 }).label).toBe('Firing')
   })
 
-  test('a rule muted only for want of a destination says what it waits for', () => {
-    expect(alertRing({ state: 'muted', isWaiting: true })).toEqual({
+  test('a rule with nobody to tell yet says what it waits for', () => {
+    expect(alertRing({ state: 'waiting', destinationCount: 0 })).toEqual({
       ...alertRing({ state: 'muted' }),
       label: 'Waiting for a destination',
     })
-    expect(alertRing({ state: 'armed', isWaiting: true }).label).toBe('Armed')
   })
 })
 
@@ -266,4 +283,13 @@ test('the wait for a first event turns until something lands, then closes for go
   expect(arrivalRing('receiving')).toMatchObject({ state: 'closed', tone: 'resolved' })
   expect(arrivalRing('arrived')).toMatchObject({ state: 'closed', tone: 'resolved' })
   expect(arrivalRing('unreachable')).toMatchObject({ state: 'broken', tone: 'warning' })
+})
+
+test('a setup step nobody could check is not one to do', () => {
+  expect(setupStepRing({ isKnown: true, isDone: true })).toMatchObject({ state: 'closed' })
+  expect(setupStepRing({ isKnown: true, isDone: false })).toMatchObject({ state: 'open' })
+  expect(setupStepRing({ isKnown: false, isDone: false })).toMatchObject({
+    state: 'dashed',
+    label: 'Not checked',
+  })
 })

@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { githubProblems } from '../../src/github-access'
 import {
   DELIVERY_LOOKBACK_MS,
   MAX_REDELIVERIES_PER_PASS,
@@ -132,5 +134,19 @@ describe('the loop', () => {
     // All of them are known now.
     await redeliverLostWebhooks(NOW + 722 * MINUTE)
     expect(pages()).toBe(4)
+  })
+
+  test('learns from the list that this worker turns signatures down, and that it stopped', async () => {
+    const ping = { event: 'ping', action: null }
+    const { webhookSecret } = whiskersEnvConfig.github
+    whiskersEnvConfig.github.webhookSecret = 'another'
+    github.deliveries = [attempt(-740, { ...ping, statusCode: 401 })]
+    await redeliverLostWebhooks(NOW + 741 * MINUTE)
+    expect(githubProblems().webhooks).toContain('GITHUB_WEBHOOK_SECRET')
+
+    github.deliveries = [attempt(-742, { ...ping, statusCode: 200 }), ...github.deliveries]
+    await redeliverLostWebhooks(NOW + 743 * MINUTE)
+    expect(githubProblems().webhooks).toBeNull()
+    whiskersEnvConfig.github.webhookSecret = webhookSecret
   })
 })

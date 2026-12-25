@@ -11,6 +11,14 @@ export function isUnanswered({ isPending, errorUpdateCount }: NamesRead): boolea
   return isPending && errorUpdateCount === 0
 }
 
+/** A project without a repository belongs to nobody, and every organization may watch it. */
+export function isProjectOf(
+  login: string | undefined,
+  { repository }: Pick<WhiskersProject, 'repository'>,
+): boolean {
+  return !repository || repository.split('/')[0]?.toLowerCase() === login?.toLowerCase()
+}
+
 /** One order wherever destinations are read out or picked, whatever order they were added in. */
 export function byName(a: Pick<Integration, 'name'>, b: Pick<Integration, 'name'>): number {
   return a.name.localeCompare(b.name)

@@ -20,6 +20,8 @@ export const projectTable = pgTable('project', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   repository: text('repository'),
+  /** When that link last changed; null while it is the one the project was created with. */
+  repositoryLinkedAt: timestamp('repository_linked_at'),
   /** Pre-0007 single key, copied into `project_key`; read by nothing, kept for a rollback. */
   legacyPublicKey: text('public_key'),
   createdAt: timestamp('created_at')
@@ -77,6 +79,8 @@ export const issueTable = pgTable(
     archiveUntilEvents: integer('archive_until_events'),
     archiveUntilUsers: integer('archive_until_users'),
     regressedAt: timestamp('regressed_at'),
+    /** The last time an archive ran out; like `regressed_at`, a later decision keeps it. */
+    unarchivedAt: timestamp('unarchived_at'),
     eventCount: integer('event_count').notNull().default(0),
     userCount: integer('user_count').notNull().default(0),
     /** Kept here because the event it came with is the first one retention deletes. */

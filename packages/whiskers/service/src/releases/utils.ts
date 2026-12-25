@@ -1,5 +1,11 @@
 import { COMMIT_SHA_PATTERN, type Release } from '@code-whiskers/whiskers-domain'
-import { SUSPECT_MIN_SEGMENTS, SYNC_RETRY_MS } from './constants'
+import {
+  BUILD_FOLDERS,
+  COMPILED_EXTENSION,
+  SOURCE_EXTENSION,
+  SUSPECT_MIN_SEGMENTS,
+  SYNC_RETRY_MS,
+} from './constants'
 import type {
   CommitFiles,
   CommitStatus,
@@ -65,21 +71,29 @@ export function pathSegments(file: string): string[] {
     .filter((segment) => segment !== '' && segment !== '.' && segment !== '~')
 }
 
+/** `cart.js` is what a compiler made of `cart.ts`. */
+function isCompiledFrom(frameName: string | undefined, changedName: string | undefined): boolean {
+  if (!frameName || !changedName) return false
+  if (!COMPILED_EXTENSION.test(frameName) || !SOURCE_EXTENSION.test(changedName)) return false
+  return frameName.replace(COMPILED_EXTENSION, '') === changedName.replace(SOURCE_EXTENSION, '')
+}
+
 /** Same file when the trailing segments agree — a frame is absolute or bundled, a diff is relative. */
 export function isSameFile(framePath: string, changedFile: string): boolean {
-  const frame = pathSegments(framePath)
-  const changed = pathSegments(changedFile)
-  const needed = Math.min(SUSPECT_MIN_SEGMENTS, frame.length, changed.length)
-  if (needed === 0) return false
+  const frame = pathSegments(framePath).reverse()
+  const changed = pathSegments(changedFile).reverse()
+  if (frame.length === 0 || changed.length === 0) return false
+  const isCompiled = isCompiledFrom(frame[0], changed[0])
+  // A bundle's `index.js` is not the entry of every package: its name alone says nothing.
+  const needed = isCompiled ? SUSPECT_MIN_SEGMENTS : Math.min(SUSPECT_MIN_SEGMENTS, frame.length)
   let shared = 0
-  while (
-    shared < frame.length &&
-    shared < changed.length &&
-    frame[frame.length - 1 - shared] === changed[changed.length - 1 - shared]
-  ) {
-    shared += 1
+  for (const [depth, segment] of changed.entries()) {
+    const seen = frame[depth]
+    const isOutputOfSrc = isCompiled && segment === 'src' && (!seen || BUILD_FOLDERS.has(seen))
+    if (seen === segment || (depth === 0 && isCompiled)) shared += 1
+    else if (!isOutputOfSrc) return shared >= needed
   }
-  return shared >= needed
+  return true
 }
 
 /** Commits that touched a file the stack runs through, most files matched first. */

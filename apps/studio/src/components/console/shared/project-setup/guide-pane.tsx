@@ -1,6 +1,6 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
-import { IconArrowUpRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
+import { ExternalLink } from '@/components/shared/text-link'
 import { ArrivalRow } from './arrival-row'
 import { CodeStep } from './code-step'
 import {
@@ -25,15 +25,12 @@ export function GuidePane({ project, platform }: GuidePaneProps) {
     <section aria-label={title} className={CODE_PANE}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-border border-b px-4 py-2.5">
         <h2 className="m-0 font-semibold text-foreground text-ui">{title}</h2>
-        <a
+        <ExternalLink
           href={docsUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="focus-ring inline-flex items-center gap-1 rounded-sm text-2xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          className="text-2xs text-muted-foreground hover:text-foreground"
         >
           {docsLabel}
-          <IconArrowUpRight className="size-3" stroke={1.75} />
-        </a>
+        </ExternalLink>
       </div>
       {dsn ? (
         <>

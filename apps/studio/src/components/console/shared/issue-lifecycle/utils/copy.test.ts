@@ -22,6 +22,7 @@ function issue(overrides: Partial<WhiskersIssue> = {}): WhiskersIssue {
     resolvedInRelease: null,
     resolvedAt: null,
     regressedAt: null,
+    unarchivedAt: null,
     archivedUntil: null,
     archiveUntilEvents: null,
     archiveUntilUsers: null,
@@ -47,6 +48,15 @@ describe('stateNote', () => {
     expect(stateNote(issue({ badges: ['spiking'] }), NOW)).toBe('spiking')
   })
 
+  test('one back from the archive says so, and when', () => {
+    const back = issue({
+      badges: ['regressed', 'returned', 'spiking'],
+      regressedAt: new Date(2026, 9, 1),
+      unarchivedAt: new Date(2026, 9, 4, 6, 0),
+    })
+    expect(stateNote(back, NOW)).toBe('back from the archive 3h ago')
+  })
+
   test('an archived issue says what it waits for', () => {
     const archived = (overrides: Partial<WhiskersIssue>) =>
       stateNote(issue({ status: 'archived', ...overrides }), NOW)
@@ -55,6 +65,13 @@ describe('stateNote', () => {
     expect(archived({ archivedUntil: new Date(2026, 9, 4, 14, 30) })).toBe('snoozed until 14:30')
     expect(archived({ archivedUntil: new Date(2026, 9, 21, 14, 30) })).toBe('snoozed until Oct 21')
     expect(archived({})).toBe('archived forever')
+  })
+
+  test('a snooze whose time is up waits for the next event, not for a day that is over', () => {
+    const snoozed = (archivedUntil: Date) =>
+      stateNote(issue({ status: 'archived', archivedUntil }), NOW)
+    expect(snoozed(new Date(2026, 9, 4, 8, 59))).toBe('snoozed until its next event')
+    expect(snoozed(new Date(2026, 8, 12, 14, 30))).toBe('snoozed until its next event')
   })
 
   test('a resolved issue says when, or which release it waits for', () => {
@@ -79,6 +96,24 @@ describe('lifecycle copy', () => {
         issue({ id: 'b' }),
       ]),
     ).toBe('Archived 2 issues until 100 more events')
+  })
+
+  test('an issue without a release has none to wait for, and the toast says what happened instead', () => {
+    const resolve = (...releases: (string | null)[]) =>
+      lifecycleMessage(
+        { kind: 'resolve', mode: 'next_release' },
+        releases.map((lastRelease, id) => issue({ id: String(id), lastRelease })),
+      )
+    expect(resolve('web@1')).toBe('Resolved TypeError: cannot read sessionId in the next release')
+    expect(resolve(null)).toBe(
+      'Resolved TypeError: cannot read sessionId — its events carry no release to wait for',
+    )
+    expect(resolve(null, null)).toBe(
+      'Resolved 2 issues — their events carry no release to wait for',
+    )
+    expect(resolve('web@1', null, 'web@2')).toBe(
+      'Resolved 3 issues in the next release, 1 of them now — its events carry no release to wait for',
+    )
   })
 
   test('archiving for a while is called what the button says', () => {

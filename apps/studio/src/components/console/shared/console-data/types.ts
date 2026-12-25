@@ -59,7 +59,10 @@ export type SourceQuery = {
 export type IssuePages = InfiniteData<WhiskersIssuePage>
 
 /** Each from the newest by its own date: seen last, seen last among those that came back, seen first. */
-export type BusyIssueLists = Record<'page' | 'regressed' | 'newest', IssuePages | undefined>
+export type BusyIssueLists = Record<
+  'page' | 'regressed' | 'returned' | 'newest',
+  IssuePages | undefined
+>
 
 export type InboxIssues = {
   rows: WhiskersIssue[]

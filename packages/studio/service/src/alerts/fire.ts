@@ -12,7 +12,7 @@ import type { Transaction } from '../mutations'
 import { realtimeBus } from '../realtime'
 import { deliverFiring } from './delivery'
 import type { FireOptions, FireOutcome } from './types'
-import { firingStatusOf, isOncePerSubject, toPending } from './utils'
+import { firingStatusOf, isLiveRule, isOncePerSubject, toPending } from './utils'
 
 const RATE_TRIGGERS: readonly string[] = ALERT_RATE_TRIGGERS
 const DAY_MS = 86_400_000
@@ -52,47 +52,50 @@ async function isThrottled(
 }
 
 /** Writes the firing down before anything is sent, so an alert is never lost to its delivery. */
-async function recordFiring(id: string, alert: AlertFire, now: Date): Promise<FireOutcome | null> {
-  return await db.transaction(async (tx) => {
-    // Locked: a regression and an evaluation pass can report the same subject at once.
-    const [rule] = await tx.select().from(alertRule).where(eq(alertRule.id, id)).for('update')
-    if (!rule || rule.state === 'muted') return null
-    if (await isThrottled(tx, rule, alert, now)) return { firingId: null, isThrottled: true }
+export async function recordFiring(
+  tx: Transaction,
+  id: string,
+  alert: AlertFire,
+  now: Date,
+): Promise<FireOutcome | null> {
+  // Locked: a regression and an evaluation pass can report the same subject at once.
+  const [rule] = await tx.select().from(alertRule).where(eq(alertRule.id, id)).for('update')
+  if (!rule || !isLiveRule(rule)) return null
+  if (await isThrottled(tx, rule, alert, now)) return { firingId: null, isThrottled: true }
 
-    const deliveries = (await destinationsOf(rule.installationId, rule, tx)).map((destination) =>
-      toPending(destination, now),
+  const deliveries = (await destinationsOf(rule.installationId, rule, tx)).map((destination) =>
+    toPending(destination, now),
+  )
+  const [firing] = await tx
+    .insert(alertFiring)
+    .values({
+      ruleId: rule.id,
+      installationId: rule.installationId,
+      trigger: alert.trigger ?? null,
+      subjectKind: alert.subject?.kind ?? null,
+      subjectRef: alert.subject?.ref ?? null,
+      projectId: alert.projectId ?? null,
+      title: alert.title,
+      text: alert.text,
+      url: alert.url ?? null,
+      status: firingStatusOf(deliveries),
+      deliveries,
+      createdAt: now,
+    })
+    .returning({ id: alertFiring.id })
+  await tx
+    .update(alertRule)
+    .set({ lastFiredAt: now, ...(isLasting(alert) && { state: 'firing' as const }) })
+    .where(eq(alertRule.id, rule.id))
+  await tx
+    .delete(alertFiring)
+    .where(
+      and(
+        eq(alertFiring.ruleId, rule.id),
+        lt(alertFiring.createdAt, new Date(now.getTime() - FIRING_RETENTION_DAYS * DAY_MS)),
+      ),
     )
-    const [firing] = await tx
-      .insert(alertFiring)
-      .values({
-        ruleId: rule.id,
-        installationId: rule.installationId,
-        trigger: alert.trigger ?? null,
-        subjectKind: alert.subject?.kind ?? null,
-        subjectRef: alert.subject?.ref ?? null,
-        projectId: alert.projectId ?? null,
-        title: alert.title,
-        text: alert.text,
-        url: alert.url ?? null,
-        status: firingStatusOf(deliveries),
-        deliveries,
-        createdAt: now,
-      })
-      .returning({ id: alertFiring.id })
-    await tx
-      .update(alertRule)
-      .set({ lastFiredAt: now, ...(isLasting(alert) && { state: 'firing' as const }) })
-      .where(eq(alertRule.id, rule.id))
-    await tx
-      .delete(alertFiring)
-      .where(
-        and(
-          eq(alertFiring.ruleId, rule.id),
-          lt(alertFiring.createdAt, new Date(now.getTime() - FIRING_RETENTION_DAYS * DAY_MS)),
-        ),
-      )
-    return { firingId: firing?.id ?? null, isThrottled: false }
-  })
+  return { firingId: firing?.id ?? null, isThrottled: false }
 }
 
 /** It had gone quiet and holds again inside the interval: nothing to send, but not over either. */
@@ -111,7 +114,7 @@ export const fireAlertRule = async (
   alert: AlertFire,
   { now = new Date(), ...sending }: FireOptions = {},
 ): Promise<FireOutcome | null> => {
-  const outcome = await recordFiring(id, alert, now)
+  const outcome = await db.transaction((tx) => recordFiring(tx, id, alert, now))
   if (outcome?.isThrottled && isLasting(alert)) await markFiringAgain(id)
   if (outcome?.firingId) {
     realtimeBus.publish(['alerts'])

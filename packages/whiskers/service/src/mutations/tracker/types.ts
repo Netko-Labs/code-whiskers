@@ -27,6 +27,7 @@ export type IssueLifecycle = Pick<
   | 'archiveUntilEvents'
   | 'archiveUntilUsers'
   | 'regressedAt'
+  | 'unarchivedAt'
   | 'eventCount'
   | 'userCount'
   | 'lastRelease'

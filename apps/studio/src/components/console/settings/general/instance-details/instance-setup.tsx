@@ -8,13 +8,10 @@ export function InstanceSetup() {
 
   return (
     <div id="setup" className="scroll-mt-8">
-      <SettingsGroup
-        title="Left to set up"
-        description="Each step opens where it is done. None of them is required to use the rest."
-      >
+      <SettingsGroup title="Left to set up" description="Each step opens where it is done.">
         <div className="-mx-2 flex flex-col pt-1.5">
           {steps.map((step) => (
-            <SetupStepLink key={step.step} step={step} />
+            <SetupStepLink key={step.step} step={step} hasDetail />
           ))}
         </div>
       </SettingsGroup>

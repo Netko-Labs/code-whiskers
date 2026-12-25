@@ -1,7 +1,19 @@
 import { type IssueListQuery, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, count, desc, eq, gt, ilike, inArray, or, type SQL, sql } from 'drizzle-orm'
-import { REGRESSED_WINDOW_MS } from './constants'
+import {
+  type AnyColumn,
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
+import { REGRESSED_WINDOW_MS, RETURNED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
 import type { Cursor, IssueFilter, IssuePage } from './types'
 import { decodeCursor, encodeCursor } from './utils'
@@ -31,6 +43,11 @@ function textWhere(text: string): SQL | undefined {
   return or(ilike(issueTable.title, pattern), ilike(issueTable.culprit, pattern))
 }
 
+function openSince(column: AnyColumn, windowMs: number): SQL | undefined {
+  const start = new Date(Date.now() - windowMs)
+  return and(eq(issueTable.status, 'unresolved'), gt(column, start))
+}
+
 function filtersOf(filter: IssueFilter): SQL[] {
   const { query } = filter
   return [
@@ -40,11 +57,8 @@ function filtersOf(filter: IssueFilter): SQL[] {
     query.environment && hasEventWhere('environment', query.environment),
     query.release && hasEventWhere('release', query.release),
     query.q?.trim() && textWhere(query.q.trim()),
-    query.regressed === 'true' &&
-      and(
-        eq(issueTable.status, 'unresolved'),
-        gt(issueTable.regressedAt, new Date(Date.now() - REGRESSED_WINDOW_MS)),
-      ),
+    query.regressed === 'true' && openSince(issueTable.regressedAt, REGRESSED_WINDOW_MS),
+    query.returned === 'true' && openSince(issueTable.unarchivedAt, RETURNED_WINDOW_MS),
   ].filter((condition): condition is SQL => Boolean(condition))
 }
 

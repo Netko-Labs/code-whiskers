@@ -3,12 +3,7 @@ import { alertFiring, alertRule, triageState } from '@code-whiskers/studio-domai
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { eq } from 'drizzle-orm'
-import {
-  armRulesAwaitingDestination,
-  createDefaultRules,
-  getAlertRulesForUser,
-  updateAlertRule,
-} from '../src/alerts'
+import { createDefaultRules, getAlertRulesForUser, updateAlertRule } from '../src/alerts'
 import { forgetProject } from '../src/mutations'
 import {
   addDestination,
@@ -45,31 +40,6 @@ describe('a new project', () => {
   test('without a repository it belongs to every organization', async () => {
     await createDefaultRules({ ...SHOP, repository: null })
     expect(await allRules()).toEqual([defaultRuleFor('p1', NETKO), defaultRuleFor('p1', MEOW)])
-  })
-
-  test('the first destination arms what waited for one, not what a human muted', async () => {
-    await createDefaultRules(SHOP)
-    const edited = await addRule({ state: 'muted' })
-    await updateAlertRule('juan', edited, { name: 'Only the loud ones', minLevel: 'fatal' })
-    // Older than its mute: made, unmuted and muted within one millisecond, it would count as untouched.
-    const createdAt = new Date(Date.now() - 60_000)
-    const muted = await addRule({ state: 'muted', createdAt, updatedAt: createdAt })
-    await updateAlertRule('juan', muted, { isMuted: false })
-    await updateAlertRule('juan', muted, { isMuted: true })
-    const waiting = async () =>
-      (await getAlertRulesForUser('juan')).filter((rule) => rule.isWaiting).map(({ id }) => id)
-    expect(await waiting()).toHaveLength(2)
-    expect(await waiting()).not.toContain(muted)
-
-    await armRulesAwaitingDestination(NETKO)
-    expect(await waiting()).toHaveLength(2)
-
-    await addDestination('ops')
-    await armRulesAwaitingDestination(NETKO)
-    expect(await waiting()).toEqual([])
-    expect((await ruleOf(edited)).state).toBe('armed')
-    expect((await ruleOf(muted)).state).toBe('muted')
-    expect(await allRules()).toContainEqual(defaultRuleFor('p1', NETKO, 'armed'))
   })
 })
 

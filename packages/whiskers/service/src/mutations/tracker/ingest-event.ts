@@ -146,12 +146,14 @@ export const ingestEvent = async (
         },
       )
       if (isNew || transition) {
+        const now = new Date()
         await tx
           .update(issueTable)
           .set({
             ...(isNew && { userCount: sql`${issueTable.userCount} + 1` }),
             ...(transition && REOPENED),
-            ...(transition === 'regressed' && { regressedAt: new Date() }),
+            ...(transition === 'regressed' && { regressedAt: now }),
+            ...(transition === 'unarchived' && { unarchivedAt: now }),
           })
           .where(eq(issueTable.id, issue.id))
       }
