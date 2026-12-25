@@ -2,7 +2,6 @@ import {
   boolean,
   index,
   integer,
-  jsonb,
   pgSequence,
   pgTable,
   text,
@@ -10,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { jsonbAsText } from '../lib'
 import { ISSUE_STATUSES } from '../values'
 
 /** Sentry SDKs want a numeric project id; a sequence never hands a deleted project's id out again. */
@@ -120,7 +120,7 @@ export const eventTable = pgTable(
     release: text('release'),
     /** sha256 of the SDK's user id, else email, else IP; null when the event names nobody. */
     userKey: text('user_key'),
-    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    payload: jsonbAsText('payload').$type<Record<string, unknown>>().notNull(),
     receivedAt: timestamp('received_at')
       .$defaultFn(() => new Date())
       .notNull(),

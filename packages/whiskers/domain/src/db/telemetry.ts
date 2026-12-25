@@ -3,11 +3,11 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
 } from 'drizzle-orm/pg-core'
+import { jsonbAsText } from '../lib'
 import { projectTable } from './tracker'
 
 /** What the exporter's resource said about itself: the console filters and groups by these. */
@@ -32,7 +32,7 @@ export const logLineTable = pgTable(
     level: text('level').notNull(),
     severity: integer('severity').notNull().default(0),
     message: text('message').notNull(),
-    attributes: jsonb('attributes').$type<Record<string, unknown>>().notNull().default({}),
+    attributes: jsonbAsText('attributes').$type<Record<string, unknown>>().notNull().default({}),
     traceId: text('trace_id'),
     spanId: text('span_id'),
     timestamp: timestamp('timestamp').notNull(),
@@ -63,8 +63,8 @@ export const spanTable = pgTable(
       .default('unset'),
     startTime: timestamp('start_time').notNull(),
     durationMs: doublePrecision('duration_ms').notNull(),
-    attributes: jsonb('attributes').$type<Record<string, unknown>>().notNull().default({}),
-    events: jsonb('events').$type<SpanEvent[]>().notNull().default([]),
+    attributes: jsonbAsText('attributes').$type<Record<string, unknown>>().notNull().default({}),
+    events: jsonbAsText('events').$type<SpanEvent[]>().notNull().default([]),
     ...identity,
   },
   (t) => [
