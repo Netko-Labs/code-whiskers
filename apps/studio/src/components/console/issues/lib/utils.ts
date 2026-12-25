@@ -102,6 +102,12 @@ export function statusOf(kind: IssueListKind, search: IssueSearch): IssueStatusF
   return kind === 'regressions' ? 'unresolved' : (search.status ?? DEFAULT_STATUS)
 }
 
+/** One of what a tab holds. Saying "no issue" while others were not looked through would be wrong. */
+export function issueNoun(kind: IssueListKind, status: IssueStatusFilter): string {
+  if (kind === 'regressions') return 'regression'
+  return status === 'all' ? 'issue' : `${STATUS_WORDS[status]} issue`
+}
+
 /** The status is a tab, not a filter: an empty tab is news, a filter that hides rows is not. */
 export function isIssueSearchFiltered({ q, environment, release, mine }: IssueSearch): boolean {
   return !!(q || environment || release || mine)

@@ -148,7 +148,7 @@ describe('a list without rows', () => {
   test('a search that finds nothing on a tab says where it does', async () => {
     const paused = { reviews: 'paused', q: 'web' } as const
     const { words } = await read(listed([WEB, INFRA]), paused, '?q=web&reviews=paused')
-    expect(words).toContain('Look in all')
+    expect(words).toContain('Nothing here, but 1 repository under All matches. Look in all')
     expect((await read(listed([WEB]), { reviews: 'paused' })).words).toContain('Nothing is paused')
   })
 })

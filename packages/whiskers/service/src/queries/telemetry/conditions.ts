@@ -1,7 +1,7 @@
 import { logLineTable, TELEMETRY_LEVELS } from '@code-whiskers/whiskers-domain'
-import { eq, gte, ilike, inArray, lt, notInArray, type SQL, sql } from 'drizzle-orm'
+import { eq, gte, inArray, lt, notInArray, type SQL, sql } from 'drizzle-orm'
 import { unwrappedJsonb } from '../../shared/jsonb'
-import { containsPattern, inList, inProjects } from '../shared/sql'
+import { containsPattern, inList, inProjects, says } from '../shared/sql'
 import { TRACE_SLACK_MS } from './constants'
 import type { LogFilter, TelemetryLevel, TelemetryScope, TimeWindow, TraceFilter } from './types'
 import { isStructured, spellingsOf, storedLevels } from './utils'
@@ -23,8 +23,7 @@ function isOfLevels(levels: TelemetryLevel[]): SQL {
 
 /** Its message says it, or it is a line of the trace with that id. */
 function isAbout(text: string): SQL {
-  const says = ilike(logLineTable.message, containsPattern(text))
-  return sql`(${says} or ${inArray(logLineTable.traceId, spellingsOf(text))})`
+  return sql`(${says(logLineTable.message, text)} or ${inArray(logLineTable.traceId, spellingsOf(text))})`
 }
 
 /** The explorer's filter as WHERE terms; the upper bound only applies when the caller set one. */

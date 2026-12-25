@@ -1,5 +1,6 @@
 import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { EmptyState, ErrorState, LoadNote, NoMatches } from '@/components/shared/empty-state'
+import { countOf } from '@/components/shared/stats'
 import { ConnectGithub } from '../../shared/connect-github'
 import { WORKER_SILENT } from '../../shared/console-data'
 import { EmptyInScope } from '../../shared/scope-gate'
@@ -51,15 +52,20 @@ export function RepositoriesBody({
     )
   }
   if (list.view === 'no-matches') {
-    const isElsewhere =
-      tab !== 'all' && shownRepositories(list.entries, { tab: 'all', query }).length > 0
+    const elsewhere =
+      tab === 'all' ? 0 : shownRepositories(list.entries, { tab: 'all', query }).length
     return (
       <NoMatches
         noun="repository"
         query={query}
+        description={
+          elsewhere > 0
+            ? `Nothing here, but ${countOf(elsewhere, 'repository', 'repositories')} under All ${elsewhere === 1 ? 'matches' : 'match'}.`
+            : undefined
+        }
         onClear={onClear}
         action={
-          isElsewhere && (
+          elsewhere > 0 && (
             <Button size="sm" onClick={() => onTab('all')}>
               Look in all
             </Button>

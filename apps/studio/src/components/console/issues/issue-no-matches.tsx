@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { NoMatches } from '@/components/shared/empty-state'
 import { countOf } from '@/components/shared/stats'
 import { whiskersIssueTotalQuery } from '@/integrations/whiskers'
-import { type IssueListEmptyProps, isIssueSearchFiltered, NO_ISSUE_FILTERS } from './lib'
+import { type IssueListEmptyProps, isIssueSearchFiltered, issueNoun, NO_ISSUE_FILTERS } from './lib'
 
 /** Filtered to nothing. When the same filters do find something in another status, it says so. */
 export function IssueNoMatches({ kind, search, update, list }: IssueListEmptyProps) {
@@ -23,7 +23,7 @@ export function IssueNoMatches({ kind, search, update, list }: IssueListEmptyPro
 
   return (
     <NoMatches
-      noun="issue"
+      noun={issueNoun(kind, list.params.status)}
       query={q}
       isFiltered={isIssueSearchFiltered(filters)}
       description={

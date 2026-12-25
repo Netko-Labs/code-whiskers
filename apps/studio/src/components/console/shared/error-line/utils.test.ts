@@ -4,35 +4,118 @@ import { errorLineOf } from './utils'
 /** A field of one line makes a blank of every line break. */
 const pasted = (trace: string) => trace.replaceAll('\n', ' ')
 
-test.each([
+/** What each printed for an error nobody caught; paths and the frames after the first are cut. */
+const PRINTS: [from: string, trace: string, line: string][] = [
   [
-    'a browser',
+    'Chrome',
     "Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'price')\n    at renderLine (https://shop.test/assets/basket.js:48:21)\n    at Array.map (<anonymous>)",
     "TypeError: Cannot read properties of undefined (reading 'price')",
   ],
   [
+    'Firefox',
+    'Uncaught RangeError: Invalid time zone specified: America/Kyiv\n    formatInZone https://shop.test/dates.js:12\n    <anonymous> https://shop.test/index.js:3',
+    'RangeError: Invalid time zone specified: America/Kyiv',
+  ],
+  [
     'Node, with the line that threw above it',
-    "/app/src/basket.ts:48\n    throw new Error('Basket is empty')\n          ^\n\nError: Basket is empty\n    at async Object.total (/app/src/basket.ts:48:11)",
+    "/app/src/basket.ts:48\n    throw new Error('Basket is empty')\n          ^\n\nError: Basket is empty\n    at async Object.total (/app/src/basket.ts:48:11)\n\nNode.js v24.18.0",
     'Error: Basket is empty',
   ],
   [
-    'Python, which ends with it',
-    'Traceback (most recent call last):\n  File "/app/basket.py", line 48, in total\n    return sum(prices)\nrequests.exceptions.ConnectionError: no route to stock:5432',
-    'ConnectionError: no route to stock:5432',
+    'Node, for an error with a code',
+    'node:buffer:439\n  validateNumber(size, \'size\', 0, kMaxLength);\n  ^\n\nTypeError [ERR_INVALID_ARG_TYPE]: The "size" argument must be of type number.\n    at Buffer.alloc (node:buffer:439:3)',
+    'TypeError: The "size" argument must be of type number.',
+  ],
+  [
+    'Node, for one without a stack',
+    '    triggerUncaughtException(\n    ^\n\n[TypeError: fetch failed] {\n  [cause]: Error: bad port\n      at makeNetworkError (node:internal/deps/undici/undici:11790:35)',
+    'TypeError: fetch failed',
+  ],
+  [
+    'Node, for one without a message',
+    '  nothing: () => { throw new Error() },\n                         ^\n\nError\n    at Object.nothing (file:///app/throw.mjs:12:26)',
+    'Error',
+  ],
+  [
+    'Bun, for an Error with a cause of another kind',
+    "6 |   plain: () => { throw new Error('Basket is empty') },\n                               ^\nerror: Basket is empty\n      at plain (/app/basket.ts:6:31)\n\nTypeError: prices is null\n      at total (/app/total.ts:2:3)",
+    'error: Basket is empty',
+  ],
+  [
+    'Bun, for one of the system',
+    'ENOENT: no such file or directory, open \'/app/basket.json\'\n    path: "/app/basket.json",\n syscall: "open",\n\nBun v1.5.0 (macOS arm64)',
+    "ENOENT: no such file or directory, open '/app/basket.json'",
+  ],
+  [
+    'Deno',
+    "error: Uncaught (in promise) PaymentError: card declined\n  custom: () => { throw new PaymentError('card declined') },\n                        ^\n    at Object.custom (file:///app/throw.mjs:8:25)\nCaused by: Error: stripe said no",
+    'PaymentError: card declined',
+  ],
+  [
+    'Python, on its last line, below code that reads like an error',
+    'Traceback (most recent call last):\n  File "/app/basket.py", line 7, in total\n    return sum(prices) / len(prices)\n           ~~~~~~~~~~~~^~~~~~~~~~~~~\nZeroDivisionError: division by zero\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File "/app/basket.py", line 9, in during\n    except ZeroDivisionError: {}[\'sku\']\n                              ~~^^^^^^^\nKeyError: \'sku\'',
+    "KeyError: 'sku'",
+  ],
+  [
+    'Python, for one without a message',
+    'Traceback (most recent call last):\n  File "/app/basket.py", line 3, in total\n    raise shop.BasketError\nshop.BasketError',
+    'BasketError',
+  ],
+  [
+    'Ruby, which puts the name last',
+    "basket.rb:8:in '<main>': no prices (Shop::BasketEmpty)\nbasket.rb:2:in 'Integer#/': divided by 0 (ZeroDivisionError)\n\tfrom basket.rb:2:in 'Object#total'",
+    'Shop::BasketEmpty: no prices',
   ],
   [
     'Java, with its package',
-    'Exception in thread "main" java.lang.IllegalStateException: Cart is empty\n\tat com.acme.Basket.total(Basket.java:48)',
+    'Exception in thread "main" java.lang.IllegalStateException: Cart is empty\n\tat com.acme.Basket.total(Basket.java:48)\nCaused by: java.io.EOFException: null',
     'IllegalStateException: Cart is empty',
   ],
   [
-    'a message of several lines',
-    'ZodError: [\n  {\n    "code": "invalid_type"\n  }\n]\n    at parse (/app/src/cart.ts:9:3)',
-    'ZodError: [',
+    'Java, without a message of its own',
+    'java.lang.NullPointerException\n\tat com.acme.Basket.total(Basket.java:48)\nCaused by: java.lang.IllegalStateException: closed\n\tat com.acme.Db.read(Db.java:3)',
+    'NullPointerException',
   ],
-])('the line of a trace that its issue is called by: %s', (_from, trace, line) => {
+  [
+    '.NET',
+    'Unhandled exception. System.InvalidOperationException: Basket is empty\n ---> System.Exception: no rows\n   at Shop.Basket.Total() in /app/Basket.cs:line 48',
+    'InvalidOperationException: Basket is empty',
+  ],
+  [
+    'PHP',
+    'PHP Fatal error:  Uncaught TypeError: total(): Argument #1 must be of type array, string given, called in /app/shop.php on line 5 and defined in /app/basket.php:3\nStack trace:\n#0 /app/shop.php(5): total()\n#1 {main}',
+    'TypeError: total(): Argument #1 must be of type array, string given, called in /app/shop.php on line 5',
+  ],
+  [
+    'Laravel’s log',
+    '[2026-12-25 10:00:00] production.ERROR: Basket is empty {"exception":"[object] (RuntimeException(code: 0): Basket is empty at /app/basket.php:3)\n[stacktrace]\n#0 {main}',
+    'RuntimeException: Basket is empty',
+  ],
+  [
+    'Go, which names none',
+    'panic: runtime error: index out of range [5] with length 1\n\ngoroutine 1 [running]:\nmain.main()\n\t/app/main.go:5 +0x1d',
+    'runtime error: index out of range [5] with length 1',
+  ],
+  [
+    'Rust, which names none',
+    "\nthread 'main' (103213203) panicked at src/main.rs:3:49:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    'called `Option::unwrap()` on a `None` value',
+  ],
+]
+
+test.each(PRINTS)('the line of a trace that its issue is called by: %s', (_from, trace, line) => {
   expect(errorLineOf(trace)).toBe(line)
   expect(errorLineOf(pasted(trace))).toBe(line)
+})
+
+test('a message of several lines ends with its first indent, or its first frame', () => {
+  const frame = '\n    at run (/app/src/git.ts:9:3)'
+  expect(errorLineOf(pasted(`ZodError: [\n  {\n    "code": "invalid_type"\n  }\n]${frame}`))).toBe(
+    'ZodError: [',
+  )
+  expect(
+    errorLineOf(pasted(`Error: Command failed: git status\nfatal: no repository${frame}`)),
+  ).toBe('Error: Command failed: git status fatal: no repository')
 })
 
 test('one error alone is its own line, and a word "at" in it ends nothing', () => {
@@ -41,17 +124,25 @@ test('one error alone is its own line, and a word "at" in it ends nothing', () =
   expect(errorLineOf(`${line}\n    at JSON.parse (<anonymous>)`)).toBe(line)
 })
 
-test('whatever is no trace is looked for as it was typed', () => {
-  for (const typed of ['time  zone', 'TypeError', 'TypeError:', 'src/basket.tsx', 'acme/shop#12']) {
-    expect(errorLineOf(` ${typed} `)).toBe(typed)
-  }
+test.each([
+  'time  zone',
+  'TypeError',
+  'unhandled TypeError',
+  'TypeError:',
+  'connection error: refused',
+  'src/basket.tsx',
+  'acme/shop#12',
+])('whatever is no trace is looked for as it was typed: %s', (typed) => {
+  expect(errorLineOf(` ${typed} `)).toBe(typed)
 })
 
 test('a text without an end is read once', () => {
+  const starts = ['a', 'Error: at a', ' at ', ' error: a', ":in `a': a", 'panicked at a', 'panic: ']
   const from = performance.now()
-  for (const text of ['a'.repeat(200_000), 'Error: at a'.repeat(20_000), ' at '.repeat(50_000)]) {
+  for (const start of [...starts, 'Traceback (most recent call last): ']) {
+    const text = start.repeat(200_000 / start.length)
     errorLineOf(text)
     errorLineOf(`Error: ${text}`)
   }
-  expect(performance.now() - from).toBeLessThan(500)
+  expect(performance.now() - from).toBeLessThan(1_000)
 })
