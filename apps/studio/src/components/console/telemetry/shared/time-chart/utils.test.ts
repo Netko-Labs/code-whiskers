@@ -69,6 +69,25 @@ describe('timeTicks', () => {
     expect(labels(local(16, 10), local(23, 10)).length).toBeLessThanOrEqual(7)
   })
 
+  test('a phone cuts no label, whatever the time of day', () => {
+    const plot = 390 - 2 * 16
+    const character = 6
+    const days = (length: number, minute: number) => ({
+      from: local(23, 0, minute) - length * 24 * HOUR,
+      stepMs: length * 24 * MINUTE,
+      count: 60,
+    })
+    for (let minute = 0; minute < 24 * 60; minute += 5) {
+      for (const columns of [days(1, minute), days(7, minute)]) {
+        const last = timeTicks(columns)
+          .filter((tick) => !tick.isWideOnly)
+          .at(-1)
+        const end = last ? last.position * plot + last.label.length * character : 0
+        expect(end).toBeLessThanOrEqual(plot + 1)
+      }
+    }
+  })
+
   test('nothing to label without a window', () => {
     expect(timeTicks({ from: 0, stepMs: 0, count: 0 })).toEqual([])
   })

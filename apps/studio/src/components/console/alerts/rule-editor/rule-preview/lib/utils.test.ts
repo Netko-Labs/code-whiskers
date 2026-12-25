@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { PreviewedRule, WeekHistory } from './types'
-import { dayTicks, describeColumn, peakText, quietReason, timesText } from './utils'
+import { dayTicks, describeColumn, latestText, peakText, quietReason, timesText } from './utils'
 
 const STEP_MS = 6 * 3_600_000
 const history = (volumes: number[], start = '2026-12-16T15:00:00'): WeekHistory => ({
@@ -16,6 +16,12 @@ const history = (volumes: number[], start = '2026-12-16T15:00:00'): WeekHistory 
 test('timesText does not claim more than was counted', () => {
   expect(timesText({ count: 1, isCapped: false })).toBe('once')
   expect(timesText({ count: 200, isCapped: true })).toBe('at least 200 times')
+})
+
+test('a list of the latest few says how many it leaves out', () => {
+  expect(latestText(3, { count: 9, isCapped: false })).toBe('The latest 3 of 9')
+  expect(latestText(3, { count: 5000, isCapped: true })).toBe('The latest 3 of at least 5,000')
+  expect(latestText(3, { count: 3, isCapped: false })).toBeNull()
 })
 
 test('the days are the reader’s own, and none hangs over the edge', () => {

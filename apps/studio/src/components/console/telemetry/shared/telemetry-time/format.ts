@@ -52,17 +52,19 @@ export function formatClock(date: Date): string {
 /** When something happened, in a list: a clock time today, the day with it before that. */
 export function formatMoment(date: Date, now = new Date()): string {
   if (date.toDateString() === now.toDateString()) return formatTimeOfDay(date)
-  return `${formatDay(date)} ${formatMessageTime(date)}`
+  return `${formatDay(date)}, ${formatMessageTime(date)}`
 }
 
+/** `Dec 23, 2026, 14:02:07.381`. */
 export function formatStamp(date: Date): string {
-  return `${date.toLocaleDateString('en-US', { year: 'numeric', ...DAY_FORMAT })} ${formatClock(date)}`
+  return `${date.toLocaleDateString('en-US', { year: 'numeric', ...DAY_FORMAT })}, ${formatClock(date)}`
 }
 
-/** `Dec 23, 21:40 – 22:10`, naming the second day only when it is another one. */
+/** `Dec 23, 21:40–22:10`, naming the second day only when it is another one. */
 export function formatWindow(from: Date, to: Date): string {
   const isShort = to.getTime() - from.getTime() < 60_000
   const time = isShort ? formatTimeOfDay : formatMessageTime
-  const end = from.toDateString() === to.toDateString() ? time(to) : `${formatDay(to)}, ${time(to)}`
-  return `${formatDay(from)}, ${time(from)} – ${end}`
+  const start = `${formatDay(from)}, ${time(from)}`
+  if (from.toDateString() === to.toDateString()) return `${start}–${time(to)}`
+  return `${start} – ${formatDay(to)}, ${time(to)}`
 }

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
 import { countOf, formatCompact, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
+import { FACT_DOT } from '@/shared/facts'
 import { formatAge } from '@/shared/format-date'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { releaseRing } from '../../shared/ring-state'
@@ -37,12 +38,12 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
         description={
           <>
             <span className="@min-2xl/list:hidden">
-              {outcomes.map(({ text }) => text).join(' · ')}
-              {projectName && ' · '}
+              {outcomes.map(({ text }) => text).join(FACT_DOT)}
+              {projectName && FACT_DOT}
             </span>
             {projectName}
             <span className="@max-2xl/list:block @min-4xl/list:hidden">
-              {projectName && <span className="@max-2xl/list:hidden"> · </span>}
+              {projectName && <span className="@max-2xl/list:hidden">{FACT_DOT}</span>}
               <ReleasePlaces environments={release.environments} />
             </span>
           </>
@@ -51,7 +52,7 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
       <span className={cn(COLUMN.outcome, 'text-muted-foreground')}>
         {outcomes.map((outcome, index) => (
           <span key={outcome.text} className={cn(outcome.isOpen && 'text-foreground')}>
-            {index > 0 && ' · '}
+            {index > 0 && FACT_DOT}
             {outcome.text}
           </span>
         ))}

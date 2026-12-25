@@ -10,6 +10,7 @@ import {
 import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
+import { FACT_DOT } from '@/shared/facts'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { firingRing } from '../../../shared/ring-state'
 import { FiringAction } from './firing-action'
@@ -48,7 +49,7 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
           )}
           {firingNotes(firing, !isRuleShown).map((note, index) => (
             <span key={index}>
-              {(isRuleShown || index > 0) && ' · '}
+              {(isRuleShown || index > 0) && FACT_DOT}
               <span className={TONE_INK[note.tone]}>{note.text}</span>
             </span>
           ))}

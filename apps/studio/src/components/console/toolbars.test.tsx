@@ -93,6 +93,13 @@ describe('the toolbar of a list', () => {
     expect(await renderPage(page)).not.toContain(CLEAR)
   })
 
+  test.each(UNFILTERED)('%s: nothing moves when the scope opens', async (_, page) => {
+    const html = await renderPage(page)
+    expect(html).toMatch(/<button\b[^>]*data-toolbar="scope"/)
+    // An open popover stands a focus guard before its trigger, so places are known by name.
+    expect(html.match(/role="toolbar" class="([^"]*)"/)?.[1]).not.toContain('first-child')
+  })
+
   test.each(EVERY)('%s: a button is called what it shows', async (_, page) => {
     const buttons = namedButtons(await renderPage(page))
     expect(

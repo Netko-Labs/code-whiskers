@@ -4,11 +4,12 @@ export const TOOLBAR_BUTTON =
 export const TOOLBAR_BUTTON_ACTIVE = 'border-foreground/25 text-foreground'
 
 /**
- * The scope is the first child, 128px wide here. It, the search and the sort add up to the width of
- * the first line (`TOOLBAR_SEARCH`), so the filters always start on the next one.
+ * The scope is 128px wide here. It, the search and the sort add up to the width of the first line
+ * (`TOOLBAR_SEARCH`), so the filters always start on the next one. Each is known by its name, never by
+ * its place: an open popover puts a focus guard in front of its trigger.
  */
 export const TOOLBAR_NARROW =
-  '[--toolbar-lead:0px] [--toolbar-sort:0px] has-[>button:first-child]:[--toolbar-lead:137px] has-data-[toolbar=sort]:[--toolbar-sort:calc(var(--control-sm)+8px)] @max-2xl/toolbar:[&>button:first-child]:-order-2 @max-2xl/toolbar:[&>button:first-child]:w-32'
+  '[--toolbar-lead:0px] [--toolbar-sort:0px] has-data-[toolbar=scope]:[--toolbar-lead:137px] has-data-[toolbar=sort]:[--toolbar-sort:calc(var(--control-sm)+8px)] @max-2xl/toolbar:*:data-[toolbar=scope]:-order-2 @max-2xl/toolbar:*:data-[toolbar=scope]:w-32'
 
 export const TOOLBAR_SEARCH =
   'group/search flex h-control-sm w-[240px] min-w-0 cursor-text items-center gap-2 rounded-md border border-border bg-background px-2 transition-colors focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20 @min-[0px]/toolbar:grow-[9] @min-2xl/toolbar:max-w-60 @min-2xl/toolbar:basis-24 @max-2xl/toolbar:-order-1 @max-2xl/toolbar:basis-[calc(100%-var(--toolbar-lead)-var(--toolbar-sort))]'

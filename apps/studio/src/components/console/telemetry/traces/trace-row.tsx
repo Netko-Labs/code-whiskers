@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
+import { GIVES_WAY } from '@/components/shared/data-list'
 import { formatInteger } from '@/components/shared/stats'
 import { formatAgo } from '@/shared/format-date'
 import { formatDuration, formatMoment, formatStamp } from '../shared/telemetry-time'
@@ -25,10 +26,15 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
         )}
       >
         <span className="flex min-w-0 items-baseline gap-3 @max-2xl/list:contents">
-          <span className="min-w-0 truncate font-medium text-foreground @max-2xl/list:order-1 @max-2xl/list:w-[calc(100%-5rem)]">
+          <span className="min-w-0 truncate font-medium text-foreground @max-2xl/list:order-1 @max-2xl/list:line-clamp-2 @max-2xl/list:w-[calc(100%-5rem)] @max-2xl/list:whitespace-normal @max-2xl/list:break-words">
             {trace.rootName}
           </span>
-          <span className="min-w-0 shrink-[3] truncate text-muted-foreground @max-2xl/list:order-3 @max-2xl/list:text-2xs">
+          <span
+            className={cn(
+              GIVES_WAY,
+              'basis-10 text-muted-foreground @max-2xl/list:order-3 @max-2xl/list:text-2xs',
+            )}
+          >
             {trace.rootService}
           </span>
         </span>
@@ -49,7 +55,7 @@ export function TraceRow({ trace, scale }: TraceRowProps) {
         <span
           className={cn(
             EVIDENCE,
-            'text-foreground @max-2xl/list:order-2 @max-2xl/list:ml-auto @max-2xl/list:text-xs',
+            'text-foreground @max-2xl/list:order-2 @max-2xl/list:ml-auto @max-2xl/list:self-start @max-2xl/list:text-xs @max-2xl/list:leading-5',
           )}
         >
           {formatDuration(trace.durationMs)}

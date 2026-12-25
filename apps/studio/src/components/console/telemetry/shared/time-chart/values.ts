@@ -28,8 +28,9 @@ export const TICK_STEPS_MS = [
   10 * DAY,
 ]
 export const MAX_TICKS = 7
-/** A label that starts later than this would run past the chart's edge. */
+/** A label that starts later than this would run past the chart's edge, on a phone earlier still. */
 export const LAST_TICK = 0.95
+export const LAST_TICK_ON_PHONE = 0.9
 /** A chart with fewer marks than this has no usual height to cut the others at. */
 export const MIN_MARKS_TO_CUT = 8
 /** The height most marks stay under, how far past it the tallest may reach uncut, where it is cut. */

@@ -2,6 +2,7 @@ import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { countOf } from '@/components/shared/stats'
+import { useMinute } from '@/shared/format-date'
 import { TopbarNote } from '../console-topbar'
 import { useRetryFailed } from '../shared/failed-reads'
 import { ConnectionRow } from './connection-row'
@@ -11,6 +12,7 @@ import { summaryOf, useConnections } from './lib'
 export function IntegrationsPage() {
   const groups = useConnections()
   const retry = useRetryFailed()
+  useMinute()
   const entries = groups.flatMap((group) => group.entries)
   const summary = summaryOf(entries)
   const failed = entries.filter((entry) => entry.status === 'failed').length

@@ -47,7 +47,9 @@ export function PatternRow({ pattern, isOpen, onToggle, explorer }: PatternRowPr
           tone={BARS[levelBandOf(level)]}
           className="@max-2xl/list:order-4 @max-2xl/list:ml-auto"
         />
-        <span className="min-w-0 truncate @max-2xl/list:order-3">{pattern.service}</span>
+        <span className="min-w-0 truncate @max-2xl/list:order-3 @max-2xl/list:max-w-max @max-2xl/list:grow @max-2xl/list:basis-10">
+          {pattern.service}
+        </span>
         <span className={cn('@max-2xl/list:order-2', levelInk(level))}>{level.toLowerCase()}</span>
         <span
           className={cn(

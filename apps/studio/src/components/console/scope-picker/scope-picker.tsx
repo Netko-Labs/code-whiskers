@@ -62,6 +62,7 @@ export function ScopePicker({ className }: ScopePickerProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        data-toolbar="scope"
         className={cn(
           TOOLBAR_BUTTON,
           'min-w-0 max-w-[220px] shrink',

@@ -1,5 +1,6 @@
 import { ErrorState, NotFound } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { useMinute } from '@/shared/format-date'
 import { useTabName } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
 import { type RuleEditorPageProps, useRuleSource } from './lib'
@@ -10,6 +11,7 @@ import { RuleEditorSkeleton } from './rule-editor-skeleton'
 export function RuleEditorPage({ ruleId, template }: RuleEditorPageProps) {
   const source = useRuleSource(ruleId, template)
   useTabName(source.status === 'ready' ? source.rule?.name : undefined)
+  useMinute()
 
   if (source.status === 'ready') {
     return (

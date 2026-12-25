@@ -25,7 +25,7 @@ function PreviewResult({ preview, rule, isRecounting }: PreviewResultProps) {
         {reason && <span className="text-muted-foreground">{reason}</span>}
       </p>
       {history && <WeekChart history={history} />}
-      {recent.length > 0 && <RecentMatches matches={recent} />}
+      {recent.length > 0 && <RecentMatches matches={recent} total={preview} />}
     </>
   )
 }

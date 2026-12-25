@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { DataList, DataListFooter } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { QuietWindow } from '../shared/quiet-window'
 import {
   durationScale,
@@ -15,6 +16,7 @@ import { TracesSkeleton } from './traces-skeleton'
 
 export function TracesList({ state }: TracesPartProps) {
   const { search, list, stats } = state
+  useMinute()
 
   if (list.isPending || (list.isStale && list.traces.length === 0)) return <TracesSkeleton />
   if (list.isError) return <ErrorState title="Traces did not load" onRetry={state.retry} />

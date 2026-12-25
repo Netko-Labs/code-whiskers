@@ -25,4 +25,4 @@ export type {
   ListMore,
   RowDensity,
 } from './lib'
-export { COLUMN_LABELS, EDGE_LIST, ROW_CONTROL, ROW_LINK, useListEntry } from './lib'
+export { COLUMN_LABELS, EDGE_LIST, GIVES_WAY, ROW_CONTROL, ROW_LINK, useListEntry } from './lib'

@@ -14,7 +14,7 @@ export function ApiKeyRow({ apiKey, onRevoke }: ApiKeyRowProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
-            'truncate font-medium text-ui',
+            'line-clamp-2 break-words font-medium text-ui',
             apiKey.revokedAt && 'text-muted-foreground',
           )}
         >

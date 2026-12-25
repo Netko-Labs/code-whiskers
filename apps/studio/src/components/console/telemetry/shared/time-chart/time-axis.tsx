@@ -1,3 +1,4 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { useId } from 'react'
 import type { TimeAxisProps } from './types'
 import { timeTicks, windowLabel } from './utils'
@@ -30,7 +31,10 @@ export function TimeAxis({ columns, cursor, describe, isSelectable }: TimeAxisPr
           <span
             key={tick.at}
             style={{ left: `${tick.position * 100}%` }}
-            className="absolute top-1.5 whitespace-nowrap font-mono text-[10px] text-muted-foreground leading-4 tabular-nums"
+            className={cn(
+              'absolute top-1.5 whitespace-nowrap font-mono text-[10px] text-muted-foreground leading-4 tabular-nums',
+              tick.isWideOnly && 'max-sm:hidden',
+            )}
           >
             {tick.label}
           </span>

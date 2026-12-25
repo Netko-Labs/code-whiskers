@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { DataGroupHeader, DataList } from '@/components/shared/data-list'
 import type { SavedQuery } from '@/integrations/studio-api'
+import { useMinute } from '@/shared/format-date'
 import { useDialogSubject } from '../../shared/form-dialog'
 import { ViewDialog } from '../../shared/saved-view'
 import { type SavedQueryListProps, useSavedQueryActions } from './lib'
@@ -10,6 +11,7 @@ export function SavedQueryList({ groups, wordsOf }: SavedQueryListProps) {
   const editing = useDialogSubject<SavedQuery>()
   const { subject: saved } = editing
   const actions = useSavedQueryActions()
+  useMinute()
   const isMineOnly = groups.length === 1 && groups[0]?.key === 'mine'
 
   return (

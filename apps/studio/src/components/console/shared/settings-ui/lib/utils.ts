@@ -1,9 +1,6 @@
 import type { SettingOrigin } from '@/integrations/studio-api'
 import type { OriginText } from './types'
 
-/** A line that is too long ends after the dot between two facts and never starts with it. */
-export const endLinesOnDots = (text: string): string => text.replaceAll(' · ', '\u00a0· ')
-
 /** Who said so: this page, a variable of the worker by name, or nobody. */
 export function originText({ source, variable }: SettingOrigin): OriginText {
   const plain = (before: string): OriginText => ({ before, variable: null, after: '' })

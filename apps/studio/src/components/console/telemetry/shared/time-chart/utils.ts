@@ -14,6 +14,7 @@ import {
   CUT_AT,
   DAY,
   LAST_TICK,
+  LAST_TICK_ON_PHONE,
   MAX_TICKS,
   MIN_MARKS_TO_CUT,
   READING,
@@ -92,6 +93,6 @@ export function timeTicks({ from, stepMs, count }: TimeColumns): TimeTick[] {
       : step < 60_000
         ? formatTimeOfDay(at)
         : formatMessageTime(at)
-    ticks.push({ at: at.getTime(), position, label })
+    ticks.push({ at: at.getTime(), position, label, isWideOnly: position > LAST_TICK_ON_PHONE })
   }
 }

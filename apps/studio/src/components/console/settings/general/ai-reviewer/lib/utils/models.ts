@@ -1,4 +1,5 @@
 import type { CatalogModel } from '@/integrations/studio-api'
+import { FACT_DOT } from '@/shared/facts'
 import { NO_BREAK_SPACE } from '../constants'
 
 export function matchesModel(model: CatalogModel, query: string): boolean {
@@ -29,5 +30,5 @@ export function modelSummary(model: CatalogModel): string {
     model.isDeprecated && 'deprecated',
   ]
     .flatMap((fact) => (fact ? [fact.replaceAll(' ', NO_BREAK_SPACE)] : []))
-    .join(`${NO_BREAK_SPACE}· `)
+    .join(FACT_DOT)
 }

@@ -3,6 +3,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, ROW_CONTROL, ROW_LINK } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
+import { FACT_DOT } from '@/shared/facts'
 import { alertRing } from '../../shared/ring-state'
 import { ruleSentence } from '../shared/rule-copy'
 import { RuleOutcome } from '../shared/rule-outcome'
@@ -29,7 +30,7 @@ export function RuleRow({ entry, isOwnerShown, onMutedChange }: RuleRowProps) {
         </Link>
         <span className="text-pretty text-2xs text-muted-foreground">
           {rule.name}
-          {isOwnerShown && ` · ${rule.organization}`}
+          {isOwnerShown && `${FACT_DOT}${rule.organization}`}
         </span>
         <RuleOutcome rule={rule} className="@min-2xl/list:hidden" />
       </span>

@@ -1,6 +1,9 @@
-/** Name, bar, how long. Folded to the name and its duration over the bar when there is no room. */
+/**
+ * Name, bar, how long. Short of room the names take more of it, and with none left the name and its
+ * duration stand over the bar.
+ */
 export const WATERFALL_GRID =
-  'grid grid-cols-[minmax(200px,38%)_minmax(0,1fr)_64px] items-center gap-x-3 pr-3 @max-xl/list:grid-cols-[minmax(0,1fr)_auto] @max-xl/list:gap-x-2'
+  'grid grid-cols-[minmax(200px,38%)_minmax(0,1fr)_64px] items-center gap-x-3 pr-3 @max-3xl/list:grid-cols-[44%_minmax(0,1fr)_64px] @max-xl/list:grid-cols-[minmax(0,1fr)_auto] @max-xl/list:gap-x-2'
 
 /** Quiet beside the name, but still legible on the surface of the selected line. */
 export const QUIET_TEXT = 'text-muted-foreground group-aria-selected/row:text-foreground'

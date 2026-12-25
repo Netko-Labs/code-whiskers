@@ -47,6 +47,8 @@ export type TimeTick = {
   /** 0–1 along the window. */
   position: number
   label: string
+  /** So near the end that a phone would cut it. */
+  isWideOnly: boolean
 }
 
 export type TimeChartProps = {

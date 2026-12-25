@@ -15,8 +15,11 @@ const PENDING = /\p{L}ing\b/u
 const PLACEHOLDER = /placeholder/i
 const SEARCH_HINT = /^(Search|Find|Filter)\b/
 
-/** The sidebar's switcher alone shows the name an account chose for itself. */
-const NAMES_ACCOUNTS = ['components/console/shared/console-data/hooks/use-organizations.ts']
+/** The sidebar's switcher shows the name an account chose, and its picture takes the initials of it. */
+const NAMES_ACCOUNTS = [
+  'components/console/settings/github/installation-row.tsx',
+  'components/console/shared/console-data/hooks/use-organizations.ts',
+]
 
 async function linesOfCopy(): Promise<{ path: string; line: string }[]> {
   const found: { path: string; line: string }[] = []
@@ -46,6 +49,6 @@ test('an ellipsis says something is under way, never that a dialog follows', asy
 })
 
 test('a GitHub account goes by its login, as in front of its repositories', async () => {
-  const named = (await linesOfCopy()).filter(({ line }) => /\.name \?\? \w+\.login\b/.test(line))
-  expect(named.map(({ path }) => path)).toEqual(NAMES_ACCOUNTS)
+  const named = (await linesOfCopy()).filter(({ line }) => /\bname \?\? (\w+\.)?login\b/.test(line))
+  expect(named.map(({ path }) => path).sort()).toEqual(NAMES_ACCOUNTS)
 })

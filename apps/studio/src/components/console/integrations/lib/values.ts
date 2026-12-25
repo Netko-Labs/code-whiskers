@@ -11,7 +11,7 @@ export const ROW_STATE =
 export const ROW_SEEN = 'text-right @min-2xl/list:col-start-4 @min-2xl/list:row-start-1'
 
 export const ROW_ACTION =
-  'col-start-3 row-start-1 justify-self-end @min-2xl/list:col-start-5 @min-2xl/list:row-start-1'
+  'col-start-3 row-start-1 justify-self-end @min-2xl/list:col-start-5 @min-2xl/list:row-start-1 @min-2xl/list:self-center'
 
 /** A button is as tall as the name and the state together, so there it stands beside both. */
 export const ROW_STEP = `${ROW_ACTION} row-span-2 -my-0.5 self-center @min-2xl/list:row-span-1`

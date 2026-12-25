@@ -1,6 +1,6 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { SettingRow } from '@/components/shared/page'
-import { formatAgo } from '@/shared/format-date'
+import { formatAgo, useMinute } from '@/shared/format-date'
 import { CopyButton } from '../../../shared/copy-text'
 import { SettingsSection, StateText } from '../../../shared/settings-ui'
 import { InstanceName } from './instance-name'
@@ -10,6 +10,7 @@ import { useInstanceDetails } from './lib'
 
 export function InstanceDetails() {
   const { baseUrl, environment, worker, checkedAt, versions, isLoading } = useInstanceDetails()
+  useMinute()
 
   return (
     <SettingsSection id="instance" title="Instance">
