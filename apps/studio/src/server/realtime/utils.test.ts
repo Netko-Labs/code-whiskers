@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { RealtimeTopic } from '@code-whiskers/studio-domain'
-import { announcerOf } from './utils'
+import { z } from 'zod'
+import { announcerOf, invalidationsOf } from './utils'
 
 const PAUSE_MS = 40
 
@@ -30,5 +31,25 @@ describe('what an open console hears', () => {
     stop()
     await Bun.sleep(PAUSE_MS * 3)
     expect(sent).toHaveLength(1)
+  })
+})
+
+describe('what a tab opened before the last deploy hears', () => {
+  const olderTopics = z.array(z.enum(['reviews', 'issues', 'logs', 'traces', 'alerts', 'memory']))
+
+  test('every topic it knows, though the same second brought one it does not', () => {
+    const heard = invalidationsOf(['issues', 'triage', 'alerts']).flatMap(
+      ({ topics }) => olderTopics.safeParse(topics).data ?? [],
+    )
+    expect(heard).toEqual(['issues', 'alerts'])
+  })
+
+  test('nothing is said twice, and nothing empty', () => {
+    expect(invalidationsOf(['issues'])).toEqual([{ type: 'invalidate', topics: ['issues'] }])
+    expect(invalidationsOf(['triage'])).toEqual([{ type: 'invalidate', topics: ['triage'] }])
+    expect(invalidationsOf(['reviews', 'triage', 'issues'])).toEqual([
+      { type: 'invalidate', topics: ['reviews', 'issues'] },
+      { type: 'invalidate', topics: ['triage'] },
+    ])
   })
 })

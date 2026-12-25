@@ -1,4 +1,5 @@
 import { ErrorState, NoMatches } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { QuietWindow } from '../shared/quiet-window'
 import {
   busiestOnly,
@@ -12,6 +13,7 @@ import { ServicesTable } from './services-table'
 
 export function ServicesList({ state, needle, onNeedle }: ServicesToolbarProps) {
   const { search, page, isPending, isError, isStale, update, retry } = state
+  useMinute()
 
   if (isPending || (isStale && page?.services.length === 0)) {
     return <ServicesSkeleton search={search} />

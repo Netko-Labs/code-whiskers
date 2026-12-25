@@ -8,15 +8,9 @@ import { Shortcut } from '@/components/shared/kbd'
 import { RESOLVE_OPTIONS } from '../issue-lifecycle'
 import type { IssueResolveMenuProps } from './lib'
 
-export function IssueResolveMenu({
-  trigger,
-  onSelect,
-  isOpen,
-  onOpenChange,
-  align = 'end',
-}: IssueResolveMenuProps) {
+export function IssueResolveMenu({ trigger, onSelect, align = 'end' }: IssueResolveMenuProps) {
   return (
-    <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
+    <DropdownMenu>
       <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent align={align} sideOffset={6} className="w-auto min-w-56">
         {RESOLVE_OPTIONS.map((option) => (

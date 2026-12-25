@@ -3,6 +3,7 @@ import { db } from '@code-whiskers/studio-repository'
 import { authorizeTriageScope } from '../../queries/triage'
 import { realtimeBus } from '../../realtime'
 import { announceFindingDecision } from '../../whiskers'
+import { FINDING_DECISION_TOPICS } from './constants'
 import { setTriageState } from './set-triage-state'
 import { historyOf } from './utils'
 
@@ -36,7 +37,11 @@ export const recordTriageDecision = async (
       .insert(triageActivity)
       .values({ scope, itemKind, itemRef, actorUserId: userId, ...entry })
   })
-  realtimeBus.publish(['triage'])
-  if (itemKind === 'finding') announceFindingDecision(scope, itemRef)
+  if (itemKind === 'finding') {
+    realtimeBus.publish(FINDING_DECISION_TOPICS)
+    announceFindingDecision(scope, itemRef)
+  } else {
+    realtimeBus.publish(['triage'])
+  }
   return true
 }

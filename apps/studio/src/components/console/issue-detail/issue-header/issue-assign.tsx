@@ -20,11 +20,11 @@ export function IssueAssign({ actions }: IssueAssignProps) {
       {...actions.menuProps('assign')}
       assigneeUserId={actions.assigneeUserId}
       onAssign={actions.assign}
+      shortcut="i"
       trigger={
         <Button
           variant="outline"
           size="sm"
-          title="Assign · I"
           aria-keyshortcuts="i"
           disabled={actions.assigneeStatus !== 'ready'}
           className="min-w-0 max-w-max grow basis-20"

@@ -1,7 +1,7 @@
 import type { Crumb } from './types'
 
 export const TOPBAR_BUTTON =
-  'focus-ring flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground'
+  'focus-ring tap-area flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground'
 
 export const SHORT_ID = 8
 

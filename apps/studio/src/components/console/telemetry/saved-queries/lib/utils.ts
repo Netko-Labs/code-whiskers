@@ -6,10 +6,13 @@ import { parseLogSearch } from '../../logs-explorer'
 import { parseTraceSearch } from '../../traces'
 import type { SavedDestination, SavedPlace, SavedQueryGroup } from './types'
 
-/** An explicit `scope: undefined` clears the reader's scope; leaving the key out would keep it. */
-function placeOf(saved: SavedQuery): SavedPlace {
-  const place = { saved: saved.id }
-  return 'scope' in saved.params ? { ...place, scope: searchText(saved.params.scope) } : place
+/**
+ * An explicit `scope: undefined` clears the reader's scope; leaving the key out would keep it. The
+ * organization goes with it, also for a view from before it was kept: another one drops the scope.
+ */
+function placeOf({ id, params }: SavedQuery): SavedPlace {
+  if (!('scope' in params || 'org' in params)) return { saved: id }
+  return { saved: id, scope: searchText(params.scope), org: searchText(params.org) }
 }
 
 /** Where a saved view opens, with every filter, the range and the scope it was saved with. */

@@ -20,7 +20,9 @@ export function useApiKeyRevoke(): ApiKeyRevoke {
     },
     onError: (error, apiKey, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
-      useConsoleStore.getState().flash(`${apiKey.name} was not revoked: ${failureReason(error)}`)
+      useConsoleStore
+        .getState()
+        .flashFailure(`${apiKey.name} was not revoked: ${failureReason(error)}`)
     },
     onSuccess: (_result, apiKey) => useConsoleStore.getState().flash(`${apiKey.name} revoked`),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),

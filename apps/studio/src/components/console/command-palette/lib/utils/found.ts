@@ -1,0 +1,62 @@
+import { IconHash } from '@tabler/icons-react'
+import type { WhiskersIssue, WhiskersPullRequest } from '@/integrations/whiskers'
+import { formatAgo } from '@/shared/format-date'
+import { listedFacts, pullRequestUrl } from '../../../code-review/shared/review-model'
+import { listSentence } from '../../../shared/console-data'
+import { OUTAGE_WORDS, type Outage } from '../../../shared/outage'
+import { issueRing, loopRing } from '../../../shared/ring-state'
+import type { PaletteCommand } from '../types'
+
+const issueTarget = (issueId: string) => ({ to: '/console/issues/$issueId', params: { issueId } })
+
+/** `asked` is what the server found it by, which its title need not hold. */
+export function issueCommand(
+  issue: WhiskersIssue,
+  project: string | undefined,
+  asked: string,
+): PaletteCommand {
+  return {
+    id: `issue:${issue.id}`,
+    group: 'Issues',
+    label: issue.title,
+    ring: issueRing(issue),
+    hint: [project, formatAgo(issue.lastSeen)].filter(Boolean).join(' · '),
+    keywords: [asked],
+    target: issueTarget(issue.id),
+  }
+}
+
+export function issueIdCommand(issueId: string): PaletteCommand {
+  return {
+    id: `issue-id:${issueId}`,
+    group: 'Issues',
+    label: `Open issue ${issueId}`,
+    icon: IconHash,
+    target: issueTarget(issueId),
+  }
+}
+
+/** One that Whiskers has not read yet has no page here, so it opens on GitHub. */
+export function pullRequestCommand(pull: WhiskersPullRequest, asked: string): PaletteCommand {
+  const slug = `${pull.owner}/${pull.repo}`
+  const facts = listedFacts(pull)
+  return {
+    id: `pull:${pull.id}`,
+    group: 'Pull requests',
+    label: pull.title ?? 'Untitled pull request',
+    ring: loopRing(facts),
+    hint: `${slug}#${pull.number}`,
+    keywords: [asked],
+    target: facts.review
+      ? { to: '/console/reviews/$reviewId', params: { reviewId: facts.review.id } }
+      : { href: pullRequestUrl(slug, pull.number) },
+  }
+}
+
+/** Nothing found means nothing there only where the search was answered. */
+export function searchTrouble(failed: string[], outage: Outage | null): string | null {
+  if (failed.length === 0) return null
+  const { who } = OUTAGE_WORDS[outage ?? 'away']
+  const reason = outage && outage !== 'away' ? who : `${who.charAt(0).toLowerCase()}${who.slice(1)}`
+  return `${listSentence(failed, 'were not searched')}: ${reason}.`
+}

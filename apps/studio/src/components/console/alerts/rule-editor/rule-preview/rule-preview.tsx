@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { LoadNote } from '@/components/shared/empty-state'
+import { LoadNote, SaysWhy } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
 import { type PreviewResultProps, quietReason, type RulePreviewProps, timesText } from './lib'
 import { PreviewSkeleton } from './preview-skeleton'
@@ -45,8 +45,10 @@ export function RulePreview({ preview, rule }: RulePreviewProps) {
     return (
       <Section title="The last 7 days">
         <LoadNote onRetry={preview.retry}>
-          Whiskers is not answering, so this cannot be tried on what happened.
-          {rule.projectIds.length === 0 && ' The rule can still be saved.'}
+          <SaysWhy>
+            Whiskers is not answering, so this cannot be tried on what happened.
+            {rule.projectIds.length === 0 && ' The rule can still be saved.'}
+          </SaysWhy>
         </LoadNote>
       </Section>
     )

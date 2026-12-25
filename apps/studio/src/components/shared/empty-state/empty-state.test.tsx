@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { EmptyState } from './empty-state'
 import { ErrorState } from './error-state'
+import { ErrorDescription } from './lib'
 import { LoadNote } from './load-note'
 import { NoMatches } from './no-matches'
 
@@ -37,6 +38,25 @@ describe('EmptyState', () => {
     expect(headingsOf(renderToStaticMarkup(<ErrorState title="Releases did not load" />))).toEqual([
       '<h2',
     ])
+  })
+})
+
+describe('ErrorState', () => {
+  const failed = (description?: string) =>
+    renderToStaticMarkup(
+      <ErrorDescription value="Whiskers is not answering.">
+        <ErrorState title="Traces did not load" description={description} />
+      </ErrorDescription>,
+    )
+
+  test('the frame says why, unless the page knows better', () => {
+    expect(wordsOf(failed())).toBe('Traces did not load Whiskers is not answering.')
+    expect(wordsOf(failed('The rest did.'))).toBe('Traces did not load The rest did.')
+  })
+
+  test('a page that gives the frame’s reason keeps the frame from saying it again', () => {
+    expect(failed()).toContain('<span data-says-why="">Whiskers is not answering.</span>')
+    expect(failed('The rest did.')).not.toContain('data-says-why')
   })
 })
 

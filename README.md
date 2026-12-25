@@ -1,9 +1,9 @@
 # CodeWhiskers
 
 Code review, error tracking and logs for teams who'd rather ship. A GitHub App reviews every pull
-request with an LLM of your choice (BYOK via OpenRouter), a Sentry-compatible endpoint ingests
-production errors, and a small read API exposes the results. Brand and voice live in
-[`docs/brand.md`](docs/brand.md).
+request with an LLM of your choice (your key for OpenRouter, Vercel AI Gateway, OpenAI or Anthropic),
+a Sentry-compatible endpoint ingests production errors, and a small read API exposes the results.
+Brand and voice live in [`docs/brand.md`](docs/brand.md).
 
 ## Topology
 
@@ -28,12 +28,12 @@ flowchart LR
 | | studio | whiskers |
 | --- | --- | --- |
 | Packages | `packages/studio/{domain,repository,service,api}`, `packages/configs/studio-config` | `packages/whiskers/{domain,repository,service,api}`, `packages/configs/whiskers-config` |
-| Routes | `/sign-in`, `/api/auth/*`, `/api/health`; forwards `/webhooks/*`, `/api/:projectId/envelope\|store\|deploys`, `/v1/*` | `/webhooks/github`, `/api/:projectId/envelope`, `/api/:projectId/store`, `/api/:projectId/deploys`, `/v1/{overview,issues,reviews,projects,releases}` and `/internal/*` (both for studio only), `/health` |
-| Database | auth tables | reviews, findings, projects, issues, events |
+| Routes | `/sign-in`, `/console`, `/api/*` (its own, `/api/mcp` among them), `/realtime`; forwards `/webhooks/*`, `/api/:projectId/envelope\|store\|deploys`, `/otlp/*`, `/v1/*` | `/webhooks/github`, `/api/:projectId/envelope\|store\|deploys`, `/otlp/v1/*`, `/v1/*` and `/internal/*` (both for studio only), `/health` |
+| Database | what people create or decide: accounts, access, triage, memory, alert rules, keys, settings | what machines produce: pull requests, reviews, projects, issues, events, releases, logs, spans |
 | Dev URL | `https://studio.localhost` | `https://whiskers.localhost` |
 
-Shared: `packages/shared/{cli,logger,observability,ui,typescript-config}`. The ensō mouse mark
-and expressions ship from `@code-whiskers/ui/brand`.
+Shared: `packages/shared/{cli,logger,observability,test-db,ui,typescript-config}`. The ensō mouse
+mark and expressions ship from `@code-whiskers/ui/brand`.
 
 ## Run it
 
@@ -79,9 +79,9 @@ one statement on studio's database lets another one in: see *Who gets in* in `do
 Create a GitHub App and install it on the organization: [`docs/github-app.md`](docs/github-app.md)
 has its permissions, events and URLs. On every PR the worker chunks the diff (generated, vendored
 and binary files skipped), reviews the chunks with the configured provider and posts a review plus a
-check run. Mentioning the bot on a review thread queues a fix. Every provider gets the same preamble (team memory, conventions, live errors in the changed
-files from this instance's own error tracking, description, file
-list, delta note, PR history) and its findings go through the same grounding, settling and verdict.
+check run. Every provider gets the same preamble (team memory, conventions, live errors in the
+changed files from this instance's own error tracking, description, file list, delta note, PR
+history) and its findings go through the same grounding, settling and verdict.
 Each review keeps its tokens, an agent's turns and its cost where the provider names one (`openai`
 does not): the review page shows them, Settings → General adds up the last seven days.
 
@@ -232,9 +232,9 @@ it counts what people have decided by then: a conversation opened again a moment
 ## Error tracking
 
 Point any Sentry SDK at `https://whiskers.netko.dev/api/<projectId>/envelope` with one of the
-project's enabled client keys as `sentry_key` (the DSN does this). Events are grouped into issues by fingerprint (the SDK's, else the thrown exception plus
-its top in-app frame, without the ids, numbers and dates in its message); `/v1/issues` and
-`/v1/overview` read them. Bodies may be gzip, deflate or br (twice at most, 415 past that), up to
+project's enabled client keys as `sentry_key` (the DSN does this). Events are grouped into issues by
+fingerprint (the SDK's, else the thrown exception plus its top in-app frame, without the ids, numbers
+and dates in its message); `/v1/issues` and `/v1/overview` read them. Bodies may be gzip, deflate or br (twice at most, 415 past that), up to
 1 MiB on the wire and 20 MiB decoded (413 past that); a retried `event_id` is stored once. Browser
 SDKs may post from any origin: studio answers CORS on `/envelope` and `/store`, and nowhere else.
 
@@ -249,7 +249,8 @@ ingest can act on it: a resolved issue that recurs regresses, an archive whose c
 ends and the issue is back in the inbox, and whiskers tells studio
 (`POST /api/internal/issues/transition`). `/v1/issues` pages, filters and sorts server-side and
 carries `new` / `regressed` / `spiking` badges, `isReturned` for one an archive gave back (both ask
-for a list of their own with `regressed=true` and `returned=true`) and a 14-day trend;
+for a list of their own with `regressed=true` and `returned=true`, everything that waits for a
+person with `attention=true`) and a 14-day trend;
 `/v1/issues/:id`, `/v1/issues/:id/events` and `/v1/issues/:id/events/:eventId` read one issue, an
 event with its chain of causes, request, user and contexts as sent (credentials are named, their
 values hidden); `/v1/issues/environments` lists what `environment` can filter on.

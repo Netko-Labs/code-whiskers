@@ -87,11 +87,13 @@ export function repositoryListView({
   total,
   isFailed,
   isSearched,
+  isScopeEmpty,
   hasOrganization,
 }: RepositoryListInput): RepositoryListView {
   if (shown > 0) return 'rows'
   if (total === undefined) return isFailed ? 'failed' : 'loading'
   if (total > 0) return isSearched ? 'no-matches' : 'empty-tab'
+  if (isScopeEmpty) return 'empty-scope'
   if (hasOrganization === undefined) return 'loading'
   return hasOrganization ? 'none-given' : 'no-organization'
 }

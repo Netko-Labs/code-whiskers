@@ -5,7 +5,7 @@ import type { LogSearch } from '../../logs-explorer'
 import type { TraceSearch } from '../../traces'
 
 /** `scope` is present whenever the view was saved with one, even when that one is "everything". */
-export type SavedPlace = { saved: string; scope?: string }
+export type SavedPlace = { saved: string; scope?: string; org?: string }
 
 export type SavedDestination =
   | { section: 'live-logs'; search: LogSearch & SavedPlace }

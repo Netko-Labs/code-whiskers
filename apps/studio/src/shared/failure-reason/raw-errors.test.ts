@@ -7,8 +7,7 @@ const COMPONENTS = `${import.meta.dir}/../../components`
 const OWN_WORDS = [
   'auth/console-access/no-access/ways-in.tsx',
   'console/alerts/shared/destination-dialog/lib/hooks/use-destination-form.ts',
-  'console/console-nav/console-user-menu.tsx',
-  'console/settings/account/account-browser.tsx',
+  'console/shared/sign-out/utils.ts',
 ]
 
 test('what failed is said in words, not in what the browser threw', async () => {

@@ -27,7 +27,6 @@ export const EMPTY_DRAFT: RuleDraft = {
 }
 
 export const PREVIEW_DEBOUNCE_MS = 400
-export const HISTORY_SHOWN = 5
 export const SUGGESTED_RELEASES = 20
 
 export const MAX_THRESHOLD = 1_000_000

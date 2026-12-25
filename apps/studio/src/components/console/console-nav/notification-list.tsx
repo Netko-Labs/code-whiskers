@@ -7,8 +7,7 @@ import { NotificationRow } from './notification-row'
 
 /** An unread list that failed to load is not an empty one, so it never says "nothing". */
 export function NotificationList({ notifications, onLeave }: NotificationListProps) {
-  const { notes, moreInInbox, moreAssigned, isCut, unreadIds, isLoading, gap, retry } =
-    notifications
+  const { notes, moreInInbox, moreAssigned, cut, unreadIds, isLoading, gap, retry } = notifications
 
   if (notes.length === 0 && isLoading) {
     return <DataListSkeleton rows={3} density="auto" className="[&>div]:px-3" />
@@ -42,13 +41,13 @@ export function NotificationList({ notifications, onLeave }: NotificationListPro
         <>
           {notes.length === 0 && (
             <p className="m-0 text-pretty px-6 py-8 text-center text-muted-foreground text-ui">
-              {quietText(notifications, isCut)}
+              {quietText(notifications, cut)}
             </p>
           )}
           {notes.length + moreInInbox > 0 && (
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-border border-t px-3 py-2.5 text-2xs">
               <NotificationMore bucket="inbox" onLeave={onLeave}>
-                {moreText(notifications, isCut)}
+                {moreText(notifications, cut !== null)}
               </NotificationMore>
               {moreAssigned > 0 && (
                 <NotificationMore bucket="assigned" onLeave={onLeave}>

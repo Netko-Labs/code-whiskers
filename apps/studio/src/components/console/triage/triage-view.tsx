@@ -1,44 +1,46 @@
 import { useIsMobile } from '@code-whiskers/ui/hooks/use-mobile'
-import { useNavigate } from '@tanstack/react-router'
 import { SplitView } from '@/components/shared/split-view'
+import { IssueDetailSkeleton } from '../issue-detail'
 import { TRIAGE_TITLES } from '../shared/console-data'
-import { type TriageViewProps, useTriageItems } from './lib'
+import { type TriageViewProps, useTriagePage } from './lib'
 import { TriageDetail } from './triage-detail'
 import { TriageList } from './triage-list'
+import { TriageStepper } from './triage-stepper'
+import { TriageToolbar } from './triage-toolbar'
+import { TriageTopbar } from './triage-topbar'
 
-/** Linear's inbox: what needs a human on the left, the selected item in full on the right. */
-export function TriageView({ bucket, filter, selectedId }: TriageViewProps) {
-  const { items, selected, gaps, isCut, retry } = useTriageItems(bucket, filter, selectedId)
+/** What waits for a person on the left, the one that is open in full on the right. */
+export function TriageView({ bucket, search }: TriageViewProps) {
+  const page = useTriagePage({ bucket, search })
+  const { model, selected, place, words, show, clear, isDetailOpen } = page
   const isMobile = useIsMobile()
-  const navigate = useNavigate()
-  /** Beside the list the first item opens by itself; covering the list takes a tap. */
-  const isDetailOpen = !!selected && (!isMobile || !!selectedId)
+  const open = { id: isDetailOpen ? selected?.item.id : undefined, place }
+  const toolbar = <TriageToolbar model={model} words={words} show={show} />
 
   return (
-    <SplitView
-      listDefaultSize="38"
-      listMinSize={300}
-      detailMinSize={420}
-      backLabel={TRIAGE_TITLES[bucket].title}
-      onBack={() =>
-        void navigate({
-          to: '/console/triage/$bucket',
-          params: { bucket },
-          search: (prev) => ({ ...prev, sel: undefined }),
-        })
-      }
-      list={
-        <TriageList
-          bucket={bucket}
-          filter={filter}
-          items={items}
-          selectedId={isDetailOpen ? selected.id : ''}
-          gaps={gaps}
-          isCut={isCut}
-          onRetry={retry}
-        />
-      }
-      detail={isDetailOpen ? <TriageDetail key={selected.id} item={selected} /> : null}
-    />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <TriageTopbar model={model} />
+      {!isMobile && toolbar}
+      <SplitView
+        listDefaultSize="38"
+        listMinSize={300}
+        detailMinSize={420}
+        backLabel={TRIAGE_TITLES[bucket]}
+        onBack={page.uncover}
+        backActions={open.id && <TriageStepper entries={model.entries} open={open} />}
+        list={
+          <TriageList model={model} open={open} toolbar={isMobile && toolbar} onClear={clear} />
+        }
+        detail={
+          isDetailOpen ? (
+            selected ? (
+              <TriageDetail key={selected.item.id} entry={selected} />
+            ) : (
+              <IssueDetailSkeleton />
+            )
+          ) : null
+        }
+      />
+    </div>
   )
 }

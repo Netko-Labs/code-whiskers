@@ -1,4 +1,3 @@
-import type { CatExpressionName } from '@code-whiskers/ui/brand'
 import type { ReactNode } from 'react'
 import type { ViewerSeed } from '@/integrations/auth'
 import type { Viewer } from '@/integrations/studio-api'
@@ -39,18 +38,6 @@ export type AccessCheck = {
 
 export type NoAccessPageProps = {
   viewer: Viewer
-}
-
-/** The console with its door shut: same canvas and panel, none of the navigation. */
-export type AccessFrameProps = {
-  viewer?: Viewer
-  children: ReactNode
-}
-
-export type AccessHeadingProps = {
-  expression: CatExpressionName
-  title: string
-  children?: ReactNode
 }
 
 export type WayInProps = {

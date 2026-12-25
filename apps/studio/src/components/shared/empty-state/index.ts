@@ -8,7 +8,8 @@ export type {
   NoMatchesProps,
   NotFoundProps,
 } from './lib'
-export { RETRY_LABEL } from './lib'
+export { ERROR_DESCRIPTION, ErrorDescription, RETRY_LABEL } from './lib'
 export { LoadNote } from './load-note'
 export { NoMatches } from './no-matches'
 export { NotFound } from './not-found'
+export { SaysWhy } from './says-why'

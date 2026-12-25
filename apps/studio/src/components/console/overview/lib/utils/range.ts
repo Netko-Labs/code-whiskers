@@ -4,9 +4,8 @@ import type { OverviewSearch, OverviewSearchInput } from '../types'
 import { DEFAULT_RANGE, RANGE_OPTIONS } from '../values'
 
 export function parseOverviewSearch(search: OverviewSearchInput): OverviewSearch {
-  return {
-    range: RANGE_OPTIONS.find((option) => option.value === search.range)?.value ?? DEFAULT_RANGE,
-  }
+  const asked = RANGE_OPTIONS.find((option) => option.value === search.range)?.value
+  return { range: asked === DEFAULT_RANGE ? undefined : asked }
 }
 
 export function rangeTitle(range: OverviewRange): string {

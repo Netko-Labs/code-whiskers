@@ -1,7 +1,7 @@
 import appCss from '@code-whiskers/ui/globals.css?url'
 import { createRootRouteWithContext } from '@tanstack/react-router'
 import type { RouterContext } from '@/components/core/root'
-import { NotFound, RootDocument } from '@/components/core/root'
+import { AppFailed, NotFound, RootDocument } from '@/components/core/root'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
@@ -26,5 +26,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
 
   shellComponent: RootDocument,
+  errorComponent: AppFailed,
   notFoundComponent: NotFound,
 })

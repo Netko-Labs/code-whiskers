@@ -71,9 +71,6 @@ export const SPREAD_SHADES: SpreadShade[] = [
   'bg-foreground/15',
 ]
 
-export const SYSTEM_ACTOR = 'Whiskers'
-export const FORMER_MEMBER = 'Former member'
-
 /** What a browser says of a script from another origin; it keeps the rest from the page. */
 export const SCRIPT_ERROR = 'Script error.'
 export const SCRIPT_ERROR_NOTE =

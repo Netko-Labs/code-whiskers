@@ -1,3 +1,21 @@
+const MINUTE_MS = 60_000
+
+/** Tells the time on every full minute, however late it was started; the answer stops it. */
+export function eachMinute(tell: (now: Date) => void): () => void {
+  let timer: ReturnType<typeof setTimeout>
+  const wait = () => {
+    timer = setTimeout(
+      () => {
+        tell(new Date())
+        wait()
+      },
+      MINUTE_MS - (Date.now() % MINUTE_MS),
+    )
+  }
+  wait()
+  return () => clearTimeout(timer)
+}
+
 const CLOCK: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',

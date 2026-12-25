@@ -63,18 +63,28 @@ const query = (count: number, sort: IssueSort = 'last_seen', limit = 50): IssueL
   ids: Array.from({ length: count }, (_, i) => idOf(((i * 7) % count) + 1)),
 })
 
+beforeEach(() => {
+  requests = []
+  Reflect.set(globalThis, 'window', { location: { origin: 'https://studio.test' } })
+  Reflect.set(globalThis, 'fetch', whiskers)
+})
+
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, 'window')
+  Reflect.set(globalThis, 'fetch', realFetch)
+})
+
+test('what waits is the worker’s to say: it is not looked for among the newest', async () => {
+  const waiting: IssueListParams = { status: 'unresolved', sort: 'last_seen', isWaiting: true }
+  for (const params of [waiting, { ...waiting, isRegressed: true }]) {
+    await new QueryClient().fetchInfiniteQuery(whiskersIssuesQuery(params))
+  }
+  const [all, back] = requests.map((search) => Object.fromEntries(search))
+  expect(all).toMatchObject({ status: 'unresolved', sort: 'last_seen', attention: 'true' })
+  expect(back).toEqual({ ...all, regressed: 'true' })
+})
+
 describe('issues picked by id', () => {
-  beforeEach(() => {
-    requests = []
-    Reflect.set(globalThis, 'window', { location: { origin: 'https://studio.test' } })
-    Reflect.set(globalThis, 'fetch', whiskers)
-  })
-
-  afterEach(() => {
-    Reflect.deleteProperty(globalThis, 'window')
-    Reflect.set(globalThis, 'fetch', realFetch)
-  })
-
   test.each<IssueSort>(['last_seen', 'events'])(
     'more ids than one request carries still read as one list, page by page (%s)',
     async (sort) => {

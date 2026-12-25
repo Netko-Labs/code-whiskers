@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { resolveScope } from '../../../../shared/console-scope'
 import type { MemorySearchInput } from '../types'
 import { appliesIn, groupByKind, isShown, kindsOf, parseMemorySearch, toggleKind } from './filters'
 import { hoursAgo, noteWith, scopeOf } from './fixtures'
@@ -36,6 +37,13 @@ describe('a scope', () => {
     expect(appliesIn(scope, { organization: 'Acme', repository: null })).toBe(true)
     expect(appliesIn(scope, { organization: 'acme', repository: 'acme/site' })).toBe(false)
     expect(appliesIn(scope, { organization: 'other', repository: null })).toBe(false)
+  })
+
+  test('an organization reads its own notes and those of each of its repositories', () => {
+    const scope = resolveScope(null, [], 'acme')
+    expect(appliesIn(scope, { organization: 'Acme', repository: null })).toBe(true)
+    expect(appliesIn(scope, { organization: 'acme', repository: 'acme/site' })).toBe(true)
+    expect(appliesIn(scope, { organization: 'other', repository: 'other/site' })).toBe(false)
   })
 
   test('nothing applies to a project without a repository, and everything without a scope', () => {

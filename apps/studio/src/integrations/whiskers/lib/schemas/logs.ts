@@ -24,6 +24,8 @@ export const whiskersLogPatternSchema = z.object({
   firstSeen: z.coerce.date(),
   lastSeen: z.coerce.date(),
   hourly: z.array(z.number()),
+  /** The issue of this project whose message these lines repeat, open or put away. */
+  issueId: z.string().nullish(),
   samples: z.array(
     z.object({ timestamp: z.coerce.date(), level: z.string(), message: z.string() }),
   ),

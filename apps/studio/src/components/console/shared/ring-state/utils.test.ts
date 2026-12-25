@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { WhiskersProjectKey } from '@/integrations/whiskers'
-import type { ConsoleItem, TriageStatus } from '../console-model'
+import type { WhiskersProjectKey, WhiskersReview } from '@/integrations/whiskers'
+import { issueRow, itemOf, patternRow, pullRow, reviewRow } from '../console-fixtures'
+import type { TriageStatus } from '../console-model'
 import {
   alertRing,
   arrivalRing,
@@ -17,9 +18,6 @@ import {
   setupStepRing,
   traceRing,
 } from './utils'
-
-const review = (overrides: Partial<ConsoleItem>) =>
-  ({ kind: 'review', badge: 'REVIEW', severity: 'critical', ...overrides }) as ConsoleItem
 
 describe('issueRing', () => {
   test('status outranks badges, a comeback outranks a first sighting', () => {
@@ -111,27 +109,43 @@ describe('traceRing', () => {
 })
 
 describe('itemRing', () => {
-  test('a snooze or a done decision outranks the source', () => {
-    const snoozed = { snoozedUntil: new Date(), done: false } as TriageStatus
-    expect(itemRing(review({}), snoozed).state).toBe('dashed')
-    expect(itemRing(review({}), { snoozedUntil: null, done: true } as TriageStatus).state).toBe(
-      'closed',
-    )
-    expect(itemRing(review({})).label).toBe('Changes requested')
-    expect(itemRing(review({ badge: 'FAILED' })).state).toBe('broken')
+  const pull = (patch: Partial<WhiskersReview> = {}) =>
+    itemOf({ pulls: [pullRow({ latest: reviewRow(patch) })] })
+  const status = (patch: Partial<TriageStatus>): TriageStatus => ({
+    done: false,
+    snoozedUntil: null,
+    assigneeUserId: null,
+    decidedAt: null,
+    decidedBy: null,
+    ...patch,
   })
 
-  test('a review still being read says so, not "Commented"', () => {
-    const reading = itemRing(review({ checks: 'running', severity: 'info' }))
-    expect(reading).toMatchObject({ state: 'running', label: 'Reviewing' })
-    expect(itemRing(review({ checks: 'completed', severity: 'warning' })).label).toBe('Commented')
+  test('a snooze or a done decision outranks the source', () => {
+    expect(itemRing(pull(), status({ snoozedUntil: new Date() }))).toMatchObject({
+      state: 'dashed',
+      label: 'Snoozed',
+    })
+    expect(itemRing(pull(), status({ done: true })).state).toBe('closed')
+    expect(itemRing(pull({ loopVerdict: 'blocked' })).label).toBe('Blocked')
+    expect(itemRing(pull({ status: 'failed', verdict: null })).state).toBe('broken')
+  })
+
+  test('an issue is done as the worker says it is: resolved or archived, not just "done"', () => {
+    const resolved = itemOf({ held: [issueRow({ status: 'resolved' })] })
+    expect(itemRing(resolved, status({ done: true })).label).toBe('Resolved')
+  })
+
+  test('a pull request being read again says so, whatever the last round said', () => {
+    expect(itemRing(pull({ status: 'running', verdict: null }))).toMatchObject({
+      state: 'running',
+      label: 'Reviewing',
+    })
   })
 
   test('a log pattern is degraded, never an outage', () => {
-    const log = (severity: ConsoleItem['severity']) =>
-      itemRing({ kind: 'log', severity } as ConsoleItem)
-    expect(log('critical')).toMatchObject({ tone: 'warning', label: 'Active' })
-    expect(log('warning')).toMatchObject({ tone: 'neutral', label: 'Quiet' })
+    const log = (hourly: number[]) => itemRing(itemOf({ patterns: [patternRow({ hourly })] }))
+    expect(log([0, 3])).toMatchObject({ tone: 'warning', label: 'Logged this hour' })
+    expect(log([3, 0])).toMatchObject({ tone: 'neutral', label: 'Quiet' })
   })
 
   test('only a firing rule is loud', () => {

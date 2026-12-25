@@ -11,14 +11,15 @@ const say = (message: string) => useConsoleStore.getState().flash(message)
 
 /** `?saved=` names the view a page was opened from; it stays while the filters change. */
 export function useSavedView({ section, params, read }: SaveViewProps): SavedViewState {
-  const { scope, saved: openedId } = useSearch({ strict: false })
+  const place = useSearch({ strict: false })
+  const openedId = place.saved
   const { data } = useQuery({ ...savedQueriesQuery(), retry: false, enabled: !!openedId })
   const projectName = useProjectName()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: savedQueriesQuery().queryKey })
 
-  const current = viewParamsOf(params, scope)
+  const current = viewParamsOf(params, place)
   const saved = data?.find((view) => view.id === openedId && view.section === section)
   const updating = useMutation({
     mutationFn: (id: string) => updateSavedQuery(id, { params: current }),
@@ -26,13 +27,14 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
       await refresh()
       say(`${saved?.name ?? 'The query'} updated`)
     },
-    onError: (error) => say(`Not updated: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not updated: ${failureReason(error)}`),
   })
 
   return {
     opened: saved ? { saved, isChanged: !isSameView(paramsOf(saved), current, read) } : null,
     words: describeView(section, current, projectName),
-    scopeOwner: scopeOwnerOf(scope),
+    scopeOwner: scopeOwnerOf(place),
     isUpdating: updating.isPending,
     update: () => saved && updating.mutate(saved.id),
     create: async (draft: ViewDraft) => {

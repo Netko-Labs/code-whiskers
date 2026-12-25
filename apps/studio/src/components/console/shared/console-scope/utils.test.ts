@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersProject } from '@/integrations/whiskers'
-import { isInScope, resolveScope, scopeReachOf, UNSCOPED } from './utils'
+import { isInScope, isUnknownScope, resolveScope, scopeReachOf, UNSCOPED } from './utils'
 
 function project(id: string, repository: string | null): WhiskersProject {
   return {
@@ -40,6 +40,36 @@ describe('resolveScope', () => {
   })
 })
 
+describe('an organization', () => {
+  const linked = [...PROJECTS, project('4', 'other/web')]
+  const scope = resolveScope(null, linked, 'acme')
+
+  test('covers its repositories and the projects linked to them, and nothing else', () => {
+    expect(scope).toMatchObject({ organization: 'acme', repository: null, label: 'acme' })
+    expect(scope.projectIds).toEqual(['1', '3'])
+    expect(isInScope(scope, { repository: 'Acme/api' })).toBe(true)
+    expect(isInScope(scope, { projectId: '3' })).toBe(true)
+    expect(isInScope(scope, { repository: 'other/web', projectId: '4' })).toBe(false)
+    expect(isInScope(scope, { projectId: '2' })).toBe(false)
+  })
+
+  test('narrows the lists like any other scope', () => {
+    expect(scope.value).not.toBeNull()
+    expect(resolveScope(null, linked, null)).toEqual(UNSCOPED)
+  })
+
+  test('has every alert rule of its own, whichever projects it names', () => {
+    const rule = { projectIds: ['4'], organization: 'Acme' }
+    expect(isInScope(scope, { alert: rule })).toBe(true)
+    expect(isInScope(scope, { alert: { ...rule, organization: 'other' } })).toBe(false)
+  })
+
+  test('a repository or a project picked on the page is narrower, and wins', () => {
+    expect(resolveScope('acme/api', linked, 'acme')).toEqual(resolveScope('acme/api', linked))
+    expect(resolveScope('project:4', linked, 'acme').projectIds).toEqual(['4'])
+  })
+})
+
 describe('scopeReachOf', () => {
   const unlinked = resolveScope('acme/api', PROJECTS)
 
@@ -55,10 +85,58 @@ describe('scopeReachOf', () => {
     expect(scopeReachOf(resolveScope('project:99', PROJECTS), known)).toBe('none')
   })
 
+  test('only that is gone: a repository or an organization without a project has its reviews', () => {
+    expect(resolveScope('project:99', PROJECTS).isGone).toBe(true)
+    expect(resolveScope('project:1', PROJECTS).isGone).toBe(false)
+    expect(unlinked.isGone).toBe(false)
+    expect(resolveScope(null, PROJECTS, 'empty-org').isGone).toBe(false)
+  })
+
+  test('nothing is called gone before the projects were read', () => {
+    expect(resolveScope('project:99', undefined).isGone).toBe(false)
+    expect(resolveScope('project:99', []).isGone).toBe(true)
+  })
+
+  test('an organization waits for the projects that say what it covers', () => {
+    const pending = { data: undefined, isError: false }
+    expect(scopeReachOf(resolveScope(null, [], 'acme'), pending)).toBe('resolving')
+  })
+
   test('everything, and a single project, need no projects to be known', () => {
     const pending = { data: undefined, isError: false }
     expect(scopeReachOf(UNSCOPED, pending)).toBe('ready')
     expect(scopeReachOf(resolveScope('project:1', []), pending)).toBe('ready')
+  })
+})
+
+describe('isUnknownScope', () => {
+  const connected = {
+    repositories: [{ owner: 'Acme', name: 'web' }],
+    organizations: [{ login: 'Acme' }],
+  }
+  const isUnknown = (value: string | null, organization?: string, places = connected) =>
+    isUnknownScope(resolveScope(value, PROJECTS, organization), places)
+
+  test('a repository or an organization GitHub did not connect, however it is spelled', () => {
+    expect(isUnknown('acme/renamed')).toBe(true)
+    expect(isUnknown('web')).toBe(true)
+    expect(isUnknown('ACME/web')).toBe(false)
+    expect(isUnknown(null, 'someone')).toBe(true)
+    expect(isUnknown(null, 'acme')).toBe(false)
+    expect(isUnknown(null)).toBe(false)
+  })
+
+  test('a linked project vouches for it', () => {
+    const none = { repositories: [], organizations: [] }
+    expect(isUnknown('acme/web', undefined, none)).toBe(false)
+    expect(isUnknown(null, 'acme', none)).toBe(false)
+    expect(isUnknown('project:1', undefined, none)).toBe(false)
+  })
+
+  test('nothing is called unknown before both lists were read', () => {
+    const scope = resolveScope('acme/renamed', PROJECTS)
+    expect(isUnknownScope(scope, { ...connected, repositories: undefined })).toBe(false)
+    expect(isUnknownScope(scope, { ...connected, organizations: undefined })).toBe(false)
   })
 })
 
@@ -84,6 +162,13 @@ describe('isInScope', () => {
     expect(isInScope(scope, watching(['2']))).toBe(false)
     expect(isInScope(scope, watching([]))).toBe(true)
     expect(isInScope(scope, watching([], 'other'))).toBe(false)
+  })
+
+  test('a rule for the whole organization watches a project without a repository, not one that is gone', () => {
+    const everywhere = { alert: { projectIds: [], organization: 'Acme' } }
+    expect(isInScope(resolveScope('project:2', PROJECTS), everywhere)).toBe(true)
+    expect(isInScope(resolveScope('project:99', undefined), everywhere)).toBe(true)
+    expect(isInScope(resolveScope('project:99', PROJECTS), everywhere)).toBe(false)
   })
 
   test('everything is in the unscoped view', () => {

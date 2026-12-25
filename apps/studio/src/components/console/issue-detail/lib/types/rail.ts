@@ -1,6 +1,4 @@
-import type { TriageActivity } from '@/integrations/studio-api'
 import type { WhiskersIssue, WhiskersIssueDetail } from '@/integrations/whiskers'
-import type { RingSpec } from '../../../shared/ring-state'
 
 export type IssueRailProps = {
   issue: WhiskersIssue
@@ -38,41 +36,4 @@ export type IssueSpreadProps = {
 
 export type SpreadRowProps = {
   row: SpreadRow
-}
-
-export type IssueActivityState = {
-  entries: TriageActivity[]
-  status: 'pending' | 'failed' | 'ready'
-  retry: () => void
-}
-
-export type CommentDraft = {
-  draft: string
-  setDraft: (draft: string) => void
-  post: () => void
-}
-
-export type IssueActivityProps = {
-  issue: WhiskersIssue
-}
-
-export type IssueCommentBoxProps = {
-  issue: WhiskersIssue
-}
-
-export type IssueActivityEntryProps = {
-  view: ActivityView
-}
-
-export type ActivityData = TriageActivity['data']
-
-export type ActivityView = {
-  id: string
-  who: string
-  image: string | null
-  /** Set when nobody did it: CodeWhiskers says what it saw. */
-  ring: RingSpec | null
-  text: string
-  body: string | null
-  at: Date
 }

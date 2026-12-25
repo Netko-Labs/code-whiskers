@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm'
 import { assignTriageItem, recordTriageDecision } from '../src/mutations'
 import { getTriageForUser } from '../src/queries'
 import { TRIAGE_READ_LIMIT } from '../src/queries/triage/constants'
+import { isHeld } from '../src/queries/triage/get-triage-for-user'
 
 const NETKO = 1
 const REVIEW = { scope: 'netko/api', itemKind: 'review', itemRef: '#7' } as const
@@ -100,18 +101,24 @@ describe('the decisions a console reads', () => {
   })
 
   test('keep a snooze until its hour is over, whatever time zone the database speaks', async () => {
-    const inAnHour = new Date(Date.now() + 3_600_000)
+    const now = new Date()
+    const snoozed = (hours: number) => ({
+      status: 'snoozed',
+      snoozedUntil: new Date(now.getTime() + hours * 3_600_000),
+    })
     await db
       .insert(triageState)
       .values([
-        issue('for an hour', LONG_AGO, { status: 'snoozed', snoozedUntil: inAnHour }),
-        ...Array.from({ length: TRIAGE_READ_LIMIT }, (_, i) => issue(`done ${i}`, new Date())),
+        issue('one more hour', LONG_AGO, snoozed(1)),
+        issue('over for an hour', LONG_AGO, snoozed(-1)),
       ])
-    await db.execute(sql`set time zone 'Pacific/Kiritimati'`)
-    try {
-      expect(await refsReadBy('ana')).toContain('for an hour')
-    } finally {
-      await db.execute(sql`reset time zone`)
+    // The zone belongs to a connection, and the pool has several.
+    for (const zone of ['Pacific/Kiritimati', 'Pacific/Niue']) {
+      const held = await db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('timezone', ${zone}, true)`)
+        return await tx.select({ ref: triageState.itemRef }).from(triageState).where(isHeld(now))
+      })
+      expect(held).toEqual([{ ref: 'one more hour' }])
     }
   })
 })

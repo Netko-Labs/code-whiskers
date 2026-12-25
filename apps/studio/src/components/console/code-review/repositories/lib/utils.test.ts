@@ -79,6 +79,7 @@ describe('what there is to show', () => {
     total: 0,
     isFailed: false,
     isSearched: false,
+    isScopeEmpty: false,
     hasOrganization: true,
   }
   const view = (extra: Partial<RepositoryListInput>) => repositoryListView({ ...input, ...extra })
@@ -89,8 +90,9 @@ describe('what there is to show', () => {
     expect(view({ hasOrganization: undefined })).toBe('loading')
   })
 
-  test('an App without repositories is not an App that is missing', () => {
+  test('an App without repositories is not an App that is missing, nor an organization without', () => {
     expect(view({})).toBe('none-given')
+    expect(view({ isScopeEmpty: true })).toBe('empty-scope')
     expect(view({ hasOrganization: false })).toBe('no-organization')
   })
 

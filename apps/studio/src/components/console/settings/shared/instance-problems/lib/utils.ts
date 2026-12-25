@@ -39,15 +39,27 @@ function workerProblem(status: InstanceHealth['status'], isReviewerSilent: boole
       action: RECHECK,
     } satisfies Problem
   }
+  if (status === 'refused') {
+    return {
+      id: 'worker',
+      area: 'worker',
+      state: 'broken',
+      tone: 'error',
+      title: 'Whiskers refuses studio',
+      detail:
+        '`INTERNAL_TOKEN` has to be the same in both apps. Until it is, no page can read what Whiskers holds, and settings made here do not reach it.',
+      action: RECHECK,
+    } satisfies Problem
+  }
   if (!isReviewerSilent) return null
   return {
     id: 'worker',
     area: 'worker',
     state: 'broken',
     tone: 'error',
-    title: 'Whiskers runs, but is not answering studio',
+    title: 'Whiskers runs, but did not say what it reviews with',
     detail:
-      'Most likely `INTERNAL_TOKEN` is not the same on both. Until it is, settings made here do not reach it.',
+      'Settings made here may not reach it. Its logs say why; a different `INTERNAL_TOKEN` in the two apps is one reason.',
     action: RECHECK,
   } satisfies Problem
 }

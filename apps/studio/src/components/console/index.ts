@@ -6,7 +6,7 @@ export {
   RuleEditorPage,
   RulesPage,
 } from './alerts'
-export { ConsoleShell } from './console-shell'
+export { ConsoleShell, PageFailed, PageNotFound } from './console-shell'
 export { TopbarActions, TopbarMeta, titleFor } from './console-topbar'
 export { IntegrationsPage } from './integrations'
 export { IssuePage, parseIssueEventSearch } from './issue-detail'

@@ -39,7 +39,8 @@ export function useReviewerSettingsForm(): ReviewerSettingsForm {
       setEdits({})
       useConsoleStore.getState().flash('Reviewer saved')
     },
-    onError: (error) => useConsoleStore.getState().flash(`Not saved: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

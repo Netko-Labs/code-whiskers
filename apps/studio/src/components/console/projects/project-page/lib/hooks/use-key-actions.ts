@@ -31,7 +31,8 @@ export function useKeyActions(project: WhiskersProject): KeyActions {
       useConsoleStore.getState().flash(keyChangeWords(change, enabled === 1), undo)
       return queryClient.invalidateQueries({ queryKey: [WHISKERS_QUERY_KEY] })
     },
-    onError: (error, change) => useConsoleStore.getState().flash(keyFailureWords(change, error)),
+    onError: (error, change) =>
+      useConsoleStore.getState().flashFailure(keyFailureWords(change, error)),
   })
 
   return {

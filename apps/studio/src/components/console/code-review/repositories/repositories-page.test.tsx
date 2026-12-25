@@ -123,6 +123,18 @@ describe('a list without rows', () => {
     expect(missing.words).not.toContain('The App sees no repository')
   })
 
+  test('an organization without repositories is not an App without any, nor one nobody knows', async () => {
+    const elsewhere = listed([WEB], (queryClient) => {
+      const organizations = [{ login: 'acme' }, { login: 'quiet' }]
+      queryClient.setQueryData(organizationsQuery().queryKey, organizations as never)
+    })
+    const quiet = await read(elsewhere, {}, '?org=quiet')
+    expect(quiet.words).toContain('No repositories in quiet')
+    expect(quiet.words).toContain('Show all organizations')
+    expect(quiet.words).not.toContain('The App sees no repository')
+    expect((await read(elsewhere, {}, '?org=quite')).words).toContain('quite not found')
+  })
+
   test('a search that finds nothing on a tab says where it does', async () => {
     const paused = { reviews: 'paused', q: 'web' } as const
     const { words } = await read(listed([WEB, INFRA]), paused, '?q=web&reviews=paused')

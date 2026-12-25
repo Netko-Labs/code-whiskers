@@ -1,6 +1,9 @@
 import { formatInteger, nounFor } from '@/components/shared/stats'
+import type { AlertFiring } from '@/integrations/alerts-api'
+import type { Organization } from '@/integrations/studio-api'
 import { loudestBadge, type WhiskersOverview } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../../shared/console-model'
+import type { ConsoleScope } from '../../../shared/console-scope'
 import { itemRing } from '../../../shared/ring-state'
 import type {
   LaneKey,
@@ -23,6 +26,18 @@ function openedAt({ issue, at }: ConsoleItem): Date | null | undefined {
   if (badge === 'regressed') return issue.regressedAt ?? at
   if (badge === 'returned') return issue.unarchivedAt ?? at
   return issue.badges.includes('new') ? issue.firstSeen : at
+}
+
+/** A firing about a review names no project: it is its organization's, and shows in every repository. */
+export function isFiringInScope(
+  { projectId, installationId }: Pick<AlertFiring, 'projectId' | 'installationId'>,
+  { projectIds, organization }: ConsoleScope,
+  organizations: Pick<Organization, 'installationId' | 'login'>[],
+): boolean {
+  if (projectId) return !projectIds || projectIds.includes(projectId)
+  if (!organization) return true
+  const own = organizations.find(({ login }) => login.toLowerCase() === organization.toLowerCase())
+  return own?.installationId === installationId
 }
 
 /** Everything drops into the worker's own buckets, so all four lanes share one clock. */

@@ -33,6 +33,8 @@ export type PageTabItem = {
   key: string
   label: string
   count?: number
+  /** `count` is the least there are: "151+". */
+  isFloor?: boolean
   isActive: boolean
   onSelect: () => void
 }

@@ -1,16 +1,22 @@
+import type { Organization, Repository } from '@/integrations/studio-api'
 import type { ProjectScope, WhiskersProject } from '@/integrations/whiskers'
 
 export type ConsoleScope = {
+  /** What narrows the lists; null while they show everything. */
   value: string | null
+  /** The login picked at the top of the sidebar, while nothing narrower is on. */
+  organization: string | null
   repository: string | null
   projectIds: ProjectScope
+  /** The project in the address was deleted, so nothing is in it. False until the projects are read. */
+  isGone: boolean
   label: string
 }
 
 /**
- * A repository reads the projects linked to it, so what it covers is only known once those are:
- * `resolving` until then, `failed` when they could not be read, `none` when no project is left,
- * because none is linked or the one in the address was deleted.
+ * A repository and an organization read the projects linked to them, so what they cover is only
+ * known once those are: `resolving` until then, `failed` when they could not be read, `none` when no
+ * project is left, because none is linked or the one in the address was deleted.
  */
 export type ScopeReach = 'resolving' | 'failed' | 'none' | 'ready'
 
@@ -18,6 +24,12 @@ export type ScopeReachState = {
   scope: ConsoleScope
   reach: ScopeReach
   retry: () => void
+}
+
+/** What GitHub connected, as far as it could be read. */
+export type ConnectedPlaces = {
+  repositories: Pick<Repository, 'owner' | 'name'>[] | undefined
+  organizations: Pick<Organization, 'login'>[] | undefined
 }
 
 /** The projects, as far as they could be read. */

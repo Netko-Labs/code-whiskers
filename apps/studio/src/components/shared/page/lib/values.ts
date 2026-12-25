@@ -22,16 +22,18 @@ export const PAGE_COLUMNS = `${RAIL_COLUMNS} px-gutter pt-2 pb-10`
 /** For a rail that is short, or scrolls by itself: it stays while the evidence goes by. */
 export const RAIL_STICKY = '@5xl:sticky @5xl:top-6 @5xl:self-start'
 
-/**
- * Each tab pads 8px around its words, so even "All" is wide enough to press; the row takes that back
- * where it comes first, and the words start on the gutter.
- */
+/** What a word like "All" is short of 40px a finger gets before it, and the word stays where it is. */
+export const SHORT_TAB =
+  'pointer-coarse:before:absolute pointer-coarse:before:inset-y-0 pointer-coarse:before:right-0 pointer-coarse:before:left-[min(0px,calc(100%-40px))]'
+
+/** Each tab pads 8px around its words; the row takes that back where it comes first. */
 export const TABS_PLACEMENT: Record<NonNullable<PageTabsProps['placement']>, string> = {
   header: '-mx-gutter -mb-px h-10 px-[calc(var(--gutter)-8px)]',
   /* The toolbar pads 8px and draws a 1px rule; the tabs run through both, however tall its controls
-     are. Under 960px it wraps, and they take its last row so the active rule is still on the hairline. */
+     are. Under 960px it wraps, and they take its last row so the active rule is still on the hairline,
+     leaving a finger 2px of what stands above them. */
   toolbar:
-    '-mt-2 -mb-[9px] min-h-[45px] self-stretch @min-[60rem]/toolbar:first:-ml-2 @max-[60rem]/toolbar:order-last @max-[60rem]/toolbar:-mx-gutter @max-[60rem]/toolbar:grow @max-[60rem]/toolbar:basis-full @max-[60rem]/toolbar:px-[calc(var(--gutter)-8px)]',
+    '-mt-2 -mb-[9px] min-h-[45px] self-stretch pointer-coarse:@max-[60rem]/toolbar:-mt-1.5 @min-[60rem]/toolbar:first:-ml-2 @max-[60rem]/toolbar:order-last @max-[60rem]/toolbar:-mx-gutter @max-[60rem]/toolbar:grow @max-[60rem]/toolbar:basis-full @max-[60rem]/toolbar:px-[calc(var(--gutter)-8px)]',
 }
 
 /** Varied widths so a skeleton reads as text, not as a barcode. */

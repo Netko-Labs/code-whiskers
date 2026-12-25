@@ -1,3 +1,4 @@
+import { SaysWhy } from '@/components/shared/empty-state'
 import { CodeText } from '@/components/shared/prose'
 import { StateRing } from '@/components/shared/status'
 import type { ProblemRowProps } from './lib'
@@ -9,7 +10,9 @@ export function ProblemRow({ problem, isChecking, onRecheck }: ProblemRowProps) 
       <div className="flex min-w-0 flex-1 basis-72 gap-2.5">
         <StateRing state={problem.state} tone={problem.tone} className="mt-0.5" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-ui">{problem.title}</span>
+          <span className="font-medium text-ui">
+            {problem.id === 'worker' ? <SaysWhy>{problem.title}</SaysWhy> : problem.title}
+          </span>
           <p className="m-0 text-pretty text-muted-foreground text-ui">
             <CodeText>{problem.detail}</CodeText>
           </p>

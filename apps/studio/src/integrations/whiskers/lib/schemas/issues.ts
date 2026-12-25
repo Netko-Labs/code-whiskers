@@ -30,10 +30,12 @@ export const whiskersIssueSchema = z
     archiveUntilEvents: z.number().nullable().default(null),
     archiveUntilUsers: z.number().nullable().default(null),
     regressedAt: z.coerce.date().nullable().default(null),
+    regressedRelease: z.string().nullish(),
     unarchivedAt: z.coerce.date().nullable().default(null),
     badges: z.array(z.string()).default([]),
     isReturned: z.boolean().default(false),
     trend: z.array(z.number()).default([]),
+    lastHourEvents: z.number().nullish(),
     culprit: z.string().nullable().default(null),
   })
   // `returned` comes apart: the consoles before this one refuse a list with a badge they don't know.

@@ -3,8 +3,11 @@ import { Glob } from 'bun'
 
 const COMPONENTS = `${import.meta.dir}/../..`
 
-/** The inbox folds a row to nothing when it is done with, and has one height of its own. */
-const OWN_HEIGHT = ['console/triage/triage-list/triage-row.tsx']
+/** The inbox folds a row to nothing when it is done with; an open finding is a card, not a line. */
+const OWN_HEIGHT = [
+  'console/triage/triage-list/triage-row.tsx',
+  'console/code-review/shared/finding-ui/finding-card.tsx',
+]
 
 const HEIGHT_OR_PADDING = /(?<![\w-])(?:min-h|h|p|py|pt|pb)-[\w./[\]-]+/
 

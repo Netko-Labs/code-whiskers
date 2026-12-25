@@ -15,14 +15,18 @@ export function ConsoleNavSheet({ isOpen, onOpenChange }: NavSheetProps) {
         className="max-h-[85dvh] gap-3 rounded-t-xl bg-sidebar px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] text-sidebar-foreground"
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <ConsoleWorkspaceSwitcher />
+        <div className="flex shrink-0">
+          <ConsoleWorkspaceSwitcher />
+        </div>
         <div onClickCapture={() => onOpenChange(false)}>
           <ConsoleSearchButton />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto [&_a]:h-10 [&_a]:text-ui">
+        <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5 [&_a]:h-10 [&_a]:text-ui">
           <ConsoleNavList />
         </div>
-        <ConsoleUserMenu />
+        <div className="shrink-0">
+          <ConsoleUserMenu />
+        </div>
       </SheetContent>
     </Sheet>
   )

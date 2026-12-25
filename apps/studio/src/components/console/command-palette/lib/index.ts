@@ -1,4 +1,4 @@
-export { usePaletteCommands } from './hooks/use-palette-commands'
+export { usePalette } from './hooks/use-palette'
 export type * from './types'
-export * from './utils'
-export * from './values'
+export { wordsOf } from './utils'
+export { PALETTE_PLACEHOLDER } from './values'

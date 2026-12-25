@@ -1,6 +1,9 @@
 export const WHISKERS_BASE_PATH = '/v1'
 export const WHISKERS_QUERY_KEY = 'whiskers'
 export const PULL_REQUEST_PAGE_SIZE = 50
+/** The most `/v1/pull-requests` puts on a page, and how many such pages the inbox reads. */
+export const PULL_REQUEST_BATCH = 100
+export const OPEN_PULL_REQUEST_BATCHES = 5
 /** As many as the inbox reads, so the list opens with the rows the console already has. */
 export const ISSUE_PAGE_SIZE = 100
 /** Whiskers reads at most this many issue ids per request. */

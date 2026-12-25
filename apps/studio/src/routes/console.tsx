@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect, retainSearchParams } from '@tanstack/react-router'
 import { ConsoleAccess } from '@/components/auth/console-access'
 import { returnTo } from '@/components/auth/shared/return-path'
-import { ConsoleShell, titleFor } from '@/components/console'
+import { ConsoleShell, PageNotFound, titleFor } from '@/components/console'
 import { useViewer } from '@/components/console/shared/console-data'
 import { parseConsoleScope } from '@/components/console/shared/console-routing'
+import { AppFailed } from '@/components/core/root'
 import { readViewerSeed } from '@/integrations/auth'
 import { useRealtimeInvalidation } from '@/integrations/realtime'
 
@@ -30,7 +31,7 @@ function ConsoleLayout() {
 
 export const Route = createFileRoute('/console')({
   validateSearch: parseConsoleScope,
-  search: { middlewares: [retainSearchParams(['scope'])] },
+  search: { middlewares: [retainSearchParams(['org', 'scope'])] },
   beforeLoad: async ({ location }) => {
     const seed = await readViewerSeed()
     if (seed.status === 'signed-out') {
@@ -39,6 +40,8 @@ export const Route = createFileRoute('/console')({
     return { seed }
   },
   component: ConsoleLayout,
+  errorComponent: AppFailed,
+  notFoundComponent: PageNotFound,
   // A page that names itself wins; the rest are named by where they are. Stays last: the router
   // infers a route's types in property order, and `matches` reads what comes before it.
   head: ({ matches }) => ({ meta: [{ title: titleFor(matches.at(-1)?.pathname ?? '') }] }),

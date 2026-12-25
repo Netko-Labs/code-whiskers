@@ -36,7 +36,7 @@ export function ProjectPick({ model }: StepProps) {
                 aria-invalid={problems.projects ? true : undefined}
                 onClick={() => dispatch({ kind: 'toggle-project', projectId: project.id })}
                 className={cn(
-                  'focus-ring inline-flex h-control-sm max-w-full items-center rounded-md border px-2.5 text-2xs transition-colors duration-fast',
+                  'focus-ring tap-area inline-flex h-control-sm max-w-full items-center rounded-md border px-2.5 text-2xs transition-colors duration-fast',
                   isChosen
                     ? 'border-foreground/40 bg-surface-selected font-medium text-foreground'
                     : 'border-border text-muted-foreground hover:text-foreground',

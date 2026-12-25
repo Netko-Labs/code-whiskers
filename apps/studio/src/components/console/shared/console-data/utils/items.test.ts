@@ -1,98 +1,121 @@
 import { describe, expect, test } from 'bun:test'
-import type { WhiskersIssue, WhiskersReview } from '@/integrations/whiskers'
-import type { ConsoleItem } from '../../console-model'
-import { issueToConsoleItem, logPatternToConsoleItem, reasonOf, reviewToConsoleItem } from './items'
+import type { WhiskersIssue, WhiskersPullRequest, WhiskersReview } from '@/integrations/whiskers'
+import { issueRow, patternRow, pullRow, reviewRow, ruleRow } from '../../console-fixtures'
+import { alertToConsoleItem } from './alerts'
+import {
+  isPatternsCut,
+  issueToConsoleItem,
+  logPatternToConsoleItem,
+  pullToConsoleItem,
+} from './items'
+import { reasonAndPlace, reasonOf } from './reasons'
 
-const AT = new Date('2026-10-05T12:00:00.000Z')
+const issue = (patch: Partial<WhiskersIssue>) =>
+  reasonOf(issueToConsoleItem(issueRow(patch), undefined))
 
-const issueItem = (patch: Partial<WhiskersIssue>) =>
-  issueToConsoleItem(
-    {
-      id: 'i',
-      projectId: '1',
-      status: 'unresolved',
-      lastSeen: AT,
-      level: 'error',
-      eventCount: 19,
-      badges: [],
-      ...patch,
-    } as WhiskersIssue,
-    undefined,
-  )
+function pull(patch: Partial<WhiskersPullRequest>, review: Partial<WhiskersReview> = {}): string {
+  const item = pullToConsoleItem(pullRow({ latest: reviewRow(review), ...patch }))
+  return item ? reasonOf(item) : 'no item'
+}
 
-const issue = (patch: Partial<WhiskersIssue>) => reasonOf(issueItem(patch))
+const log = (hourly: number[]) =>
+  reasonOf(logPatternToConsoleItem(patternRow({ hourly }), undefined))
 
-const review = (patch: Partial<WhiskersReview>) =>
-  reasonOf(
-    reviewToConsoleItem({
-      id: 'r',
-      owner: 'acme',
-      repo: 'web',
-      prNumber: 7,
-      headSha: 'a'.repeat(40),
-      status: 'completed',
-      verdict: 'comment',
-      findingCount: 2,
-      createdAt: AT,
-      completedAt: AT,
-      ...patch,
-    } as WhiskersReview),
-  )
+describe('why an issue is here', () => {
+  test('the loudest reason once, with the release it happened in', () => {
+    const isBack = { badges: ['new', 'regressed'], regressedRelease: 'checkout@4.12.1' } as const
+    expect(issue({ ...isBack, badges: [...isBack.badges] })).toBe(
+      'came back in checkout@4.12.1 · 19 events',
+    )
+    expect(issue({ badges: ['regressed'] })).toBe('came back · 19 events')
+    expect(issue({ badges: ['new'], firstRelease: 'a'.repeat(40) })).toBe(
+      'new in aaaaaaa · 19 events',
+    )
+    expect(issue({ badges: ['returned'] })).toBe('back from the archive · 19 events')
+  })
 
-describe('reasonOf', () => {
-  test('an issue gives its loudest reason once, whatever order the worker sent them in', () => {
-    expect(issue({ badges: ['new', 'regressed'] })).toBe('regressed · 19 events')
-    expect(issue({ badges: ['new', 'spiking'] })).toBe('spiking · 19 events')
+  test('a spike says how often this hour, when the worker counts it', () => {
+    expect(issue({ badges: ['spiking', 'new'], lastHourEvents: 14 })).toBe(
+      '14 times this hour · 19 events',
+    )
+    expect(issue({ badges: ['spiking'] })).toBe('spiking · 19 events')
+  })
+
+  test('one that is only somebody’s has nothing but its count', () => {
     expect(issue({ badges: [], eventCount: 1 })).toBe('1 event')
   })
 
-  test('a review says its outcome once', () => {
-    expect(review({ verdict: 'request_changes' })).toBe('#7 · changes requested · 2 findings')
-    expect(review({ findingCount: 1 })).toBe('#7 · 1 finding')
-    expect(review({ verdict: 'approve', findingCount: 0 })).toBe('#7 · no findings')
-    expect(review({ status: 'failed', verdict: null, findingCount: 0 })).toBe('#7 · review failed')
-  })
-
-  test('an alert says it is firing, not only that it is an alert', () => {
-    const alert = { kind: 'alert', subtitle: '20 errors in 10m' } as ConsoleItem
-    expect(reasonOf(alert)).toBe('alert firing · 20 errors in 10m')
-  })
-
-  test('a review still reading has found nothing yet, which is not "no findings"', () => {
-    expect(review({ status: 'running', verdict: null, findingCount: 0 })).toBe(
-      '#7 · still reviewing',
-    )
-    expect(review({ status: 'pending', verdict: null, findingCount: 0 })).toBe(
-      '#7 · waiting for its turn',
-    )
+  test('the log lines that repeat its message are counted with it', () => {
+    const item = issueToConsoleItem(issueRow({ badges: ['regressed'] }), undefined)
+    const echoes = [patternRow({ hourly: [2, 1] }), patternRow({ hourly: [4] })]
+    expect(reasonOf({ ...item, echoes })).toBe('came back · 19 events · 7 log lines')
   })
 })
 
-test('an issue is as severe as its level, and a level nobody knows is a warning', () => {
-  const severityAt = (level: string) => issueItem({ level }).severity
-  expect(['fatal', 'info'].map(severityAt)).toEqual(['critical', 'info'])
-  expect(['notice', 'constructor'].map(severityAt)).toEqual(['warning', 'warning'])
+describe('why a pull request is here', () => {
+  test('what is left to fix, in the words of the Pull requests page', () => {
+    const settled = reviewRow({ loopVerdict: 'needs_human', round: 5 })
+    const open = { critical: 1, high: 1, medium: 4, low: 0 }
+    expect(pull({ latest: settled, settled, open })).toBe('2 left after 5 rounds')
+    const early = reviewRow({ loopVerdict: 'needs_human', round: 3 })
+    expect(pull({ latest: early, settled: early, open })).toBe('2 left, no progress')
+    expect(pull({ open: { critical: 1, high: 0, medium: 0, low: 0 } })).toBe('1 critical to fix')
+  })
+
+  test('where it stands, also where the page leaves that to a band', () => {
+    expect(pull({}, { status: 'failed', verdict: null })).toBe('review failed')
+    expect(pull({ pushes: 3 }, { status: 'running', verdict: null })).toBe('reading push 3')
+    expect(pull({ pushes: 3 }, { status: 'pending', verdict: null })).toBe('push 3 waits its turn')
+    expect(pull({ headSha: 'b'.repeat(40) })).toBe('not reviewed')
+    expect(pull({}, { verdict: 'approve' })).toBe('ready to merge')
+    expect(pull({ state: 'merged' })).toBe('merged')
+  })
+
+  test('nobody has reviewed it: there is nothing to say yet, and no item', () => {
+    expect(pullToConsoleItem(pullRow({ latest: null }))).toBeNull()
+  })
 })
 
-test('a log shape is read out with how many lines have it, one included', () => {
-  const at = new Date(2026, 9, 5, 14)
-  const read = (hourly: number[]) =>
-    logPatternToConsoleItem(
-      {
-        hash: 'a1b2c3d4',
-        projectId: '7',
-        service: 'checkout-api',
-        pattern: 'charge <id> timed out',
-        count: hourly.reduce((total, count) => total + count, 0),
-        firstSeen: at,
-        lastSeen: at,
-        hourly,
-        samples: [],
-      },
-      undefined,
-    ).read
-  expect(read([1])).toBe('1 error line of this shape from checkout-api, 1 in the last hour.')
-  expect(read([1_200, 3])).toBe(
-    '1,203 error lines of this shape from checkout-api, 3 in the last hour.',
+describe('why a log pattern is here', () => {
+  test('it is logged now; one that stopped says so', () => {
+    expect(log([1_200, 3])).toBe('3 log lines this hour')
+    expect(log([1])).toBe('1 log line this hour')
+    expect(log([4, 0])).toBe('4 log lines today, none this hour')
+  })
+
+  test('one that repeats an open issue waits with it, not beside it', () => {
+    const isWaiting = (issueId: string | null) =>
+      logPatternToConsoleItem(patternRow({ issueId }), undefined).isWaiting
+    expect([isWaiting(null), isWaiting('issue-1')]).toEqual([true, false])
+  })
+
+  test('its title has an ellipsis where every line differs', () => {
+    const pattern = 'charge <id> took <n>.<n>ms'
+    expect(logPatternToConsoleItem(patternRow({ pattern }), undefined).title).toBe(
+      'charge … took …ms',
+    )
+  })
+
+  test('a list that ends on a busy one was cut; one that ends on a quiet one was not', () => {
+    const many = Array.from({ length: 49 }, () => patternRow())
+    expect(isPatternsCut([...many, patternRow({ hourly: [1] })])).toBe(true)
+    expect(isPatternsCut([...many, patternRow({ hourly: [1, 0] })])).toBe(false)
+    expect(isPatternsCut(many)).toBe(false)
+  })
+})
+
+test('an alert says it is firing, and what for', () => {
+  const rule = ruleRow({ triggers: ['error_rate'], threshold: 20, windowMinutes: 10 })
+  expect(reasonOf(alertToConsoleItem(rule))).toBe(
+    'alert firing · when a project gets 20 errors in 10 minutes',
   )
+})
+
+test('a row reads the reason first, then where it is', () => {
+  const project = { name: 'checkout-api' } as Parameters<typeof issueToConsoleItem>[1]
+  expect(reasonAndPlace(issueToConsoleItem(issueRow({ badges: ['regressed'] }), project))).toBe(
+    'Came back · 19 events · checkout-api',
+  )
+  const item = pullToConsoleItem(pullRow({ state: 'merged' }))
+  expect(item && reasonAndPlace(item)).toBe('Merged · web#7')
 })

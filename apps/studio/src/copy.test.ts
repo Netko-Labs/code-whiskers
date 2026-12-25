@@ -15,11 +15,8 @@ const PENDING = /\p{L}ing\b/u
 const PLACEHOLDER = /placeholder/i
 const SEARCH_HINT = /^(Search|Find|Filter)\b/
 
-/** The sidebar's switcher shows the name an account chose, and its picture takes the initials of it. */
-const NAMES_ACCOUNTS = [
-  'components/console/settings/github/installation-row.tsx',
-  'components/console/shared/console-data/hooks/use-organizations.ts',
-]
+/** An account's picture takes the initials of the name it chose; its words are the login. */
+const NAMES_ACCOUNTS = ['components/console/settings/github/installation-row.tsx']
 
 async function linesOfCopy(): Promise<{ path: string; line: string }[]> {
   const found: { path: string; line: string }[] = []

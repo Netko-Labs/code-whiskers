@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
 import {
   whiskersHotspotListSchema,
   whiskersHotspotsQuery,
@@ -16,7 +17,10 @@ import { CodebaseMapPage, PullRequestsPage } from './code-review'
 import { IssueListPage } from './issues'
 import { OverviewView } from './overview'
 import { ReleaseList } from './releases'
+import { seedConsole } from './shared/console-fixtures'
+import { resolveScope } from './shared/console-scope'
 import { LogsExplorer, ServicesPage, TracesPage } from './telemetry'
+import { TriageView } from './triage'
 
 const AT = '2026-12-23T12:00:00Z'
 
@@ -141,9 +145,54 @@ describe('a page the console scope narrows', () => {
 
   test('the overview does too, but a repository without a project keeps its reviews', async () => {
     const page = <OverviewView range="24h" />
-    expect(await renderPage(page, { search: '?scope=project:99', seed })).toContain('not found')
+    const gone = await renderPage(page, { search: '?scope=project:99', seed })
+    expect(gone.match(/(?<=<h1[^>]*>)[^<]+/g)).toEqual(['Project 99 not found'])
     const html = await renderPage(page, { search: '?scope=acme/pricing', seed })
     expect(html).toContain('pricing')
     expect(html).not.toContain('No project for')
+  })
+
+  test('an empty inbox names the scope; of a deleted project it is not called quiet', async () => {
+    const inboxIn = (value: string) =>
+      renderPage(<TriageView bucket="inbox" search={{}} />, {
+        search: `?scope=${value}`,
+        seed: (queryClient) => {
+          seedConsole(queryClient, { scope: resolveScope(value, []) })
+          seed(queryClient)
+        },
+      })
+    expect(await inboxIn('acme/pricing')).toContain('Nothing needs you in pricing')
+    const gone = await inboxIn('project:99')
+    expect(gone).toContain('Project 99 not found')
+    expect(gone).toContain('Show all repositories')
+    expect(gone).not.toContain('Nothing needs you')
+  })
+
+  test.each([
+    ['?scope=acme/renamed', 'acme/renamed', 'Show all repositories'],
+    ['?org=someone', 'someone', 'Show all organizations'],
+  ])('%s is not connected here: that is not a quiet place', async (search, place, wayOut) => {
+    const scope = resolveScope(place.includes('/') ? place : null, [], place)
+    const readIn = (page: ReactNode, connected: string) =>
+      renderPage(page, {
+        search,
+        seed: (queryClient) => {
+          seedConsole(queryClient, { scope })
+          seed(queryClient)
+          queryClient.setQueryData(repositoriesQuery().queryKey, [
+            { owner: connected, name: 'renamed' } as never,
+          ])
+          queryClient.setQueryData(organizationsQuery().queryKey, [{ login: connected } as never])
+        },
+      })
+    const inbox = <TriageView bucket="inbox" search={{}} />
+    const [issues] = PAGES.map(([, page]) => page)
+    for (const page of [inbox, issues, <CodebaseMapPage key="map" search={{}} />]) {
+      const html = await readIn(page, 'other')
+      expect(html).toContain(`${place} not found`)
+      expect(html).toContain(wayOut)
+      expect(html).not.toContain('Nothing needs you')
+    }
+    expect(await readIn(inbox, place.split('/')[0] ?? place)).toContain('Nothing needs you')
   })
 })

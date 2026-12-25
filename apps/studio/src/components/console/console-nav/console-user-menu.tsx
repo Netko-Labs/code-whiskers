@@ -1,19 +1,18 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@code-whiskers/ui/components/popover'
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconKeyboard, IconLogout } from '@tabler/icons-react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Shortcut } from '@/components/shared/kbd'
-import { endSession } from '@/integrations/auth'
 import { useViewer } from '../shared/console-data'
 import { PersonAvatar } from '../shared/console-ui'
+import { signOutOrSay } from '../shared/sign-out'
 import { ThemeChoice } from '../shared/theme-choice'
 import { useConsoleStore } from '../use-console-store'
 import { MENU_ROW, USER_MENU, type UserMenuProps } from './lib'
 
 export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
   const [open, setOpen] = useState(false)
-  const navigate = useNavigate()
   const viewer = useViewer()
   const name = viewer?.name ?? ''
 
@@ -23,7 +22,9 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
         aria-label={isCompact || !name ? 'Account' : undefined}
         className={cn(
           'focus-ring flex min-w-0 items-center gap-2 rounded-md transition-colors hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
-          isCompact ? 'size-9 justify-center' : 'h-9 w-full px-1.5',
+          isCompact
+            ? 'size-9 justify-center pointer-coarse:size-10'
+            : 'h-9 w-full px-1.5 pointer-coarse:h-10',
         )}
       >
         <PersonAvatar name={name} image={viewer?.image} isSelf />
@@ -63,29 +64,13 @@ export function ConsoleUserMenu({ isCompact = false }: UserMenuProps) {
           <Shortcut keys={['?']} />
         </button>
         {USER_MENU.map((entry) => (
-          <button
-            type="button"
-            key={entry.label}
-            onClick={() => {
-              setOpen(false)
-              void navigate({ to: entry.to })
-            }}
-            className={MENU_ROW}
-          >
+          <Link key={entry.label} to={entry.to} onClick={() => setOpen(false)} className={MENU_ROW}>
             <entry.icon className="size-4 text-muted-foreground" stroke={1.75} />
             {entry.label}
-          </button>
+          </Link>
         ))}
         <div className="my-1 h-px bg-border" />
-        <button
-          type="button"
-          onClick={() =>
-            void endSession().catch((error: Error) =>
-              useConsoleStore.getState().flash(error.message),
-            )
-          }
-          className={MENU_ROW}
-        >
+        <button type="button" onClick={() => void signOutOrSay()} className={MENU_ROW}>
           <IconLogout className="size-4 text-muted-foreground" stroke={1.75} />
           Sign out
         </button>

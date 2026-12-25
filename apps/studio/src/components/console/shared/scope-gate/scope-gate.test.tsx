@@ -28,6 +28,15 @@ describe('ScopeGate', () => {
     expect(html).not.toContain('the page')
   })
 
+  test('an organization without a project is told so, and the way out is the organization', async () => {
+    const html = await render('?org=empty-org')
+    expect(html).toContain('No project for empty-org')
+    expect(html).toContain('one of its repositories')
+    expect(html).toContain('Show all organizations')
+    expect(html).not.toContain('Show all repositories')
+    expect(await render('?org=Acme')).toContain('the page')
+  })
+
   test('a project that was deleted is not found, instead of never set up', async () => {
     const html = await render('?scope=project:99')
     expect(html).toContain('Project 99 not found')

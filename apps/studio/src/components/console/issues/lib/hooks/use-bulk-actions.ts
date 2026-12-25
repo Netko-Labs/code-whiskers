@@ -3,7 +3,7 @@ import { countOf } from '@/components/shared/stats'
 import type { Member, ResolveMode } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
-import { usePageKeydown } from '../../../shared/page-keys'
+import { useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
 import { useConsoleStore } from '../../../use-console-store'
 import { SELECT_ALL_LIMIT } from '../constants'
 import type { BulkMenu, IssueListState, IssueSelection } from '../types'
@@ -21,7 +21,7 @@ export function useBulkActions(
 ) {
   const lifecycle = useIssueLifecycle()
   const { assigneeOf } = useAssignees()
-  const [openMenu, setOpenMenu] = useState<BulkMenu | null>(null)
+  const { open, menuProps } = useKeyedMenus<BulkMenu>()
   const [isLoadingAll, setLoadingAll] = useState(false)
   const targets = useMemo(() => bulkTargets(issues), [issues])
   const { clear } = selection
@@ -54,13 +54,13 @@ export function useBulkActions(
         const key = event.key.toLowerCase()
         if (key === 'e' && isPutAway(issues)) actions.reopen()
         else if (key === 'e') actions.resolve(event.shiftKey ? 'next_release' : 'now')
-        else if (key === 'a' && targets.archive.length > 0) setOpenMenu('archive')
-        else if (key === 's' && targets.archive.length > 0) setOpenMenu('snooze')
-        else if (key === 'i') setOpenMenu('assign')
+        else if (key === 'a' && targets.archive.length > 0) open('archive')
+        else if (key === 's' && targets.archive.length > 0) open('snooze')
+        else if (key === 'i') open('assign')
         else return
         event.preventDefault()
       },
-      [actions, issues, targets],
+      [actions, issues, targets, open],
     ),
   )
 
@@ -68,10 +68,7 @@ export function useBulkActions(
     ...actions,
     targets,
     assignee: sharedAssignee(issues.map((issue) => assigneeOf(issue)?.id ?? null)),
-    menuProps: (menu: BulkMenu) => ({
-      isOpen: openMenu === menu,
-      onOpenChange: (isOpen: boolean) => setOpenMenu(isOpen ? menu : null),
-    }),
+    menuProps,
     isLoadingAll,
     selectAll: async () => {
       setLoadingAll(true)
@@ -81,7 +78,7 @@ export function useBulkActions(
       if (!isComplete) {
         useConsoleStore
           .getState()
-          .flash(`Could not read the whole list. ${countOf(ids.length, 'issue')} selected`)
+          .flashFailure(`Could not read the whole list. ${countOf(ids.length, 'issue')} selected`)
       }
     },
   }

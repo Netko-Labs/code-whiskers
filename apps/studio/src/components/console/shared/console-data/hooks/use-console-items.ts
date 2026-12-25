@@ -4,56 +4,58 @@ import { alertRulesQuery } from '@/integrations/alerts-api'
 import { triageQuery, viewerQuery } from '@/integrations/studio-api'
 import {
   whiskersLogPatternsQuery,
+  whiskersOpenPullRequestsQuery,
   whiskersProjectsQuery,
-  whiskersReviewsQuery,
 } from '@/integrations/whiskers'
+import { useMinute } from '@/shared/format-date'
+import type { ConsoleScope } from '../../console-scope'
 import type { ConsoleItemsResult } from '../types'
-import {
-  alertToConsoleItem,
-  issueToConsoleItem,
-  latestReviewPerOpenPullRequest,
-  logPatternToConsoleItem,
-  ownedIssueIds,
-  reviewToConsoleItem,
-} from '../utils'
-import { useInboxIssues } from './use-inbox-issues'
+import { answerOf, consoleItemsOf, isPatternsCut } from '../utils'
+import { CLOCK_REFRESH_MS } from '../values'
+import { useHeldIssues } from './use-held-issues'
 import { useSources } from './use-sources'
+import { useWaitingIssues } from './use-waiting-issues'
 
-/** Triage reads unresolved issues only: resolving or archiving one takes it out of the inbox. */
-export function useConsoleItems(): ConsoleItemsResult {
-  const reviews = useQuery({ ...whiskersReviewsQuery(), retry: false })
-  const logs = useQuery({ ...whiskersLogPatternsQuery(), retry: false })
+/**
+ * What waits for a person, what somebody owns and what is snoozed. Issues and log patterns are asked
+ * for by scope, so a busy project hides nothing of a quiet one; whoever shows the rest filters it.
+ */
+export function useConsoleItems(scope: ConsoleScope): ConsoleItemsResult {
+  const now = useMinute()
+  const reviews = useQuery({ ...whiskersOpenPullRequestsQuery(), retry: false })
+  const logs = useQuery({
+    ...whiskersLogPatternsQuery(scope.projectIds),
+    refetchInterval: CLOCK_REFRESH_MS,
+    retry: false,
+  })
   const alerts = useQuery({ ...alertRulesQuery(), retry: false })
   const decisions = useQuery({ ...triageQuery(), retry: false })
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
   const viewer = useQuery({ ...viewerQuery(), retry: false })
-  const viewerId = viewer.data?.id
-  const ownedIds = useMemo(
-    () => ownedIssueIds(decisions.data ?? [], viewerId),
-    [decisions.data, viewerId],
-  )
-  const { rows, total, source } = useInboxIssues(ownedIds)
+  const waiting = useWaitingIssues(scope)
+  const held = useHeldIssues(decisions.data, viewer.data?.id, now)
   const sources = useSources({
-    issues: source,
-    reviews,
-    logs,
+    issues: waiting.source,
+    held: held.source,
+    reviews: answerOf(reviews, reviews.data?.isCut),
+    logs: answerOf(logs, isPatternsCut(logs.data ?? [])),
     alerts,
     decisions,
     projects,
     viewer,
   })
 
-  const items = useMemo(() => {
-    const projectById = new Map((projects.data ?? []).map((project) => [project.id, project]))
-    return [
-      ...rows.map((issue) => issueToConsoleItem(issue, projectById.get(issue.projectId))),
-      ...latestReviewPerOpenPullRequest(reviews.data ?? []).map(reviewToConsoleItem),
-      ...(logs.data ?? []).map((pattern) =>
-        logPatternToConsoleItem(pattern, projectById.get(pattern.projectId)),
-      ),
-      ...(alerts.data ?? []).filter((rule) => rule.state === 'firing').map(alertToConsoleItem),
-    ].sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0))
-  }, [rows, reviews.data, logs.data, projects.data, alerts.data])
-
-  return { items, sources, unresolvedTotal: total }
+  const items = useMemo(
+    () =>
+      consoleItemsOf({
+        waiting: waiting.rows,
+        held: held.rows,
+        pulls: reviews.data?.pulls ?? [],
+        patterns: logs.data ?? [],
+        rules: alerts.data ?? [],
+        projects: projects.data ?? [],
+      }),
+    [waiting.rows, held.rows, reviews.data, logs.data, alerts.data, projects.data],
+  )
+  return { items, now, sources, beyond: waiting.beyond }
 }

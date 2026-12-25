@@ -2,8 +2,9 @@ import type { RecentTriageActivity } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
 import { repositoryName, type ScopedSubject } from '../../../shared/console-scope'
 import { shortRelease } from '../../../shared/issue-lifecycle'
+import { patternWords } from '../../../shared/log-pattern'
 import { reviewRing, whiskersActRing } from '../../../shared/ring-state'
-import type { FeedEntry, FeedLink, FeedSources } from '../types'
+import type { FeedEntry, FeedSources, FeedSubject } from '../types'
 import { PERSON_VERBS, REVIEW_VERBS, WHISKERS_VERBS } from '../values'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -31,17 +32,46 @@ function personVerb({ kind, data, actorUserId }: RecentTriageActivity): string {
   return typeof data?.assigneeName === 'string' ? `assigned ${data.assigneeName} to` : 'assigned'
 }
 
-function linkOf(entry: RecentTriageActivity, reviews: WhiskersReview[]): FeedLink | null {
-  if (entry.itemKind === 'issue') return { kind: 'issue', issueId: entry.itemRef }
-  const review = reviews.find(
-    (candidate) => slugOf(candidate) === entry.scope && `#${candidate.prNumber}` === entry.itemRef,
-  )
-  return review ? { kind: 'review', reviewId: review.id } : null
+const titleOf = (review: WhiskersReview) => [review.repo, review.title].filter(Boolean).join(' · ')
+
+function patternSubject(
+  { scope, itemRef }: RecentTriageActivity,
+  { patterns, projects }: FeedSources,
+): FeedSubject {
+  const projectId = scope.match(PROJECT_SCOPE)?.[1]
+  const pattern = patterns.find((one) => one.projectId === projectId && one.hash === itemRef)
+  const project = projects.find(({ id }) => id === projectId)
+  const unnamed = ['A log pattern', project?.name].filter(Boolean).join(' in ')
+  return {
+    reference: null,
+    subject: pattern ? patternWords(pattern.pattern) : unnamed,
+    link: pattern ? { kind: 'logs', pattern } : null,
+  }
 }
 
-function activityEntry(entry: RecentTriageActivity, { titles, reviews }: FeedSources): FeedEntry {
+function subjectOf(entry: RecentTriageActivity, sources: FeedSources): FeedSubject {
+  const { itemKind, itemRef, scope } = entry
+  if (itemKind === 'log') return patternSubject(entry, sources)
+  if (itemKind === 'issue') {
+    const subject = sources.titles.get(itemRef) ?? `issue ${itemRef.slice(0, 8)}`
+    return { reference: null, subject, link: { kind: 'issue', issueId: itemRef } }
+  }
+  const review = sources.reviews.find(
+    (candidate) => slugOf(candidate) === scope && `#${candidate.prNumber}` === itemRef,
+  )
+  if (!review)
+    return { reference: null, subject: `${repositoryName(scope)} ${itemRef}`, link: null }
+  return {
+    reference: itemRef,
+    subject: titleOf(review),
+    link: { kind: 'review', reviewId: review.id },
+  }
+}
+
+function activityEntry(entry: RecentTriageActivity, sources: FeedSources): FeedEntry {
   const isWhiskers = entry.actorUserId === null
   const release = entry.data?.release
+  const { reference, subject, link } = subjectOf(entry, sources)
   return {
     id: `activity:${entry.id}`,
     at: entry.createdAt,
@@ -51,13 +81,11 @@ function activityEntry(entry: RecentTriageActivity, { titles, reviews }: FeedSou
     verb: isWhiskers
       ? (WHISKERS_VERBS[entry.kind] ?? entry.kind.replaceAll('_', ' '))
       : personVerb(entry),
-    reference: isWhiskers && typeof release === 'string' ? `in ${shortRelease(release)}` : null,
-    subject:
-      entry.itemKind === 'issue'
-        ? (titles.get(entry.itemRef) ?? `issue ${entry.itemRef.slice(0, 8)}`)
-        : `${repositoryName(entry.scope)} ${entry.itemRef}`,
+    reference:
+      isWhiskers && typeof release === 'string' ? `in ${shortRelease(release)}` : reference,
+    subject,
     ring: isWhiskers ? whiskersActRing(entry.kind) : null,
-    link: linkOf(entry, reviews),
+    link,
   }
 }
 
@@ -70,7 +98,7 @@ function reviewEntry(review: WhiskersReview): FeedEntry | null {
     person: null,
     verb: REVIEW_VERBS[verdict],
     reference: `#${review.prNumber}`,
-    subject: [review.repo, review.title].filter(Boolean).join(' · '),
+    subject: titleOf(review),
     ring: reviewRing(review),
     link: { kind: 'review', reviewId: review.id },
   }

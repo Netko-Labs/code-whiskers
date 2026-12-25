@@ -40,7 +40,8 @@ export function useLimitsForm(): LimitsForm {
       setEdits({})
       useConsoleStore.getState().flash('Limits saved')
     },
-    onError: (error) => useConsoleStore.getState().flash(`Not saved: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not saved: ${failureReason(error)}`),
   })
 
   return {

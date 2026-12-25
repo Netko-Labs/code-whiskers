@@ -21,5 +21,3 @@ export const MINIFIED_COLUMN = 500
 export const MAX_SPREAD_SHARES = 3
 /** Either side of an event, as whiskers reads its logs: a link must show at least the same ones. */
 export const LOG_WINDOW_MS = 15 * MINUTE_MS
-/** Entries of the activity shown at first, newest first. */
-export const RECENT_ACTIVITY = 8

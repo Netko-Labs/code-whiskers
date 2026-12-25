@@ -31,6 +31,10 @@ export type ErrorStateProps = {
   className?: string
 }
 
+export type SaysWhyProps = {
+  children: ReactNode
+}
+
 export type NoMatchTextInput = {
   /** One of what the list holds, e.g. "release". */
   noun: string

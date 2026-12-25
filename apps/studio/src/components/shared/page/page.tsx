@@ -1,4 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
+import { PAGE_GROUND } from '@/shared/dom-events'
 import { PAGE_SCROLLER, PAGE_WIDTH, type PageBodyProps, type PageProps } from './lib'
 
 /**
@@ -9,7 +10,12 @@ export function Page({ children, className }: PageProps) {
   return (
     <div
       data-scroll-restoration-id={PAGE_SCROLLER}
-      className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto', className)}
+      {...{ [PAGE_GROUND]: '' }}
+      tabIndex={-1}
+      className={cn(
+        'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto outline-none',
+        className,
+      )}
     >
       {children}
     </div>

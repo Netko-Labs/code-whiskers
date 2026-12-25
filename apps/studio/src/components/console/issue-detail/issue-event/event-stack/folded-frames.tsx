@@ -18,7 +18,7 @@ export function FoldedFrames({ frames, reason, isOpenAtFirst }: FoldedFramesProp
         type="button"
         aria-expanded={isOpen}
         onClick={() => setOpen(!isOpen)}
-        className="focus-ring-inset flex w-full items-center justify-between gap-2 px-4 py-1.5 text-left text-muted-foreground transition-colors duration-fast hover:bg-surface-hover hover:text-body"
+        className="focus-ring-inset flex w-full items-center justify-between gap-2 px-4 py-1.5 pointer-coarse:py-2.5 text-left text-muted-foreground transition-colors duration-fast hover:bg-surface-hover hover:text-body"
       >
         {FOLD_LABEL[reason](countOf(frames.length, 'frame'))}
         <IconChevronRight

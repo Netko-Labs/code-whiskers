@@ -5,7 +5,7 @@ import { type CollapsedGroups, NAV_ICON_BUTTON, PROJECTS_GROUP, useNavProjects }
 
 /** Projects are data, not sections: the group grows with them and keeps a "new" door. */
 export function ConsoleNavProjects({ collapsed, toggle }: CollapsedGroups) {
-  const { items } = useNavProjects()
+  const items = useNavProjects()
 
   return (
     <ConsoleNavGroup

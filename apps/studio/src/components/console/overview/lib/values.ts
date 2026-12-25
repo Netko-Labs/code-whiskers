@@ -1,5 +1,6 @@
 import type { OverviewRange } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../shared/console-model'
+import type { Outage } from '../../shared/outage'
 import type { LaneKey, SignalGaps } from './types'
 
 export const DEFAULT_RANGE: OverviewRange = '7d'
@@ -43,6 +44,7 @@ export const ATTENTION_KINDS = {
   returned: ['issue back from the archive', 'issues back from the archive'],
   spiking: ['spike', 'spikes'],
   blocked: ['blocked pull request', 'blocked pull requests'],
+  person: ['pull request that needs a person', 'pull requests that need a person'],
   failed: ['failed review', 'failed reviews'],
   new: ['new issue', 'new issues'],
   log: ['noisy log pattern', 'noisy log patterns'],
@@ -55,8 +57,15 @@ export const NO_GAPS: SignalGaps = {
   missing: [],
   waiting: [],
   isRefused: false,
-  isCut: false,
+  cut: null,
   staleSince: null,
+  outage: null,
+}
+
+/** For an operator, once waiting has not helped. */
+export const OUTAGE_ADVICE: Partial<Record<Outage, string>> = {
+  unreachable: 'If it stays silent, check WHISKERS_URL and the worker’s logs.',
+  degraded: 'If it stays away, check the worker’s DATABASE_URL.',
 }
 
 /** How long a slow list may hold the headline before it speaks for the others. */
@@ -68,6 +77,9 @@ export const PERSON_VERBS: Record<string, string> = {
   archived: 'archived',
   unarchived: 'brought back',
   commented: 'commented on',
+  done: 'marked done',
+  snoozed: 'snoozed',
+  moved_back: 'moved back',
 }
 
 /** Whiskers' own lines lead with its ring, so they start at the verb. */

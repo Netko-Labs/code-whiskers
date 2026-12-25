@@ -14,13 +14,12 @@ import type { IssueArchiveMenuProps } from './lib'
 export function IssueArchiveMenu({
   trigger,
   onSelect,
-  isOpen,
-  onOpenChange,
+  triggerRef,
   align = 'end',
 }: IssueArchiveMenuProps) {
   return (
-    <DropdownMenu open={isOpen} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger render={trigger} />
+    <DropdownMenu>
+      <DropdownMenuTrigger ref={triggerRef} render={trigger} />
       <DropdownMenuContent align={align} sideOffset={6} className="w-auto min-w-52">
         {ARCHIVE_GROUPS.map((group, index) => (
           <Fragment key={group.label}>

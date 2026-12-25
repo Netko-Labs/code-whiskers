@@ -22,8 +22,17 @@ export type PullRequestRef = {
 }
 
 export type PullRequestListParams = {
-  state: PullRequestState
+  state: PullRequestState | 'all'
   repository?: string
+  /** An organization's; a repository is narrower and wins. */
+  owner?: string
   q?: string
   author?: string
+}
+
+export type OpenPullRequests = {
+  /** The ones that wait for a person first. */
+  pulls: WhiskersPullRequest[]
+  /** There are more open ones than were read. */
+  isCut: boolean
 }

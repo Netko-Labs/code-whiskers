@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import type { Repository, RepositoryChange } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
+import type { ConsoleScope } from '../../../shared/console-scope'
 import type { DialogSubject } from '../../../shared/form-dialog'
 
 export type RepositoryTab = 'all' | 'on' | 'paused'
@@ -39,6 +40,7 @@ export type RepositoryListView =
   | 'failed'
   | 'no-organization'
   | 'none-given'
+  | 'empty-scope'
   | 'no-matches'
   | 'empty-tab'
   | 'rows'
@@ -49,12 +51,15 @@ export type RepositoryListInput = {
   total: number | undefined
   isFailed: boolean
   isSearched: boolean
+  /** There are repositories, and none in the organization picked. */
+  isScopeEmpty: boolean
   /** Missing until the organizations are read. */
   hasOrganization: boolean | undefined
 }
 
 export type RepositoryListState = {
   view: RepositoryListView
+  scope: ConsoleScope
   groups: RepositoryGroup[]
   /** Every repository, whatever the tab and the search leave of them. */
   entries: RepositoryEntry[]

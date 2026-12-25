@@ -1,10 +1,13 @@
+import { PAGE_GROUND } from '@/shared/dom-events'
 import { CommandPalette } from '../command-palette'
 import { ConsoleRail, ConsoleSidebar, ConsoleTabBar } from '../console-nav'
 import { ConsoleTopbar } from '../console-topbar'
+import { OutageNote, OutageReason } from '../shared/outage'
+import { PAGE_BODY_ID } from '../shared/page-focus'
 import { ShortcutsSheet } from '../shortcuts-sheet'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleToast } from './console-toast'
-import { type ConsoleShellProps, PAGE_BODY_ID, useShellEffects } from './lib'
+import { type ConsoleShellProps, useShellEffects } from './lib'
 import { SkipLink } from './skip-link'
 
 /**
@@ -34,14 +37,16 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
           <ConsoleTopbar />
           <div
             id={PAGE_BODY_ID}
+            {...{ [PAGE_GROUND]: '' }}
             tabIndex={-1}
             className="relative flex min-h-0 min-w-0 flex-1 rounded-[inherit] bg-background outline-none [view-transition-name:page]"
           >
-            {children}
+            <OutageReason>{children}</OutageReason>
           </div>
           <ConsoleToast />
         </main>
       </div>
+      <OutageNote isStrip />
       <ConsoleTabBar />
       <CommandPalette />
       <ShortcutsSheet />

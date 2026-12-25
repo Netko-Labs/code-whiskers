@@ -25,7 +25,8 @@ export function useProjectDeletion(project: WhiskersProject): ProjectDeletion {
       useConsoleStore.getState().flash(`${project.name} deleted`)
       return navigate({ to: '/console/projects', search: { scope: undefined }, replace: true })
     },
-    onError: (error) => useConsoleStore.getState().flash(`Not deleted: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not deleted: ${failureReason(error)}`),
   })
 
   // Once the page has left: before that, an emptied cache makes it read the deleted project again.

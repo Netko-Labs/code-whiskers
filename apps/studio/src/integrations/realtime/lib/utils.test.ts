@@ -17,12 +17,14 @@ describe('invalidateMissed', () => {
   test('a decision made while the socket was down is read again, not only what whiskers holds', () => {
     const issues = [WHISKERS_QUERY_KEY, 'issues', 'list']
     const triage = [STUDIO_QUERY_KEY, 'triage']
+    const thread = [STUDIO_QUERY_KEY, 'triage-comments', 'netko/api', 'review', '#7']
     const firings = [STUDIO_QUERY_KEY, 'alert-firings']
     const members = [STUDIO_QUERY_KEY, 'members']
-    const client = clientHolding(issues, triage, firings, members)
+    const client = clientHolding(issues, triage, thread, firings, members)
     invalidateMissed(client)
     expect(isStale(client, issues)).toBe(true)
     expect(isStale(client, triage)).toBe(true)
+    expect(isStale(client, thread)).toBe(true)
     expect(isStale(client, firings)).toBe(true)
     expect(isStale(client, members)).toBe(false)
   })
@@ -35,8 +37,16 @@ describe('topicKeys', () => {
     expect(keys).not.toContainEqual([WHISKERS_QUERY_KEY, 'reviews'])
   })
 
-  test('a review that changed refreshes what people decided about its findings as well', () => {
-    expect(topicKeys(['reviews'])).toContainEqual([STUDIO_QUERY_KEY, 'triage'])
+  test('a comment refreshes what people decided and nothing the worker holds', () => {
+    expect(topicKeys(['triage'])).toEqual([
+      [STUDIO_QUERY_KEY, 'triage'],
+      [STUDIO_QUERY_KEY, 'triage-activity'],
+      [STUDIO_QUERY_KEY, 'triage-comments'],
+    ])
+  })
+
+  test('a busy hour of errors does not read every decision again each second', () => {
+    expect(topicKeys(['issues'])).not.toContainEqual([STUDIO_QUERY_KEY, 'triage'])
   })
 
   test('a key two topics share is asked for once', () => {

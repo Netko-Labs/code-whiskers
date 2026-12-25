@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
 import { whiskersReviewedRepositoriesQuery } from '@/integrations/whiskers'
+import { isInScope, useOrganizationScope } from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import type { RepositoryFilter, RepositoryListState } from '../types'
 import {
@@ -12,11 +13,19 @@ import {
   tabCounts,
 } from '../utils'
 
-/** Every repository GitHub lists for the viewer, with when each was last reviewed. */
+/** Every repository GitHub lists for the viewer in the organization picked, with its last review. */
 export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryListState {
-  const { data, isError, isRefetchError } = useQuery({ ...repositoriesQuery(), retry: false })
+  const scope = useOrganizationScope()
+  const repositories = useQuery({ ...repositoriesQuery(), retry: false })
   const reviewed = useQuery({ ...whiskersReviewedRepositoriesQuery(), retry: false })
   const organizations = useQuery({ ...organizationsQuery(), retry: false })
+  const data = useMemo(
+    () =>
+      repositories.data?.filter(({ owner, name }) =>
+        isInScope(scope, { repository: `${owner}/${name}` }),
+      ),
+    [repositories.data, scope],
+  )
   const entries = useMemo(() => repositoryEntries(data ?? [], reviewed.data), [data, reviewed.data])
   const shown = shownRepositories(entries, { tab, query })
 
@@ -24,15 +33,17 @@ export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryL
     view: repositoryListView({
       shown: shown.length,
       total: data?.length,
-      isFailed: isError,
+      isFailed: repositories.isError,
       isSearched: query.trim() !== '',
+      isScopeEmpty: !!repositories.data?.length && data?.length === 0,
       hasOrganization:
         organizations.isError || (organizations.data && organizations.data.length > 0),
     }),
+    scope,
     groups: groupByOwner(shown),
     entries,
     counts: data && tabCounts(data),
-    isRefreshFailed: isRefetchError,
+    isRefreshFailed: repositories.isRefetchError,
     reviews: reviewed.data ? 'ready' : reviewed.isError ? 'failed' : 'pending',
     retry: useRetryFailed(),
   }

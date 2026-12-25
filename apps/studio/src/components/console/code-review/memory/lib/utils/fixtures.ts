@@ -45,6 +45,7 @@ export const repositoryWith = (id: number, name: string, installationId = 7) =>
 export const scopeOf = (repository: string | null, projectIds?: string[]): ConsoleScope =>
   repository || projectIds
     ? {
+        ...UNSCOPED,
         value: repository ?? 'project:1',
         repository,
         projectIds,

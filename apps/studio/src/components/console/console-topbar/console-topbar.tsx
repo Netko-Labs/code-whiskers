@@ -1,5 +1,6 @@
 import { IconChevronLeft, IconHelpCircle } from '@tabler/icons-react'
 import { ConsoleNotifications } from '../console-nav'
+import { OutageNote } from '../shared/outage'
 import { useConsoleStore } from '../use-console-store'
 import { ConsoleBreadcrumbs } from './console-breadcrumbs'
 import { CrumbLink } from './crumb-link'
@@ -25,7 +26,7 @@ export function ConsoleTopbar() {
         <CrumbLink
           crumb={parent}
           aria-label={`Back to ${parent.label}`}
-          className="-ml-2 focus-ring flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground md:hidden"
+          className="-ml-2 focus-ring tap-area flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground md:hidden"
         >
           <IconChevronLeft className="size-5" stroke={1.75} />
         </CrumbLink>
@@ -35,6 +36,7 @@ export function ConsoleTopbar() {
         ref={registerMetaSlot}
         className="flex shrink-0 items-center gap-2 font-mono text-2xs text-muted-foreground tabular-nums"
       />
+      <OutageNote />
       <div ref={registerActionsSlot} className="ml-auto flex min-w-0 items-center gap-1.5" />
       <ConsoleNotifications className="hover:bg-surface-hover" />
       <button

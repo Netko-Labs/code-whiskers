@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
+import { PageFailed } from '@/components/console'
 import { PAGE_SCROLLER } from '@/components/shared/page'
 import { reportQueryError } from '@/integrations/observability'
 import { getContext } from '@/integrations/tanstack-query'
@@ -21,6 +22,8 @@ export const getRouter = () => {
     defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ['route'] : false) },
     // Loader and render errors land in route boundaries; a server response is the server's to report.
     defaultOnCatch: reportQueryError,
+    // Every page of the console, each inside the shell; what is not a page of it names its own.
+    defaultErrorComponent: PageFailed,
     context: {
       queryClient,
     },

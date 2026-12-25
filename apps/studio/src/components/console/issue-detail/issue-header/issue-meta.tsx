@@ -1,6 +1,7 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ButtonKey } from '@/components/shared/kbd'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import type { IssueMetaProps } from '../lib'
@@ -27,10 +28,11 @@ export function IssueMeta({ issue, isPage }: IssueMetaProps) {
         <Link
           to="/console/issues/$issueId"
           params={{ issueId: issue.id }}
-          title="Open the issue on its own page"
-          className={`${QUIET_LINK} font-mono`}
+          aria-keyshortcuts="Enter"
+          className={`${QUIET_LINK} inline-flex items-center gap-1.5`}
         >
-          {issue.id.slice(0, 8)}
+          Open the issue
+          <ButtonKey name="enter" />
         </Link>
       )}
     </>

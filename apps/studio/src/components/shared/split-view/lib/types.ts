@@ -8,6 +8,8 @@ export type SplitViewProps = {
   onBack?: () => void
   /** The list's name ("Inbox"), said on the way back; without it the button reads "Back". */
   backLabel?: string
+  /** Stands at the end of the way back, such as the way to the next item. */
+  backActions?: ReactNode
   /** Percent as a string ("42") or pixels as a number, per react-resizable-panels. */
   listDefaultSize?: number | string
   listMinSize?: number | string
@@ -17,7 +19,7 @@ export type SplitViewProps = {
 
 export type SplitCoverProps = Pick<
   SplitViewProps,
-  'list' | 'detail' | 'onBack' | 'backLabel' | 'className'
+  'list' | 'detail' | 'onBack' | 'backLabel' | 'backActions' | 'className'
 >
 
 export type CoverFocus = {

@@ -1,5 +1,5 @@
 import type { RealtimeCaller, RealtimeRefusal } from '@code-whiskers/studio-api'
-import type { RealtimeTopic } from '@code-whiskers/studio-domain'
+import type { RealtimeServerMessage, RealtimeTopic } from '@code-whiskers/studio-domain'
 
 export type RealtimeContext = { caller: RealtimeCaller | RealtimeRefusal }
 
@@ -12,3 +12,5 @@ export type Announcer = {
   announce(topics: RealtimeTopic[]): void
   stop(): void
 }
+
+export type Invalidation = Extract<RealtimeServerMessage, { type: 'invalidate' }>

@@ -1,7 +1,7 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { KeyValueSkeleton, PAGE_COLUMNS, Page, SectionSkeleton } from '@/components/shared/page'
+import { ActivitySkeleton } from '../shared/item-activity'
 import { EventSkeleton } from './issue-event'
-import { ActivitySkeleton } from './issue-rail'
 import { TimelineSkeleton } from './issue-timeline'
 
 /** The layout of the page before any of it is known. */

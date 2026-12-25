@@ -1,7 +1,8 @@
 import { KeyValueSkeleton } from '@/components/shared/page'
+import { issueTriageRef } from '../../shared/console-data'
+import { ItemActivity } from '../../shared/item-activity'
 import { SuspectCommits } from '../../shared/release-ui'
 import type { IssueRailProps } from '../lib'
-import { IssueActivity } from './issue-activity'
 import { IssueSpread } from './issue-spread'
 
 /**
@@ -16,7 +17,7 @@ export function IssueRail({ issue, detail, isFailed }: IssueRailProps) {
     >
       <div className="flex min-w-0 flex-col gap-8">
         <SuspectCommits issueId={issue.id} projectId={issue.projectId} />
-        <IssueActivity issue={issue} />
+        <ItemActivity subject={issueTriageRef(issue)} noun="issue" level={issue.level} />
       </div>
       {detail && <IssueSpread detail={detail} />}
       {!detail && !isFailed && <KeyValueSkeleton rows={4} />}

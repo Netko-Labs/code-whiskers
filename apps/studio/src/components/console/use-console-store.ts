@@ -36,7 +36,6 @@ function rememberRead(news: string[]): void {
 /** UI coordination only — triage decisions, comments and people are server state. */
 export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   isNavCollapsed: false,
-  orgLogin: null,
   readNews: new Set(),
   drafts: {},
   isPaletteOpen: false,
@@ -52,7 +51,6 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
     set({ isNavCollapsed })
   },
 
-  pickOrg: (orgLogin) => set({ orgLogin }),
   markRead: (news) => {
     rememberRead(news)
     set((state) => ({ readNews: new Set([...state.readNews, ...news]) }))
@@ -66,5 +64,6 @@ export const useConsoleStore = create<ConsoleStore>((set, get) => ({
   setMetaSlot: (metaSlot) => set({ metaSlot }),
 
   flash: (message, onUndo) => set({ toast: { message, onUndo } }),
+  flashFailure: (message) => set({ toast: { message, isFailure: true } }),
   clearToast: () => set({ toast: null }),
 }))

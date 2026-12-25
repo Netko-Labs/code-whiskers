@@ -26,7 +26,7 @@ export function useInstallationDecision(): InstallationDecision {
     },
     onError: (error, input, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
-      useConsoleStore.getState().flash(decisionFailure(input, error))
+      useConsoleStore.getState().flashFailure(decisionFailure(input, error))
     },
     onSuccess: async (_result, input) => {
       useConsoleStore.getState().flash(decisionMessage(input))

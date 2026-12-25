@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from 'react'
+import { isFocusAdrift } from '@/shared/dom-events'
 import { historyKey, isFocusIn, noteVisit, rowAt, stopsIn } from '../utils'
 
 /** The address of the row each entry of the history was left at. */
@@ -10,9 +11,7 @@ export function useWayBack(ref: RefObject<HTMLElement | null>): void {
     const list = ref.current
     if (!list) return
     const address = leftAt.get(historyKey(window.history.state))
-    if (address && document.activeElement === document.body) {
-      rowAt(list, address)?.focus({ preventScroll: true })
-    }
+    if (address && isFocusAdrift()) rowAt(list, address)?.focus({ preventScroll: true })
 
     const note = () => {
       const opens = stopsIn(list).find(isFocusIn)?.getAttribute('href')

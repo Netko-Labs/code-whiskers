@@ -15,6 +15,8 @@ export type ConsoleNavItem = {
   params?: { bucket: TriageBucket } | { projectId: string }
   /** Lit on its own page only, not on the pages under it. */
   isExact?: boolean
+  /** Addresses that belong to it without standing under its own. */
+  covers?: string[]
 }
 
 export type ConsoleNavGroup = {

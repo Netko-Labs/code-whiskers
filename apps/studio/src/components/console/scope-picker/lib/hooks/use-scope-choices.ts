@@ -5,6 +5,7 @@ import { repositoriesQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import {
   countSources,
+  cutNote,
   inboxItems,
   unansweredOf,
   useConsoleItems,
@@ -13,77 +14,80 @@ import {
 import {
   isInScope,
   projectScopeValue,
-  repositoryName,
   resolveScope,
   useConsoleScope,
+  useOrganizationScope,
 } from '../../../shared/console-scope'
-import { useConsoleStore } from '../../../use-console-store'
-import type { ScopeChoice, ScopeChoices } from '../types'
-import { currentChoice } from '../utils'
+import { useRetryFailed } from '../../../shared/failed-reads'
+import type { ScopeChoices } from '../types'
+import { currentChoice, everythingIn, projectChoices, repositoryChoices, stateOf } from '../utils'
 
-/** Repositories from the GitHub sync plus any a review names; projects only when unlinked. */
+/** Repositories from the GitHub sync plus any an item names; projects only when unlinked. */
 export function useScopeChoices(): ScopeChoices {
   const navigate = useNavigate()
+  const retry = useRetryFailed()
   const scope = useConsoleScope()
-  const orgLogin = useConsoleStore((s) => s.orgLogin)
-  const { items, sources } = useConsoleItems()
+  const wide = useOrganizationScope()
+  const { items, now, sources, beyond } = useConsoleItems(wide)
   const records = useTriageRecords()
-  const { data: synced } = useQuery({ ...repositoriesQuery(), retry: false })
-  const { data: projects } = useQuery({ ...whiskersProjectsQuery(), retry: false })
+  const synced = useQuery({ ...repositoriesQuery(), retry: false })
+  const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
+  const state = stateOf([synced, projects])
 
   return useMemo(() => {
-    const { missing, waiting } = unansweredOf(sources, countSources({ isScoped: true }))
+    const reads = countSources({ isScoped: true })
+    const { missing, waiting } = unansweredOf(sources, reads)
     const isTotal = missing.length + waiting.length === 0
-    const open = inboxItems(items, records, orgLogin)
-    const countIn = (value: string | null) => {
-      if (!isTotal) return null
-      const choice = resolveScope(value, projects ?? [])
-      return open.filter((item) => isInScope(choice, item)).length
+    const isCut = cutNote(sources, reads) !== null
+    const open = inboxItems(items, records, wide, now)
+    const known = projects.data ?? []
+    const countIn = (value: string) => {
+      const choice = resolveScope(value, known)
+      return {
+        count: isTotal ? open.filter((item) => isInScope(choice, item)).length : null,
+        isFloor: isCut || beyond.count !== 0,
+      }
     }
-    const inOrg = (slug: string) =>
-      !orgLogin || slug.toLowerCase().startsWith(`${orgLogin.toLowerCase()}/`)
 
-    const slugs = new Map<string, string>()
-    for (const repo of synced ?? [])
-      slugs.set(`${repo.owner}/${repo.name}`.toLowerCase(), `${repo.owner}/${repo.name}`)
-    for (const item of items)
-      if (item.repository) slugs.set(item.repository.toLowerCase(), item.repository)
+    const slugs = [
+      ...(synced.data ?? []).map(({ owner, name }) => `${owner}/${name}`),
+      ...items.flatMap(({ repository }) => repository ?? []),
+    ].filter((repository) => isInScope(wide, { repository }))
+    const repositories = repositoryChoices(slugs, countIn)
+    // Without a repository there is nobody to say which organization a project belongs to.
+    const unlinked = wide.organization
+      ? []
+      : projectChoices(
+          known.filter((project) => !project.repository),
+          (id) => countIn(projectScopeValue(id)),
+        )
 
-    const repositories: ScopeChoice[] = [...slugs.values()]
-      .filter(inOrg)
-      .map((slug) => ({
-        value: slug,
-        kind: 'repository' as const,
-        label: repositoryName(slug),
-        detail: slug,
-        count: countIn(slug),
-      }))
-      .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.label.localeCompare(b.label))
-
-    const unlinked: ScopeChoice[] = (projects ?? [])
-      .filter((project) => !project.repository)
-      .map((project) => ({
-        value: projectScopeValue(project.id),
-        kind: 'project' as const,
-        label: project.name,
-        detail: `project ${project.id} · no repository`,
-        count: countIn(projectScopeValue(project.id)),
-      }))
-
-    const all: ScopeChoice = {
-      value: null,
-      kind: 'all',
-      label: 'All repositories',
-      detail: 'Everything this instance sees',
-      count: countIn(null),
-    }
+    const all = everythingIn(wide, {
+      count: isTotal ? open.length + (beyond.count ?? 0) : null,
+      isFloor: isCut,
+    })
     return {
       repositories,
       projects: unlinked,
       all,
       current: currentChoice(scope, [...repositories, ...unlinked], all),
+      state,
+      retry,
       pick: (value) =>
         navigate({ to: '.', search: (prev) => ({ ...prev, scope: value ?? undefined }) }),
     }
-  }, [items, sources, records, synced, projects, orgLogin, scope, navigate])
+  }, [
+    items,
+    now,
+    sources,
+    beyond,
+    records,
+    synced.data,
+    projects.data,
+    wide,
+    scope,
+    state,
+    retry,
+    navigate,
+  ])
 }

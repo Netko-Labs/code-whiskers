@@ -144,10 +144,6 @@ export type DeleteRuleDialogProps = {
   rule: AlertRule
 }
 
-export type RuleHistoryProps = {
-  ruleId: string
-}
-
 export type TriggerOptionProps = {
   trigger: AlertTrigger
   isChosen: boolean

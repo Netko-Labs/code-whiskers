@@ -1,4 +1,5 @@
 import { ErrorState, NotFound } from '@/components/shared/empty-state'
+import { useMinute } from '@/shared/format-date'
 import { useTabName } from '../../../console-topbar'
 import { type ProjectGateProps, useProject } from './lib'
 
@@ -6,6 +7,7 @@ import { type ProjectGateProps, useProject } from './lib'
 export function ProjectGate({ projectId, skeleton, children }: ProjectGateProps) {
   const { project, isMissing, isError, retry } = useProject(projectId)
   useTabName(project?.name)
+  useMinute()
 
   if (project) return children(project)
   if (isMissing) {

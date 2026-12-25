@@ -1,16 +1,17 @@
 import { LiveDot } from '@/components/shared/status'
-import { useRealtimeState } from '@/integrations/realtime'
+import { useIsLive } from '../../../shared/live-status'
 import { isPinned } from '../telemetry-time'
-import { useWorkerPulse, type WindowStatusProps, windowStatusOf } from './lib'
+import { useWorkerPulse, type WindowStatusProps } from './lib'
 
+/** An exact window stands still; one that slides is live once the worker has answered. */
 export function WindowStatus({ search }: WindowStatusProps) {
   const isFixed = isPinned(search)
-  const pulse = useWorkerPulse(!isFixed)
-  const connection = useRealtimeState()
+  const hasPulse = useWorkerPulse(!isFixed)
+  const isLive = useIsLive()
 
   return (
     <span role="status" className="inline-flex">
-      <LiveDot {...windowStatusOf(isFixed, connection, pulse)} />
+      {isFixed ? <LiveDot isLive={false} /> : isLive && hasPulse && <LiveDot />}
     </span>
   )
 }

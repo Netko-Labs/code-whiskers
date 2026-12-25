@@ -1,0 +1,18 @@
+import { PAGE_GROUND } from '@/shared/dom-events'
+import { PAGE_BODY_ID, PAGE_KEYS } from './constants'
+
+/** On the page's own scroller, so that the arrows and Space move it; else on what it stands in. */
+export function focusPage(page = document.getElementById(PAGE_BODY_ID)): void {
+  const scroller = page?.querySelector<HTMLElement>(`:scope > [${PAGE_GROUND}]`)
+  const ground = scroller ?? page
+  ground?.focus({ preventScroll: true })
+}
+
+/**
+ * A page keeps the focus for its own keys only. Whatever another key opens gives the focus back to
+ * the first button inside what had it, and to its own trigger when nothing had.
+ */
+export function letGoOfPage({ key, target }: Pick<KeyboardEvent, 'key' | 'target'>): void {
+  if (!(target instanceof HTMLElement) || !target.hasAttribute(PAGE_GROUND)) return
+  if (!PAGE_KEYS.includes(key)) target.blur()
+}

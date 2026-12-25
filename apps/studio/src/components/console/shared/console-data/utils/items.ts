@@ -1,221 +1,104 @@
-import { countOf, formatInteger } from '@/components/shared/stats'
-import {
-  type IssueBadge,
-  loudestBadge,
-  pullRequestState,
-  type WhiskersIssue,
-  type WhiskersLogPattern,
-  type WhiskersProject,
-  type WhiskersReview,
+import { formatInteger } from '@/components/shared/stats'
+import type {
+  WhiskersIssue,
+  WhiskersLogPattern,
+  WhiskersProject,
+  WhiskersPullRequest,
+  WhiskersReview,
 } from '@/integrations/whiskers'
-import { formatAge, formatAgo, formatTimeOfDay } from '@/shared/format-date'
-import type { ConsoleItem, ConsoleSeverity } from '../../console-model'
+import { listedFacts, needsYou } from '../../../code-review/shared/review-model'
+import type { ConsoleItem } from '../../console-model'
+import { patternWords } from '../../log-pattern'
+import { LOG_PATTERNS_READ } from '../values'
 
-const ISSUE_SEVERITY = new Map<string, ConsoleSeverity>([
-  ['fatal', 'critical'],
-  ['error', 'critical'],
-  ['warning', 'warning'],
-  ['info', 'info'],
-])
+const projectLabel = (projectId: string, project: WhiskersProject | undefined): string =>
+  project?.name ?? `project ${projectId}`
 
-const VERDICT_SEVERITY: Record<string, ConsoleSeverity> = {
-  request_changes: 'critical',
-  comment: 'warning',
-  approve: 'ok',
-}
-
-const ISSUE_BADGE_WORDS: Record<IssueBadge, string> = {
-  regressed: 'regressed',
-  returned: 'back from the archive',
-  spiking: 'spiking',
-  new: 'new',
-}
-
-const NO_READ = 'Whiskers has not written a read for this one yet.'
-
-function shortId(id: string) {
-  return id.slice(0, 8)
-}
-
-function projectLabel(projectId: string, project: WhiskersProject | undefined): string {
-  return project?.name ?? `project ${projectId}`
-}
-
+/** Whether it waits is the worker's to say: an issue asked for by id is only somebody's. */
 export function issueToConsoleItem(
   issue: WhiskersIssue,
   project: WhiskersProject | undefined,
+  isWaiting = issue.badges.length > 0,
 ): ConsoleItem {
-  const isOpen = issue.status === 'unresolved'
-  const severity = isOpen ? (ISSUE_SEVERITY.get(issue.level) ?? 'warning') : 'ok'
-  const name = projectLabel(issue.projectId, project)
   const scope = `project:${issue.projectId}`
-  const where = issue.culprit ? ` · ${issue.culprit}` : ''
-
   return {
     id: `${scope}/${issue.id}`,
-    handle: shortId(issue.id),
-    triage: { scope, itemKind: 'issue', itemRef: issue.id },
-    sourceId: issue.id,
-    at: issue.lastSeen,
+    handle: issue.id.slice(0, 8),
     kind: 'error',
+    triage: { scope, itemKind: 'issue', itemRef: issue.id },
+    at: issue.lastSeen,
+    title: issue.title,
     repository: project?.repository ?? null,
     projectId: issue.projectId,
-    scopeLabel: name,
-    label: issue.level,
-    severity,
-    age: formatAge(issue.lastSeen),
-    title: issue.title,
-    subtitle: `${name} · ${issue.level}${where}`,
-    meta: countOf(issue.eventCount, 'event'),
-    badge: issue.level.toUpperCase(),
-    badge2: '',
-    confidence: 'from ingest',
-    read: NO_READ,
+    scopeLabel: projectLabel(issue.projectId, project),
+    isWaiting,
     issue,
   }
 }
 
-function reviewOutcome({ status, findingCount }: WhiskersReview): string {
-  if (status === 'failed') return 'review failed'
-  if (status === 'pending') return 'waiting for its turn'
-  if (status === 'running') return 'still reviewing'
-  return findingCount === 0 ? 'no findings' : countOf(findingCount, 'finding')
+/** What the head of its pane says about it. */
+function reviewFacts(review: WhiskersReview) {
+  const { owner, repo, prNumber, additions, deletions } = review
+  const hasSize = additions !== null || deletions !== null
+  return {
+    sourceId: review.id,
+    url: `https://github.com/${owner}/${repo}/pull/${prNumber}`,
+    diff: hasSize ? `+${formatInteger(additions ?? 0)} −${formatInteger(deletions ?? 0)}` : '—',
+    author: review.author ?? owner,
+  }
 }
 
-export function reviewToConsoleItem(review: WhiskersReview): ConsoleItem {
-  const failed = review.status === 'failed'
-  const severity = failed
-    ? 'critical'
-    : review.verdict
-      ? (VERDICT_SEVERITY[review.verdict] ?? 'info')
-      : 'info'
-  const slug = `${review.owner}/${review.repo}`
-  const findings = review.findingCount
-  // Cheap models drop `summary`, so it arrives as an empty string rather than null.
-  const summary = review.summary?.trim()
-
-  const handle = `#${review.prNumber}`
-
+/** An open pull request, by the review that says where it stands. Null while nobody reviewed it. */
+export function pullToConsoleItem(pull: WhiskersPullRequest): ConsoleItem | null {
+  const loop = listedFacts(pull)
+  const review = loop.review ?? pull.latest
+  if (!review) return null
+  const slug = `${pull.owner}/${pull.repo}`
+  const handle = `#${pull.number}`
+  const at = review.completedAt ?? review.createdAt
   return {
     id: `${slug}${handle}`,
     handle,
-    triage: { scope: slug, itemKind: 'review', itemRef: handle },
-    sourceId: review.id,
-    url: `https://github.com/${slug}/pull/${review.prNumber}`,
-    commit: review.headSha,
-    at: review.completedAt ?? review.createdAt,
     kind: 'review',
+    triage: { scope: slug, itemKind: 'review', itemRef: handle },
+    at,
+    title: pull.title ?? review.title ?? `${slug}${handle}`,
     repository: slug,
-    scopeLabel: review.repo,
-    label: failed ? 'Review failed' : `Review · #${review.prNumber}`,
-    severity,
-    age: formatAge(review.completedAt ?? review.createdAt),
-    title:
-      review.title ?? (summary ? (summary.split('\n')[0] ?? slug) : `${slug}#${review.prNumber}`),
-    subtitle: `${review.author ?? review.owner} · ${review.headSha.slice(0, 7)} · ${formatDiff(review)}`,
-    meta: reviewOutcome(review),
-    badge: failed ? 'FAILED' : 'REVIEW',
-    badge2: findings === 0 ? 'NO FINDINGS' : `${findings} FINDING${findings === 1 ? '' : 'S'}`,
-    confidence: review.model ?? 'whiskers',
-    read: summary
-      ? summary
-          .split('\n')
-          .filter((line) => line.trim())
-          .map((line) => `• ${line.trim()}`)
-          .join('\n')
-      : NO_READ,
-    author: review.author ?? review.owner,
-    fileCount: '—',
-    diff: formatDiff(review),
-    checks: review.status,
-    files: [],
+    scopeLabel: pull.repo,
+    isWaiting: needsYou(pull),
+    pull,
+    loop,
+    ...reviewFacts(review),
   }
 }
 
-export function formatDiff(review: WhiskersReview): string {
-  if (review.additions === null && review.deletions === null) return '—'
-  return `+${formatInteger(review.additions ?? 0)} −${formatInteger(review.deletions ?? 0)}`
-}
+/** Lines of a pattern in the hour that is still running. */
+export const loggedThisHour = ({ hourly }: Pick<WhiskersLogPattern, 'hourly'>): number =>
+  hourly.at(-1) ?? 0
 
-/**
- * One row per open pull request: every push gets a review, the newest one speaks for the PR. A
- * push that was never read has nothing to say, so the verdict before it still stands.
- */
-export function latestReviewPerOpenPullRequest(reviews: WhiskersReview[]): WhiskersReview[] {
-  const newest = new Map<string, WhiskersReview>()
-  for (const review of reviews) {
-    if (review.status === 'superseded' || pullRequestState(review) !== 'open') continue
-    const key = `${review.owner}/${review.repo}#${review.prNumber}`.toLowerCase()
-    const seen = newest.get(key)
-    if (!seen || review.createdAt > seen.createdAt) newest.set(key, review)
-  }
-  return [...newest.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-}
-
-const LOG_AXIS = ['-24h', '-18h', '-12h', '-6h', 'now']
-
-function logLevel(level: string): 'ERROR' | 'WARN' | 'INFO' {
-  if (level === 'ERROR' || level === 'FATAL') return 'ERROR'
-  return level === 'WARN' ? 'WARN' : 'INFO'
-}
-
-/** One triage item per error-log shape: what it says, where, and how often across the day. */
+/** One that only repeats the message of an issue is that issue's problem, not one more. */
 export function logPatternToConsoleItem(
   pattern: WhiskersLogPattern,
   project: WhiskersProject | undefined,
 ): ConsoleItem {
   const scope = `project:${pattern.projectId}`
-  const name = projectLabel(pattern.projectId, project)
-  const peak = Math.max(1, ...pattern.hourly)
-  const lastHour = pattern.hourly[pattern.hourly.length - 1] ?? 0
   return {
     id: `${scope}/log:${pattern.hash}`,
     handle: `log ${pattern.hash.slice(0, 6)}`,
+    kind: 'log',
     triage: { scope, itemKind: 'log', itemRef: pattern.hash },
     at: pattern.lastSeen,
-    kind: 'log',
+    title: patternWords(pattern.pattern),
     repository: project?.repository ?? null,
     projectId: pattern.projectId,
-    scopeLabel: name,
-    label: `Logs · ${pattern.service}`,
-    severity: lastHour > 0 ? 'critical' : 'warning',
-    age: formatAge(pattern.lastSeen),
-    title: pattern.pattern,
-    subtitle: `${pattern.service} · ${name} · first ${formatAgo(pattern.firstSeen)}`,
-    meta: `${countOf(pattern.count, 'line')} in 24h`,
-    badge: 'LOG PATTERN',
-    badge2: `${pattern.count} ${pattern.count === 1 ? 'LINE' : 'LINES'}`,
-    confidence: 'grouped by message shape',
-    read: `${countOf(pattern.count, 'error line')} of this shape from ${pattern.service}, ${lastHour} in the last hour.`,
-    metricLabel: 'Matching lines per hour',
-    metricSub: 'last 24 hours',
-    metric: formatInteger(pattern.count),
-    metricDelta: lastHour ? `${lastHour} this hour` : 'quiet this hour',
-    matchCount: `${pattern.samples.length} newest of ${pattern.count}`,
-    bars: pattern.hourly.map((count) => ({
-      percent: Math.round((count / peak) * 100),
-      hot: count === peak && count > 0,
-    })),
-    axis: LOG_AXIS,
-    lines: pattern.samples.map((line) => ({
-      time: formatTimeOfDay(line.timestamp),
-      level: logLevel(line.level),
-      message: line.message,
-    })),
+    scopeLabel: projectLabel(pattern.projectId, project),
+    isWaiting: loggedThisHour(pattern) > 0 && !pattern.issueId,
     log: pattern,
   }
 }
 
-/** Why the row is here, in a few words that follow where it is: `checkout-api · regressed · 19 events`. */
-export function reasonOf(item: ConsoleItem): string {
-  if (item.issue) {
-    const badge = loudestBadge(item.issue)
-    return [badge && ISSUE_BADGE_WORDS[badge], item.meta].filter(Boolean).join(' · ')
-  }
-  if (item.kind === 'review') {
-    const isBlocked = item.severity === 'critical' && item.badge !== 'FAILED'
-    return [item.handle, isBlocked && 'changes requested', item.meta].filter(Boolean).join(' · ')
-  }
-  if (item.kind === 'log') return `log pattern · ${item.metricDelta ?? item.meta}`
-  return `alert firing · ${item.subtitle}`
+/** The list ends where the worker stopped, and its last pattern is still busy: others may be too. */
+export function isPatternsCut(patterns: WhiskersLogPattern[]): boolean {
+  const last = patterns.at(-1)
+  return patterns.length >= LOG_PATTERNS_READ && !!last && loggedThisHour(last) > 0
 }

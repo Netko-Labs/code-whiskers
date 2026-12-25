@@ -4,7 +4,7 @@ import { type FilterChipProps, type FilterChipsProps, TOOLBAR_CHIPS } from './li
 
 export function FilterChip({ label, value, onRemove }: FilterChipProps) {
   return (
-    <span className="inline-flex h-control-sm animate-enter-scale items-center overflow-hidden rounded-md border border-border bg-surface-subtle text-2xs">
+    <span className="inline-flex h-control-sm animate-enter-scale items-center rounded-md border border-border bg-surface-subtle text-2xs">
       <span className="px-2 text-muted-foreground">{label}</span>
       <span
         title={value}
@@ -16,7 +16,7 @@ export function FilterChip({ label, value, onRemove }: FilterChipProps) {
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${label} filter`}
-        className="focus-ring-inset flex h-full items-center border-border border-l px-1.5 pointer-coarse:px-2.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+        className="focus-ring-inset tap-area flex h-full items-center rounded-r-[inherit] border-border border-l px-1.5 pointer-coarse:px-2.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
       >
         <IconX className="size-3" stroke={2} />
       </button>
@@ -37,7 +37,7 @@ export function FilterChips({ chips, onClearAll, className }: FilterChipsProps) 
         <button
           type="button"
           onClick={onClearAll}
-          className="focus-ring rounded-sm px-1 text-2xs text-muted-foreground transition-colors hover:text-foreground"
+          className="focus-ring tap-area rounded-sm px-1 text-2xs text-muted-foreground transition-colors hover:text-foreground"
         >
           Clear all
         </button>

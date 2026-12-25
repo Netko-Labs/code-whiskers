@@ -32,7 +32,7 @@ export function useInstanceName(instance: Instance | undefined): InstanceNameFor
     onError: (error, input, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
       setDraft(input.name)
-      useConsoleStore.getState().flash(`Not renamed: ${failureReason(error)}`)
+      useConsoleStore.getState().flashFailure(`Not renamed: ${failureReason(error)}`)
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(key, (current) => current && { ...current, ...settings })

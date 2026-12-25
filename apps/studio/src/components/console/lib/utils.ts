@@ -1,4 +1,5 @@
-import { READ_NEWS_MAX } from './constants'
+import { READ_NEWS_MAX, SIDEBAR_QUERY } from './constants'
+import type { ShortcutGroup } from './types'
 
 /** Whatever a browser kept under the key: another version's shape reads as nothing kept. */
 export function parseReadNews(raw: string | null): string[] {
@@ -15,4 +16,15 @@ export function withReadNews(kept: string[], news: string[]): string[] {
   return [...new Set([...kept.filter((entry) => !news.includes(entry)), ...news])].slice(
     -READ_NEWS_MAX,
   )
+}
+
+/** Whether this window has room for the sidebar, which is then there to be folded. */
+export const hasSidebar = (): boolean => window.matchMedia(SIDEBAR_QUERY).matches
+
+/** The keys that do something in this window. */
+export function shortcutsThatWork(groups: ShortcutGroup[], isFoldable: boolean): ShortcutGroup[] {
+  return groups.map(({ title, entries }) => ({
+    title,
+    entries: entries.filter((entry) => isFoldable || !entry.needsSidebar),
+  }))
 }

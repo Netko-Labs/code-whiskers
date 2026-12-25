@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createJumpReader } from './utils'
+import { createJumpReader, createKeyedMenus } from './utils'
 
 const press = (key: string, timeStamp: number) => ({ key, timeStamp })
 
@@ -26,5 +26,27 @@ describe('createJumpReader', () => {
     jumpPartOf(press('g', 0))
     expect(jumpPartOf(press('g', 900))).toBe('start')
     expect(jumpPartOf(press('s', 1_500))).toBe('target')
+  })
+})
+
+describe('createKeyedMenus', () => {
+  const buttonThat = (click: () => void) => ({ click }) as HTMLElement
+
+  test('the key of a menu presses its button, which marks the first choice for Enter', () => {
+    const pressed: string[] = []
+    const menus = createKeyedMenus<'snooze' | 'archive'>()
+    menus.menuProps('snooze').triggerRef(buttonThat(() => pressed.push('snooze')))
+    menus.menuProps('archive').triggerRef(buttonThat(() => pressed.push('archive')))
+    menus.open('archive')
+    expect(pressed).toEqual(['archive'])
+  })
+
+  test('a menu that has left the page answers no key', () => {
+    const pressed: string[] = []
+    const menus = createKeyedMenus<'snooze'>()
+    menus.menuProps('snooze').triggerRef(buttonThat(() => pressed.push('snooze')))
+    menus.menuProps('snooze').triggerRef(null)
+    menus.open('snooze')
+    expect(pressed).toEqual([])
   })
 })

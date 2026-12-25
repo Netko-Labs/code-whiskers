@@ -1,4 +1,5 @@
 export { useConsoleItems } from './hooks/use-console-items'
+export { useDoneItems } from './hooks/use-done-items'
 export { useMembers } from './hooks/use-members'
 export { useGithubSync, useOrganizations } from './hooks/use-organizations'
 export { useSources } from './hooks/use-sources'
@@ -7,29 +8,29 @@ export { useViewer } from './hooks/use-viewer'
 export type * from './types'
 export {
   alertCondition,
-  alertToConsoleItem,
+  consoleItemsOf,
   countSources,
+  cutNote,
+  doneRecords,
   findingRef,
-  formatDiff,
+  heldIssueIds,
   inBucket,
   inboxItems,
-  isCutShort,
-  isInOrganization,
-  issueToConsoleItem,
+  issueIdsOf,
+  issuesById,
   issueTriageRef,
   isWorkerSilent,
-  latestReviewPerOpenPullRequest,
   listSentence,
-  logPatternToConsoleItem,
+  loggedThisHour,
   missingNote,
   missingSentence,
-  needsAttention,
   patchTriageCache,
+  placeOf,
   readTriage,
+  reasonAndPlace,
   reasonOf,
   refetchAfterSync,
   restoreTriageCache,
-  reviewToConsoleItem,
   settingsLabelFor,
   sourceStateOf,
   statusFor,

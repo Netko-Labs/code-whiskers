@@ -1,19 +1,32 @@
 import { expect, test } from 'bun:test'
 import { repositoryLabels, repositoryReach } from './utils'
 
-const PROJECT = { value: 'project:7', repository: null }
+const PROJECT = { value: 'project:7', organization: null, repository: null }
 const known = { data: [], isError: false }
 const asked = { data: undefined, isError: false }
 
 test('everything, a repository and a linked project can be read at once', () => {
-  expect(repositoryReach({ value: null, repository: null }, asked)).toBe('ready')
-  expect(repositoryReach({ value: 'acme/web', repository: 'acme/web' }, asked)).toBe('ready')
-  expect(repositoryReach({ value: 'project:7', repository: 'acme/web' }, known)).toBe('ready')
+  const readable = [
+    { value: null, organization: null, repository: null },
+    { value: 'acme/web', organization: null, repository: 'acme/web' },
+    { ...PROJECT, repository: 'acme/web' },
+  ]
+  expect(readable.map((scope) => repositoryReach(scope, asked))).toEqual([
+    'ready',
+    'ready',
+    'ready',
+  ])
+})
+
+test('so can an organization, which is asked for by its own name', () => {
+  const scope = { value: 'org:acme', organization: 'acme', repository: null }
+  expect(repositoryReach(scope, asked)).toBe('ready')
 })
 
 test('a name GitHub would not take is no repository, so the worker is not asked for it', () => {
   for (const name of ['checkout', 'repo:acme/web', 'acme/web/pulls']) {
-    expect(repositoryReach({ value: name, repository: name }, known)).toBe('none')
+    const scope = { value: name, organization: null, repository: name }
+    expect(repositoryReach(scope, known)).toBe('none')
   }
 })
 

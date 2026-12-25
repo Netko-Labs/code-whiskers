@@ -1,44 +1,75 @@
-import type { Tone } from '@/components/shared/status'
 import { ALERT_FIRINGS_KEY, ALERT_PREVIEW_KEY, ALERTS_KEY } from '@/integrations/alerts-api'
+import type { TriageItemKind } from '@/integrations/studio-api'
 import type { IssueListParams } from '@/integrations/whiskers'
-import type { ConsoleSeverity, TriageBucket } from '../../console-model'
+import type { TriageBucket } from '../../console-model'
 import type { CountSource, ItemSource } from '../types'
 
-export const TRIAGE_TITLES: Record<TriageBucket, { title: string; sub: string }> = {
-  inbox: { title: 'Inbox', sub: 'what needs a human' },
-  assigned: { title: 'Assigned to me', sub: 'you own these' },
-  snoozed: { title: 'Snoozed', sub: 'back in the inbox when the snooze ends' },
+export const TRIAGE_TITLES: Record<TriageBucket, string> = {
+  inbox: 'Inbox',
+  assigned: 'Assigned to me',
+  snoozed: 'Snoozed',
 }
 
-/** The inbox's slice of issues: what still needs a human, newest activity first. */
-export const INBOX_ISSUE_QUERY: IssueListParams = {
+/** What waits for a person, the one seen last first; the worker decides, and says how many there are. */
+export const WAITING_ISSUE_QUERY: IssueListParams = {
   status: 'unresolved',
   sort: 'last_seen',
-  limit: 100,
+  isWaiting: true,
 }
 
-export const REGRESSED_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, isRegressed: true }
-export const RETURNED_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, isReturned: true }
-export const NEWEST_ISSUE_QUERY: IssueListParams = { ...INBOX_ISSUE_QUERY, sort: 'first_seen' }
+/** Those of them that somebody was done with before. */
+export const REGRESSED_ISSUE_QUERY: IssueListParams = { ...WAITING_ISSUE_QUERY, isRegressed: true }
 
-/** How long whiskers calls an issue new, regressed or back from the archive. */
-export const ISSUE_BADGE_MS = 7 * 24 * 60 * 60 * 1000
-/** A spike is counted over the last hour, so whatever spikes was seen in it. */
-export const ISSUE_SPIKE_MS = 60 * 60 * 1000
-
-/** As many ids as one request to the worker carries. */
-export const OWNED_ISSUES_READ = 100
+/**
+ * An hour that passes is announced by nobody, yet it ends a spike and "14 lines this hour": what the
+ * worker judged by the clock is read again this often.
+ */
+export const CLOCK_REFRESH_MS = 5 * 60 * 1000
 
 export const ITEM_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs', 'alerts']
 
+/**
+ * What is assigned or snoozed is asked for by itself, so those buckets don't lean on what waits. An
+ * alert is neither: it has its own switch.
+ */
+export const BUCKET_SOURCES: Record<TriageBucket, CountSource[]> = {
+  inbox: ITEM_SOURCES,
+  assigned: ['held', 'reviews', 'logs'],
+  snoozed: ['held', 'reviews', 'logs'],
+}
+
+/** As many shapes as the worker answers with. */
+export const LOG_PATTERNS_READ = 50
+
+/** How far back "Show done" looks, and how many decisions of that time it lists. */
+export const DONE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+export const DONE_READ = 200
+
+/** The list that has what a decision is about. */
+export const DONE_SOURCE: Record<TriageItemKind, ItemSource> = {
+  issue: 'issues',
+  review: 'reviews',
+  finding: 'reviews',
+  log: 'logs',
+}
+
 export const SOURCE_NAMES: Record<CountSource, string> = {
   issues: 'issues',
+  held: 'assigned and snoozed issues',
   reviews: 'reviews',
   logs: 'log patterns',
   alerts: 'alerts',
   decisions: 'decisions',
   projects: 'projects',
   viewer: 'your account',
+}
+
+/** What to say of a list that goes on past what was read, without a number for the rest. */
+export const CUT_NOTES: Partial<Record<CountSource, string>> = {
+  issues: 'Only the issues seen last were read.',
+  reviews: 'Only the pull requests that moved last were read.',
+  logs: 'Only the log patterns seen last were read.',
+  decisions: `Only the last ${DONE_READ} decisions are listed.`,
 }
 
 /** Studio answers for alerts itself; the rest is the worker's. */
@@ -60,14 +91,4 @@ export const READS_BY_ACCESS: ReadonlySet<unknown> = new Set([
 ])
 
 export const WORKER_SILENT = 'Whiskers is not answering'
-export const LATEST_ISSUES_ONLY =
-  'Only the latest issues were checked. Older ones are under Issues.'
 export const DRAFT_HINT = 'Visible to your team · ⌘↵ to post'
-
-export const SEVERITY_TONE: Record<ConsoleSeverity, Tone> = {
-  critical: 'error',
-  warning: 'warning',
-  info: 'info',
-  ok: 'resolved',
-  idle: 'neutral',
-}

@@ -8,7 +8,7 @@ export function ClearFilters({ isShown, onClear }: ClearFiltersProps) {
       type="button"
       onClick={onClear}
       aria-label="Clear filters"
-      className="focus-ring h-control-sm animate-enter rounded-md px-2 text-2xs text-muted-foreground transition-colors hover:text-foreground"
+      className="focus-ring tap-area h-control-sm animate-enter rounded-md px-2 text-2xs text-muted-foreground transition-colors hover:text-foreground"
     >
       Clear
     </button>

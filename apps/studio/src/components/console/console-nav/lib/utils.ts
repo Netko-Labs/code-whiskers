@@ -3,22 +3,26 @@ import type { IssueBadge } from '@/integrations/whiskers'
 import {
   type CountSource,
   inBucket,
-  isInOrganization,
   missingSentence,
-  needsAttention,
-  reasonOf,
+  reasonAndPlace,
   statusFor,
 } from '../../shared/console-data'
-import type { ConsoleItem, ConsoleNavItem, TriageStatus } from '../../shared/console-model'
+import type {
+  ConsoleItem,
+  ConsoleNavItem,
+  ConsoleOrg,
+  TriageStatus,
+} from '../../shared/console-model'
+import { isInScope } from '../../shared/console-scope'
 import { itemRing } from '../../shared/ring-state'
 import { countText } from './nav-counts'
 import type { Bell, Note, NoteReader, NoteTarget } from './types'
 import {
+  ALL_ORGANIZATIONS,
   MAX_NOTIFICATIONS,
   NOTIFICATION_WINDOW_MS,
   OWN_NOTIFICATIONS,
   QUIET_BELL,
-  QUIET_BELL_CUT,
 } from './values'
 
 export function navPath(item: ConsoleNavItem): string {
@@ -30,14 +34,44 @@ export function navPath(item: ConsoleNavItem): string {
 
 export function isNavActive(item: ConsoleNavItem, pathname: string): boolean {
   const path = navPath(item)
-  return pathname === path || (!item.isExact && pathname.startsWith(`${path}/`))
+  if (item.isExact) return pathname === path
+  return [path, ...(item.covers ?? [])].some(
+    (own) => pathname === own || pathname.startsWith(`${own}/`),
+  )
+}
+
+/** "All" only earns a row when there is more than one installation to choose between. */
+export function orgChoicesOf(orgs: ConsoleOrg[]): ConsoleOrg[] {
+  return orgs.length > 1 ? [ALL_ORGANIZATIONS, ...orgs] : orgs
+}
+
+/** An address can name one the viewer has no installation of; it narrows the lists all the same. */
+export function currentOrg(orgs: ConsoleOrg[], picked: string | null): ConsoleOrg {
+  if (!picked) return (orgs.length === 1 && orgs[0]) || ALL_ORGANIZATIONS
+  const login = picked.toLowerCase()
+  return (
+    orgs.find((org) => org.login.toLowerCase() === login) ?? {
+      ...ALL_ORGANIZATIONS,
+      login: picked,
+      name: picked,
+      mono: picked.slice(0, 2).toUpperCase(),
+    }
+  )
+}
+
+/** GitHub's page of the installation shown; all of them together, or none of ours, have no page. */
+export function installationSettingsUrl(orgs: ConsoleOrg[], current: ConsoleOrg): string | null {
+  if (!current.login || !orgs.includes(current)) return null
+  return current.isOrganization
+    ? `https://github.com/organizations/${current.login}/settings/installations`
+    : 'https://github.com/settings/installations'
 }
 
 export function noteTarget(item: ConsoleItem): NoteTarget {
   if (item.issue) return { kind: 'issue', issueId: item.issue.id }
   if (item.alert) return { kind: 'rule', ruleId: item.alert.id }
   if (item.kind === 'review' && item.sourceId) return { kind: 'review', reviewId: item.sourceId }
-  return { kind: 'bucket', bucket: needsAttention(item) ? 'inbox' : 'assigned', itemId: item.id }
+  return { kind: 'bucket', bucket: item.isWaiting ? 'inbox' : 'assigned', itemId: item.id }
 }
 
 function newsOf(item: ConsoleItem): string[] {
@@ -56,7 +90,7 @@ function newsOf(item: ConsoleItem): string[] {
 }
 
 function toNote(item: ConsoleItem, status: TriageStatus, isAssigned: boolean): Note {
-  const reason = `${item.scopeLabel} · ${reasonOf(item)}`
+  const reason = reasonAndPlace(item)
   return {
     id: item.id,
     news: isAssigned ? [...newsOf(item), `${item.id} assigned`] : newsOf(item),
@@ -64,48 +98,46 @@ function toNote(item: ConsoleItem, status: TriageStatus, isAssigned: boolean): N
     ring: itemRing(item, status),
     title: item.title,
     reason: isAssigned ? `Assigned to you · ${reason}` : reason,
-    age: item.age,
+    at: item.at,
   }
 }
-
-const timeOf = (item: ConsoleItem) => item.at?.getTime() ?? 0
 
 /** What is yours first, then what the inbox gained in the last week, newest first. */
 export function bellFrom(
   items: ConsoleItem[],
   records: Map<string, TriageRecord>,
-  { viewerId, orgLogin }: NoteReader,
-  now = new Date(),
+  { viewerId, scope, unread }: NoteReader,
+  now: Date,
 ): Bell {
   const entries = items
-    .filter((item) => isInOrganization(item, orgLogin))
+    .filter((item) => isInScope(scope, item))
     .map((item) => ({ item, status: statusFor(item, records, now) }))
     .filter(({ status }) => !status.snoozedUntil)
-    .sort((a, b) => timeOf(b.item) - timeOf(a.item))
+    .sort((a, b) => b.item.at.getTime() - a.item.at.getTime())
   const mine = entries.filter(({ item, status }) => inBucket(item, status, 'assigned', viewerId))
   const inbox = entries.filter(({ item, status }) => inBucket(item, status, 'inbox', viewerId))
   const since = now.getTime() - NOTIFICATION_WINDOW_MS
-  const news = inbox.filter((entry) => !mine.includes(entry) && timeOf(entry.item) >= since)
+  const news = inbox.filter((entry) => !mine.includes(entry) && entry.item.at.getTime() >= since)
 
   const room = Math.max(OWN_NOTIFICATIONS, MAX_NOTIFICATIONS - news.length)
   const shown = [...mine.slice(0, room), ...news].slice(0, MAX_NOTIFICATIONS)
   const beyond = (bucket: typeof entries) => bucket.filter((entry) => !shown.includes(entry)).length
   return {
     notes: shown.map((entry) => toNote(entry.item, entry.status, mine.includes(entry))),
-    moreInInbox: beyond(inbox),
+    moreInInbox: beyond(inbox) + unread,
     moreAssigned: beyond(mine),
   }
 }
 
-/** What the inbox holds beyond the bell; the least it can be while issues go on past those read. */
+/** What the inbox holds beyond the bell; the least it can be while a list goes on past what was read. */
 export function moreText({ notes, moreInInbox }: Bell, isCut: boolean): string {
   if (moreInInbox === 0) return 'Open the inbox'
   return `${countText(moreInInbox, isCut)} ${notes.length > 0 ? 'more' : 'older'} in the inbox`
 }
 
-export function quietText({ moreInInbox }: Bell, isCut: boolean): string {
+export function quietText({ moreInInbox }: Bell, cut: string | null): string {
   if (moreInInbox > 0) return 'Nothing new in the last week.'
-  return isCut ? QUIET_BELL_CUT : QUIET_BELL
+  return cut ? `Nothing recent needs you. ${cut}` : QUIET_BELL
 }
 
 /** A list that failed may hold something, and without the decisions what was put away is back. */

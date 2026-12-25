@@ -30,7 +30,8 @@ export function useRuleDelete(rule: AlertRule): () => void {
         void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, key] })
       }
     },
-    onError: (error) => flash(`Not deleted: ${failureReason(error)}`),
+    onError: (error) =>
+      useConsoleStore.getState().flashFailure(`Not deleted: ${failureReason(error)}`),
   })
   return () => mutate()
 }

@@ -26,26 +26,28 @@ their own GitHub installations. That is a design constraint, not a footnote:
 
 ## Boundary contract
 
-1. **No foreign keys across databases.** Whiskers stores `installation_id`,
-   `repository_id` and `project_id` as plain values. Referential integrity across a
-   network boundary is a lie; whiskers rows referencing a deleted studio row are
-   reaped by a job, not by a constraint.
+1. **No foreign keys across databases.** Whiskers stores `installation_id` and `repository_id` as
+   plain values, and studio `project_id` and the ids of issues, reviews and findings. Referential
+   integrity across a network boundary is a lie: a row has to read well when what it names is gone
+   on the other side, and a deleted project is announced.
 2. **Neither app opens the other's connection.** Studio reads whiskers through
    `/v1/*`, and through `/internal/*` what no browser or script may ask. Whiskers reads studio
    through `/api/internal/*`, and announces what changed through `POST /api/internal/events` — a
    refetch hint, never the data. Studio pushes it to open consoles over `/realtime`, a burst as at
-   most one message a second each; the browser then reads through `/v1` as before. What studio
-   stores itself, a decision about a finding among it, it announces the same way. What only the
-   other may write, each posts there: whiskers a dismissal made on GitHub, a note it learned, an
-   alert to deliver, an installation or a project studio has not met; studio a decision about a
-   finding, and the review, reply or merge an agent asks for. One decision is stored on both sides,
-   the **issue lifecycle mirror** below.
+   most one message a second each, next to what changed in studio itself (`triage`: whatever people
+   decide, a finding included, `alerts`, `memory`); the browser then reads through `/v1` and `/api`
+   as before. What only the other may write, each posts there: whiskers a dismissal made on GitHub, a
+   note it learned, an alert to deliver, an installation or a project studio has not met; studio a
+   decision about a finding, and the review, reply or merge an agent asks for. One decision is stored
+   on both sides, the **issue lifecycle mirror** below.
 3. **One shared token, both ways.** The apps hold the same `INTERNAL_TOKEN` and present it as
    `authorization: Bearer …`; the other side compares it in constant time, and an unset token
    leaves `/api/internal/*` (studio), `/v1/*` and `/internal/*` (whiskers) closed rather than open.
    On `/v1/*` studio puts it in place of whatever the browser or script sent, once it knows who
    they are and that they may read; `/internal/*` it never forwards. Webhooks, ingest, OTLP and
-   deploys pass through with their sender's own key. A shared secret rather than signed tokens: one
+   deploys pass through with their sender's own key. The worker's open `/health` answers
+   `checks.token` to whoever presents one, so two apps that hold different tokens are named in
+   Settings → General and not taken for healthy. A shared secret rather than signed tokens: one
    operator sets both apps up, and a keypair per app is ceremony without a threat behind it.
 4. **Whiskers caches studio config** (approved installations, reviewer settings, memory notes)
    with a short TTL. A webhook must not block on a studio round trip per event; what a pause or a
@@ -74,6 +76,11 @@ their own GitHub installations. That is a design constraint, not a footnote:
 `user` `session` `account` `verification` `jwks` — better-auth owns these. `user.github_login`
 is ours, and better-auth never reads it. It copies `name` and `image` from GitHub once, at the first
 sign-in; the GitHub sync writes all three on every console load, so a rename shows.
+
+better-auth's limiter counts per address and path, and starts over only after ten quiet seconds. A
+team shares one address, and behind two proxies nobody has one and everybody shares a count, so
+reading a session is not counted and a sign-in may be asked for as often as anything else
+(`AUTH_RATE_LIMIT`). Only an answer that says there is no session signs a person out.
 
 ### GitHub connection
 
@@ -149,16 +156,18 @@ installed there; installing it again is a new installation, and asks again.
 | `installation_id` | bigint | |
 | `owner` `name` `language` `default_branch` | text | |
 | `is_private` `is_watched` | boolean | `is_watched` gates reviewing |
+| `is_agent_merge_allowed` | boolean | off by default; `merge_pr` asks it |
+| `is_docs_only_skipped` `docs_paths` | boolean, text[] | a push that touches only these paths asks no model |
 | `pushed_at` `synced_at` | timestamp | |
 
 ### Ingest identity
 
-**`project`** — moved out of whiskers. A human creates a DSN; whiskers only validates it.
+**`project`** — a human creates a DSN, so by the rule it belongs here. Today it lives in whiskers,
+because ingest checks the key on every event.
 
 | column | type | note |
 | --- | --- | --- |
 | `id` | text PK | DSN path segment |
-| `installation_id` | bigint | |
 | `name` | text | |
 | `repository` | text null | `owner/name`; its errors, logs and spans show under that repository |
 | `repository_linked_at` | timestamp null | when that link last changed; null while it is the one the project was created with |
@@ -179,16 +188,21 @@ installed there; installing it again is a new installation, and asks again.
 
 The last enabled key cannot be deleted (disabling it is allowed: that pauses ingest). Project ids
 come from `project_id_seq` — Sentry SDKs need a numeric id, and a sequence never hands out a deleted
-project's id again. Deleting a project cascades its keys, issues, events, logs and spans in
-whiskers, then whiskers posts `POST /api/internal/projects/deleted` and studio drops the
-`triage_state` / `triage_comment` / `triage_activity` rows under `project:<id>`, its firings and the
-alert rules that watched nothing else (best effort: if studio is down they stay orphaned, harmless
-since the id is never reused). A rule that also watches other projects only loses this one: an
-emptied list would mean every project.
+project's id again.
 
-Today the tables live in whiskers (ingest checks the key on every event). The console's
-`?scope=owner/name` reads reviews by repository and telemetry by every project linked to it;
-`?scope=project:<id>` covers a project with no repository.
+Deleting a project turns its keys off first, because events that keep coming in would hold its row in
+turns, and on again if the deletion fails. Its keys, issues, events, logs and spans go with it, then
+whiskers posts `POST /api/internal/projects/deleted` and studio drops the `triage_state` /
+`triage_comment` / `triage_activity` rows under `project:<id>`, its firings and the alert rules that
+watched nothing else (best effort: if studio is down they stay orphaned, harmless since the id is
+never reused). A rule that also watches other projects only loses this one: an emptied list would
+mean every project.
+
+The console's `?scope=owner/name` reads reviews by repository and telemetry by every project linked
+to it; `?scope=project:<id>` covers a project with no repository. `?org=<login>` is a whole
+organization: its repositories and every project linked to one of them. A repository or a project
+picked beside it is narrower and wins; a repository of another organization is dropped from the
+address.
 
 Ingest reads the project's keys from its own database on each envelope; no studio round trip.
 
@@ -311,7 +325,7 @@ with its project waits like a new one instead.
 
 **`saved_query`** — a view someone wants back: `user_id` (its owner), `name`, `section`
 (`live-logs` \| `traces` \| `issues`), `params` jsonb, `is_shared`, `installation_id`. `params` is the
-page's whole search, range and `scope` included, restored verbatim when opened; `tab`, `query` and
+page's whole search, range, `scope` and `org` included, restored verbatim when opened; `tab`, `query` and
 `service` are what views saved before `params` carried. A shared one opens for every member of its
 installation, and only its owner renames, updates or deletes it. It follows its installation through a
 reinstall. An owner who is no longer a member there, as after an uninstall, has to stop sharing it or
@@ -345,9 +359,10 @@ lists either as pushback to re-check.
 | column | type | note |
 | --- | --- | --- |
 | `id` | uuid PK | |
-| `installation_id` | bigint | |
-| `item_kind` | enum | `issue` \| `review` \| `log` |
-| `item_ref` | text | the whiskers row id — no FK |
+| `installation_id` | bigint null | null for a `project:` scope |
+| `scope` | text | `owner/repo`, or `project:<id>` |
+| `item_kind` | enum | `issue` \| `review` \| `log` \| `finding` |
+| `item_ref` | text | the whiskers row id, for a finding `file:title` — no FK |
 | `status` | enum | `open` \| `resolved` \| `archived` \| `snoozed` \| `tracked` \| `approved` \| `dismissed` — issues use `open` / `resolved` / `archived` |
 | `assignee_user_id` | text | nullable |
 | `snoozed_until` | timestamp | nullable; reviews and logs |
@@ -357,11 +372,16 @@ lists either as pushback to re-check.
 | `note` | text | why it was dismissed |
 | `updated_by` `updated_at` | | |
 
-Unique on `(scope, item_kind, item_ref)`.
+Unique on `(scope, item_kind, item_ref)`. `GET /api/triage` answers with up to 2,000 decisions on
+the repositories a person can see and as many on projects, each with whoever made it
+(`decidedByName`; handing an item over changes neither that nor its date). What is still open and
+assigned, snoozed or archived until a date comes on top, up to another 2,000: only old closed ones
+are left out.
 
 **`triage_activity`** — `id`, `scope`, `item_kind`, `item_ref`, `kind` (`resolved` \|
-`unresolved` \| `archived` \| `regressed` \| `unarchived` \| `assigned` \| `commented`),
-`actor_user_id` (null = whiskers), `data` jsonb, `created_at`. The item's timeline;
+`unresolved` \| `archived` \| `regressed` \| `unarchived` \| `assigned` \| `commented`, and for a
+review or a log pattern `done` \| `snoozed` \| `moved_back`), `actor_user_id` (null = whiskers),
+`data` jsonb, `created_at`. The item's timeline, except for a finding, whose dismissal its review shows;
 `triage_comment` keeps comment bodies, and `GET /api/triage/activity` merges the two.
 `GET /api/triage/activity/recent` is the cross-item stream the console overview reads: the
 newest entries on every repository the user is a member of plus every `project:` scope, scoped
@@ -387,7 +407,7 @@ mirror on `issue`, and the two sides talk both ways with `INTERNAL_TOKEN`:
                                   │
                                   ▼
                studio POST /api/internal/issues/transition → triage_state `open`,
-                                system activity, realtime `issues`
+                                system activity, realtime `issues` and `triage`
 ```
 
 The transition is posted until studio answers, for two minutes, so a regression during a studio
@@ -445,7 +465,7 @@ nothing; it ticks in seconds, so GitHub is asked when two webhooks of one second
 show the pull request). Reviews join it on `owner`, `repo` and `number`; a repository heard of under
 a new name, by its `repository_id` or when GitHub answers for the old one, has the rows of both
 tables renamed.
-`GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&q=&author=&cursor=&limit=`
+`GET /v1/pull-requests?state=open|merged|closed|all&repository=owner/name&owner=&q=&author=&cursor=&limit=`
 lists them, the most recently active first and the open ones by `band` before that: each row with
 `latest` (its newest review, with finding counts), `settled` (the newest one with a verdict),
 `rounds` (the last five and their verdicts), `open` (what `settled` still holds against it, per
@@ -709,17 +729,23 @@ opened under its old key keeps its events. Keys over 2,000 bytes are cut and has
 did not hold, `unarchived_at` the last time an archive ran out; resolving or archiving again keeps
 both, so past regressions still count and an undo brings the mark back. Badges (`new`, `regressed`,
 `spiking`) and `isReturned` are derived per read, never stored. `isReturned` stands apart because a
-console tab from before it refuses a list with a badge it does not know.
+console tab from before it refuses a list with a badge it does not know. `GET
+/v1/issues?attention=true` asks the whole table for the open issues that carry one of the four, which
+is what the console's inbox holds. The event the console sends to test a DSN opens an issue like any
+other, but earns no badge and counts nowhere below: it proves a connection, it is no problem to
+solve.
 
-`GET /v1/overview?range=24h|7d|30d&projectId=…&repository=…` buckets events (`received_at`), new
-issues (`first_seen`), `regressions` (what came back, by the later of `regressed_at` and
-`unarchived_at`) and reviews (`created_at`, failed apart) over the range — hourly, six-hourly or
-daily, aligned to the step — plus the unresolved count now. `projectId` scopes the error side,
-`repository` the reviews; a project scope without a repository counts no reviews. Nothing is stored
-for it: it is a handful of grouped scans.
+`GET /v1/overview?range=24h|7d|30d&projectId=…&repository=…&owner=…` buckets events
+(`received_at`), new issues (`first_seen`), `regressions` (what came back, by the later of
+`regressed_at` and `unarchived_at`) and reviews (when they finished, failed apart; one a newer push
+overtook never did) over the range — hourly, six-hourly or daily, aligned to the step — plus the
+unresolved count now. `projectId` scopes the error side, `repository` the reviews, or `owner` for a
+whole organization's; a project scope without either counts no reviews. Nothing is stored for it: it
+is a handful of grouped scans. `projectId` takes up to 200 ids on every read; more are refused with
+a 422 rather than answered for some of them.
 
-**`event`** — partitioned by `received_at`. `id`, `issue_id`, `project_id`, `event_id`,
-`level`, `message`, `environment`, `release`, `user_key` (sha256 of the SDK's user id, else
+**`event`** — `id`, `issue_id`, `project_id`, `event_id`, `level`, `message`, `environment`,
+`release`, `user_key` (sha256 of the SDK's user id, else
 email, else IP; counting people needs no more), `payload` jsonb, `received_at`. The payload is
 everything the SDK sent, the user included, until the event expires; only characters Postgres refuses
 (NUL, half a surrogate pair) and anything nested more than 100 levels deep are dropped from it.
@@ -751,10 +777,10 @@ the page. `GET /v1/releases/detail` answers the first page of each list and its 
 
 ### Telemetry
 
-**`log_line`** — partitioned daily. `ts`, `project_id`, `level`, `service`, `message`,
-`trace_id`, `environment`, `version`, `owner`, `attributes` jsonb.
+**`log_line`** — `ts`, `project_id`, `level`, `service`, `message`, `trace_id`, `environment`,
+`version`, `owner`, `attributes` jsonb.
 
-**`span`** — partitioned daily. `trace_id`, `span_id`, `parent_span_id`, `project_id`,
+**`span`** — `trace_id`, `span_id`, `parent_span_id`, `project_id`,
 `service`, `name`, `duration_ms`, `status`, `ts` (microseconds, which order the spans of a short
 trace), `environment`, `version`, `owner`, `attributes` jsonb, `events` jsonb (OTLP
 span events, capped at 32; the status message lands in `otel.status_description`).
@@ -814,7 +840,8 @@ Self-hosting makes this a hard constraint rather than a cost optimisation: the o
 installing this has one box and one Postgres, and every extra service is a reason not to
 install. Everything below stays inside the database they already run.
 
-**Four rules, all vanilla Postgres:**
+**Four rules, all vanilla Postgres.** The second and the seven days of the fourth are in place; the
+partitions and the rollup are the next step when volume asks for them:
 
 1. **Daily partitions** on `log_line`, `span` and `event`. Retention is
    `DROP PARTITION`, not `DELETE` — no vacuum storm, no bloat.
@@ -857,7 +884,7 @@ Timescale is the natural first move because nothing above the driver changes.
 | Issues / Regressions | `triage_state` | `issue` `event` |
 | Releases | — | `release` `deploy` `release_commit` |
 | Alerts | `alert_rule` `alert_firing` `integration` | evaluated over `event` `issue` `review` |
-| Live logs / Traces / Services | `saved_query` | `log_line` `span` `service` |
+| Live logs / Traces / Services | `saved_query` | `log_line` `span` |
 | Saved queries | `saved_query` | — |
 | Members | `user` `organization_member` | — |
 | GitHub | `organization` `installation_request` `setting` | — |
@@ -868,9 +895,9 @@ Timescale is the natural first move because nothing above the driver changes.
 ## Migration path from today
 
 0. ~~Drop the billing and quota surfaces from the console.~~ Done: `Billing` deleted,
-   `Usage & quota` is now `Instance`. Sixteen sections, and the numbers on it are disk,
-   retention, ingest rate and queue depth, from `GET /v1/instance` and `GET /v1/usage`.
-1. `project` moves studio-ward; whiskers keeps a cached copy for ingest.
+   `Usage & quota` is now `Instance`. The numbers on it are disk, retention, ingest rate and
+   queue depth, from `GET /v1/instance` and `GET /v1/usage`.
+1. `project` moves studio-ward; whiskers keeps a cached copy for ingest. Not done.
 2. ~~`issue.status` drops in favour of `triage_state`.~~ Superseded: `triage_state` decides,
    and `issue.status` became its mirror (whiskers 0006, studio 0011) so ingest can reopen.
 3. ~~Whiskers gains `installation_id` and `repository_id` on `review`.~~ Done (whiskers 0013), beside
@@ -912,7 +939,8 @@ Timescale is the natural first move because nothing above the driver changes.
    `attrs` key:value; ordered by the line's own time, and because a BRIN index does not order, the
    newest slice of the window is read first and widened until the page is full),
    `/v1/logs/volume` (lines per bucket and level band),
-   `/v1/log-patterns` (lines grouped by shape, `sort=recent|frequent`), `/v1/traces` (whole traces
+   `/v1/log-patterns` (lines grouped by shape, `sort=recent|frequent`; `issueId` names the issue whose
+   message they only repeat), `/v1/traces` (whole traces
    that began in the window; `before=<trace id>` pages on in either order; `errors=true` with a
    service or an environment means something failed there), `/v1/traces/stats` (count, failures,
    p50/p95 of all of them, per bucket and for the window), `/v1/traces/:traceId` (its first 10,000 spans; + `/context` for how

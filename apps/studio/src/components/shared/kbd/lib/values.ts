@@ -20,4 +20,7 @@ export const KEY_LABELS: Record<string, string> = {
   space: 'Space',
 }
 
+/** One key cap, small enough for a line of `text-2xs`. */
+export const KEY_CAP = 'min-w-[18px] px-1 font-mono text-[10px]'
+
 export const APPLE_PLATFORM = /Mac|iPhone|iPad/

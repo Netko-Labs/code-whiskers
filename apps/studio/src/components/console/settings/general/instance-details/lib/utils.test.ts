@@ -23,13 +23,14 @@ describe('versionsOf', () => {
 })
 
 describe('workerState', () => {
-  test('only an answer with its database is quiet', () => {
+  test('only an answer with its database, to a studio it knows, is quiet', () => {
     expect(workerState({ status: 'ok', latencyMs: 9 })).toEqual({
       state: 'closed',
       tone: 'neutral',
       text: 'Answers in 9ms',
     })
     expect(workerState({ status: 'degraded', latencyMs: 9 }).tone).toBe('error')
+    expect(workerState({ status: 'refused', latencyMs: 9 }).state).toBe('broken')
     expect(workerState({ status: 'unreachable', latencyMs: null }).state).toBe('broken')
   })
 })

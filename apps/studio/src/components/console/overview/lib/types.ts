@@ -2,25 +2,31 @@ import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { AlertFiring } from '@/integrations/alerts-api'
 import type { RecentTriageActivity } from '@/integrations/studio-api'
-import type { OverviewRange, WhiskersOverview, WhiskersReview } from '@/integrations/whiskers'
+import type {
+  OverviewRange,
+  WhiskersLogPattern,
+  WhiskersOverview,
+  WhiskersProject,
+  WhiskersReview,
+} from '@/integrations/whiskers'
 import type { ChartCursor } from '../../shared/chart-cursor'
 import type { CountSource, Unanswered } from '../../shared/console-data'
 import type { ConsoleItem, ConsolePath } from '../../shared/console-model'
+import type { Outage } from '../../shared/outage'
 import type { RingSpec } from '../../shared/ring-state'
 
-export type OverviewViewProps = {
-  range: OverviewRange
-}
+export type OverviewViewProps = OverviewSearch
 
 export type OverviewSearch = {
-  range: OverviewRange
+  /** Left out of the address while it is the usual one. */
+  range?: OverviewRange
 }
 
 export type OverviewSearchInput = {
   range?: string
 } & SearchSchemaInput
 
-export type OverviewBoardProps = OverviewViewProps
+export type OverviewBoardProps = Required<OverviewSearch>
 
 export type OverviewData = {
   overview: WhiskersOverview | undefined
@@ -35,9 +41,11 @@ export type OverviewData = {
 export type SignalGaps = Unanswered<CountSource> & {
   /** The worker answered, and the answer was no: this person has no access yet. */
   isRefused: boolean
-  /** There are more issues than were read, and some of them may count. */
-  isCut: boolean
+  /** What was left out of a list that goes on, and may count; null when nothing was. */
+  cut: string | null
   staleSince: Date | null
+  /** Why a worker that is silent is silent, once somebody asked. */
+  outage: Outage | null
 }
 
 export type GapNote = {
@@ -47,8 +55,10 @@ export type GapNote = {
 
 /** From live lists rather than the ranged overview: they are "right now". */
 export type OverviewSignals = {
-  /** Loudest first, all of it: the hero counts what the inbox counts. */
+  /** Loudest first. */
   attention: ConsoleItem[]
+  /** All that waits, as the inbox counts it: `attention` and the issues beyond it. */
+  count: number
   /** What the count can't see. */
   gaps: SignalGaps
   /** `null` until the rules answer. */
@@ -197,7 +207,10 @@ export type TooltipItemsProps = {
   items: { id: string; text: ReactNode; mark: ReactNode }[]
 }
 
-export type FeedLink = { kind: 'issue'; issueId: string } | { kind: 'review'; reviewId: string }
+export type FeedLink =
+  | { kind: 'issue'; issueId: string }
+  | { kind: 'review'; reviewId: string }
+  | { kind: 'logs'; pattern: WhiskersLogPattern }
 
 export type FeedEntry = {
   id: string
@@ -212,11 +225,17 @@ export type FeedEntry = {
   link: FeedLink | null
 }
 
+/** What an entry is about: its name, what of it stands after the verb, and its page. */
+export type FeedSubject = Pick<FeedEntry, 'reference' | 'subject' | 'link'>
+
 export type FeedSources = {
   activity: RecentTriageActivity[]
   reviews: WhiskersReview[]
   /** Issue titles by id: they live in whiskers, the decisions in studio. */
   titles: Map<string, string>
+  /** What was logged in the last 24 hours, and the projects: a decision only has their ids. */
+  patterns: WhiskersLogPattern[]
+  projects: WhiskersProject[]
 }
 
 export type ActivityFeed = {

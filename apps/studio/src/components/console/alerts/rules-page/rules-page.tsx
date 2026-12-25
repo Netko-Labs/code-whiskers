@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { DataList, DataListFooter, DataListSkeleton } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
+import { useMinute } from '@/shared/format-date'
 import { NewLabel, TopbarActions } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
@@ -35,6 +36,7 @@ function NewRuleLink() {
 function RuleList() {
   const model = useRuleList()
   const setMuted = useRuleMute()
+  useMinute()
 
   if (model.isLoading) {
     return (

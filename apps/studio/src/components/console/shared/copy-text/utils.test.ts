@@ -6,5 +6,8 @@ afterEach(() => useConsoleStore.getState().clearToast())
 
 test('a browser without a clipboard, as on plain http, is said and not called copied', async () => {
   expect(await copyOrSay('cw_123')).toBe(false)
-  expect(useConsoleStore.getState().toast?.message).toBe('The browser refused the clipboard')
+  expect(useConsoleStore.getState().toast).toEqual({
+    message: 'Not copied: the browser refused the clipboard.',
+    isFailure: true,
+  })
 })

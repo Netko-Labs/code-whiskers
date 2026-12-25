@@ -7,6 +7,7 @@ import type {
   WhiskersIssueDetail,
 } from '@/integrations/whiskers'
 import type { ArchiveChoice } from '../../../shared/issue-lifecycle'
+import type { KeyedMenus } from '../../../shared/page-keys'
 import type { EventChoice } from './event'
 import type { RootCause } from './stack'
 
@@ -90,11 +91,6 @@ export type Standing = {
 
 export type IssueActionMenu = 'assign' | 'snooze' | 'archive'
 
-export type IssueMenuState = {
-  isOpen: boolean
-  onOpenChange: (isOpen: boolean) => void
-}
-
 export type IssueActionsState = {
   assigneeUserId: string | null
   /** Only once it is `ready` does no assignee mean that nobody has it. */
@@ -104,7 +100,7 @@ export type IssueActionsState = {
   archive: (choice: ArchiveChoice) => void
   reopen: () => void
   assign: (member: Member | null) => void
-  menuProps: (menu: IssueActionMenu) => IssueMenuState
+  menuProps: KeyedMenus<IssueActionMenu>['menuProps']
 }
 
 export type IssueActionsProps = {

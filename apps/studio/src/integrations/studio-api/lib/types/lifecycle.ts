@@ -1,13 +1,7 @@
 import type { z } from 'zod'
-import type {
-  ARCHIVE_MODES,
-  issueLifecycleResultSchema,
-  issueLifecycleSchema,
-  RESOLVE_MODES,
-} from '../schemas'
+import type { issueLifecycleResultSchema, issueLifecycleSchema, RESOLVE_MODES } from '../schemas'
 
 export type ResolveMode = (typeof RESOLVE_MODES)[number]
-export type ArchiveMode = (typeof ARCHIVE_MODES)[number]
 export type ArchiveSpec =
   | { mode: 'forever' }
   | { mode: 'until'; until: string }
