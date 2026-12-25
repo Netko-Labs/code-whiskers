@@ -47,9 +47,10 @@ export async function failReview(
     })
   }
   const end = { status: 'failed', verdict: null, summary: message, ...usage } as const
+  const told = await completeReview(review.id, end)
   // Only once the row is closed: a round without its findings would be told as a clean one.
-  if (await completeReview(review.id, end)) await clearFindings(review.id)
-  await publishMergeBrief(ref)
+  if (told) await clearFindings(review.id)
+  await publishMergeBrief(refOf(told ?? review))
 }
 
 async function closing(review: Review, work: Promise<void>): Promise<void> {

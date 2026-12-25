@@ -12,3 +12,9 @@ export interface SettingChange<T> {
   value: T
   updatedAt: Date
 }
+
+/** A login or `owner/name`, before and now. */
+export interface Rename {
+  from: string
+  to: string
+}

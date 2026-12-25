@@ -20,6 +20,9 @@ export interface AlertCondition {
   actionIntervalMinutes: number
   /** Lowercased installation login: with no project filter, only projects linked to its repos. */
   owner: string
+  /** GitHub's ids of that account and of the App's installation in it. An older studio sends none. */
+  ownerId?: number | null
+  installationId?: number | null
 }
 
 /** As studio's `/api/internal/alert-rules` serves it (dates arrive as strings). */

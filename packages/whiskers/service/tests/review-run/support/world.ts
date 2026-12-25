@@ -85,6 +85,7 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
     const refs = [...dismissed].map((title) => `src/a.ts:${title}`)
     return Response.json(refs.map((itemRef) => ({ ...dismissal, itemRef })))
   }
+  if (pathname === '/api/internal/repositories/renamed') return Response.json({ ok: true })
   if (pathname !== '/api/internal/repository') return new Response(null, { status: 404 })
   return Response.json({
     isWatched: !paused.has(searchParams.get('repo') ?? ''),
@@ -92,10 +93,15 @@ function answerAsStudio({ pathname, searchParams }: URL): Response {
   })
 }
 
+/** Every account that has a pull request here has the App as well. */
+const installations = () =>
+  Response.json(github.pulls.map(({ owner }) => ({ id: 7, account: { id: 70, login: owner } })))
+
 async function answer(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const request =
     input instanceof Request ? new Request(input, init) : new Request(String(input), init)
   const url = new URL(request.url)
+  if (url.pathname === '/app/installations') return installations()
   if (url.origin === 'https://api.github.com') return await answerAsGithub(request)
   if (url.origin === 'https://openrouter.ai') return await answerAsModel(request)
   if (url.origin === STUDIO) return answerAsStudio(url)

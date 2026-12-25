@@ -1,0 +1,5 @@
+export { hearNames, lookSoonAt } from './hints'
+export { isLetIn } from './homes'
+export { linkOf } from './links'
+export { startNameLoop } from './loop'
+export { whoseName } from './own-name'

@@ -81,14 +81,16 @@ describe('who may ask', () => {
     expect(Object.entries(answers).filter(([, status]) => status !== 401)).toEqual([])
   })
 
-  test('for the rules to check, or to send an alert: only the worker', async () => {
+  test('for the rules to check, to send an alert or to rename something: only the worker', async () => {
     const alert = { title: 'New issue', text: 'TypeError', url: 'https://studio.test/console' }
+    const netko = { id: 901, login: 'netko', repositories: [] }
     for (const [method, path, body] of [
       ['GET', '/alert-rules', undefined],
       ['POST', `/alert-rules/${ID}/fire`, alert],
       ['POST', `/alert-rules/${ID}/quiet`, undefined],
       ['POST', '/alert-rules/evaluated', { ids: [ID], at: '2026-10-05T10:00:00.000Z' }],
       ['POST', '/projects/deleted', { projectId: 'p1' }],
+      ['POST', '/repositories/renamed', { accounts: [netko] }],
     ] as const) {
       const response = await send(
         internalRoutes,

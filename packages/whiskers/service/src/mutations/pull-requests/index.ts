@@ -1,5 +1,6 @@
 export * from './add-reviewed-pull-requests'
 export * from './close-missing-pull-request'
+export { followRepositories } from './follow-repository'
 export * from './record-pull-request'
 export * from './stack-look'
 export type * from './types'

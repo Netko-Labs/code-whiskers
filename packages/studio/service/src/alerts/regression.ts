@@ -35,7 +35,11 @@ function regressionAlert(body: IssueTransitionBody): AlertFire {
 async function recordAlerts(tx: Transaction, body: IssueTransitionBody): Promise<string[]> {
   if (body.kind !== 'regressed') return []
   const rules = await tx
-    .select({ rule: alertRule, login: organization.login })
+    .select({
+      rule: alertRule,
+      login: organization.login,
+      accountId: organization.accountId,
+    })
     .from(alertRule)
     .innerJoin(organization, eq(organization.installationId, alertRule.installationId))
     .where(
@@ -49,13 +53,14 @@ async function recordAlerts(tx: Transaction, body: IssueTransitionBody): Promise
   const signal = {
     projectId: body.projectId,
     repository: body.repository,
+    repositoryOwnerId: body.repositoryOwnerId,
     environment: body.environment,
     release: body.release,
     level: body.level,
   }
   const [firings, now, alert]: [string[], Date, AlertFire] = [[], new Date(), regressionAlert(body)]
-  for (const { rule, login } of rules) {
-    if (!matchesIssueFilters({ ...rule, login }, signal)) continue
+  for (const { rule, ...account } of rules) {
+    if (!matchesIssueFilters({ ...rule, ...account }, signal)) continue
     const outcome = await recordFiring(tx, rule.id, alert, now)
     if (outcome?.firingId) firings.push(outcome.firingId)
   }

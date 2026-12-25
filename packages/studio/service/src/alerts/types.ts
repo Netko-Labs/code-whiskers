@@ -83,6 +83,9 @@ export interface EvaluableRule {
   lastEvaluatedAt: Date | null
   /** Lowercased installation login: with no project filter, only projects linked to its repos. */
   owner: string
+  /** GitHub's id of that account; null until a sync brought it. */
+  ownerId: number | null
+  installationId: number
 }
 
 export interface AlertFiringRecord {
@@ -143,11 +146,13 @@ export interface RuleFilters {
   minLevel: AlertLevel | null
   release: string | null
   login: string
+  accountId?: number | null
 }
 
 export interface IssueSignal {
   projectId: string
   repository: string | null | undefined
+  repositoryOwnerId?: number | null
   environment: string | null | undefined
   release: string | null | undefined
   level: string | null | undefined

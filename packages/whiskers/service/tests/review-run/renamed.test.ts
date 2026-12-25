@@ -4,15 +4,23 @@ import {
   allDone,
   allPulls,
   allReviews,
+  blocker,
   change,
   checkOf,
+  during,
+  EVERY_ATTEMPT,
   eventOf,
   type FakePull,
   github,
+  heard,
+  model,
+  modelAsked,
   openPull,
+  pushed,
   REF,
   readPull,
   refuse,
+  retargeted,
   sha,
   useFakeWorld,
 } from './support'
@@ -76,6 +84,34 @@ describe('a webhook that is the first to use the new name of a repository', () =
       { ...NEW_NAME, baseRef: 'main' },
       { ...NEW_NAME, baseRef: 'release', status: 'completed' },
     ])
+  })
+})
+
+describe('the brief of a pull request that was ready to merge', () => {
+  const brief = () => github.comments.find(({ number }) => number === 2)?.body
+  beforeEach(async () => {
+    pull = openPull({ number: 2, head: sha('b') })
+    await readPull(pull)
+    expect(brief()).toStartWith('## Merge brief — Ready to merge')
+  })
+
+  test('says how a review ended that was under way while the name changed', async () => {
+    model.hold()
+    model.findings = [blocker('Rounds twice')]
+    await pushed(pull, sha('c'))
+    await modelAsked(3)
+    change(pull, NEW_NAME)
+    model.release()
+    await allDone()
+    expect(brief()).toStartWith('## Merge brief — Needs changes')
+  })
+
+  test('promises nothing once a second review broke and the name changed as that was told', async () => {
+    model.failures = EVERY_ATTEMPT
+    during(/POST .*\/issues\/2\/comments$/, () => heard(change(pull, NEW_NAME), 'edited'))
+    await retargeted(pull)
+    await allDone()
+    expect(brief()).toStartWith('## Merge brief — Out of date')
   })
 })
 

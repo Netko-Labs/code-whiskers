@@ -3,6 +3,8 @@ import type { db } from '@code-whiskers/studio-repository'
 
 export type OrganizationInput = typeof organization.$inferInsert
 export type RepositoryInput = typeof repository.$inferInsert
+/** `was`: `owner/name` as the worker had it, for one whose row went with the account it left. */
+export type NamedRepository = RepositoryInput & { was?: string }
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 

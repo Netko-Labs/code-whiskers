@@ -14,6 +14,10 @@ describe('a repository asked for by a name it had before', () => {
     expect(told.before).toMatchObject({ answer: 'shop-2' })
   })
 
+  test('is handed to a reviewer that reads files, with a token for it alone', () => {
+    expect(told.token).toBe('only the shop')
+  })
+
   test('is looked up once', () => {
     expect(told.beforeAgain).toEqual({ answer: 'shop-3', requests: 1 })
   })

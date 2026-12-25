@@ -19,7 +19,7 @@ export const deployRoutes = new Elysia({ name: 'deploys', prefix: '/api' })
   .post('/:projectId/deploys', async ({ request, path, params, query, set, status }) => {
     const project = await resolveProject(params.projectId, clientKeyFrom(request, query))
     if (!project) return status(401, { error: 'unknown project or bad client key' })
-    const refuse = (error: string, code: 400 | 413 | 415 | 422 = 422) => {
+    const refuse = (error: string, code: 400 | 413 | 415 | 422 | 429 | 503 = 422) => {
       logger.warn({ path, status: code, refusal: error }, 'request refused')
       return status(code, { error })
     }
@@ -37,7 +37,11 @@ export const deployRoutes = new Elysia({ name: 'deploys', prefix: '/api' })
       return refuse(`${fault?.path.join('.') || 'body'}: ${fault?.message}`)
     }
     const outcome = await recordDeploy(project, deploy.data)
-    if (!outcome.ok) return refuse(outcome.error)
+    if (!outcome.ok) {
+      const { error, waitSeconds } = outcome
+      if (waitSeconds) set.headers['retry-after'] = String(waitSeconds)
+      return refuse(error, outcome.status)
+    }
     logger.info(
       { projectId: project.id, version: outcome.version, environment: outcome.environment },
       'deploy recorded',

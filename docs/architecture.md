@@ -49,6 +49,19 @@ without a foreign key, so a row has to read well when what it names is gone. A r
 its name, and after a rename one app knows the new one before the other: so whatever the worker asks
 or tells about a repository carries GitHub's id beside it (`repositoryId`), and the id counts.
 
+**What is under a repository's name follows it to a new one**, whether the repository was renamed,
+its account was, or it has another account now. The worker keeps GitHub's ids of a linked repository
+and its account beside the link. Once an hour it lists the repositories of every approved account,
+and one account's right away when a webhook, a sync or a deploy report uses another name. Studio
+hears of it first and moves decisions, comments, notes, alerts and saved queries; then the reviews
+take the name, and last each link with its releases, so whatever is cut short the next look finds
+again. Until then the two apps disagree, for seconds or for half a minute where that account was just
+looked at. A link that leads to another account now counts as one that somebody made there. While
+GitHub or studio is silent no link moves: the look is repeated until both have answered, and once
+where a webhook has a name that GitHub does not list yet. Studio tells a worker that was away what it
+missed. A repository given to an account nobody approved keeps its name here, in both apps, until
+that account is. So does one the App may not read, which is asked about once a day.
+
 **What only the other may store, each sends there.** Whiskers sends a dismissal made on GitHub, a
 note it learned, an alert to deliver, and an installation or a project studio has not met. Studio
 sends a decision about a finding, and the review, reply or merge a coding agent asks for. One thing
@@ -82,7 +95,7 @@ minutes when nobody announced it. While the database is away nobody is sent off 
 | `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened |
 | `logs`, `traces` | Lines or spans came in |
 | `triage` | Somebody decided, assigned or commented, whatever it was about |
-| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; the App was installed or removed somewhere; a member let an account in or turned it away; or a GitHub sync found another repository, account or member. `triage`, `memory` and `alerts` go out with the last two: all three are read by account and repository (`SYNC_TOPICS`) |
+| `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; the App was installed or removed somewhere; a member let an account in or turned it away; or a GitHub sync found another repository, account or member, or the worker another name. `triage`, `memory` and `alerts` go out with the last two: all three are read by account and repository (`SYNC_TOPICS`) |
 | `alerts` | A rule, a destination or a firing |
 | `memory` | A note |
 
@@ -164,12 +177,14 @@ Between the apps:
 | `/internal/loop/status`, `/review`, `/readiness`, `/reply`, `/merge` | What the MCP tools need |
 | `/internal/reviewer`, `/internal/reviewer/test` | Which settings are in force and where from; one tiny question to each model |
 | `/internal/github/access` | What a GitHub account can reach through the App |
+| `/internal/repositories/renamed` | A sync found something new in these accounts: does a project's repository have another name? |
 | `/internal/alerts/preview`, `/internal/alerts/projects` | How often a rule would have fired; the projects default rules are for |
 
 | The worker asks studio, under `/api/internal` | |
 | --- | --- |
 | `installation`, `installations`, `installations/removed` | May it act on this one; one it has not met; one that is gone |
 | `repository` | Is it reviewed, and which paths are docs |
+| `repositories/renamed` | What GitHub calls these accounts now, and every repository in them |
 | `reviewer` | Settings, limits and decrypted keys |
 | `memory`, `memory/used`, `suppressions`, `findings/dismiss` | Notes and decisions for a review, and those made on GitHub |
 | `alert-rules`, `alert-rules/:id/fire`, `alert-rules/:id/quiet`, `alert-rules/evaluated` | Rules to evaluate, and what came of it |
@@ -270,8 +285,8 @@ when the change was already undone, or its note or repository is gone.
 ### Decisions
 
 **`triage_state`** is one decision about something a machine produced, unique per `scope`,
-`item_kind` and `item_ref`. A sync that finds a repository under another name moves its decisions,
-comments and history to that name, as old as they are.
+`item_kind` and `item_ref`. When a repository gets another name, its decisions, comments and history
+go along, as old as they are.
 
 | Column | |
 | --- | --- |
@@ -319,7 +334,7 @@ when there was nobody to tell or attempts are still being made. Kept for 90 days
 held back is not recorded. `GET /api/alerts/firings` answers the newest of all, of one `ruleId`, of
 an `organization`'s rules, or about one `repository` and the `projectIds` linked to it: an alert
 about a review names no project, and its `url`, the pull request, says the repository. After a rename
-the next sync changes that address with the decisions; the words stay as they were sent.
+that address changes with the decisions; the words stay as they were sent.
 
 **`integration`** is a destination: Slack, Discord or a webhook. Its address is a credential, so it
 is stored encrypted and never read back; `url_host` is what the console shows. One that another
@@ -332,7 +347,8 @@ it are sent as `Authorization`. Deleting one takes it out of every rule.
 what changes a pull request. A key is as good as its owner's access.
 
 **`saved_query`** is a page's whole search under a name. A shared one opens for every member of its
-account, and only its owner changes it. `tab`, `query` and `service` are how older ones were saved.
+account, and only its owner changes it. One that looks at a repository or an account goes along when
+that gets another name. `tab`, `query` and `service` are how older ones were saved.
 
 **`setting`** has one row per knob. A missing row means the default.
 
@@ -357,9 +373,12 @@ Columns and types are in `packages/whiskers/domain/src/db`.
 **`project`** is an app that sends. `id` is the number in its DSN, from the sequence
 `project_id_seq`: Sentry SDKs need a number, and a sequence never hands out a deleted project's
 again. `repository` (`owner/name`) puts its errors, logs and spans under that repository;
-`repository_linked_at` is when that last changed. `last_event_at`, `last_log_at` and `last_span_at`
-say when each signal last came, written every ten seconds at most; the console's test event does not
-count. `public_key` is the one key a project had before `project_key`, and nothing reads it.
+`repository_linked_at` is when that last led to another repository or account. `repository_id` and
+`repository_owner_id` are GitHub's ids behind the link, empty until GitHub was asked. They count
+while `repository_known_as` says the same as `repository`: a version from before them changes the
+link alone. `last_event_at`, `last_log_at` and `last_span_at` say when each signal last came,
+written every ten seconds at most; the console's test event does not count. `public_key` is the one
+key a project had before `project_key`, and nothing reads it.
 
 **`project_key`** is a client key: `sentry_key` for an SDK, `x-codewhiskers-key` or a bearer for an
 exporter. Every enabled one works and a disabled one gets a 401. The last enabled one cannot be
@@ -567,9 +586,10 @@ Discord and unable to mention anyone. An address has to resolve to a public one,
 it was checked, and a redirect is not followed.
 
 **Which projects a rule means.** Without a project filter, those its account owns: `owner` in the
-project's linked repository is the account's login. A project without a repository belongs to nobody
-and counts for every account. Reviews follow the account; a project filter narrows them to those
-projects' repositories.
+project's linked repository is the account's login, or GitHub's id behind the link is the account's,
+which holds through a rename. A project without a repository belongs to nobody and counts for every
+account. Reviews follow the account, by its login or by the App's installation there; a project
+filter narrows them to those projects' repositories.
 
 **Default rules.** A new project gets "new or regressed issue in production, to every destination,
 once per issue in 30 minutes" on the account that owns it, or on every account when it has no
@@ -658,10 +678,11 @@ stateDiagram-v2
   check in time, or studio does not say which blocker of a green pull request was dismissed, the
   answer is 503, and the event is asked for again.
 - **A renamed repository** keeps its id. The rows take the new name from the next `pull_request`
-  webhook, but the merge queue, a mention or a resolved conversation may be the first to use it, or
-  come late with the one from before. These go by the id: when its rows have another name than the
-  event, GitHub is asked about the pull request first (`review/run/renamed.ts`). While GitHub is
-  silent, the event is a failed delivery and asked for again.
+  webhook or look at the names, but the merge queue, a mention or a resolved conversation may be the
+  first to use it, or come late with the one from before. These go by the id: when its rows have
+  another name than the event, GitHub is asked about the pull request first
+  (`review/run/renamed.ts`). While GitHub is silent, the event is a failed delivery and asked for
+  again.
 - **A new base branch is another diff**, whichever webhook names it first; the one about it
   (`edited`) may come after a push, or never. The branch and the review it asks for are stored in
   one transaction. A verdict stands only for the branch it was about (`base_ref`), and its review
@@ -946,6 +967,12 @@ issues and environments are read off `event` and `issue`. When its repository an
 the worker reads the commits since the previous release through the App: the newest 50, with up to
 100 files each. Each is linked to its pull request and that one's verdict.
 
+A deploy report may name the linked repository as it was called before a rename, or after one that
+nobody here noticed: it is taken when GitHub says that both names are one repository. The key in
+front of that route is public, so nothing less points a project at another one. When GitHub is
+silent the report gets a 503, and a 429 when GitHub was asked five times in ten minutes for that
+project; both say in `Retry-After` when to send it again.
+
 **Suspect commits** of an issue are commits of its first release that changed a file in its stack.
 The last two parts of the path have to agree, and a compiled file (`dist/cart.js`) goes by the
 source it came from.
@@ -1006,6 +1033,7 @@ processes, each safe to run in two containers at once.
 | Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and which conversations were resolved until GitHub sends their events. [How long](reviews.md#answering-a-finding) |
 | Alerts | 1 min | Evaluates the rules, and says again which issues came back when studio has not heard of it |
 | Intake | 1 min | Asks studio what a project may send, and stores how many requests were turned away |
+| Names | 1 h, and at the start | Lists the repositories of every approved account, so that links and reviews follow a new name, and tells studio |
 | Usage | 1 h | Counts yesterday and today into `usage_day`, further back after the worker was down |
 | Retention | 1 h | Deletes logs, spans and events past their days |
 

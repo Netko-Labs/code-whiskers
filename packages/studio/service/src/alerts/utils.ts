@@ -58,12 +58,18 @@ export function isMissedProject(
   return !awaySince || (ownedSince !== undefined && ownedSince > awaySince)
 }
 
+/** Also by GitHub's id of the account: a link can have its login from before. */
+const isOwnProject = (
+  { login, accountId }: RuleFilters,
+  { repository, repositoryOwnerId }: IssueSignal,
+): boolean =>
+  isProjectInInstallation(repository, login) ||
+  (Boolean(accountId) && accountId === repositoryOwnerId)
+
 /** A filter the signal cannot answer (an older worker omits environment) does not match. */
 export function matchesIssueFilters(rule: RuleFilters, signal: IssueSignal): boolean {
   if (rule.projectIds.length > 0 && !rule.projectIds.includes(signal.projectId)) return false
-  if (rule.projectIds.length === 0 && !isProjectInInstallation(signal.repository, rule.login)) {
-    return false
-  }
+  if (rule.projectIds.length === 0 && !isOwnProject(rule, signal)) return false
   if (rule.environment && signal.environment !== rule.environment) return false
   if (rule.release && signal.release !== rule.release) return false
   return isLevelAtLeast(signal.level, rule.minLevel)

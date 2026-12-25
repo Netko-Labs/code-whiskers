@@ -4,7 +4,7 @@ import { getMemoryForRepository } from '../queries/memory'
 import { realtimeBus } from '../realtime'
 import { MEMORY_SEARCH_LIMIT, READ_ONLY_KEY } from './constants'
 import type { McpCaller, ToolRegistry } from './types'
-import { accessibleRepository, fail, globMatches, ok } from './utils'
+import { accessibleRepository, fail, globMatches, noAccessTo, ok } from './utils'
 
 export function registerMemoryTools(server: ToolRegistry, caller: McpCaller): void {
   server.registerTool(
@@ -16,7 +16,7 @@ export function registerMemoryTools(server: ToolRegistry, caller: McpCaller): vo
       annotations: { readOnlyHint: true },
     },
     async ({ repo, query, paths }) => {
-      if (!(await accessibleRepository(caller.userId, repo))) return fail(`No access to ${repo}.`)
+      if (!(await accessibleRepository(caller.userId, repo))) return fail(noAccessTo(repo))
       const notes = await getMemoryForRepository(repo, query)
       const relevant = notes.filter((note) => globMatches(note.paths, paths))
       return ok({
@@ -39,7 +39,7 @@ export function registerMemoryTools(server: ToolRegistry, caller: McpCaller): vo
     },
     async ({ repo, body, paths }) => {
       if (caller.scope !== 'loop') return fail(READ_ONLY_KEY)
-      if (!(await accessibleRepository(caller.userId, repo))) return fail(`No access to ${repo}.`)
+      if (!(await accessibleRepository(caller.userId, repo))) return fail(noAccessTo(repo))
       const note = await learnMemoryNote({
         repo,
         kind: 'context',

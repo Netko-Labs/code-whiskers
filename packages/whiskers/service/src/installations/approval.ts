@@ -44,13 +44,16 @@ export async function isInstallationApproved(webhook: InstallationWebhook): Prom
 }
 
 /** The same answer where no webhook asks: an approval can be taken back while the App stays. */
+export const isApproved = async (installationId: number): Promise<boolean> =>
+  answerFor(installationId, await standingOf(installationId))
+
 export async function isRepositoryApproved(owner: string, repo: string): Promise<boolean> {
   const id = await installationIdOf(owner, repo)
-  if (id === null || answerFor(id, await standingOf(id))) return true
+  if (id === null || (await isApproved(id))) return true
   // The App may have been installed anew since, and that installation be approved.
   const current = await installationIdOf(owner, repo, true)
   if (current === null || current === id) return false
-  return answerFor(current, await standingOf(current))
+  return await isApproved(current)
 }
 
 /**

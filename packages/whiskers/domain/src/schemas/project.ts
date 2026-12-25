@@ -4,10 +4,11 @@ import { MAX_SCOPE_LENGTH, MAX_SCOPED_PROJECTS } from '../values'
 /** Postgres takes no NUL in a parameter: asking with one is a bad request, not a failed query. */
 export const QueryTextSchema = z.string().refine((text) => !text.includes('\0'), 'no NUL')
 
+/** No name on GitHub is `.` or `..`, which would lead elsewhere in an address. */
 export const RepositorySlugSchema = z
   .string()
   .trim()
-  .regex(/^[\w.-]+\/[\w.-]+$/, 'owner/name')
+  .regex(/^(?!\.{1,2}\/)[\w.-]+\/(?!\.{1,2}$)[\w.-]+$/, 'owner/name')
   .max(200)
 
 const ProjectNameSchema = z.string().trim().min(1).max(80)

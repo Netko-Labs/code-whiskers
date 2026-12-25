@@ -7,6 +7,7 @@ import {
   type Reopening,
   type ReopeningCause,
 } from '../../queries'
+import { linkOf } from '../../renames'
 import { type StudioWrite, writeToStudio } from '../../shared/studio'
 import { MAX_TRANSITION_TITLE } from './constants'
 
@@ -24,7 +25,7 @@ export async function reportTransition(
   cause: ReopeningCause,
 ): Promise<StudioWrite> {
   const [project] = await db
-    .select({ repository: projectTable.repository })
+    .select()
     .from(projectTable)
     .where(eq(projectTable.id, cause.projectId))
     .limit(1)
@@ -39,6 +40,7 @@ export async function reportTransition(
     level: cause.level,
     environment: cause.environment,
     repository: project?.repository ?? null,
+    repositoryOwnerId: (project && linkOf(project)?.ownerId) ?? null,
   })
   if (written.isDone) told.set(keyOf(reopening), reopening.at)
   return written

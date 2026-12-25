@@ -256,6 +256,7 @@ describe('the loop over MCP', () => {
     const { text, isError } = await call('review_status', {}, { ...LOOP_KEY, userId: 'eve' })
     expect(isError).toBe(true)
     expect(text).toStartWith('No access to acme-labs/checkout')
+    expect(text).toEndWith('or it has another name on GitHub now.')
     expect(worker.calls).toHaveLength(0)
   })
 })

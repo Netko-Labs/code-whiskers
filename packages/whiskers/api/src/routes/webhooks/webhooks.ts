@@ -1,5 +1,9 @@
 import { type InstallationWebhook, InstallationWebhookSchema } from '@code-whiskers/whiskers-domain'
-import { isInstallationApproved, trackInstallation } from '@code-whiskers/whiskers-service'
+import {
+  hearNames,
+  isInstallationApproved,
+  trackInstallation,
+} from '@code-whiskers/whiskers-service'
 import { Elysia } from 'elysia'
 import { handleCheckRerun } from './check-run'
 import { CHECK_EVENTS, MENTION_EVENTS } from './constants'
@@ -27,6 +31,8 @@ async function answerTo(event: string | null, raw: string, delivery: string | nu
   if (!(await isInstallationApproved(source))) {
     return { ok: true, skipped: 'this installation waits for a member to approve it' }
   }
+  // Before the event's own handler, which may bring our rows the new name.
+  await hearNames(source)
   if (event === 'pull_request') return await handlePullRequest(raw)
   if (event === 'pull_request_review_thread') return await handleReviewThread(raw)
   if (event && MENTION_EVENTS.has(event)) return await handleMention(event, raw, delivery)

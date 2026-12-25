@@ -67,7 +67,8 @@ describe('an organization connected after its projects were made', () => {
   const expectNobodyAsked = async () => {
     // Welcomes read in turn: by the time this one answers, any before it would have asked.
     await welcomeInstallations([{ installationId: 99 }])
-    expect(fetched).not.toHaveBeenCalled()
+    const asked = fetched.mock.calls.map(([url]) => new URL(String(url)).pathname)
+    expect(asked).not.toContain('/internal/alerts/projects')
   }
 
   test('gets the rules it missed once it is let in; nothing later brings back deleted ones', async () => {

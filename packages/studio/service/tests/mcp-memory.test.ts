@@ -66,6 +66,17 @@ describe('memory over MCP', () => {
     expect((await search()).notes[0].body).toBe(body)
   })
 
+  test.each([
+    ['memory_search', {}],
+    ['memory_write', { body: 'jobs/ runs on a cron.' }],
+  ])('%s under the name before a rename says that there may be another one', async (tool, more) => {
+    const { text, isError } = await callTool(tool, { repo: 'acme-labs/basket', ...more })
+    expect(isError).toBe(true)
+    expect(text).toBe(
+      "No access to acme-labs/basket: the key's owner is not in the installation that has it, or it has another name on GitHub now.",
+    )
+  })
+
   test('a refused note changes nothing and says nothing', async () => {
     const note = { repo: REPO, body: 'Nobody asked for this.' }
     const topics = await heard(async () => {

@@ -1,9 +1,14 @@
 import { STUDIO_URL } from './constants'
 import type { GithubWrite } from './types'
 
-export const REPOSITORY = { id: 900, owner: { login: 'acme' }, name: 'shop' }
+export const REPOSITORY = { id: 900, owner: { id: 90, login: 'acme' }, name: 'shop' }
+/** What GitHub calls it now. The name above leads there after a rename. */
+export const today = { name: REPOSITORY.name }
 const REPO_PATH = `/repos/${REPOSITORY.owner.login}/${REPOSITORY.name}`
 const PULL_PATH = new RegExp(`^${REPO_PATH}/pulls/(\\d+)$`)
+/** Both names, before and after a rename. */
+const isOurs = (path: string) =>
+  [REPOSITORY.name, today.name].some((name) => path === `/repos/${REPOSITORY.owner.login}/${name}`)
 
 /** What the worker wrote to GitHub, oldest first. */
 export const written: GithubWrite[] = []
@@ -46,7 +51,12 @@ async function github(request: Request): Promise<Response> {
     return json({ token: 't', expires_at: new Date(Date.now() + 3_600_000).toISOString() }, 201)
   }
   if (pathname === '/graphql') return json({ errors: [{ message: 'not served here' }] })
+  if (pathname === '/app/installations') return json([{ id: 1, account: REPOSITORY.owner }])
+  if (pathname === '/installation/repositories') {
+    return json({ total_count: 1, repositories: [{ ...REPOSITORY, ...today }] })
+  }
   if (request.method !== 'GET') return write(request, pathname)
+  if (isOurs(pathname)) return json({ ...REPOSITORY, ...today })
 
   const number = pathname.match(PULL_PATH)?.[1]
   // The diff is never served, so every review ends there: no test gets as far as a model.
@@ -59,8 +69,12 @@ export async function answerOutside(input: string | URL | Request, init?: Reques
   const request =
     input instanceof Request ? new Request(input, init) : new Request(String(input), init)
   const { origin, pathname } = new URL(request.url)
-  if (origin === 'https://api.github.com') return github(request)
+  if (origin === 'https://api.github.com') {
+    // What `fetch` returns knows its address, and Octokit goes on to the next page by it.
+    return Object.defineProperty(await github(request), 'url', { value: request.url })
+  }
   if (origin !== STUDIO_URL) throw new Error(`a test tried to reach ${origin}`)
   if (pathname === '/api/internal/reviewer') return json({ settings: {}, credentials: {} })
+  if (pathname === '/api/internal/repositories/renamed') return json({ ok: true })
   return pathname === '/api/internal/repository' ? json({ isWatched: true }) : notFound()
 }

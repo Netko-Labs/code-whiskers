@@ -9,7 +9,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { realtimeBus } from '../realtime'
 import type { EvaluableRule } from './types'
 
-/** Every live rule, with its installation's login and nothing about delivery. */
+/** Every live rule, with whose it is and nothing about delivery. */
 export const getEvaluableRules = async (): Promise<EvaluableRule[]> => {
   return await db
     .select({
@@ -26,6 +26,8 @@ export const getEvaluableRules = async (): Promise<EvaluableRule[]> => {
       state: alertRule.state,
       lastEvaluatedAt: alertRule.lastEvaluatedAt,
       owner: sql<string>`lower(${organization.login})`,
+      ownerId: organization.accountId,
+      installationId: organization.installationId,
     })
     .from(alertRule)
     .innerJoin(organization, eq(organization.installationId, alertRule.installationId))

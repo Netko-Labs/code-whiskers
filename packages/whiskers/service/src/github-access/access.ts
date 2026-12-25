@@ -4,7 +4,7 @@ import { App } from 'octokit'
 import { noteAppCall } from './problems'
 import { readAccess } from './read-access'
 import { recallAccess, rememberAccess } from './recent'
-import type { AccessSnapshot } from './types'
+import type { AccessSnapshot, InstallationSource } from './types'
 
 const { github } = whiskersEnvConfig
 const app = githubAppProblem(github)
@@ -28,13 +28,21 @@ export const hasGithubApp = (): boolean => app !== null
 /** Signed in as the App itself rather than as one of its installations. */
 export const githubAppOctokit = (): App['octokit'] | null => app?.octokit ?? null
 
-async function askGithub(app: App, accountId: number): Promise<AccessSnapshot> {
+const source: InstallationSource | null = app && {
+  installations: () => app.octokit.paginate('GET /app/installations', { per_page: 100 }),
+  octokitFor: (installationId) => app.getInstallationOctokit(installationId),
+}
+
+/** The accounts the App is installed on, each asked with the App's own rights there. */
+export const githubAsApp = (): InstallationSource | null => source
+
+async function askGithub(app: InstallationSource, accountId: number): Promise<AccessSnapshot> {
   let asked = 0
   const value = await readAccess(accountId, {
-    installations: () => app.octokit.paginate('GET /app/installations', { per_page: 100 }),
+    ...app,
     octokitFor: (installationId) => {
       asked += 1
-      return app.getInstallationOctokit(installationId)
+      return app.octokitFor(installationId)
     },
   })
   rememberAccess(accountId, { value, installationsAsked: asked })
@@ -50,13 +58,13 @@ export async function githubAccessFor(
   accountId: number,
   { isFresh = false }: { isFresh?: boolean } = {},
 ): Promise<AccessSnapshot | null> {
-  if (!app) return null
+  if (!source) return null
   const known = recallAccess(accountId, isFresh)
   if (known) return known
 
   const answer =
     running.get(accountId) ??
-    askGithub(app, accountId).finally(() => {
+    askGithub(source, accountId).finally(() => {
       running.delete(accountId)
     })
   running.set(accountId, answer)

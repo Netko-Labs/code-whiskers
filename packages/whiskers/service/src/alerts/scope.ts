@@ -5,19 +5,24 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AlertCondition } from './types'
 import { hasEventFilter, levelsAtLeast } from './utils'
 
+/** GitHub's ids are those of the link: it still leads to them when its name is one from before. */
+const hasIds = eq(projectTable.repositoryKnownAs, projectTable.repository)
+
 /**
  * The named projects, or else every project the installation owns: linked to one of its
  * repositories, or linked to none (an unlinked project is instance-wide).
  */
 export function projectScope(condition: AlertCondition, column: AnyPgColumn): SQL {
-  if (condition.projectIds.length > 0) return inArray(column, condition.projectIds)
+  const { projectIds, owner, ownerId } = condition
+  if (projectIds.length > 0) return inArray(column, projectIds)
   const owned = db
     .select({ id: projectTable.id })
     .from(projectTable)
     .where(
       or(
         isNull(projectTable.repository),
-        eq(sql`lower(split_part(${projectTable.repository}, '/', 1))`, condition.owner),
+        eq(sql`lower(split_part(${projectTable.repository}, '/', 1))`, owner),
+        ownerId ? and(hasIds, eq(projectTable.repositoryOwnerId, ownerId)) : undefined,
       ),
     )
   return inArray(column, owned)
@@ -63,16 +68,29 @@ export function reopenedBy(condition: AlertCondition): SQL[] {
   ]
 }
 
-/** Reviews belong to the installation's account; a project filter narrows to its repositories. */
-export function reviewFilters(condition: AlertCondition): SQL[] {
-  const owner = eq(sql`lower(${reviewTable.owner})`, condition.owner)
-  if (condition.projectIds.length === 0) return [owner]
-  const repositories = db
-    .select({ slug: sql`lower(${projectTable.repository})` })
+/**
+ * Reviews belong to the installation's account, also under a login it no longer has; a project
+ * filter narrows to its repositories.
+ */
+export function reviewFilters(condition: AlertCondition): (SQL | undefined)[] {
+  const { projectIds, owner, installationId } = condition
+  const isOfAccount = or(
+    eq(sql`lower(${reviewTable.owner})`, owner),
+    installationId ? eq(reviewTable.installationId, installationId) : undefined,
+  )
+  if (projectIds.length === 0) return [isOfAccount]
+  const slug = sql`lower(${reviewTable.owner} || '/' || ${reviewTable.repo})`
+  const linked = db
+    .select({ one: sql`1` })
     .from(projectTable)
-    .where(inArray(projectTable.id, condition.projectIds))
-  return [
-    owner,
-    inArray(sql`lower(${reviewTable.owner} || '/' || ${reviewTable.repo})`, repositories),
-  ]
+    .where(
+      and(
+        inArray(projectTable.id, projectIds),
+        or(
+          eq(sql`lower(${projectTable.repository})`, slug),
+          and(hasIds, eq(projectTable.repositoryId, reviewTable.repositoryId)),
+        ),
+      ),
+    )
+  return [isOfAccount, exists(linked)]
 }

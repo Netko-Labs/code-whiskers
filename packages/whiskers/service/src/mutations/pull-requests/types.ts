@@ -1,4 +1,5 @@
 import type { PullRequest } from '@code-whiskers/whiskers-domain'
+import type { RepositoryName } from '../../shared/review-state'
 import type { ReviewAdmission } from '../reviews'
 
 /**
@@ -6,6 +7,15 @@ import type { ReviewAdmission } from '../reviews'
  * installation is null when the source does not name one.
  */
 export type PullRequestFacts = Omit<PullRequest, 'id' | 'syncedAt' | 'stackDueAt'>
+
+/** A repository, by GitHub's id, that goes by another name than the one we have for it. */
+export type RepositoryMove = {
+  id: number
+  from: RepositoryName
+  to: RepositoryName
+  /** The App's in the account that has it now; null where it is not installed there. */
+  installationId: number | null
+}
 
 export type RecordedPullRequest = {
   pull: PullRequest

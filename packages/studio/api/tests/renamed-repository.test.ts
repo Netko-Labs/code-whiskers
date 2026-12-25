@@ -67,6 +67,22 @@ describe('a repository whiskers and studio know by different names', () => {
     expect(notes.map(({ repositoryId }) => repositoryId)).toEqual([API.id, API.id])
   })
 
+  test('goes by whiskers’ name for it from the moment whiskers says so', async () => {
+    await db.update(organization).set({ accountId: 901 })
+    const netko = { id: 901, login: 'netko', repositories: [{ id: 10, name: 'shop-api' }] }
+    expect(await ask('repositories/renamed', { accounts: [netko] })).toEqual({ ok: true })
+    expect(await ask(`suppressions?scope=${OTHER_NAME}`)).toMatchObject([{ itemRef: DISMISSED }])
+    expect(await ask('suppressions?scope=netko/api')).toEqual([])
+    for (const nonsense of [{ id: 'netko' }, { login: '' }]) {
+      const accounts = [{ ...netko, ...nonsense }]
+      expect(await ask('repositories/renamed', { accounts })).toBe(422)
+    }
+  })
+
+  test('says that it takes names when it is told none', async () => {
+    expect(await ask('repositories/renamed', { accounts: [] })).toEqual({ ok: true })
+  })
+
   test('goes by its name when whiskers sends no id, or one studio never heard of', async () => {
     for (const id of ['', '&repositoryId=99']) {
       expect(await ask(`suppressions?scope=netko/api${id}`)).toMatchObject([{ itemRef: DISMISSED }])

@@ -46,6 +46,8 @@ New GitHub App.
 | Pull request review thread | Resolving or reopening a thread changes the verdict at once | It counts within about a minute, or a quarter of an hour once the last review is three days old, and the worker spends some of GitHub's hourly quota on looking |
 | Check run, check suite | *Re-run* on the check reviews its pull request again, *Re-run all checks* every open one on that commit | Nothing to tick: GitHub sends both to every App that may write checks |
 | Merge group | Only for a repository with a merge queue that requires the `code-whiskers review` check: the queue tests a commit of its own, and gets the check there at once | The queue waits for the check until it gives up, and drops the pull request |
+| Repository | When a repository is renamed or given to another account, its projects, alert rules and releases go along at once | They do at the next event from that account, and within the hour at the latest |
+| Installation target | When an account gets another login, everything of its repositories goes along at once | The same as without *Repository* |
 
 A permission added later counts once every organization has accepted it: GitHub emails the owners,
 and the installation's page asks too.

@@ -15,3 +15,4 @@ export const ISSUE_DELETION_TIMEOUT_MS = 30_000
 export const DECISION_TIMEOUT_MS = 5_000
 /** Long enough for a worker that is being replaced by its next version. */
 export const DECISION_RETRY_DELAYS_MS = [5_000, 60_000]
+export const NEWS_RETRY_MS = 30_000

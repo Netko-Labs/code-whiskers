@@ -169,6 +169,13 @@
       "when": 1798233943144,
       "tag": "0023_plain_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798234207381,
+      "tag": "0024_loving_valkyrie",
+      "breakpoints": true
     }
   ]
 }

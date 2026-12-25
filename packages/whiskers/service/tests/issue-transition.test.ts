@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import type { IssueLifecycleBody } from '@code-whiskers/whiskers-domain'
+import { type IssueLifecycleBody, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { runAlertPass } from '../src/alerts'
 import { ingestEvent, setIssueLifecycle } from '../src/mutations'
@@ -42,6 +42,8 @@ beforeEach(async () => {
 
 describe('studio hears that an issue came back', () => {
   test('at once, with what its rules look at, and then not again', async () => {
+    const ids = { repositoryId: 9001, repositoryOwnerId: 5, repositoryKnownAs: 'acme/shop' }
+    await db.update(projectTable).set(ids)
     const back = await comesBack()
     const once = [
       {
@@ -55,6 +57,7 @@ describe('studio hears that an issue came back', () => {
         level: 'error',
         environment: 'production',
         repository: 'acme/shop',
+        repositoryOwnerId: 5,
       },
     ]
     await eventually(() => expect(told()).toEqual(once))

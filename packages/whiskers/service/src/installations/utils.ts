@@ -5,10 +5,11 @@ import type { InstallationSeen } from './types'
 export function installationIn({
   action,
   installation,
+  account: renamed,
   repository,
   sender,
 }: InstallationWebhook): InstallationSeen | null {
-  const account = installation?.account ?? repository?.owner
+  const account = installation?.account ?? renamed ?? repository?.owner
   if (!installation || !account) return null
   return {
     installationId: installation.id,
