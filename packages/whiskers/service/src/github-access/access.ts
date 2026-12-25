@@ -1,6 +1,6 @@
+import { StrictOctokit } from '@code-whiskers/octokit'
 import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { App } from 'octokit'
-import { StrictOctokit } from '../shared/octokit'
 import { noteAppCall } from './problems'
 import { readAccess } from './read-access'
 import { recallAccess, rememberAccess } from './recent'

@@ -1,8 +1,9 @@
+import { StrictOctokit } from '@code-whiskers/octokit'
 import { account } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { isAPIError } from 'better-auth/api'
 import { and, eq } from 'drizzle-orm'
-import { Octokit, RequestError } from 'octokit'
+import { RequestError } from 'octokit'
 import { auth } from '../auth'
 import { couldNotAsk } from './github-unasked'
 import type { SignedInGithub } from './types'
@@ -49,7 +50,7 @@ export async function octokitForUser(userId: string): Promise<SignedInGithub | n
   const token = row && (await tokenOf(row.id, userId))
   if (!token) return null
 
-  const octokit = new Octokit({ ...asking, auth: token })
+  const octokit = new StrictOctokit({ ...asking, auth: token })
   try {
     const { data } = await octokit.request('GET /user')
     const { id, login, name, avatar_url: avatarUrl } = data

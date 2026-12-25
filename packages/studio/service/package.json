@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@code-whiskers/logger": "workspace:*",
+    "@code-whiskers/octokit": "workspace:*",
     "@code-whiskers/studio-config": "workspace:*",
     "@code-whiskers/studio-domain": "workspace:*",
     "@code-whiskers/studio-repository": "workspace:*",

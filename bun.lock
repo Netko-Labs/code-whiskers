@@ -125,6 +125,18 @@
         "typescript": "^7.0.2",
       },
     },
+    "packages/shared/octokit": {
+      "name": "@code-whiskers/octokit",
+      "version": "0.1.0",
+      "dependencies": {
+        "octokit": "^5.0.5",
+      },
+      "devDependencies": {
+        "@code-whiskers/typescript-config": "workspace:*",
+        "@types/bun": "^1.4.2",
+        "typescript": "^7.0.2",
+      },
+    },
     "packages/shared/test-db": {
       "name": "@code-whiskers/test-db",
       "version": "0.1.0",
@@ -212,6 +224,7 @@
       "name": "@code-whiskers/studio-service",
       "dependencies": {
         "@code-whiskers/logger": "workspace:*",
+        "@code-whiskers/octokit": "workspace:*",
         "@code-whiskers/studio-config": "workspace:*",
         "@code-whiskers/studio-domain": "workspace:*",
         "@code-whiskers/studio-repository": "workspace:*",
@@ -269,6 +282,7 @@
         "@anthropic-ai/claude-agent-sdk": "0.3.354",
         "@code-whiskers/logger": "workspace:*",
         "@code-whiskers/observability": "workspace:*",
+        "@code-whiskers/octokit": "workspace:*",
         "@code-whiskers/typescript-config": "workspace:*",
         "@code-whiskers/whiskers-config": "workspace:*",
         "@code-whiskers/whiskers-domain": "workspace:*",
@@ -421,6 +435,8 @@
     "@code-whiskers/logger": ["@code-whiskers/logger@workspace:packages/shared/logger"],
 
     "@code-whiskers/observability": ["@code-whiskers/observability@workspace:packages/shared/observability"],
+
+    "@code-whiskers/octokit": ["@code-whiskers/octokit@workspace:packages/shared/octokit"],
 
     "@code-whiskers/studio-api": ["@code-whiskers/studio-api@workspace:packages/studio/api"],
 

@@ -1,0 +1,22 @@
+{
+  "name": "@code-whiskers/octokit",
+  "description": "GitHub's client for both apps, which takes no answer that broke off for an empty one",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "octokit": "^5.0.5"
+  },
+  "devDependencies": {
+    "@code-whiskers/typescript-config": "workspace:*",
+    "@types/bun": "^1.4.2",
+    "typescript": "^7.0.2"
+  }
+}
