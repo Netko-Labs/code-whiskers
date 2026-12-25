@@ -154,10 +154,12 @@ describe('userKeyOf', () => {
   const sha = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest('hex')
   const of = (user: unknown) => userKeyOf({ user } as SentryEvent)
 
-  test('id, else email, else IP — hashed, never stored raw', () => {
+  test('id, else email, else IP, else name — hashed, never stored raw', () => {
     expect(of({ id: 'u1', email: 'a@b.c' })).toBe(sha('u1'))
     expect(of({ email: 'a@b.c', ip_address: '1.2.3.4' })).toBe(sha('a@b.c'))
-    expect(of({ ip_address: '1.2.3.4' })).toBe(sha('1.2.3.4'))
+    expect(of({ ip_address: '1.2.3.4', username: 'ada' })).toBe(sha('1.2.3.4'))
+    expect(of({ ip_address: '{{auto}}', username: 'ada' })).toBe(sha('ada'))
+    expect(of({ id: 'u1', username: { first: 'ada' } })).toBe(sha('u1'))
   })
 
   test('a numeric id hashes like the SQL backfill reads it', () => {

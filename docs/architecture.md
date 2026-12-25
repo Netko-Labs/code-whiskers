@@ -123,7 +123,10 @@ of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED
 
 A body may have 25 MiB, as much as GitHub's largest webhook; past that studio answers 413 on every
 route. Its own routes, sign-in and a deploy report take 1 MiB (`withBodyLimit`), and ingest has
-limits of its own ([errors](#errors), [logs and traces](#logs-and-traces)).
+limits of its own ([errors](#errors), [logs and traces](#logs-and-traces)). For the worker studio
+holds 1 MiB as well: what is longer is passed on while it arrives, 32 of those at a time and 256 MiB
+of them together. Past that the answer is a 503, and a 408 for a body that takes longer than 4
+minutes.
 
 The worker's `/v1`, the way studio and scripts read it:
 
@@ -406,9 +409,10 @@ decided: `status`, `resolved_at`, `resolved_in_release`, `archived_until`, and
 event arrived that showed it; a later decision keeps both.
 
 **`event`** is one error as the SDK sent it, unique by `project_id` and `event_id`, so a retry is
-stored once. `user_key` is a hash of the user's id, else email, else IP: counting people needs no
-more. `payload` is everything the SDK sent until the event expires. The console hides the values of
-credentials and any card number when it shows one.
+stored once. `user_key` is a hash of the user's id, else email, else IP, else name: counting people
+needs no more. `payload` is everything the SDK sent until the event expires. The console hides the
+values of credentials and any card number when it shows one. `message` and an issue's `title` are
+stored without them, because alerts and reviews repeat those.
 
 **`release`** is a version of a project, made by the first event that names it or by a deploy.
 `repository` and `commit_sha` may be null: the project's repository counts then, and a version that
@@ -421,7 +425,9 @@ and pull request; `commits_synced_at` on the release says that they were read.
 **`log_line`** and **`span`** are append-only and deleted by age. `environment`, `version` and
 `owner` come from the exporter's resource and are columns, because the console filters and groups by
 them. A service has no table: it is whatever name the rows carry. A span's start keeps microseconds,
-which put the spans of a short trace in order.
+which put the spans of a short trace in order. The rows keep what was sent. Whoever reads them, in
+the console or over `/v1`, gets them without the values of credentials and card numbers, as with an
+event. A filter compares with what was sent.
 
 **`usage_day`** counts what was stored per UTC day, kind and project. It outlives the rows and the
 project. A counted day has a row even at zero, so a day without one is unknown. A count never
@@ -658,10 +664,11 @@ stateDiagram-v2
   decisions made since.
 - **A stack counts only what was said in it.** GitHub lists a review from before a pull request
   joined its stack and does not count it, so `standingVerdict` compares the bot's last word with the
-  moment GitHub names (`ADDED_TO_STACK_EVENT`). The joining is heard by `stacked`, or by a stack the
-  row does not know, whatever names it first, and sets `stack_due_at` with it. A recompute then says
-  the same verdict again, if it stands and came too early. One worker at a time has that look, for
-  five minutes, and it is done once GitHub shows a verdict that counts.
+  moment GitHub names (`ADDED_TO_STACK_EVENT`). Not so on the lowest layer: it goes into the branch
+  it went into before, and what was said there still counts. The joining is heard by `stacked`, or
+  by a stack the row does not know, whatever names it first, and sets `stack_due_at` with it. A
+  recompute then says the same verdict again, if it stands and came too early. One worker at a time
+  has that look, for five minutes, and it is done once GitHub shows a verdict that counts.
 
 ## The fix loop
 
@@ -737,7 +744,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   only with a quoted line of code that is in the file at that commit, and a comment is no such line.
   Everything else leaves the blocker open: `open` with what is missing, or `unchecked` with why
   nobody could tell. A pull request that no longer changes the file lets go of its blockers without
-  a model.
+  a model. After a force-push that changed no file the last answer stands, if there was one and
+  nobody wrote under the blocker.
 - **A blocker somebody opened again** stands on their word while the code is the same, and later
   needs a line written since: a check that was wrong once would repeat itself on the same code.
   After a force-push nobody can tell which lines are new, and a person settles it.
@@ -767,9 +775,11 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   asked for by `ignore`, a 👎, a conversation resolved or opened again, a stack that was joined, and
   studio after a finding is dismissed or brought back. It weighs the last completed round again and
   corrects the check, the bot's review, the stored findings, the conversations and the merge brief.
-  While a review waits or runs, it waits for that. It does nothing once the pull request is closed,
-  GitHub shows it no more, or its head has moved: the next review counts the decision. A docs-only
-  push weighs the last round the same way, and so does `merge_pr` before it merges.
+  While a review waits or runs, it waits for that, and for one that begins while GitHub is being
+  told: the round before that one stays as it was. Once the head has moved, the next review counts
+  the decision, and the conversations follow when that one has ended. It does nothing once the pull
+  request is closed or GitHub shows it no more, but what the console dismissed leaves the lists at
+  once. A docs-only push weighs the last round the same way, and so does `merge_pr` before it merges.
 - **Status.** `/internal/loop/status` says where the newest push stands: `queued`, `running`,
   `completed`, `failed`, `none`, `paused`, `closed` or `superseded`, beside what the last finished
   review said. GitHub is asked only when its webhooks have not named the commit in question, for
@@ -798,7 +808,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   GitHub's merge about as long. The readiness waits eight seconds for GitHub to speak of the pull
   request, and 15 more for the layers below it; a merge has 35 in all. When they are over before
   GitHub was asked to merge, nothing is merged, and the answer says that a lower layer can go first.
-  After that the merge goes on, and the next call finds it instead of starting another.
+  After that the merge goes on, and the next call finds it instead of starting another, or says why
+  GitHub refused it meanwhile. The worker keeps that in memory: one that started anew asks again.
 - **Contract.** `ReviewContractSchema` in `whiskers-domain`, built by `getPullRequestContract`: the
   same JSON at `/v1/reviews/pr/:owner/:repo/:number` (with `?sha=` for one commit) and at the end of
   the check's details.
@@ -852,13 +863,17 @@ The key in a DSN is public: whoever opens the page can read it. So each project 
 log line and each span). A budget holds one minute's worth, 600 and 30,000 unless `instance.limits`
 says otherwise, and refills evenly. It lives in the worker's memory while a project sends.
 
-- **An empty budget is noticed before the body is read.** The answer is a 429 with `Retry-After`,
-  the whole seconds until something fits again, 60 at most. A Sentry SDK gets
-  `X-Sentry-Rate-Limits` beside it, which holds back errors and nothing else it sends.
+- **An empty budget is noticed before the body is read**, or after its first line where that names
+  the key. The answer is a 429 with `Retry-After`, the whole seconds until something fits again, 60
+  at most. A Sentry SDK gets `X-Sentry-Rate-Limits` beside it, which holds back errors and nothing
+  else it sends.
 - **A batch goes in whole.** One bigger than what is left takes the budget below zero. An exporter
   sends a refused batch again as it was, so one that never fits would come back for ever.
-- **Some things cost nothing**: an envelope without an event, and the event the console sends to
-  test a DSN.
+- **What was read counts, whatever it held**: an event that is none, or a deploy report nobody can
+  read, takes one error's place. A batch counts for its lines or spans, or for one per 16 KiB and one
+  per 100 objects and lists in it if that is more. One that cannot be unpacked counts for 100.
+- **Some things cost nothing**: an envelope of up to 1 MiB without an event, and the event the
+  console sends to test a DSN.
 - **Ingest does not ask studio.** It goes by the limits studio named last, which a loop asks for
   every minute.
 - **What was turned away is said** once a minute: a line in the worker's log, `usage_day`, and
@@ -871,19 +886,26 @@ says otherwise, and refills evenly. It lives in the worker's memory while a proj
 ## Errors
 
 **Coming in.** A Sentry SDK posts to `/api/:projectId/envelope` or `/store` with an enabled client
-key. Of an envelope only the event is kept, and Sentry's protocol has no more than one in it. An
-event may have 1 MiB and 100,000 objects and lists; a larger one in an envelope is left out, with a
-line in the worker's log. A body may be gzip, deflate or br, twice at most, 1 MiB as sent and 20 MiB
-unpacked, or 1 MiB on `/store`, where it is the event. Past that the answer is a 413, and a 415 for
-any other packing.
+key. An envelope without one goes by the DSN in its first line, unless it is packed: a page that
+sends its errors through its own server, past an ad blocker, has nothing else to show. The rest is
+read once that key is known (`beginBody`). Of an envelope only the event is kept, and Sentry's
+protocol has no more than one in it. An event may have 1 MiB and 100,000 objects and lists; a larger
+one in an envelope is left out, with a line in the worker's log.
+A body may be gzip, deflate or br, twice at most. An envelope may have 20 MiB, as sent and unpacked,
+because phones and games put a screenshot beside the event; a body on `/store` is the event and may
+have 1 MiB, as may a deploy report. Past that the answer is a 413, and a 415 for any other packing.
 
 **Grouping.** An event belongs to the issue with its fingerprint: the SDK's, where `{{ default }}`
 stands for the one the event has anyway; else the type and text of the error with the top frame of
-the app's own code; else the message. What changes from one occurrence to the next is taken out
-first: ids, numbers, dates, a query's values, text quoted next to a frame, a bundle's content hash.
-A key past 2,000 bytes is cut and hashed. A browser stack reads as the bundle sent it, because there
-are no source maps; its minified names stay out of the key, so a new build does not open every issue
-again.
+the app's own code; else the message. The SDK says which frames are the app's. A language's own
+library and installed packages are not, also where an SDK leaves that open or counts them in. What
+changes from one occurrence to the next is taken out first: ids, numbers, dates, a query's values,
+text quoted next to a frame, a bundle's content hash, the folder PHP was deployed to
+(`releases/42`) and the line it writes into a closure's name. An error that was never thrown and a
+message may bring the stack of whoever reported them: it names the place, and is no part of the
+fingerprint. A key past 2,000 bytes is cut and hashed. A stack from a browser or from React Native
+reads as the bundle sent it, because there are no source maps; its minified names stay out of the
+key, so a new build does not open every issue again.
 
 **Reading.** `GET /v1/issues` filters, sorts and pages. Three badges and `isReturned` are worked out
 per read: `new` and `regressed` mean the last seven days, `isReturned` that an archive ran out in
@@ -958,7 +980,7 @@ processes, each safe to run in two containers at once.
 | --- | --- | --- |
 | Heartbeat | 30 s | Touches the reviews this process runs, and all that wait |
 | Sweep | 30 s, and at the start | Takes over reviews that lost their worker, starts waiting ones, offers GitHub the checks it did not take |
-| Pull request state | 5 min | Asks GitHub about 25 at most whose state is a guess or that were silent for a day, and looks at the verdicts of those that joined a stack while no worker got to it. Corrects rows, never starts a review |
+| Pull request state | 5 min | Asks GitHub about 25 at most whose state is a guess or that were silent for a day, and looks at the verdicts of those that joined a stack while no worker got to it. Corrects rows, and starts a review only for a new base branch |
 | Open checks | 5 min | Finishes the checks of pushes another worker dropped in the last quarter of an hour without telling GitHub |
 | Lost webhooks | 2 min | Reads the App's delivery log, which GitHub keeps for three days, and asks again for events that never arrived. The only way a push nobody heard of gets reviewed |
 | Reactions | 1 min | Reads 👎 🚀 😕 on the reviewer's comments, and which conversations were resolved until GitHub sends their events. [How long](reviews.md#answering-a-finding) |
@@ -1047,4 +1069,4 @@ database: `update alert_rule set state = 'muted' where state = 'waiting'`.
 | A vector store for memory | Full text ranks a few hundred notes well enough, and people can see why a note matched |
 | Roles, or members who see only some accounts | One team runs one instance |
 | Commits pushed by the bot, and a sandbox for them | It suggests, people and their agents push. A reviewer that cannot write needs no sandbox |
-| Source maps, metrics, and what a Sentry SDK sends besides errors | Not asked for yet |
+| Source maps, debug files, metrics, and what a Sentry SDK sends besides errors | Not asked for yet |

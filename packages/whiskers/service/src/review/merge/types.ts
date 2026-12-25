@@ -1,4 +1,9 @@
-import type { GithubStack, LoopVerdict, MERGE_METHODS } from '@code-whiskers/whiskers-domain'
+import type {
+  GithubMerge,
+  GithubStack,
+  LoopVerdict,
+  MERGE_METHODS,
+} from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
 import type { LoopReadiness } from '../types'
 
@@ -31,6 +36,9 @@ export type MergeOutcome =
  * waits `until` then. Without a method GitHub takes the one of the merge queue.
  */
 export type MergeOrder = { head: string; method?: MergeMethod; until: number }
+
+/** `isEarlier`: a call before this one asked for it, and what it was refused for may be mended. */
+export type BackgroundMerge = GithubMerge & { isEarlier?: boolean }
 
 /** With all that goes in at once: every open layer below it in its `stack`. */
 export type JointOrder = MergeOrder & { stack: GithubStack | null; hasQueue: boolean }

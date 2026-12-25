@@ -15,6 +15,7 @@ describe('what a reader is not shown', () => {
         data: { email: 'ada@example.com', password: 's3cret' },
       },
       extra: { client: { apiKey: 's3cret', retries: 3 }, input_tokens: 512 },
+      contexts: { env: { auth: ['s3cret'], DB_PASS: 's3cret', MYSQL_PWD: 's3cret', PWD: '/app' } },
     })
     expect(JSON.stringify(detail)).not.toContain('s3cret')
     expect(detail.request).toMatchObject({
@@ -24,6 +25,7 @@ describe('what a reader is not shown', () => {
       data: { email: 'ada@example.com', password: '[hidden]' },
     })
     expect(detail.extra).toEqual({ client: { apiKey: '[hidden]', retries: 3 }, input_tokens: 512 })
+    expect(detail.contexts.env).toMatchObject({ DB_PASS: '[hidden]', PWD: '/app' })
   })
 
   test.each([
@@ -57,6 +59,38 @@ describe('what a reader is not shown', () => {
     expect(detail.extra?.config).toEqual({
       db: 'postgres://app:[hidden]@db:5432/shop',
       secret: '[hidden]',
+    })
+  })
+
+  test('an error says what failed, never with what', () => {
+    const cause = { type: 'Error', value: 'cannot reach redis://:s3cret@cache:6379' }
+    const thrown = { type: 'DbError', value: 'cannot reach postgres://app:s3cret@db/shop' }
+    const detail = normalizeEvent({
+      transaction: 'GET /reset?token=s3cret',
+      exception: { values: [cause, thrown] },
+      tags: [
+        ['api_key', 's3cret'],
+        ['callback', 'https://shop.test/?token=s3cret&step=2'],
+        ['max_tokens', 4096],
+        ['cvc', 123],
+        ['secret', ''],
+        ['plan', '{"name":"pro"}'],
+      ],
+    })
+    expect(JSON.stringify(detail)).not.toContain('s3cret')
+    expect(detail.message).toBe('DbError: cannot reach postgres://app:[hidden]@db/shop')
+    expect(detail.exceptions.map(({ value }) => value)).toEqual([
+      'cannot reach postgres://app:[hidden]@db/shop',
+      'cannot reach redis://:[hidden]@cache:6379',
+    ])
+    expect(detail.transaction).toBe('GET /reset?token=[hidden]')
+    expect(detail.tags).toEqual({
+      api_key: '[hidden]',
+      callback: 'https://shop.test/?token=[hidden]&step=2',
+      max_tokens: '4096',
+      cvc: '[hidden]',
+      secret: '',
+      plan: '{"name":"pro"}',
     })
   })
 
@@ -120,15 +154,14 @@ describe('what a page cannot hold', () => {
     expect(detail.breadcrumbs[0]?.message).toEndWith('… (48000 more characters)')
   })
 
-  test.each(['a', '-', 'token', '"token', 'token=', '://a:', 'name="token" '])(
-    'a megabyte of %p does not keep the worker busy',
-    (part) => {
-      const long = part.repeat(1_000_000 / part.length)
-      const startedAt = performance.now()
-      normalizeEvent({ request: { url: long, data: long }, breadcrumbs: [{ message: long }] })
-      expect(performance.now() - startedAt).toBeLessThan(2_000)
-    },
-  )
+  const words = ['a', '-', 'token', '"token', 'token=', "a-token: '", '://a:', 'name="token" ']
+  const tokens = ['bearer ', 'bearer+', 'eyJ-', 'eyJa.', '-----BEGIN PRIVATE KEY-----']
+  test.each([...words, ...tokens])('a megabyte of %p does not keep the worker busy', (part) => {
+    const long = part.repeat(1_000_000 / part.length)
+    const startedAt = performance.now()
+    normalizeEvent({ request: { url: long, data: long }, breadcrumbs: [{ message: long }] })
+    expect(performance.now() - startedAt).toBeLessThan(2_000)
+  })
 
   test('a value nested without end is opened as far as a page goes', () => {
     const extra = JSON.parse(`${'{"a":'.repeat(20_000)}1${'}'.repeat(20_000)}`)

@@ -12,6 +12,11 @@ const MIB = 1024 * 1024
 export const MAX_RECORDS_PER_REQUEST = 10_000
 /** Parsing happens before that cap, so the body itself is bounded, sent and unpacked. */
 export const OTLP_BODY_LIMITS = { sent: 5 * MIB, decoded: 20 * MIB, values: 1_000_000 }
+/** What a line or a span may take of its batch and count once. Forty attributes are 80 objects. */
+export const ROW_BYTES = 16 * 1024
+export const ROW_VALUES = 100
+/** What a batch counts for that was turned away: how large it is stays unknown. */
+export const REFUSED_BATCH_ROWS = 100
 /** OTLP spells one level of a value in up to four of its JSON, below nine for the record. */
 export const MAX_BODY_DEPTH = 5 * MAX_VALUE_DEPTH
 export const MAX_MESSAGE_CHARS = 8_000

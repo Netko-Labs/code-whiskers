@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { logLineTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc } from 'drizzle-orm'
+import { HIDDEN, withoutCredentials } from '../../shared/credentials'
 import { HOUR_MS } from '../../shared/time'
 import { type LogFilter, logConditions, windowOf } from '../telemetry'
 import {
@@ -82,7 +83,15 @@ export const getLogPatterns = async (
     .slice(0, LOG_PATTERN_LIMIT)
   const told = await issuesToldBy(kept)
   return kept.map((group) => {
-    const { messages: _, ...pattern } = group
-    return { ...pattern, issueId: told.get(group) ?? null }
+    const { messages: _, ...shape } = group
+    return {
+      ...shape,
+      pattern: withoutCredentials(shape.pattern).replaceAll(HIDDEN, '<str>'),
+      samples: shape.samples.map((line) => ({
+        ...line,
+        message: withoutCredentials(line.message),
+      })),
+      issueId: told.get(group) ?? null,
+    }
   })
 }

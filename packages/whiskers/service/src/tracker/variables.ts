@@ -18,8 +18,8 @@ const VARIABLE = new RegExp(
   'g',
 )
 
-/** `Minified React error #418`: the production build sends a number instead of the message. */
-const NUMBER_IS_THE_ERROR = /\bMinified \w+ error #\d/
+/** `Minified React error #418`, and on iOS `Code: -1001`: the number is all that was said. */
+const NUMBER_IS_THE_ERROR = /\bMinified \w+ error #\d|^Code: -?\d+$/
 
 /** Drizzle ends a failed query with the values it was sent. */
 const FAILED_QUERY = 'Failed query: '

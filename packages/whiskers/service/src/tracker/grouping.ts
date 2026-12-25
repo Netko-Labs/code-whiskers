@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import type { SentryEvent, SentryException } from '@code-whiskers/whiskers-domain'
+import { withoutCredentials } from '../shared/credentials'
 import { KEY_HEAD_LENGTH, MAX_ISSUE_TITLE, MAX_KEY_BYTES, UNTITLED_EVENT } from './constants'
-import { culpritFrameOf, culpritOf, stableCulpritOf } from './culprit'
+import { culpritFrameOf, culpritOf, hasFrames, stableCulpritOf, stackBesideOf } from './culprit'
+import { filledWith } from './template'
 import { withoutQuotedValues, withoutValues } from './variables'
 
 /** Sentry's token for "the key this event would have had without a fingerprint". */
@@ -21,21 +23,27 @@ function thrownException(event: SentryEvent): SentryException | undefined {
   return exceptions(event).at(-1)
 }
 
-/** The culprit of the thrown error, for a reader: where in our code it was raised. */
+/** Where in our code it was raised, for a reader. A release of Rust names its functions and no file. */
 export function eventCulpritOf(event: SentryEvent): string | null {
-  const culprit = culpritOf(culpritFrameOf(thrownException(event)?.stacktrace))
-  return culprit?.slice(0, MAX_ISSUE_TITLE) ?? null
+  const own = thrownException(event)?.stacktrace
+  const culprit = culpritOf(culpritFrameOf(hasFrames(own) ? own : stackBesideOf(event)))
+  return culprit?.replace(/^:/, '').slice(0, MAX_ISSUE_TITLE) ?? null
 }
 
-/** What went wrong, as it read this time; never blank. */
+function wordsOf(said: SentryEvent['logentry']): string | undefined {
+  const { formatted, message, params } = said ?? {}
+  return formatted ?? (message ? filledWith(message, params) : undefined)
+}
+
+/** What went wrong, as it read this time; never blank. Lists, alerts and reviews repeat it. */
 export function messageOf(event: SentryEvent): string {
   const thrown = thrownException(event)
   const { message, logentry } = event
-  return (
+  return withoutCredentials(
     present([thrown?.type, thrown?.value].filter(present).join(': ')) ??
-    present(typeof message === 'string' ? message : (message?.formatted ?? message?.message)) ??
-    present(logentry?.formatted ?? logentry?.message) ??
-    UNTITLED_EVENT
+      present(typeof message === 'string' ? message : wordsOf(message)) ??
+      present(wordsOf(logentry)) ??
+      UNTITLED_EVENT,
   )
 }
 
@@ -68,7 +76,8 @@ function defaultKeyOf(event: SentryEvent): string {
   const thrown = thrownException(event)
   if (!thrown) return messageKeyOf(event)
   const type = thrown.type ?? 'Error'
-  const value = thrown.value ?? ''
+  // Without a type it is a message and the place it was sent from; its template stands beside it.
+  const value = (thrown.type ? thrown.value : (event.logentry?.message ?? thrown.value)) ?? ''
   const culprit = stableCulpritOf(culpritFrameOf(thrown.stacktrace))
   if (!culprit) return `${type}|${withoutValues(value)}`
   return `${type}|${withoutValues(withoutQuotedValues(value, type))}|${culprit}`

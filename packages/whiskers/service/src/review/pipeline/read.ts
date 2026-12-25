@@ -61,7 +61,8 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     fetchMemory(slug, head.title, changedFiles),
     getRepositoryIssues(slug).catch(warnWithout('production errors', [])),
   ])
-  const production = productionSignals(issues, changedFiles)
+  const liveErrors = productionSignals(issues, changedFiles)
+  const production = buildProductionContext(liveErrors)
   const memory = buildMemoryContext(memoryForFiles(notes ?? [], changedFiles))
   const conventions = buildConventionsContext(conventionFiles ?? [], changedFiles)
   const description = buildDescriptionContext(head.title, head.body, changedFiles)
@@ -92,7 +93,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
   const context = [
     memory.text,
     conventions.text,
-    buildProductionContext(production),
+    production.text,
     description.text,
     buildFileManifest(diff),
     noteOn(reading),
@@ -102,6 +103,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     .join('\n\n')
   const remarks = remarksOf({
     isMemoryUnread: notes === null,
+    liveErrors: production.left,
     conventions: conventionFiles && conventions.left,
     isDescriptionCut: description.isCut,
     conversation: { ...progress.left, isUnread: conversation.isUnread ?? false },
@@ -114,7 +116,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
         contextChars: context.length,
         memoryNotes: memory.noteIds.length,
         memorySkipped: memory.skippedIds,
-        liveErrors: production.length,
+        liveErrors: liveErrors.length,
         conventions: conventionFiles?.map((file) => file.path),
         remarks,
         delta: delta?.from ?? null,

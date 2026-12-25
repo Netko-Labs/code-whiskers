@@ -1,5 +1,10 @@
 import { createLogger } from '@code-whiskers/logger'
-import { isServerFault, refusalOf, refusedRequestOf } from '@code-whiskers/observability'
+import {
+  isSenderGone,
+  isServerFault,
+  refusalOf,
+  refusedRequestOf,
+} from '@code-whiskers/observability'
 import { reportError } from '@code-whiskers/observability/server'
 import { Elysia, problem, ValidationError } from 'elysia'
 import { deployRoutes } from './routes/deploys'
@@ -23,6 +28,10 @@ const logger = createLogger('whiskers-api')
  */
 export const app = new Elysia()
   .error(({ request, path, error, status }) => {
+    if (isSenderGone(error, request)) {
+      logger.info({ path }, 'the sender went away')
+      return
+    }
     const refusal = refusalOf(error)
     if (refusal) {
       logger.warn({ path, refusal }, 'a value was sent that no column holds')

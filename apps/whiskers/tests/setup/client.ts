@@ -8,7 +8,8 @@ export const call = (
   path: string,
   body?: RequestInit['body'],
   headers: Record<string, string> = {},
-) => app.handle(new Request(`http://whiskers.test${path}`, { method, headers, body }))
+  signal?: AbortSignal,
+) => app.handle(new Request(`http://whiskers.test${path}`, { method, headers, body, signal }))
 
 /** `/v1` as studio reaches it. */
 export async function v1<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -42,7 +43,11 @@ export const thrown = (value: string, patch: Record<string, unknown> = {}) => ({
 export const envelope = (event: Record<string, unknown>, type = 'event') =>
   [{ event_id: event.event_id }, { type }, event].map((x) => JSON.stringify(x)).join('\n')
 
-export const sendEnvelope = (project: Project, body: string, key = project.keys[0].publicKey) =>
+export const sendEnvelope = (
+  project: Project,
+  body: RequestInit['body'],
+  key = project.keys[0].publicKey,
+) =>
   call('POST', `/api/${project.id}/envelope/`, body, {
     'x-sentry-auth': `Sentry sentry_version=7, sentry_key=${key}, sentry_client=test/1`,
   })

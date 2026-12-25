@@ -33,11 +33,13 @@ export function clientKeyFrom(
   return request.headers.get('x-sentry-auth')?.match(/sentry_key=([^,\s]+)/)?.[1]
 }
 
-/** What a script sent, as JSON or as a form; null when it is neither. */
-export async function bodyOf(request: Request): Promise<unknown> {
-  const isForm = request.headers.get('content-type')?.includes('form')
+/** What a script sent, as JSON or as a form of that type; null when it is neither. */
+export async function contentOf(bytes: Uint8Array, type: string | null): Promise<unknown> {
+  const text = new TextDecoder().decode(bytes)
   try {
-    return isForm ? Object.fromEntries(await request.formData()) : await request.json()
+    if (!type?.includes('form')) return JSON.parse(text)
+    const form = new Response(text, { headers: { 'content-type': type } })
+    return Object.fromEntries(await form.formData())
   } catch {
     return null
   }

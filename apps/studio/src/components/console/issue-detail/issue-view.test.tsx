@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
 import { whiskersIssueEventQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
+import { DAY_MS } from '@/shared/format-date'
 import { renderPage } from '@/shared/render-page'
 import { IssueView } from './issue-view'
-import { issueWith } from './lib/utils/test-fixtures'
+import { eventWith, issueWith } from './lib/utils/test-fixtures'
 
 /** An issue whose event answers 404: the newest one for null, else the one with that id. */
 const withoutEvent = (eventId: string | null) =>
@@ -31,4 +32,18 @@ test('there is none under this id: others may be stored, so it offers the latest
   expect(html).toContain('This event is gone')
   expect(html).toContain('Show the latest')
   expect(html).not.toContain('No event is stored any more')
+})
+
+test('an event a phone kept for two days says so beside when it came in', async () => {
+  const receivedAt = new Date()
+  const occurredAt = new Date(receivedAt.getTime() - 2 * DAY_MS)
+  const html = await renderPage(<IssueView issueId="i1" seed={issueWith({ eventCount: 1 })} />, {
+    seed: (queryClient) =>
+      queryClient.setQueryData(
+        whiskersIssueEventQuery('i1', 'latest').queryKey,
+        eventWith({ receivedAt, occurredAt }),
+      ),
+  })
+  expect(html).toContain('just now')
+  expect(html).toContain('happened 2d ago')
 })

@@ -1,6 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import {
   admit,
+  costOf,
   ingestLogs,
   ingestSpans,
   type LogLineInput,
@@ -74,19 +75,19 @@ async function receive<Payload extends object, Row>(
   const refusal = admit(project.id, 'telemetry')
   if (refusal) return turnAway(set, refusal)
   const body = await readIngestBody(request, OTLP_BODY_LIMITS)
+  const batch = body.ok ? batchOf(signal, payloadOf(body.bytes)) : null
+  // Others were let in while this one was read.
+  const late = admit(project.id, 'telemetry', costOf(body, batch?.rows.length ?? 0))
+  if (late) return turnAway(set, late)
   if (!body.ok) {
     const advice = body.status === 413 ? "; lower the exporter's batch size" : ''
     return refuse(body.status, `${body.error}${advice}`, project.id)
   }
-  const batch = batchOf(signal, payloadOf(body.bytes))
   if (!batch) {
     return refuse(400, `body is not an OTLP export of ${signal.name} in JSON`, project.id)
   }
 
   const { rows, rejected, reason } = batch
-  // Others were let in while this one was read.
-  const late = admit(project.id, 'telemetry', rows.length)
-  if (late) return turnAway(set, late)
   await signal.ingest(project.id, rows)
   const about = { projectId: project.id, signal: signal.name, stored: rows.length }
   if (!rejected) {

@@ -44,21 +44,29 @@ async function obstacleTo(ref: PrRef, review: Review): Promise<RecomputeObstacle
   return standing.id === review.id ? null : 'running'
 }
 
-/** Null when GitHub did not take it: the row stays as it is, so that all of it is told again. */
+/** Whether a review that began since has the word: it reads what was decided itself. */
+async function isOvertaken(ref: PrRef, review: Review): Promise<boolean> {
+  if (await isReviewRunning(ref)) return true
+  return (await getStandingReview(ref, review.headSha))?.id !== review.id
+}
+
+/** With an obstacle the row stays as it is, so that all of it is told again. */
 async function tellAndKeep(
   ref: PrRef,
   review: Review,
   weighed: WeighedRound,
-): Promise<boolean | null> {
+): Promise<boolean | RecomputeObstacle> {
   const { contract, report, answered, reopened, dismissed, isChanged } = weighed
   let isNews: boolean
   try {
     isNews = await tellVerdict(ref, review, weighed)
   } catch (error) {
     logger.warn({ ...ref, err: error }, 'decision not told to GitHub')
-    return null
+    return 'unreachable'
   }
   if (isChanged) {
+    // Telling takes seconds. Taken off this round now, the next would name it a second time.
+    if (await isOvertaken(ref, review)) return 'running'
     await reviseReview(review.id, {
       verdict: report.review.verdict,
       loopVerdict: contract.verdict,
@@ -99,7 +107,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
   const latest = await obstacleTo(ref, review)
   if (latest) return { state: latest }
   const isNews = await inTurn(keyOfPull(ref), () => tellAndKeep(ref, review, weighed))
-  if (isNews === null) return { state: 'unreachable' }
+  if (typeof isNews === 'string') return { state: isNews }
   const { contract, answered, reopened, isChanged } = weighed
   if (isChanged) {
     if (contract.verdict !== review.loopVerdict) void busyWith(alertOnRevisedReview(review.id))

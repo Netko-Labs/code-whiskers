@@ -159,6 +159,25 @@ describe('a blocker of a change that was only rebased', () => {
     expect(pull.questions[0]).not.toContain(SKIPS.title)
   })
 
+  test('is looked at again for what somebody wrote under it, though no file changed', async () => {
+    spyOn(commits, 'isSameTree').mockResolvedValue(true)
+    const body = 'The caller puts a header row first.'
+    sayOn(threadOn(pull, 11), { by: 'newcomer', association: 'NONE', body })
+    await rebase()
+    expect(pull.questions).toHaveLength(1)
+    expect(pull.questions[0]).toContain(body)
+    expect(pull.questions[0]).not.toContain(ROUNDS.title)
+  })
+
+  test('is looked at again for the reason a teammate gave, though no file changed', async () => {
+    spyOn(commits, 'isSameTree').mockResolvedValue(true)
+    const body = 'This is fine: the caller puts a header row first.'
+    sayOn(threadOn(pull, 11), { by: 'ana', association: 'MEMBER', body })
+    await rebase()
+    expect(pull.questions).toHaveLength(1)
+    expect(pull.questions[0]).toContain(body)
+  })
+
   test('is told by the next worker when this one is gone, and is known again after that', async () => {
     moveTo('aaaaaaa2', 10)
     await deliver(pull, 'synchronize', 'none')

@@ -5,3 +5,8 @@ export type RealtimeRefusal = 'signed-out' | 'no-access'
 export type ServedRequest = Request & {
   runtime?: { bun?: { server?: { timeout(request: Request, seconds: number): void } } }
 }
+
+/** `isLong`: over 1 MiB, and still arriving. `bytes` is what it says it has, or else may have. */
+export type ForwardedBody =
+  | { isLong: false; body?: Buffer<ArrayBuffer> }
+  | { isLong: true; bytes: number; body: ReadableStream<Uint8Array> }

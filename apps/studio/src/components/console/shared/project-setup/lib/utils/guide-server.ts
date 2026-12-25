@@ -8,7 +8,18 @@ export const pythonGuide = ({ dsn }: GuideContext): GuideStep[] => [
   install('pip install sentry-sdk'),
   {
     title: 'Start it before the app is imported',
-    code: ['import sentry_sdk', '', 'sentry_sdk.init(', `    dsn="${dsn}",`, ')'].join('\n'),
+    code: [
+      'import logging',
+      '',
+      'import sentry_sdk',
+      'from sentry_sdk.integrations.logging import LoggingIntegration',
+      '',
+      'sentry_sdk.init(',
+      `    dsn="${dsn}",`,
+      '    # Sends what the app logs as an error, which version 3 only does when asked.',
+      '    integrations=[LoggingIntegration(event_level=logging.ERROR)],',
+      ')',
+    ].join('\n'),
   },
   report(`sentry_sdk.capture_exception(RuntimeError("${TEST_ERROR_MESSAGE}"))`),
 ]
@@ -69,6 +80,8 @@ export const javaGuide = ({ dsn }: GuideContext): GuideStep[] => [
       '',
       'Sentry.init(options -> {',
       `  options.setDsn("${dsn}");`,
+      '  // The package your own code is in: an issue names the place there.',
+      '  options.addInAppInclude("com.example");',
       '});',
     ].join('\n'),
   },

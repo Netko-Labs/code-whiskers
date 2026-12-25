@@ -12,6 +12,8 @@ import {
   IN_QUEUE,
   JUST_MERGED,
   MAYBE_UNDER_WAY,
+  REFUSED,
+  REFUSED_EARLIER,
   TOO_SLOW,
   TOO_SLOW_FOR_ALL,
   UNCOUNTED,
@@ -113,10 +115,11 @@ export async function mergeTogether(
     return sha ? { merged: true, sha, pullRequests } : { error: why }
   }
   try {
-    const { status, details } = await mergeInBackground(octokit, ref, order)
+    const { status, details, isEarlier } = await mergeInBackground(octokit, ref, order)
     logger.info({ ...ref, stack: stack?.number, pullRequests, status }, 'merge for a coding agent')
     if (status === 'failed') {
-      return { error: `GitHub refused the merge: ${details.message ?? 'it did not say why'}` }
+      const refused = isEarlier ? REFUSED_EARLIER : REFUSED
+      return { error: `${refused}: ${details.message ?? 'it did not say why'}` }
     }
     if (status === 'pending') return { merged: false, isInQueue: false, note: UNDER_WAY }
     if (status === 'enqueued') return { merged: false, isInQueue: true, note: IN_QUEUE }
@@ -125,6 +128,6 @@ export async function mergeTogether(
     return { merged: true, sha: details.sha ?? null, pullRequests, ...(note && { note }) }
   } catch (error) {
     if (isTransient(error)) return { merged: false, isInQueue: false, note: MAYBE_UNDER_WAY }
-    return { error: `GitHub refused the merge: ${messageOf(error)}` }
+    return { error: `${REFUSED}: ${messageOf(error)}` }
   }
 }

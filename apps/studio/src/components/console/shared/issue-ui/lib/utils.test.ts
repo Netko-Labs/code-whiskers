@@ -11,6 +11,19 @@ describe('splitCulprit', () => {
       'index-BkX3f9aQ.js:Rn',
     ],
     ['jobs.settle:amount_of', '', 'jobs.settle:amount_of'],
+    ['/srv/shop/src/Cart.php:Shop\\Cart::pay', '/srv/shop/src/', 'Cart.php:Shop\\Cart::pay'],
+    [
+      '/srv/shop/src/Cart.php:Shop\\Cart::{closure:Shop\\Cart::pay():19}',
+      '/srv/shop/src/',
+      'Cart.php:Shop\\Cart::{closure:Shop\\Cart::pay():19}',
+    ],
+    [
+      '/srv/shop/routes.php:{closure:/srv/shop/routes.php:12}',
+      '/srv/shop/',
+      'routes.php:{closure:/srv/shop/routes.php:12}',
+    ],
+    ['Shop::Cart:total', 'Shop::', 'Cart:total'],
+    ['shop::cart::total', '', 'shop::cart::total'],
   ])('%s keeps the file and the function together', (culprit, directory, place) => {
     expect(splitCulprit(culprit)).toEqual({ directory, place })
   })

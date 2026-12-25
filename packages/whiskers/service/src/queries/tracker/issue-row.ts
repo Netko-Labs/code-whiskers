@@ -1,5 +1,6 @@
 import { type Issue, issueTable } from '@code-whiskers/whiskers-domain'
 import { sql } from 'drizzle-orm'
+import { withoutCredentials } from '../../shared/credentials'
 import { TREND_DAYS } from '../shared/trend'
 import { getIssueStats } from './issue-stats'
 import type { IssueRow } from './types'
@@ -49,6 +50,9 @@ export async function toIssueRows(
     const previousWeekEvents = issueStats?.previousWeekEvents ?? 0
     return {
       ...issue,
+      // The key is made of the text as it was sent, and so was a title once.
+      fingerprint: withoutCredentials(issue.fingerprint),
+      title: withoutCredentials(issue.title),
       firstRelease,
       regressedRelease,
       trend: issueStats?.trend ?? new Array<number>(TREND_DAYS).fill(0),

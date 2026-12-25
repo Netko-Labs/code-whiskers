@@ -194,16 +194,29 @@ describe('a layer of a stack whose base branch is another one now', () => {
     expect(model.prompts).toEqual([])
   }
 
-  test('is read as it is when GitHub does not rebase it within a minute', async () => {
+  test('is read as it is when GitHub does not rebase it within a minute, which begins once', async () => {
+    model.failures = 1
+    model.hold()
     await retargeted(pull)
     await isWaiting()
     setSystemTime(Date.now() + REBASE_PATIENCE_MS)
     wakeReviewsOf(REF)
     await modelAsked(1)
     setSystemTime()
+    model.release()
     await allDone()
+    expect(model.prompts).toHaveLength(2)
     expect(await statuses()).toEqual(['a:completed', 'a:completed'])
     expect(await last()).toMatchObject({ baseRef: 'release', diffScope: 'full' })
+  })
+
+  test('is read at once when it comes rebased, though it changes something else now', async () => {
+    await retargeted(pull)
+    await isWaiting()
+    await rebased(pull, 'b', addition('one', 10, 'export const rate = 3'))
+    await modelAsked(1)
+    await allDone()
+    expect(await statuses()).toEqual(['a:completed', 'a:superseded', 'b:completed'])
   })
 
   test('is read at once for whoever asks', async () => {

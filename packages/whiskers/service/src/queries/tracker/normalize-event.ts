@@ -1,18 +1,19 @@
 import { SentryEventSchema } from '@code-whiskers/whiskers-domain'
+import { HIDDEN, withoutCredentials } from '../../shared/credentials'
 import { AUTO_IP_ADDRESS, levelOf, messageOf, UNTITLED_EVENT } from '../../tracker'
 import {
   breadcrumbsOf,
   breadcrumbTotalOf,
   cut,
   exceptionsOf,
-  HIDDEN,
   instant,
   type Loose,
   obj,
   readable,
+  readableTags,
+  readableText,
   record,
   str,
-  withoutCredentials,
 } from './event-payload'
 import type { EventDetail, EventRequest } from './types'
 
@@ -73,7 +74,9 @@ export function normalizeEvent(payload: unknown): EventDetail {
     environment: str(event.environment),
     release: str(event.release),
     traceId: str(obj(obj(event.contexts).trace).trace_id),
-    transaction: str(event.transaction),
+    transaction: readableText(event.transaction),
+    logger: str(event.logger),
+    dist: str(event.dist),
     serverName: str(event.server_name),
     platform: str(event.platform),
     sdk: sdkOf(event),
@@ -81,9 +84,7 @@ export function normalizeEvent(payload: unknown): EventDetail {
     frames: exceptions.at(0)?.frames ?? [],
     breadcrumbs: breadcrumbsOf(event),
     totalBreadcrumbs: breadcrumbTotalOf(event),
-    tags: Object.fromEntries(
-      Object.entries(record(event.tags)).map(([key, value]) => [key, String(value)]),
-    ),
+    tags: readableTags(event.tags),
     user: userOf(event),
     request: requestOf(event),
     contexts: contextsOf(event),

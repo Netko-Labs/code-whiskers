@@ -70,7 +70,7 @@ export function IssueListToolbar({ kind, search, update }: IssueListToolbarProps
         onClear={() => update(NO_ISSUE_FILTERS)}
       />
       <ToolbarSpacer />
-      <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Message or file…" />
+      <ToolbarSearch value={draft} onValueChange={setDraft} placeholder="Message, file or id…" />
       <SortMenu
         value={search.sort ?? DEFAULT_SORT}
         options={SORT_OPTIONS}

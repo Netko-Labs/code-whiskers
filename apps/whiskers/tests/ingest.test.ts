@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { randomBytes } from 'node:crypto'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { db } from '@code-whiskers/whiskers-repository'
 import { MAX_EVENT_BYTES } from '@code-whiskers/whiskers-service'
 import {
   call,
+  envelope,
   issuesOf,
   type Key,
   logged,
   newProject,
   type Project,
   send,
+  sendEnvelope,
   thrown,
   v1,
 } from './setup'
@@ -55,6 +58,19 @@ describe('an error an SDK sends', () => {
 
     expect((await call('POST', path, body, { 'content-encoding': 'gzip' })).status).toBe(200)
     expect((await issuesOf(project)).issues[0]?.title).toContain('ñandú 猫')
+  })
+
+  test('is stored when a phone sends a screenshot of some megabytes beside it', async () => {
+    const project = await newProject('phone')
+    const screenshot = randomBytes(4 * MAX_EVENT_BYTES)
+    const beside = JSON.stringify({ type: 'attachment', length: screenshot.byteLength })
+    const body = Buffer.concat([
+      Buffer.from(`${envelope(thrown('crashed on launch'))}\n${beside}\n`),
+      screenshot,
+    ])
+
+    expect((await sendEnvelope(project, body)).status).toBe(200)
+    expect((await issuesOf(project)).total).toBe(1)
   })
 
   test('is refused past the megabyte Sentry takes, however small it was packed', async () => {
@@ -108,6 +124,41 @@ describe('the key decides', () => {
       expect((await send(web, thrown('nope'), key)).status).toBe(401)
     }
     expect((await issuesOf(web)).total).toBe(0)
+  })
+
+  test('one that a page forwards through its own server gets in by the DSN it names', async () => {
+    const [web, api] = [await newProject('web'), await newProject('api')]
+    const forward = (dsn?: string) => {
+      const [, ...items] = envelope(thrown('the cart is empty')).split('\n')
+      const body = [JSON.stringify({ dsn }), ...items].join('\n')
+      return call('POST', `/api/${web.id}/envelope/`, body)
+    }
+
+    logged.length = 0
+    for (const dsn of [undefined, 'no address', `https://${api.keys[0].publicKey}@e.test/1`]) {
+      expect((await forward(dsn)).status).toBe(401)
+    }
+    expect(logged.filter(({ level }) => level === 'warn')).toEqual([])
+
+    expect((await forward(`https://${web.keys[0].publicKey}@e.test/1`)).status).toBe(200)
+    expect((await issuesOf(web)).issues).toMatchObject([{ eventCount: 1 }])
+  })
+
+  test('one that comes packed names its key outside, and is not unpacked to find it', async () => {
+    const project = await newProject('web')
+    const [{ publicKey }] = project.keys
+    const [, ...items] = envelope(thrown('the cart is empty')).split('\n')
+    const packed = Bun.gzipSync(
+      [JSON.stringify({ dsn: `https://${publicKey}@e.test/1` }), ...items].join('\n'),
+    )
+    const arrive = (headers: Record<string, string>) =>
+      call('POST', `/api/${project.id}/envelope/`, packed, {
+        'content-encoding': 'gzip',
+        ...headers,
+      })
+
+    expect((await arrive({})).status).toBe(401)
+    expect((await arrive({ authorization: `DSN ${publicKey}` })).status).toBe(200)
   })
 
   test('in production an unknown project is refused, not created', async () => {

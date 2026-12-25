@@ -117,8 +117,9 @@ held it. A paused repository or a pull request nobody reviewed holds no queue: t
 requests* on, since the check on a group speaks for the last pull request in it alone. The App needs
 the event [*Merge group*](github-app.md#events) for this.
 
-GitHub counts no approval from before a pull request joined a stack, though it goes on listing it.
-When one joins, the bot says the verdict that stands there once more, without another review.
+GitHub counts no approval from before a pull request joined a stack, though it goes on listing it;
+only the lowest layer keeps its own. When one joins above that, the bot says the verdict that stands
+there once more, without another review.
 
 ## Answering a finding
 

@@ -12,7 +12,7 @@ import { eq, sql } from 'drizzle-orm'
 import { insertProject } from '../src/mutations/tracker/create-project'
 import { ingestEvent } from '../src/mutations/tracker/ingest-event'
 import { getSuspectCommits } from '../src/queries/releases/get-suspect-commits'
-import { ENVIRONMENT_LIMIT } from '../src/queries/tracker/constants'
+import { ENVIRONMENT_LIMIT, TAG_SAMPLE_EVENTS } from '../src/queries/tracker/constants'
 import { getEventEnvironments } from '../src/queries/tracker/get-event-environments'
 import { getIssue } from '../src/queries/tracker/get-issue'
 import { getIssueEvent } from '../src/queries/tracker/get-issue-event'
@@ -159,6 +159,22 @@ describe('getIssue', () => {
       ['plan', 'free', 'pro'],
     ])
   })
+
+  test('tags are read off the newest events, and what is older is not opened for them', async () => {
+    const { issueId } = await send(WEB, boom({ tags: { plan: 'pro' } }))
+    await db.execute(sql`
+      insert into event (id, project_id, issue_id, message, payload, received_at)
+      select gen_random_uuid(), project_id, issue_id, message, payload,
+        received_at + n * interval '1 second'
+      from event, generate_series(1, ${TAG_SAMPLE_EVENTS}) n where issue_id = ${issueId}`)
+    // No query that opens this one comes back.
+    await db.execute(sql`
+      update event set payload = to_jsonb('no json'::text)
+      where received_at = (select min(received_at) from event where issue_id = ${issueId})`)
+    expect((await getIssue(issueId, '24h'))?.tags).toEqual([
+      { key: 'plan', values: [{ value: 'pro', count: TAG_SAMPLE_EVENTS }] },
+    ])
+  })
 })
 
 describe('an event from before ingest dropped what jsonb refuses', () => {
@@ -235,13 +251,26 @@ describe('getEventEnvironments', () => {
 })
 
 describe('getIssues', () => {
-  const search = async (q: string) =>
-    (await getIssues({ query: IssueListQuerySchema.parse({ q }) }))?.total
+  const search = async (q: string, projectIds?: string[]) =>
+    (await getIssues({ query: IssueListQuerySchema.parse({ q }), projectIds }))?.total
 
   test('a search finds an issue by where it was thrown, not only by its title', async () => {
     await send(WEB, boom())
     expect(await search('boom')).toBe(1)
     expect(await search('createorder')).toBe(1)
     expect(await search('refund')).toBe(0)
+  })
+
+  test('or by an id: what its page shows of it, or the one an SDK gave to an event', async () => {
+    const [bare, dashed] = [crypto.randomUUID().replaceAll('-', ''), crypto.randomUUID()]
+    const { issueId } = await send(WEB, boom({ event_id: bare }))
+    await send(WEB, boom({ event_id: dashed }))
+    await send(WEB, { message: 'another' })
+    for (const id of [issueId, issueId.slice(0, 8), bare, dashed]) {
+      expect(await search(id)).toBe(1)
+      expect(await search(id, [API])).toBe(0)
+    }
+    expect(await search(dashed.replaceAll('-', '').toUpperCase())).toBe(1)
+    expect(await search(crypto.randomUUID())).toBe(0)
   })
 })

@@ -39,8 +39,17 @@ export function factsOf(values: FactValues | null, prefix = '', depth = 0): Fact
 const isFilled = (group: FactGroup) => group.facts.length > 0
 
 function eventFacts(event: WhiskersEventDetail): Fact[] {
-  const { eventId, transaction, traceId, serverName, platform, sdk } = event
-  const facts = { id: eventId, transaction, trace: traceId, server: serverName, platform, sdk }
+  const { eventId, transaction, logger, dist, traceId, serverName, platform, sdk } = event
+  const facts = {
+    id: eventId,
+    transaction,
+    logger,
+    dist,
+    trace: traceId,
+    server: serverName,
+    platform,
+    sdk,
+  }
   return Object.entries(facts)
     .filter((entry): entry is [string, string] => Boolean(entry[1]))
     .map(([label, value]) => ({ label, value }))

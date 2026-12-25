@@ -53,7 +53,7 @@ export const LAYER_LACKS = {
   draft: 'is a draft: mark it ready for review',
   review:
     'has no verdict on its newest commit: wait_for_review of that one, or review_status says why none comes',
-  person: 'was handed to a person by its review',
+  person: 'was handed to a person by its review: stop, and hand it over with get_merge_brief',
   fix: 'has an open blocker: fix it there (get_findings), then rebase the layers above it',
   rebase: 'has commits the layer above it lacks: rebase the stack and push it',
 }

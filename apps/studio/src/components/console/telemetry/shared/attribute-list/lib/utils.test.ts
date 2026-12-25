@@ -10,6 +10,14 @@ describe('attributeEntries', () => {
     ])
   })
 
+  test('a value the worker hid is shown as that, and is no filter: no line carries it', () => {
+    const entries = attributeEntries({ 'db.password': '[hidden]', 'url.query': 'token=[hidden]' })
+    expect(entries.map(({ value, isPickable }) => [value, isPickable])).toEqual([
+      ['[hidden]', false],
+      ['token=[hidden]', false],
+    ])
+  })
+
   test('a statement or a stack is long, however few characters its lines have', () => {
     const [query, stack] = attributeEntries({
       'db.statement': `select ${'a, '.repeat(60)} from orders`,

@@ -34,6 +34,8 @@ export const eventWith = (overrides: Partial<WhiskersEventDetail> = {}): Whisker
   release: null,
   traceId: null,
   transaction: null,
+  logger: null,
+  dist: null,
   serverName: null,
   platform: null,
   sdk: null,

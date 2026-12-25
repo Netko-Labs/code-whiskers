@@ -93,6 +93,7 @@ export type PullRequestReading = ReadingPlan & {
 /** What did not reach the reviewer. `conventions` is null when nobody could look for any. */
 export type ReadingGaps = {
   isMemoryUnread: boolean
+  liveErrors: number
   conventions: LeftOut[] | null
   isDescriptionCut: boolean
   conversation: PrContext['left'] & { isUnread: boolean }

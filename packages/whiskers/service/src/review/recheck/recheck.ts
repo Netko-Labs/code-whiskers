@@ -44,10 +44,11 @@ async function sawSameCode({ ref, headSha, delta, blockers }: RecheckInput): Pro
 
 /**
  * What the review before this one made of it: of the same code a second look could only differ by
- * chance. Null for what nobody could tell then, or a coding agent has answered since.
+ * chance. Null for what nobody could tell then, or somebody has written about.
  */
 function saidBefore({ thread, row }: OpenBlocker): Ruling | null {
-  if (!row || row.recheck === 'unchecked' || isWaitedFor(thread)) return null
+  if (!row || row.recheck === 'unchecked') return null
+  if (isWaitedFor(thread) || thread.remarks?.length) return null
   return row.recheck && row.recheckReason
     ? { outcome: row.recheck, reason: row.recheckReason }
     : { outcome: 'raised' }

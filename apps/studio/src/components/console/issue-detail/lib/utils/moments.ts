@@ -1,9 +1,16 @@
 import type { WhiskersEventDetail } from '@/integrations/whiskers'
 import { formatDay, formatTimeOfDay, MINUTE_MS, SECOND_MS } from '@/shared/format-date'
+import { LATE_MS } from '../constants'
 
 /** By the SDK's own clock when it sent one: what it reports around the error is on that clock too. */
 export function errorInstantOf(event: WhiskersEventDetail): Date {
   return event.occurredAt ?? event.receivedAt
+}
+
+/** When it happened, for an event that came in long after; null for any other. */
+export function lateInstantOf({ occurredAt, receivedAt }: WhiskersEventDetail): Date | null {
+  const isLate = occurredAt && receivedAt.getTime() - occurredAt.getTime() > LATE_MS
+  return isLate ? occurredAt : null
 }
 
 /** Sentry sends seconds since the epoch or ISO strings; null for anything else. */

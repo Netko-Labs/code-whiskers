@@ -1,3 +1,4 @@
+import { withoutCredentials } from '../../shared/credentials'
 import {
   ERROR_TYPE,
   HANDLER_WORDS,
@@ -34,10 +35,14 @@ export function logPattern(message: string): string {
   return masked(message, LOG_MASKS)
 }
 
-/** What a line or an issue's title says went wrong, without who caught it and the stack below. */
+/**
+ * What a line or an issue's title says went wrong, without who caught it and the stack below. A
+ * title comes without credentials, and a line has to read the same.
+ */
 export function tellingOf(message: string): string {
   const [said = ''] = message.slice(0, LOG_PATTERN_READ_CHARS).split(STACK_START, 1)
-  return masked(said.replace(HANDLER_WORDS, ''), TELLING_MASKS).toLowerCase()
+  const told = withoutCredentials(said.replace(HANDLER_WORDS, ''))
+  return masked(told, TELLING_MASKS).toLowerCase()
 }
 
 /** A log often keeps the message of an error and loses its type. */

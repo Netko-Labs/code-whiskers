@@ -42,6 +42,14 @@ describe('guideFor', () => {
     }
   })
 
+  test("Python's logged errors come in too, which its SDK leaves out unless asked", () => {
+    expect(text('python')).toContain('LoggingIntegration(event_level=logging.ERROR)')
+  })
+
+  test('Java is told which package is the app, or an issue names a library as its place', () => {
+    expect(step('java', /main/)).toContain('options.addInAppInclude(')
+  })
+
   test('TanStack Start keeps its CSRF check when the guide adds a start.ts', () => {
     expect(step('tanstack-start', /start\.ts/)).toContain('createCsrfMiddleware')
   })

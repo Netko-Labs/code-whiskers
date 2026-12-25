@@ -1,5 +1,6 @@
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
+import { withoutCredentials } from '../../shared/credentials'
 import { asDate, inProjects, type Row } from '../shared/sql'
 import { traceConditions, traceReach, tracesSql } from './conditions'
 import { TRACE_PAGE, TRACE_WINDOW_MS } from './constants'
@@ -44,7 +45,7 @@ const readTraces = async (
     limit ${limit}`)) as Row[]
   return rows.map((row) => ({
     traceId: String(row.trace_id),
-    rootName: String(row.root_name),
+    rootName: withoutCredentials(String(row.root_name)),
     rootService: String(row.root_service),
     startedAt: asDate(row.started_at),
     durationMs: Number(row.duration_ms),

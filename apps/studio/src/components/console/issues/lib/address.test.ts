@@ -6,7 +6,7 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { parseIssueEventSearch } from '../../issue-detail'
-import { nextIssueSearch, parseIssueSearch, toSavedParams } from './utils'
+import { nextIssueSearch, parseIssueSearch, parseSavedParams, toSavedParams } from './utils'
 
 /** What a page is handed: the router lays the parsed search over the address as it was typed. */
 function searchAt(
@@ -47,4 +47,19 @@ describe('what the pages read from the address', () => {
     const search = searchAt('/?scope=project:3&utm=mail&status=archived', parseIssueSearch)
     expect(toSavedParams({ kind: 'issues', search })).toEqual({ status: 'archived' })
   })
+
+  test.each(['issues', 'regressions'] as const)(
+    'a saved view of %s opens with every filter it was saved with',
+    (kind) => {
+      const search = parseIssueSearch({
+        ...(kind === 'issues' && { status: 'resolved' }),
+        q: 'timeout',
+        environment: 'staging',
+        release: 'web@2',
+        mine: '1',
+        sort: 'users',
+      })
+      expect(parseSavedParams(toSavedParams({ kind, search }))).toEqual({ kind, search })
+    },
+  )
 })

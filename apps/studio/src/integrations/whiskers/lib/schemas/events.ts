@@ -54,6 +54,8 @@ export const whiskersEventDetailSchema = z.object({
   release: z.string().nullable(),
   traceId: z.string().nullable(),
   transaction: z.string().nullable().default(null),
+  logger: z.string().nullable().default(null),
+  dist: z.string().nullable().default(null),
   serverName: z.string().nullable().default(null),
   platform: z.string().nullable().default(null),
   sdk: z.string().nullable().default(null),

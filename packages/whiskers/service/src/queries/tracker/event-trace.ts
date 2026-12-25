@@ -1,6 +1,7 @@
 import { logLineTable, spanTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, between, eq, sql } from 'drizzle-orm'
+import { withoutCredentials } from '../../shared/credentials'
 import { TRACE_LOG_LIMIT, TRACE_LOG_WINDOW_MS } from './constants'
 import type { EventTrace } from './types'
 
@@ -40,7 +41,7 @@ export async function eventTraceOf(traceId: string | null, at: Date): Promise<Ev
   ])
   return {
     logs: lines
-      .map(({ total: _, ...line }) => line)
+      .map(({ total: _, ...line }) => ({ ...line, message: withoutCredentials(line.message) }))
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime()),
     totalLogs: lines.at(0)?.total ?? 0,
     hasSpans: spans.length > 0,

@@ -71,6 +71,13 @@ describe('a new issue', () => {
     })
   })
 
+  test('says the file alone where the function has no name', async () => {
+    const id = await addIssue({ culprit: 'srv/shop/index.php:' })
+    await addEvent(id, {})
+    const { firings } = await evaluateRule(rule({}), NOW)
+    expect(firings[0]?.text).toBe('TypeError: boom\nsrv/shop/index.php\nproduction')
+  })
+
   test('a storm goes out a pass at a time, without a gap', async () => {
     const ids: string[] = []
     for (let index = 0; index < 25; index += 1) {

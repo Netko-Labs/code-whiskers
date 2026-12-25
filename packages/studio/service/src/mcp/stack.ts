@@ -12,7 +12,8 @@ function barTo({ pullState, isOpen, verdict, ci, failingChecks }: LoopLayer): st
   if (pullState === 'closed') return LAYER_LACKS.closed
   if (!isOpen) return LAYER_LACKS.draft
   if (verdict === 'needs_human') return LAYER_LACKS.person
-  return ci === 'failing' ? `has failing CI${named(failingChecks)}` : null
+  if (ci !== 'failing') return null
+  return `has failing CI${named(failingChecks)}; fix it there, then rebase the layers above it`
 }
 
 /** What a layer lacks and what to do there, as the end of "#105 …"; null when it is ready. */

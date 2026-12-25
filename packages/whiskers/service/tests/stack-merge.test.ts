@@ -1,19 +1,10 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  setSystemTime,
-  spyOn,
-  test,
-} from 'bun:test'
+import { describe, expect, setSystemTime, test } from 'bun:test'
 import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import type { MergeOutcome } from '../src/review'
-import { octokitFor } from '../src/review/github'
 import { MERGE_ANSWER_MS } from '../src/review/merge/constants'
+import { skipWaits } from './support/clock'
 import {
   asked,
   during,
@@ -25,36 +16,19 @@ import {
 } from './support/stacked-github'
 
 useStackedGithub()
+skipWaits()
 
 const ALL = ['acme-labs/checkout#105', 'acme-labs/checkout#106', 'acme-labs/checkout#107']
 const DONE = { merged: true as const, sha: sha('9'), pullRequests: ALL }
-const DIRECT: MergeOutcome = { merged: true, method: 'squash', sha: sha('9') }
 const UNDER_WAY: MergeOutcome = {
   merged: false,
   isInQueue: false,
   note: expect.stringMatching(/^GitHub is merging it.*ask merge_readiness in a minute/),
 }
 const TOO_SLOW = 'nothing was merged; call again in a minute, or merge a lower layer first'
-const QUEUED: MergeOutcome = {
-  merged: false,
-  isInQueue: true,
-  note: expect.stringContaining('in the merge queue, not merged'),
-}
 
 const states = () => github.layers.map(({ state }) => state)
 const orders = () => asked(/^PUT \/pulls\/\d+\/merge-async$/).map(({ body }) => body)
-
-// The waits between two questions pass on the clock alone.
-const sleeping = spyOn(Bun, 'sleep')
-beforeEach(() => {
-  sleeping.mockImplementation(async (ms) => {
-    setSystemTime(new Date(Date.now() + Number(ms)))
-  })
-})
-afterEach(() => {
-  setSystemTime()
-})
-afterAll(() => sleeping.mockRestore())
 
 describe('a layer of a stack is merged', () => {
   test('with all below it, bound to the commit that was checked, and the answer names them', async () => {
@@ -92,6 +66,34 @@ describe('a layer of a stack is merged', () => {
     expect(await merge()).toEqual(DONE)
     // Studio had asked when it was still open.
     expect(await merge()).toEqual({ ...DONE, pullRequests: ALL.slice(2) })
+  })
+
+  test('or refused after its call has ended, and the next one says why before it begins another', async () => {
+    github.slowness = 100
+    github.refusal = 'At least 1 approving review is required'
+    expect(await merge()).toEqual(UNDER_WAY)
+    github.slowness = 0
+    github.isUnderWay = false
+    during(/^PUT /, () => {
+      github.slowness = 100
+    })
+    expect(await merge()).toEqual({
+      error: expect.stringMatching(/^GitHub refused the merge an earlier call .*approving review/),
+    })
+    expect(orders()).toHaveLength(1)
+    expect(await merge()).toEqual(UNDER_WAY)
+    expect(orders()).toHaveLength(2)
+    // A push has a merge of its own, whatever became of the one before it.
+    Object.assign(github, { slowness: 0, isUnderWay: false, refusal: null })
+    layer(107).head = sha('d')
+    await db
+      .update(reviewTable)
+      .set({ headSha: sha('d') })
+      .where(eq(reviewTable.prNumber, 107))
+    during(/^PUT /, () => {
+      github.refusal = 'Head branch is out of date'
+    })
+    expect(await merge()).toEqual({ error: 'GitHub refused the merge: Head branch is out of date' })
   })
 
   test('by the call before, while this one still checks, and that is no refusal', async () => {
@@ -233,62 +235,5 @@ test('a layer GitHub merged at another commit than the checked one is named', as
   expect(await merge()).toMatchObject({
     merged: true,
     note: expect.stringMatching(/^GitHub merged acme-labs\/checkout#105 at a commit/),
-  })
-})
-
-describe('a branch with a merge queue', () => {
-  test('gets a layer and all below it into the queue, however often that is asked', async () => {
-    github.rules = [{ type: 'merge_queue' }]
-    github.hasQueue = true
-    // A branch nothing is merged into directly may block every pull request.
-    for (const one of github.layers) one.mergeableState = 'blocked'
-    expect(await merge()).toEqual(QUEUED)
-    expect(await merge()).toEqual(QUEUED)
-    // The queue has a method of its own.
-    expect(orders()[0]).toEqual({ sha: sha('c'), merge_action: 'default' })
-  })
-
-  test('gets a pull request that stands alone, also when only its refusal tells of a queue', async () => {
-    github.isUnstacked = true
-    github.hasQueue = true
-    expect(await merge(105)).toEqual(QUEUED)
-    expect(asked(/^PUT /).map(({ route }) => route)).toEqual([
-      'PUT /pulls/105/merge',
-      'PUT /pulls/105/merge-async',
-    ])
-    github.rules = [{ type: 'merge_queue' }]
-    github.asked = []
-    expect(await merge(105)).toEqual(QUEUED)
-    expect(asked(/^PUT /).map(({ route }) => route)).toEqual(['PUT /pulls/105/merge-async'])
-  })
-})
-
-describe('a pull request without a stack or a queue', () => {
-  beforeEach(() => {
-    github.isUnstacked = true
-  })
-
-  test('goes the direct way', async () => {
-    expect(await merge(105)).toEqual(DIRECT)
-    expect(asked(/merge-async|stacks/)).toEqual([])
-  })
-
-  test('is asked for again when GitHub broke over it', async () => {
-    during(/^PUT /, () => {
-      throw new TypeError('fetch failed')
-    })
-    expect(await merge(105)).toEqual(DIRECT)
-    expect(asked(/^PUT /)).toHaveLength(2)
-  })
-
-  test('is not repeated by Octokit, neither directly nor into a queue', async () => {
-    const repeats: unknown[] = []
-    const { hook } = await octokitFor('acme-labs', 'checkout')
-    hook.before('request', ({ method, request }) => {
-      if (method === 'PUT') repeats.push(request.retries)
-    })
-    github.hasQueue = true
-    expect(await merge(105)).toEqual(QUEUED)
-    expect(repeats).toEqual([0, 0])
   })
 })

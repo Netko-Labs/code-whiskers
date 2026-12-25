@@ -10,7 +10,7 @@ import {
   wordsOf,
 } from './facts'
 import { logsAround } from './logs'
-import { instantOf, offsetOf } from './moments'
+import { instantOf, lateInstantOf, offsetOf } from './moments'
 import { eventWith } from './test-fixtures'
 
 const ERROR_AT = new Date('2026-12-24T10:00:00Z')
@@ -32,6 +32,16 @@ describe('offsetOf', () => {
     expect(offsetOf(null, ERROR_AT)).toBe('')
     expect(offsetOf('yesterday', ERROR_AT)).toBe('')
   })
+})
+
+test('an event says when it happened once that is long before it came in', () => {
+  const receivedAt = new Date('2026-12-24T10:00:00Z')
+  const minutesBefore = (minutes: number) => new Date(receivedAt.getTime() - minutes * 60_000)
+  const lateOf = (occurredAt: Date | null) => lateInstantOf(eventWith({ receivedAt, occurredAt }))
+  expect(lateOf(minutesBefore(6))).toEqual(minutesBefore(6))
+  expect(lateOf(minutesBefore(5))).toBeNull()
+  expect(lateOf(minutesBefore(-60))).toBeNull()
+  expect(lateOf(null)).toBeNull()
 })
 
 describe('crumbView', () => {
@@ -144,6 +154,12 @@ describe('what an event says about itself', () => {
       label: 'transaction',
       value: 'POST /v1/checkout/sessions',
     })
+  })
+
+  test('a message without a stack says which logger wrote it, and in which build', () => {
+    const [facts] = contextGroups(eventWith({ logger: 'shop.payments', dist: '114' }))
+    expect(facts?.facts).toContainEqual({ label: 'logger', value: 'shop.payments' })
+    expect(facts?.facts).toContainEqual({ label: 'dist', value: '114' })
   })
 
   test('parts the SDK did not send are named', () => {

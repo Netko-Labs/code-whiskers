@@ -3,6 +3,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { bucketSql, logConditions } from './conditions'
 import { LOG_PAGE, LOG_WINDOW_MS, VOLUME_WINDOW_MS } from './constants'
+import { readableLine } from './readable'
 import type { LogFilter, LogPage, LogVolume, VolumeRow } from './types'
 import { bucketPlan, fillVolume, sliceStarts, windowOf } from './utils'
 
@@ -41,7 +42,7 @@ export const getLogs = async (page: LogPage): Promise<LogLine[]> => {
       .limit(limit)
     if (lines.length === limit) break
   }
-  return lines
+  return lines.map(readableLine)
 }
 
 /** Lines per bucket and level band over the window: the explorer's histogram. */
