@@ -54,7 +54,7 @@ export interface EventCrumb {
   message: string
 }
 
-export interface EventLogLine {
+interface EventLogLine {
   timestamp: Date
   level: string
   service: string
@@ -177,7 +177,7 @@ export interface IssueDetail {
   histogram: HistogramBucket[]
 }
 
-export interface IssueEventSummary {
+interface IssueEventSummary {
   id: string
   eventId: string | null
   receivedAt: Date
@@ -229,7 +229,7 @@ export interface OverviewScope {
   owner?: string
 }
 
-export interface OverviewBucket {
+interface OverviewBucket {
   bucket: Date
   events: number
   /** Of `events`: those of an open issue that first showed up, or came back, in this bucket. */
@@ -255,7 +255,7 @@ export interface OverviewDeploy {
 
 export type OverviewCount = Exclude<keyof OverviewBucket, 'bucket'>
 
-export type OverviewTotals = Record<OverviewCount, number> & { unresolved: number }
+type OverviewTotals = Record<OverviewCount, number> & { unresolved: number }
 
 export interface Overview {
   /** All-time and unscoped: what the instance holds. */

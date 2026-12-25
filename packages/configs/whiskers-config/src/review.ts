@@ -10,7 +10,7 @@ import {
 import { numeric, setting } from './utils'
 
 /** An unset provider is today's OpenRouter path; a typo fails the boot rather than reviewing elsewhere. */
-export function reviewProviderFrom(env: NodeJS.ProcessEnv): ReviewProviderId {
+function reviewProviderFrom(env: NodeJS.ProcessEnv): ReviewProviderId {
   return ReviewProviderSchema.parse(setting(env, 'REVIEW_PROVIDER') ?? 'openrouter')
 }
 

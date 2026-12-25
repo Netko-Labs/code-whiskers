@@ -15,17 +15,10 @@ export function FilterMenu({
   options,
   selected,
   onToggle,
-  emptyText = 'Nothing to filter by yet',
-  className,
 }: FilterMenuProps) {
   return (
     <DropdownMenu>
-      <FilterTrigger
-        label={label}
-        icon={icon}
-        chosen={labelsOf(options, selected)}
-        className={className}
-      />
+      <FilterTrigger label={label} icon={icon} chosen={labelsOf(options, selected)} />
       <DropdownMenuContent align="start" sideOffset={6} className={FILTER_MENU}>
         {options.map((option) => (
           <DropdownMenuCheckboxItem
@@ -36,7 +29,7 @@ export function FilterMenu({
             <FilterOption {...option} />
           </DropdownMenuCheckboxItem>
         ))}
-        {options.length === 0 && <p className={FILTER_NOTE}>{emptyText}</p>}
+        {options.length === 0 && <p className={FILTER_NOTE}>Nothing to filter by yet</p>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

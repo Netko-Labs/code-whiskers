@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const API_KEY_NAME_MAX = 80
+const API_KEY_NAME_MAX = 80
 
 /**
  * `read` reads, over /v1 and MCP; `loop` also acts for its holder over MCP: replies, another review

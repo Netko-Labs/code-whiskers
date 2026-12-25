@@ -18,10 +18,7 @@ export function agentEnv(
 }
 
 /** Only the named variables, for a process that must not see the rest. */
-export function pickEnv(
-  source: NodeJS.ProcessEnv,
-  names: readonly string[],
-): Record<string, string> {
+function pickEnv(source: NodeJS.ProcessEnv, names: readonly string[]): Record<string, string> {
   const env: Record<string, string> = {}
   for (const name of names) {
     const value = source[name]

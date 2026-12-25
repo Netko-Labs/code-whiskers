@@ -37,7 +37,7 @@ async function statusesOf(
  * Everyone else's CI on the head commit: its check runs and its commit statuses. The reviewer's own
  * check is left out, its verdict is counted separately.
  */
-export async function ciOf(
+async function ciOf(
   octokit: Octokit,
   ref: PrRef,
   head: { sha: string; mergeableState: string },

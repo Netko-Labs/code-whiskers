@@ -1,7 +1,7 @@
 import type { PointerEvent, RefObject } from 'react'
 
 /** Spread over the element a finger has to press outside of to let go of its column. */
-export type ChartFrame = {
+type ChartFrame = {
   ref: RefObject<HTMLDivElement | null>
   onPointerLeave: (event: PointerEvent<HTMLElement>) => void
   onPointerCancel: () => void

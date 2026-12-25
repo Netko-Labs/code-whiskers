@@ -1,5 +1,5 @@
 import { FOCUSABLE_BY_SCRIPT, OVERLAY, PAGE_GROUND, TAKES_HOLD } from './constants'
-import type { FocusState, ScrollTarget } from './types'
+import type { FocusState } from './types'
 
 /** The least that brings the item into the box, on one axis. */
 const shiftOf = (box: [number, number], item: [number, number]): number =>
@@ -39,10 +39,6 @@ export function keepRevealed(
     scroller.addEventListener(event, letGo, { passive: true, signal: hold.signal })
   }
   return letGo
-}
-
-export function scrollIntoView(target: ScrollTarget, options?: ScrollIntoViewOptions) {
-  target.current?.scrollIntoView(options)
 }
 
 /** Single-letter shortcuts never fire while the user is typing somewhere. */

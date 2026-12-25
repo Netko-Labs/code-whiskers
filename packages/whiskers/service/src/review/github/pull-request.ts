@@ -15,7 +15,6 @@ export async function fetchPrHead({ owner, repo, prNumber }: PrRef): Promise<PrH
     sha: data.head.sha,
     baseSha: data.base.sha,
     branch: data.head.ref,
-    sameRepo: data.head.repo?.full_name === data.base.repo.full_name,
     state: data.state,
     title: data.title,
     body: data.body ?? '',

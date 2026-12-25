@@ -11,7 +11,6 @@ import type {
   whiskersReleaseSchema,
   whiskersReviewVerdictSchema,
   whiskersSuspectCommitSchema,
-  whiskersSuspectCommitsSchema,
 } from '../schemas'
 import type { ProjectScope } from './projects'
 
@@ -23,7 +22,6 @@ export type WhiskersDeployPage = z.infer<typeof whiskersDeployPageSchema>
 export type WhiskersReleaseDetail = z.infer<typeof whiskersReleaseDetailSchema>
 export type WhiskersReleaseCommit = z.infer<typeof whiskersReleaseCommitSchema>
 export type WhiskersSuspectCommit = z.infer<typeof whiskersSuspectCommitSchema>
-export type WhiskersSuspectCommits = z.infer<typeof whiskersSuspectCommitsSchema>
 export type WhiskersReviewVerdict = z.infer<typeof whiskersReviewVerdictSchema>
 export type CommitStatus = (typeof COMMIT_STATUSES)[number]
 export type ReleaseIssueList = (typeof RELEASE_ISSUE_LISTS)[number]

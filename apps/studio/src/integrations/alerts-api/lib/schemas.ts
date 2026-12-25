@@ -11,10 +11,9 @@ export const ALERT_TRIGGERS = [
   'mergeable',
 ] as const
 export const ALERT_LEVELS = ['debug', 'info', 'warning', 'error', 'fatal'] as const
-export const ALERT_ACTION_INTERVALS = [5, 30, 60, 180, 1440] as const
-export const ALERT_RULE_STATES = ['armed', 'firing', 'muted', 'waiting'] as const
+const ALERT_RULE_STATES = ['armed', 'firing', 'muted', 'waiting'] as const
 export const ALERT_FIRING_STATUSES = ['delivered', 'partial', 'failed', 'undelivered'] as const
-export const ALERT_SUBJECT_KINDS = ['issue', 'review', 'project'] as const
+const ALERT_SUBJECT_KINDS = ['issue', 'review', 'project'] as const
 
 const TRIGGERS: readonly string[] = ALERT_TRIGGERS
 const isTrigger = (value: string): value is (typeof ALERT_TRIGGERS)[number] =>

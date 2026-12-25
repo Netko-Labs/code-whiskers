@@ -13,7 +13,6 @@ export interface PrHead {
   sha: string
   baseSha: string
   branch: string
-  sameRepo: boolean
   state: string
   title: string
   body: string
@@ -29,7 +28,7 @@ export interface ListPage<T> {
 }
 
 /** Something somebody wrote on a pull request, and when. */
-export type Said = { author: string; body: string; at?: string }
+type Said = { author: string; body: string; at?: string }
 
 export interface PrConversation {
   /** GitHub did not answer for part of it. */

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const INTEGRATION_KINDS = ['slack', 'discord', 'webhook'] as const
+const INTEGRATION_KINDS = ['slack', 'discord', 'webhook'] as const
 
 const DestinationFields = {
   kind: z.enum(INTEGRATION_KINDS),

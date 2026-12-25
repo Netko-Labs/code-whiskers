@@ -1,4 +1,3 @@
-import { Button } from '@code-whiskers/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +22,6 @@ import {
 /** Typing a name jumps to it. */
 export function AssignMenu({
   assigneeUserId,
-  isDisabled = false,
   canUnassign = assigneeUserId !== null,
   onAssign,
   triggerRef,
@@ -35,11 +33,8 @@ export function AssignMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        ref={triggerRef}
-        render={trigger ?? <Button variant="outline" size="sm" disabled={isDisabled} />}
-      >
-        {trigger?.props.children ?? (
+      <DropdownMenuTrigger ref={triggerRef} render={trigger}>
+        {trigger.props.children ?? (
           <>
             {assignee && <PersonAvatar name={assignee.name} image={assignee.image} size="xs" />}
             <span aria-hidden className="max-w-32 truncate">

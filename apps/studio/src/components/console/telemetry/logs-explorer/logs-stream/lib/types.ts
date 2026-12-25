@@ -53,7 +53,7 @@ export type LogTail = {
   retry: () => void
 }
 
-export type OlderLines = {
+type OlderLines = {
   hasMore: boolean
   isLoading: boolean
   isError: boolean

@@ -99,7 +99,7 @@ export type RunsInRow = {
 }
 
 /** This service, in this window and environment: what every number of its row links with. */
-export type ServiceLink = ServicesWindow & {
+type ServiceLink = ServicesWindow & {
   service: string
 }
 

@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
+import { DataList } from '@/components/shared/data-list'
 import type { AlertFiring } from '@/integrations/alerts-api'
 import { renderPage } from '@/shared/render-page'
-import { FiringList } from './firing-list'
+import { FiringRow } from './firing-row'
 
 const FIRING: AlertFiring = {
   id: 'firing-1',
@@ -22,7 +23,10 @@ const FIRING: AlertFiring = {
 
 test('an alert is one row to the arrow keys, however many links it holds, all under the filter bar', async () => {
   const html = await renderPage(
-    <FiringList firings={[FIRING, { ...FIRING, id: 'firing-2' }]} isRuleShown />,
+    <DataList label="Alert activity">
+      <FiringRow firing={FIRING} isRuleShown />
+      <FiringRow firing={{ ...FIRING, id: 'firing-2' }} isRuleShown />
+    </DataList>,
   )
   expect(html.match(/href="\/console\/issues\/issue-1"/g)).toHaveLength(2)
   expect(html.match(/href="\/console\/alerts\/rule-1"/g)).toHaveLength(2)

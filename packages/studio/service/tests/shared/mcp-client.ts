@@ -4,7 +4,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { handleMcpRequest, type McpCaller, type ToolFaultListener } from '../../src/mcp'
 import { saveGithubSnapshot } from '../../src/mutations'
 
-export const LOOP_KEY: McpCaller = { keyId: 'k', name: 'laptop', userId: 'mina', scope: 'loop' }
+export const LOOP_KEY: McpCaller = { name: 'laptop', userId: 'mina', scope: 'loop' }
 
 /** Mina is in acme-labs, which has acme-labs/checkout; Eve has an account and nothing else. */
 export async function seedCheckout(): Promise<void> {

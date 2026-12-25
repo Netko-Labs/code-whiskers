@@ -13,7 +13,7 @@ export const COMMIT_STATUSES = [
 /** What a release brought, what came back in it, and what was resolved by it. */
 export const RELEASE_ISSUE_LISTS = ['new', 'regressed', 'resolved'] as const
 
-export const whiskersDeploySchema = z.object({
+const whiskersDeploySchema = z.object({
   id: z.string(),
   releaseId: z.string(),
   environment: z.string(),

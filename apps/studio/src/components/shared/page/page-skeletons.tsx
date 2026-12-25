@@ -36,9 +36,9 @@ export function PageHeaderSkeleton({
 }
 
 /** A `Section` before its words are known: the same heading line, so what follows does not move. */
-export function SectionSkeleton({ children, className }: SectionSkeletonProps) {
+export function SectionSkeleton({ children }: SectionSkeletonProps) {
   return (
-    <div aria-hidden className={cn('flex min-w-0 flex-col gap-2', className)}>
+    <div aria-hidden className="flex min-w-0 flex-col gap-2">
       <div className="flex min-h-control-sm items-center">
         <Skeleton className="h-4 w-28" />
       </div>

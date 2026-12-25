@@ -9,7 +9,6 @@ export interface ApiKeyRecord {
 }
 
 export interface ApiKeyCaller {
-  keyId: string
   name: string
   userId: string
   scope: 'read' | 'loop'

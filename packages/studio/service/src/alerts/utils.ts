@@ -20,7 +20,7 @@ import type {
 const LEVEL_RANK = new Map<string, number>(ALERT_LEVELS.map((level, rank) => [level, rank]))
 
 /** Sentry's `warn` and `critical` spellings rank with their canonical names. */
-export function levelRank(level: string | null | undefined): number {
+function levelRank(level: string | null | undefined): number {
   const normal = level?.toLowerCase()
   if (normal === 'warn') return LEVEL_RANK.get('warning') ?? -1
   if (normal === 'critical') return LEVEL_RANK.get('fatal') ?? -1
@@ -32,7 +32,7 @@ export function isLevelAtLeast(level: string | null | undefined, min: AlertLevel
 }
 
 /** `owner/name` → `owner`, lowercased: GitHub logins are case-insensitive. */
-export function repositoryOwner(repository: string | null | undefined): string | null {
+function repositoryOwner(repository: string | null | undefined): string | null {
   const owner = repository?.split('/')[0]?.trim().toLowerCase()
   return owner || null
 }

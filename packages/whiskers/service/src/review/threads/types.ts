@@ -6,7 +6,7 @@ export type ThreadComment = {
   createdAt: string
 }
 
-export type RootComment = ThreadComment & {
+type RootComment = ThreadComment & {
   reactions: { nodes: Array<{ createdAt: string; user: { login: string } | null }> }
 }
 

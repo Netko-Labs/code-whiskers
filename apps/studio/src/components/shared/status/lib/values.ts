@@ -18,14 +18,6 @@ export const TONE_INK: Record<Tone, string> = {
 }
 
 /** The 1px left rule a row carries instead of a filled background. */
-export const TONE_RULE: Record<Tone, string> = {
-  error: 'before:bg-severity-error',
-  warning: 'before:bg-severity-warning',
-  resolved: 'before:bg-severity-resolved',
-  info: 'before:bg-severity-info',
-  neutral: 'before:bg-transparent',
-}
-
 export const TONE_STROKE: Record<Tone, string> = {
   error: 'text-severity-error',
   warning: 'text-severity-warning',

@@ -72,7 +72,7 @@ export function parseSavedParams(params: Record<string, unknown>): SavedIssueVie
 }
 
 /** The view's filters in words, in the order the toolbar has them. */
-export function describeIssueSearch({ kind, search }: SavedIssueView): string[] {
+function describeIssueSearch({ kind, search }: SavedIssueView): string[] {
   const { environment, release, mine, q, sort } = search
   const sorted = SORT_OPTIONS.find((option) => option.value === sort)
   return [

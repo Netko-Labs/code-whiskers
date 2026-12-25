@@ -6,7 +6,7 @@ import type {
   ReviewerCredentialName,
 } from '@/integrations/studio-api'
 
-export type ProblemAction =
+type ProblemAction =
   | { kind: 'recheck' }
   | { kind: 'key'; name: ReviewerCredentialName }
   | { kind: 'installations' }

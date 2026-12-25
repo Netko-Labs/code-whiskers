@@ -194,8 +194,8 @@ Low-level primitives (Button, DropdownMenu, Dialog, Tooltip, Skeleton, Kbd, Comm
 old place, so one that must not move the reader passes `resetScroll: false`), `PageBody`
 (`width="default" | "narrow" | "full"`), `PageHeader` (the page of one thing: `lead`, a gauge or a
 ring in `size="lg"`, which the header centres on the first line of the title; the title, `meta`
-evidence, actions, tabs; `titleAs="h2"` in a pane beside a list, where the top bar has the page's
-`h1`), `PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Section` (a heading over its content,
+evidence, actions; `titleAs="h2"` in a pane beside a list, where the top bar has the page's `h1`),
+`PageTabs` (`placement="toolbar"` inside a `Toolbar`), `Section` (a heading over its content,
 never in a box; its heading line is as high as a control with or without one, so two beside each
 other start together, its buttons are on that line and its description under both),
 `KeyValueList`/`KeyValue` (detail rail; a long value wraps, never cut), `SettingRow` (label and
@@ -230,8 +230,7 @@ filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the range
 - **A filter is one button** that says what it filters by and, once something is chosen, what that is.
   `FacetMenu` takes one choice (`allLabel` lifts it), `FilterMenu` several ("Lessons +2"),
   `FilterToggle` is on or off. Each has an icon. One choice closes its menu, several leave it open. A
-  choice the list no longer offers still says its name, and a short list says why in its menu (`note`,
-  `emptyText`).
+  choice the list no longer offers still says its name, and a short list says why in its menu (`note`).
 - **`ClearFilters`** follows the last of them while the page is filtered, typed words included.
 - **`FilterChips`** name only what a link narrowed the page to and no button shows (one project's
   releases, an attribute of a log line), on a line under the rest. Nothing is said twice.
@@ -273,7 +272,7 @@ popover stands a focus guard in front of its trigger.
 button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or an icon),
 `DataRowText` (title + description), `DataRowMeta` (one value, in mono: an age, a sha),
 `DataRowNote` (words: "5 rules"; of both, `isOptional` goes first when space runs out),
-`DataRowTrail`, `DataListHeader` (column labels), `DataGroupHeader` (Linear group band, foldable),
+`DataRowTrail`, `DataListHeader` (column labels), `DataGroupHeader` (Linear group band),
 `DataListSkeleton`.
 
 - **Height** is the list's, never the page's: 36px for one line, 52px for two, 30px for `compact`
@@ -361,7 +360,7 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
 ### States — `@/components/shared/empty-state`
 
 `EmptyState` (`expression`, `title`, `description`, one `action`, one quieter `secondary`,
-`size="page" | "inline"`, or an `illustration` instead of the mouse) is what the other three are made of:
+`size="page" | "inline"`) is what the other three are made of:
 
 - **`NoMatches`**: a filter or a search left nothing. It makes the sentence from the `noun`, the
   `query` and whether something else narrows the list, and offers to clear them. A way to something

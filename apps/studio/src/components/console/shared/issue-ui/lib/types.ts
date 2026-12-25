@@ -14,7 +14,7 @@ export type CulpritParts = {
   place: string
 }
 
-export type IssueMenuProps<T> = {
+type IssueMenuProps<T> = {
   trigger: ReactElement
   onSelect: (value: T) => void
   align?: 'start' | 'end'

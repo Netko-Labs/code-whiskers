@@ -14,22 +14,19 @@ import {
 import { OverviewQuerySchema } from './overview'
 import { ProjectScopeSchema, QueryTextSchema } from './project'
 
-export const IssueStatusSchema = z.enum(ISSUE_STATUSES)
-export type IssueStatus = z.infer<typeof IssueStatusSchema>
+const IssueStatusSchema = z.enum(ISSUE_STATUSES)
 
-export const ResolveSchema = z.object({ mode: z.enum(RESOLVE_MODES) })
-export type Resolve = z.infer<typeof ResolveSchema>
+const ResolveSchema = z.object({ mode: z.enum(RESOLVE_MODES) })
 
-export const ArchiveSchema = z.discriminatedUnion('mode', [
+const ArchiveSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('forever') }),
   z.object({ mode: z.literal('until'), until: z.coerce.date() }),
   z.object({ mode: z.literal('events'), count: z.number().int().positive() }),
   z.object({ mode: z.literal('users'), count: z.number().int().positive() }),
 ])
-export type Archive = z.infer<typeof ArchiveSchema>
 
 /** What a decision held for one issue: an undo puts it back, where deciding again would move it. */
-export const IssueRestoreSchema = z.object({
+const IssueRestoreSchema = z.object({
   issueId: z.guid(),
   resolvedAt: z.coerce.date().nullish(),
   resolvedInRelease: z.string().max(MAX_EVENT_NAME).nullish(),
@@ -77,7 +74,7 @@ export const IssueListQuerySchema = ProjectScopeSchema.extend({
 })
 export type IssueListQuery = z.infer<typeof IssueListQuerySchema>
 
-export const HistogramPeriodSchema = z.enum(HISTOGRAM_PERIODS)
+const HistogramPeriodSchema = z.enum(HISTOGRAM_PERIODS)
 export type HistogramPeriod = z.infer<typeof HistogramPeriodSchema>
 
 export const IssueDetailQuerySchema = z.object({
@@ -90,7 +87,7 @@ export const IssueEventsQuerySchema = z.object({
   limit: PageLimitSchema,
 })
 
-export const IssueTransitionSchema = z.enum(ISSUE_TRANSITIONS)
+const IssueTransitionSchema = z.enum(ISSUE_TRANSITIONS)
 export type IssueTransition = z.infer<typeof IssueTransitionSchema>
 
 /** `[sortValue, id]`: a date sort carries an ISO string, a count sort a number. */

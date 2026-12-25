@@ -1,13 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { type SeverityDotProps, TONE_DOT } from './lib'
 
-export function SeverityDot({
-  tone,
-  size = 'md',
-  isPulsing = false,
-  label,
-  className,
-}: SeverityDotProps) {
+export function SeverityDot({ tone, size = 'md', isPulsing = false, label }: SeverityDotProps) {
   const dot = (
     <>
       {isPulsing && (
@@ -16,11 +10,7 @@ export function SeverityDot({
       <span className={cn('relative size-full rounded-full', TONE_DOT[tone])} />
     </>
   )
-  const frame = cn(
-    'relative inline-flex shrink-0',
-    size === 'sm' ? 'size-1.5' : 'size-2',
-    className,
-  )
+  const frame = cn('relative inline-flex shrink-0', size === 'sm' ? 'size-1.5' : 'size-2')
 
   return label ? (
     <span role="img" aria-label={label} className={frame}>

@@ -135,7 +135,7 @@ export function environmentsOf(runs: ServiceRunRow[]): string[] {
 }
 
 /** `runs` newest first, as the query returns them: the first of each kind is the current one. */
-export function identityOf(runs: ServiceRunRow[]): ServiceIdentity {
+function identityOf(runs: ServiceRunRow[]): ServiceIdentity {
   return {
     owner: runs.find((run) => run.owner)?.owner ?? null,
     repositories: distinct(runs.map((run) => run.repository)).sort(),

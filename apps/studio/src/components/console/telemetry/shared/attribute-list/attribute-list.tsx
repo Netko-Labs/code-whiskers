@@ -3,14 +3,9 @@ import { Fragment } from 'react'
 import { type AttributeListProps, attributeEntries, nameParts } from './lib'
 
 /** Every attribute in full: names in a quiet margin, values in the reader's ink. */
-export function AttributeList({ attributes, onPick, pickLabel, className }: AttributeListProps) {
+export function AttributeList({ attributes, onPick, pickLabel }: AttributeListProps) {
   return (
-    <dl
-      className={cn(
-        'm-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 font-mono text-xs leading-5',
-        className,
-      )}
-    >
+    <dl className="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 font-mono text-xs leading-5">
       {attributeEntries(attributes).map(({ key, value, isLong, isPickable }) => (
         <div
           key={key}

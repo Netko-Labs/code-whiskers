@@ -1,4 +1,4 @@
-import { IconBox, IconPlus } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { ConsoleNavGroup } from './console-nav-group'
 import { type CollapsedGroups, NAV_ICON_BUTTON, PROJECTS_GROUP, useNavProjects } from './lib'
@@ -9,7 +9,7 @@ export function ConsoleNavProjects({ collapsed, toggle }: CollapsedGroups) {
 
   return (
     <ConsoleNavGroup
-      group={{ label: PROJECTS_GROUP, icon: IconBox, items }}
+      group={{ label: PROJECTS_GROUP, items }}
       counts={{}}
       isCollapsed={collapsed.has(PROJECTS_GROUP)}
       onToggle={() => toggle(PROJECTS_GROUP)}

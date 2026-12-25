@@ -1,2 +1,2 @@
-export { CLOSE_GOING_AWAY, REALTIME_ROUTE } from './constants'
+export { CLOSE_GOING_AWAY } from './constants'
 export { closeAllPeers } from './peers'

@@ -54,7 +54,6 @@ export const headOf = ({ base, head, ...github }: GithubPullRequest): PrHead => 
   sha: head.sha,
   baseSha: base.sha,
   branch: head.ref,
-  sameRepo: head.repo?.full_name === base.repo.full_name,
   state: github.state,
   title: github.title,
   body: github.body ?? '',

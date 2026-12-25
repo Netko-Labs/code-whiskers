@@ -17,7 +17,7 @@ mock.module('@code-whiskers/studio-service', () => ({
   ...realService,
   resolveApiKey: async (key: string) => {
     keysLookedUp.push(key)
-    return key === 'cw_live' ? { keyId: 'k', name: 'laptop', userId: 'u1', scope: 'loop' } : null
+    return key === 'cw_live' ? { name: 'laptop', userId: 'u1', scope: 'loop' } : null
   },
   hasInstanceAccess: async () => true,
   handleMcpRequest: async (_request: Request, _caller: unknown, onFault: ToolFaultListener) => {

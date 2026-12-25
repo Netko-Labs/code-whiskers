@@ -26,7 +26,7 @@ export const REGRESSED_ISSUE_QUERY: IssueListParams = { ...WAITING_ISSUE_QUERY, 
  */
 export const CLOCK_REFRESH_MS = 5 * 60 * 1000
 
-export const ITEM_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs', 'alerts']
+const ITEM_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs', 'alerts']
 
 /**
  * What is assigned or snoozed is asked for by itself, so those buckets don't lean on what waits. An
@@ -87,7 +87,6 @@ export const READS_BY_ACCESS: ReadonlySet<unknown> = new Set([
   'saved-queries',
   'triage',
   'triage-activity',
-  'triage-comments',
 ])
 
 export const WORKER_SILENT = 'Whiskers is not answering'

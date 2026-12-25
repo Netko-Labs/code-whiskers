@@ -8,14 +8,14 @@ import type { RangePickerProps } from './lib'
 import { RangeChoices } from './range-choices'
 
 /** As far back as telemetry is kept, or an exact window; every telemetry page has this one. */
-export function RangePicker({ search, fallback, onChange, className }: RangePickerProps) {
+export function RangePicker({ search, fallback, onChange }: RangePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const pinned = isPinned(search)
   const label = rangeLabel(search, fallback)
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger className={cn(TOOLBAR_BUTTON, pinned && TOOLBAR_BUTTON_ACTIVE, className)}>
+      <PopoverTrigger className={cn(TOOLBAR_BUTTON, pinned && TOOLBAR_BUTTON_ACTIVE)}>
         <IconClock className="size-3.5" stroke={1.75} />
         <span className="sr-only">Range: </span>
         {pinned ? (

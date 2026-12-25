@@ -1,4 +1,3 @@
-export { reportClientError, reportQueryError, startBrowserTelemetry } from './browser-telemetry'
-export { MONITOR_PATH, UNREPORTED_PATHS } from './constants'
-export type { BrowserTelemetry } from './types'
-export { isAccessRefusal, isReportableQueryError, ResponseError } from './utils'
+export { reportQueryError, startBrowserTelemetry } from './browser-telemetry'
+export { UNREPORTED_PATHS } from './constants'
+export { isAccessRefusal, ResponseError } from './utils'

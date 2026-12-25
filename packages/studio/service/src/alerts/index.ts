@@ -26,6 +26,5 @@ export {
   isLevelAtLeast,
   isOncePerSubject,
   isProjectInInstallation,
-  levelRank,
   matchesIssueFilters,
 } from './utils'

@@ -37,15 +37,11 @@ export async function git(
 
   const proc = Bun.spawn(['git', ...(dir ? ['-C', dir] : []), ...args], {
     env,
-    stdout: 'pipe',
+    stdout: 'ignore',
     stderr: 'pipe',
   })
   const timer = setTimeout(() => proc.kill(), GIT_TIMEOUT_MS)
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ])
+  const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited])
   clearTimeout(timer)
-  return { code, stdout, stderr }
+  return { code, stderr }
 }

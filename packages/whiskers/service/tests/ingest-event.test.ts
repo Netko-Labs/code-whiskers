@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import {
-  type Archive,
   type Event,
   eventTable,
+  type IssueLifecycleBody,
   IssueListQuerySchema,
   issueTable,
   releaseTable,
@@ -215,7 +215,7 @@ describe('regressions', () => {
 })
 
 describe('an issue archived until something happens', () => {
-  const archive = (issueId: string, until: Archive) =>
+  const archive = (issueId: string, until: IssueLifecycleBody['archive']) =>
     setIssueLifecycle({
       projectId: PROJECT,
       issueIds: [issueId],

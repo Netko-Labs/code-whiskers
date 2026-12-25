@@ -40,7 +40,7 @@ export type GoTarget =
   | { key: string; label: string; bucket: TriageBucket }
   | { key: string; label: string; path: ConsolePath }
 
-export type ShortcutEntry = {
+type ShortcutEntry = {
   keys: string[]
   label: string
   needsSidebar?: boolean

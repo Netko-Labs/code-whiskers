@@ -3,14 +3,14 @@ import type { RingSpec } from '../../shared/ring-state'
 
 export type PaletteGroup = 'Issues' | 'Pull requests' | 'Go to' | 'Projects' | 'Actions'
 
-export type PaletteTarget =
+type PaletteTarget =
   | { to: string; params?: Record<string, string> }
   /** A page outside the console, which opens beside it. */
   | { href: string }
   | { act: () => void }
 
 /** A page or an action has its icon, an issue or a pull request the ring of its state. */
-export type PaletteMark = { icon: Icon; ring?: undefined } | { icon?: undefined; ring: RingSpec }
+type PaletteMark = { icon: Icon; ring?: undefined } | { icon?: undefined; ring: RingSpec }
 
 export type PaletteCommand = PaletteMark & {
   /** Unique and stable; cmdk keys selection by it. */

@@ -8,7 +8,6 @@ export type FormFieldProps = {
   hint?: ReactNode
   /** Replaces the hint: what is missing or wrong, in the field it is missing from. */
   problem?: string
-  className?: string
   children: ReactElement<{
     id?: string
     'aria-invalid'?: boolean

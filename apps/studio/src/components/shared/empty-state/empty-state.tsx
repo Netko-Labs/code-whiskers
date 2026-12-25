@@ -8,7 +8,6 @@ export function EmptyState({
   title,
   description,
   expression = 'idle',
-  illustration,
   action,
   secondary,
   size = 'page',
@@ -28,17 +27,15 @@ export function EmptyState({
         className,
       )}
     >
-      {illustration ?? (
-        <CatExpression
-          expression={expression}
-          animated={isPage && !isReduced}
-          size={CAT_SIZE[size]}
-          ink="var(--foreground)"
-          paper="var(--background)"
-          label=""
-          crop
-        />
-      )}
+      <CatExpression
+        expression={expression}
+        animated={isPage && !isReduced}
+        size={CAT_SIZE[size]}
+        ink="var(--foreground)"
+        paper="var(--background)"
+        label=""
+        crop
+      />
       <div className="flex max-w-[400px] flex-col gap-1.5">
         <Title className="m-0 font-semibold text-foreground text-lead">{title}</Title>
         {description && (

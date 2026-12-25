@@ -11,7 +11,7 @@ export type ProjectAlertsProps = {
   isTelemetry: boolean
 }
 
-export type WatchingRule = {
+type WatchingRule = {
   rule: AlertRule
   sentence: SentencePart[]
 }

@@ -24,7 +24,6 @@ export const getEvaluableRules = async (): Promise<EvaluableRule[]> => {
       windowMinutes: alertRule.windowMinutes,
       actionIntervalMinutes: alertRule.actionIntervalMinutes,
       state: alertRule.state,
-      lastFiredAt: alertRule.lastFiredAt,
       lastEvaluatedAt: alertRule.lastEvaluatedAt,
       owner: sql<string>`lower(${organization.login})`,
     })

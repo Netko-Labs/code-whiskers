@@ -31,7 +31,6 @@ export interface TriageRecord {
   /** Whoever made the decision, not whoever it was handed to; null is CodeWhiskers itself. */
   decidedByUserId: string | null
   decidedByName: string | null
-  decidedByImage: string | null
 }
 
 export interface TriageCommentRecord {

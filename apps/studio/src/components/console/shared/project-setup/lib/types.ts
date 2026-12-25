@@ -18,7 +18,7 @@ export type Platform = {
   isBundled?: boolean
 }
 
-export type CodeSnippet = {
+type CodeSnippet = {
   label: string
   code: string
 }
@@ -90,7 +90,6 @@ export type RepositoryChoice = {
 
 export type CodeBlockProps = {
   snippet: CodeSnippet
-  className?: string
 }
 
 export type CodeStepProps = {

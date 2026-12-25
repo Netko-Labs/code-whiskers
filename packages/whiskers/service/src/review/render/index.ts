@@ -30,7 +30,6 @@ export type {
   ReviewReport,
   ReviewTarget,
   SplitComment,
-  UnreadFile,
   UnreadReason,
 } from './types'
 export {

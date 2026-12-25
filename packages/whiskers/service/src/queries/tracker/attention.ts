@@ -11,7 +11,7 @@ import {
 } from './constants'
 
 /** What a test event opened proves that events arrive; it is no problem anybody has to solve. */
-export const isReal = ne(issueTable.fingerprint, TEST_EVENT_FINGERPRINT)
+const isReal = ne(issueTable.fingerprint, TEST_EVENT_FINGERPRINT)
 
 // Raw SQL on purpose, as in issue-row.ts: drizzle renders a subquery's columns unqualified.
 function eventsSince(from: Date, to?: Date): SQL {

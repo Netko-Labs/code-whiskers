@@ -13,5 +13,4 @@ export type AttributeListProps = {
   onPick?: (key: string, value: string) => void
   /** What picking does, e.g. "Show only lines with". */
   pickLabel?: string
-  className?: string
 }

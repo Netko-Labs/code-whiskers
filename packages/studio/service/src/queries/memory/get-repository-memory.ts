@@ -10,7 +10,7 @@ const MAX_TERMS = 40
  * Free text (a PR title, file names, identifiers) as an any-word tsquery: `plainto_tsquery`
  * would demand every word, which a bag of file names never satisfies.
  */
-export function anyWordQuery(text: string): string {
+function anyWordQuery(text: string): string {
   const words = text
     .toLowerCase()
     .split(/[^a-z0-9]+/)

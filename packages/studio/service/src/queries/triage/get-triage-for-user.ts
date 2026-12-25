@@ -20,7 +20,6 @@ const COLUMNS = {
   updatedAt: triageState.updatedAt,
   decidedByUserId: triageState.updatedBy,
   decidedByName: user.name,
-  decidedByImage: user.image,
 }
 
 /** Still somebody's, or put off until a date to come: Assigned and Snoozed find it at any age. */

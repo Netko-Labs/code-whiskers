@@ -1,6 +1,6 @@
 import type { Octokit } from 'octokit'
 
-export interface AccessOrganization {
+interface AccessOrganization {
   installationId: number
   /** GitHub's id for the account. Logins change hands; this does not. */
   accountId: number
@@ -22,7 +22,7 @@ export interface AccessRepository {
 }
 
 /** Every repository an installation holds, whether or not the user in question reaches it. */
-export interface InstalledRepositories {
+interface InstalledRepositories {
   installationId: number
   repositoryIds: number[]
 }

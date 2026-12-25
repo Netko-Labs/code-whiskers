@@ -29,7 +29,6 @@ export const rule = (patch: Partial<AlertRule>): AlertRule => ({
   actionIntervalMinutes: 30,
   owner: 'acme',
   state: 'armed',
-  lastFiredAt: null,
   lastEvaluatedAt: ago(MIN).toISOString(),
   ...patch,
 })

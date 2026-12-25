@@ -49,7 +49,7 @@ export const triageRoutes = new Elysia({ name: 'triage', prefix: '/triage' })
     const isAssigned = await assignTriageItem(user.id, body)
     return isAssigned ? { ok: true } : status(403, 'Forbidden')
   })
-  // (｡･ω･｡) the conversation on one item
+  // Asked only by an inbox opened before 25 December 2026; the console reads `/activity` since.
   .get('/comments', { auth: true, query: TriageItemSchema }, async ({ query, user, status }) => {
     const authorized = await authorizeTriageScope(user.id, query.scope)
     if (!authorized) return status(403, 'Forbidden')

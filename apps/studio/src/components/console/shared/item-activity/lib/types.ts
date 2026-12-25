@@ -31,7 +31,6 @@ export type CommentDraft = {
 export type ActivityData = TriageActivity['data']
 
 export type ActivityView = {
-  id: string
   who: string
   image: string | null
   /** Set when nobody did it: Whiskers says what it saw. */

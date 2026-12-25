@@ -10,7 +10,7 @@ import type {
 import type { ConsoleScope } from '../../../shared/console-scope'
 import type { DialogSubject } from '../../../shared/form-dialog'
 
-export type MemoryTab = 'active' | 'retired' | 'activity'
+type MemoryTab = 'active' | 'retired' | 'activity'
 
 /** What the page shows, kept in its address. */
 export type MemorySearch = {

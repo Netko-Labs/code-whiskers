@@ -35,7 +35,7 @@ export type ViewTeams = {
   retry: () => void
 }
 
-export type OpenedView = {
+type OpenedView = {
   saved: SavedQuery
   isChanged: boolean
 }

@@ -2,13 +2,13 @@ import { z } from 'zod'
 import { LOOP_STATES } from '../values'
 import { IncompleteReviewSchema, LoopVerdictSchema } from './review-contract'
 
-export const LoopStateSchema = z.enum(LOOP_STATES)
+const LoopStateSchema = z.enum(LOOP_STATES)
 export type LoopState = z.infer<typeof LoopStateSchema>
 
 const PR_REF_PATTERN = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
 
 /** `owner/repo#number`, read into its parts. */
-export const PullRequestRefSchema = z
+const PullRequestRefSchema = z
   .string()
   .regex(PR_REF_PATTERN, 'pr must be owner/repo#number')
   .transform((value) => {
@@ -29,7 +29,7 @@ export const LoopContractQuerySchema = z.object({ sha: CommitSchema.optional() }
 
 export const LoopReviewBodySchema = z.object({ pr: PullRequestRefSchema })
 
-export const LoopStatusSchema = z.object({
+const LoopStatusSchema = z.object({
   pr: z.string(),
   state: LoopStateSchema,
   /** The newest push; null when neither GitHub nor a review has named one. */

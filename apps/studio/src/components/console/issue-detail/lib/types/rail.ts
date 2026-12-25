@@ -13,7 +13,7 @@ export type CountedValue = {
   count: number
 }
 
-export type SpreadShare = {
+type SpreadShare = {
   value: string
   percent: number
 }

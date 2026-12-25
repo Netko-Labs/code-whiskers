@@ -2,7 +2,7 @@ import type { USAGE_KINDS } from '@code-whiskers/whiskers-domain'
 import type { SQL } from 'drizzle-orm'
 import type { RetentionDays } from '../../limits'
 
-export type UsageKind = (typeof USAGE_KINDS)[number]
+type UsageKind = (typeof USAGE_KINDS)[number]
 
 export interface UsageSource {
   kind: UsageKind

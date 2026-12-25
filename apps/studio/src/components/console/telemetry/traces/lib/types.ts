@@ -17,7 +17,7 @@ export type TracesPageProps = {
 /** `replace` for what is typed letter by letter, so Back does not spell it backwards. */
 export type TraceUpdate = (patch: Partial<TraceSearch>, options?: { replace?: boolean }) => void
 
-export type TraceListState = {
+type TraceListState = {
   traces: WhiskersTrace[]
   isPending: boolean
   isError: boolean
@@ -29,7 +29,7 @@ export type TraceListState = {
   loadMore: () => void
 }
 
-export type TraceStatsState = {
+type TraceStatsState = {
   /** Over every trace the filter matches in the window, however few of them are listed. */
   data: WhiskersTraceStats | undefined
   isError: boolean

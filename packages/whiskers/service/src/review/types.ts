@@ -123,7 +123,7 @@ export type ReviewedFinding = LlmFinding & {
 export type HumanReason = 'round_limit' | 'stalled' | 'unread'
 
 /** `unknown`: GitHub says something on the commit is not passing, and the App may not see what. */
-export type CiState = 'green' | 'pending' | 'failing' | 'none' | 'unknown'
+type CiState = 'green' | 'pending' | 'failing' | 'none' | 'unknown'
 
 export type CommitStatuses = {
   state: string

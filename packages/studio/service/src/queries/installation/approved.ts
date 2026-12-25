@@ -6,7 +6,7 @@ import { APPROVED_INSTALLATIONS_KEY } from './constants'
 const APPROVALS = sql`SELECT 1 FROM ${setting} WHERE ${setting.key} = ${APPROVED_INSTALLATIONS_KEY}`
 
 /** False on an instance from before approvals, until its next GitHub sync writes the list. */
-export const hasApprovalList: SQL<boolean> = sql<boolean>`EXISTS (${APPROVALS})`
+const hasApprovalList: SQL<boolean> = sql<boolean>`EXISTS (${APPROVALS})`
 
 // The driver writes a value passed as a parameter as a JSON string holding the array; read both.
 const APPROVED_IDS = sql`(${setting.value} #>> '{}')::jsonb`

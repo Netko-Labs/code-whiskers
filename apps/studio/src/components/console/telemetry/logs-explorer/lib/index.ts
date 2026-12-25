@@ -11,8 +11,6 @@ export {
   parseLogSearch,
   parseQueryText,
   suggestViewName,
-  tokenOf,
-  toLogFilter,
   wordsOf,
 } from './utils'
 export * from './values'

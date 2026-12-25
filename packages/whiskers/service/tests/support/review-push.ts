@@ -27,7 +27,6 @@ export async function weighPush(pull: PullRequest, isForced = false) {
     sha: pull.head,
     baseSha: 'base000',
     branch: 'cart',
-    sameRepo: true,
     state: pull.state,
     title: 'Cart totals',
     body: pull.body,

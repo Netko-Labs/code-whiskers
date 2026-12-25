@@ -41,7 +41,7 @@ export type SessionOnDemand = {
 }
 
 /** The second model that re-reads findings before they post. */
-export interface ReviewChecker {
+interface ReviewChecker {
   model: string
   probe(tokens: TokenTally): Promise<LlmReview>
 }
@@ -78,7 +78,7 @@ export type ProviderFailureOptions = {
 /** What a refusal names: the model that was asked, and the credentials it was asked with. */
 export type AskedModel = Pick<SingleShotSpec, 'credentials' | 'model'>
 
-export type ProviderOptions = NonNullable<Parameters<typeof generateObject>[0]['providerOptions']>
+type ProviderOptions = NonNullable<Parameters<typeof generateObject>[0]['providerOptions']>
 
 export type SingleShotSpec = {
   id: ReviewProviderId

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type ReviewInsert, reviewTable } from '@code-whiskers/whiskers-domain'
+import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { receivePullRequest } from '../../src/review'
 import { CHECK_NAME } from '../../src/review/constants'
@@ -28,7 +28,7 @@ const summary = 'A newer push arrived before this one was reviewed.'
 const later = (minutes: number) => Date.now() + minutes * MINUTE
 const AFTERWARDS = new Date(later(1))
 
-const stored = (row: Partial<ReviewInsert>) =>
+const stored = (row: Partial<typeof reviewTable.$inferInsert>) =>
   db.insert(reviewTable).values({
     owner: 'acme',
     repo: 'shop',

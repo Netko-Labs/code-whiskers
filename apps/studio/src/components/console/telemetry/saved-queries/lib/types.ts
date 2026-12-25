@@ -25,7 +25,7 @@ export type SavedQueryActions = {
   remove: (saved: SavedQuery) => Promise<boolean>
 }
 
-export type SavedQueryChange = {
+type SavedQueryChange = {
   name?: string
   isShared: boolean
   installationId: number | null

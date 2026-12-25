@@ -11,7 +11,6 @@ export type RangePickerProps = {
   search: RangeSearch
   fallback: RangeKey
   onChange: (patch: RangePatch) => void
-  className?: string
 }
 
 export type RangeChoicesProps = {

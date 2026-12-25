@@ -24,9 +24,9 @@ export function DataRowLead({ children, className }: DataRowPartProps) {
 }
 
 /** What it is, then the quieter line: side by side in a wide list, stacked in a narrow one. */
-export function DataRowText({ title, description, isWhole, className }: DataRowTextProps) {
+export function DataRowText({ title, description, isWhole }: DataRowTextProps) {
   return (
-    <span data-slot="row-text" className={cn(ROW_TEXT, className)}>
+    <span data-slot="row-text" className={ROW_TEXT}>
       <DataRowTitle className={cn(description && 'shrink-0 @min-2xl/list:max-w-[70%]')}>
         {title}
       </DataRowTitle>

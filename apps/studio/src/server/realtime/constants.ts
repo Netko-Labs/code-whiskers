@@ -1,7 +1,6 @@
 import type { RealtimeRefusal } from '@code-whiskers/studio-api'
 import type { RealtimeTopic } from '@code-whiskers/studio-domain'
 
-export const REALTIME_ROUTE = '/realtime'
 // Between two messages about changes on one socket.
 export const ANNOUNCE_PAUSE_MS = 1_000
 // Under Traefik's idle timeout, so a quiet socket is never cut by the proxy.

@@ -9,7 +9,7 @@ export type LoopVerdict = z.infer<typeof LoopVerdictSchema>
  * round was checked again: `still_missing` is what the code lacks, or `not_checked` why nobody could
  * tell.
  */
-export const ContractFindingSchema = z.object({
+const ContractFindingSchema = z.object({
   id: z.string(),
   since_round: z.number().int().positive(),
   file: z.string(),
@@ -61,7 +61,6 @@ export const PullRequestParamSchema = z.object({
   repo: z.string().min(1).max(100),
   number: z.coerce.number().int().positive(),
 })
-export type PullRequestParam = z.infer<typeof PullRequestParamSchema>
 
 /** Studio → whiskers: a coding agent answering one finding, posted on its thread. */
 export const AgentReplyBodySchema = z.object({

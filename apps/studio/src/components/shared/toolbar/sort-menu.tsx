@@ -13,7 +13,6 @@ export function SortMenu<Value extends string>({
   value,
   options,
   onValueChange,
-  className,
 }: SortMenuProps<Value>) {
   const label = options.find((option) => option.value === value)?.label ?? 'Sort'
 
@@ -26,7 +25,6 @@ export function SortMenu<Value extends string>({
         className={cn(
           TOOLBAR_BUTTON,
           'justify-center @max-2xl/toolbar:-order-1 @max-[60rem]/toolbar:w-control-sm @max-[60rem]/toolbar:px-0',
-          className,
         )}
       >
         <IconArrowsSort className="size-3.5" stroke={1.75} />

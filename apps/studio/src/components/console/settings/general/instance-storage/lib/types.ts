@@ -1,4 +1,4 @@
-export type StoredTable = {
+type StoredTable = {
   table: string
   bytes: number
   rows: number
@@ -21,7 +21,7 @@ export type StoreRow = Omit<StoredTable, 'table' | 'rows'> & {
   share: number
 }
 
-export type DatabaseName = 'Whiskers' | 'Studio'
+type DatabaseName = 'Whiskers' | 'Studio'
 
 export type DatabaseState = {
   name: DatabaseName

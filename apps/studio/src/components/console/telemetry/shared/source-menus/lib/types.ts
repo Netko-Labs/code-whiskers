@@ -3,7 +3,7 @@ import type { WhiskersService, WindowSpec } from '@/integrations/whiskers'
 
 export type SourceSignal = 'logs' | 'spans'
 
-export type SourcePatch = {
+type SourcePatch = {
   service?: string | undefined
   environment?: string | undefined
 }

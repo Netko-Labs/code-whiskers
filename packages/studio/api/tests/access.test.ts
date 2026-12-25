@@ -39,7 +39,7 @@ mock.module('@code-whiskers/studio-service', () => ({
     hasAccess: userId !== 'newcomer',
   }),
   resolveApiKey: async (key: string) =>
-    key === 'cw_former' ? { keyId: 'k', name: 'ci', userId: 'newcomer', scope: 'loop' } : null,
+    key === 'cw_former' ? { name: 'ci', userId: 'newcomer', scope: 'loop' } : null,
   getMembers: async () => [],
   getInstallations: async () => [],
   decideAndWelcome: async (userId: string, id: number, isAllowed: boolean) => {

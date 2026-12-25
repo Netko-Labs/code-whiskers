@@ -27,4 +27,3 @@ export const WhiskersLimitsSchema = z.object({
   errorRetentionDays: LimitOriginSchema,
   telemetryRetentionDays: LimitOriginSchema,
 })
-export type WhiskersLimits = z.infer<typeof WhiskersLimitsSchema>

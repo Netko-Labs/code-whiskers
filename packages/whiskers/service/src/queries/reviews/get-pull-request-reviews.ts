@@ -13,7 +13,7 @@ import { listReviews } from './list-reviews'
 /** A PR rarely sees more pushes than this; older ones fall off the timeline, not the database. */
 const PUSH_LIMIT = 100
 
-export type PullRequestReviews = {
+type PullRequestReviews = {
   /** Null when no row exists, which only a review older than the table can have. */
   pull: BandedPull | null
   pushes: ReviewListItem[]

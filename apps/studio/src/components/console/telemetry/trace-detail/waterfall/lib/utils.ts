@@ -41,7 +41,7 @@ function gathered(siblings: SpanNode[]): (SpanNode | SpanNode[])[] {
 }
 
 /** A span and everything above it. */
-export function lineageOf(node: SpanNode | undefined): ReadonlySet<SpanNode> {
+function lineageOf(node: SpanNode | undefined): ReadonlySet<SpanNode> {
   const lineage = new Set<SpanNode>()
   for (let at = node; at; at = at.parent) lineage.add(at)
   return lineage

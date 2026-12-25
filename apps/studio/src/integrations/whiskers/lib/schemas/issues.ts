@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
+const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
 
 export const ISSUE_STATUS_FILTERS = [...ISSUE_STATUSES, 'all'] as const
 

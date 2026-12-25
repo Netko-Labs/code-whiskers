@@ -18,18 +18,15 @@ export type PageHeaderProps = {
   /** `h2` in a pane beside a list, where the top bar has the page's `h1`. */
   titleAs?: 'h1' | 'h2'
   description?: ReactNode
-  icon?: ReactNode
   /** The thing's own state, drawn: a `StateRing` or an `EnsoGauge`. */
   lead?: ReactNode
   /** Evidence under the title: ids, counts, badges. */
   meta?: ReactNode
   actions?: ReactNode
-  /** A `PageTabs` row, drawn on the header's bottom hairline. */
-  tabs?: ReactNode
   className?: string
 }
 
-export type PageTabItem = {
+type PageTabItem = {
   key: string
   label: string
   count?: number
@@ -57,7 +54,6 @@ export type SectionProps = {
 
 export type KeyValueListProps = {
   children: ReactNode
-  className?: string
 }
 
 export type KeyValueProps = {
@@ -85,7 +81,6 @@ export type PageHeaderSkeletonProps = {
 
 export type SectionSkeletonProps = {
   children: ReactNode
-  className?: string
 }
 
 export type SkeletonRowsProps = {

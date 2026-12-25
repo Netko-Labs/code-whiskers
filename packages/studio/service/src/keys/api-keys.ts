@@ -66,7 +66,7 @@ export const resolveApiKey = async (key: string): Promise<ApiKeyCaller | null> =
     .update(apiKey)
     .set({ lastUsedAt: new Date() })
     .where(and(eq(apiKey.id, row.id), or(isNull(apiKey.lastUsedAt), lt(apiKey.lastUsedAt, stale))))
-  return { keyId: row.id, name: row.name, userId: row.userId, scope: row.scope }
+  return { name: row.name, userId: row.userId, scope: row.scope }
 }
 
 /** The owner of a live key, or null. */

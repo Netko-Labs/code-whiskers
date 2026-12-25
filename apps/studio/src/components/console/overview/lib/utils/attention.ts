@@ -19,7 +19,7 @@ const BADGE_RANK: Record<IssueBadge, number> = { regressed: 1, returned: 2, spik
 const badgeOf = ({ issue }: ConsoleItem): IssueBadge => (issue && loudestBadge(issue)) ?? 'new'
 
 /** Loudest first: firing alerts, what came back, spikes, blocked or failed reviews, then new. */
-export function attentionRank(item: ConsoleItem): number {
+function attentionRank(item: ConsoleItem): number {
   if (item.kind === 'alert') return 0
   if (item.kind === 'review') return 4
   return item.issue ? BADGE_RANK[badgeOf(item)] : 6

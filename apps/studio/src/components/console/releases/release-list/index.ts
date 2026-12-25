@@ -1,2 +1,2 @@
-export { parseReleaseListSearch, type ReleaseListProps, type ReleaseListSearch } from './lib'
+export { parseReleaseListSearch } from './lib'
 export { ReleaseList } from './release-list'

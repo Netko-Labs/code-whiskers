@@ -1,7 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { cloneElement } from 'react'
-import { TONE_RULE } from '@/components/shared/status'
-import { DATA_ROW, type DataRowProps, ROW_DENSITY, ROW_RULE } from './lib'
+import { DATA_ROW, type DataRowProps, ROW_DENSITY } from './lib'
 
 /** Without `render` the row is static text; give it a link or button to make it focusable. */
 export function DataRow({
@@ -9,7 +8,6 @@ export function DataRow({
   control,
   detail,
   isSelected = false,
-  tone = 'neutral',
   density = 'default',
   className,
   children,
@@ -17,7 +15,6 @@ export function DataRow({
   const rowClass = cn(
     DATA_ROW,
     ROW_DENSITY[density],
-    tone !== 'neutral' && cn(ROW_RULE, TONE_RULE[tone]),
     control && 'group-hover/item:bg-surface-hover',
     className,
   )

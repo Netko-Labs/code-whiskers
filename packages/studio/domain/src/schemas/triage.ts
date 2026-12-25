@@ -23,8 +23,8 @@ export const TRIAGE_ACTIVITY_KINDS = [
   'snoozed',
   'moved_back',
 ] as const
-export const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
-export const ISSUE_TRANSITIONS = ['regressed', 'unarchived'] as const
+const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
+const ISSUE_TRANSITIONS = ['regressed', 'unarchived'] as const
 export const MAX_BULK_TRIAGE = 100
 /** Whiskers adds it to what the issue has had, in a Postgres `integer`. */
 const MAX_ARCHIVE_COUNT = 1_000_000_000
@@ -36,7 +36,7 @@ export const TriageItemSchema = z.object({
 })
 export type TriageItem = z.infer<typeof TriageItemSchema>
 
-export const RECENT_ACTIVITY_LIMIT = 40
+const RECENT_ACTIVITY_LIMIT = 40
 export const RecentTriageActivityQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(RECENT_ACTIVITY_LIMIT),
 })
@@ -87,12 +87,11 @@ export const SuppressionsQuerySchema = z.object({
   after: z.string().regex(DECISION_PLACE).optional(),
 })
 
-export const IssueResolveSchema = z.object({ mode: z.enum(['now', 'next_release']) })
-export type IssueResolve = z.infer<typeof IssueResolveSchema>
+const IssueResolveSchema = z.object({ mode: z.enum(['now', 'next_release']) })
 
 const ArchiveCountSchema = z.number().int().positive().max(MAX_ARCHIVE_COUNT)
 
-export const IssueArchiveSchema = z.discriminatedUnion('mode', [
+const IssueArchiveSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('forever') }),
   z.object({ mode: z.literal('until'), until: z.coerce.date() }),
   z.object({ mode: z.literal('events'), count: ArchiveCountSchema }),
@@ -101,14 +100,13 @@ export const IssueArchiveSchema = z.discriminatedUnion('mode', [
 export type IssueArchive = z.infer<typeof IssueArchiveSchema>
 
 /** What a decision held for one issue: an undo puts it back, where deciding again would move it. */
-export const IssueRestoreSchema = z.object({
+const IssueRestoreSchema = z.object({
   issueId: z.guid(),
   resolvedAt: z.coerce.date().nullish(),
   resolvedInRelease: z.string().max(200).nullish(),
   archiveUntilEvents: ArchiveCountSchema.nullish(),
   archiveUntilUsers: ArchiveCountSchema.nullish(),
 })
-export type IssueRestore = z.infer<typeof IssueRestoreSchema>
 
 const IssueLifecycleChangeSchema = z.object({
   issueIds: z.array(z.guid()).min(1).max(MAX_BULK_TRIAGE),
@@ -119,7 +117,7 @@ const IssueLifecycleChangeSchema = z.object({
 })
 
 /** The body whiskers' `/internal/issues/lifecycle` takes: the project studio authorized. */
-export const WhiskersLifecycleSchema = IssueLifecycleChangeSchema.extend({
+const WhiskersLifecycleSchema = IssueLifecycleChangeSchema.extend({
   projectId: z.string().min(1).max(200),
 })
 export type WhiskersLifecycleBody = z.infer<typeof WhiskersLifecycleSchema>
@@ -134,7 +132,7 @@ export const IssueLifecycleRequestSchema = IssueLifecycleChangeSchema.extend({
 export type IssueLifecycleRequest = z.infer<typeof IssueLifecycleRequestSchema>
 
 /** One issue's mirrored lifecycle as whiskers returns it. */
-export const IssueLifecycleSchema = z.object({
+const IssueLifecycleSchema = z.object({
   id: z.string(),
   projectId: z.string(),
   status: z.enum(ISSUE_STATUSES),
@@ -173,4 +171,3 @@ export type IssueTransitionBody = z.infer<typeof IssueTransitionBodySchema>
 
 /** Whiskers → studio: a project and everything it sent is gone; its triage rows can go too. */
 export const ProjectDeletedBodySchema = z.object({ projectId: z.string().min(1).max(200) })
-export type ProjectDeletedBody = z.infer<typeof ProjectDeletedBodySchema>

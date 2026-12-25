@@ -87,7 +87,7 @@ export type OverviewQueueProps = {
 }
 
 type OverviewCounts = Omit<WhiskersOverview['series'][number], 'bucket'>
-export type TimelineDeploy = NonNullable<WhiskersOverview['deploys']>[number]
+type TimelineDeploy = NonNullable<WhiskersOverview['deploys']>[number]
 
 export type TimelineBucket = OverviewCounts & {
   at: Date

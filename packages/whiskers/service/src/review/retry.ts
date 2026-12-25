@@ -4,7 +4,7 @@ import type { HttpFailure } from './types'
 // Provider stalls and GitHub 5xx clear within minutes; a third failure is worth a human's look.
 export const RETRY_DELAYS_MS = [30_000, 120_000]
 // A usage limit that resets later than this is reported, not slept on: the review holds a slot.
-export const MAX_RETRY_WAIT_MS = 15 * 60_000
+const MAX_RETRY_WAIT_MS = 15 * 60_000
 // A malformed sample counts as transient too: cheap models emit unparseable JSON
 // a few percent of the time, and a fresh sample almost always parses.
 const TRANSIENT_ANSWER =

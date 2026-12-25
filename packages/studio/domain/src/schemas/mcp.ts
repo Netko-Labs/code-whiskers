@@ -86,7 +86,7 @@ export const McpMemoryWriteInputSchema = z.object({
 })
 
 /** What a review could not read, and whether it was `no_answer` from the model or `too_long`. */
-export const LoopGapSchema = z.object({
+const LoopGapSchema = z.object({
   skipped: z.number(),
   total: z.number(),
   reason: z.string(),
