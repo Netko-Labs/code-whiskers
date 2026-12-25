@@ -12,6 +12,9 @@ export function OverviewActivity({ feed, isWorkerSilent, className }: OverviewAc
   const [openedAt] = useState(() => Date.now())
   const { entries, isLoading, retry } = feed
   const missing = feed.missing.filter((name) => !(isWorkerSilent && name === 'reviews'))
+  const isBlank = !isLoading && entries.length + missing.length === 0
+  // The headline has said who is silent, so nothing here is not the same as nothing yet.
+  if (isBlank && isWorkerSilent) return null
 
   return (
     <Section
@@ -37,7 +40,7 @@ export function OverviewActivity({ feed, isWorkerSilent, className }: OverviewAc
               ))}
             </DataList>
           )}
-          {entries.length + missing.length === 0 && (
+          {isBlank && (
             <p className="m-0 text-muted-foreground text-ui">
               Reviews, resolves and regressions show up here as they happen.
             </p>

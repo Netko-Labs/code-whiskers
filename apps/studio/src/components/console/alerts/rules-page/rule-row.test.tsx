@@ -49,3 +49,14 @@ test('a rule that waits for a destination says so, and is not switched off', asy
   expect(html).toContain('Waiting for a destination')
   expect(html).toContain('aria-checked="true"')
 })
+
+test('a name that runs right to left keeps its marks beside its organization', async () => {
+  const html = await renderPage(
+    <RuleRow
+      entry={{ rule: ruleRow({ name: 'שגיאות!' }), names: { projects: [], destinations: [] } }}
+      isOwnerShown
+      onMutedChange={() => {}}
+    />,
+  )
+  expect(html).toMatch(/<bdi>שגיאות!<\/bdi>\s·\sacme</)
+})

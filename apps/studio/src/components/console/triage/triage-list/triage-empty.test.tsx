@@ -7,8 +7,10 @@ import {
   whiskersLogPatternsQuery,
   whiskersOpenPullRequestsQuery,
   whiskersOverviewQuery,
+  whiskersProjectsQuery,
+  whiskersPullRequestsByRefQuery,
 } from '@/integrations/whiskers'
-import { failRead } from '@/shared/fail-read'
+import { failRead, retryReads } from '@/shared/fail-read'
 import { renderPage, wordsOf } from '@/shared/render-page'
 import { WAITING_ISSUE_QUERY } from '../../shared/console-data'
 import {
@@ -18,9 +20,11 @@ import {
   issueRow,
   seedConsole,
   triageRecord,
+  VIEWER,
 } from '../../shared/console-fixtures'
 import type { TriageBucket } from '../../shared/console-model'
 import type { TriageSearch } from '../../shared/console-routing'
+import { resolveScope } from '../../shared/console-scope'
 import { TriageView } from '../triage-view'
 
 beforeEach(() => setSystemTime(AT))
@@ -137,13 +141,21 @@ describe('nothing to show', () => {
   })
 
   test('also when only the newest of something was read', async () => {
+    const records = [
+      triageRecord({ assigneeUserId: VIEWER.id }),
+      triageRecord({ itemRef: '#8', status: 'snoozed', snoozedUntil: new Date(AT.getTime() + 1) }),
+    ]
     const cut = async (bucket: TriageBucket, search: TriageSearch = {}) =>
       wordsOf(
         await renderPage(<TriageView bucket={bucket} search={search} />, {
           seed: (queryClient) => {
-            seedConsole(queryClient)
-            const { queryKey } = whiskersOpenPullRequestsQuery()
-            queryClient.setQueryData(queryKey, { pulls: [], isCut: true })
+            seedConsole(queryClient, { records })
+            for (const read of [
+              whiskersOpenPullRequestsQuery(),
+              whiskersPullRequestsByRefQuery(['acme/web#7', 'acme/web#8']),
+            ]) {
+              queryClient.setQueryData(read.queryKey, { pulls: [], isCut: true })
+            }
           },
         }),
       )
@@ -200,6 +212,30 @@ describe('what did not load', () => {
     expect(words).toContain('The inbox did not load')
     expect(words.match(/did not load/g)).toHaveLength(1)
   })
+
+  test('also in a scope, where without its projects the rest was not even asked for', async () => {
+    const seed = (queryClient: QueryClient) => {
+      seedConsole(queryClient, { scope: resolveScope(null, undefined, 'acme') })
+      for (const key of [pulls, whiskersProjectsQuery().queryKey]) {
+        queryClient.removeQueries({ queryKey: key, exact: true })
+        failRead(queryClient, key)
+      }
+    }
+    const page = <TriageView bucket="inbox" search={{}} />
+    const words = wordsOf(await renderPage(page, { search: '?org=acme', seed }))
+    expect(words).toContain('The inbox did not load')
+    expect(words.match(/did not load/g)).toHaveLength(1)
+  })
+
+  test.each(['', '?org=acme', '?scope=acme/web', '?scope=project:1'])(
+    'it stands still, whatever mounts beside it and asks again (%p)',
+    async (search) => {
+      const page = <TriageView bucket="inbox" search={{}} />
+      const html = await renderPage(page, { search, seed: retryReads })
+      expect(wordsOf(html)).toContain('The inbox did not load')
+      expect(html).not.toContain('data-slot="skeleton"')
+    },
+  )
 
   test('still loading is not nothing', async () => {
     const html = await renderPage(<TriageView bucket="inbox" search={{}} />)

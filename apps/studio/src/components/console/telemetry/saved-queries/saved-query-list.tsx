@@ -7,7 +7,7 @@ import { ViewDialog } from '../../shared/saved-view'
 import { type SavedQueryListProps, useSavedQueryActions } from './lib'
 import { SavedQueryRow } from './saved-query-row'
 
-export function SavedQueryList({ groups, wordsOf }: SavedQueryListProps) {
+export function SavedQueryList({ groups, wordsOf, preferredTeam }: SavedQueryListProps) {
   const editing = useDialogSubject<SavedQuery>()
   const { subject: saved } = editing
   const actions = useSavedQueryActions()
@@ -41,6 +41,7 @@ export function SavedQueryList({ groups, wordsOf }: SavedQueryListProps) {
           description={`${wordsOf(saved)}.`}
           submitLabel="Save query"
           initial={saved}
+          preferredTeam={preferredTeam}
           onSubmit={({ name, isShared, installationId }) =>
             actions.update(saved, { name, isShared, installationId })
           }

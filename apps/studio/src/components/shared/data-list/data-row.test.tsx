@@ -44,6 +44,19 @@ describe('DataRow', () => {
     for (const slot of slots) expect(html).toContain(`data-slot="${slot}"`)
   })
 
+  test('a title reads in its own direction, whatever the row around it does', () => {
+    const html = renderToStaticMarkup(<DataRowText title="שגיאה בתשלום" description="checkout" />)
+    expect(html).toMatch(/<span dir="auto" data-slot="row-title"[^>]*>שגיאה/)
+    expect(html).not.toMatch(/dir="auto"[^>]*data-slot="row-description"/)
+  })
+
+  test('in a narrow row a title is as wide as its words, never wider than the row', () => {
+    const html = renderToStaticMarkup(<DataRowText title="שגיאה בתשלום" description="checkout" />)
+    const [, title = ''] = html.match(/data-slot="row-title" class="([^"]*)"/) ?? []
+    expect(title.split(' ')).toContain('@max-2xl/list:w-fit')
+    expect(title.split(' ')).toContain('@max-2xl/list:max-w-full')
+  })
+
   test('a button over the row link takes the press while it waits, and the row stays shut', () => {
     const waiting = renderToStaticMarkup(
       <Button disabled className={ROW_CONTROL}>

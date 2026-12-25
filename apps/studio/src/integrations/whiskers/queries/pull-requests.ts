@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { inBatches } from '@/shared/batches'
 import { fetchWhiskers } from '../client'
 import {
   KNOWN_REVIEW_STATUSES,
@@ -6,20 +7,23 @@ import {
   type OpenPullRequests,
   PULL_REQUEST_BATCH,
   PULL_REQUEST_PAGE_SIZE,
+  PULL_REQUEST_REF_BATCH,
   type PullRequestListParams,
   params,
+  pullRequestRef,
   WHISKERS_QUERY_KEY,
   whiskersPullRequestListSchema,
 } from '../lib'
 
 function fetchPullRequests(query: PullRequestListParams, cursor: string | null, limit: number) {
-  const { state, repository, owner, q, author } = query
+  const { state, repository, owner, q, author, refs } = query
   const search = params({
     state,
     repository,
     owner,
     q,
     author,
+    refs: refs?.join(','),
     status: KNOWN_REVIEW_STATUSES,
     cursor: cursor ?? undefined,
     limit: String(limit),
@@ -69,4 +73,24 @@ export const whiskersOpenPullRequestsQuery = () =>
   queryOptions({
     queryKey: [WHISKERS_QUERY_KEY, 'reviews', 'open-pull-requests'],
     queryFn: readOpenPullRequests,
+  })
+
+/** A worker from before it was asked by name sends its newest ones: those of them that were meant. */
+async function readPullRequestsByRef(refs: string[]): Promise<OpenPullRequests> {
+  const pages = await Promise.all(
+    inBatches(refs, PULL_REQUEST_REF_BATCH).map((batch) =>
+      fetchPullRequests({ state: 'open', refs: batch }, null, PULL_REQUEST_BATCH),
+    ),
+  )
+  const found = pages.flatMap(({ pullRequests }) => pullRequests)
+  const pulls = found.filter((pull) => refs.includes(pullRequestRef(pull)))
+  return { pulls, isCut: pulls.length < found.length }
+}
+
+/** The open ones of these, however far down the list of all of them they are. */
+export const whiskersPullRequestsByRefQuery = (refs: string[]) =>
+  queryOptions({
+    queryKey: [WHISKERS_QUERY_KEY, 'reviews', 'pull-requests-by-ref', refs.join(',')],
+    queryFn: () => readPullRequestsByRef(refs),
+    placeholderData: keepPreviousData,
   })

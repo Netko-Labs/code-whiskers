@@ -1,10 +1,7 @@
 import { formatInteger, nounFor } from '@/components/shared/stats'
-import type { AlertFiring } from '@/integrations/alerts-api'
-import type { Organization } from '@/integrations/studio-api'
 import { loudestBadge, type WhiskersOverview } from '@/integrations/whiskers'
 import { HOUR_MS } from '@/shared/format-date'
 import type { ConsoleItem } from '../../../shared/console-model'
-import type { ConsoleScope } from '../../../shared/console-scope'
 import { itemRing } from '../../../shared/ring-state'
 import type {
   LaneKey,
@@ -27,25 +24,8 @@ function openedAt({ issue, at }: ConsoleItem): Date | null | undefined {
   return issue.badges.includes('new') ? issue.firstSeen : at
 }
 
-/** A firing about a review names no project: it is its organization's, and shows in every repository. */
-export function isFiringInScope(
-  { projectId, installationId }: Pick<AlertFiring, 'projectId' | 'installationId'>,
-  { projectIds, organization }: ConsoleScope,
-  organizations: Pick<Organization, 'installationId' | 'login'>[],
-): boolean {
-  if (projectId) return !projectIds || projectIds.includes(projectId)
-  if (!organization) return true
-  const own = organizations.find(({ login }) => login.toLowerCase() === organization.toLowerCase())
-  return own?.installationId === installationId
-}
-
 /** Everything drops into the worker's own buckets, so all four lanes share one clock. */
-export function timelineOf({
-  overview,
-  firings,
-  attention,
-  isMine = () => true,
-}: TimelineSources): Timeline {
+export function timelineOf({ overview, firings, attention }: TimelineSources): Timeline {
   const { stepMs = HOUR_MS, series = [], deploys = [] } = overview ?? {}
   const buckets: TimelineBucket[] = series.map(({ bucket, ...counts }) => ({
     ...counts,
@@ -57,7 +37,7 @@ export function timelineOf({
   const start = buckets[0]?.at.getTime() ?? 0
   const at = (date: Date) => buckets[Math.floor((date.getTime() - start) / stepMs)]
   for (const deploy of deploys) at(deploy.deployedAt)?.deploys.push(deploy)
-  for (const firing of (firings ?? []).filter(isMine)) at(firing.createdAt)?.firings.push(firing)
+  for (const firing of firings ?? []) at(firing.createdAt)?.firings.push(firing)
   for (const item of attention) {
     const opened = openedAt(item)
     if (opened) at(opened)?.open.push(item)

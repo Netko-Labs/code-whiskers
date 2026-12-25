@@ -13,22 +13,24 @@ export function SortMenu<Value extends string>({
   value,
   options,
   onValueChange,
+  isSpelledOut = false,
 }: SortMenuProps<Value>) {
   const label = options.find((option) => option.value === value)?.label ?? 'Sort'
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        data-toolbar="sort"
+        data-toolbar={isSpelledOut ? undefined : 'sort'}
         aria-label={`Sort: ${label}`}
         title={`Sort: ${label}`}
         className={cn(
           TOOLBAR_BUTTON,
-          'justify-center @max-2xl/toolbar:-order-1 @max-[60rem]/toolbar:w-control-sm @max-[60rem]/toolbar:px-0',
+          !isSpelledOut &&
+            'justify-center @max-2xl/toolbar:-order-1 @max-[60rem]/toolbar:w-control-sm @max-[60rem]/toolbar:px-0',
         )}
       >
         <IconArrowsSort className="size-3.5" stroke={1.75} />
-        <span className="@max-[60rem]/toolbar:hidden">{label}</span>
+        <span className={cn(!isSpelledOut && '@max-[60rem]/toolbar:hidden')}>{label}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-auto min-w-40">
         <DropdownMenuRadioGroup

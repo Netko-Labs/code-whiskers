@@ -6,6 +6,7 @@ export function ClearFilters({ isShown, onClear }: ClearFiltersProps) {
   return (
     <button
       type="button"
+      data-toolbar="clear"
       onClick={onClear}
       aria-label="Clear filters"
       className="focus-ring tap-area h-control-sm animate-enter rounded-md px-2 text-2xs text-muted-foreground transition-colors hover:text-foreground"

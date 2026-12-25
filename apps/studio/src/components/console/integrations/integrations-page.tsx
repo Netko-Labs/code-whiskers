@@ -5,14 +5,17 @@ import { countOf } from '@/components/shared/stats'
 import { useMinute } from '@/shared/format-date'
 import { TopbarNote } from '../console-topbar'
 import { useRetryFailed } from '../shared/failed-reads'
+import { ScopeNotFound } from '../shared/scope-empty'
 import { ConnectionRow } from './connection-row'
 import { summaryOf, useConnections } from './lib'
 
 /** The map of what is connected. Every line leads to the page that manages it; none does here. */
 export function IntegrationsPage() {
-  const groups = useConnections()
+  const { scope, isUnknown, groups } = useConnections()
   const retry = useRetryFailed()
   useMinute()
+  if (isUnknown) return <ScopeNotFound scope={scope} />
+
   const entries = groups.flatMap((group) => group.entries)
   const summary = summaryOf(entries)
   const failed = entries.filter((entry) => entry.status === 'failed').length

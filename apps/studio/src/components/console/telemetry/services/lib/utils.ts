@@ -118,6 +118,10 @@ export function readingOf(
   }
 }
 
+/** A service that takes no requests has lines to show, or at least spans within other traces. */
+export const opensLines = ({ requests, logs }: WhiskersServiceStats): boolean =>
+  requests === 0 && logs > 0
+
 /** The table in a sentence per service, for a reader who moves through the charts by ear. */
 export function describeServices(
   services: WhiskersServiceStats[],

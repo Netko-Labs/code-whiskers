@@ -31,7 +31,8 @@ function personVerb({ kind, data, actorUserId }: RecentTriageActivity): string {
   return typeof data?.assigneeName === 'string' ? `assigned ${data.assigneeName} to` : 'assigned'
 }
 
-const titleOf = (review: WhiskersReview) => [review.repo, review.title].filter(Boolean).join(' · ')
+const nameOf = ({ repo, title }: WhiskersReview) =>
+  title ? { place: repo, subject: title } : { place: null, subject: repo }
 
 function patternSubject(
   { scope, itemRef }: RecentTriageActivity,
@@ -43,6 +44,7 @@ function patternSubject(
   const unnamed = ['A log pattern', project?.name].filter(Boolean).join(' in ')
   return {
     reference: null,
+    place: null,
     subject: pattern ? patternWords(pattern.pattern) : unnamed,
     link: pattern ? { kind: 'logs', pattern } : null,
   }
@@ -53,16 +55,18 @@ function subjectOf(entry: RecentTriageActivity, sources: FeedSources): FeedSubje
   if (itemKind === 'log') return patternSubject(entry, sources)
   if (itemKind === 'issue') {
     const subject = sources.titles.get(itemRef) ?? `issue ${itemRef.slice(0, 8)}`
-    return { reference: null, subject, link: { kind: 'issue', issueId: itemRef } }
+    return { reference: null, place: null, subject, link: { kind: 'issue', issueId: itemRef } }
   }
   const review = sources.reviews.find(
     (candidate) => slugOf(candidate) === scope && `#${candidate.prNumber}` === itemRef,
   )
-  if (!review)
-    return { reference: null, subject: `${repositoryName(scope)} ${itemRef}`, link: null }
+  if (!review) {
+    const subject = `${repositoryName(scope)} ${itemRef}`
+    return { reference: null, place: null, subject, link: null }
+  }
   return {
     reference: itemRef,
-    subject: titleOf(review),
+    ...nameOf(review),
     link: { kind: 'review', reviewId: review.id },
   }
 }
@@ -70,7 +74,7 @@ function subjectOf(entry: RecentTriageActivity, sources: FeedSources): FeedSubje
 function activityEntry(entry: RecentTriageActivity, sources: FeedSources): FeedEntry {
   const isWhiskers = entry.actorUserId === null
   const release = entry.data?.release
-  const { reference, subject, link } = subjectOf(entry, sources)
+  const { reference, ...about } = subjectOf(entry, sources)
   return {
     id: `activity:${entry.id}`,
     at: entry.createdAt,
@@ -82,9 +86,8 @@ function activityEntry(entry: RecentTriageActivity, sources: FeedSources): FeedE
       : personVerb(entry),
     reference:
       isWhiskers && typeof release === 'string' ? `in ${shortRelease(release)}` : reference,
-    subject,
     ring: isWhiskers ? whiskersActRing(entry.kind) : null,
-    link,
+    ...about,
   }
 }
 
@@ -97,7 +100,7 @@ function reviewEntry(review: WhiskersReview): FeedEntry | null {
     person: null,
     verb: REVIEW_VERBS[verdict],
     reference: `#${review.prNumber}`,
-    subject: titleOf(review),
+    ...nameOf(review),
     ring: reviewRing(review),
     link: { kind: 'review', reviewId: review.id },
   }

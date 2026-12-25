@@ -12,8 +12,10 @@ import {
   whiskersProjectsQuery,
   whiskersServicesQuery,
 } from '@/integrations/whiskers'
+import { slugOf } from '@/shared/github-url'
+import { isInScope, isUnknownScope, useOrganizationScope } from '../../../shared/console-scope'
 import { LAST_DAY } from '../constants'
-import type { ConnectionGroup } from '../types'
+import type { ConnectionMap } from '../types'
 import {
   agentsConnection,
   destinationsConnection,
@@ -23,46 +25,77 @@ import {
   telemetryConnection,
 } from '../utils'
 
-/** What feeds this instance and what it feeds. */
-export function useConnections(): ConnectionGroup[] {
+/** What feeds the organization picked, or all of them, and what they feed. */
+export function useConnections(): ConnectionMap {
+  const scope = useOrganizationScope()
   const instance = useQuery({ ...instanceQuery(), retry: false })
   const reviewer = useQuery({ ...instanceReviewerQuery(), retry: false })
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const repositories = useQuery({ ...repositoriesQuery(), retry: false })
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
-  const services = useQuery({ ...whiskersServicesQuery(undefined, LAST_DAY), retry: false })
-  const telemetry = useQuery({ ...whiskersLatestTelemetryQuery(undefined), retry: false })
+  // Nobody knows which projects are an organization's before they were read.
+  const enabled = !scope.value || projects.data !== undefined
+  const services = useQuery({
+    ...whiskersServicesQuery(scope.projectIds, LAST_DAY),
+    retry: false,
+    enabled,
+  })
+  const telemetry = useQuery({
+    ...whiskersLatestTelemetryQuery(scope.projectIds),
+    retry: false,
+    enabled,
+  })
   const destinations = useQuery({ ...integrationsQuery(), retry: false })
+  // Which step comes first depends on who is connected; destinations that exist show without that.
+  const destinationReads = destinations.data?.length ? [destinations] : [destinations, orgs]
   const keys = useQuery({ ...apiKeysQuery(), retry: false })
   // A worker that does not answer says nothing against GitHub: what studio knows of it still shows.
-  const worker = { isPending: reviewer.isPending, isLoadingError: false }
+  const { isPending, errorUpdateCount } = reviewer
+  const worker = { data: null, isPending, errorUpdateCount }
 
-  return [
-    {
-      label: 'Coming in',
-      entries: [
-        entryOf('GitHub', [orgs, repositories, worker], () =>
-          githubConnection(
-            orgs.data ?? [],
-            repositories.data ?? [],
-            instance.data?.githubApp.installUrl,
-            reviewer.isError ? undefined : reviewer.data?.github,
+  return {
+    scope,
+    isUnknown: isUnknownScope(scope, { repositories: repositories.data, organizations: orgs.data }),
+    groups: [
+      {
+        label: 'Coming in',
+        entries: [
+          entryOf('GitHub', [orgs, repositories, worker], () =>
+            githubConnection(
+              (orgs.data ?? []).filter(({ login }) => isInScope(scope, { organization: login })),
+              (repositories.data ?? []).filter((repository) =>
+                isInScope(scope, { repository: slugOf(repository) }),
+              ),
+              instance.data?.githubApp.installUrl,
+              reviewer.isError ? undefined : reviewer.data?.github,
+            ),
           ),
-        ),
-        entryOf('Error SDKs', [projects], () => errorsConnection(projects.data ?? [])),
-        entryOf('Logs and traces', [services, telemetry], () =>
-          telemetryConnection(services.data ?? [], telemetry.data),
-        ),
-      ],
-    },
-    {
-      label: 'Going out',
-      entries: [
-        entryOf('Alert destinations', [destinations], () =>
-          destinationsConnection(destinations.data ?? []),
-        ),
-        entryOf('Coding agents', [keys], () => agentsConnection(keys.data ?? [])),
-      ],
-    },
-  ]
+          entryOf('Error SDKs', [projects], () =>
+            errorsConnection(
+              (projects.data ?? []).filter(({ id }) => isInScope(scope, { projectId: id })),
+            ),
+          ),
+          entryOf(
+            'Logs and traces',
+            scope.value ? [projects, services, telemetry] : [services, telemetry],
+            () => telemetryConnection(services.data ?? [], telemetry.data),
+          ),
+        ],
+      },
+      {
+        label: 'Going out',
+        entries: [
+          entryOf('Alert destinations', destinationReads, () =>
+            destinationsConnection(
+              (destinations.data ?? []).filter(({ organization }) =>
+                isInScope(scope, { organization }),
+              ),
+              orgs.data?.length !== 0,
+            ),
+          ),
+          entryOf('Coding agents', [keys], () => agentsConnection(keys.data ?? [])),
+        ],
+      },
+    ],
+  }
 }

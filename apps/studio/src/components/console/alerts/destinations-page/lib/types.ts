@@ -1,5 +1,6 @@
 import type { AlertRule } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
+import type { ConsoleScope } from '../../../shared/console-scope'
 
 export type DestinationEntry = {
   destination: Integration
@@ -8,10 +9,16 @@ export type DestinationEntry = {
 }
 
 export type DestinationsModel = {
+  scope: ConsoleScope
+  /** Those that hear of the scope, the failing ones first. */
   entries: DestinationEntry[]
+  /** Every destination: what a rule is left with goes by all of them. */
+  all: Integration[]
   installations: Organization[]
+  isOwnerShown: boolean
   isLoading: boolean
-  isError: boolean
+  /** What is missing to say which there are; null when nothing is. */
+  failed: 'Destinations' | 'Projects' | null
   retry: () => void
 }
 

@@ -15,7 +15,7 @@ export function ScopeNotFound({ scope, isPageTitle }: ScopeNotFoundProps) {
           ? 'Nothing by that name is connected here. It may have been renamed or removed.'
           : 'It was deleted, or the address is wrong.'
       }
-      action={<ShowAllRepositories />}
+      action={<ShowAllRepositories scope={scope} />}
     />
   )
 }

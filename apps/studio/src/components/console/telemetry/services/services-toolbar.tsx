@@ -31,6 +31,7 @@ export function ServicesToolbar({ state, needle, onNeedle }: ServicesToolbarProp
       <SortMenu
         value={search.sort ?? 'failing'}
         options={SERVICE_SORTS}
+        isSpelledOut
         onValueChange={(sort) => update({ sort: sort === 'failing' ? undefined : sort })}
       />
       <RangePicker search={search} fallback={SERVICES_RANGE_FALLBACK} onChange={update} />

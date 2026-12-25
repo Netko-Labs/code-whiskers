@@ -9,15 +9,13 @@ export function DataList({
   hasOwnKeys,
   className,
 }: DataListProps) {
-  const { ref, onKeyDown } = useListKeys({ hasOwnKeys })
+  const keys = useListKeys({ hasOwnKeys })
 
   return (
     <div
-      ref={ref}
       role="list"
-      data-slot="data-list"
+      {...keys}
       aria-label={label}
-      onKeyDown={onKeyDown}
       className={cn(
         '@container/list flex flex-col',
         isAnimated && 'stagger',

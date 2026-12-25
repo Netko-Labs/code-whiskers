@@ -44,7 +44,7 @@ export type SavedViewState = {
   /** The view this page was opened from, if any. */
   opened: OpenedView | null
   words: string
-  /** The organization the console is scoped to, the likely one to share with. */
+  /** Whose place the page shows, the likely one to share with. */
   scopeOwner: string | null
   isUpdating: boolean
   update: () => void

@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { TOOLBAR_NARROW, type ToolbarProps } from './lib'
+import { TOOLBAR_NARROW, TOOLBAR_NARROW_MENU, type ToolbarProps } from './lib'
 
 /**
  * One row under the top bar: scope, tabs, filters, then search, sort and range on the right. In a
@@ -13,6 +13,7 @@ export function Toolbar({ children, className }: ToolbarProps) {
       className={cn(
         '@container/toolbar sticky top-0 z-10 flex min-h-[45px] shrink-0 flex-wrap items-center gap-2 border-border border-b bg-background/90 px-gutter py-2 backdrop-blur-sm max-md:static',
         TOOLBAR_NARROW,
+        TOOLBAR_NARROW_MENU,
         className,
       )}
     >

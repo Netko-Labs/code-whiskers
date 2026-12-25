@@ -1,7 +1,11 @@
 import { afterAll, expect, mock, spyOn, test } from 'bun:test'
 import { withWindow } from '@/shared/open-window'
 import { whiskersPullRequestListSchema } from '../lib'
-import { whiskersOpenPullRequestsQuery, whiskersPullRequestsQuery } from './pull-requests'
+import {
+  whiskersOpenPullRequestsQuery,
+  whiskersPullRequestsByRefQuery,
+  whiskersPullRequestsQuery,
+} from './pull-requests'
 
 withWindow()
 afterAll(() => {
@@ -104,4 +108,38 @@ test('past five hundred it stops, and says there are more', async () => {
   const asked = answerPages(9)
   expect((await readOpen())?.isCut).toBe(true)
   expect(asked).toHaveLength(5)
+})
+
+/** Answers with these rows, whatever is asked. */
+function answerRows(rows: { number: number }[]): URL[] {
+  const asked: URL[] = []
+  spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
+    asked.push(new URL(url))
+    return Response.json({ ...EMPTY, pullRequests: rows.map((row) => ({ ...ROW, ...row })) })
+  }) as unknown as typeof fetch)
+  return asked
+}
+
+const readByRef = (refs: string[]) => whiskersPullRequestsByRefQuery(refs).queryFn?.({} as never)
+
+test('pull requests are asked for by name, as many at a time as an address holds', async () => {
+  const asked = answerRows([{ number: 1 }])
+  const refs = Array.from({ length: 51 }, (_, index) => `acme/shop#${index + 1}`)
+  const found = await readByRef(refs)
+  expect(found?.isCut).toBe(false)
+  expect(asked.map(({ searchParams }) => searchParams.get('refs')?.split(',').length)).toEqual([
+    50, 1,
+  ])
+  expect(asked[0]?.searchParams.get('state')).toBe('open')
+
+  asked.length = 0
+  expect(await readByRef([])).toEqual({ pulls: [], isCut: false })
+  expect(asked).toHaveLength(0)
+})
+
+test('a worker that does not know names answers with others: only those meant, and maybe not all', async () => {
+  answerRows([{ number: 1 }, { number: 2 }])
+  const found = await readByRef(['acme/shop#2', 'acme/shop#900'])
+  expect(found?.pulls.map(({ number }) => number)).toEqual([2])
+  expect(found?.isCut).toBe(true)
 })

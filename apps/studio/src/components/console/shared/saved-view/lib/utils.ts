@@ -111,11 +111,6 @@ export function describeView(
   return `${VIEW_SECTION_LABEL[section]}: ${words.filter(Boolean).join(', ')}`
 }
 
-/** `acme-labs/checkout` belongs to `acme-labs`; a project scope names no organization. */
-export function scopeOwnerOf({ scope, org }: ConsoleScopeSearch): string | null {
-  return org ?? (scope?.includes('/') ? (scope.split('/')[0] ?? null) : null)
-}
-
 /** Theirs, then the one a view is still shared with after its owner left it. */
 export function teamsFor(
   theirs: ViewTeam[],

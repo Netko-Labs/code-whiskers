@@ -59,6 +59,15 @@ test that spies, and whoever waits for the background waits with a limit and say
 (`eventually` in `packages/whiskers/service/tests/support`). Run a package in a few shuffled orders
 before calling it done.
 
+### `toMatchObject` writes into what it compares
+
+`toMatchObject({ link: { href: expect.stringContaining('docs/github-app.md') } })` passed and left the
+matcher itself as the `href` of a link that several pages share. A page tested later in the same
+process linked to the matcher instead of the guide, in one shuffled order of three. Bun 1.4 puts every
+matcher of the expected object into the received one, at any depth, in lists and in a frozen object
+too; `toEqual` does not. Rule: a constant is compared with plain values or with `toEqual`, and a
+matcher in `toMatchObject` is for an object the test has made itself.
+
 ### A merge can bring an older draft back without a conflict
 
 A branch still carried the first version of something that had been improved in review and was live by

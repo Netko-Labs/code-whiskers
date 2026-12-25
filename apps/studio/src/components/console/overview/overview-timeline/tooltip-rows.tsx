@@ -5,7 +5,9 @@ export function TooltipRow({ mark, children }: TooltipRowProps) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex w-3 shrink-0 justify-center">{mark}</span>
-      <span className="min-w-0 truncate">{children}</span>
+      <span dir="auto" className="min-w-0 truncate">
+        {children}
+      </span>
     </span>
   )
 }

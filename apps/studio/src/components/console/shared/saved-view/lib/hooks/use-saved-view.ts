@@ -2,14 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { createSavedQuery, savedQueriesQuery, updateSavedQuery } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { ownerInView, useConsoleScope } from '../../../console-scope'
 import { flash, flashFailure } from '../../../flash'
 import type { SavedViewState, SaveViewProps, ViewDraft } from '../types'
-import { describeView, isSameView, paramsOf, scopeOwnerOf, viewParamsOf } from '../utils'
+import { describeView, isSameView, paramsOf, viewParamsOf } from '../utils'
 import { useProjectName } from './use-project-name'
 
 /** `?saved=` names the view a page was opened from; it stays while the filters change. */
 export function useSavedView({ section, params, read }: SaveViewProps): SavedViewState {
   const place = useSearch({ strict: false })
+  const scope = useConsoleScope()
   const openedId = place.saved
   const { data } = useQuery({ ...savedQueriesQuery(), retry: false, enabled: !!openedId })
   const projectName = useProjectName()
@@ -31,7 +33,7 @@ export function useSavedView({ section, params, read }: SaveViewProps): SavedVie
   return {
     opened: saved ? { saved, isChanged: !isSameView(paramsOf(saved), current, read) } : null,
     words: describeView(section, current, projectName),
-    scopeOwner: scopeOwnerOf(place),
+    scopeOwner: ownerInView(scope),
     isUpdating: updating.isPending,
     update: () => saved && updating.mutate(saved.id),
     create: async (draft: ViewDraft) => {

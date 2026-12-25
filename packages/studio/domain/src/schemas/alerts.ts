@@ -11,6 +11,7 @@ import {
   DEFAULT_ACTION_INTERVAL,
   MAX_RULE_DESTINATIONS,
   MAX_RULE_PROJECTS,
+  PROJECT_IDS_MAX,
 } from '../values'
 
 export type AlertTrigger = (typeof ALERT_TRIGGERS)[number]
@@ -141,8 +142,20 @@ export const AlertsEvaluatedSchema = z.object({
 })
 export type AlertsEvaluated = z.infer<typeof AlertsEvaluatedSchema>
 
+const IdListSchema = z
+  .string()
+  .max(PROJECT_IDS_MAX)
+  .transform((ids) => ids.split(',').filter(Boolean))
+
+/**
+ * All of them, one rule's, or one place's: what the rules of an `organization` sent, or what was
+ * about a `repository` or one of these projects.
+ */
 export const AlertFiringsQuerySchema = z.object({
   ruleId: z.guid().optional(),
+  organization: z.string().trim().min(1).max(100).optional(),
+  repository: z.string().trim().min(1).max(200).optional(),
+  projectIds: IdListSchema.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 })
 export type AlertFiringsQuery = z.infer<typeof AlertFiringsQuerySchema>

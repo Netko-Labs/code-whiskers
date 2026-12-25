@@ -1,3 +1,5 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+import type { ConsoleScope } from '../../shared/console-scope'
 import type { RingSpec } from '../../shared/ring-state'
 import type { CONNECTION_PATHS } from './constants'
 
@@ -29,9 +31,17 @@ export type ConnectionEntry = { name: string } & (
   | ({ status: 'ready' } & Connection)
 )
 
-export type ConnectionGroup = {
+type ConnectionGroup = {
   label: string
   entries: ConnectionEntry[]
+}
+
+export type ConnectionMap = {
+  /** The organization the map is of. */
+  scope: ConsoleScope
+  /** Nothing by that name is connected here. */
+  isUnknown: boolean
+  groups: ConnectionGroup[]
 }
 
 export type ConnectionRowProps = {
@@ -44,7 +54,5 @@ export type ConnectionSummary = {
 }
 
 /** The part of a query result an entry waits for. */
-export type ConnectionRead = {
-  isPending: boolean
-  isLoadingError: boolean
-}
+export type ConnectionRead = Pick<UseQueryResult, 'data' | 'isPending' | 'errorUpdateCount'> &
+  Partial<Pick<UseQueryResult, 'isPlaceholderData'>>

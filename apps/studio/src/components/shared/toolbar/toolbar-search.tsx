@@ -40,7 +40,7 @@ export function ToolbarSearch({
   })
 
   return (
-    <label className={cn(TOOLBAR_SEARCH, className)}>
+    <label data-toolbar="search" className={cn(TOOLBAR_SEARCH, className)}>
       <IconSearch className="size-3.5 shrink-0 text-muted-foreground" stroke={1.75} />
       <input
         ref={inputRef}

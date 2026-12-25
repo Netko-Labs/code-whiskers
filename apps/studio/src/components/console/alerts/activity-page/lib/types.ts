@@ -1,6 +1,7 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { AlertFiring } from '@/integrations/alerts-api'
 import type { DayBand } from '@/shared/day-bands'
+import type { ConsoleScope } from '../../../shared/console-scope'
 
 export type ActivitySearch = {
   /** One rule's firings only. */
@@ -19,16 +20,22 @@ export type ActivityPageProps = {
 }
 
 export type ActivityModel = {
+  scope: ConsoleScope
   bands: DayBand<AlertFiring>[]
   /** Everything loaded, before the missed filter. */
   total: number
   missed: number
   /** The rule in the URL by its name; null when the page shows them all. */
   ruleName: string | null
-  /** Undefined while unknown. */
+  /** False once it is known that there is no organization, whose rules send the alerts. */
+  isConnected: boolean
+  /** Whether any rule watches the scope; undefined while unknown. */
   hasRules: boolean | undefined
+  /** There is no rule anywhere. */
+  isFirstRun: boolean
   isLoading: boolean
-  isError: boolean
+  /** What is missing to say what was sent; null when nothing is. */
+  failed: 'Activity' | 'Projects' | null
   retry: () => void
 }
 
@@ -42,4 +49,4 @@ export type ActivityFiltersProps = {
   search: ActivitySearch
 }
 
-export type ActivityEmptyProps = Pick<ActivityModel, 'hasRules'>
+export type ActivityEmptyProps = Pick<ActivityModel, 'scope' | 'hasRules' | 'isFirstRun'>

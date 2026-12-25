@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRuleQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
+import {
+  projectScopeValue,
+  resolveScope,
+  useConsoleScope,
+  usePickedOrganization,
+} from '../../../../shared/console-scope'
 import { useIsGone, useRetryFailed } from '../../../../shared/failed-reads'
 import { useRuleNames } from '../../../shared/rule-names'
 import type { RuleEditorSearch, RuleSource } from '../types'
@@ -15,6 +21,8 @@ export function useRuleSource(
   const isGone = useIsGone(rule)
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
+  const scope = useConsoleScope()
+  const picked = usePickedOrganization()
   const retry = useRetryFailed()
 
   if (isGone) return { status: 'missing' }
@@ -27,9 +35,11 @@ export function useRuleSource(
     return { status: 'ready', initial: draftToEdit(rule.data, projects), rule: rule.data }
   }
 
-  // Asked for one project, the editor must not quietly open on all of them.
-  if (project && !names.projects) return { status: 'error', missing: 'The project', retry }
-  const wanted = project ? (names.projects?.find(({ id }) => id === project) ?? null) : undefined
-  const initial = newRuleDraft(template, wanted, orgs.data)
+  const place = project ? resolveScope(projectScopeValue(project), names.projects, picked) : scope
+  // Asked for less than an organization, the editor must not quietly open on all of one.
+  if (!names.projects && place.value && !place.organization) {
+    return { status: 'error', missing: project ? 'The project' : 'Projects', retry }
+  }
+  const initial = newRuleDraft(template, place, names.projects ?? [], orgs.data)
   return initial ? { status: 'ready', initial, rule: null } : { status: 'unconnected' }
 }

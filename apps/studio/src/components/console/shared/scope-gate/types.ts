@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
+import type { ShowAllRepositoriesProps } from '../scope-empty'
 
-export type EmptyInScopeProps = {
+export type EmptyInScopeProps = ShowAllRepositoriesProps & {
   title: string
   description: string
+  /** Where no place has any: how to start, as a way to all of them would lead to nothing. */
+  firstRun?: ReactNode
 }
 
 export type ScopeGateProps = {

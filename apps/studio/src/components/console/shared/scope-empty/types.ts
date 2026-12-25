@@ -1,5 +1,10 @@
 import type { ConsoleScope } from '../console-scope'
 
+export type ShowAllRepositoriesProps = {
+  /** What narrows the page, where that is not what the address has picked: `useOrganizationScope`. */
+  scope?: ConsoleScope
+}
+
 export type ScopeNotFoundProps = {
   scope: ConsoleScope
   /** No heading of the page's own stands above it. */

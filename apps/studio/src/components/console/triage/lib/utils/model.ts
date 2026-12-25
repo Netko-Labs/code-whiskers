@@ -1,4 +1,10 @@
-import { type CountSource, countSources, cutNote, unansweredOf } from '../../../shared/console-data'
+import {
+  type CountSource,
+  countSources,
+  cutNote,
+  LIST_OF_HELD,
+  unansweredOf,
+} from '../../../shared/console-data'
 import type { TriageFilter } from '../../../shared/console-model'
 import type {
   ListedTriage,
@@ -28,8 +34,8 @@ export function triageModelOf(
   const isScoped = scope.value !== null
   const readsOf = (kind: TriageFilter | undefined) => {
     const reads = countSources({ bucket, isScoped, lists: kind && [FILTER_SOURCE[kind]] })
-    // What was decided is asked for by itself, and has issues nobody owns.
-    return isDone ? reads.map((name) => (name === 'held' ? 'issues' : name)) : reads
+    // What was decided is asked for by itself, and has items nobody owns.
+    return isDone ? reads.map((name) => LIST_OF_HELD[name] ?? name) : reads
   }
 
   // The other buckets ask for their issues by id: only the inbox can hold more than it read.

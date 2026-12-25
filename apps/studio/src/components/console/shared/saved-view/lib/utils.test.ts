@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { SavedQuery } from '@/integrations/studio-api'
 import type { ViewParams } from './types'
-import {
-  defaultTeamOf,
-  describeView,
-  isSameView,
-  paramsOf,
-  scopeOwnerOf,
-  viewParamsOf,
-} from './utils'
+import { defaultTeamOf, describeView, isSameView, paramsOf, viewParamsOf } from './utils'
 
 const projectName = (id: string) => (id === '7' ? 'checkout-api' : `Project ${id}`)
 
@@ -119,12 +112,9 @@ describe('who it is shared with', () => {
     { installationId: 2, login: 'Acme-Labs' },
   ]
 
-  test('the organization the console is scoped to is offered first', () => {
-    const offered = (place: Parameters<typeof scopeOwnerOf>[0]) =>
-      defaultTeamOf(teams, scopeOwnerOf(place))?.installationId
-    expect(offered({ scope: 'acme-labs/checkout' })).toBe(2)
-    expect(offered({ org: 'acme-labs' })).toBe(2)
-    expect(offered({ scope: 'project:7' })).toBe(1)
+  test('the one in view is offered first, and else the first there is', () => {
+    expect(defaultTeamOf(teams, 'acme-labs')?.installationId).toBe(2)
+    expect(defaultTeamOf(teams, null)?.installationId).toBe(1)
     expect(defaultTeamOf([], 'acme-labs')).toBeNull()
   })
 })

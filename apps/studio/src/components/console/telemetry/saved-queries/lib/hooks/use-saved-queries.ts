@@ -1,13 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { type SavedQuery, savedQueriesQuery } from '@/integrations/studio-api'
+import { useOrganizationScope } from '../../../../shared/console-scope'
+import { isUnanswered } from '../../../../shared/failed-reads'
 import { useProjectName } from '../../../../shared/saved-view'
-import { wordsFor } from '../utils'
+import type { SavedQueriesState } from '../types'
+import { viewsIn, wordsFor } from '../utils'
 
-/** Every view the reader can open, and each one's filters in words. */
-export function useSavedQueries() {
+/** What the reader can open in the organization picked, and each one's filters in words. */
+export function useSavedQueries(): SavedQueriesState {
+  const scope = useOrganizationScope()
   const query = useQuery({ ...savedQueriesQuery(), retry: false })
   const projectName = useProjectName()
   const wordsOf = useCallback((saved: SavedQuery) => wordsFor(saved, projectName), [projectName])
-  return { ...query, wordsOf }
+  return {
+    scope,
+    all: query.data,
+    views: viewsIn(scope, query.data ?? []),
+    isLoading: isUnanswered(query),
+    wordsOf,
+  }
 }

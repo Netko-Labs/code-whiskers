@@ -44,6 +44,7 @@ export function RepositoriesBody({
   if (list.view === 'empty-scope') {
     return (
       <EmptyInScope
+        scope={list.scope}
         title={`No repositories in ${list.scope.label}`}
         description="The App is installed there, but was given none. Choose on GitHub which ones it may read."
       />

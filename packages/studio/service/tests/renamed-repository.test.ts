@@ -1,9 +1,18 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { triageActivity, triageComment, triageState, user } from '@code-whiskers/studio-domain'
+import {
+  AlertFiringsQuerySchema,
+  alertFiring,
+  triageActivity,
+  triageComment,
+  triageState,
+  user,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
+import { getAlertFiringsForUser } from '../src/alerts'
 import { saveGithubSnapshot } from '../src/mutations'
 import { getSuppressions, getTriageActivity, getTriageForUser } from '../src/queries'
+import { addRule } from './support'
 
 const NETKO = {
   installationId: 1,
@@ -93,5 +102,48 @@ describe('decisions, comments and history', () => {
     await decide('netko/api', 'on purpose')
     await sync({ 10: 'shop-api' })
     expect(await known('netko/shop-api')).toMatchObject({ told: all('on purpose').told })
+  })
+})
+
+describe('the alerts about its pull requests', () => {
+  const alerted = async (slug: string, text: string) => {
+    const [ruleId, url] = [await addRule(), `https://github.com/${slug}/pull/12`]
+    const sent = { ruleId, installationId: 1, title: `Needs changes: ${slug}#12`, text, url }
+    await db.insert(alertFiring).values({ ...sent, status: 'delivered' })
+  }
+  /** What Activity lists for this repository. */
+  const activityOf = async (repository: string) => {
+    const query = AlertFiringsQuerySchema.parse({ repository })
+    const alerts = await getAlertFiringsForUser('juan', query)
+    return alerts.map(({ title, text, url }) => ({ title, text, url }))
+  }
+
+  test('lead to its new name and still say what was sent', async () => {
+    await sync({ 10: 'api', 11: 'api-next' })
+    await alerted('Netko/api', 'Totals are off')
+    await alerted('netko/api-next', 'Of another repository')
+    await sync({ 10: 'shop-api', 11: 'api-next' })
+    expect(await activityOf('netko/shop-api')).toEqual([
+      {
+        title: 'Needs changes: Netko/api#12',
+        text: 'Totals are off',
+        url: 'https://github.com/netko/shop-api/pull/12',
+      },
+    ])
+    expect(await activityOf('netko/api')).toEqual([])
+    expect(await activityOf('netko/api-next')).toMatchObject([{ text: 'Of another repository' }])
+  })
+
+  test('stay with their own repository when two swap their names', async () => {
+    await sync({ 10: 'api', 11: 'web' })
+    await alerted('netko/api', 'Of the first')
+    await alerted('netko/web', 'Of the second')
+    await sync({ 10: 'web', 11: 'api' })
+    expect(await activityOf('netko/web')).toMatchObject([
+      { text: 'Of the first', url: 'https://github.com/netko/web/pull/12' },
+    ])
+    expect(await activityOf('netko/api')).toMatchObject([
+      { text: 'Of the second', url: 'https://github.com/netko/api/pull/12' },
+    ])
   })
 })

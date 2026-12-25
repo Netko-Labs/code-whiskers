@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
-import { membersQuery } from '@/integrations/studio-api'
-import { whiskersIssuesQuery } from '@/integrations/whiskers'
+import { membersQuery, type TriageRecord } from '@/integrations/studio-api'
+import {
+  whiskersIssuesQuery,
+  whiskersOpenPullRequestsQuery,
+  whiskersPullRequestsByRefQuery,
+} from '@/integrations/whiskers'
 import { renderPage, wordsOf } from '@/shared/render-page'
 import { DONE_READ, REGRESSED_ISSUE_QUERY } from '../shared/console-data'
 import {
@@ -184,4 +188,30 @@ test('who has it is on the row, except where everything is mine', async () => {
     )
   expect(await rows('inbox')).toContain('assigned to Mina Sato')
   expect(await rows('assigned')).not.toContain('assigned to Mina Sato')
+})
+
+test('a pull request too far down the list of open ones is found under Assigned and Snoozed', async () => {
+  const further = pullRow({ title: 'Round tax per line', band: 'in_loop' })
+  const rows = async (bucket: TriageBucket, record: Partial<TriageRecord>) =>
+    wordsOf(
+      await renderPage(<TriageView bucket={bucket} search={{}} />, {
+        seed: (queryClient) => {
+          seedConsole(queryClient, { records: [triageRecord(record)] })
+          const others = [pullRow({ number: 8, band: 'in_loop' })]
+          const open = whiskersOpenPullRequestsQuery()
+          queryClient.setQueryData(open.queryKey, { pulls: others, isCut: true })
+          const held = whiskersPullRequestsByRefQuery(['acme/web#7'])
+          queryClient.setQueryData(held.queryKey, { pulls: [further], isCut: false })
+        },
+      }),
+    )
+  const snoozed = { status: 'snoozed', snoozedUntil: new Date(AT.getTime() + 60_000) } as const
+  for (const words of [
+    await rows('assigned', { assigneeUserId: VIEWER.id }),
+    await rows('snoozed', snoozed),
+  ]) {
+    expect(words).toContain('Round tax per line')
+    expect(words).not.toContain('Only the pull requests that moved last were read.')
+  }
+  expect(await rows('inbox', {})).toContain('Nothing needs you')
 })

@@ -1,6 +1,7 @@
 import type { SavedQuery } from '@/integrations/studio-api'
 import { parseSavedParams } from '../../../issues'
 import { searchText } from '../../../shared/console-routing'
+import { type ConsoleScope, isInScope } from '../../../shared/console-scope'
 import { describeView, paramsOf } from '../../../shared/saved-view'
 import { parseLogSearch } from '../../logs-explorer'
 import { parseTraceSearch } from '../../traces'
@@ -36,6 +37,13 @@ export function wordsFor(saved: SavedQuery, projectName: (id: string) => string)
   const params = { ...destination.search, regressed: isRegressed }
   return describeView(destination.section, params, projectName)
 }
+
+/** A view kept to oneself goes along everywhere; a shared one is its organization's. */
+export const viewsIn = (scope: ConsoleScope, views: SavedQuery[]): SavedQuery[] =>
+  views.filter(
+    ({ isShared, organization }) =>
+      !isShared || !organization || isInScope(scope, { organization }),
+  )
 
 /** The reader's own first; a group with nothing in it is left out. */
 export function groupsOf(views: SavedQuery[]): SavedQueryGroup[] {

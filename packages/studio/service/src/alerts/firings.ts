@@ -2,18 +2,29 @@ import {
   type AlertFiringsQuery,
   alertFiring,
   alertRule,
+  organization,
   organizationMember,
 } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, type SQL, sql } from 'drizzle-orm'
+import { isAboutPullOf } from './pulls'
 import type { AlertFiringRecord } from './types'
 import { isSending } from './utils'
 
-/** Newest first, across the caller's installations or for one rule. */
+function aboutPlace({ repository, projectIds }: AlertFiringsQuery): SQL | undefined {
+  return or(
+    projectIds && inArray(alertFiring.projectId, projectIds),
+    repository ? isAboutPullOf(repository) : undefined,
+  )
+}
+
+/** Newest first, across the caller's installations, for one rule or for one place. */
 export const getAlertFiringsForUser = async (
   userId: string,
-  { ruleId, limit }: AlertFiringsQuery,
+  query: AlertFiringsQuery,
 ): Promise<AlertFiringRecord[]> => {
+  const { ruleId, limit } = query
+  const login = query.organization?.toLowerCase()
   const rows = await db
     .select({
       id: alertFiring.id,
@@ -40,7 +51,14 @@ export const getAlertFiringsForUser = async (
         eq(organizationMember.userId, userId),
       ),
     )
-    .where(ruleId ? eq(alertFiring.ruleId, ruleId) : undefined)
+    .innerJoin(organization, eq(organization.installationId, alertFiring.installationId))
+    .where(
+      and(
+        ruleId ? eq(alertFiring.ruleId, ruleId) : undefined,
+        login ? eq(sql`lower(${organization.login})`, login) : undefined,
+        aboutPlace(query),
+      ),
+    )
     .orderBy(desc(alertFiring.createdAt))
     .limit(limit)
   return rows.map((row) => ({ ...row, isSending: isSending(row.deliveries) }))

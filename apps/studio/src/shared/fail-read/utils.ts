@@ -22,3 +22,12 @@ export function failReads(
     }
   })
 }
+
+/** Every read failed once and is asked again: what a part that mounts beside the message sets off. */
+export function retryReads(queryClient: QueryClient): void {
+  queryClient.getQueryCache().subscribe(({ type, query }) => {
+    if (type === 'added') {
+      query.setState({ status: 'error', error: new Error('no answer'), errorUpdateCount: 1 })
+    }
+  })
+}

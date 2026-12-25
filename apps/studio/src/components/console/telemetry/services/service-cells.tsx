@@ -1,6 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
+import { ROW_CONTROL } from '@/components/shared/data-list'
 import { formatInteger, nounFor } from '@/components/shared/stats'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { formatDuration } from '../shared/telemetry-time'
@@ -9,11 +10,8 @@ import { TimeBars, TimeRanges } from '../shared/time-chart'
 import type { ServiceCellProps } from './lib'
 import { MetricAbsent, MetricFigure, ServiceMetric } from './service-metric'
 
-const PLAIN = cn(QUIET_LINK, 'whitespace-nowrap text-foreground')
-const FAILED = cn(
-  QUIET_LINK,
-  'whitespace-nowrap text-severity-error-ink hover:text-severity-error-ink',
-)
+const PLAIN = cn(QUIET_LINK, ROW_CONTROL, 'whitespace-nowrap text-foreground')
+const FAILED = cn(PLAIN, 'text-severity-error-ink hover:text-severity-error-ink')
 
 // Reading a moment redraws every number on the page; the marks of a cell stay as they are.
 

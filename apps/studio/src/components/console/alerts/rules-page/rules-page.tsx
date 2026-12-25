@@ -6,6 +6,7 @@ import { Page } from '@/components/shared/page'
 import { useMinute } from '@/shared/format-date'
 import { NewLabel, TopbarActions } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
+import { EmptyInScope } from '../../shared/scope-gate'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
 import { useRuleMute } from '../shared/rule-mute'
 import { useRuleList } from './lib'
@@ -46,9 +47,22 @@ function RuleList() {
       </>
     )
   }
-  if (model.isError) return <ErrorState title="Rules did not load" onRetry={model.retry} />
+  if (model.failed) {
+    return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
+  }
   if (!model.hasInstallation) return <ConnectGithub subject="Alert rules" />
-  if (model.entries.length === 0) return <RuleTemplates />
+  if (model.entries.length === 0) {
+    return (
+      <>
+        {!model.isFirstRun && <NewRuleLink />}
+        <EmptyInScope
+          title={`No rule watches ${model.scope.label}`}
+          description="When something breaks there, nobody is told."
+          firstRun={model.isFirstRun && <RuleTemplates />}
+        />
+      </>
+    )
+  }
 
   return (
     <>

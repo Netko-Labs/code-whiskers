@@ -10,6 +10,7 @@ import {
 import { ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { useMinute } from '@/shared/format-date'
+import { ConnectGithub } from '../../shared/connect-github'
 import { AlertsToolbar } from '../shared/alerts-toolbar'
 import { FiringRow } from '../shared/firing-list'
 import { ActivityEmpty } from './activity-empty'
@@ -22,7 +23,7 @@ export function ActivityPage({ search }: ActivityPageProps) {
   const isFiltered = Boolean(search.rule || search.missed)
   return (
     <Page>
-      <AlertsToolbar tab="activity">
+      <AlertsToolbar tab="activity" isScoped={!search.rule}>
         {(isFiltered || model.missed > 0) && <ActivityFilters model={model} search={search} />}
       </AlertsToolbar>
       <ActivityList model={model} isFiltered={isFiltered} />
@@ -42,8 +43,14 @@ function ActivityList({ model, isFiltered }: ActivityListProps) {
       </>
     )
   }
-  if (model.isError) return <ErrorState title="Activity did not load" onRetry={model.retry} />
-  if (model.bands.length === 0 && !isFiltered) return <ActivityEmpty hasRules={model.hasRules} />
+  if (model.failed) {
+    return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
+  }
+  if (model.bands.length === 0 && !isFiltered) {
+    if (!model.isConnected) return <ConnectGithub subject="Alerts" />
+    const { scope, hasRules, isFirstRun } = model
+    return <ActivityEmpty scope={scope} hasRules={hasRules} isFirstRun={isFirstRun} />
+  }
   if (model.bands.length === 0) {
     return (
       <NoMatches

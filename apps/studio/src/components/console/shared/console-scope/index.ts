@@ -5,12 +5,16 @@ export { useOrganizationScope, usePickedOrganization } from './hooks/use-organiz
 export { useScopeReach } from './hooks/use-scope-reach'
 export type * from './types'
 export {
+  firingsIn,
   isInScope,
   isOutsideOrganization,
+  isUnknownScope,
   organizationOf,
+  ownerInView,
   projectScopeValue,
   repositoryName,
   resolveScope,
   scopeReachOf,
+  startingOrganization,
   UNSCOPED,
 } from './utils'

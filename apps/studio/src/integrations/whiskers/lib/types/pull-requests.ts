@@ -28,6 +28,8 @@ export type PullRequestListParams = {
   owner?: string
   q?: string
   author?: string
+  /** Only these, each as `pullRequestRef` writes it. */
+  refs?: string[]
 }
 
 export type OpenPullRequests = {

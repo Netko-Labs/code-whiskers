@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { WhiskersProject } from '@/integrations/whiskers'
-import { isInScope, isUnknownScope, resolveScope, scopeReachOf, UNSCOPED } from './utils'
+import {
+  firingsIn,
+  isInScope,
+  isUnknownScope,
+  resolveScope,
+  scopeReachOf,
+  startingOrganization,
+  UNSCOPED,
+} from './utils'
 
 function project(id: string, repository: string | null): WhiskersProject {
   return {
@@ -65,9 +73,40 @@ describe('an organization', () => {
   })
 
   test('a repository or a project picked on the page is narrower, and wins', () => {
-    expect(resolveScope('acme/api', linked, 'acme')).toEqual(resolveScope('acme/api', linked))
-    expect(resolveScope('project:4', linked, 'acme').projectIds).toEqual(['4'])
+    expect(resolveScope('acme/api', linked, 'acme')).toEqual({
+      ...resolveScope('acme/api', linked),
+      picked: 'acme',
+    })
+    expect(resolveScope('project:4', linked, 'acme')).toEqual(resolveScope('project:4', linked))
   })
+
+  test('that is picked keeps the rules of others out of a project too, unless it is theirs', () => {
+    const hasRuleOf = (organization: string, value: string, projectIds: string[] = []) =>
+      isInScope(resolveScope(value, linked, 'acme'), { alert: { projectIds, organization } })
+    expect(hasRuleOf('Acme', 'project:2')).toBe(true)
+    expect(hasRuleOf('other', 'project:2')).toBe(false)
+    expect(hasRuleOf('other', 'project:2', ['2'])).toBe(false)
+    expect(hasRuleOf('other', 'project:4')).toBe(true)
+    expect(hasRuleOf('acme', 'project:4')).toBe(false)
+  })
+})
+
+test('something new starts with the organization in view, or with the first', () => {
+  const projects = [...PROJECTS, project('4', 'other/web')]
+  const startsIn = (value: string | null, picked?: string) =>
+    startingOrganization(resolveScope(value, projects, picked), [
+      { login: 'first' },
+      { login: 'Acme' },
+      { login: 'other' },
+    ])?.login
+  expect(startsIn(null)).toBe('first')
+  expect(startsIn(null, 'acme')).toBe('Acme')
+  expect(startsIn('ACME/web')).toBe('Acme')
+  expect(startsIn('project:4', 'acme')).toBe('other')
+  expect(startsIn('project:2', 'acme')).toBe('Acme')
+  expect(startsIn('project:2')).toBe('first')
+  expect(startsIn(null, 'gone')).toBe('first')
+  expect(startingOrganization(UNSCOPED, [])).toBeUndefined()
 })
 
 describe('scopeReachOf', () => {
@@ -171,7 +210,29 @@ describe('isInScope', () => {
     expect(isInScope(resolveScope('project:99', PROJECTS), everywhere)).toBe(false)
   })
 
+  test('what is an organization’s as a whole counts in each of its places, and in no other', () => {
+    const isIn = (organization: string, value: string | null, picked: string | null = null) =>
+      isInScope(resolveScope(value, PROJECTS, picked), { organization })
+    expect(isIn('ACME', null, 'acme')).toBe(true)
+    expect(isIn('other', null, 'acme')).toBe(false)
+    expect(isIn('acme', 'acme/api')).toBe(true)
+    expect(isIn('acme', 'project:1')).toBe(true)
+    expect(isIn('other', 'project:1')).toBe(false)
+    expect(isIn('other', 'project:2')).toBe(true)
+    expect(isIn('other', 'project:2', 'acme')).toBe(false)
+    expect(isIn('acme', 'project:99')).toBe(false)
+  })
+
   test('everything is in the unscoped view', () => {
     expect(isInScope(UNSCOPED, { projectId: '2', repository: null })).toBe(true)
   })
+})
+
+test('alerts are asked for by whose rules sent them, or by what they are about', () => {
+  const place = (value: string | null, picked?: string) =>
+    firingsIn(resolveScope(value, PROJECTS, picked))
+  expect(place(null)).toEqual({})
+  expect(place(null, 'acme')).toEqual({ organization: 'acme' })
+  expect(place('acme/web')).toEqual({ repository: 'acme/web', projectIds: ['1', '3'] })
+  expect(place('project:2', 'acme')).toEqual({ organization: 'acme', projectIds: ['2'] })
 })

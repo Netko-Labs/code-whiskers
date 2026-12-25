@@ -2,6 +2,7 @@ import type { RovingMove, RowDensity } from './types'
 
 export const LIST_SELECTOR = '[data-slot="data-list"], [role="tree"]'
 export const ROW_SELECTOR = '[data-slot="data-row"]'
+export const ITEM_SELECTOR = '[role="listitem"], tr'
 
 export const FOCUSABLE_ROW = 'a[href], button, [tabindex]'
 
@@ -54,8 +55,12 @@ export const ROW_TEXT =
 /** Two lines at any width. */
 export const ROW_LINES = 'flex min-w-0 flex-1 flex-col'
 
+/**
+ * Two lines of a right-to-left title start at the right: Chrome clips their ellipsis anywhere else.
+ * One line is no wider than its words, so it stands beside the ring in any direction.
+ */
 export const ROW_TITLE =
-  'min-w-0 truncate font-medium @max-2xl/list:line-clamp-2 @max-2xl/list:whitespace-normal @max-2xl/list:break-words'
+  'min-w-0 truncate font-medium @max-2xl/list:line-clamp-2 @max-2xl/list:w-fit @max-2xl/list:max-w-full @max-2xl/list:whitespace-normal @max-2xl/list:break-words @max-2xl/list:text-start'
 
 /**
  * Beside a name on one line: it gives way before the name does, down to its `basis-*`, and takes no
@@ -65,7 +70,7 @@ export const GIVES_WAY = 'min-w-0 max-w-max shrink-0 grow truncate'
 
 /** Under 896px the columns beside a name leave it no room, so its words stack there already. */
 const STACKED_BESIDE_COLUMNS =
-  '@max-4xl/list:*:data-[slot=row-text]:flex-col @max-4xl/list:*:data-[slot=row-text]:items-stretch @max-4xl/list:*:data-[slot=row-text]:gap-0 @max-4xl/list:**:data-[slot=row-title]:max-w-none @max-4xl/list:**:data-[slot=row-description]:text-2xs'
+  '@max-4xl/list:*:data-[slot=row-text]:flex-col @max-4xl/list:*:data-[slot=row-text]:items-stretch @max-4xl/list:*:data-[slot=row-text]:gap-0 @max-4xl/list:**:data-[slot=row-title]:max-w-full @max-4xl/list:**:data-[slot=row-description]:text-2xs'
 
 /** One line is centred in its row. With more, the ring stays on the line of the title. */
 export const ROW_DENSITY: Record<RowDensity, string> = {

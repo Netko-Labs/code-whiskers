@@ -53,10 +53,12 @@ export function IssueRow({
       </DataRowLead>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-3">
-          <DataRowTitle className={cn('flex-1', issue.status !== 'unresolved' && 'text-body')}>
+          <DataRowTitle className={cn(issue.status !== 'unresolved' && 'text-body')}>
             {issue.title}
           </DataRowTitle>
-          <DataRowMeta className="@min-2xl/list:hidden">{formatAge(issue.lastSeen)}</DataRowMeta>
+          <DataRowMeta className="ml-auto @min-2xl/list:hidden">
+            {formatAge(issue.lastSeen)}
+          </DataRowMeta>
         </span>
         <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
           <IssuePlace culprit={issue.culprit} project={project} note={note} />

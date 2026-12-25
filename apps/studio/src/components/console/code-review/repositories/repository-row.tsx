@@ -4,6 +4,7 @@ import {
   DataRow,
   DataRowChevron,
   DataRowDetail,
+  DataRowTitle,
   ROW_CONTROL,
   ROW_LINK,
 } from '@/components/shared/data-list'
@@ -55,9 +56,9 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          className={cn(ROW_LINK, '@min-4xl/list:hidden truncate text-left font-medium')}
+          className={cn(ROW_LINK, '@min-4xl/list:hidden min-w-0 text-left')}
         >
-          {name}
+          <DataRowTitle className="block">{name}</DataRowTitle>
         </button>
         <span className="@max-4xl/list:hidden truncate text-2xs text-muted-foreground">
           {placeWords(repository)}

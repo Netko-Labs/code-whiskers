@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { organizationsQuery, repositoriesQuery } from '@/integrations/studio-api'
+import { alertFiringsQuery, alertRulesQuery } from '@/integrations/alerts-api'
+import {
+  integrationsQuery,
+  organizationsQuery,
+  repositoriesQuery,
+  savedQueriesQuery,
+} from '@/integrations/studio-api'
 import {
   whiskersHotspotListSchema,
   whiskersHotspotsQuery,
@@ -13,13 +19,15 @@ import {
   whiskersReleasePagesQuery,
 } from '@/integrations/whiskers'
 import { renderPage } from '@/shared/render-page'
-import { CodebaseMapPage, PullRequestsPage } from './code-review'
+import { ActivityPage, DestinationsPage, RulesPage } from './alerts'
+import { CodebaseMapPage, PullRequestsPage, RepositoriesPage } from './code-review'
+import { IntegrationsPage } from './integrations'
 import { IssueListPage } from './issues'
 import { OverviewView } from './overview'
 import { ReleaseList } from './releases'
-import { seedConsole } from './shared/console-fixtures'
+import { ruleRow, seedConsole } from './shared/console-fixtures'
 import { resolveScope } from './shared/console-scope'
-import { LogsExplorer, ServicesPage, TracesPage } from './telemetry'
+import { LogsExplorer, SavedQueriesPage, ServicesPage, TracesPage } from './telemetry'
 import { TriageView } from './triage'
 
 const AT = '2026-12-23T12:00:00Z'
@@ -46,10 +54,27 @@ const PULL_REQUEST = {
   pushes: 0,
 }
 
+const DESTINATION = {
+  id: 'd',
+  installationId: 1,
+  organization: 'acme',
+  kind: 'slack',
+  name: '#ops',
+  urlHost: 'hooks.slack.com',
+  lastDeliveredAt: null,
+  lastError: null,
+}
+
 /** One project linked to one repository, with something on every page. */
 function seed(queryClient: QueryClient) {
   queryClient.setQueryData(whiskersProjectsQuery().queryKey, [
-    { id: '7', name: 'checkout-api', repository: 'acme/checkout', keys: [] } as never,
+    {
+      id: '7',
+      name: 'checkout-api',
+      repository: 'acme/checkout',
+      keys: [],
+      lastEventAt: null,
+    } as never,
   ])
   for (const repository of ['acme/checkout', 'acme/pricing']) {
     const pullRequests = repository === PULL_REQUEST.repository ? [PULL_REQUEST] : []
@@ -110,6 +135,16 @@ function seed(queryClient: QueryClient) {
       )
     }
   }
+  queryClient.setQueryData(organizationsQuery().queryKey, [{ login: 'acme' } as never])
+  queryClient.setQueryData(alertRulesQuery().queryKey, [ruleRow({ projectIds: ['7'] })])
+  queryClient.setQueryData(integrationsQuery().queryKey, [DESTINATION as never])
+  for (const place of [
+    { projectIds: ['7'], repository: 'acme/checkout' },
+    { projectIds: [], repository: 'acme/pricing' },
+    { projectIds: ['99'] },
+  ]) {
+    queryClient.setQueryData(alertFiringsQuery(place).queryKey, [])
+  }
 }
 
 const PAGES: [string, ReactNode][] = [
@@ -121,6 +156,9 @@ const PAGES: [string, ReactNode][] = [
   ['live logs', <LogsExplorer key="logs" search={{}} />],
   ['traces', <TracesPage key="traces" search={{}} />],
   ['services', <ServicesPage key="services" search={{}} />],
+  ['alert rules', <RulesPage key="rules" />],
+  ['alert activity', <ActivityPage key="activity" search={{}} />],
+  ['alert destinations', <DestinationsPage key="destinations" />],
 ]
 
 describe('a page the console scope narrows', () => {
@@ -194,5 +232,45 @@ describe('a page the console scope narrows', () => {
       expect(html).not.toContain('Nothing needs you')
     }
     expect(await readIn(inbox, place.split('/')[0] ?? place)).toContain('Nothing needs you')
+  })
+})
+
+/** What is a whole organization's: it follows the one picked in the sidebar. */
+const OWNED: [string, ReactNode][] = [
+  ['repositories', <RepositoriesPage key="repositories" search={{}} />],
+  ['saved queries', <SavedQueriesPage key="views" />],
+  ['integrations', <IntegrationsPage key="integrations" />],
+  ['alert destinations', <DestinationsPage key="destinations" />],
+]
+const VIEW = { id: 'v', name: 'Slow checkout', section: 'traces', params: {}, isShared: true }
+
+describe('a page about what an organization has', () => {
+  const readIn = (page: ReactNode, search: string) =>
+    renderPage(page, {
+      search,
+      seed: (queryClient) => {
+        seed(queryClient)
+        const put = (queryKey: readonly unknown[], rows: unknown[]) =>
+          queryClient.setQueryData(queryKey, rows)
+        put(organizationsQuery().queryKey, [{ login: 'acme' }, { login: 'umbrella' }])
+        put(repositoriesQuery().queryKey, [{ id: 1, owner: 'acme', name: 'web', docsPaths: [] }])
+        put(savedQueriesQuery().queryKey, [
+          { ...VIEW, organization: 'acme', createdAt: new Date(AT) },
+        ])
+        put(integrationsQuery().queryKey, [
+          { id: 'd', name: '#acme-ops', organization: 'acme', lastDeliveredAt: null },
+        ])
+      },
+    })
+
+  test.each(OWNED)('%s: its own, and nothing of another one', async (_, page) => {
+    expect(await readIn(page, '?org=acme')).toMatch(/acme|checkout/)
+    expect(await readIn(page, '?org=umbrella')).not.toMatch(/acme|checkout/)
+  })
+
+  test.each(OWNED)('%s: one that is not connected here is not an empty one', async (_, page) => {
+    const html = await readIn(page, '?org=someone')
+    expect(html).toContain('someone not found')
+    expect(html).toContain('Show all organizations')
   })
 })

@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { DataListFooter } from '@/components/shared/data-list'
+import { DataListFooter, useListKeys } from '@/components/shared/data-list'
 import { rangeLabel } from '../shared/telemetry-time'
 import { TimeMoment, useTimeCursor, windowOf } from '../shared/time-chart'
 import {
@@ -24,6 +24,7 @@ export function ServicesTable({ state, page, services }: ServicesTableProps) {
   const columns = serviceColumns(page)
   const cursor = useTimeCursor(columns.count, (span) => update(windowOf(columns, span)))
   const scales = scalesOf(services)
+  const keys = useListKeys<HTMLTableSectionElement>()
 
   return (
     <div
@@ -42,7 +43,7 @@ export function ServicesTable({ state, page, services }: ServicesTableProps) {
             describe={(span) => describeServices(services, columns, span)}
           />
         </ServicesHeader>
-        <tbody className="block">
+        <tbody {...keys} className="block">
           {services.map((service) => (
             <ServiceRow
               key={service.service}

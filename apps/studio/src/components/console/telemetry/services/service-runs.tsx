@@ -1,3 +1,5 @@
+import { cn } from '@code-whiskers/ui/lib/utils'
+import { ROW_CONTROL } from '@/components/shared/data-list'
 import { formatAgo } from '@/shared/format-date'
 import { runName, runsInRow, type ServiceRunsProps } from './lib'
 
@@ -7,7 +9,12 @@ export function ServiceRuns({ runs }: ServiceRunsProps) {
   if (shown.length === 0) return null
 
   return (
-    <span className="flex min-w-0 flex-wrap gap-x-3 text-2xs text-muted-foreground">
+    <span
+      className={cn(
+        ROW_CONTROL,
+        'flex min-w-0 max-w-full flex-wrap gap-x-3 self-start text-2xs text-muted-foreground',
+      )}
+    >
       {shown.map((run) => (
         <span
           key={runName(run)}

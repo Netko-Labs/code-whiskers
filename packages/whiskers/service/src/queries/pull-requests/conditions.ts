@@ -3,11 +3,12 @@ import {
   type PullRequestListQuery,
   pullRequestTable,
 } from '@code-whiskers/whiskers-domain'
-import { and, eq, gt, ilike, lt, or, type SQL, sql } from 'drizzle-orm'
+import { and, eq, gt, ilike, inArray, lt, or, type SQL, sql } from 'drizzle-orm'
 import { containsPattern } from '../shared/sql'
 import { bandRank } from './band'
 
 const repositoryName = sql`${pullRequestTable.owner} || '/' || ${pullRequestTable.repo}`
+const pullRequestName = sql`${repositoryName} || '#' || ${pullRequestTable.number}`
 
 const contains = (text: string): SQL | undefined => {
   const pattern = containsPattern(text)
@@ -15,7 +16,7 @@ const contains = (text: string): SQL | undefined => {
     ilike(pullRequestTable.title, pattern),
     ilike(pullRequestTable.author, pattern),
     ilike(pullRequestTable.headRef, pattern),
-    ilike(sql`${repositoryName} || '#' || ${pullRequestTable.number}`, pattern),
+    ilike(pullRequestName, pattern),
   )
 }
 
@@ -25,7 +26,8 @@ export const isAskedFor = ({
   owner,
   q,
   author,
-}: Pick<PullRequestListQuery, 'repository' | 'owner' | 'q' | 'author'>): SQL | undefined =>
+  refs,
+}: Pick<PullRequestListQuery, 'repository' | 'owner' | 'q' | 'author' | 'refs'>): SQL | undefined =>
   and(
     repository ? eq(sql`lower(${repositoryName})`, repository.toLowerCase()) : undefined,
     owner && !repository
@@ -33,6 +35,7 @@ export const isAskedFor = ({
       : undefined,
     author ? eq(sql`lower(${pullRequestTable.author})`, author.toLowerCase()) : undefined,
     q ? contains(q) : undefined,
+    refs ? inArray(sql`lower(${pullRequestName})`, refs) : undefined,
   )
 
 /** Rows below the one a page ended on, in the order that page had. */

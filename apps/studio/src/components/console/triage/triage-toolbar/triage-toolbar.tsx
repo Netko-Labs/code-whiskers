@@ -1,4 +1,4 @@
-import { IconCheck } from '@tabler/icons-react'
+import { IconHistory } from '@tabler/icons-react'
 import { PageTabs } from '@/components/shared/page'
 import { FilterToggle, Toolbar, ToolbarSearch, ToolbarSpacer } from '@/components/shared/toolbar'
 import { ScopePicker } from '../../scope-picker'
@@ -43,8 +43,9 @@ export function TriageToolbar({ model, words, show }: TriageToolbarProps) {
       {hasDone && (
         <FilterToggle
           label="Show done"
-          icon={IconCheck}
+          icon={IconHistory}
           title="What was decided in the last 7 days, and by whom"
+          isOnly={!isEmpty}
           isOn={isDone}
           onToggle={() => show({ done: isDone ? undefined : 1 })}
         />

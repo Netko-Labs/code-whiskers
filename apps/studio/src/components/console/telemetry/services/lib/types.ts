@@ -85,6 +85,7 @@ export type ServiceRowProps = {
 
 export type ServiceIdentityProps = {
   service: WhiskersServiceStats
+  link: ServiceLink
 }
 
 export type ServiceRun = WhiskersServiceStats['runs'][number]

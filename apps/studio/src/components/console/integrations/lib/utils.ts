@@ -13,6 +13,7 @@ import type {
 } from '@/integrations/whiskers'
 import { answerOf } from '../../alerts/shared/firing-list'
 import { listed } from '../../alerts/shared/rule-copy'
+import { isUnanswered } from '../../shared/failed-reads'
 import { destinationRing, lastSignalAt, type RingSpec } from '../../shared/ring-state'
 import { workerSentence } from '../../shared/worker-words'
 import type { Connection, ConnectionEntry, ConnectionRead, ConnectionSummary } from './types'
@@ -27,14 +28,19 @@ function latest(verb: string, dates: (Date | null)[]): Connection['seen'] {
   return { verb, at: new Date(Math.max(...known.map((date) => date.getTime()))) }
 }
 
-/** A read that failed is unknown, never "not connected"; one that failed after it loaded keeps its line. */
+/**
+ * A read that failed is unknown, never "not connected"; one that failed after it loaded keeps its line.
+ * An answer kept from the organization picked before says nothing about this one.
+ */
 export function entryOf(
   name: string,
   reads: ConnectionRead[],
   connection: () => Connection,
 ): ConnectionEntry {
-  if (reads.some((read) => read.isLoadingError)) return { name, status: 'failed' }
-  if (reads.some((read) => read.isPending)) return { name, status: 'loading' }
+  const isFailed = (read: ConnectionRead) => read.data === undefined && !isUnanswered(read)
+  const isAwaited = (read: ConnectionRead) => isUnanswered(read) || read.isPlaceholderData
+  if (reads.some(isFailed)) return { name, status: 'failed' }
+  if (reads.some(isAwaited)) return { name, status: 'loading' }
   return { name, status: 'ready', ...connection() }
 }
 
@@ -210,14 +216,27 @@ export function telemetryConnection(
   }
 }
 
-export function destinationsConnection(destinations: Integration[]): Connection {
+export function destinationsConnection(
+  destinations: Integration[],
+  hasOrganization: boolean,
+): Connection {
+  const page = { label: 'Destinations', to: '/console/alerts/destinations' as const }
+  if (destinations.length === 0 && !hasOrganization) {
+    return {
+      isConnected: false,
+      ring: NOT_CONNECTED,
+      state: 'Each belongs to an organization, so GitHub comes first.',
+      seen: null,
+      link: page,
+    }
+  }
   if (destinations.length === 0) {
     return {
       isConnected: false,
       ring: NOT_CONNECTED,
       state: 'Alerts reach nobody until there is a Slack or Discord channel, or an HTTPS address.',
       seen: null,
-      link: { label: 'Add a destination', to: '/console/alerts/destinations', isStep: true },
+      link: { ...page, label: 'Add a destination', isStep: true },
     }
   }
   const failing = destinations.filter((destination) => destination.lastError)
@@ -228,7 +247,7 @@ export function destinationsConnection(destinations: Integration[]): Connection 
       'last delivery',
       destinations.map((destination) => destination.lastDeliveredAt),
     ),
-    link: { label: 'Destinations', to: '/console/alerts/destinations' as const },
+    link: page,
   }
   if (!first) {
     const names = destinations.map((destination) => destination.name)

@@ -112,9 +112,9 @@ describe('a headline that knows what it cannot see', () => {
 })
 
 describe('a scope is counted once the projects are known', () => {
-  const Pending = { data: undefined, error: null, dataUpdatedAt: 0 }
+  const Pending = { data: undefined, error: null, dataUpdatedAt: 0, errorUpdateCount: 0 }
   const Failed = { ...Pending, error: new Error('502') }
-  const Answered = { data: [], error: null, dataUpdatedAt: NOW.getTime() }
+  const Answered = { ...Pending, data: [], dataUpdatedAt: NOW.getTime() }
   const scopes = ['acme/api', 'project:1'].map((value) => resolveScope(value, []))
 
   test.each(scopes)('$value waits for them, and a failed read is not an empty scope', (scope) => {
