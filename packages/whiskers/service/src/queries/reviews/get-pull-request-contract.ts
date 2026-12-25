@@ -24,6 +24,7 @@ export const getPullRequestContract = async (
   return contractOfReview(
     review,
     rowsOf(history, review.id).filter((row) => !isDismissed(row)),
+    true,
   )
 }
 

@@ -7,7 +7,8 @@ export type LoopVerdict = z.infer<typeof LoopVerdictSchema>
 /**
  * One open finding as a coding agent reads it; `id` is stable across rounds. One that was checked
  * again, as a blocker of an earlier round is and one an agent disputes, says what came of it:
- * `still_missing` is what the code lacks, or `not_checked` why nobody could tell.
+ * `still_missing` is what the code lacks, or `not_checked` why nobody could tell. `explanation` and
+ * `proposed_fix` are the reviewer's own words, left out of a check run, where the room is small.
  */
 const ContractFindingSchema = z.object({
   id: z.string(),
@@ -18,6 +19,8 @@ const ContractFindingSchema = z.object({
   title: z.string(),
   done_when: z.string().nullable(),
   evidence: z.string().nullable(),
+  explanation: z.string().optional(),
+  proposed_fix: z.string().optional(),
   thread: z.url().nullable(),
   still_missing: z.string().optional(),
   not_checked: z.string().optional(),

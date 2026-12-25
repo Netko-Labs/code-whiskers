@@ -1,6 +1,9 @@
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import type { ThreadRoot } from '../review/github'
+import { shareByNeed } from '../review/long-text'
 import { findingProse } from '../review/render'
+import { clip } from '../shared/words'
+import { REQUEST_BODY_LIMIT } from './constants'
 import type { FixRequest, ProposalInput, SuggestionInput } from './types'
 import { clampBody } from './utils'
 
@@ -17,13 +20,27 @@ function threadText(thread: ThreadRoot): string {
   return `To fix, raised by ${thread.author} on ${placeOf(thread)}:\n${clampBody(findingProse(thread.body))}`
 }
 
+/** What the reviewer wrote on each: together no longer than one comment may be. */
+function wordsOn(open: ContractFinding[]): string[] {
+  const words = open.map(({ explanation, proposed_fix: fix }) =>
+    [explanation && `why: ${explanation}`, fix && `proposed: ${fix}`].filter(Boolean).join('\n'),
+  )
+  const rooms = shareByNeed(
+    words.map(({ length }) => length),
+    REQUEST_BODY_LIMIT,
+  )
+  return words.map((text, at) => clip(text, rooms[at] ?? 0).replaceAll('\n', '\n  '))
+}
+
 function openText(open: ContractFinding[]): string {
-  const items = open.map((finding) => {
+  const words = wordsOn(open)
+  const items = open.map((finding, at) => {
     const where = finding.line === null ? finding.file : `${finding.file}:${finding.line}`
     return [
       `- ${finding.severity} · ${where} · ${finding.title}`,
       finding.done_when && `  done when ${finding.done_when}`,
       finding.evidence && `  quotes: ${finding.evidence}`,
+      words[at] && `  ${words[at]}`,
     ]
       .filter(Boolean)
       .join('\n')

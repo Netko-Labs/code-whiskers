@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { ContractFinding } from '@code-whiskers/whiskers-domain'
 import type { ThreadRoot } from '../review/github'
 import { renderFindingComment } from '../review/render'
+import { REQUEST_BODY_LIMIT } from './constants'
 import { proposalPrompt, suggestionPrompt } from './prompt'
 
 const finding = {
@@ -69,24 +70,46 @@ describe('what the model is told to fix', () => {
     expect(prompt).toContain(CHANGES)
   })
 
-  test('on the pull request: every open finding', () => {
-    const open: ContractFinding[] = [
-      {
-        id: 'wf_0a1b2c',
-        since_round: 1,
-        file: 'src/cart.ts',
-        line: 11,
-        severity: 'high',
-        title: finding.title,
-        done_when: finding.doneWhen,
-        evidence: finding.evidence,
-        thread: null,
-      },
-    ]
+  const contracted = (over: Partial<ContractFinding> = {}): ContractFinding => ({
+    id: 'wf_0a1b2c',
+    since_round: 1,
+    file: 'src/cart.ts',
+    line: 11,
+    severity: 'high',
+    title: finding.title,
+    done_when: finding.doneWhen,
+    evidence: finding.evidence,
+    explanation: `${finding.body}\nSee the cart.`,
+    proposed_fix: finding.suggestion,
+    thread: null,
+    ...over,
+  })
+
+  test('on the pull request: every open finding, with why it is one and what was proposed', () => {
+    const plain = contracted({ line: 12, explanation: undefined, proposed_fix: undefined })
+    const open = [contracted(), plain]
     const prompt = proposalPrompt({ thread: null, open, changes: CHANGES, request })
     expect(prompt).toContain(
-      '- high · src/cart.ts:11 · Totals skip the last item\n  done when every item is in the total\n  quotes: items.slice(1)',
+      `- high · src/cart.ts:11 · Totals skip the last item
+  done when every item is in the total
+  quotes: items.slice(1)
+  why: The first item is sliced away.
+  See the cart.
+  proposed: Drop the slice.
+- high · src/cart.ts:12 · Totals skip the last item
+  done when every item is in the total
+  quotes: items.slice(1)
+
+`,
     )
     expect(prompt).toContain(CHANGES)
+  })
+
+  test('on the pull request: a long explanation leaves the others theirs, and the prompt its size', () => {
+    const long = contracted({ explanation: 'and so on '.repeat(5_000) })
+    const open = [...Array.from({ length: 9 }, () => long), contracted()]
+    const prompt = proposalPrompt({ thread: null, open, changes: CHANGES, request })
+    expect(prompt).toContain('See the cart.\n  proposed: Drop the slice.')
+    expect(prompt.length).toBeLessThan(REQUEST_BODY_LIMIT + open.length * 200 + 500)
   })
 })

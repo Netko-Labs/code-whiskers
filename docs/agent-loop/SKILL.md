@@ -24,7 +24,8 @@ A read-only key can look at everything here and is refused when it acts.
    most and a review takes minutes, so while it answers that the review is not done, call it again
    with the same sha. Then it returns the to-fix digest: `verdict · round · head · counts`, then
    one line per blocker (`file:line · severity · claim · done when … · id`) and per suggestion.
-   Pass `detail: "full"` (or call `get_findings`) only when a line is not enough to act on.
+   Pass `detail: "full"` (or call `get_findings` with it) only when a line is not enough to act on:
+   it adds why each is a problem, the fix the reviewer proposed, the code it quotes and the thread.
    Read what else it says before you act:
    - `Incomplete: 2 of 9 sections could not be reviewed`: no blockers does not mean nothing is left.
      Fix what is listed and push, which has everything read; with nothing to fix, `request_review(pr)`
