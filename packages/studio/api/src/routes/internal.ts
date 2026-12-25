@@ -15,6 +15,7 @@ import {
   ProjectCreatedBodySchema,
   ProjectDeletedBodySchema,
   RealtimeEventsSchema,
+  RepositorySettingsQuerySchema,
   SuppressionsQuerySchema,
 } from '@code-whiskers/studio-domain'
 import {
@@ -27,6 +28,7 @@ import {
   getEvaluableRules,
   getInstallationStanding,
   getMemoryForRepository,
+  getRepositorySlug,
   getRepositoryWatch,
   getReviewerSecrets,
   getSuppressions,
@@ -118,7 +120,8 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     { query: SuppressionsQuerySchema },
     async ({ headers, query, set, status }) => {
       if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-      const { suppressions, next } = await getSuppressions(query.scope, query.after)
+      const scope = await getRepositorySlug(query.scope, query.repositoryId)
+      const { suppressions, next } = await getSuppressions(scope, query.after)
       // Headers, not a wrapper object: an older whiskers reads a bare array, and does not read on.
       if (next) {
         set.headers['x-suppressions-next'] = next
@@ -130,21 +133,24 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
   // (￣ー￣)ゞ an insider said `@code-whiskers ignore` on one of the reviewer's threads
   .post('/findings/dismiss', { body: FindingDismissSchema }, async ({ headers, body, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    const dismissal = await dismissFinding(body)
+    const repo = await getRepositorySlug(body.repo, body.repositoryId)
+    const dismissal = await dismissFinding({ ...body, repo })
     if (!dismissal) return status(404, 'Not found')
     if (dismissal === 'brought-back') return status(409, 'Brought back since')
     if (dismissal.noteId) realtimeBus.publish(['memory'])
     return { ok: true, ...dismissal }
   })
   // (｀・ω・´) what the reviewer should know about this repo, best match for the PR first
-  .get('/memory', { query: MemoryContextQuerySchema }, ({ headers, query, status }) => {
+  .get('/memory', { query: MemoryContextQuerySchema }, async ({ headers, query, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    return getMemoryForRepository(query.repo, query.q)
+    const repo = await getRepositorySlug(query.repo, query.repositoryId)
+    return await getMemoryForRepository(repo, query.q)
   })
   // (・∀・) the reviewer learned something; it applies now, a human audits it later
   .post('/memory', { body: MemoryLearnSchema }, async ({ headers, body, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    const note = await learnMemoryNote(body)
+    const repo = await getRepositorySlug(body.repo, body.repositoryId)
+    const note = await learnMemoryNote({ ...body, repo })
     if (!note) return status(404, 'Unknown repository')
     realtimeBus.publish(['memory'])
     return note
@@ -190,13 +196,15 @@ export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal'
     },
   )
   // (｡-ω-)zzz should the reviewer run on this repository, and may a docs-only push skip it?
-  .get('/repository', async ({ headers, query, status }) => {
-    if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
-    const repo = typeof query.repo === 'string' ? query.repo : ''
-    const settings = repo ? await getRepositoryWatch(repo) : null
-    if (settings === null) return status(404, 'Not found')
-    return settings
-  })
+  .get(
+    '/repository',
+    { query: RepositorySettingsQuerySchema },
+    async ({ headers, query, status }) => {
+      if (!authorized(headers.authorization)) return status(401, 'Unauthorized')
+      const repo = await getRepositorySlug(query.repo, query.repositoryId)
+      return (await getRepositoryWatch(repo)) ?? status(404, 'Not found')
+    },
+  )
   // (｀・ω・´) the reviewer as the console set it, keys decrypted — the only place they leave studio
   .get('/reviewer', async ({ headers, set, status }) => {
     if (!authorized(headers.authorization)) return status(401, 'Unauthorized')

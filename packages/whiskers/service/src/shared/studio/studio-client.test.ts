@@ -1,23 +1,30 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
+import { pullRequestTable } from '@code-whiskers/whiskers-domain'
+import { db } from '@code-whiskers/whiskers-repository'
 import { fetchMemory } from '../../review'
-import { dropStudioCache, readFromStudio } from './studio-client'
+import { dropStudioCache, postToStudio, readFromStudio } from './studio-client'
 
 const configured = whiskersEnvConfig.app.internalToken
 
 /** What studio answers from now on, by path, and the paths it was asked for. */
 let answers: Record<string, unknown>
 let asked: string[]
+/** The id of the repository each of them was about, in its query or in its body. */
+let about: unknown[]
 
 beforeEach(() => {
   whiskersEnvConfig.app.internalToken = 'internal-test-token'
   dropStudioCache('')
   answers = {}
   asked = []
-  spyOn(globalThis, 'fetch').mockImplementation((async (url: URL) => {
+  about = []
+  spyOn(globalThis, 'fetch').mockImplementation((async (url: URL, { body }: RequestInit) => {
     const path = url.pathname.replace('/api/internal/', '')
     asked.push(path)
-    return Response.json(answers[path])
+    about.push(body ? JSON.parse(String(body)).repositoryId : url.searchParams.get('repositoryId'))
+    return Response.json(answers[path] ?? null)
   }) as unknown as typeof fetch)
 })
 afterEach(() => {
@@ -44,4 +51,23 @@ test('the settings of the reviewer are asked for once a minute, not whenever the
     })
   }
   expect(asked).toEqual(['reviewer'])
+})
+
+test('whatever is about a repository names its id, which studio knows also after a rename', async () => {
+  await emptyTestDatabase(db)
+  const lastYear = new Date(Date.UTC(2025, 5, 1))
+  await db.insert(pullRequestTable).values([
+    { owner: 'acme', repo: 'shop', number: 1, repositoryId: 7000, updatedAt: lastYear },
+    { owner: 'acme', repo: 'shop', number: 2, repositoryId: 9001 },
+    { owner: 'acme', repo: 'shop', number: 3 },
+  ])
+  await readFromStudio('repository', { repo: 'acme/shop' }, null)
+  await readFromStudio('suppressions', { scope: 'acme/shop' }, null)
+  await postToStudio('memory', { repo: 'acme/shop' })
+  expect(about).toEqual(['9001', '9001', 9001])
+
+  about = []
+  await readFromStudio('repository', { repo: 'acme/other' }, null)
+  await postToStudio('events', { topics: ['reviews'] })
+  expect(about).toEqual([null, undefined])
 })

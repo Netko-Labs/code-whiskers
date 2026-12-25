@@ -70,6 +70,20 @@ export const isInstallationMember = async (
 }
 
 /**
+ * What studio calls a repository now. Whiskers hears of a rename before the next sync here, or long
+ * after it, so its name for one may be another; the id is not.
+ */
+export const getRepositorySlug = async (slug: string, id: number | undefined): Promise<string> => {
+  if (!id) return slug
+  const [row] = await db
+    .select({ owner: repository.owner, name: repository.name })
+    .from(repository)
+    .where(eq(repository.id, id))
+    .limit(1)
+  return row ? `${row.owner}/${row.name}` : slug
+}
+
+/**
  * How whiskers should treat this repository; null when studio has never synced it. One whose
  * installation lost its approval reads as paused.
  */

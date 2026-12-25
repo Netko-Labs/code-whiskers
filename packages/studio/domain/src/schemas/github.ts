@@ -3,6 +3,15 @@ import { z } from 'zod'
 /** `fresh=1`: a person asked, so the worker must not answer from its cache. */
 export const GithubSyncQuerySchema = z.object({ fresh: z.stringbool().optional() })
 
+/** GitHub's id of the repository whiskers speaks of. Older workers send only its name. */
+export const RepositoryIdSchema = z.coerce.number().int().positive().optional()
+
+/** Whiskers asking whether, and how, to review a repository. */
+export const RepositorySettingsQuerySchema = z.object({
+  repo: z.string().min(1),
+  repositoryId: RepositoryIdSchema,
+})
+
 /** What the worker answers for one GitHub account at `/internal/github/access`. */
 export const GithubAccessSchema = z.object({
   organizations: z.array(

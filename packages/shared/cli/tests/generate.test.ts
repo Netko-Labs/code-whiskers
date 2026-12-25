@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
+import { startTestDatabase } from '@code-whiskers/test-db'
 import { Glob } from 'bun'
+import { query } from '../src/utils/postgres'
 import { getRootDir } from '../src/utils/shell'
 import { localDatabase } from './local-database'
 import { ScratchRepo } from './scratch-repo'
@@ -35,6 +37,20 @@ test('a new app deploys as studio does: its migrations first, then the server', 
 
 test('it has a migration journal before it has a table, or neither db:migrate nor a build works', () => {
   expect(repo.has('packages/my-app/repository/src/db/drizzle/meta/_journal.json')).toBe(true)
+})
+
+test('its first deploy leaves the list of migrations that `smoke` asks for, with none in it', async () => {
+  await startTestDatabase()
+  const script = repo.path('packages/my-app/repository/src/db/migrate.ts')
+  // Nothing is installed next to the generated app here.
+  const installed = path.join(rootDir, 'packages/shared/test-db/node_modules')
+  const migrate = Bun.spawn([process.execPath, script], {
+    env: { ...process.env, NODE_PATH: installed },
+  })
+  expect(await migrate.exited).toBe(0)
+
+  const list = 'select hash from drizzle.__drizzle_migrations'
+  expect(await query(process.env.DATABASE_URL ?? '', list)).toEqual([])
 })
 
 test('it runs from its sample env, against the database its own compose file creates', () => {

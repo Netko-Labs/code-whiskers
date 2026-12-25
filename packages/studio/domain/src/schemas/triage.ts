@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { TRIAGE_ITEM_KINDS, TRIAGE_STATUSES } from '../values'
+import { RepositoryIdSchema } from './github'
 import { MEMORY_PATH_MAX, MemoryLearnSchema } from './memory'
 
 const ISSUE_STATUSES = ['unresolved', 'resolved', 'archived'] as const
@@ -49,6 +50,7 @@ export type TriageCommentBody = z.infer<typeof TriageCommentSchema>
  */
 export const FindingDismissSchema = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
+  repositoryId: RepositoryIdSchema,
   file: z.string().min(1).max(MEMORY_PATH_MAX),
   title: z.string().min(1).max(300),
   note: z.string().max(500),
@@ -63,6 +65,7 @@ const DECISION_PLACE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}_[\da-f-]{36}$/
 /** Whiskers asking what not to raise again; `after` is what the last answer named as `next`. */
 export const SuppressionsQuerySchema = z.object({
   scope: z.string().min(1),
+  repositoryId: RepositoryIdSchema,
   after: z.string().regex(DECISION_PLACE).optional(),
 })
 

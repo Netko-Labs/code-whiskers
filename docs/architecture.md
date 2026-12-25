@@ -45,7 +45,9 @@ A team runs CodeWhiskers for itself, against its own GitHub accounts. That shape
 **Neither opens the other's database.** Studio asks the worker on `/v1/*`, and on `/internal/*` for
 what no browser or script may ask. The worker asks studio on `/api/internal/*`. Ids of the other
 side (`installation_id`, `repository_id`, `project_id`, an issue's or a review's) are plain values
-without a foreign key, so a row has to read well when what it names is gone.
+without a foreign key, so a row has to read well when what it names is gone. A repository goes by
+its name, and after a rename one app knows the new one before the other: so whatever the worker asks
+or tells about a repository carries GitHub's id beside it (`repositoryId`), and the id counts.
 
 **What only the other may store, each sends there.** Whiskers sends a dismissal made on GitHub, a
 note it learned, an alert to deliver, and an installation or a project studio has not met. Studio
@@ -225,7 +227,7 @@ repository, never because one member cannot see it.
 
 | Column | |
 | --- | --- |
-| `repository_id`, `paths` | Where it applies: no repository is the whole account, no path every file. A path is a glob, and also a name as it is spelled, so `app/[slug]/page.tsx` means that file |
+| `installation_id`, `repository_id`, `paths` | Where it applies: no repository is the whole account, no path every file. A repository given to another account takes its notes along. A path is a glob, and also a name as it is spelled, so `app/[slug]/page.tsx` means that file |
 | `kind` | `rule`, `preference`, `dont_flag`, `context` or `lesson` |
 | `source`, `source_url`, `author_user_id`, `author_label` | A person, a review, a fix or an agent; the pull request or commit; a user, or a GitHub login, `whiskers` or an agent's name |
 | `status` | `active` or `retired` |
@@ -247,7 +249,8 @@ when the change was already undone, or its note or repository is gone.
 ### Decisions
 
 **`triage_state`** is one decision about something a machine produced, unique per `scope`,
-`item_kind` and `item_ref`.
+`item_kind` and `item_ref`. A sync that finds a repository under another name moves its decisions,
+comments and history to that name, as old as they are.
 
 | Column | |
 | --- | --- |
@@ -827,8 +830,10 @@ another account, needs no restart.
 ## Deploying
 
 Each app migrates its own database in the start command, in the new container, while the old one
-still answers. All pending migrations are one transaction, and a build fails on a migration that a
-deploy would skip: Drizzle applies only what is stamped later than the last one a database has.
+still answers. Every pending migration is a transaction of its own, so one that waits for the version
+still running holds nothing an earlier one locked, and each has to suit that version by itself. A
+build fails on a migration that a deploy would skip: Drizzle applies only what is stamped later than
+the last one a database has.
 
 **The old code runs on the new tables** for as long as that takes, and two containers of each app
 run side by side. So a migration adds, a column somebody reads goes one deploy after its last

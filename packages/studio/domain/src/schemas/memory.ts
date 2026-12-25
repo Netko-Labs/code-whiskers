@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MEMORY_KINDS, MEMORY_SOURCES, MEMORY_STATUSES } from '../values'
+import { RepositoryIdSchema } from './github'
 
 const MEMORY_BODY_MAX = 600
 const MEMORY_PATHS_MAX = 10
@@ -30,12 +31,14 @@ export type MemoryNoteUpdate = z.infer<typeof MemoryNoteUpdateSchema>
 /** Whiskers reading what applies to one repository; `q` ranks the notes by full-text match. */
 export const MemoryContextQuerySchema = z.object({
   repo: z.string().min(3),
+  repositoryId: RepositoryIdSchema,
   q: z.string().max(2_000).optional(),
 })
 
 /** Whiskers writing what it learned. Humans write through the session API instead. */
 export const MemoryLearnSchema = z.object({
   repo: z.string().min(3),
+  repositoryId: RepositoryIdSchema,
   kind: z.enum(MEMORY_KINDS),
   body,
   paths: paths.default([]),
