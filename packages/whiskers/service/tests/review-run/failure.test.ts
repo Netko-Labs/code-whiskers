@@ -24,6 +24,7 @@ import {
   model,
   openPull,
   refuse,
+  rewriteCheck,
   setWorkerKey,
   sha,
   statuses,
@@ -74,7 +75,7 @@ describe('a review that breaks', () => {
   test('says so in the end, where the check still tells how the review before it ended', async () => {
     model.failures = EVERY_ATTEMPT
     await openAndReview()
-    Object.assign(checkOf(sha('a')) ?? {}, { conclusion: 'cancelled' })
+    rewriteCheck(checkOf(sha('a')), { conclusion: 'cancelled' })
     await confirmEnding({ owner: 'acme', repo: 'shop', prNumber: 1 })
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: 'action_required' })
   })

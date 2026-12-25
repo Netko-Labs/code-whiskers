@@ -15,6 +15,7 @@ import {
   modelAsked,
   openPull,
   refuse,
+  rewriteCheck,
   sha,
   useFakeWorld,
 } from './support'
@@ -98,7 +99,7 @@ describe('the check of a push that a worker dropped as it stopped', () => {
 
   test('leaves the check of another pull request with that commit alone', async () => {
     await leftOpen()
-    Object.assign(github.checks[0] ?? {}, { about: '2' })
+    rewriteCheck(github.checks[0], { about: '2' })
     await closeLeftOpen(later(2))
     expect(checkOf(OLDER)?.status).toBe('queued')
   })

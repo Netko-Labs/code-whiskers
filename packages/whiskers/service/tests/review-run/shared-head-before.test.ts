@@ -7,6 +7,7 @@ import {
   github,
   openPull,
   readPull,
+  rewriteCheck,
   sha,
   shownOn,
   useFakeWorld,
@@ -25,12 +26,12 @@ async function readBoth(): Promise<FakeCheck[]> {
 
 /** Has the second check, the green one, end a second after the third. */
 const endGreenLast = ([, clear, said]: FakeCheck[]) =>
-  Object.assign(clear ?? {}, { endedAt: Number(said?.endedAt) + 1 })
+  rewriteCheck(clear, { endedAt: Number(said?.endedAt) + 1 })
 /** Leaves the third one out, and has the first, the red one, end last. */
 const makeGreenLast = (checks: FakeCheck[]) => {
   checks.pop()
   const [said, clear] = checks
-  Object.assign(said ?? {}, { endedAt: Number(clear?.endedAt) + 1 })
+  rewriteCheck(said, { endedAt: Number(clear?.endedAt) + 1 })
 }
 
 test.each([

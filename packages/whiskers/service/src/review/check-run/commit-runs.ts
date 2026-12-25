@@ -2,6 +2,7 @@ import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
 import { getOpenPullRequestsOn } from '../../queries'
 import { CHECK_NAME } from '../constants'
 import { octokitFor, type PrRef } from '../github'
+import { STILL_OPEN } from './constants'
 import type { CheckRun, SharedHead } from './types'
 
 /** All our runs on a commit, oldest first, also those of workers that stopped or run beside us. */
@@ -31,12 +32,11 @@ export const isAbout = ({ prNumber }: PrRef, { external_id: number }: CheckRun):
 export const openRunsOf = (ref: PrRef, runs: CheckRun[]): number[] =>
   runs.filter((run) => run.status !== 'completed' && isAbout(ref, run)).map(({ id }) => Number(id))
 
-/** In milliseconds; a run that is still open ends after all others. */
-const endOf = ({ completed_at }: CheckRun): number =>
-  Date.parse(completed_at ?? '') || Number.POSITIVE_INFINITY
+/** In milliseconds. */
+const endOf = ({ completed_at }: CheckRun): number => Date.parse(completed_at ?? '') || STILL_OPEN
 
 export const lastEndOf = (runs: CheckRun[]): number =>
-  Math.max(0, ...runs.map(endOf).filter(Number.isFinite))
+  Math.max(0, ...runs.map(endOf).filter((end) => end !== STILL_OPEN))
 
 /**
  * What GitHub may show for a commit. It goes by the run that was made last, or by the one that ended

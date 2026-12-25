@@ -165,6 +165,12 @@ export const statuses = async (): Promise<string[]> =>
 export const checkOf = (headSha: string) =>
   github.checks.filter((check) => check.headSha === headSha).at(-1)
 
+/** GitHub keeps this of a check from now on. */
+export function rewriteCheck(check: FakeCheck | undefined, patch: Partial<FakeCheck>): void {
+  if (!check) throw new Error('there is no such check to rewrite')
+  Object.assign(check, patch)
+}
+
 const endOf = ({ endedAt }: FakeCheck) => endedAt ?? Number.POSITIVE_INFINITY
 
 /** What GitHub may show of the runs of a commit: the one made last, or any of those that ended last. */

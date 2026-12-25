@@ -18,6 +18,7 @@ import {
   modelAsked,
   openPull,
   readPull,
+  rewriteCheck,
   sha,
   shownOn,
   statuses,
@@ -170,7 +171,7 @@ describe('a commit that is the head of two pull requests', () => {
   test('has an older check of one finished, that was left open, while the other is read', async () => {
     await readPull(one)
     github.checks.push({ ...structuredClone(shown() as FakeCheck), id: 2 })
-    Object.assign(github.checks[0] ?? {}, { status: 'queued', conclusion: null, endedAt: null })
+    rewriteCheck(github.checks[0], { status: 'queued', conclusion: null, endedAt: null })
     model.hold()
     await opened(two)
     await modelAsked(2)
@@ -181,7 +182,7 @@ describe('a commit that is the head of two pull requests', () => {
 
   test('is blocked also for whoever goes by the check that started or ended last', async () => {
     await readPull(two, 'Rounds twice')
-    Object.assign(shown() ?? {}, { startedAt: LONG_AGO, endedAt: LONG_AGO })
+    rewriteCheck(shown(), { startedAt: LONG_AGO, endedAt: LONG_AGO })
     during(/PATCH .*\/check-runs\/\d+$/, async () => undefined)
     during(/PATCH .*\/check-runs\/\d+$/, () => Bun.sleep(LONGER_THAN_A_SECOND_MS))
     await readPull(one)
@@ -195,7 +196,7 @@ describe('a commit that is the head of two pull requests', () => {
 
   test('keeps within what GitHub takes when a long review is said again', async () => {
     await readPull(two, 'Rounds twice')
-    Object.assign(shown()?.output ?? {}, { summary: 'x'.repeat(LONGEST_SUMMARY) })
+    rewriteCheck(shown(), { output: { title: 'Long', summary: 'x'.repeat(LONGEST_SUMMARY) } })
     await readPull(one)
     expect(shown()).toMatchObject({ about: '2', conclusion: 'failure' })
     expect(shown()?.output?.summary).toHaveLength(LONGEST_SUMMARY)
@@ -221,7 +222,7 @@ describe('a commit that is the head of two pull requests', () => {
 
   test('waits for one whose check GitHub gave up on, as it does after two weeks', async () => {
     await readPull(two)
-    Object.assign(shown() ?? {}, { conclusion: 'stale' })
+    rewriteCheck(shown(), { conclusion: 'stale' })
     await readPull(one)
     expect(shown()).toMatchObject({ about: '2', status: 'queued', conclusion: null })
   })
