@@ -4,188 +4,95 @@ import type { PlopTypes } from '@turbo/gen'
  * ✧･ﾟ: *✧･ﾟ:* TURBO GENERATORS *:･ﾟ✧*:･ﾟ✧
  *
  * Custom generators for scaffolding new apps and shared libraries (◕‿◕✿)
- *
- * Available generators:
- * - `turbo gen app` - Create a new app with domain, service, repository, api, and config packages
- * - `turbo gen lib` - Create a new shared library
  */
 
+/** Where each folder of `templates/app-tanstack` lands in the repository. */
+const APP_FOLDERS = {
+  app: 'apps/{{ name }}',
+  domain: 'packages/{{ name }}/domain',
+  repository: 'packages/{{ name }}/repository',
+  service: 'packages/{{ name }}/service',
+  api: 'packages/{{ name }}/api',
+  config: 'packages/configs/{{ name }}-config',
+}
+
+const wordsOf = (text: string) => text.split(/[-_\s]+/)
+
+const pascalCase = (text: string) =>
+  wordsOf(text)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join('')
+
+const camelCase = (text: string) => {
+  const pascal = pascalCase(text)
+  return pascal.charAt(0).toLowerCase() + pascal.slice(1)
+}
+
+const constantCase = (text: string) => wordsOf(text).join('_').toUpperCase()
+
+const addFolder = (template: string, destination: string): PlopTypes.ActionType => ({
+  type: 'addMany',
+  destination: `{{ turbo.paths.root }}/${destination}`,
+  base: `templates/${template}`,
+  templateFiles: `templates/${template}/**/*`,
+  globOptions: { dot: true },
+})
+
+const askForName = (thing: 'App' | 'Library') => ({
+  type: 'input',
+  name: 'name',
+  message: `What is the name of the new ${thing.toLowerCase()}?`,
+  validate: (input: string) => {
+    if (!input || input.trim() === '') {
+      return `${thing} name is required`
+    }
+    if (!/^[a-z][a-z0-9-]*$/.test(input)) {
+      return `${thing} name must start with a letter and contain only lowercase letters, numbers, and hyphens`
+    }
+    return true
+  },
+})
+
+const addWorkspace: PlopTypes.ActionType = {
+  type: 'modify',
+  path: '{{ turbo.paths.root }}/package.json',
+  transform: (content: string, answers: { name: string }) => {
+    const pkg = JSON.parse(content)
+    const workspace = `packages/${answers.name}/*`
+    if (!pkg.workspaces.includes(workspace)) pkg.workspaces.push(workspace)
+    return `${JSON.stringify(pkg, null, 2)}\n`
+  },
+}
+
 export default function generator(plop: PlopTypes.NodePlopAPI): void {
-  // Helper to convert to PascalCase
-  plop.setHelper('pascalCase', (text: string) => {
-    return text
-      .split(/[-_\s]+/)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join('')
-  })
+  plop.setHelper('pascalCase', pascalCase)
+  plop.setHelper('camelCase', camelCase)
+  plop.setHelper('constantCase', constantCase)
 
-  // Helper to convert to camelCase
-  plop.setHelper('camelCase', (text: string) => {
-    const pascal = text
-      .split(/[-_\s]+/)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join('')
-    return pascal.charAt(0).toLowerCase() + pascal.slice(1)
-  })
-
-  // Helper to convert to CONSTANT_CASE
-  plop.setHelper('constantCase', (text: string) => {
-    return text
-      .split(/[-_\s]+/)
-      .map((word) => word.toUpperCase())
-      .join('_')
-  })
-
-  // Helper to build a Docker Compose "${VAR:-default}:container" port mapping.
-  // Written as a helper because "${" + "{{ ... }}" would collide with Handlebars.
+  // Builds a Docker Compose "${VAR:-default}:container" port mapping. Written as a helper
+  // because "${" + "{{ ... }}" would collide with Handlebars.
   plop.setHelper(
     'dockerPort',
-    (name: string, envSuffix: string, hostDefault: string, container: string) => {
-      const constant = name
-        .split(/[-_\s]+/)
-        .map((word) => word.toUpperCase())
-        .join('_')
-      return `\${${constant}_${envSuffix}:-${hostDefault}}:${container}`
-    },
+    (name: string, envSuffix: string, hostDefault: string, container: string) =>
+      `\${${constantCase(name)}_${envSuffix}:-${hostDefault}}:${container}`,
   )
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // APP GENERATOR - Creates a full app with all package layers
-  // ═══════════════════════════════════════════════════════════════════════════
   plop.setGenerator('app', {
     description:
       'Create a new application with domain, service, repository, api, and config packages',
-    prompts: [
-      {
-        type: 'input',
-        name: 'name',
-        message: 'What is the name of the new app?',
-        validate: (input: string) => {
-          if (!input || input.trim() === '') {
-            return 'App name is required'
-          }
-          if (!/^[a-z][a-z0-9-]*$/.test(input)) {
-            return 'App name must start with a letter and contain only lowercase letters, numbers, and hyphens'
-          }
-          return true
-        },
-      },
+    prompts: [askForName('App')],
+    actions: [
+      ...Object.entries(APP_FOLDERS).map(([folder, destination]) =>
+        addFolder(`app-tanstack/${folder}`, destination),
+      ),
+      addWorkspace,
     ],
-    actions: () => {
-      const actions: PlopTypes.ActionType[] = []
-
-      const templateFolder = 'app-tanstack'
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 1. Create the main app in apps/{appName}/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/apps/{{ name }}',
-        base: `templates/${templateFolder}/app`,
-        templateFiles: `templates/${templateFolder}/app/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 2. Create domain package in packages/{appName}/domain/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/{{ name }}/domain',
-        base: `templates/${templateFolder}/domain`,
-        templateFiles: `templates/${templateFolder}/domain/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 3. Create service package in packages/{appName}/service/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/{{ name }}/service',
-        base: `templates/${templateFolder}/service`,
-        templateFiles: `templates/${templateFolder}/service/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 4. Create repository package in packages/{appName}/repository/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/{{ name }}/repository',
-        base: `templates/${templateFolder}/repository`,
-        templateFiles: `templates/${templateFolder}/repository/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 5. Create api (Elysia) package in packages/{appName}/api/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/{{ name }}/api',
-        base: `templates/${templateFolder}/api`,
-        templateFiles: `templates/${templateFolder}/api/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 6. Create config package in packages/configs/{appName}-config/
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/configs/{{ name }}-config',
-        base: `templates/${templateFolder}/config`,
-        templateFiles: `templates/${templateFolder}/config/**/*`,
-        globOptions: { dot: true },
-      })
-
-      // ─────────────────────────────────────────────────────────────────────────
-      // 7. Update root package.json to add new workspace path
-      // ─────────────────────────────────────────────────────────────────────────
-      actions.push({
-        type: 'modify',
-        path: '{{ turbo.paths.root }}/package.json',
-        transform: (content: string, answers: { name: string }) => {
-          const pkg = JSON.parse(content)
-          const newWorkspace = `packages/${answers.name}/*`
-
-          if (!pkg.workspaces.includes(newWorkspace)) {
-            // Insert before the last entry to keep order nice
-            const insertIndex = pkg.workspaces.length
-            pkg.workspaces.splice(insertIndex, 0, newWorkspace)
-          }
-
-          return `${JSON.stringify(pkg, null, 2)}\n`
-        },
-      })
-
-      return actions
-    },
   })
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // LIB GENERATOR - Creates a new shared library
-  // ═══════════════════════════════════════════════════════════════════════════
   plop.setGenerator('lib', {
     description: 'Create a new shared library in packages/shared/',
     prompts: [
-      {
-        type: 'input',
-        name: 'name',
-        message: 'What is the name of the new library?',
-        validate: (input: string) => {
-          if (!input || input.trim() === '') {
-            return 'Library name is required'
-          }
-          if (!/^[a-z][a-z0-9-]*$/.test(input)) {
-            return 'Library name must start with a letter and contain only lowercase letters, numbers, and hyphens'
-          }
-          return true
-        },
-      },
+      askForName('Library'),
       {
         type: 'input',
         name: 'description',
@@ -193,15 +100,6 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
         default: 'A shared library',
       },
     ],
-    actions: [
-      // Create the shared library
-      {
-        type: 'addMany',
-        destination: '{{ turbo.paths.root }}/packages/shared/{{ name }}',
-        base: 'templates/shared-lib/lib',
-        templateFiles: 'templates/shared-lib/lib/**/*',
-        globOptions: { dot: true },
-      },
-    ],
+    actions: [addFolder('shared-lib/lib', 'packages/shared/{{ name }}')],
   })
 }

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { getAppDir, getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import { getAppDir, requireApp } from '../utils/apps'
 import { compose } from './docker'
 
 /**
@@ -13,19 +13,7 @@ import { compose } from './docker'
  * View Docker container logs for an app
  */
 export async function logs(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const follow = args.includes('--follow') || args.includes('-f')
   const serviceArg = args.find((a) => a.startsWith('--service='))

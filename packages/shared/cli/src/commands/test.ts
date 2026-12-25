@@ -1,4 +1,4 @@
-import { getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import { parseAppArg, requireApp } from '../utils/apps'
 import { getRootDir, run } from '../utils/shell'
 
 const MAX_WATCHERS = 100
@@ -7,21 +7,13 @@ const MAX_WATCHERS = 100
  * Run tests via turbo: every package's, or an app's and those of the packages it is built from
  */
 export const test = async (args: string[]) => {
-  const appName = parseAppArg(args)
   const watch = args.includes('--watch') || args.includes('-w')
   const coverage = args.includes('--coverage')
   const rootDir = getRootDir()
 
   const cmd: string[] = ['turbo', 'run', 'test']
 
-  if (appName) {
-    if (!validateApp(appName)) {
-      console.error(`App "${appName}" not found`)
-      console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-      process.exit(1)
-    }
-    cmd.push('--filter', `{./apps/${appName}}...`)
-  }
+  if (parseAppArg(args)) cmd.push('--filter', `{./apps/${requireApp(args)}}...`)
 
   // A watcher never exits, so one waiting for a free slot would never start
   if (watch) cmd.push('--concurrency', String(MAX_WATCHERS))

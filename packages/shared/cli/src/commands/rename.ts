@@ -12,6 +12,9 @@ const CURRENT_SCOPE = '@code-whiskers'
 const SOURCE_FILE = /\.(tsx?|jsx?|json|hbs|md|ya?ml)$/
 const INSTALLED_OR_BUILT = ['node_modules', 'dist']
 
+const occurrencesIn = (content: string) => content.split(CURRENT_SCOPE).length - 1
+const occurrences = (count: number) => `${count} occurrence${count !== 1 ? 's' : ''}`
+
 /** Hidden folders hold caches, builds and other checkouts. Only the workflows are sources. */
 const isSource = (name: string) =>
   name === '.github' || !(name.startsWith('.') || INSTALLED_OR_BUILT.includes(name))
@@ -25,9 +28,6 @@ function filesToScan(folder: string): string[] {
   })
 }
 
-/**
- * Rename the entire project scope
- */
 export async function renameProject(args: string[]) {
   const newScope = args[0]
 
@@ -38,7 +38,6 @@ export async function renameProject(args: string[]) {
     process.exit(1)
   }
 
-  // Validate scope name format
   if (!newScope.startsWith('@')) {
     console.error('❌ Error: Scope name must start with "@"')
     console.log('Example: @my-company, @acme, @myorg')
@@ -55,17 +54,11 @@ export async function renameProject(args: string[]) {
 
   const rootDir = getRootDir()
 
-  // Confirm with user
   console.log('⚠️  This will modify files throughout the entire monorepo.')
   console.log('   Make sure you have committed any important changes!\n')
   console.log('Press Ctrl+C to cancel, or press Enter to continue...')
 
-  // Wait for user input
-  await new Promise<void>((resolve) => {
-    process.stdin.once('data', () => {
-      resolve()
-    })
-  })
+  await new Promise((resolve) => process.stdin.once('data', resolve))
 
   console.log('\n🔍 Finding files to update...\n')
 
@@ -83,17 +76,10 @@ export async function renameProject(args: string[]) {
 
       if (content !== newContent) {
         fs.writeFileSync(filePath, newContent, 'utf-8')
+        const count = occurrencesIn(content)
         filesUpdated++
-
-        // Count occurrences
-        const matches = content.match(
-          new RegExp(CURRENT_SCOPE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-        )
-        const count = matches ? matches.length : 0
         occurrencesReplaced += count
-
-        const relativePath = path.relative(rootDir, filePath)
-        console.log(`  ✅ Updated: ${relativePath} (${count} occurrence${count !== 1 ? 's' : ''})`)
+        console.log(`  ✅ Updated: ${path.relative(rootDir, filePath)} (${occurrences(count)})`)
       }
     } catch (error) {
       console.error(`  ❌ Error updating ${filePath}:`, error)
@@ -146,20 +132,12 @@ export async function previewRename(args: string[]) {
 
   for (const filePath of filesToUpdate) {
     try {
-      const content = fs.readFileSync(filePath, 'utf-8')
-      const matches = content.match(
-        new RegExp(CURRENT_SCOPE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-      )
+      const count = occurrencesIn(fs.readFileSync(filePath, 'utf-8'))
+      if (count === 0) continue
 
-      if (matches && matches.length > 0) {
-        filesAffected++
-        occurrencesFound += matches.length
-
-        const relativePath = path.relative(rootDir, filePath)
-        console.log(
-          `  📄 ${relativePath} (${matches.length} occurrence${matches.length !== 1 ? 's' : ''})`,
-        )
-      }
+      filesAffected++
+      occurrencesFound += count
+      console.log(`  📄 ${path.relative(rootDir, filePath)} (${occurrences(count)})`)
     } catch {
       // Silently skip files that can't be read
     }

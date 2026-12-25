@@ -10,25 +10,16 @@
 
 import { build } from './commands/build'
 import { clean } from './commands/clean'
-// Database commands
 import { dbGenerate, dbMigrate, dbPush, dbStudio } from './commands/db'
-// Development commands
 import { dev, serve } from './commands/dev'
-// Docker commands
 import { dockerDown, dockerUp } from './commands/docker'
-
-// Generator commands
 import { generateApp, generateLib } from './commands/generate'
 import { info } from './commands/info'
 import { logs } from './commands/logs'
-// Project commands
 import { previewRename, renameProject } from './commands/rename'
 import { reset } from './commands/reset'
 import { smoke } from './commands/smoke'
-// Utility commands
 import { status } from './commands/status'
-
-// Test commands
 import { test } from './commands/test'
 import { printHelp } from './utils/help'
 

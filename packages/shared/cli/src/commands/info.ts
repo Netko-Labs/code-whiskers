@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { getAppDir, getAppPort, getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import { getAppDir, getAppPort, requireApp } from '../utils/apps'
 import { loadEnvFile } from '../utils/shell'
 
 /**
@@ -10,19 +10,7 @@ import { loadEnvFile } from '../utils/shell'
  */
 
 export const info = async (args: string[]) => {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const envPath = join(appDir, '.env')

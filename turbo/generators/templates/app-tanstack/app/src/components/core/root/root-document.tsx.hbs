@@ -1,7 +1,7 @@
 import { ThemeProvider } from '@code-whiskers/ui/components/theme'
 import { HeadContent, Scripts } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
-import * as TanstackQuery from '~/integrations/tanstack-query/root-provider'
+import * as TanstackQuery from '~/integrations/tanstack-query'
 import type { RootDocumentProps } from './lib'
 
 // Devtools are Solid-based and must never reach the SSR bundle: dev-only lazy import.

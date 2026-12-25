@@ -11,7 +11,6 @@ export const {{ pascalCase name }}ConfigSchema = z.object({
     dev: z.boolean(),
     baseUrl: z.string().url(),
     port: z.number().int().positive(),
-    cors: z.array(z.string()),
     encryptionKey: z.string(),
   }),
   db: z.object({

@@ -1,4 +1,4 @@
-import { getAvailableApps, parseAppArg, validateApp } from '../utils/apps'
+import { requireApp } from '../utils/apps'
 import { dbMigrate } from './db'
 import { compose, dockerUp } from './docker'
 
@@ -12,19 +12,7 @@ import { compose, dockerUp } from './docker'
  * Remove an app's containers with their data, then start again from an empty, migrated database
  */
 export async function reset(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   console.log(`🔄 Resetting ${appName}...\n`)
 

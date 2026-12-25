@@ -1,12 +1,6 @@
 import { existsSync } from 'node:fs'
 import * as path from 'node:path'
-import {
-  getAppDir,
-  getAvailableApps,
-  getRepositoryDir,
-  parseAppArg,
-  validateApp,
-} from '../utils/apps'
+import { getAppDir, getRepositoryDir, requireApp } from '../utils/apps'
 import { getRootDir, loadEnvFile, run } from '../utils/shell'
 
 /**
@@ -19,19 +13,7 @@ import { getRootDir, loadEnvFile, run } from '../utils/shell'
  * Run Drizzle migrations for an app
  */
 export async function dbMigrate(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const repoDir = getRepositoryDir(appName)
@@ -50,19 +32,7 @@ export async function dbMigrate(args: string[]) {
  * Generate Drizzle schema for an app
  */
 export async function dbGenerate(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   console.log(`🗃️  Generating schema for ${appName}...`)
 
@@ -82,19 +52,7 @@ export async function dbGenerate(args: string[]) {
  * Push schema changes directly (no migration file)
  */
 export async function dbPush(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const repoDir = getRepositoryDir(appName)
@@ -115,19 +73,7 @@ export async function dbPush(args: string[]) {
  * Open Drizzle Studio for an app
  */
 export async function dbStudio(args: string[]) {
-  const appName = parseAppArg(args)
-
-  if (!appName) {
-    console.error('❌ Please specify an app with --app <name>')
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
-
-  if (!validateApp(appName)) {
-    console.error(`❌ App "${appName}" not found`)
-    console.log(`Available apps: ${getAvailableApps().join(', ')}`)
-    process.exit(1)
-  }
+  const appName = requireApp(args)
 
   const appDir = getAppDir(appName)
   const repoDir = getRepositoryDir(appName)
