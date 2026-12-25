@@ -13,8 +13,8 @@ import { LEFT_OPEN_AFTER_MS, LEFT_OPEN_LOOKBACK_MS } from './constants'
 import { messageOf, refOf } from './utils'
 
 const logger = createLogger('whiskers-review')
-/** Dropped pushes whose check is known to be done, by the id of their review. */
-const closed = new Set<string>()
+/** Dropped pushes whose check is known to be done: since when, by the id of their review. */
+const closed = new Map<string, number>()
 
 /** What the check of a review that has no verdict says. */
 const failed = (id: string, error: string): CheckResult => ({
@@ -51,7 +51,7 @@ export async function failReview(
 async function closing(review: Review, work: Promise<void>): Promise<void> {
   try {
     await work
-    closed.add(review.id)
+    closed.set(review.id, Date.now())
   } catch (error) {
     const about = { ...refOf(review), headSha: review.headSha, err: messageOf(error) }
     logger.warn(about, 'the check of a dropped push is open')
@@ -74,8 +74,9 @@ export async function closeUnreviewed(review: Review): Promise<void> {
  * seconds, and pushes still reach it. Nothing else looks at a commit that is not the newest.
  */
 export async function closeLeftOpen(now = Date.now()): Promise<void> {
-  const from = new Date(now - LEFT_OPEN_LOOKBACK_MS)
-  const dropped = await getDroppedReviews(from, new Date(now - LEFT_OPEN_AFTER_MS))
+  const from = now - LEFT_OPEN_LOOKBACK_MS
+  for (const [id, since] of closed) if (since < from) closed.delete(id)
+  const dropped = await getDroppedReviews(new Date(from), new Date(now - LEFT_OPEN_AFTER_MS))
   for (const review of dropped) {
     if (closed.has(review.id)) continue
     const ref = refOf(review)

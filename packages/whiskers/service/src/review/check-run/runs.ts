@@ -41,10 +41,10 @@ function withoutCheck(ref: PrRef, headSha: string) {
   }
 }
 
-/** Our runs on a commit, also those of workers that stopped or run beside us. */
+/** All our runs on a commit, also those of workers that stopped or run beside us. */
 async function listRuns({ owner, repo }: PrRef, headSha: string): Promise<CheckRun[]> {
   const octokit = await octokitFor(owner, repo)
-  const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
+  return await octokit.paginate('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
     owner,
     repo,
     ref: headSha,
@@ -53,7 +53,6 @@ async function listRuns({ owner, repo }: PrRef, headSha: string): Promise<CheckR
     filter: 'all',
     per_page: 100,
   })
-  return data.check_runs
 }
 
 const openRunsOf = (ref: PrRef, runs: CheckRun[]): number[] =>

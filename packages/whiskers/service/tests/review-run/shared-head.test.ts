@@ -30,6 +30,7 @@ const ABOUT_2 = 'This is about #2.'
 const A_LIST_READ_MS = 50
 /** By then the end of a run is another second, unless GitHub was told when it was. */
 const LONGER_THAN_A_SECOND_MS = 1_100
+const A_PAGE_AND_MORE = 120
 const REPO = { owner: 'acme', repo: 'shop' }
 
 useFakeWorld()
@@ -128,6 +129,16 @@ describe('a commit that is the head of two pull requests', () => {
         summary: expect.stringMatching(new RegExp(`^${ABOUT_2}[^]*Rounds twice`)),
       },
     })
+  })
+
+  test('says it also when more runs were made since than fit on one page', async () => {
+    await read(two, 'Rounds twice')
+    const done = { status: 'completed', conclusion: 'failure', detailsUrl: null, output: null }
+    for (let id = 2; id <= A_PAGE_AND_MORE; id++) {
+      github.checks.push({ id, name: CHECK_NAME, headSha: sha('a'), about: '1', ...done })
+    }
+    await read(one)
+    expect(shown()).toMatchObject({ about: '2', conclusion: 'failure' })
   })
 
   test('is never green in between, nor names the other pull request twice', async () => {
