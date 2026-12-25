@@ -159,11 +159,13 @@ the page fills the screen and `ConsoleTabBar` sits under the thumb: the four pla
   <TopbarActions><Button size="sm" onClick={add}><NewLabel thing="note" /></Button></TopbarActions>
   ```
 
-- **Command menu** (`command-palette`): issues by title or pasted id and pull requests by title,
-  `owner/repo#n` or pasted link, each with its ring, then every page, every project and the actions,
-  which work from any page. It says "Searching…" while an answer is due, what was not searched when
-  one failed, and "Nothing matches" only once everything has answered. Every word typed has to be in
-  a line. A test holds the menu to the route tree, so a new page is found or the test says so.
+- **Command menu** (`command-palette`): issues by title, pasted id or stack trace and pull requests
+  by title, `owner/repo#n` or pasted link, each with its ring, then every page, every project and the
+  actions, which work from any page. Of a stack trace only the error is looked for (`errorLineOf`), as
+  in the search on Issues: no title holds the frames. It says "Searching…" while an answer is due,
+  what was not searched when one failed, and "Nothing matches" only once everything has answered.
+  Every word typed has to be in a line. A test holds the menu to the route tree, so a new page is
+  found or the test says so.
 - **Shortcuts sheet** (`shortcuts-sheet`, `?`) lists `SHORTCUT_GROUPS`, less what this window has no
   use for. A test compares its keys for the inbox and for an issue with the `aria-keyshortcuts` on
   their buttons, so a new key goes on both.

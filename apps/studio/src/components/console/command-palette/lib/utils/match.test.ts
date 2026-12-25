@@ -18,11 +18,14 @@ test('what was found by a pasted address is on offer, and nothing else is', () =
   expect(fitOf(pasted, ['Pull requests', '', 'reviews'])).toBe(0)
 })
 
-test('of a pasted stack trace the server is asked for as much as it takes, and what it finds stays', () => {
-  const pasted = `TypeError: price is undefined ${'at renderLine (basket.tsx:48:21) '.repeat(20)}`
+test('of a pasted stack trace the server is asked for the error, and what it finds stays', () => {
+  const pasted = `Uncaught TypeError: price is undefined ${'at renderLine (basket.tsx:48:21) '.repeat(20)}`
   const asked = needleOf(pasted)
-  expect(asked).toHaveLength(200)
-  expect(pasted).toStartWith(asked)
+  expect(asked).toBe('TypeError: price is undefined')
   const issue = issueCommand(issueRow({ title: 'Basket is empty' }), 'web', asked)
   expect(fitOf(pasted, wordsOf(issue))).toBeGreaterThan(0)
+})
+
+test('of a longer text it is asked for as much as it takes', () => {
+  expect(needleOf(`Error: ${'the basket is empty '.repeat(20)}`)).toHaveLength(200)
 })

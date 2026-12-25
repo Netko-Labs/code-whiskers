@@ -11,6 +11,7 @@ import {
 } from '@/components/shared/toolbar'
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../scope-picker'
+import { errorLineOf } from '../shared/error-line'
 import { shortRelease } from '../shared/issue-lifecycle'
 import {
   DEFAULT_SORT,
@@ -26,7 +27,7 @@ import {
 
 export function IssueListToolbar({ kind, search, update }: IssueListToolbarProps) {
   const options = useFilterOptions(search)
-  const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q }))
+  const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q }), errorLineOf)
   const status = statusOf(kind, search)
 
   return (
