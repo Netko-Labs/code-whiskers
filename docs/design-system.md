@@ -408,10 +408,11 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
 `size="page" | "inline"`) is what the other three are made of:
 
 - **`NoMatches`**: a filter or a search left nothing. It makes the sentence from the `noun`, the
-  `query` and whether something else narrows the list, and offers to clear them. A way to something
-  that does match (`action`) comes before that, a wider place to look (`secondary`) after it. It is
-  a status: whoever is still typing hears it. A menu says `nothingMatches(query)`. Both quote what
-  was typed with `quoteOf`, a pasted stack trace by its beginning.
+  `query` and whether something else narrows the list, and offers to clear them. On a tab the noun
+  names what was looked through: "No unresolved issue matches …". A way to something that does match
+  (`action`) comes before clearing, a wider place to look (`secondary`) after it. It is a status:
+  whoever is still typing hears it. A menu says `nothingMatches(query)`. Both quote what was typed
+  with `quoteOf`, a pasted stack trace by its beginning.
 - **`NotFound`**: the page of one thing that is not there, with the way `back` to its list.
 - **`ErrorState`**: it did not load. The `title` names what: "Releases did not load", "The release
   did not load". The reason comes from the frame (`ErrorDescription`, which the shell fills with

@@ -14,6 +14,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import { type Cursor, decodeCursor, encodeCursor } from '../shared/cursor'
+import { containsPattern, says } from '../shared/sql'
 import { needsAttention } from './attention'
 import { REGRESSED_WINDOW_MS, RETURNED_WINDOW_MS } from './constants'
 import { ISSUE_ROW_COLUMNS, toIssueRows } from './issue-row'
@@ -28,10 +29,6 @@ const SORTS = {
 
 const isDateSort = (sort: IssueListQuery['sort']) => sort === 'last_seen' || sort === 'first_seen'
 
-function likePattern(text: string): string {
-  return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
-}
-
 function hasEventWhere(column: 'environment' | 'release', value: string): SQL {
   return sql`exists (
     select 1 from event e where e.issue_id = "issue"."id" and ${sql.raw(`e.${column}`)} = ${value}
@@ -40,8 +37,7 @@ function hasEventWhere(column: 'environment' | 'release', value: string): SQL {
 
 /** Both lines of a row in the list: what broke, and where. */
 function textWhere(text: string): SQL | undefined {
-  const pattern = likePattern(text)
-  return or(ilike(issueTable.title, pattern), ilike(issueTable.culprit, pattern))
+  return or(says(issueTable.title, text), ilike(issueTable.culprit, containsPattern(text)))
 }
 
 function openSince(column: AnyColumn, windowMs: number, now: Date): SQL | undefined {
