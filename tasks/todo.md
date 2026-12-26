@@ -30,15 +30,24 @@ Done when the key exists (the workflow's header has the four commands), a Depend
 its CI run by itself, and the dispatch step, the two permissions for it and the fallbacks in `ci.yml`
 are deleted.
 
-## The sign-in page loads the whole console
+## A deploy makes every browser fetch all scripts again
 
-Signing in fetches 580 KB of scripts as gzip, the console's pages among them, and caches them for a
-year. `"sideEffects": false` in `apps/studio/package.json` is no way out by itself: it cuts 15 to 29 %
-of that and splits a page into 160 to 205 files, which on a slow phone makes every console page slower
-(the inbox 5.2 s instead of 4.3 s).
+Some 300 of the 400 KB a page loads are libraries. They share a file with what three pages or more
+use, and its name changes with every build. Taking all of `node_modules` apart is no way out: the
+router's client imports our routes, and files that import each other in a circle do not start.
 
-Done when the sign-in page loads none of the console's pages, and no console page takes longer to
-show on slow 4G than it does today.
+Done when a second visit after a deploy that touched no library fetches about 100 KB, and a first
+visit is no slower on slow 4G than it is today.
+
+## Two rough edges in the console
+
+In the first seconds of a visit nothing says that a page is on its way: while its script hangs, the
+address and the sidebar name the new page and the old one stays. And when a decision about several
+issues is refused for some of them, that message takes the place of the one with Undo, so what did go
+through can only be reopened from its tab.
+
+Done when a page that takes longer than a second to arrive says that it is loading, and a refusal in
+part still offers Undo for the rest.
 
 ## What only the real GitHub can show
 
