@@ -90,6 +90,14 @@ export function goneNote(count: number): string | null {
   return `${what} about something closed, deleted or no longer logged.`
 }
 
+/** Another item opens in its place, and nobody should take that one for the one they were sent. */
+export function notHereNote({ counts, beyond }: Pick<TriageModel, 'counts' | 'beyond'>): string {
+  const isWhole = counts.total !== null && !counts.isFloor && beyond.count === 0
+  return isWhole
+    ? 'Not opened: that item is not in this list. Somebody may have dealt with it.'
+    : 'Not opened: that item is not among what is loaded here.'
+}
+
 /** What went on in the last day while nothing needed anyone; null until the worker has said it. */
 export function dayNote(totals: WhiskersOverview['totals'] | undefined): string | null {
   if (!totals) return null

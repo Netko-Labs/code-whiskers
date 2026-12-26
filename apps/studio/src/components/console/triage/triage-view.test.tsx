@@ -41,7 +41,7 @@ const inbox = (seed: ConsoleSeed = {}, search: TriageSearch = {}, bucket: Triage
 
 describe('the rows', () => {
   test('say why each is here, in words, and never in capitals or codes', async () => {
-    const words = wordsOf(await inbox(FULL))
+    const words = proseOf(await inbox(FULL))
     expect(words).toContain('Came back in checkout@4.12.1 · 19 events · project 1')
     expect(words).toContain('1 to fix · web#7')
     expect(words).toContain('14 log lines this hour · checkout-api')
@@ -59,7 +59,7 @@ describe('the rows', () => {
 
   test('a log pattern that repeats an open issue is not a second row', async () => {
     const repeated = patternRow({ issueId: 'issue-1', hourly: [0, 14] })
-    const words = wordsOf(await inbox({ waiting: [issueRow()], patterns: [repeated] }))
+    const words = proseOf(await inbox({ waiting: [issueRow()], patterns: [repeated] }))
     expect(words).toContain('New · 19 events · 14 log lines · project 1')
     expect(words).not.toContain('14 log lines this hour')
   })
@@ -167,7 +167,7 @@ describe('what is open beside the list', () => {
     const snoozedUntil = new Date(AT.getTime() + 24 * 60 * 60 * 1000)
     const records = [triageRecord({ status: 'snoozed', snoozedUntil })]
     const html = await inbox({ ...FULL, records }, {}, 'snoozed')
-    expect(wordsOf(html)).toMatch(/Snoozed until .+ · web#7/)
+    expect(proseOf(html)).toMatch(/Snoozed until .+ · web#7/)
     expect(html).toMatch(/<button[^>]*aria-keyshortcuts="s"[^>]*>Unsnooze/)
   })
 })
@@ -182,7 +182,7 @@ describe('"Show done"', () => {
 
   test('lists what was decided and by whom, with the way back', async () => {
     const html = await inbox({ ...FULL, records: [done] }, { done: 1 })
-    expect(wordsOf(html)).toContain('Done by Ada Lovelace · web#7')
+    expect(proseOf(html)).toContain('Done by Ada Lovelace · web#7')
     expect(wordsOf(html)).not.toContain('Came back')
     expect(html).toMatch(/<button[^>]*aria-keyshortcuts="e"[^>]*>.*?Move back/)
   })
@@ -190,7 +190,7 @@ describe('"Show done"', () => {
   test('a pull request merged since has nothing left to decide', async () => {
     const pulls = [pullRow({ state: 'merged' })]
     const html = await inbox({ pulls, records: [done] }, { done: 1 })
-    expect(wordsOf(html)).toContain('Done by Ada Lovelace · web#7 · merged since')
+    expect(proseOf(html)).toContain('Done by Ada Lovelace · web#7 · merged since')
     expect(html).not.toContain('Move back')
   })
 

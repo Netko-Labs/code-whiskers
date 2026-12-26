@@ -1,6 +1,7 @@
 import { useDocumentKeydown, useHeldEnter, useStrayClicks } from '@/shared/dom-events'
 import { useStoredMotion } from '@/shared/motion'
 import { useGithubSync } from '../../../shared/console-data'
+import { useFollowedNames } from '../../../shared/followed-names'
 import { useOutageWatch } from '../../../shared/outage'
 import { focusPageToScroll, usePageFocus } from '../../../shared/page-focus'
 import { useGlobalShortcuts } from './use-global-shortcuts'
@@ -16,7 +17,7 @@ export function useShellEffects(): void {
   useHeldEnter()
   usePageFocus()
   useDocumentKeydown(focusPageToScroll)
-  useGithubSync()
+  useFollowedNames(useGithubSync())
   useOutageWatch()
   usePagesAtHand()
 }

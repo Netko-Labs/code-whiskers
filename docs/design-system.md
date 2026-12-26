@@ -131,7 +131,8 @@ shell with `useStoredMotion`); read it with `usePrefersReducedMotion` from `@/sh
 inset panel (`rounded-xl border shadow-panel`) with a 44px top bar. Below `lg` the icon rail is the
 nav: a door into each surface (`RAIL_ITEMS`) and **More**, the whole sidebar in a sheet. Below `md`
 the page fills the screen and `ConsoleTabBar` sits under the thumb: the four places you act
-(`TAB_ITEMS`) and the same More.
+(`TAB_ITEMS`) and the same More. What the browser draws above it has the ground of the page in
+either theme (`ThemeColor`).
 
 - **Sidebar** (`console-nav`): workspace switcher (GitHub installations; "Connect GitHub" when none;
   what it picks is `?org=` and goes along from page to page), search button (⌘K), `NAV_PRIMARY`
@@ -251,7 +252,8 @@ the filters, `ClearFilters`, `ToolbarSpacer`, `ToolbarSearch`, `SortMenu`, the r
 
 - **The scope** is one repository, or a project nobody linked to one yet. Its menu starts with what
   needs somebody, finds the rest by name, and names an owner only where the list holds more than
-  one.
+  one. When GitHub renames what is picked, or its organization, an open tab goes along
+  (`useFollowedNames`); an address kept from before says that nothing by that name is here.
 - **A filter is one button** that says what it filters by and, once something is chosen, what that
   is. `FacetMenu` takes one choice (`allLabel` lifts it), `FilterMenu` several ("Lessons +2"),
   `FilterToggle` is on or off. Each has an icon. One choice closes its menu, several leave it open.
@@ -317,7 +319,8 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
   line; a button stays in the middle, or goes under the words when they need the width.
 - **Short of room** a name is cut last. What stands beside it on one line wears `GIVES_WAY` with the
   least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts,
-  never starts with it: `FACT_DOT` (`@/shared/facts`).
+  never starts with it: `FACT_DOT` (`@/shared/facts`). Why a row is here and where goes into
+  `facts` of `DataRowText`: a narrow row shows all of it, and breaks no name at its hyphen.
 - **Column labels** are a `DataListHeader`. A table that draws its own rows wears `COLUMN_LABELS`.
 - **Bands** by kind, owner or state say how many they hold. A band of time never does: a list by
   time ends where a page does, and its last day goes on after it.
@@ -807,7 +810,9 @@ words.
   newer arrives above it, and also when its own row leaves by itself: an alert that calmed down, a
   pull request somebody merged, one a teammate put away. Once its reader dealt with it the one in
   its place opens (`nextSelection`, `followEntry`; `?sel=` follows), also when that was done on the
-  item's own page and Back leads here (`anchorLeft`).
+  item's own page and Back leads here (`anchorLeft`). An address that names an item without a row,
+  the link of a teammate or yesterday's tab, says so in a toast (`notHereNote`): the item that opens
+  instead is another one.
 - **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was
   decided in the last seven days, the last decision first, by whom, and with "Move back". The count
   and the title are the top bar's. With nothing in the list only **Show done** stays, and the scope

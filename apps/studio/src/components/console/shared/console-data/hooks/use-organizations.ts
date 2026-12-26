@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { type Organization, organizationsQuery, syncGithub } from '@/integrations/studio-api'
 import { formatNames } from '@/shared/format-names'
 import type { ConsoleOrg } from '../../console-model'
@@ -27,8 +27,8 @@ export function useOrganizations(): OrganizationsResult {
   return { orgs: data.map(toConsoleOrg), status: data.length > 0 ? 'ready' : 'none' }
 }
 
-/** Pulls installations from GitHub once per console session. */
-export function useGithubSync(): void {
+/** Pulls installations from GitHub once per console session, and again when that is asked for. */
+export function useGithubSync(): () => void {
   const queryClient = useQueryClient()
   const { mutate } = useMutation({
     mutationFn: () => syncGithub(),
@@ -45,7 +45,8 @@ export function useGithubSync(): void {
     },
   })
 
-  useEffect(() => {
-    mutate()
-  }, [mutate])
+  const sync = useCallback(() => mutate(), [mutate])
+
+  useEffect(sync, [sync])
+  return sync
 }

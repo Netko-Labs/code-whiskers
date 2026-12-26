@@ -80,6 +80,8 @@ export type SelectionRequest = {
   requestedId: string | undefined
   /** Every list has answered, so what is not here is not anywhere. */
   isSettled: boolean
+  /** What to say of an address whose item was never open here, and is not in the list. */
+  notHere: string
   follow: FollowEntry
 }
 

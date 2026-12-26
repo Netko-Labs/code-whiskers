@@ -24,7 +24,26 @@ export async function getReopenings(since: Date): Promise<Reopening[]> {
     .sort((a, b) => a.at.getTime() - b.at.getTime())
 }
 
-/** The newest event there was by then: the one it came back on, unless its snooze was over. */
+async function issueAsCause(issueId: string): Promise<ReopeningCause | undefined> {
+  const [issue] = await db
+    .select({
+      issueId: issueTable.id,
+      projectId: issueTable.projectId,
+      receivedAt: issueTable.lastSeen,
+      release: issueTable.lastRelease,
+      message: columnWithoutCredentials(issueTable.title),
+      level: issueTable.level,
+    })
+    .from(issueTable)
+    .where(eq(issueTable.id, issueId))
+    .limit(1)
+  return issue && { ...issue, id: null, environment: null }
+}
+
+/**
+ * The newest event there was by then: the one it came back on, unless its snooze was over. An issue
+ * outlives its events, so a snooze may end after the last of them was deleted.
+ */
 export async function getReopeningCause({
   issueId,
   at,
@@ -44,5 +63,5 @@ export async function getReopeningCause({
     .where(and(eq(eventTable.issueId, issueId), lte(eventTable.receivedAt, at)))
     .orderBy(desc(eventTable.receivedAt))
     .limit(1)
-  return cause
+  return cause ?? (await issueAsCause(issueId))
 }

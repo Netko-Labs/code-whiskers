@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { IssueListQuerySchema, issueTable } from '@code-whiskers/whiskers-domain'
+import { eventTable, IssueListQuerySchema, issueTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { runAlertPass } from '../src/alerts'
@@ -65,6 +65,25 @@ test('studio hears of it once, as of something no event did', async () => {
   const back = { issueId, kind: 'unarchived', eventId: null, release: null, at: now.toISOString() }
   expect(told()).toMatchObject([back, back])
   expect(told()[0]).toMatchObject({ projectId: '1', level: 'error', repository: 'acme/shop' })
+})
+
+test('studio hears of one whose events are all deleted by then', async () => {
+  const now = new Date()
+  const issueId = await addSnoozed(before(now, MIN / 2), { title: 'RangeError in pricing' })
+  await db.delete(eventTable)
+  await runAlertPass(now)
+  await runAlertPass(new Date(now.getTime() + MIN))
+  expect(told()).toMatchObject([
+    {
+      issueId,
+      projectId: '1',
+      kind: 'unarchived',
+      eventId: null,
+      at: now.toISOString(),
+      title: 'RangeError in pricing',
+      level: 'error',
+    },
+  ])
 })
 
 test('studio away does not keep it from coming back', async () => {

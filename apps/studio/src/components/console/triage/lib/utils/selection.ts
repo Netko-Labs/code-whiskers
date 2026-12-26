@@ -32,6 +32,13 @@ export function nextSelection(
   return requestedId === undefined && isSettled ? entries[0] : undefined
 }
 
+/** Whether the address names what was open here. A teammate's link or yesterday's tab may not. */
+export const wasOpenHere = (
+  { requestedId }: Pick<SelectionRequest, 'requestedId'>,
+  anchor: SelectionAnchor | null,
+): boolean =>
+  anchor !== null && (anchor.requestedId === requestedId || anchor.entry.item.id === requestedId)
+
 /** Null for one without a row, whose anchor stays what it was. */
 export function anchorOf(
   { entries, view, requestedId }: SelectionRequest,

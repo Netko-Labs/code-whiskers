@@ -16,7 +16,7 @@ export function ReleaseDeployRow({ deploy }: ReleaseDeployRowProps) {
       </DataRowLead>
       <DataRowText
         title={deploy.environment}
-        description={deploy.name ? `${label} · ${deploy.name}` : label}
+        facts={deploy.name ? `${label} · ${deploy.name}` : label}
       />
       {deploy.url && (
         <a
@@ -24,7 +24,10 @@ export function ReleaseDeployRow({ deploy }: ReleaseDeployRowProps) {
           target="_blank"
           rel="noreferrer"
           title={deploy.url}
-          className={cn(QUIET_LINK, 'tap-room max-w-40 truncate text-2xs text-muted-foreground')}
+          className={cn(
+            QUIET_LINK,
+            'tap-room max-w-40 truncate text-2xs text-muted-foreground leading-5',
+          )}
         >
           {hostOf(deploy.url)}
         </a>

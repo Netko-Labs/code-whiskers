@@ -19,6 +19,7 @@ import { resolveScope, UNSCOPED } from '../../../shared/console-scope'
 import type { TriageEntries, TriageRequest } from '../types'
 import { bucketEntries, entriesOf } from './entries'
 import { settledOf, triageModelOf } from './model'
+import { notHereNote } from './words'
 
 const ITEMS = itemsOf({
   waiting: [issueRow({ id: 'a' }), issueRow({ id: 'b', title: 'RangeError in pricing' })],
@@ -170,6 +171,20 @@ describe('what a list leaves out', () => {
       '2 more decisions were about something closed, deleted or no longer logged.',
     ])
   })
+})
+
+test('an item that is not here was dealt with, unless there is more than what is loaded', () => {
+  const cut = { sources: { ...ANSWERED, reviews: { ...READY, isCut: true } } }
+  const noteWith = (patch: Partial<TriageEntries>) => notHereNote(modelOf({}, patch))
+  expect(noteWith({})).toEndWith('is not in this list. Somebody may have dealt with it.')
+  for (const patch of [
+    without('issues'),
+    cut,
+    { beyond: beyondOf(4) },
+    { beyond: beyondOf(null) },
+  ]) {
+    expect(noteWith(patch)).toEndWith('is not among what is loaded here.')
+  }
 })
 
 describe('what the address asks', () => {

@@ -1,6 +1,11 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
-import { IssueListQuerySchema, issueTable, type SentryEvent } from '@code-whiskers/whiskers-domain'
+import {
+  eventTable,
+  IssueListQuerySchema,
+  issueTable,
+  type SentryEvent,
+} from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { evaluateRule, previewCondition } from '../src/alerts'
 import { ingestEvent, insertProject } from '../src/mutations'
@@ -36,6 +41,13 @@ const TELLERS: [string, (issueId: string) => Promise<unknown>][] = [
   ['its events', async (issueId) => getIssueEvents(issueId, { limit: 1 })],
   ['its trace', async () => getTraceContext(TRACE)],
   ['its return', async (issueId) => getReopeningCause({ issueId, kind: 'regressed', at: NOW })],
+  [
+    'its return, all of its events deleted',
+    async (issueId) => {
+      await db.delete(eventTable)
+      return getReopeningCause({ issueId, kind: 'unarchived', at: NOW })
+    },
+  ],
   ['a review', async () => getRepositoryIssues('acme/shop')],
   ['an alert on a new issue', async () => firingsOf('new_issue')],
   ['an alert on a frequent one', async () => firingsOf('issue_frequency')],

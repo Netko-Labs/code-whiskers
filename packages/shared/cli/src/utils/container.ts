@@ -40,7 +40,8 @@ export function startContainer(
 
   const logFile = path.join(folder, 'output.log')
   const log = fs.openSync(logFile, 'a')
-  const child = Bun.spawn(['sh', '-c', deploy.startCommand], {
+  // As Railpack's image does it: bash hands its place to the last command, which then hears a stop.
+  const child = Bun.spawn(['bash', '-c', deploy.startCommand], {
     cwd: folder,
     env: {
       // Not the caller's PATH: `bun run` puts the checkout's node_modules/.bin on it.
@@ -53,7 +54,7 @@ export function startContainer(
       DATABASE_URL: databaseUrl,
     },
     stdio: ['ignore', log, log],
-    // Its own process group: the command is a shell with the server below it.
+    // Its own process group: an older bash stays, with the server below it.
     detached: true,
   })
   return { appName, folder, url, databaseUrl, logFile, process: child }

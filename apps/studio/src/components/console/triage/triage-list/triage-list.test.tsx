@@ -51,6 +51,7 @@ test('who has an item has their place in its row before their name is known', as
 
 test('where a row folds the place at the end of its line is not what is cut', async () => {
   const html = await inboxWith(() => undefined)
-  const [, line = ''] = html.match(/data-slot="row-description"([^>]*)>[^<]*project 1</) ?? []
+  const [, line = ''] =
+    html.match(/data-slot="row-description"([^>]*)>(?:(?!row-title).)*project 1</) ?? []
   expect(line).toContain('@max-2xl/list:whitespace-normal')
 })
