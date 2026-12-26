@@ -4,22 +4,32 @@ import { join } from 'node:path'
 import { parseAst } from 'vite'
 import { readSources } from '@/shared/read-sources'
 
-type Syntax = { type?: unknown; name?: unknown; callee?: Syntax; property?: Syntax }
+type Syntax = {
+  type?: unknown
+  name?: unknown
+  body?: unknown
+  callee?: Syntax
+  property?: Syntax
+  arguments?: unknown[]
+}
 
 const UI = '../../../packages/shared/ui/src'
 /** Told by its name, since a call may as well only make something, as `z.object()` does. */
 const SETS_GOING =
   /^(?:add|fetch|init|listen|observe|on|register|set|start|subscribe|watch)(?![a-z])/
+/** These call the function they are given before they return. */
+const CALLS_AT_ONCE = /^(?:every|filter|find|flatMap|forEach|from|map|reduce|some|sort)(?![a-z])/
 
-/** Whether a value sets something going while it is made. What stands in a function waits. */
-function setsGoing(node: unknown): boolean {
-  if (Array.isArray(node)) return node.some(setsGoing)
+/** Whether a value sets something going while it is made. A function waits, unless it `isCalled`. */
+function setsGoing(node: unknown, isCalled = false): boolean {
+  if (Array.isArray(node)) return node.some((each) => setsGoing(each, isCalled))
   if (typeof node !== 'object' || node === null) return false
-  const { type, callee } = node as Syntax
-  if (String(type).includes('Function')) return false
+  const { type, callee, arguments: given, ...rest } = node as Syntax
+  if (String(type).includes('Function')) return isCalled && setsGoing(rest.body)
   const called = String(callee?.property?.name ?? callee?.name)
-  if (type === 'AssignmentExpression' || SETS_GOING.test(called)) return true
-  return Object.values(node).some(setsGoing)
+  if (type === 'AssignmentExpression' || type === 'ExpressionStatement') return true
+  if (SETS_GOING.test(called) || setsGoing(callee, true)) return true
+  return setsGoing(given, CALLS_AT_ONCE.test(called)) || setsGoing(Object.values(rest), isCalled)
 }
 
 function actsOnImport(text: string, path: string): boolean {
@@ -59,7 +69,10 @@ test.each([
   ['export const stop = store.subscribe(sync)', true],
   ['export default register()', true],
   ['export const timer = setInterval(sync, 1000)', true],
+  ["export const name = (() => { window.name = 'console' })()", true],
+  ['export const stops = names.map((name) => register(name))', true],
   ['export const listen = () => store.subscribe(sync)', false],
+  ['export const listeners = names.map((name) => () => register(name))', false],
   ["'use client'\nimport { cva } from 'cva'\nexport const variants = cva('')", false],
 ])('%j acts: %p', (text, isActing) => {
   expect(actsOnImport(text, 'module.ts')).toBe(isActing)
