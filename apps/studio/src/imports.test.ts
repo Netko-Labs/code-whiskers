@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseAst } from 'vite'
-import { pathsWhere } from '@/shared/read-sources'
+import { readSources } from '@/shared/read-sources'
 
 const UI = '../../../packages/shared/ui/src'
 
@@ -13,10 +15,25 @@ function actsOnImport(text: string, path: string): boolean {
   })
 }
 
-test('no module acts by being imported: the browser never gets one that nobody uses', async () => {
-  const acting = await pathsWhere('.', actsOnImport)
-  expect(acting.filter((path) => !path.startsWith('server/'))).toEqual(['client.tsx'])
-  expect(await pathsWhere(UI, actsOnImport)).toEqual([])
+async function modulesOf(folder: string) {
+  const sources = await readSources(folder)
+  const inBrowser = sources.filter(({ path }) => !path.startsWith('server/'))
+  return inBrowser.map(({ path, text }) => ({ path: join(import.meta.dir, folder, path), text }))
+}
+
+/** By this the build leaves out of a page every module that nobody on it takes a name from. */
+function inertModules(): RegExp {
+  const config = readFileSync(join(import.meta.dir, '../vite.config.ts'), 'utf8')
+  return new RegExp(config.match(/INERT_MODULES = \/(.+)\/$/m)?.[1] ?? 'the config names none')
+}
+
+test('only the entry acts by being imported, and the build is told so of every other', async () => {
+  const modules = [...(await modulesOf('.')), ...(await modulesOf(UI))]
+  const entry = [join(import.meta.dir, 'client.tsx')]
+  const isInert = inertModules()
+  const acting = modules.filter(({ path, text }) => actsOnImport(text, path))
+  expect(acting.map(({ path }) => path)).toEqual(entry)
+  expect(modules.map(({ path }) => path).filter((path) => !isInert.test(path))).toEqual(entry)
 })
 
 test.each([
