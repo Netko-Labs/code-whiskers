@@ -3,11 +3,11 @@ import type { MergeGroupEvent, Review } from '@code-whiskers/whiskers-domain'
 import { hasGithubApp } from '../../github-access'
 import { isLeftByPause } from '../../mutations'
 import {
+  getEarlierVerdict,
   getLoopHistory,
   getNewestAttempt,
   getReview,
   getStandingReview,
-  isHeldByVerdict,
 } from '../../queries'
 import { dropStudioCache } from '../../shared/studio'
 import { asCode } from '../../shared/words'
@@ -74,10 +74,10 @@ async function standingOf(ref: PrRef): Promise<CheckCompletion> {
   const isLastWord = attempt.headSha === headSha && isBeingTold(attempt)
   const review = isLastWord ? attempt : await getStandingReview(ref, headSha)
   if (review) return queuedVerdict(ref, await checkOf(ref, review))
+  if (attempt.headSha !== headSha || !isLeftByPause(attempt)) return withoutVerdict(ref, attempt)
   // Reviews are on again, and the check of the pull request still passes unread.
-  const isUnread = attempt.headSha === headSha && isLeftByPause(attempt)
-  const isLetThrough = isUnread && !(await isHeldByVerdict(attempt))
-  return isLetThrough ? leftUnread(ref) : withoutVerdict(ref, attempt)
+  const before = await getEarlierVerdict(attempt)
+  return before === 'held' ? withoutVerdict(ref, attempt) : leftUnread(ref, before === 'cleared')
 }
 
 /**

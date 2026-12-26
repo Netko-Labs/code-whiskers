@@ -263,11 +263,12 @@ A coding agent merges nothing unread: `merge_pr` refuses a commit without a verd
 of a layer below, also with `auto: true`, and auto-merge that an agent turned on before is turned
 off, also on the layers above. What a person turned on goes through.
 
-A commit that its last verdict held stays held when a pause cuts another review of it short. Once
-reviews are resumed, a commit from the pause keeps its check until somebody pushes or asks for a
-review, and until then a merge brief from before says that nobody read it. A pull request that still
-waits for a check, because its branch came to require it after the last push, gets one with the
-next, or when it is closed and opened again.
+A commit that its last verdict held stays held when a pause cuts another review of it short; one
+that it cleared passes, and the check says that nobody read it again. Once reviews are resumed, a
+commit from the pause keeps its check until somebody pushes or asks for a review, and until then a
+merge brief from before says that nobody read it. A pull request that still waits for a check,
+because its branch came to require it after the last push, gets one with the next, or when it is
+closed and opened again.
 
 Beside the switches stand two lists of paths. What counts as docs starts as `*.md` and `docs/**`.
 What is not reviewed starts empty and adds to [what is never read](#what-a-push-sets-off): no model

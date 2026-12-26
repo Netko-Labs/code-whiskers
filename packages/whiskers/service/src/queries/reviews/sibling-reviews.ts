@@ -44,10 +44,10 @@ export const isOvertaken = (review: Review): Promise<boolean> => {
 }
 
 /**
- * Whether the last verdict on the commit of a review that never took place does not clear it. One
- * about another base branch is about another diff.
+ * What the last verdict before a review that never took place did to its commit. One about another
+ * base branch is about another diff.
  */
-export const isHeldByVerdict = async (review: Review): Promise<boolean> => {
+export const getEarlierVerdict = async (review: Review): Promise<'cleared' | 'held' | null> => {
   const [last] = await db
     .select({
       verdict: reviewTable.verdict,
@@ -65,5 +65,6 @@ export const isHeldByVerdict = async (review: Review): Promise<boolean> => {
     )
     .orderBy(desc(reviewTable.createdAt))
     .limit(1)
-  return !!last && last.verdict !== 'approve' && isSameBase(last.baseRef, last.baseNow)
+  if (!last || !isSameBase(last.baseRef, last.baseNow)) return null
+  return last.verdict === 'approve' ? 'cleared' : 'held'
 }

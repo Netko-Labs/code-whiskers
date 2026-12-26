@@ -77,9 +77,10 @@ export function completionOf(ref: PrRef, headSha: string, result: CheckResult): 
     }
   }
   if ('isPaused' in result) {
+    const summary = pausedNote(result.isCleared)
     return {
       conclusion: 'neutral',
-      output: { title: 'Reviews are paused', summary: pausedNote(), annotations: [] },
+      output: { title: 'Reviews are paused', summary, annotations: [] },
     }
   }
   if ('stopped' in result) {

@@ -21,7 +21,7 @@ export {
   findingTitleOf,
 } from './parse'
 export { renderLetGo, renderRulingMarker, renderStillOpen } from './rulings'
-export { heldNote, pausedNote, quote, runAgainHint } from './text'
+export { heldNote, pausedNote, quote, runAgainHint, unreadWord } from './text'
 export type {
   FindingIdentity,
   FindingText,
