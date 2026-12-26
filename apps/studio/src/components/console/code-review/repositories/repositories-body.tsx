@@ -2,7 +2,7 @@ import { Button, buttonVariants } from '@code-whiskers/ui/components/button'
 import { EmptyState, ErrorState, LoadNote, NoMatches } from '@/components/shared/empty-state'
 import { countOf } from '@/components/shared/stats'
 import { ConnectGithub } from '../../shared/connect-github'
-import { WORKER_SILENT } from '../../shared/console-data'
+import { OutageSentence } from '../../shared/outage'
 import { EmptyInScope } from '../../shared/scope-gate'
 import { EMPTY_TAB, type RepositoriesBodyProps, shownRepositories } from './lib'
 import { RepositoriesSkeleton } from './repositories-skeleton'
@@ -97,7 +97,7 @@ export function RepositoriesBody({
       ) : (
         list.reviews === 'failed' && (
           <LoadNote isStrip onRetry={list.retry}>
-            {WORKER_SILENT}, so nobody can say when each was last reviewed.
+            <OutageSentence so="nobody can say when each was last reviewed." />
           </LoadNote>
         )
       )}

@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { issueRow, itemOf } from '../../../shared/console-fixtures'
 import type { SelectionAnchor, SelectionRequest, TriageEntry } from '../types'
-import { anchorOf, isSameAnchor, nextSelection, stepFrom } from './selection'
+import {
+  anchorLeft,
+  anchorOf,
+  entryToOpen,
+  isSameAnchor,
+  nextSelection,
+  stepFrom,
+} from './selection'
 
 const entryOf = (id: string): TriageEntry => ({
   item: { ...itemOf({ waiting: [issueRow()] }), id },
@@ -109,6 +116,46 @@ describe('what is open', () => {
     expect(anchorOf(request(listOf('a')), entryOf('gone'))).toBeNull()
     expect(anchorOf(request([]), undefined)).toBeNull()
   })
+})
+
+describe('back from the page of what was open', () => {
+  const before = listOf('a', 'b', 'c', 'd')
+  const left = {
+    anchor: anchored(request(before, { requestedId: 'c' })),
+    order: before.map(({ item }) => item.id),
+  }
+  const openedAfter = (entries: TriageEntry[], patch: Partial<SelectionRequest> = {}) => {
+    const asked = request(entries, { requestedId: 'c', ...patch })
+    return openedIn(asked, anchorLeft(left, asked))
+  }
+
+  test('dealt with there, what took its place opens, not the top of the list', () => {
+    expect(openedAfter(listOf('a', 'b', 'd'))).toBe('d')
+    expect(openedAfter(listOf('a', 'b'))).toBe('b')
+  })
+
+  test('whatever arrived above it meanwhile moves nobody', () => {
+    expect(openedAfter(listOf('newest', 'newer', 'a', 'b', 'd'))).toBe('d')
+  })
+
+  test('one nobody dealt with is still what is open', () => {
+    expect(openedAfter(before)).toBe('c')
+    const follow: SelectionRequest['follow'] = (entry) => ({ entry, isDealtWith: false })
+    expect(openedAfter(listOf('a', 'b', 'd'), { follow })).toBe('c')
+  })
+
+  test('another list, or another address, has nothing to go on from', () => {
+    expect(openedAfter(listOf('a', 'b', 'd'), { view: 'snoozed' })).toBeUndefined()
+    expect(openedAfter(listOf('a', 'b', 'd'), { requestedId: undefined })).toBe('a')
+    expect(anchorLeft(null, request(before))).toBeNull()
+  })
+})
+
+test('enter opens the row with the focus, else what is open, also when a teammate took its row', () => {
+  const entries = listOf('a', 'b')
+  expect(entryToOpen({ entries, selected: entryOf('a') }, 'b')).toEqual(entryOf('b'))
+  expect(entryToOpen({ entries, selected: entryOf('taken') }, undefined)).toEqual(entryOf('taken'))
+  expect(entryToOpen({ entries, selected: undefined }, undefined)).toBeUndefined()
 })
 
 test('j and k stop at the ends, and start at the top when nothing is open', () => {

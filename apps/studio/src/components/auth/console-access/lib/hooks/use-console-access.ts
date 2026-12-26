@@ -3,9 +3,9 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import type { ViewerSeed } from '@/integrations/auth'
 import { viewerQuery } from '@/integrations/studio-api'
-import { returnTo, SIGN_IN_PATH } from '../../../shared/return-path'
+import { SIGN_IN_PATH } from '../../../shared/return-path'
 import type { ConsoleAccessResult } from '../types'
-import { accessOf } from '../utils'
+import { accessOf, leaving } from '../utils'
 
 /** Decides who sees the console, before anything in it asks for data. */
 export function useConsoleAccess(seed: ViewerSeed | undefined): ConsoleAccessResult {
@@ -21,12 +21,13 @@ export function useConsoleAccess(seed: ViewerSeed | undefined): ConsoleAccessRes
   const router = useRouter()
   const navigate = useNavigate()
   const access = accessOf({ viewer, error })
+  const wasSignedIn = viewer !== undefined
 
   useEffect(() => {
     if (access !== 'signed-out') return
-    const search = returnTo(router.state.location.href)
+    const search = leaving(router.state.location.href, wasSignedIn)
     void navigate({ to: SIGN_IN_PATH, search, replace: true })
-  }, [access, navigate, router])
+  }, [access, wasSignedIn, navigate, router])
 
   return { access, viewer, isRetrying: isFetching, retry: () => void refetch() }
 }

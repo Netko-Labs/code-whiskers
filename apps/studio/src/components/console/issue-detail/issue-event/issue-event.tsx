@@ -22,7 +22,7 @@ export function IssueEvent({ issue, state }: IssueEventProps) {
           title={isLatestAsked ? 'No event is stored any more' : 'This event is gone'}
           description={
             isLatestAsked
-              ? 'They expired. The issue stays, and the next event opens it again.'
+              ? 'They expired. The issue and its counts stay, and the next event shows here.'
               : 'It expired, or the link to it is incomplete.'
           }
           action={

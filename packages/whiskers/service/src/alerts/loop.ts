@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import { reportError } from '@code-whiskers/observability/server'
 import { whiskersEnvConfig } from '@code-whiskers/whiskers-config'
-import { reportMissedTransitions } from '../mutations'
+import { endSnoozes, reportMissedTransitions } from '../mutations'
 import { repeat } from '../shared/repeat'
 import { postToStudio } from '../shared/studio'
 import { ALERT_FIRST_RUN_MS, ALERT_INTERVAL_MS, ALERT_LOOKBACK_MS } from './constants'
@@ -21,10 +21,11 @@ async function runRule(rule: AlertRule, now: Date): Promise<Date | null> {
 
 /**
  * Studio throttles and records each firing; this pass only reports what holds, then moves each
- * rule's cursor so event triggers resume where they stopped. Last, it repeats which issues came back
- * when studio has not heard of it.
+ * rule's cursor so event triggers resume where they stopped. Last, it says which issues came back
+ * when studio has not heard of it, those among them whose snooze was over when it began.
  */
 export async function runAlertPass(now = new Date()): Promise<void> {
+  await endSnoozes(now)
   const cursors = new Map<string, string[]>()
   for (const rule of await readRules()) {
     try {

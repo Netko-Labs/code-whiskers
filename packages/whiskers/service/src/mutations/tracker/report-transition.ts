@@ -18,7 +18,7 @@ const keyOf = ({ issueId, kind, at }: Reopening) => `${kind}:${issueId}:${at.get
 
 /**
  * Studio writes the reopening to the issue's timeline and alerts on it, so it needs what the rule
- * filters look at. It ignores an event id that it already has.
+ * filters look at. It ignores what it was told before: the same event, or the same moment without one.
  */
 export async function reportTransition(
   reopening: Reopening,
@@ -29,13 +29,15 @@ export async function reportTransition(
     .from(projectTable)
     .where(eq(projectTable.id, cause.projectId))
     .limit(1)
+  // No event ends a snooze: the newest one only says what kind of issue is back.
+  const event = cause.receivedAt.getTime() === reopening.at.getTime() ? cause : null
   const written = await writeToStudio('issues/transition', {
     issueId: reopening.issueId,
     projectId: cause.projectId,
     kind: reopening.kind,
-    eventId: cause.id,
-    at: cause.receivedAt.toISOString(),
-    release: cause.release,
+    eventId: event?.id ?? null,
+    at: reopening.at.toISOString(),
+    release: event?.release ?? null,
     title: cause.message.slice(0, MAX_TRANSITION_TITLE),
     level: cause.level,
     environment: cause.environment,

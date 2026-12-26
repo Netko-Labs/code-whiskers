@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
 import type { WhiskersIssue } from '@/integrations/whiskers'
-import { changeOf, failureMessage, lifecycleMessage, shortRelease, stateNote } from './copy'
+import {
+  assignedMessage,
+  changeOf,
+  failureMessage,
+  lifecycleMessage,
+  shortRelease,
+  stateNote,
+} from './copy'
 
 const NOW = new Date(2026, 9, 4, 9, 0)
 
@@ -65,13 +72,6 @@ describe('stateNote', () => {
     expect(archived({ archivedUntil: new Date(2026, 9, 4, 14, 30) })).toBe('snoozed until 14:30')
     expect(archived({ archivedUntil: new Date(2026, 9, 21, 14, 30) })).toBe('snoozed until Oct 21')
     expect(archived({})).toBe('archived forever')
-  })
-
-  test('a snooze whose time is up waits for the next event, not for a day that is over', () => {
-    const snoozed = (archivedUntil: Date) =>
-      stateNote(issue({ status: 'archived', archivedUntil }), NOW)
-    expect(snoozed(new Date(2026, 9, 4, 8, 59))).toBe('snoozed until its next event')
-    expect(snoozed(new Date(2026, 8, 12, 14, 30))).toBe('snoozed until its next event')
   })
 
   test('a resolved issue says when, or which release it waits for', () => {
@@ -154,4 +154,13 @@ describe('failure messages', () => {
     expect(changeOf({ kind: 'archive', choice: { kind: 'for', ms: 1 } })).toBe('snoozed')
     expect(changeOf({ kind: 'archive', choice: { kind: 'forever' } })).toBe('archived')
   })
+})
+
+test('handing over names the issue, or says how many', () => {
+  const teo = { name: 'Teo Varga' }
+  expect(assignedMessage([issue()], teo)).toBe(
+    'Assigned TypeError: cannot read sessionId to Teo Varga',
+  )
+  expect(assignedMessage([issue(), issue()], teo)).toBe('Assigned 2 issues to Teo Varga')
+  expect(assignedMessage([issue()], null)).toBe('Unassigned TypeError: cannot read sessionId')
 })

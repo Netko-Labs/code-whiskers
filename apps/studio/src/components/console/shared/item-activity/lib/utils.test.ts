@@ -65,6 +65,13 @@ describe('activityView', () => {
     expect(activityView(back, 'error').ring).toMatchObject({ state: 'open', tone: 'error' })
   })
 
+  test('it says whether something happened or only the time of a snooze was over', () => {
+    const back = (data: Record<string, unknown>) =>
+      activityView(entry({ kind: 'unarchived', actorUserId: null, actorName: null, data })).text
+    expect(back({ eventId: 'e1' })).toBe('brought it back: what it was archived for happened')
+    expect(back({ eventId: null })).toBe('brought it back: the snooze was over')
+  })
+
   test('someone who left is still not Whiskers', () => {
     expect(activityView(entry({ actorName: null }))).toMatchObject({
       who: 'Former member',

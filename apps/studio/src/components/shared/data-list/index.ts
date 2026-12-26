@@ -16,6 +16,7 @@ export {
 export {
   COLUMN_LABELS,
   EDGE_LIST,
+  fromPlace,
   GIVES_WAY,
   ROW_CONTROL,
   ROW_LINK,

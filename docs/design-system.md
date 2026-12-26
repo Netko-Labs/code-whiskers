@@ -181,11 +181,13 @@ the page fills the screen and `ConsoleTabBar` sits under the thumb: the four pla
 - **An outage** is said once, for every page: `OutageNote` (`console/shared/outage`) beside the
   page's name, on a phone in a line over the tabs, reads "Reconnecting", or who is silent. It steps
   back while the page says so itself, as every `ErrorState` does; a page with words of its own for
-  it puts them in `SaysWhy` (`@/components/shared/empty-state`). The shell asks studio's health
-  check only once a read got no answer (`watchOutages`), then ever more slowly until it is over, and
-  reads again whatever failed on the page that is open. While everything works only a page that says
-  "Live" asks. No page reconnects or polls for this by itself. The code of every page is fetched two
-  seconds after the first (`usePagesAtHand`), so a page never opened before opens without studio too.
+  it has an `OutageSentence`, because a read that failed does not tell whether Whiskers, studio or
+  the network was away. The shell asks studio's health check only once a read got no answer
+  (`watchOutages`), then ever more slowly until it is over, at once when the browser has a network
+  again, and reads again whatever failed on the page that is open. While everything works only a
+  page that says "Live" asks. No page reconnects or polls for this by itself. The code of every page
+  is fetched two seconds after the first (`usePagesAtHand`), so a page never opened before opens
+  without studio too.
 - **A page that throws** is replaced in its place (`PageFailed`, the router's default); the console
   around it goes on, and "Try again" loads it anew. What threw around the pages is `AppFailed`
   (`components/core/root`). **An address no page answers** says so inside the console when it starts
@@ -320,10 +322,11 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
   time ends where a page does, and its last day goes on after it.
 - **Keys**: ↑↓, `j` `k`, Home and End move along the rows. `j` or `k` from anywhere on a page goes
   into its first list, where it was left; a trace's tree enters the same way (`useListEntry`). Back
-  from what a row opened puts the focus on that row. A page that walks its list itself (the inbox,
-  by address) says `hasOwnKeys`. A table that draws its own rows (Services) spreads `useListKeys` on
-  its `tbody` and marks each row `data-slot="data-row"`; the first link of a row is what Enter
-  opens, and wears `ROW_LINK`.
+  from what a row opened puts the focus on that row, or on the one that took its place when it was
+  dealt with there. A page that walks its list itself (the inbox, by address) says `hasOwnKeys`, and
+  its keys act on what is open: there the focus goes to no other row by itself. A table that draws
+  its own rows (Services) spreads `useListKeys` on its `tbody` and marks each row
+  `data-slot="data-row"`; the first link of a row is what Enter opens, and wears `ROW_LINK`.
 - **Hairlines** end every row of a list that runs edge to edge. `isInset` (on the list and its
   skeleton) is for one inside a padded page: it has none, its text starts on the heading's edge and
   only the hover reaches past it.
@@ -507,13 +510,18 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
   `` flashFailure(`Not saved: ${failureReason(error)}`) `` (`@/shared/failure-reason`). By the time
   a decision fails the inbox shows the next item, so it says of what: "checkout#421 was not changed:
   …". A refusal answers with the server's own sentence, anything else with "the server did not
-  answer". Never show a route or a status.
+  answer". "Try again in a moment" is for what can be over by then: a limit says how long it lasts,
+  "in 23 minutes", in the toast and not in a note that stays, where the number would go stale. Never
+  show a route or a status.
 - **What the worker lacks** (a variable, a key, a model) is said in its own words, as a sentence
   with the names of variables set as code (`workerSentence`, `console/shared/worker-words`), and the
   button beside it leads to where that is set: `remedyOf` (`console/shared/setup-checklist`) knows
   it from the words, for a setup step and for a review that failed.
 - **Can be taken back**: do it, and put Undo in the toast (`flash(message, onUndo)`). No question
-  first.
+  first. The toast says of what, "#421 is done", because the next item is open by then. An undo
+  takes back one's own decision and no other: what a teammate changed since stays, and the toast
+  says so (`undoOwn`, `console/shared/own-undo`): "Not undone: Teo Varga changed it since.", "Undone
+  for 3 of 5. Teo Varga changed the rest since."
 - **Cannot**: one dialog asks (`console/shared/confirm-dialog`): `ConfirmAction` around the button
   that does it, `ConfirmDialog` when a menu opens it or the answer takes a while. The question names
   the thing and its noun ("Delete the key Laptop?"), the words say what stops working, `evidence`
@@ -538,6 +546,12 @@ the place of a row's ring, `sm` beside a sentence, `md` to `xl` where the person
 - **A double click acts once.** What the first half put under the pointer does not get the second:
   the next item, the row under a menu that closed, Reopen where Resolve was. The shell drops it, by
   mouse and by finger, for every page (`useStrayClicks`, `@/shared/dom-events`).
+- **A button that changed by itself is read before it acts.** A teammate's decision turns Resolve
+  into Reopen under the hand, and a press that was on its way meant Resolve. What decides about one
+  item goes through `useSteadyPress` (`console/shared/steady-press`): in the first second such a
+  press changes nothing and says what happened, "… was not changed: it was resolved a moment ago."
+  What the reader changed is no surprise: after their own decision, its Undo or a refusal the next
+  press counts at once.
 - **An answer leads on only while its page is open.** Whoever went on before it came is told, and
   stays where they are: ask `useStillHere` (`@/shared/still-here`) before a `navigate` in
   `onSuccess`.
@@ -780,13 +794,15 @@ words.
   by name for the pull requests a cut list of open ones left out, so nothing is too old or too far
   down for them. A log pattern falls silent and a spike ends without an event that says so, so what
   the worker judges by the clock is read again every five minutes while the tab is in front
-  (`CLOCK_REFRESH_MS`).
+  (`CLOCK_REFRESH_MS`). What was snoozed is back once its time is over, whether something happened
+  or not, and until then it is under Snoozed.
 - **Row**: the ring, the title, why and where (`rowLine`), who has it, the age, under Today /
   Yesterday / This week / Earlier, the bands of the alert activity too (`groupByDay`). A row that
   was dealt with folds away in place (`useLeavingRows`). What is open stays open when something
   newer arrives above it, and also when its own row leaves by itself: an alert that calmed down, a
   pull request somebody merged, one a teammate put away. Once its reader dealt with it the one in
-  its place opens (`nextSelection`, `followEntry`; `?sel=` follows).
+  its place opens (`nextSelection`, `followEntry`; `?sel=` follows), also when that was done on the
+  item's own page and Back leads here (`anchorLeft`).
 - **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was
   decided in the last seven days, the last decision first, by whom, and with "Move back". The count
   and the title are the top bar's. With nothing in the list only **Show done** stays, and the scope
@@ -796,8 +812,10 @@ words.
   does an issue's (`historyOf`), so the thread says who was done with it. A decision is a button
   with its key: `e` resolves, marks done, mutes or moves back, `s` snoozes or ends the snooze, `i`
   assigns. `enter` opens the item's page and is drawn on the link that does the same. `j` / `k` walk
-  the list from anywhere. A pull request that was merged or closed has nothing left to decide, also
-  while it is still open here: its review says so before the list does (`useItemNow`).
+  the list from anywhere. All of them go by what the pane shows, also once a teammate put it away
+  and its row is gone: the next `j` opens the one in its place. A pull request that was merged or
+  closed has nothing left to decide, also while it is still open here: its review says so before the
+  list does (`useItemNow`).
 - **Not all there is**: what is known is shown, what is not is said. A list that failed is named
   above the rows with a retry (`gaps`), and until everything a count leans on has answered
   (`countSources`) there is no count here nor in the sidebar (`navCountsOf`), and both say the same
@@ -867,14 +885,14 @@ Setup is one column around one dark pane (`console/shared/project-setup`: `Proje
 empty issue list as `ProjectInstallPanel`): pick a platform, copy the steps, and the ring at the
 foot of the pane turns until the first event closes it. A step's lines wrap, so what is copied is
 what is seen. The console's own test event closes the ring for whoever sent it and never counts as
-the app: it proves the way in. An error of the app says which environment it came from, and when
-the project's rules all wait for another one, that too, with one press that has its own rule watch
-any (`useQuietRules`). The way out has its own end of the page, **When it breaks**
-(`ProjectAlerts`, from `console/alerts`): the rules an error of this project can set off, each as
-its sentence with what became of its last alert under it, and everyone they tell with Send test
-beside them. A rule with nobody to tell gets its first destination right there, and that one is sent
-a test message at once. The steps were run against the SDKs of December 2026. When an SDK changes,
-change `guide-*.ts` and run it.
+the app: it proves the way in. An error of the app says which environment it came from, and when the
+project's rules all wait for another one, that too, with one press that has its own rule watch any
+(`useQuietRules`). The way out has its own end of the page, **When it breaks** (`ProjectAlerts`,
+from `console/alerts`): the rules an error of this project can set off, each as its sentence with
+whose it is, where more than one organization has one, and what became of its last alert under it,
+and everyone they tell with Send test beside them. A rule with nobody to tell gets its first
+destination right there, and that one is sent a test message at once. The steps were run against the
+SDKs of December 2026. When an SDK changes, change `guide-*.ts` and run it.
 
 ### Saved queries (`/console/saved-queries`)
 
@@ -890,7 +908,7 @@ never is.
 - **Sign-in** (`/sign-in`, `components/auth/sign-in`) is dark in both themes. Beside the headline
   and the one button (`GithubSignIn`) stands the product in one picture (`SignInLoop`): each push
   paints a stroke of the mark's ring, until it closes. What went wrong is said under the button,
-  with a broken ring.
+  with a broken ring. Whose session ended while they worked reads that there too.
 - **The door** (`ConsoleAccess`, `components/auth/console-access`) opens the console for a member.
   Until it knows, only the shell's empty frame is drawn and nothing asks for data. A studio that
   does not answer throws nobody out who was in.
@@ -1134,11 +1152,11 @@ is for, in that label or through `aria-describedby`.
 When what was pressed leaves with its page, the next page takes the focus (`usePageFocus`,
 `console/shared/page-focus`; on `Page`'s own scroller, so Tab, the arrows and Space go on from
 there, and it lets go for any other key); a list that is returned to takes it from the page, back to
-its row. A key that scrolls goes to `Page`'s scroller too while the focus is on nothing: the window
-itself has nothing to scroll. A dialog that keys open passes `finalFocus={useFinalFocus(isOpen)}`.
-Code that asks whether the focus was lost asks `isFocusAdrift()` (`@/shared/dom-events`), never
-`document.body`. Color never carries meaning alone: a ring's shape repeats it and words or a `label`
-say it. Both themes and a 390px phone are checked for every screen: nothing scrolls sideways except
+its row or the one in its place. A key that scrolls goes to `Page`'s scroller too while the focus is
+on nothing: the window itself has nothing to scroll. A dialog that keys open passes
+`finalFocus={useFinalFocus(isOpen)}`. Code that asks whether the focus was lost asks
+`isFocusAdrift()` (`@/shared/dom-events`), never `document.body`. Color never carries meaning alone:
+a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are checked for every screen: nothing scrolls sideways except
 code, wide tables and long tab rows, each in its own box.
 
 A disabled `Button` stays focusable (`aria-disabled`; style it with `data-disabled:`), so one that

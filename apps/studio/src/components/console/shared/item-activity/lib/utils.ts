@@ -52,7 +52,7 @@ function activityText({ kind, data, createdAt, actorUserId }: TriageActivity): s
     case 'regressed':
       return release ? `saw it again in ${shortRelease(release)}` : 'saw it again'
     case 'unarchived':
-      return 'brought it back: what it was archived for happened'
+      return `brought it back: ${text(data, 'eventId') ? 'what it was archived for happened' : 'the snooze was over'}`
     case 'assigned':
       return assignedText(data, actorUserId)
     case 'commented':

@@ -30,6 +30,11 @@ export type OutageReasonProps = {
   children: ReactNode
 }
 
+export type OutageSentenceProps = {
+  /** What that means here, after "so": "nobody can say when." */
+  so: string
+}
+
 export type OutageStore = {
   outage: Outage | null
   setOutage: (outage: Outage | null) => void

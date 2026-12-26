@@ -29,7 +29,13 @@ export function TriageView({ bucket, search }: TriageViewProps) {
         onBack={page.uncover}
         backActions={open.id && <TriageStepper entries={model.entries} open={open} />}
         list={
-          <TriageList model={model} open={open} toolbar={isMobile && toolbar} onClear={clear} />
+          <TriageList
+            model={model}
+            open={open}
+            selected={isDetailOpen ? selected : undefined}
+            toolbar={isMobile && toolbar}
+            onClear={clear}
+          />
         }
         detail={
           isDetailOpen ? (

@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react'
-import type { Selection, SelectionAnchor, SelectionRequest } from '../types'
-import { anchorOf, isSameAnchor, nextSelection } from '../utils'
+import type { LeftSelection, Selection, SelectionAnchor, SelectionRequest } from '../types'
+import { anchorLeft, anchorOf, isSameAnchor, nextSelection } from '../utils'
 import { useOpenItem } from './use-open-item'
+
+/** Set by an effect alone: a server that kept it would show one reader what another had open. */
+let left: LeftSelection | null = null
 
 /** The entry that is open. The address follows when another one opens than it names. */
 export function useSelection(request: SelectionRequest): Selection {
   const show = useOpenItem()
-  const [anchor, setAnchor] = useState<SelectionAnchor | null>(null)
+  const [anchor, setAnchor] = useState<SelectionAnchor | null>(() => anchorLeft(left, request))
   const selected = nextSelection(request, anchor)
   const next = anchorOf(request, selected)
   if (next && !isSameAnchor(next, anchor)) setAnchor(next)
 
-  const { requestedId, isSettled } = request
+  const { entries, requestedId, isSettled } = request
+  useEffect(() => {
+    if (anchor) left = { anchor, order: entries.map(({ item }) => item.id) }
+  }, [anchor, entries])
+
   const selectedId = selected?.item.id
   const isLost = isSettled && requestedId !== undefined && requestedId !== selectedId
   useEffect(() => {

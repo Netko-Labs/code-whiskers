@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { ResponseError } from '@/integrations/observability'
 import { type Viewer, viewerQuery } from '@/integrations/studio-api'
 import { withWindow } from '@/shared/open-window'
-import { accessOf, checkStateOf, uncheckedReason } from './utils'
+import { accessOf, checkStateOf, leaving, uncheckedReason } from './utils'
 
 const viewer: Viewer = {
   id: 'u1',
@@ -32,6 +32,15 @@ describe('accessOf', () => {
     expect(accessOf({ viewer: newcomer, error: null })).toBe('newcomer')
     expect(accessOf({ viewer, error: null })).toBe('member')
   })
+})
+
+test('only who was in is told that the session ended', () => {
+  expect(leaving('/console/issues/42', true)).toEqual({
+    redirect: '/console/issues/42',
+    ended: true,
+  })
+  expect(leaving('/console', true)).toEqual({ ended: true })
+  expect(leaving('/console/issues/42', false)).toEqual({ redirect: '/console/issues/42' })
 })
 
 describe('a studio that does not say whether someone may come in', () => {

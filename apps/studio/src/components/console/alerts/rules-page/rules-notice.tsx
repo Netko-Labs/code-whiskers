@@ -1,6 +1,7 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
 import { Link } from '@tanstack/react-router'
-import { LoadNote, SaysWhy } from '@/components/shared/empty-state'
+import { LoadNote } from '@/components/shared/empty-state'
+import { OutageSentence } from '../../shared/outage'
 import type { RulesNoticeProps } from './lib'
 
 /** Why no rule below can do its job right now, before the list that says they are armed. */
@@ -22,7 +23,7 @@ export function RulesNotice({ model }: RulesNoticeProps) {
       )}
       {!model.isWorkerReached && (
         <LoadNote isStrip onRetry={model.retry}>
-          <SaysWhy>Whiskers is not answering, so these rules may not be checked right now.</SaysWhy>
+          <OutageSentence so="these rules may not be checked right now." />
         </LoadNote>
       )}
     </>

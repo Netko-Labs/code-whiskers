@@ -1,8 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
-import { type TriageRecord, triageQuery } from '@/integrations/studio-api'
+import { type TriageRecord, triageQuery, viewerQuery } from '@/integrations/studio-api'
 import { closeWindow, openWindow } from '@/shared/open-window'
 import { renderPage } from '@/shared/render-page'
+import { VIEWER } from '../../../../shared/console-fixtures'
 import { useConsoleStore } from '../../../../use-console-store'
 import { finding } from '../../review-fixtures'
 import type { ReviewedFinding } from '../../review-model'
@@ -36,6 +37,7 @@ async function toggle() {
   await renderPage(<Page />, {
     seed: (queryClient) => {
       seen.queryClient = queryClient
+      queryClient.setQueryData(viewerQuery().queryKey, VIEWER)
       queryClient.setQueryData(triageQuery().queryKey, [said])
     },
   })
@@ -44,7 +46,22 @@ async function toggle() {
     seen.queryClient
       ?.getQueryData(triageQuery().queryKey)
       ?.map(({ itemRef, status, note }) => [itemRef, status, note])
-  return { press: (entry: ReviewedFinding) => seen.onToggle?.(entry), sent, statusesNow }
+  return {
+    press: (entry: ReviewedFinding) => seen.onToggle?.(entry),
+    hearOf: (record: TriageRecord) =>
+      seen.queryClient?.setQueryData(triageQuery().queryKey, [record]),
+    sent,
+    statusesNow,
+  }
+}
+
+/** A finding that was put away under the title it had before. */
+const RENAMED: ReviewedFinding = {
+  finding: finding('a', 'Two charges for one order', { dismissedAs: [BEFORE] }),
+  status: 'answered',
+  isDismissed: true,
+  reportedBy: {} as ReviewedFinding['reportedBy'],
+  settledBy: null,
 }
 
 afterEach(() => {
@@ -55,14 +72,7 @@ afterEach(() => {
 
 test('a finding dismissed under an earlier title is brought back under that, and put away again', async () => {
   const page = await toggle()
-  const raised = finding('a', 'Two charges for one order', { dismissedAs: [BEFORE] })
-  page.press({
-    finding: raised,
-    status: 'answered',
-    isDismissed: true,
-    reportedBy: {} as ReviewedFinding['reportedBy'],
-    settledBy: null,
-  })
+  page.press(RENAMED)
   expect(page.statusesNow()).toEqual([[BEFORE, 'open', null]])
   useConsoleStore.getState().toast?.onUndo?.()
   expect(page.statusesNow()).toEqual([[BEFORE, 'dismissed', said.note]])
@@ -72,4 +82,14 @@ test('a finding dismissed under an earlier title is brought back under that, and
     { ...named, status: 'open' },
     { ...named, status: 'dismissed', note: said.note },
   ])
+})
+
+test('an undo leaves what a teammate decided about the finding since, and says who', async () => {
+  const page = await toggle()
+  page.press(RENAMED)
+  const teo = { decidedByUserId: 'u-teo', decidedByName: 'Teo Varga', updatedAt: new Date() }
+  page.hearOf({ ...said, ...teo, note: 'as agreed' })
+  useConsoleStore.getState().toast?.onUndo?.()
+  expect(page.statusesNow()).toEqual([[BEFORE, 'dismissed', 'as agreed']])
+  expect(useConsoleStore.getState().toast?.message).toStartWith('Not undone: Teo Varga ')
 })

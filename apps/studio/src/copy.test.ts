@@ -5,6 +5,8 @@ import { readSources } from '@/shared/read-sources'
 /** Biome writes strings in single quotes, so a double-quoted one holds an apostrophe. */
 const IN_A_STRING = /"[^"\n]*[A-Za-z]'(t|s|re|ve|ll|d|m)\b[^"\n]*"/
 const IN_MARKUP = /^\s*[^\s/*'"`][^'"`{}=;]*[A-Za-z]'(t|s|re|ve|ll|d|m)\b[^'"`]*$/
+/** Of many: "the projects’ keys". */
+const OF_MANY = /^\s*[^\s/*'"`][^'"`{}=;]*[a-z]s' [a-z][^'"`{}=;]*$/
 const COMMENT = /^\s*(\/\/|\/?\*|\{\/\*)/
 
 /** A line of the code to paste, comment and all. */
@@ -28,6 +30,13 @@ const SAYS_OPEN = ['components/console/projects/project-list/project-list-header
 /** An account's picture takes the initials of the name it chose; its words are the login. */
 const NAMES_ACCOUNTS = ['components/console/settings/github/installation-row.tsx']
 
+/** The three that know it: the watch, the health check, and all of the worker's lists missing. */
+const NAMES_THE_WORKER = [
+  'components/console/settings/shared/instance-problems/lib/utils.ts',
+  'components/console/shared/console-data/values/console-meta.ts',
+  'components/console/shared/outage/lib/values.ts',
+]
+
 async function linesOfCopy(): Promise<{ path: string; line: string }[]> {
   return (await readSources('')).flatMap(({ path, text }) =>
     text
@@ -39,7 +48,9 @@ async function linesOfCopy(): Promise<{ path: string; line: string }[]> {
 
 test('an apostrophe a person reads is a curly one', async () => {
   const straight = (await linesOfCopy()).filter(
-    ({ path, line }) => IN_A_STRING.test(line) || (path.endsWith('.tsx') && IN_MARKUP.test(line)),
+    ({ path, line }) =>
+      IN_A_STRING.test(line) ||
+      (path.endsWith('.tsx') && (IN_MARKUP.test(line) || OF_MANY.test(line))),
   )
   expect(straight.map(({ path }) => path)).toEqual(PASTED)
 })
@@ -57,6 +68,13 @@ test('an ellipsis says something is under way, never that a dialog follows', asy
 test('a GitHub account goes by its login, as in front of its repositories', async () => {
   const named = (await linesOfCopy()).filter(({ line }) => /\bname \?\? (\w+\.)?login\b/.test(line))
   expect(named.map(({ path }) => path)).toEqual(NAMES_ACCOUNTS)
+})
+
+test('a page blames an outage by OutageSentence: it may be studio, or the network', async () => {
+  const named = (await linesOfCopy()).filter(({ line }) =>
+    /\bWhiskers (is not answering|did not send)\b/.test(line),
+  )
+  expect(named.map(({ path }) => path).sort()).toEqual(NAMES_THE_WORKER)
 })
 
 test('a link that names the page it opens calls it what the sidebar does', async () => {

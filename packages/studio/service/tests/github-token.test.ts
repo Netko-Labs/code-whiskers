@@ -9,6 +9,7 @@ import { getGithubLogin, type SyncResult, syncGithubInstallations } from '../src
 const TOKENS = '/login/oauth/access_token'
 const HOUR_MS = 3_600_000
 const NOT_SYNCED = 'could not ask GitHub, try again in a moment.'
+const SPENT = 'GitHub’s hourly limit for your account is used up, try again in'
 const NOTHING: SyncResult = {
   organizations: 0,
   repositories: 0,
@@ -18,14 +19,14 @@ const NOTHING: SyncResult = {
 
 const refusedToken = () => Response.json({ message: 'Bad credentials' }, { status: 401 })
 const away = () => new Response('unavailable', { status: 503 })
-const rateLimited = () =>
+const rateLimited = (seconds: number, remaining = 0) =>
   Response.json(
     { message: 'API rate limit exceeded' },
     {
       status: 403,
       headers: {
-        'x-ratelimit-remaining': '0',
-        'x-ratelimit-reset': String(Math.ceil((Date.now() + HOUR_MS) / 1_000)),
+        'x-ratelimit-remaining': String(remaining),
+        'x-ratelimit-reset': String(Math.floor(Date.now() / 1_000) + seconds),
       },
     },
   )
@@ -126,9 +127,9 @@ describe('there is nothing to ask GitHub with', () => {
 })
 
 describe('a fault is not an account that is missing', () => {
-  const saysSo = async () => {
-    await expect(syncGithubInstallations('juan')).rejects.toThrow(NOT_SYNCED)
-    await expect(getGithubLogin('juan')).rejects.toThrow(NOT_SYNCED)
+  const saysSo = async (reason = NOT_SYNCED) => {
+    await expect(syncGithubInstallations('juan')).rejects.toThrow(reason)
+    await expect(getGithubLogin('juan')).rejects.toThrow(reason)
   }
 
   test('GitHub is away when the token is to be renewed', async () => {
@@ -140,9 +141,19 @@ describe('a fault is not an account that is missing', () => {
   // Somebody waits for the answer, and GitHub lifts a limit within the hour.
   test('GitHub answers nobody until its limit is lifted', async () => {
     await keep()
-    answers['/user'] = rateLimited
-    await saysSo()
+    answers['/user'] = () => rateLimited(23 * 60 - 5)
+    await saysSo(`${SPENT} 23 minutes.`)
     expect(shown).toHaveLength(2)
+  })
+
+  test.each([
+    ['that ends in no time', 30, 0, `${SPENT} a minute.`],
+    ['that is over by now', -5, 0, NOT_SYNCED],
+    ['on many requests at once, which ends sooner than the hour', 23 * 60, 4_000, NOT_SYNCED],
+  ])('a limit %s', async (_what, seconds, remaining, reason) => {
+    await keep()
+    answers['/user'] = () => rateLimited(seconds, remaining)
+    await expect(getGithubLogin('juan')).rejects.toThrow(reason)
   })
 
   test('GitHub is away: it is asked once more, not for as long as a browser waits', async () => {
@@ -161,7 +172,7 @@ describe('a fault is not an account that is missing', () => {
 
   test('GitHub does not list what they may see', async () => {
     await keep()
-    answers['/user/installations'] = rateLimited
-    await expect(syncGithubInstallations('juan')).rejects.toThrow(NOT_SYNCED)
+    answers['/user/installations'] = () => rateLimited(HOUR_MS / 2_000)
+    await expect(syncGithubInstallations('juan')).rejects.toThrow(`${SPENT} 30 minutes.`)
   })
 })

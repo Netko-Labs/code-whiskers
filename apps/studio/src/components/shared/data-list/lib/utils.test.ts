@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  addressesFrom,
   entryOf,
   historyKey,
   isFocusIn,
+  isOpenRow,
   nextIndex,
   noteVisit,
   rowAt,
@@ -10,7 +12,7 @@ import {
   stopBelow,
   stopsIn,
 } from './utils'
-import { LONGEST_HISTORY } from './values'
+import { ADDRESSES_KEPT, LONGEST_HISTORY } from './values'
 
 describe('nextIndex', () => {
   test('steps and clamps at both ends', () => {
@@ -126,12 +128,49 @@ describe('rows on the page', () => {
     expect(stopBelow(listOf(first, loaded), last)).toBeUndefined()
   })
 
-  test('Back finds the row by what it opens, wherever it stands now', () => {
-    const to = (address: string) =>
-      Object.assign(row(address, { isLink: true }), { getAttribute: () => address })
-    const [first, second] = [to('/console/issues/1'), to('/console/issues/2')]
-    expect(rowAt(listOf(first, second), '/console/issues/2')).toBe(second)
-    expect(rowAt(listOf(first), '/console/issues/2')).toBeUndefined()
+  describe('Back', () => {
+    const to = (address: string, hasFocus = false) =>
+      Object.assign(row(address, { isLink: true }), {
+        getAttribute: () => address,
+        closest: () => ({ contains: () => hasFocus }),
+      })
+    const leftAt = (...rows: HTMLElement[]) => {
+      Object.assign(globalThis, { document: { activeElement: {} } })
+      try {
+        return addressesFrom(listOf(...rows))
+      } finally {
+        Reflect.deleteProperty(globalThis, 'document')
+      }
+    }
+    const [one, two, three, four] = [to('/1'), to('/2'), to('/3', true), to('/4')]
+
+    test('finds the row by what it opens, wherever it stands now', () => {
+      const addresses = leftAt(one, two, three, four)
+      expect(rowAt(listOf(to('/new'), four, three, one), addresses)).toBe(three)
+      expect(rowAt(listOf(to('/new')), addresses)).toBeUndefined()
+    })
+
+    test('goes to what took the place of a row that was dealt with on its own page', () => {
+      const addresses = leftAt(one, two, three, four)
+      expect(rowAt(listOf(to('/new'), one, two, four), addresses)).toBe(four)
+      expect(rowAt(listOf(one, two), addresses)).toBe(two)
+    })
+
+    test('has nothing to go by where the focus was on no link', () => {
+      expect(leftAt(one, two)).toEqual([])
+    })
+
+    test('keeps no more of a long list than may be dealt with meanwhile', () => {
+      const rest = Array.from({ length: 300 }, (_, index) => to(`/${index + 10}`))
+      expect(leftAt(one, three, ...rest)).toHaveLength(ADDRESSES_KEPT)
+    })
+  })
+
+  test('a row is open when it, or the link in it, is marked so', () => {
+    const marked = { matches: () => false, querySelector: () => ({}) } as unknown as HTMLElement
+    const plain = { matches: () => false, querySelector: () => null } as unknown as HTMLElement
+    const link = { matches: () => true, querySelector: () => null } as unknown as HTMLElement
+    expect([marked, link, plain].map(isOpenRow)).toEqual([true, true, false])
   })
 })
 

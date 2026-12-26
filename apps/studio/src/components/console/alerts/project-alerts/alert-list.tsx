@@ -26,6 +26,9 @@ export function AlertList({ model }: AlertListProps) {
             <SettingsRowRing ring={alertRing(rule)} />
             <span className="flex min-w-0 flex-1 flex-col text-ui">
               <RuleSentence parts={sentence} isQuiet={rule.state === 'muted'} />
+              {isOwnerShown && (
+                <span className="text-2xs text-muted-foreground">{rule.organization}</span>
+              )}
               {rule.state === 'muted' ? (
                 <span className="text-2xs text-muted-foreground">Muted</span>
               ) : (
@@ -42,7 +45,7 @@ export function AlertList({ model }: AlertListProps) {
             <WayOn
               to="/console/alerts/$ruleId"
               params={{ ruleId: rule.id }}
-              aria-label={`Edit ${rule.name}`}
+              aria-label={`Edit ${rule.name}${isOwnerShown ? ` of ${rule.organization}` : ''}`}
               className="shrink-0"
             >
               Edit

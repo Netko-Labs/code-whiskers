@@ -25,3 +25,12 @@ function pulseOf(lastSeen: Date, now: Date): string {
 export function firstPeriodOf(issue: WhiskersIssue | undefined, now: Date): IssuePeriod {
   return issue && now.getTime() - issue.firstSeen.getTime() < DAY_MS ? '24h' : '14d'
 }
+
+/** What was done with it last, as in "it was resolved". */
+export function lastChangeOf({
+  status,
+  archivedUntil,
+}: Pick<WhiskersIssue, 'status' | 'archivedUntil'>): string {
+  if (status === 'unresolved') return 'reopened'
+  return status === 'archived' && archivedUntil ? 'snoozed' : status
+}

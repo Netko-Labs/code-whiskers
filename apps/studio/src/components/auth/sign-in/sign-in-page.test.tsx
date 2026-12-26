@@ -19,6 +19,13 @@ test('the picture is an example nobody can press, focus or hear', () => {
   expect(picture).not.toMatch(/<(a|button|input)\b|tabindex/i)
 })
 
+test('who was in the middle of something hears that the session ended, and that they get back', () => {
+  const ended = 'Your session ended. Sign in to go on where you were.'
+  expect(page({ redirect: '/console/issues/42' })).not.toContain(ended)
+  expect(page({ redirect: '/console/issues/42', ended: true })).toContain(ended)
+  expect(page({ ended: true, error: 'access_denied' })).not.toContain(ended)
+})
+
 test('a cancelled sign-in is said where the button is', () => {
   expect(page()).not.toContain('cancelled')
   expect(page({ error: 'access_denied' })).toContain('You cancelled on GitHub.')

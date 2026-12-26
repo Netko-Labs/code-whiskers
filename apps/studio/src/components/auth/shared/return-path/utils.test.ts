@@ -73,6 +73,12 @@ describe('coming back after a sign-in', () => {
     expect(parseSignInSearch({ account: 'mine' })).toEqual({})
   })
 
+  test('that a session ended is read from the address, and nothing else for it', () => {
+    expect(parseSignInSearch({ ended: true })).toEqual({ ended: true })
+    expect(parseSignInSearch({ ended: 'true' })).toEqual({ ended: true })
+    expect(parseSignInSearch({ ended: 'yes' })).toEqual({})
+  })
+
   test('an address someone else wrote loses its destination and keeps its error', () => {
     expect(
       parseSignInSearch({ redirect: 'https://evil.example', error: 'access_denied', state: 'x' }),

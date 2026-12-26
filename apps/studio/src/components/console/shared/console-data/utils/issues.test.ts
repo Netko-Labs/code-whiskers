@@ -61,14 +61,15 @@ describe('heldIssueIds', () => {
     expect(heldIssueIds(records, undefined, NOW)).toEqual([])
   })
 
-  test('snoozed by anybody, as an issue is snoozed today and as it was before', () => {
+  test('snoozed by anybody, until the worker brought it back; before, until its time was up', () => {
     const until = { status: 'archived', archiveMode: 'until', ...nobodys } as const
     const records = [
       record('today', { ...until, archiveValue: inDays(1).toISOString() }),
       record('before', { status: 'snoozed', snoozedUntil: inDays(1), ...nobodys }),
-      record('over', { ...until, archiveValue: inDays(-1).toISOString() }),
+      record('due', { ...until, archiveValue: inDays(-1).toISOString() }),
+      record('over', { status: 'snoozed', snoozedUntil: inDays(-1), ...nobodys }),
       record('forever', { status: 'archived', archiveMode: 'forever', ...nobodys }),
     ]
-    expect(heldIssueIds(records, 'me', NOW)).toEqual(['before', 'today'])
+    expect(heldIssueIds(records, 'me', NOW)).toEqual(['before', 'due', 'today'])
   })
 })

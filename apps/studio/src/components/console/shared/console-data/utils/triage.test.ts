@@ -58,12 +58,12 @@ describe('statusFor', () => {
     expect(statusFor(issue({ status: 'resolved' }), new Map(), NOW).done).toBe(true)
   })
 
-  test('an issue archived until a day is snoozed, and put away once the day has passed', () => {
+  test('an issue archived until a time is snoozed, and no less while the worker has it so', () => {
     const until = (archivedUntil: Date | null) =>
       statusFor(issue({ status: 'archived', archivedUntil }), new Map(), NOW)
     expect(until(ago(-HOUR))).toMatchObject({ snoozedUntil: ago(-HOUR), done: false })
+    expect(until(ago(HOUR))).toMatchObject({ snoozedUntil: ago(HOUR), done: false })
     expect(until(null)).toMatchObject({ snoozedUntil: null, done: true })
-    expect(until(ago(HOUR))).toMatchObject({ snoozedUntil: null, done: true })
   })
 
   test('it says who decided and when, and nothing of somebody who was only handed it', () => {

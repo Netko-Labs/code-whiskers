@@ -9,6 +9,7 @@ import {
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
+import type { WatchedProject } from './lib'
 import { ProjectAlerts } from './project-alerts'
 
 const PROJECT = { id: '7', name: 'web', repository: 'acme/web' }
@@ -41,10 +42,15 @@ const RULE = {
   state: 'waiting',
 } as unknown as AlertRule
 
-type World = { orgs?: Organization[]; rules?: AlertRule[] | 'failed'; places?: Integration[] }
+type World = {
+  project?: WatchedProject
+  orgs?: Organization[]
+  rules?: AlertRule[] | 'failed'
+  places?: Integration[]
+}
 
-const draw = ({ orgs = [ACME], rules = [RULE], places = [] }: World = {}) =>
-  renderPage(<ProjectAlerts project={PROJECT} isTelemetry={false} />, {
+const draw = ({ project = PROJECT, orgs = [ACME], rules = [RULE], places = [] }: World = {}) =>
+  renderPage(<ProjectAlerts project={project} isTelemetry={false} />, {
     seed: (queryClient) => {
       queryClient.setQueryData(organizationsQuery().queryKey, orgs)
       queryClient.setQueryData(integrationsQuery().queryKey, places)
@@ -96,6 +102,16 @@ describe('the end of a setup', () => {
     const html = await draw({ rules: [{ ...RULE, state: 'muted' }], places: [OPS] })
     expect(html).toContain('>Muted<')
     expect(html).not.toMatch(/Send test|Add a destination/)
+  })
+
+  test('rules of two organizations say whose each is, one organization’s need not', async () => {
+    const beta = { ...ACME, installationId: 2, login: 'beta', name: 'Beta' } as Organization
+    const theirs = { ...RULE, id: 'rule-2', installationId: 2, organization: 'beta' } as AlertRule
+    const project = { ...PROJECT, repository: null }
+    const both = await draw({ project, orgs: [ACME, beta], rules: [RULE, theirs] })
+    expect(both).toMatch(/>acme<[\s\S]*>beta</)
+    expect(both).toContain(`Edit ${RULE.name} of beta`)
+    expect(await draw({ project })).not.toMatch(/>acme<| of acme/)
   })
 
   test('no rule, no organization and no answer are three different ends', async () => {

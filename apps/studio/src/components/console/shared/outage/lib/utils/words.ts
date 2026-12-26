@@ -17,6 +17,9 @@ export function connectionNote(
   return outage || connection === 'reconnecting' ? RECONNECTING : null
 }
 
+/** Who to name where something did not load, as the start of a sentence. Until it is known, nobody. */
+export const silentParty = (outage: Outage | null): string => OUTAGE_WORDS[outage ?? 'away'].who
+
 /** What the page that is open was refused is its own reason, also while something else is away. */
 export function errorReason(
   outage: Outage | null,

@@ -1,3 +1,4 @@
+import { OutageSentence } from '../../../shared/outage'
 import { SettingsSection, Unanswered } from '../../../shared/settings-ui'
 import { USAGE_DAYS, useInstanceUsage } from './lib'
 import { ReviewFacts } from './review-facts'
@@ -16,7 +17,7 @@ export function InstanceUsage() {
       {isError ? (
         <Unanswered
           title="The counts did not load"
-          description="Whiskers did not send them, so what arrived is unknown, not zero."
+          description={<OutageSentence so="what arrived is unknown, not zero." />}
           onRetry={retry}
         />
       ) : isLoading ? (

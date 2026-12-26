@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { recheckAccess } from '@/integrations/auth'
 import {
@@ -27,6 +27,8 @@ export function useRealtimeInvalidation(userId: string | undefined): void {
       onState: setState,
       onTopics: (topics) => topicKeys(topics).forEach(refresher.refresh),
       onReconnect: () => invalidateMissed(queryClient),
+      subscribeToOnline: (onOnline) =>
+        onlineManager.subscribe((isOnline) => isOnline && onOnline()),
     })
     return () => {
       close()

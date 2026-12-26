@@ -77,7 +77,7 @@ export interface IssueFilter {
   ids?: string[]
 }
 
-/** `at` is when the event arrived that it came back on. */
+/** `at` is when the event arrived that it came back on, or when its snooze was over. */
 export type Reopening = { issueId: string; kind: IssueTransition; at: Date }
 
 export type ReopeningCause = Omit<Event, 'eventId' | 'payload' | 'userKey'>
