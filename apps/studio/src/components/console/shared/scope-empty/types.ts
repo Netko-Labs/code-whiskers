@@ -15,3 +15,11 @@ export type NoProjectInScopeProps = Pick<ScopeNotFoundProps, 'scope'> & {
   /** What a project would bring to this page, as a sentence. */
   reason?: string
 }
+
+export type OwnedElsewhereProps = Pick<ScopeNotFoundProps, 'scope'> & {
+  /** What belongs to organizations, as a plural: "Alert rules". */
+  subject: string
+  /** The organization in view, which the viewer is not in: `useForeignOwner`. */
+  owner: string
+  size?: 'inline'
+}

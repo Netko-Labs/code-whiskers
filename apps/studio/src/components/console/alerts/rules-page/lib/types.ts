@@ -11,6 +11,8 @@ type RuleEntry = {
 
 export type RuleListModel = {
   scope: ConsoleScope
+  isForeign: boolean
+  isOwnerReadFailed: boolean
   /** Those that watch the scope, loudest first when the page opens or an alert goes out; `byUrgency`. */
   entries: RuleEntry[]
   /** Undefined while unknown: "nowhere to go" is only said when it is true. */

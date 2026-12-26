@@ -51,5 +51,6 @@ test('the request log has the pages and /v1, and nothing of what machines send a
   expect(await linesFor('/v1/issues')).toBe(2)
   expect(await linesFor('/api/42/envelope/')).toBe(0)
   expect(await linesFor('/otlp/v1/logs')).toBe(0)
+  expect(await linesFor('/webhooks/github')).toBe(0)
   written.mockRestore()
 })

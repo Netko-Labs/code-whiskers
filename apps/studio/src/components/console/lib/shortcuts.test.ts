@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readSources } from '@/shared/read-sources'
+import type { KeysAtHand } from './types'
 import { shortcutsThatWork } from './utils'
 import { SHORTCUT_GROUPS } from './values'
 
@@ -34,13 +35,24 @@ describe('the shortcuts sheet', () => {
     expect(keysOnSheet('General')).toContain('z')
   })
 
+  const keysIn = (atHand: Partial<KeysAtHand>) =>
+    shortcutsThatWork(SHORTCUT_GROUPS, {
+      isFoldable: true,
+      hasSingleKeys: true,
+      ...atHand,
+    }).flatMap(({ entries }) => entries.map(({ keys }) => keys.join('+')))
+
   test('leaves the sidebar out where there is none to fold', () => {
-    const keysIn = (isFoldable: boolean) =>
-      shortcutsThatWork(SHORTCUT_GROUPS, isFoldable).flatMap(({ entries }) =>
-        entries.map(({ keys }) => keys.join('+')),
-      )
-    expect(keysIn(true)).toContain('[')
-    expect(keysIn(false)).not.toContain('[')
-    expect(keysIn(false)).toContain('mod+k')
+    expect(keysIn({})).toContain('[')
+    expect(keysIn({ isFoldable: false })).not.toContain('[')
+    expect(keysIn({ isFoldable: false })).toContain('mod+k')
+  })
+
+  test('has only what still works while single keys are off, and no group without a key', () => {
+    expect(new Set(keysIn({ hasSingleKeys: false }))).toEqual(
+      new Set(['mod+k', 'escape', 'down', 'up', 'enter']),
+    )
+    const groups = shortcutsThatWork(SHORTCUT_GROUPS, { isFoldable: true, hasSingleKeys: false })
+    expect(groups.map(({ title }) => title)).toEqual(['General', 'Lists', 'Inbox', 'Issues'])
   })
 })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { areSingleKeys } from '@/shared/single-keys'
 import { READ_NEWS_MAX, SIDEBAR_QUERY } from './constants'
-import type { ShortcutGroup } from './types'
+import type { KeysAtHand, ShortcutGroup } from './types'
 
 /** Whatever a browser kept under the key: another version's shape reads as nothing kept. */
 export function parseReadNews(raw: string | null): string[] {
@@ -32,9 +33,17 @@ export function withReadNews(kept: string[], news: string[]): string[] {
 export const hasSidebar = (): boolean => window.matchMedia(SIDEBAR_QUERY).matches
 
 /** The keys that do something in this window. */
-export function shortcutsThatWork(groups: ShortcutGroup[], isFoldable: boolean): ShortcutGroup[] {
-  return groups.map(({ title, entries }) => ({
-    title,
-    entries: entries.filter((entry) => isFoldable || !entry.needsSidebar),
-  }))
+export function shortcutsThatWork(
+  groups: ShortcutGroup[],
+  { isFoldable, hasSingleKeys }: KeysAtHand,
+): ShortcutGroup[] {
+  return groups
+    .map(({ title, entries }) => ({
+      title,
+      entries: entries.flatMap((entry) => {
+        const keys = hasSingleKeys || !areSingleKeys(entry.keys) ? entry.keys : entry.otherwise
+        return keys && (isFoldable || !entry.needsSidebar) ? [{ ...entry, keys }] : []
+      }),
+    }))
+    .filter(({ entries }) => entries.length > 0)
 }

@@ -1,4 +1,6 @@
 export { NoProjectInScope } from './no-project-in-scope'
+export { OwnedElsewhere } from './owned-elsewhere'
 export { ScopeNotFound } from './scope-not-found'
 export { ShowAllRepositories } from './show-all-repositories'
 export type * from './types'
+export { elsewhereSentence } from './utils'

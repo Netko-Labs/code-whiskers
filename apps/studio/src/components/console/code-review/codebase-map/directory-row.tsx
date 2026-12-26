@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { DataRow, DataRowChevron, DataRowMeta } from '@/components/shared/data-list'
 import { formatInteger } from '@/components/shared/stats'
 import { formatAge, formatDateTime } from '@/shared/format-date'
+import { PathText } from '../../shared/file-path'
 import { DirectoryFindings } from './directory-findings'
 import { FindingTicks } from './finding-ticks'
 import { COLUMN, type DirectoryRowProps, directoryLabel, PLACE_AND_TICKS, placeWords } from './lib'
@@ -22,8 +23,8 @@ export function DirectoryRow({ spot, repository, scale }: DirectoryRowProps) {
     >
       <span className={PLACE_AND_TICKS}>
         <span className="flex min-w-0 flex-col">
-          <span className={cn('wrap-anywhere font-medium', !isRoot && 'font-mono text-xs/5')}>
-            {directoryLabel(spot.directory)}
+          <span className={cn('font-medium', !isRoot && 'font-mono text-xs/5')}>
+            <PathText path={directoryLabel(spot.directory)} />
           </span>
           <span className="text-pretty text-2xs text-muted-foreground">
             {placeWords(spot, repository)}

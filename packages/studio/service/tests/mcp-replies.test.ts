@@ -79,7 +79,9 @@ describe('an agent that says a finding is fixed', () => {
 test('any other reply is answered later, and says where and what to look at then', async () => {
   expect(await reply('disagree', 'The caller checks it.')).toEqual({
     posted: POSTED,
-    next: expect.stringContaining('Then call get_findings: a finding that was withdrawn is gone'),
+    next: expect.stringMatching(
+      /once a round.+ get_findings: a finding that was withdrawn is gone/,
+    ),
   })
   expect(await reply('question', 'Which caller?')).toEqual({
     posted: POSTED,

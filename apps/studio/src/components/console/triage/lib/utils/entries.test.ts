@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { triageKey } from '@/integrations/studio-api'
 import {
   issueRow,
   itemsOf,
@@ -10,7 +11,7 @@ import {
 } from '../../../shared/console-fixtures'
 import type { TriageBucket } from '../../../shared/console-model'
 import { resolveScope, UNSCOPED } from '../../../shared/console-scope'
-import type { TriageEntry } from '../types'
+import type { FollowRequest, TriageEntry } from '../types'
 import {
   bucketEntries,
   doneEntries,
@@ -20,6 +21,9 @@ import {
   matchesWords,
   tabsOf,
 } from './entries'
+
+/** How the list stands when a row leaves it, and what this tab is writing about just then. */
+type FollowedWhile = Partial<Pick<FollowRequest, 'bucket' | 'isBack'>> & { writing?: string }
 
 const NOW = new Date('2026-12-24T12:30:00.000Z')
 const minutes = (count: number) => new Date(NOW.getTime() + count * 60_000)
@@ -115,32 +119,62 @@ describe('one whose row is gone', () => {
     entriesOf(itemsOf(rows), recordsOf(...records), UNSCOPED, NOW)[0] as TriageEntry
   const pull = (...records: Parameters<typeof recordsOf>) =>
     entryOf(records, { pulls: [pullRow()] })
-  const isDealtWith = (before: TriageEntry, after: TriageEntry, bucket: TriageBucket = 'inbox') =>
-    followEntry(before, after, { bucket, viewerId: 'me' }).isDealtWith
+  const issue = (
+    status: 'unresolved' | 'resolved' | 'archived',
+    ...records: Parameters<typeof recordsOf>
+  ) => entryOf(records, { waiting: [issueRow({ id: 'mine', status, archivedUntil: null })] })
+  const alert = (state: 'firing' | 'armed' | 'muted') =>
+    entryOf([], { rules: [ruleRow({ state })] })
+  const isDealtWith = (
+    before: TriageEntry,
+    after: TriageEntry,
+    { bucket = 'inbox', isBack = false, writing }: FollowedWhile = {},
+  ) =>
+    followEntry(before, after, {
+      bucket,
+      viewerId: 'me',
+      isBack,
+      isBeingWritten: (thing) => thing === writing,
+    }).isDealtWith
 
   test('is dealt with when its reader marked it done, snoozed it or took that back', () => {
     const mine = { ...snoozed, decidedByUserId: 'me' }
     expect(isDealtWith(pull(), pull(done))).toBe(true)
     expect(isDealtWith(pull(), pull(mine))).toBe(true)
-    expect(isDealtWith(pull(mine), pull({ ...mine, status: 'open' }), 'snoozed')).toBe(true)
+    const isBack = pull({ ...mine, status: 'open' })
+    const bucket = 'snoozed'
+    expect(isDealtWith(pull(mine), isBack, { bucket, writing: triageKey(mine) })).toBe(true)
   })
 
-  test('an issue that was resolved and an alert that was muted are dealt with too', () => {
-    const issue = (status: 'unresolved' | 'resolved') =>
-      entryOf([], { waiting: [issueRow({ status })] })
-    expect(isDealtWith(issue('unresolved'), issue('resolved'))).toBe(true)
-    const alert = (state: 'firing' | 'armed' | 'muted') =>
-      entryOf([], { rules: [ruleRow({ state })] })
-    expect(isDealtWith(alert('firing'), alert('muted'))).toBe(true)
-    expect(isDealtWith(alert('firing'), alert('armed'))).toBe(false)
+  test('an issue its reader resolved and an alert they muted are dealt with too', () => {
+    expect(isDealtWith(issue('unresolved'), issue('resolved'), { writing: 'mine' })).toBe(true)
+    expect(isDealtWith(alert('firing'), alert('muted'), { writing: 'rule-1' })).toBe(true)
+    expect(isDealtWith(alert('firing'), alert('armed'), { writing: 'rule-1' })).toBe(false)
   })
 
   test('one that calmed down or was put away by a teammate still has its reader', () => {
     const log = (hourly: number[]) => entryOf([], { patterns: [patternRow({ hourly })] })
     expect(isDealtWith(log([0, 14]), log([14, 0]))).toBe(false)
+    expect(isDealtWith(alert('firing'), alert('muted'))).toBe(false)
     const theirs = pull({ ...done, decidedByUserId: 'ada' })
     expect(isDealtWith(pull(), theirs)).toBe(false)
-    expect(followEntry(pull(), theirs, { bucket: 'inbox', viewerId: 'me' }).entry).toBe(theirs)
+    const follow = { bucket: 'inbox', viewerId: 'me', isBack: false } as const
+    expect(followEntry(pull(), theirs, { ...follow, isBeingWritten: () => false }).entry).toBe(
+      theirs,
+    )
+  })
+
+  test('also while the list knows it and nobody has said yet whose decision it was', () => {
+    const assignedByMe = { ...MINE, decidedByUserId: 'me' }
+    const snoozedByMe = { ...assignedByMe, status: 'archived' as const }
+    expect(isDealtWith(issue('unresolved'), issue('resolved'))).toBe(false)
+    expect(isDealtWith(issue('unresolved', assignedByMe), issue('resolved', assignedByMe))).toBe(
+      false,
+    )
+    const open = issue('unresolved', { ...MINE, decidedByUserId: null, updatedAt: minutes(1) })
+    for (const after of [issue('unresolved', snoozedByMe), open]) {
+      expect(isDealtWith(issue('archived', snoozedByMe), after, { bucket: 'snoozed' })).toBe(false)
+    }
   })
 
   test('and so has one whose snooze ran out', () => {
@@ -148,13 +182,33 @@ describe('one whose row is gone', () => {
       (now) => entriesOf(itemsOf({ pulls: [pullRow()] }), recordsOf(snoozed), UNSCOPED, now)[0],
     ) as [TriageEntry, TriageEntry]
     expect(during.status.snoozedUntil).not.toBeNull()
-    expect(isDealtWith(during, after, 'snoozed')).toBe(false)
+    expect(isDealtWith(during, after, { bucket: 'snoozed' })).toBe(false)
   })
 
   test('handing it over deals with it only where the list is what is mine', () => {
     const [mine, theirs] = [pull({ ...done, status: 'open', assigneeUserId: 'me' }), pull()]
-    expect(isDealtWith(mine, theirs, 'assigned')).toBe(true)
-    expect(isDealtWith(mine, theirs)).toBe(false)
+    const writing = triageKey(done)
+    expect(isDealtWith(mine, theirs, { bucket: 'assigned', writing })).toBe(true)
+    expect(isDealtWith(mine, theirs, { writing })).toBe(false)
+    expect(isDealtWith(mine, theirs, { bucket: 'assigned' })).toBe(false)
+  })
+
+  test('assigning or reopening one that a teammate put away does not take its reader away', () => {
+    const record = { ...done, decidedByUserId: 'ada' }
+    const handed = pull({ ...record, assigneeUserId: 'me' })
+    expect(isDealtWith(pull(), handed, { writing: triageKey(record) })).toBe(false)
+    const resolved = { ...MINE, status: 'resolved' as const, decidedByUserId: 'ada' }
+    const reopened = issue('unresolved', { ...resolved, updatedAt: minutes(1) })
+    expect(isDealtWith(issue('unresolved', MINE), reopened, { writing: 'mine' })).toBe(false)
+  })
+
+  test('back from its own page, what names nobody was done there', () => {
+    const isBack = true
+    expect(isDealtWith(issue('unresolved'), issue('archived'), { isBack })).toBe(true)
+    expect(isDealtWith(alert('firing'), alert('muted'), { isBack })).toBe(true)
+    const mine = pull({ ...done, status: 'open', assigneeUserId: 'me' })
+    expect(isDealtWith(mine, pull(), { bucket: 'assigned', isBack })).toBe(true)
+    expect(isDealtWith(pull(), pull({ ...done, decidedByUserId: 'ada' }), { isBack })).toBe(false)
   })
 })
 

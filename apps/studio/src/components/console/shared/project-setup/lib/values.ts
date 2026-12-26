@@ -9,6 +9,7 @@ export const PLATFORMS: Platform[] = [
     title: 'Send errors from Node.js',
     docsLabel: 'Express, Fastify and others',
     docsUrl: `${SENTRY_DOCS}/javascript/guides/node/`,
+    skipsRepeats: true,
   },
   {
     id: 'bun',
@@ -16,6 +17,7 @@ export const PLATFORMS: Platform[] = [
     title: 'Send errors from Bun',
     docsLabel: 'Sentry on Bun',
     docsUrl: `${SENTRY_DOCS}/javascript/guides/bun/`,
+    skipsRepeats: true,
   },
   {
     id: 'browser',
@@ -40,6 +42,7 @@ export const PLATFORMS: Platform[] = [
     docsLabel: 'Sentry on Next.js',
     docsUrl: `${SENTRY_DOCS}/javascript/guides/nextjs/`,
     isBundled: true,
+    skipsRepeats: true,
   },
   {
     id: 'tanstack-start',
@@ -48,6 +51,7 @@ export const PLATFORMS: Platform[] = [
     docsLabel: 'Sentry on TanStack Start',
     docsUrl: `${SENTRY_DOCS}/javascript/guides/tanstackstart-react/`,
     isBundled: true,
+    skipsRepeats: true,
   },
   {
     id: 'python',

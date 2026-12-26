@@ -1,5 +1,5 @@
 import type { PatternLines, PatternPart } from './types'
-import { MIN_LITERAL, PLACEHOLDER_WORDS } from './values'
+import { MIN_LITERAL, PLACEHOLDER_WORDS, WORDLESS_LINES } from './values'
 
 const PLACEHOLDER = /(<(?:n|id|hex|uuid|str|time|email)>)/
 /** An address or a version is several numbers with only a dot between them, and one thing that varies. */
@@ -16,7 +16,7 @@ export function patternParts(pattern: string): PatternPart[] {
 
 /** The pattern as a title: what varies is an ellipsis, not a mask to decipher. */
 export function patternWords(pattern: string): string {
-  return pattern.replace(VARYING_RUN, '…')
+  return pattern.replace(VARYING_RUN, '…') || WORDLESS_LINES
 }
 
 /**

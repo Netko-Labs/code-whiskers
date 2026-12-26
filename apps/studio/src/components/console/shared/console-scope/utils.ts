@@ -1,12 +1,12 @@
 import type { AlertFiringsFilter } from '@/integrations/alerts-api'
 import type { Organization } from '@/integrations/studio-api'
-import type { WhiskersProject } from '@/integrations/whiskers'
 import { slugOf } from '@/shared/github-url'
 import { ORGANIZATION_SCOPE_PREFIX, PROJECT_SCOPE_PREFIX } from './constants'
 import type {
   ConnectedPlaces,
   ConsoleScope,
   ProjectsRead,
+  ScopedProject,
   ScopedSubject,
   ScopeReach,
 } from './types'
@@ -57,7 +57,7 @@ function pickedOver(repository: string | null, organization: string | null): str
  */
 export function resolveScope(
   value: string | null,
-  known: WhiskersProject[] | undefined,
+  known: ScopedProject[] | undefined,
   organization: string | null = null,
 ): ConsoleScope {
   const projects = known ?? []
@@ -89,7 +89,7 @@ export function resolveScope(
   }
 }
 
-function organizationScope(organization: string, projects: WhiskersProject[]): ConsoleScope {
+function organizationScope(organization: string, projects: ScopedProject[]): ConsoleScope {
   return {
     value: `${ORGANIZATION_SCOPE_PREFIX}${organization}`,
     organization,
@@ -113,13 +113,28 @@ export function ownerInView(scope: ConsoleScope): string | null {
   return organizationOf(scope) ?? scope.picked
 }
 
+/**
+ * The organization in view, when the viewer is not in it. Studio shows its rules, destinations,
+ * repositories, notes and shared queries to its members alone, so for others none says nothing.
+ */
+export function foreignOwnerIn(
+  scope: ConsoleScope,
+  organizations: ConnectedPlaces['organizations'],
+): string | null | undefined {
+  const owner = ownerInView(scope)
+  if (!owner) return null
+  if (!organizations) return undefined
+  const isOwn = organizations.some(({ login }) => isSameName(login, owner))
+  return isOwn ? null : owner
+}
+
 /** Whose something new is at first: the organization in view, or the first there is. */
 export function startingOrganization<Candidate extends Pick<Organization, 'login'>>(
   scope: ConsoleScope,
   organizations: Candidate[],
 ): Candidate | undefined {
   const owner = ownerInView(scope)
-  return organizations.find(({ login }) => isSameName(login, owner)) ?? organizations[0]
+  return owner ? organizations.find(({ login }) => isSameName(login, owner)) : organizations[0]
 }
 
 export function scopeReachOf({ projectIds }: ConsoleScope, projects: ProjectsRead): ScopeReach {

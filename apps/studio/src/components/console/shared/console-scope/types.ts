@@ -34,6 +34,9 @@ export type ConnectedPlaces = {
   organizations: Pick<Organization, 'login'>[] | undefined
 }
 
+/** What a scope asks of a project: whose it is, by its repository. */
+export type ScopedProject = Pick<WhiskersProject, 'id' | 'name' | 'repository'>
+
 /** The projects, as far as they could be read. */
 export type ProjectsRead = {
   data: WhiskersProject[] | undefined

@@ -53,8 +53,10 @@ test('a search looks through all notes, also those far down that are not drawn y
 })
 
 test('a path that does not fit breaks after a folder, not in the middle of its name', async () => {
-  const notes = [noteWith({ paths: ['packages/checkout/src/payment-methods/**'] })]
-  expect(await render('', {}, true, notes)).toMatch(/<code class="wrap-anywhere[^>]*>packages\//)
+  const notes = [noteWith({ paths: ['packages/checkout/payment-methods/**'] })]
+  const [, path = ''] = (await render('', {}, true, notes)).match(/<code[^>]*>(.*?)<\/code>/) ?? []
+  const folders = ['packages/', 'checkout/', 'payment-methods/', '**']
+  expect(path.split(/<[^>]+>/).filter(Boolean)).toEqual(folders)
 })
 
 test('a group is read as its kind, how many and what they do', async () => {
@@ -169,4 +171,10 @@ test('a button repeated down a list is described by its own note or change', asy
   }
   const activity = await render('', { tab: 'activity' }, true, [])
   expect(activity).toMatch(/id="change-e1".*Money is integer cents.*aria-describedby="change-e1"/s)
+})
+
+test('a note stored with the same path twice shows it once', async () => {
+  const notes = [noteWith({ paths: ['src/**', 'src/**'] })]
+  const html = await render('', {}, true, notes)
+  expect(html.replaceAll(/<[^>]+>/g, '').match(/src\/\*\*/g)).toHaveLength(1)
 })

@@ -71,6 +71,16 @@ describe('DataRow', () => {
     for (const [, classes] of facts) expect(classes).toContain('@max-2xl/list:inline-block')
   })
 
+  test('a sentence among the facts goes on in the line of the one before it', () => {
+    const why = 'when a project gets 50 errors in 5 minutes'
+    const html = renderToStaticMarkup(
+      <DataRowText title="Error rate" facts={`Alert firing · ${why} · acme-labs`} />,
+    )
+    const blocks = [...html.matchAll(/<span class="[^"]*inline-block[^"]*">([^<]*)<\/span>/g)]
+    expect(blocks.map(([, fact]) => fact)).toEqual(['Alert firing\u00a0·', 'acme-labs'])
+    expect(html).toContain(`<span>${why}\u00a0·</span> `)
+  })
+
   test('a button over the row link takes the press while it waits, and the row stays shut', () => {
     const waiting = renderToStaticMarkup(
       <Button disabled className={ROW_CONTROL}>

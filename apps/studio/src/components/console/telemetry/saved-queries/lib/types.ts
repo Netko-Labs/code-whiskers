@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SavedQuery } from '@/integrations/studio-api'
 import type { IssueListKind, IssueSearch } from '../../../issues'
-import type { ConsoleScope } from '../../../shared/console-scope'
+import type { ConsoleScope, useMembership } from '../../../shared/console-scope'
 import type { LogSearch } from '../../logs-explorer'
 import type { TraceSearch } from '../../traces'
 
@@ -15,6 +15,7 @@ export type SavedDestination =
 
 export type SavedQueriesState = {
   scope: ConsoleScope
+  membership: ReturnType<typeof useMembership>
   /** Whatever is picked; undefined until it was read. */
   all: SavedQuery[] | undefined
   /** Those of `scope`. */

@@ -1,9 +1,9 @@
-import type { TriageRecord } from '@/integrations/studio-api'
+import { type TriageRecord, triageKey } from '@/integrations/studio-api'
 import type { WhiskersPull } from '@/integrations/whiskers'
 import { inBucket, statusFor } from '../../../shared/console-data'
 import type { ConsoleItem, TriageBucket, TriageFilter } from '../../../shared/console-model'
 import { type ConsoleScope, isInScope } from '../../../shared/console-scope'
-import type { EntryRequest, FollowedEntry, TriageEntry } from '../types'
+import type { EntryRequest, FollowedEntry, FollowRequest, TriageEntry } from '../types'
 import { FILTER_KIND, KIND_TABS } from '../values'
 
 /** Every item of the scope with what was decided about it, whichever list it belongs in. */
@@ -33,25 +33,37 @@ export function doneEntries(all: TriageEntry[], { bucket, viewerId }: EntryReque
     .sort((a, b) => decidedTime(b) - decidedTime(a))
 }
 
-/** What people made of it: neither the clock nor the thing itself ever changes this. */
-const decisionOf = ({ item, status }: TriageEntry): string =>
-  [status.decidedAt?.getTime(), item.issue?.status, item.alert?.state === 'muted'].join('|')
+/** What people made of an issue or a rule, as the lists have it. */
+const listedAs = ({ issue, alert }: ConsoleItem): string =>
+  [issue?.status, alert?.state === 'muted'].join('|')
 
 /**
- * One whose row is gone, as it is now. It is dealt with once its reader decided, or once it changed
- * hands in the list of what is mine. One that calmed down, was merged or was put away by a teammate is
- * not: whoever reads it can go on.
+ * One whose row is gone, as it is now. It is dealt with once its reader decided, or handed it over in
+ * the list of what is mine. One that calmed down, was merged or was moved by a teammate is not:
+ * whoever reads it can go on. A list shows a decision a moment before studio names who made it, and
+ * nobody is named for the rest: it was the reader if this tab is writing it, or comes back from the
+ * item's own page.
  */
 export function followEntry(
   before: TriageEntry,
   latest: TriageEntry,
-  { bucket, viewerId }: EntryRequest,
+  { bucket, viewerId, isBack, isBeingWritten }: FollowRequest,
 ): FollowedEntry {
-  const { assigneeUserId, decidedBy } = latest.status
-  const isHandedOver = bucket === 'assigned' && assigneeUserId !== before.status.assigneeUserId
-  const isTheirs = !!viewerId && !!decidedBy?.userId && decidedBy.userId !== viewerId
-  const isDecided = decisionOf(latest) !== decisionOf(before)
-  return { entry: latest, isDealtWith: isHandedOver || (isDecided && !isTheirs) }
+  const { item, status } = latest
+  const isWriting = (thing: string | undefined) => thing !== undefined && isBeingWritten(thing)
+  const isMoved = listedAs(item) !== listedAs(before.item)
+  const isRecorded = status.decidedAt?.getTime() !== before.status.decidedAt?.getTime()
+  const isHandedOver =
+    bucket === 'assigned' && status.assigneeUserId !== before.status.assigneeUserId
+  const named = isRecorded && status.decidedBy?.userId
+  const isHere = isBack || isWriting(item.triage ? triageKey(item.triage) : undefined)
+  const isOwn = named ? named === viewerId : isHere
+  return {
+    entry: latest,
+    isDealtWith:
+      (isMoved && isWriting(item.issue?.id ?? item.alert?.id)) ||
+      (isOwn && (isMoved || isRecorded || isHandedOver)),
+  }
 }
 
 /** The item of a list that has not heard yet, or never will, that the pull request is closed. */

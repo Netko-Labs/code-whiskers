@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 import type { KeydownHandler, PointerDownHandler, VisibilityHandler } from '../types'
+import { unlessSilenced } from '../utils'
 
 export function useDocumentKeydown(handler: KeydownHandler, enabled = true) {
   useEffect(() => {
     if (!enabled) return
 
-    document.addEventListener('keydown', handler)
+    const onKeydown = unlessSilenced(handler)
+    document.addEventListener('keydown', onKeydown)
     return () => {
-      document.removeEventListener('keydown', handler)
+      document.removeEventListener('keydown', onKeydown)
     }
   }, [enabled, handler])
 }

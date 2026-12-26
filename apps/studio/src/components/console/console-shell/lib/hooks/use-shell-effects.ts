@@ -1,5 +1,6 @@
 import { useDocumentKeydown, useHeldEnter, useStrayClicks } from '@/shared/dom-events'
 import { useStoredMotion } from '@/shared/motion'
+import { useStoredSingleKeys } from '@/shared/single-keys'
 import { useGithubSync } from '../../../shared/console-data'
 import { useFollowedNames } from '../../../shared/followed-names'
 import { useOutageWatch } from '../../../shared/outage'
@@ -12,6 +13,7 @@ import { usePagesAtHand } from './use-pages-at-hand'
 export function useShellEffects(): void {
   useNavPreference()
   useStoredMotion()
+  useStoredSingleKeys()
   useGlobalShortcuts()
   useStrayClicks()
   useHeldEnter()

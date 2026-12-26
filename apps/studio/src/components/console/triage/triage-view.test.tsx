@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
-import { membersQuery, type TriageRecord } from '@/integrations/studio-api'
+import { membersQuery, organizationsQuery, type TriageRecord } from '@/integrations/studio-api'
 import {
   type WhiskersIssue,
   whiskersIssuesQuery,
@@ -149,6 +149,14 @@ describe('what is open beside the list', () => {
     expect(wordsOf(html)).toContain('14 lines in the last hour, 14 in the last 24.')
   })
 
+  test('a wordless pattern still leads to its service’s lines', async () => {
+    const patterns = [patternRow({ pattern: '<id>', hourly: [0, 14] })]
+    const html = await opened('project:1/log:feedface01', { patterns })
+    expect(html).toContain('Lines from this service')
+    expect(html).toMatch(/href="\/console\/live-logs\?[^"]*service=checkout-api/)
+    expect(html).not.toContain('All of them')
+  })
+
   test('a service and a project of one name are said once', async () => {
     const pattern = patternRow({ service: 'web', hourly: [0, 14] })
     const projects = [{ id: '1', name: 'web' }] as never
@@ -276,4 +284,16 @@ test('a pull request too far down the list of open ones is found under Assigned 
     expect(words).not.toContain('Only the pull requests that moved last were read.')
   }
   expect(await rows('inbox', {})).toContain('Nothing needs you')
+})
+
+test('the open review has no decision buttons or keys outside its organization', async () => {
+  const html = await renderPage(<TriageView bucket="inbox" search={{ sel: 'acme/web#7' }} />, {
+    seed: (client) => {
+      seedConsole(client, FULL)
+      client.setQueryData(organizationsQuery().queryKey, [])
+    },
+  })
+  expect(proseOf(html)).toContain('acme is not one of yours here')
+  expect(html).not.toMatch(/aria-keyshortcuts="[eis]"/)
+  expect(html).toContain('aria-keyshortcuts="Enter"')
 })

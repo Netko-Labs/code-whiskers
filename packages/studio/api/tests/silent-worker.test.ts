@@ -7,18 +7,23 @@ const NO_ANSWER = 'whiskers is not answering'
 const TOO_MANY = 'too many requests are waiting for whiskers'
 const real = { ...constants }
 const LIMITS = { GITHUB_WAITS_MS: 150, MACHINE_WAITS_MS: 300, READER_WAITS_MS: 450 }
+/** For a scene of several steps: nobody may give up before its end, however slow the machine is. */
+const UNHURRIED = { GITHUB_WAITS_MS: 1_200, MACHINE_WAITS_MS: 1_200 }
 /** What a request with `{}` as its body weighs in line. */
 const SMALL = constants.REQUEST_BYTES + 2
 const ROOM = {
   machines: { underWay: 3, waitingBytes: 2 * SMALL },
   github: { underWay: 1, waitingBytes: SMALL },
 }
-mock.module('../src/shared/constants', () => ({
-  ...real,
-  ...LIMITS,
-  WRITER_WAITS_MS: 600,
-  LINE_LIMITS: ROOM,
-}))
+const setWaits = (waits: Partial<typeof LIMITS> = {}) =>
+  mock.module('../src/shared/constants', () => ({
+    ...real,
+    ...LIMITS,
+    WRITER_WAITS_MS: 600,
+    LINE_LIMITS: ROOM,
+    ...waits,
+  }))
+setWaits()
 await fakeService({
   auth: signedInAs(() => ({ id: 'u1' })),
   hasInstanceAccess: async () => true,
@@ -47,6 +52,7 @@ const until = async (isSo: () => boolean) => {
 afterEach(async () => {
   for (const socket of taken.splice(0)) socket.end()
   says = null
+  setWaits()
   await Bun.sleep(20)
 })
 afterAll(() => worker.stop(true))
@@ -101,6 +107,7 @@ describe('a worker that takes the request and says nothing', () => {
 })
 
 test('machines wait in line and leave room for everybody else', async () => {
+  setWaits(UNHURRIED)
   const [first, ...others] = Array.from({ length: 5 }, () => send('/otlp/v1/logs', { body: '{}' }))
   await until(() => taken.length === ROOM.machines.underWay)
 
@@ -118,10 +125,12 @@ test('machines wait in line and leave room for everybody else', async () => {
 
   const late = await Promise.all([page, ...others])
   expect(late.map(({ status }) => status)).toEqual(Array(5).fill(503))
-  expect((await send('/otlp/v1/logs', { body: '{}' })).status).toBe(503)
+  const next = await send('/otlp/v1/logs', { body: '{}' })
+  expect(await next.json()).toEqual({ error: NO_ANSWER })
 })
 
 test('what waits is counted by what it weighs, and leaves its room behind', async () => {
+  setWaits(UNHURRIED)
   const event = (body: string) => send('/api/1/envelope', { body })
   const begun = Array.from({ length: ROOM.machines.underWay }, () => event('{}'))
   await until(() => taken.length === ROOM.machines.underWay)
@@ -140,6 +149,7 @@ test('what waits is counted by what it weighs, and leaves its room behind', asyn
 })
 
 test('a push is on its way however many events stand in line', async () => {
+  setWaits(UNHURRIED)
   const event = () => send('/api/1/envelope', { body: '{}' })
   const push = () => send('/webhooks/github', { body: '{}' })
   const events = Array.from({ length: 5 }, event)

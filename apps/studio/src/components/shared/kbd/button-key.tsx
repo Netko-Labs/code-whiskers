@@ -1,6 +1,7 @@
 import { Kbd } from '@code-whiskers/ui/components/kbd'
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { type ButtonKeyProps, KEY_CAP, keyLabel, useIsMac } from './lib'
+import { areSingleKeys } from '@/shared/single-keys'
+import { type ButtonKeyProps, KEY_CAP, keyLabel, SINGLE_KEY, useIsMac } from './lib'
 
 /** On the button or link a key presses, whose `aria-keyshortcuts` tells a screen reader the same. */
 export function ButtonKey({ name, isOnFill = false }: ButtonKeyProps) {
@@ -12,6 +13,7 @@ export function ButtonKey({ name, isOnFill = false }: ButtonKeyProps) {
       className={cn(
         KEY_CAP,
         'pointer-coarse:hidden',
+        areSingleKeys([name]) && SINGLE_KEY,
         isOnFill && 'bg-primary-foreground/15 text-primary-foreground/80',
       )}
     >

@@ -3,10 +3,11 @@ import { IconArrowBackUp, IconClock } from '@tabler/icons-react'
 import { ButtonKey } from '@/components/shared/kbd'
 import { AssignMenu } from '../../shared/assign-menu'
 import { IssueSnoozeMenu } from '../../shared/issue-ui'
-import { type DecisionButtonsProps, useDetailKeys } from '../lib'
+import { type DecisionDetailProps, useDetailActions, useDetailKeys } from '../lib'
 
 /** What can still be decided. One that was put away offers the way back instead. */
-export function DecisionButtons({ entry, actions }: DecisionButtonsProps) {
+export function DecisionButtons({ entry, target }: DecisionDetailProps) {
+  const actions = useDetailActions(entry, target)
   const menuProps = useDetailKeys({ entry, actions })
   const { done, snoozedUntil, assigneeUserId } = entry.status
 

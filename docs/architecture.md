@@ -132,18 +132,20 @@ and anything else gets a 405.
 
 What it hands to the worker: `/webhooks/*`, `/api/:projectId/envelope|store` (Sentry SDKs, from any
 origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's session or API key. When
-the worker does not answer, studio says 503, which makes GitHub and an exporter send again. That goes
-for a worker that takes a request and then says nothing too: studio waits 8 seconds for GitHub, which
-hangs up after 10, 30 for any other machine, a minute for a read under `/v1` and just over three for
-a write there. At most 48 requests of SDKs, exporters and deploy scripts are on their way to the
-worker at once, so that a slow worker leaves room for sign-ins and alerts. Behind them waits what
-fits into 256 MiB, some 8,000 small ones: a flood that is refused is back at once, and takes more of
-studio than one that waits. GitHub's webhooks stand in a line of their own, 16 and 64 MiB
-(`LINE_LIMITS`): a burst of events does not hold up a push. Together that is one request for each of
-the 64 connections that Bun keeps open; with more, it opens and closes one per request until studio
-has no port left. An address that only takes a `POST` answers anything else with a 405 and who sends
-there (`postOnly`): somebody tries it in a browser to see whether it is right. So does every other
-address for a method it has no use for.
+the worker does not answer, studio says 503, which makes GitHub and an exporter send again. That
+goes for a worker that takes a request and then says nothing too: studio waits 8 seconds for GitHub,
+which hangs up after 10, 30 for any other machine, a minute for a read under `/v1` and just over
+three for a write there. At most 48 requests of SDKs, exporters and deploy scripts are on their way
+to the worker at once, so that a slow worker leaves room for sign-ins and alerts. Behind them waits
+what fits into 256 MiB, some 8,000 small ones: a flood that is refused is back at once, and takes
+more of studio than one that waits. GitHub's webhooks stand in a line of their own (`LINE_LIMITS`),
+16 at once and as many behind them: a burst of events does not hold up a push. Together that is one
+request for each of the 64 connections that Bun keeps open; with more, it opens and closes one per
+request until studio has no port left. Studio's request log has the pages and `/v1`: at the other
+doors anybody can knock all day long, and what is turned away there is one line a minute. An address
+that only takes a `POST` answers anything else with a 405 and who sends there (`postOnly`): somebody
+tries it in a browser to see whether it is right. So does every other address for a method it has no
+use for.
 
 Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
 of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
@@ -230,6 +232,13 @@ none.
 it. `?scope=project:<id>` is a project without a repository, and `?org=<login>` a whole account. A
 repository or project picked beside an account is narrower and wins; one of another account is
 dropped from the address.
+
+Whose the place in view is, the console asks of its owner and the reader's organizations
+(`useMembership`): theirs, somebody else's, or not known yet. Studio shows rules, destinations,
+repositories, notes and shared queries to members alone, so only in a place of the reader's own does
+an empty answer mean that there are none, and a count stays blank until that is known. Where the
+organizations did not load, what studio answered stays on screen beside a retry, and studio checks
+every write itself.
 
 ## Studio's tables
 
@@ -589,6 +598,10 @@ in the inbox.
 - `new_issue` means the first event that passes the rule's filters, so a bug known in staging still
   alerts the day production sees it. It and `issue_frequency` look at unresolved issues;
   `error_rate` counts every event of the project.
+- `issue_regressed` fires with the event that opened the issue again. When that one was staging's, a
+  rule for production hears from the loop of the first event there. One of an older release that ran
+  there before, with an event of any level, does not count: it is still in the wild, and no fix
+  failing. Nor does an issue that somebody archived since it came back, also once that ran out.
 - A muted rule misses what happens meanwhile, and nobody is told of it later: armed again, it goes
   on from that moment.
 - `needs_human` and `mergeable` fire on the review that brought an open pull request there,
@@ -598,10 +611,6 @@ in the inbox.
 
 **Studio throttles, records, answers, and then delivers.** A new issue and a review are news once,
 everything else once per subject and interval. Each destination gets three attempts, on a 429, a
-- `issue_regressed` fires with the event that opened the issue again. When that one was staging's, a
-  rule for production hears from the loop of the first event there. One of an older release that ran
-  there before, with an event of any level, does not count: it is still in the wild, and no fix
-  failing. Nor does an issue that somebody archived since it came back, also once that ran out.
 5xx, a timeout of eight seconds or a broken connection: the second after 3 to 6 seconds, the third
 after 30 to 60 more. A `Retry-After` that asks for longer is kept to, up to a minute; one beyond
 that ends the attempts. What a restart cuts off, one of the processes running then picks up within a

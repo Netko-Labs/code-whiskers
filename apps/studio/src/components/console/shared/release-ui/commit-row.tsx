@@ -6,6 +6,7 @@ import {
   DataRowText,
   ROW_CONTROL,
   ROW_LINK,
+  RowFacts,
 } from '@/components/shared/data-list'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { FACT_DOT } from '@/shared/facts'
@@ -52,10 +53,9 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
               <span className="font-mono">{shortSha(sha)}</span>
               {FACT_DOT}
             </span>
-            {author}
-            {prNumber !== null && repository && (
-              <>
-                {FACT_DOT}
+            <RowFacts>
+              {author}
+              {prNumber !== null && repository && (
                 <a
                   href={pullRequestUrl(repository, prNumber)}
                   target="_blank"
@@ -64,20 +64,10 @@ export function CommitRow({ commit, repository, children }: CommitRowProps) {
                 >
                   #{prNumber}
                 </a>
-              </>
-            )}
-            {review && (
-              <>
-                {FACT_DOT}
-                <ReviewVerdict review={review} />
-              </>
-            )}
-            {children && (
-              <>
-                {FACT_DOT}
-                {children}
-              </>
-            )}
+              )}
+              {review && <ReviewVerdict review={review} />}
+              {children}
+            </RowFacts>
           </>
         }
       />

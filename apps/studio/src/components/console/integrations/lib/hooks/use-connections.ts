@@ -13,7 +13,12 @@ import {
   whiskersServicesQuery,
 } from '@/integrations/whiskers'
 import { slugOf } from '@/shared/github-url'
-import { isInScope, isUnknownScope, useOrganizationScope } from '../../../shared/console-scope'
+import {
+  foreignOwnerIn,
+  isInScope,
+  isUnknownScope,
+  useOrganizationScope,
+} from '../../../shared/console-scope'
 import { useIsRevealed } from '../../../shared/reveal'
 import { LAST_DAY } from '../constants'
 import type { ConnectionGroup, ConnectionMap } from '../types'
@@ -55,8 +60,12 @@ export function useConnections(): ConnectionMap {
     enabled,
   })
   const destinations = useQuery({ ...integrationsQuery(), retry: false })
+  const owner = foreignOwnerIn(scope, orgs.data)
+  const places = (destinations.data ?? []).filter(({ organization }) =>
+    isInScope(scope, { organization }),
+  )
   // Which step comes first depends on who is connected; destinations that exist show without that.
-  const destinationReads = destinations.data?.length ? [destinations] : [destinations, orgs]
+  const destinationReads = places.length ? [destinations] : [destinations, orgs]
   const keys = useQuery({ ...apiKeysQuery(), retry: false })
   // A worker that does not answer says nothing against GitHub: what studio knows of it still shows.
   const { isPending, errorUpdateCount } = reviewer
@@ -66,16 +75,18 @@ export function useConnections(): ConnectionMap {
     {
       label: 'Coming in',
       entries: [
-        entryOf('GitHub', [orgs, repositories, worker], () =>
-          githubConnection(
-            (orgs.data ?? []).filter(({ login }) => isInScope(scope, { organization: login })),
-            (repositories.data ?? []).filter((repository) =>
-              isInScope(scope, { repository: slugOf(repository) }),
+        owner
+          ? { name: 'GitHub', status: 'elsewhere', owner, subject: 'Repositories', scope }
+          : entryOf('GitHub', [orgs, repositories, worker], () =>
+              githubConnection(
+                (orgs.data ?? []).filter(({ login }) => isInScope(scope, { organization: login })),
+                (repositories.data ?? []).filter((repository) =>
+                  isInScope(scope, { repository: slugOf(repository) }),
+                ),
+                instance.data?.githubApp.installUrl,
+                reviewer.isError ? undefined : reviewer.data?.github,
+              ),
             ),
-            instance.data?.githubApp.installUrl,
-            reviewer.isError ? undefined : reviewer.data?.github,
-          ),
-        ),
         entryOf('Error SDKs', [projects], () =>
           errorsConnection(
             (projects.data ?? []).filter(({ id }) => isInScope(scope, { projectId: id })),
@@ -91,14 +102,11 @@ export function useConnections(): ConnectionMap {
     {
       label: 'Going out',
       entries: [
-        entryOf('Alert destinations', destinationReads, () =>
-          destinationsConnection(
-            (destinations.data ?? []).filter(({ organization }) =>
-              isInScope(scope, { organization }),
+        owner
+          ? { name: 'Alert destinations', status: 'elsewhere', owner, subject: 'Destinations' }
+          : entryOf('Alert destinations', destinationReads, () =>
+              destinationsConnection(places, orgs.data?.length !== 0),
             ),
-            orgs.data?.length !== 0,
-          ),
-        ),
         entryOf('Coding agents', [keys], () => agentsConnection(keys.data ?? [])),
       ],
     },

@@ -3,6 +3,7 @@ import { Page } from '@/components/shared/page'
 import { useMinute } from '@/shared/format-date'
 import { useTabName } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
+import { OwnedElsewhere } from '../../shared/scope-empty'
 import { type RuleEditorPageProps, useRuleSource } from './lib'
 import { RuleEditor } from './rule-editor'
 import { RuleEditorSkeleton } from './rule-editor-skeleton'
@@ -38,7 +39,9 @@ export function RuleEditorPage({ ruleId, start = {} }: RuleEditorPageProps) {
   return (
     <Page className="@container">
       <h1 className="sr-only">{ruleId ? 'Rule' : 'New rule'}</h1>
-      {source.status === 'loading' ? (
+      {source.status === 'elsewhere' ? (
+        <OwnedElsewhere subject="Alert rules" owner={source.owner} scope={source.scope} />
+      ) : source.status === 'loading' ? (
         <RuleEditorSkeleton isNew={!ruleId} />
       ) : (
         <ConnectGithub subject="Alert rules" />

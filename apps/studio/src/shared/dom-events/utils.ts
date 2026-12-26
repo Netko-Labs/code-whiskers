@@ -1,3 +1,4 @@
+import { isSilenced } from '@/shared/single-keys'
 import {
   CONTROL,
   DOUBLE_CLICK_MS,
@@ -7,7 +8,7 @@ import {
   PAGE_GROUND,
   TAKES_HOLD,
 } from './constants'
-import type { FocusState, HeldKey, PointerClick } from './types'
+import type { FocusState, HeldKey, KeydownHandler, PointerClick } from './types'
 
 /** The least that brings the item into the box, on one axis. */
 const shiftOf = (box: [number, number], item: [number, number]): number =>
@@ -57,6 +58,13 @@ export function keepRevealed(
     if (item) revealIn(scroller, item)
   })
 }
+
+/** Hears no letter or sign while single keys are off, so that no shortcut has to ask. */
+export const unlessSilenced =
+  (handler: KeydownHandler): KeydownHandler =>
+  (event) => {
+    if (!isSilenced(event)) handler(event)
+  }
 
 /** Single-letter shortcuts never fire while the user is typing somewhere. */
 export function isTyping(target: EventTarget | null): boolean {

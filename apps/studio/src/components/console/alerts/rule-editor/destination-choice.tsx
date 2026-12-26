@@ -55,7 +55,7 @@ export function DestinationChoice({ model }: StepProps) {
       )}
       {!destinations && <LoadNote onRetry={model.retry}>The destinations did not load.</LoadNote>}
       {problems.destinations && <FieldProblem>{problems.destinations}</FieldProblem>}
-      {destinations && (
+      {destinations && model.canAddDestination && (
         <Button size="xs" variant="outline" onClick={dialog.add}>
           Add a destination
         </Button>

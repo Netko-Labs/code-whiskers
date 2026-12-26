@@ -156,6 +156,13 @@ describe('back from the page of what was open', () => {
     expect(openedAfter(listOf('a', 'b', 'd'), { follow })).toBe('c')
   })
 
+  test('only there is it asked of one whose list was left', () => {
+    const follow: SelectionRequest['follow'] = (entry, isBack) => ({ entry, isDealtWith: isBack })
+    const rest = listOf('a', 'b', 'd')
+    expect(openedAfter(rest, { follow })).toBe('d')
+    expect(openedIn(request(rest, { requestedId: 'c', follow }), left.anchor)).toBe('c')
+  })
+
   test('another list, or another address, has nothing to go on from', () => {
     expect(openedAfter(listOf('a', 'b', 'd'), { view: 'snoozed' })).toBeUndefined()
     expect(openedAfter(listOf('a', 'b', 'd'), { requestedId: undefined })).toBe('a')

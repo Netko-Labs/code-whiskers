@@ -47,13 +47,21 @@ describe('a new rule for one project', () => {
     expect(html).toMatch(/<option[^>]*value="2"[^>]*selected[^>]*>umbrella</)
   })
 
-  test('that no connected organization has is left to choose, and not saved for all', async () => {
+  test('is its owner’s, whatever organization is picked', async () => {
+    const html = await open(start, [PROJECT as WhiskersProject], '?org=hooli')
+    expect(html).toMatch(/<option[^>]*value="2"[^>]*selected[^>]*>umbrella</)
+    expect(html).toContain('Add a destination')
+  })
+
+  test('distinguishes another organization’s project from one that is gone', async () => {
     const strays = [{ ...(PROJECT as WhiskersProject), repository: 'hooli/hive' }]
-    for (const projects of [strays, []]) {
-      const html = await open(start, projects)
-      expect(html).toContain('Choose at least one project, or watch any of them.')
-      expect(html).toMatch(/aria-checked="true"[^>]*>Only some</)
+    for (const html of [await open(start, strays), await open({}, [], '?org=hooli')]) {
+      expect(html).toContain('hooli is not one of yours here')
+      expect(html).not.toContain('<form')
     }
+    const html = await open(start, [])
+    expect(html).toContain('Choose at least one project, or watch any of them.')
+    expect(html).toMatch(/aria-checked="true"[^>]*>Only some</)
   })
 
   test('is not turned into one for every project when they did not load', async () => {

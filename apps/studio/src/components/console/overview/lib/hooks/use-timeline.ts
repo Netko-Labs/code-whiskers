@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { alertFiringsQuery } from '@/integrations/alerts-api'
 import { type WhiskersOverview, whiskersProjectsQuery } from '@/integrations/whiskers'
 import type { ConsoleItem } from '../../../shared/console-model'
-import { firingsIn, useConsoleScope } from '../../../shared/console-scope'
+import { firingsIn, useConsoleScope, useForeignOwner } from '../../../shared/console-scope'
 import type { Timeline } from '../types'
 import { canCountScope, timelineOf } from '../utils'
 
@@ -13,6 +13,7 @@ export function useTimeline(
   attention: ConsoleItem[],
 ): Timeline {
   const scope = useConsoleScope()
+  const isUnread = useForeignOwner(scope) !== null
   const projects = useQuery({ ...whiskersProjectsQuery(), retry: false })
   const { data: firings } = useQuery({
     ...alertFiringsQuery(firingsIn(scope)),
@@ -21,7 +22,7 @@ export function useTimeline(
   })
 
   return useMemo(
-    () => timelineOf({ overview, firings: firings ?? null, attention }),
-    [overview, firings, attention],
+    () => timelineOf({ overview, firings: isUnread ? null : (firings ?? null), attention }),
+    [overview, firings, isUnread, attention],
   )
 }

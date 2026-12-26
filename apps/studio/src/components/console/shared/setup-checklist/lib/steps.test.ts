@@ -52,7 +52,10 @@ describe('the way from an empty instance to an alert', () => {
     const away = { reviewer: undefined, reviews: undefined, projects: undefined }
     const progress = setupProgressOf(stepsWith(away))
     expect(progress).toMatchObject({ next: [], isKnown: false })
-    expect(openWith({ rules: undefined, destinations: undefined })).toEqual([])
+    const untold = { rules: undefined, destinations: undefined }
+    expect(openWith(untold)).toEqual([])
+    const namesOf = (patch: SetupSources) => stepsWith(patch).map(({ step }) => step)
+    expect(namesOf(untold)).toEqual(namesOf({}))
     expect(openWith({ organizations: undefined })).toEqual([])
   })
 

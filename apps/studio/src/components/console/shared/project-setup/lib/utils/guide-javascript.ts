@@ -33,6 +33,13 @@ const THROW_BUTTON = [
   '</button>',
 ].join('\n')
 
+/** The options of a React root. What a boundary caught, React would only print. */
+const REPORT_CAUGHT = [
+  '  onUncaughtError: Sentry.reactErrorHandler(),',
+  '  onCaughtError: Sentry.reactErrorHandler(),',
+  '  onRecoverableError: Sentry.reactErrorHandler(),',
+]
+
 export const nodeGuide = ({ dsn }: GuideContext): GuideStep[] => [
   installWith('npm install @sentry/node'),
   { title: 'Create `instrument.mjs`', code: initOf('@sentry/node', dsn) },
@@ -70,9 +77,7 @@ export const reactGuide = ({ dsn }: GuideContext): GuideStep[] => [
       "import App from './App'",
       '',
       "createRoot(document.getElementById('root')!, {",
-      '  onUncaughtError: Sentry.reactErrorHandler(),',
-      '  onCaughtError: Sentry.reactErrorHandler(),',
-      '  onRecoverableError: Sentry.reactErrorHandler(),',
+      ...REPORT_CAUGHT,
       '}).render(<App />)',
     ].join('\n'),
   },
@@ -141,6 +146,29 @@ export const tanstackStartGuide = ({ dsn }: GuideContext): GuideStep[] => [
       '  requestMiddleware: [sentryGlobalRequestMiddleware, csrf],',
       '  functionMiddleware: [sentryGlobalFunctionMiddleware],',
       '}))',
+    ].join('\n'),
+  },
+  {
+    // The router catches what breaks in a loader or a render, on the server too, and tells nobody.
+    title: 'Create `src/client.tsx`, and report what the router catches',
+    code: [
+      "import './instrument'",
+      '',
+      "import * as Sentry from '@sentry/tanstackstart-react'",
+      "import { StartClient } from '@tanstack/react-start/client'",
+      "import { StrictMode } from 'react'",
+      "import { hydrateRoot } from 'react-dom/client'",
+      '',
+      'const app = (',
+      '  <StrictMode>',
+      '    <StartClient />',
+      '  </StrictMode>',
+      ')',
+      '',
+      '// Without this a loader or a page that breaks shows its error page and reports nothing.',
+      'hydrateRoot(document, app, {',
+      ...REPORT_CAUGHT,
+      '})',
     ].join('\n'),
   },
   { title: 'Throw a test error from a page', code: THROW_BUTTON },

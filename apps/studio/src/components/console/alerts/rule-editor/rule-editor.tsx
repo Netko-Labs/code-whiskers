@@ -1,5 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
+import { LoadNote } from '@/components/shared/empty-state'
 import { Page, RAIL_STICKY } from '@/components/shared/page'
 import { focusFirstProblem } from '../../shared/form-field'
 import { LeaveGuard } from '../../shared/leave-guard'
@@ -32,6 +33,9 @@ export function RuleEditor({ initial, rule }: RuleEditorProps) {
   return (
     <Page className="@container">
       <RuleHeader model={model} rule={rule} />
+      {model.isOwnerReadFailed && (
+        <LoadNote onRetry={model.retry}>Your organizations did not load.</LoadNote>
+      )}
       <LeaveGuard isDirty={model.isDirty}>
         {rule ? 'The rule goes on as it was last saved.' : 'The rule has not been created yet.'}
       </LeaveGuard>

@@ -52,7 +52,7 @@ export type RepositoryListInput = {
   /** Whichever of the two is missing did not load. */
   isFailed: boolean
   isSearched: boolean
-  /** There are repositories, and none in the organization picked. */
+  /** None in the organization picked, which is somebody else's or not the only one. */
   isScopeEmpty: boolean
   /** Missing until the organizations are read: only they say why there is no repository. */
   hasOrganization: boolean | undefined

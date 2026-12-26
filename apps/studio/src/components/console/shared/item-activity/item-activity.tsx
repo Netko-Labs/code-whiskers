@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
+import { elsewhereSentence } from '../scope-empty'
 import { firstShown, ShowMore } from '../show-more'
 import { ActivityEntry } from './activity-entry'
 import { ActivitySkeleton } from './activity-skeleton'
@@ -9,9 +10,19 @@ import { activityView, type ItemActivityProps, RECENT_ACTIVITY, useItemActivity 
 
 /** What the team decided and said, the newest first, and the place to add to it. */
 export function ItemActivity({ subject, noun, level }: ItemActivityProps) {
-  const { entries, status, retry } = useItemActivity(subject)
+  const { foreignOwner, entries, status, retry } = useItemActivity(subject)
   const [isWhole, setWhole] = useState(false)
   const shown = isWhole ? entries : entries.slice(0, firstShown(entries.length, RECENT_ACTIVITY))
+
+  if (foreignOwner) {
+    return (
+      <Section title="Activity">
+        <p className="m-0 text-muted-foreground text-ui">
+          {elsewhereSentence('Decisions and comments', foreignOwner)}
+        </p>
+      </Section>
+    )
+  }
 
   return (
     <Section title="Activity">

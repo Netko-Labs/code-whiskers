@@ -90,7 +90,9 @@ export type DataRowTextProps = {
 }
 
 export type RowFactsProps = {
-  line: string
+  /** What somebody wrote may fill lines: the facts go on where its last one ends. */
+  lead?: ReactNode
+  children: ReactNode
 }
 
 export type DataRowMetaProps = DataRowPartProps & {

@@ -246,13 +246,14 @@ const OWNED: [string, ReactNode][] = [
 const VIEW = { id: 'v', name: 'Slow checkout', section: 'traces', params: {}, isShared: true }
 
 describe('a page about what an organization has', () => {
-  const readIn = (page: ReactNode, search: string) =>
+  const readIn = (page: ReactNode, search: string, projects?: object[]) =>
     renderPage(page, {
       search,
       seed: (queryClient) => {
         seed(queryClient)
         const put = (queryKey: readonly unknown[], rows: unknown[]) =>
           queryClient.setQueryData(queryKey, rows)
+        if (projects) put(whiskersProjectsQuery().queryKey, projects)
         put(
           organizationsQuery().queryKey,
           ['acme', 'umbrella'].map((login) => ({ login, syncedAt: new Date(AT) })),
@@ -280,5 +281,13 @@ describe('a page about what an organization has', () => {
     const html = await readIn(page, '?org=someone')
     expect(html).toContain('someone not found')
     expect(html).toContain('Show all organizations')
+  })
+
+  test.each(OWNED)('%s: one the reader is not in is not empty either', async (_, page) => {
+    const theirs = { id: '4', name: 'api', repository: 'hooli/api', keys: [], lastEventAt: null }
+    const html = await readIn(page, '?org=hooli', [theirs])
+    expect(html).toContain('belong to an organization, and hooli is not one of yours here')
+    expect(html).toContain('Show all organizations')
+    expect(html).not.toMatch(/>0<|given none|Connect GitHub|reach nobody/)
   })
 })

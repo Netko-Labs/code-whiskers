@@ -1,6 +1,12 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
-import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
+import {
+  DataRow,
+  DataRowLead,
+  DataRowMeta,
+  DataRowText,
+  ROW_FACT,
+} from '@/components/shared/data-list'
 import { countOf, formatCount, Sparkline } from '@/components/shared/stats'
 import { StateRing } from '@/components/shared/status'
 import { FACT_DOT } from '@/shared/facts'
@@ -41,7 +47,7 @@ export function ReleaseListRow({ release, projectName, scale }: ReleaseListRowPr
               {outcomes.map(({ text }) => text).join(FACT_DOT)}
               {projectName && FACT_DOT}
             </span>
-            {projectName}
+            <span className={ROW_FACT}>{projectName}</span>
             <span className="@max-2xl/list:block @min-4xl/list:hidden">
               {projectName && <span className="@max-2xl/list:hidden">{FACT_DOT}</span>}
               <ReleasePlaces environments={release.environments} />

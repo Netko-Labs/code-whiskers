@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react'
 import { useMemo } from 'react'
 import { hasSidebar } from '../../../lib'
+import { useConsoleScope, useForeignOwner } from '../../../shared/console-scope'
 import { signOutOrSay } from '../../../shared/sign-out'
 import { useConsoleStore } from '../../../use-console-store'
 import type { PaletteCommand } from '../types'
@@ -17,6 +18,7 @@ import { goShortcut } from '../utils'
 
 /** What works from any page; what this window has no room for is left out. */
 export function usePaletteActions(isOpen: boolean): PaletteCommand[] {
+  const owner = useForeignOwner(useConsoleScope())
   const { resolvedTheme, setTheme } = useTheme()
 
   return useMemo(() => {
@@ -72,6 +74,8 @@ export function usePaletteActions(isOpen: boolean): PaletteCommand[] {
         target: { act: () => void signOutOrSay() },
       },
     ]
-    return actions.map((action): PaletteCommand => ({ ...action, group: 'Actions' }))
-  }, [resolvedTheme, setTheme, isOpen])
+    return actions
+      .filter(({ id }) => id !== 'action:new-alert-rule' || !owner)
+      .map((action): PaletteCommand => ({ ...action, group: 'Actions' }))
+  }, [resolvedTheme, setTheme, isOpen, owner])
 }

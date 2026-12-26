@@ -14,6 +14,7 @@ describe('patterns', () => {
     expect(patternWords('user <n> failed to pay cus_<id>')).toBe('user … failed to pay cus_…')
     expect(patternWords('connect ECONNREFUSED <n>.<n>.<n>.<n>:<n>')).toBe('connect ECONNREFUSED …')
     expect(patternWords('<html> is not a placeholder')).toBe('<html> is not a placeholder')
+    expect(patternWords('')).toBe('Log lines without a message')
   })
   test.each(['constructor', 'toString', '__proto__'])(
     '%s in a line is a word like any other: not dimmed, and searched for',

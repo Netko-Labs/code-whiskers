@@ -160,3 +160,25 @@ test('the lines are known together: one that grows by a line moves none that sta
   expect(await withoutKeys(() => undefined)).not.toContain('#acme-ops')
   expect(await withoutKeys(failRead)).toContain('#acme-ops')
 })
+
+test('a destination that was read shows, whoever was asked for the organizations', async () => {
+  const words = await read('?org=acme', (client) => {
+    const { queryKey } = organizationsQuery()
+    client.removeQueries({ queryKey })
+    failRead(client, queryKey)
+  })
+  expect(words).toContain('#acme-ops')
+})
+
+test('only repositories and destinations belong to the other organization', async () => {
+  const words = await read('?org=umbrella', (client) => {
+    client.setQueryData(organizationsQuery().queryKey, [])
+    client.setQueryData(repositoriesQuery().queryKey, [])
+    client.setQueryData(integrationsQuery().queryKey, [])
+  })
+  expect(words).toContain('1 project: hive-api')
+  expect(words).toContain('1 service in the last 24 hours: hive')
+  expect(words).toContain('1 review loop key of yours: laptop')
+  expect(words.match(/umbrella is not one of yours here/g)).toHaveLength(2)
+  expect(words).not.toMatch(/Connect GitHub|Add a destination/)
+})

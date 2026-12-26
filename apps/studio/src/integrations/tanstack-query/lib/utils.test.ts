@@ -3,8 +3,7 @@ import { notifyManager, QueryClient, QueryObserver } from '@tanstack/react-query
 import { keepFailures } from './utils'
 
 const SILENT = new Error('the server did not answer')
-/** Longer than the library waits before it calls who listens. */
-const LOOK_MS = 5
+const ASKED = ', asked'
 
 function newClient(): QueryClient {
   const queryClient = new QueryClient()
@@ -23,23 +22,27 @@ async function openPage(queryClient: QueryClient) {
   const looks: string[] = []
   const look = () => {
     const { status, isFetching } = read.getCurrentResult()
-    const seen = isFetching ? `${status}, asked` : status
+    const seen = isFetching ? status + ASKED : status
     if (looks.at(-1) !== seen) looks.push(seen)
   }
   const leave = read.subscribe(notifyManager.batchCalls(look))
   look()
 
+  /** The library tells who listens in a timer of its own, late on a busy machine. */
+  const seesItAsked = async (isAsked = true) => {
+    while (looks.at(-1)?.endsWith(ASKED) !== isAsked) await Bun.sleep(1)
+  }
   const hear = async (answer: string | Error) => {
     const settle = answer instanceof Error ? () => reject(answer) : () => resolve(answer)
     settle()
-    await Bun.sleep(LOOK_MS)
+    await seesItAsked(false)
     ;({ promise, resolve, reject } = Promise.withResolvers<string>())
   }
   const askAgain = async () => {
     void read.refetch()
-    await Bun.sleep(LOOK_MS)
+    await seesItAsked()
   }
-  return { read, looks, leave, hear, askAgain }
+  return { read, looks, leave, hear, askAgain, seesItAsked }
 }
 
 test('a read that failed is never taken for one that still loads, until it answers', async () => {
@@ -65,7 +68,7 @@ test('also when a part that opens beside the message is what asks', async () => 
   const page = await openPage(queryClient)
   await page.hear(SILENT)
   const part = await openPage(queryClient)
-  await Bun.sleep(LOOK_MS)
+  await page.seesItAsked()
   expect(page.looks).toEqual(['pending, asked', 'error', 'error, asked'])
   expect(part.looks.at(-1)).toBe('error, asked')
 })
@@ -80,10 +83,10 @@ test('a page that is opened again starts over', async () => {
 
 test('a read that is started over does', async () => {
   const queryClient = newClient()
-  const { looks, hear } = await openPage(queryClient)
+  const { looks, hear, seesItAsked } = await openPage(queryClient)
   await hear(SILENT)
   void queryClient.resetQueries()
-  await Bun.sleep(LOOK_MS)
+  await seesItAsked()
   expect(looks).toEqual(['pending, asked', 'error', 'pending, asked'])
 })
 

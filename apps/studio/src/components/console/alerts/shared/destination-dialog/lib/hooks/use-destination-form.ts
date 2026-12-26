@@ -17,7 +17,7 @@ export function useDestinationForm({
   installations,
   onSaved,
 }: DestinationFormProps): DestinationFormModel {
-  const owner = startingOrganization(useConsoleScope(), installations)
+  const owner = startingOrganization(useConsoleScope(), installations) ?? installations[0]
   const [fields, setFields] = useState<DestinationFields>({
     name: destination?.name ?? '',
     url: '',

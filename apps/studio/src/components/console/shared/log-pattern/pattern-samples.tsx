@@ -14,7 +14,11 @@ export function PatternSamples({ samples }: PatternSamplesProps) {
             >
               {formatDayName(sample.timestamp)}, {formatClock(sample.timestamp)}
             </time>
-            <span className="min-w-0 break-words text-foreground">{sample.message}</span>
+            {sample.message.trim() ? (
+              <span className="min-w-0 break-words text-foreground">{sample.message}</span>
+            ) : (
+              <span className="text-muted-foreground">no message</span>
+            )}
           </li>
         ))}
       </ul>

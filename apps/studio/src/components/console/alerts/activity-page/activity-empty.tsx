@@ -32,6 +32,7 @@ export function ActivityEmpty({ scope, hasRules, isFirstRun }: ActivityEmptyProp
   const isUnwatched = hasRules === false
   return (
     <EmptyInScope
+      subject="Alerts"
       title={
         isUnwatched ? `No rule watches ${scope.label}` : `Nothing has fired for ${scope.label}`
       }

@@ -9,6 +9,7 @@ import type {
 } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
 import type { WhiskersProject } from '@/integrations/whiskers'
+import type { ConsoleScope } from '../../../shared/console-scope'
 import type { RuleTemplateKey, SentencePart } from '../../shared/rule-copy'
 
 /** Text fields stay strings while typed; `inputFromDraft` turns them into the API shape. */
@@ -66,6 +67,7 @@ export type RuleSource =
   | { status: 'loading' }
   | { status: 'missing' }
   | { status: 'unconnected' }
+  | { status: 'elsewhere'; owner: string; scope: ConsoleScope }
   /** `missing`: what did not load, as a sentence begins with it. */
   | { status: 'error'; missing: string; retry: () => void }
   | { status: 'ready'; initial: RuleDraft; rule: AlertRule | null }
@@ -77,6 +79,8 @@ export type RuleEditorProps = {
 
 /** What the draft can point at. A list that did not load is undefined, never empty. */
 export type RuleChoices = {
+  isOwnerReadFailed: boolean
+  canAddDestination: boolean
   installations: Organization[]
   projects: WhiskersProject[] | undefined
   destinations: Integration[] | undefined

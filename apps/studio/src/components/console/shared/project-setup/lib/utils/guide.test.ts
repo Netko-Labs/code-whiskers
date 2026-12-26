@@ -53,6 +53,12 @@ describe('guideFor', () => {
   test('TanStack Start keeps its CSRF check when the guide adds a start.ts', () => {
     expect(step('tanstack-start', /start\.ts/)).toContain('createCsrfMiddleware')
   })
+
+  test('a page that breaks is reported, although React or the router catches it first', () => {
+    for (const code of [step('react', /main\.tsx/), step('tanstack-start', /client\.tsx/)]) {
+      expect(code).toContain('onCaughtError: Sentry.reactErrorHandler()')
+    }
+  })
 })
 
 describe('the OpenTelemetry steps', () => {
@@ -74,6 +80,11 @@ describe('the OpenTelemetry steps', () => {
     )
     expect(lines).toContain('OTEL_METRICS_EXPORTER=none')
     expect(lines.join('')).not.toContain(' ')
+  })
+
+  test('PHP hears what makes its SDK read them: without it nothing is sent, and nothing says so', () => {
+    const { title } = steps('otlp').find(({ code }) => code.startsWith('OTEL_')) ?? {}
+    expect(title).toContain('`OTEL_PHP_AUTOLOAD_ENABLED=true`')
   })
 
   test('the Collector config is YAML that only names what it defines', () => {

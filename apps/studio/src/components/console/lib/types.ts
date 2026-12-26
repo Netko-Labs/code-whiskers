@@ -45,6 +45,8 @@ export type GoTarget =
 
 type ShortcutEntry = {
   keys: string[]
+  /** What does the same while single keys are off. */
+  otherwise?: string[]
   label: string
   needsSidebar?: boolean
 }
@@ -52,4 +54,10 @@ type ShortcutEntry = {
 export type ShortcutGroup = {
   title: string
   entries: ShortcutEntry[]
+}
+
+export type KeysAtHand = {
+  /** There is a sidebar to fold. */
+  isFoldable: boolean
+  hasSingleKeys: boolean
 }

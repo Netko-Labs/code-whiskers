@@ -42,6 +42,14 @@ export type EntryRequest = {
   viewerId: string | undefined
 }
 
+/** What tells whose doing it is that a row is gone. */
+export type FollowRequest = EntryRequest & {
+  /** Its list was left since, for the item's own page as far as anybody can tell. */
+  isBack: boolean
+  /** Whether this tab waits for an answer to a change of its own about that issue, rule or record. */
+  isBeingWritten: (thing: string) => boolean
+}
+
 /** What became of an entry whose row is gone. */
 export type FollowedEntry = {
   entry: TriageEntry
@@ -49,7 +57,7 @@ export type FollowedEntry = {
   isDealtWith: boolean
 }
 
-type FollowEntry = (entry: TriageEntry) => FollowedEntry
+type FollowEntry = (entry: TriageEntry, isBack: boolean) => FollowedEntry
 
 export type TriageRowEntry = TriageEntry & {
   isLeaving: boolean
@@ -66,6 +74,8 @@ export type SelectionAnchor = {
   requestedId: string | undefined
   entry: TriageEntry
   index: number
+  /** Its row was last seen before the list was left. */
+  isBack: boolean
 }
 
 /** What was open when its list was left, and the ids of that list from first to last. */

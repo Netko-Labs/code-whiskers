@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isBeingWritten } from '@/integrations/own-writes'
 import {
   statusFor,
   useConsoleItems,
@@ -26,10 +27,10 @@ export function useTriageEntries(bucket: TriageBucket, isDone: boolean): TriageE
     return {
       scope,
       entries: isDone ? doneEntries(all, request) : bucketEntries(all, request),
-      follow: (entry) => {
+      follow: (entry, isBack) => {
         const { item } = entry
         const latest = byId.get(item.id) ?? { item, status: statusFor(item, records, now) }
-        return followEntry(entry, latest, request)
+        return followEntry(entry, latest, { ...request, isBack, isBeingWritten })
       },
       beyond,
       sources: isDone ? done.sources : sources,

@@ -6,11 +6,11 @@ import {
   DataRowMeta,
   DataRowText,
   ROW_CONTROL,
+  RowFacts,
 } from '@/components/shared/data-list'
 import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
-import { FACT_DOT } from '@/shared/facts'
 import { formatAge, formatDateTime } from '@/shared/format-date'
 import { firingRing } from '../../../shared/ring-state'
 import { FiringAction } from './firing-action'
@@ -43,22 +43,26 @@ export function FiringRow({ firing, isRuleShown }: FiringRowProps) {
             )
           }
         />
-        <span className="text-pretty text-2xs text-muted-foreground">
-          {isRuleShown && (
-            <Link
-              to="/console/alerts/$ruleId"
-              params={{ ruleId: firing.ruleId }}
-              className={cn(ROW_CONTROL, QUIET_LINK)}
-            >
-              <bdi>{firing.ruleName}</bdi>
-            </Link>
-          )}
-          {firingNotes(firing, !isRuleShown).map((note, index) => (
-            <span key={index}>
-              {(isRuleShown || index > 0) && FACT_DOT}
-              <span className={TONE_INK[note.tone]}>{note.text}</span>
-            </span>
-          ))}
+        <span className="wrap-anywhere text-pretty text-2xs text-muted-foreground">
+          <RowFacts
+            lead={
+              isRuleShown && (
+                <Link
+                  to="/console/alerts/$ruleId"
+                  params={{ ruleId: firing.ruleId }}
+                  className={cn(ROW_CONTROL, QUIET_LINK)}
+                >
+                  <bdi>{firing.ruleName}</bdi>
+                </Link>
+              )
+            }
+          >
+            {firingNotes(firing, !isRuleShown).map((note, index) => (
+              <span key={index} className={TONE_INK[note.tone]}>
+                {note.text}
+              </span>
+            ))}
+          </RowFacts>
         </span>
       </span>
       <DataRowMeta className="text-right @min-2xl/list:col-start-4">

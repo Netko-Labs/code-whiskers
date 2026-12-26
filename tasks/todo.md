@@ -29,3 +29,57 @@ others.
 Done when the key exists (the workflow's header has the four commands), a Dependabot pull request gets
 its CI run by itself, and the dispatch step, the two permissions for it and the fallbacks in `ci.yml`
 are deleted.
+
+## The sign-in page loads the whole console
+
+Signing in fetches 580 KB of scripts as gzip, the console's pages among them, and caches them for a
+year. `"sideEffects": false` in `apps/studio/package.json` is no way out by itself: it cuts 15 to 29 %
+of that and splits a page into 160 to 205 files, which on a slow phone makes every console page slower
+(the inbox 5.2 s instead of 4.3 s).
+
+Done when the sign-in page loads none of the console's pages, and no console page takes longer to
+show on slow 4G than it does today.
+
+## What only the real GitHub can show
+
+Whatever writes to GitHub was built against its documentation and a stand-in. Not seen on the real one
+yet: a merge queue, the asynchronous merge of a stack, auto-merge set by the bot, a required check that
+ends as `neutral`, a repository or an account that is renamed or transferred.
+
+Done when each has run once in a repository with the App installed, and what turned out different is
+corrected in the code and in `docs/reviews.md`.
+
+## A rebase that changed one file has every file read again
+
+A rebase that leaves the change as it was has only those files read again that the base branch changed
+as well. One in which the author changed a line too is read whole: one fingerprint covers all files,
+though `read_change` keeps the versions of each.
+
+Done when each file has a fingerprint of its own, and such a rebase has only those files read that
+differ.
+
+## Commands given on GitHub live in the worker's memory
+
+`fix` and an objection are answered by the process that heard them. A worker killed in that second
+forgets them, and the author has to ask again.
+
+Done when a command is written down before the webhook is answered, as a review is, and a test that
+kills the worker in between still sees the answer.
+
+## A filter the API does not know is ignored
+
+`GET /v1/logs?level=error` answers with every line, because the filter is called `levels`.
+
+Done when a read with an API key answers 422 and names the parameter nobody knows, and a console tab
+from before a deploy goes on as before.
+
+## A query has no time limit when Postgres falls silent
+
+A database that refuses or closes is noticed at once. One that takes a query and never answers keeps
+the request that sent it, and its connection, until the socket ends. The `idleTimeout` of Bun's client
+gives both up, but it counts while a query runs too: set to 2 seconds, it ends an honest one of 4. And
+the deletes of the retention pass can take minutes.
+
+Done when a request that waits for such a database is answered as an outage, its connection is given
+up in both apps, long deletes and migrations still run to their end, and a test with a server that
+stops answering holds it.

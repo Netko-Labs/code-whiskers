@@ -99,8 +99,8 @@ export function draftFromTemplate(key: RuleTemplateKey | undefined): RuleDraft {
 
 /**
  * A new rule watches the place it is asked for: all of an organization, or the projects of one
- * repository, unless it has none or more than a rule can name. A project that is gone or that nobody
- * connected owns leaves the choice open, never on all of them.
+ * repository, unless it has none or more than a rule can name. A missing project leaves the choice open.
+ * A project of another organization gets no draft.
  */
 export function newRuleDraft(
   template: RuleTemplateKey | undefined,

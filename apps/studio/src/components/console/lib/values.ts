@@ -33,8 +33,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'Lists',
     entries: [
-      { keys: ['j'], label: 'Next row' },
-      { keys: ['k'], label: 'Previous row' },
+      { keys: ['j'], otherwise: ['down'], label: 'Next row' },
+      { keys: ['k'], otherwise: ['up'], label: 'Previous row' },
       { keys: ['enter'], label: 'Open the row' },
     ],
   },

@@ -42,7 +42,7 @@ function RuleList() {
   if (model.isLoading) {
     return (
       <>
-        <NewRuleLink />
+        {!model.isForeign && <NewRuleLink />}
         <DataListSkeleton rows={5} density="auto" />
       </>
     )
@@ -50,12 +50,13 @@ function RuleList() {
   if (model.failed) {
     return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
   }
-  if (!model.hasInstallation) return <ConnectGithub subject="Alert rules" />
+  if (!model.isForeign && !model.hasInstallation) return <ConnectGithub subject="Alert rules" />
   if (model.entries.length === 0) {
     return (
       <>
-        {!model.isFirstRun && <NewRuleLink />}
+        {!model.isForeign && !model.isFirstRun && <NewRuleLink />}
         <EmptyInScope
+          subject="Alert rules"
           title={`No rule watches ${model.scope.label}`}
           description="When something breaks there, nobody is told."
           firstRun={model.isFirstRun && <RuleTemplates />}
@@ -66,8 +67,8 @@ function RuleList() {
 
   return (
     <>
-      <NewRuleLink />
-      <RulesNotice model={model} />
+      {!model.isForeign && <NewRuleLink />}
+      {!model.isForeign && <RulesNotice model={model} />}
       <DataList label="Alert rules">
         {model.entries.map((entry) => (
           <RuleRow

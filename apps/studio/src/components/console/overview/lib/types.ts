@@ -61,7 +61,7 @@ export type OverviewSignals = {
   count: number
   /** What the count can't see. */
   gaps: SignalGaps
-  /** `null` until the rules answer. */
+  /** `null` until the rules answer, and for an organization the viewer is not in. */
   alertsFiring: number | null
   alertsArmed: number | null
   isLoading: boolean
@@ -99,7 +99,7 @@ export type TimelineBucket = OverviewCounts & {
 
 export type TimelineSources = {
   overview: WhiskersOverview | undefined
-  /** `null` when studio's list did not answer. */
+  /** `null` when studio's list did not answer, or the viewer is not in that organization. */
   firings: AlertFiring[] | null
   attention: ConsoleItem[]
 }
