@@ -55,7 +55,8 @@ export type IssueCacheSnapshot = [
   InfiniteData<WhiskersIssuePage> | WhiskersIssueDetail | undefined,
 ][]
 
+/** Both answer with the ids of what was refused, once that stands as it did before. */
 export type IssueLifecycleApi = {
-  apply: (issues: WhiskersIssue[], action: LifecycleAction) => void
-  assign: (issues: WhiskersIssue[], member: Member | null) => void
+  apply: (issues: WhiskersIssue[], action: LifecycleAction) => Promise<string[]>
+  assign: (issues: WhiskersIssue[], member: Member | null) => Promise<string[]>
 }

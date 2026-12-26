@@ -96,6 +96,12 @@ test('a change nobody took goes back, says of which issue and why, and asks for 
   expect(useConsoleStore.getState().toast?.message).toStartWith(`${ISSUE.title} was not snoozed: `)
 })
 
+test('whoever asked for a change hears which of the issues it was refused for', async () => {
+  const page = await lifecycle(() => new Response('', { status: 503 }))
+  expect(await page.api.apply([ISSUE, OTHER], RESOLVE)).toEqual([ISSUE.id, OTHER.id])
+  expect(await page.api.assign([OTHER], null)).toEqual([OTHER.id])
+})
+
 describe('an undo', () => {
   const mirrored = () => Response.json({ issues: [], mirrored: true })
   const Left = 'Undone for 1 of 2. Teo Varga changed the rest since.'

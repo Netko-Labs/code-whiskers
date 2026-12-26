@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { countOf } from '@/components/shared/stats'
 import type { Member, ResolveMode } from '@/integrations/studio-api'
 import type { WhiskersIssue } from '@/integrations/whiskers'
+import { onPress } from '@/shared/dom-events'
 import { flashFailure } from '../../../shared/flash'
 import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
 import { useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
@@ -11,8 +12,9 @@ import { bulkTargets, isPutAway, sharedAssignee } from '../utils'
 import { useAssignees } from './use-assignees'
 
 /**
- * Each action goes to the picked issues it would change, then lets go of the selection. The keys are
- * the issue page's own: e, shift+e, s, a and i, and e reopens what was put away.
+ * Each action goes to the picked issues it would change, then lets go of the selection; what was
+ * refused is picked again, unless somebody went on before the answer. The keys are the issue page's
+ * own: e, shift+e, s, a and i, and e reopens what was put away.
  */
 export function useBulkActions(
   issues: WhiskersIssue[],
@@ -24,29 +26,28 @@ export function useBulkActions(
   const { open, menuProps } = useKeyedMenus<BulkMenu>()
   const [isLoadingAll, setLoadingAll] = useState(false)
   const targets = useMemo(() => bulkTargets(issues), [issues])
-  const { clear } = selection
+  const { clear, set } = selection
 
-  const actions = useMemo(
-    () => ({
-      resolve: (mode: ResolveMode) => {
-        lifecycle.apply(targets.resolve, { kind: 'resolve', mode })
-        clear()
-      },
-      archive: (choice: ArchiveChoice) => {
-        lifecycle.apply(targets.archive, { kind: 'archive', choice })
-        clear()
-      },
-      reopen: () => {
-        lifecycle.apply(targets.reopen, { kind: 'unresolve' })
-        clear()
-      },
-      assign: (member: Member | null) => {
-        lifecycle.assign(issues, member)
-        clear()
-      },
-    }),
-    [lifecycle, targets, issues, clear],
-  )
+  const actions = useMemo(() => {
+    const decide = async (refused: Promise<string[]>) => {
+      clear()
+      let hasGoneOn = false
+      const stop = onPress(document, () => {
+        hasGoneOn = true
+      })
+      const ids = await refused
+      stop()
+      if (ids.length > 0 && !hasGoneOn) set(ids)
+    }
+    return {
+      resolve: (mode: ResolveMode) =>
+        decide(lifecycle.apply(targets.resolve, { kind: 'resolve', mode })),
+      archive: (choice: ArchiveChoice) =>
+        decide(lifecycle.apply(targets.archive, { kind: 'archive', choice })),
+      reopen: () => decide(lifecycle.apply(targets.reopen, { kind: 'unresolve' })),
+      assign: (member: Member | null) => decide(lifecycle.assign(issues, member)),
+    }
+  }, [lifecycle, targets, issues, clear, set])
 
   usePageKeydown(
     useCallback(

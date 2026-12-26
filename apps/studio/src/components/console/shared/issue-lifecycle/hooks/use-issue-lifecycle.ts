@@ -43,7 +43,7 @@ async function send(
   requests: IssueLifecycleInput[],
   snapshot: IssueCacheSnapshot,
   onUndo?: () => void,
-) {
+): Promise<string[]> {
   const results = await Promise.allSettled(requests.map(setIssueLifecycle))
   const landed = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   const failed = failedIssueIds(requests, results)
@@ -57,22 +57,23 @@ async function send(
       failureMessage(change, { issues, failed: failed.length, error: firstError(results) }),
     )
   } else if (landed.some((result) => !result.mirrored)) flash(LIFECYCLE_UNMIRRORED_NOTE, onUndo)
-  if (landed.length === 0) return
+  if (landed.length === 0) return failed
   // "Snoozed" and "Show done" go by what studio keeps, whether or not whiskers has heard of it.
   void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage'] })
   if (landed.every((result) => result.mirrored)) invalidateIssueQueries(queryClient)
+  return failed
 }
 
 function rewrite(queryClient: QueryClient, rows: Map<string, WhiskersIssue>) {
   return patchIssueCaches(queryClient, (issue) => rows.get(issue.id))
 }
 
-function applyLifecycle(
+async function applyLifecycle(
   queryClient: QueryClient,
   issues: WhiskersIssue[],
   action: LifecycleAction,
-) {
-  if (issues.length === 0) return
+): Promise<string[]> {
+  if (issues.length === 0) return []
   const now = new Date()
   const next = new Map(issues.map((issue) => [issue.id, applyAction(issue, action, now)]))
   const decided = issues.map((issue) => {
@@ -90,7 +91,7 @@ function applyLifecycle(
       (item) => decidedSince(queryClient, item),
       (own) => putBack(own.map(({ issue }) => issue)),
     )
-  void send(
+  const refused = send(
     queryClient,
     changeOf(action),
     issues,
@@ -99,10 +100,14 @@ function applyLifecycle(
     undo,
   )
   flash(lifecycleMessage(action, issues), undo)
+  return refused
 }
 
 /** Shows every new assignee at once; whatever studio refused goes back, and is counted. */
-async function sendAssignments(queryClient: QueryClient, assignments: Assignment[]) {
+async function sendAssignments(
+  queryClient: QueryClient,
+  assignments: Assignment[],
+): Promise<string[]> {
   const previous = new Map(
     assignments.map(({ issue, assigneeUserId }) => {
       const ref = issueTriageRef(issue)
@@ -129,16 +134,21 @@ async function sendAssignments(queryClient: QueryClient, assignments: Assignment
   if (failed.length < assignments.length) {
     void queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })
   }
+  return failed
 }
 
-function assignLifecycle(queryClient: QueryClient, issues: WhiskersIssue[], member: Member | null) {
-  if (issues.length === 0) return
+async function assignLifecycle(
+  queryClient: QueryClient,
+  issues: WhiskersIssue[],
+  member: Member | null,
+): Promise<string[]> {
+  if (issues.length === 0) return []
   const givenTo = member?.id ?? null
   const before = issues.map((issue) => ({
     issue,
     assigneeUserId: readTriage(queryClient, issueTriageRef(issue))?.assigneeUserId ?? null,
   }))
-  void sendAssignments(
+  const refused = sendAssignments(
     queryClient,
     issues.map((issue) => ({ issue, assigneeUserId: givenTo })),
   )
@@ -149,6 +159,7 @@ function assignLifecycle(queryClient: QueryClient, issues: WhiskersIssue[], memb
       (own) => void sendAssignments(queryClient, own),
     ),
   )
+  return refused
 }
 
 /** Optimistic lifecycle and assignee changes, each with an undo in the console toast. */
