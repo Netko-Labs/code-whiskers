@@ -169,8 +169,8 @@ either theme (`ThemeColor`).
   Every word typed has to be in a line. A test holds the menu to the route tree, so a new page is
   found or the test says so.
 - **Shortcuts sheet** (`shortcuts-sheet`, `?`) lists `SHORTCUT_GROUPS`, less what this window has no
-  use for. A test compares its keys for the inbox and for an issue with the `aria-keyshortcuts` on
-  their buttons, so a new key goes on both.
+  use for and the single keys while they are off. A test compares its keys for the inbox and for an
+  issue with the `aria-keyshortcuts` on their buttons, so a new key goes on both.
 - **Tab titles** come from the same breadcrumbs (`titleFor`): the page, then its place. A page of
   one thing calls `useTabName(name)` once it knows what it shows; until then the address names the
   tab. The inbox's says how much waits, "Inbox (18)", by the sidebar's number (`useBucketCount`). A
@@ -320,7 +320,10 @@ button; `isSelected`; `density`), row parts `DataRowLead` (the ring, a face or a
 - **Short of room** a name is cut last. What stands beside it on one line wears `GIVES_WAY` with the
   least it may shrink to (`basis-10`), and a line that folds ends on the dot between two facts,
   never starts with it: `FACT_DOT` (`@/shared/facts`). Why a row is here and where goes into
-  `facts` of `DataRowText`: a narrow row shows all of it, and breaks no name at its hyphen.
+  `facts` of `DataRowText`: a narrow row shows all of it, breaks no name at its hyphen, and lets a
+  sentence flow (`isSentence`). A row that writes that line itself puts it into `RowFacts`, one
+  child a fact: a dot outside the block of its fact starts the next line in Safari. A name that may
+  fill a line of its own is its `lead`.
 - **Column labels** are a `DataListHeader`. A table that draws its own rows wears `COLUMN_LABELS`.
 - **Bands** by kind, owner or state say how many they hold. A band of time never does: a list by
   time ends where a page does, and its last day goes on after it.
@@ -614,6 +617,14 @@ button, or a slow press would pick from it. Held down, only the keys that walk g
 arrows, `o` and `n`): an action happens once a press, or it would take every item that moves up
 next. The same goes for `Enter` on whatever has the focus (`useHeldEnter`).
 
+Speech input can press a letter by accident, so whoever speaks to their computer turns the single
+keys off in Settings → Account, which sets `data-single-keys="off"` on `<html>`
+(`@/shared/single-keys`). `useDocumentKeydown` then hears no letter or sign without ⌘ or Ctrl, so no
+handler asks, and `Shortcut` and `ButtonKey` draw none; ⌘K, `Enter`, Space, `Esc` and the arrows go
+on. A list that reads its keys through React asks `isSilenced(event)` itself. An entry of the sheet
+names under `otherwise` what does the same then: the arrows for `j` and `k`. Other tabs follow, and
+where the browser refuses storage the choice holds for this visit.
+
 ### One of each
 
 Before writing one of these, take the one there is. `console/shared` is
@@ -668,7 +679,8 @@ Before writing one of these, take the one there is. `console/shared` is
   looked at.
 - **What is new starts in the place in view**: `startingOrganization` answers whose it is, for a
   note, a rule and a destination alike, and a new rule already watches the project or repository
-  that is on.
+  that is on. Where the place has no owner it is the first organization's. Where it is somebody
+  else's nothing new is offered, and a link to a new rule says whose it would be.
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
   as the `h1`, under it the answer to what someone came for, in the ink of the text (an explanation
   is muted), mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
@@ -734,6 +746,7 @@ What each page answers, and what it does that the rules above do not say.
   an open one says what stands in its way: the worker's missing variable, a key, a failed review.
   The chip in the top bar (`SetupChip`) stays until every step is done or someone hides it. Until a
   review finished or an app was heard from the steps are the whole page, around an `EnsoGauge`.
+  In somebody else's organization the alert steps are not checked, and offer nothing to do.
 
 ### Issues (`/console/issues`, `/console/regressions`)
 
@@ -808,11 +821,14 @@ words.
   Yesterday / This week / Earlier, the bands of the alert activity too (`groupByDay`). A row that
   was dealt with folds away in place (`useLeavingRows`). What is open stays open when something
   newer arrives above it, and also when its own row leaves by itself: an alert that calmed down, a
-  pull request somebody merged, one a teammate put away. Once its reader dealt with it the one in
-  its place opens (`nextSelection`, `followEntry`; `?sel=` follows), also when that was done on the
-  item's own page and Back leads here (`anchorLeft`). An address that names an item without a row,
-  the link of a teammate or yesterday's tab, says so in a toast (`notHereNote`): the item that opens
-  instead is another one.
+  pull request somebody merged, one whose snooze is over, one a teammate put away, moved back or
+  took over. Once its reader dealt with it the one in its place opens (`nextSelection`,
+  `followEntry`; `?sel=` follows), also when that was done on the item's own page and Back leads
+  here (`anchorLeft`). A list shows a decision a moment before studio says whose it was, and nobody
+  is ever named for a muted rule or for a change of hands: it was the reader if this tab is writing
+  it (`isBeingWritten`) or comes back from the item's page, and otherwise somebody else. An address
+  that names an item without a row, the link of a teammate or yesterday's tab, says so in a toast
+  (`notHereNote`): the item that opens instead is another one.
 - **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was
   decided in the last seven days, the last decision first, by whom, and with "Move back". The count
   and the title are the top bar's. With nothing in the list only **Show done** stays, and the scope
@@ -825,7 +841,9 @@ words.
   the list from anywhere. All of them go by what the pane shows, also once a teammate put it away
   and its row is gone: the next `j` opens the one in its place. A pull request that was merged or
   closed has nothing left to decide, also while it is still open here: its review says so before the
-  list does (`useItemNow`).
+  list does (`useItemNow`). Nor has an alert whose rule somebody muted: its page arms it again. One
+  of somebody else's organization has neither the buttons nor their keys: studio takes decisions
+  about it from its members alone.
 - **Not all there is**: what is known is shown, what is not is said. The rows come in together, once
   every list has answered (`useIsRevealed`, 1.2s at most): one that came first would be pushed from
   under a tap by the next. A list that failed is named above the rows with a retry (`gaps`), and
@@ -848,7 +866,7 @@ words.
   and whatever it still lacks is amber. It is the row in the list and the `h1` of the editor, where
   it rewrites itself as the clauses below it (when, only if, then) change. Of more than twenty
   projects the editor offers the first by name with those of the rule, and a field that finds the
-  others (`PROJECTS_OFFERED`).
+  others (`PROJECTS_OFFERED`). Under a rule or an alert its name wraps even inside a long word.
 - **A rule is tried before it is saved** (`rule-preview`): beside the clauses stands how often it
   would have fired in the last seven days, day by day, and the last things it would have fired for.
   A count no project can reach is said under the numbers while they are typed, with the way to the
@@ -863,13 +881,15 @@ words.
 - **The scope narrows all three pages**: Rules has what watches the place, Activity what was sent
   about it, Destinations who hears of it, and the tabs count the same. A rule watches the projects
   it names or all of its organization's (`isInScope` with `alert`). A link to one rule, or to its
-  alerts, opens it whatever is picked. While nobody has any, a page offers the first one (`firstRun`
-  of `EmptyInScope`), not the way to all the others.
+  alerts, opens it whatever is picked, and a new rule for a project is its owner's. Whose the place
+  is comes before any filter and before the first step (`firstRun` of `EmptyInScope`), which a page
+  offers while nobody has any.
 - **Integrations is a map**, what comes in and what goes out: one line of real state each and the
   page that manages it. Nothing is managed there, so it never needs a second copy of a list. With an
   organization picked every line is about that one, and what it lacks is its own first step. Before
   there is any, what belongs to one names GitHub and offers no step. What keeps the worker from
-  GitHub is the state of the GitHub line, whoever is connected, and the keys are the reader's own.
+  GitHub is the state of the GitHub line. With somebody else's organization picked that line and the
+  destinations say whose they are; projects and services show, and the keys are the reader's own.
 
 ### Releases (`/console/releases`, `/console/releases/$version`)
 
@@ -1035,8 +1055,9 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
 - The inbox shows `review-pane`: the same sentence, unread files and findings under the same
   headings, six findings each, and the button for what the sentence asks. The state is in the ring
   of its head, so under it only the gauge is drawn.
-- A path is shown whole (`FilePath isWhole` of `console/shared/file-path`), or loses folders from
-  its middle; never the name of the file.
+- A path is shown whole (`FilePath isWhole` of `console/shared/file-path`) and ends its lines after a
+  folder, or loses folders from its middle; never the name of the file. A folder or a pattern alone
+  is a `PathText`.
 
 ### Repositories (`/console/repositories`)
 
@@ -1070,15 +1091,17 @@ missing.
 What Whiskers knows about the code, grouped by what a note does to a review: rules, what not to
 flag, lessons, context, preferences. The kinds are words, not severity colors: a rule is not an
 error. A note says where it applies, who wrote it or which pull request taught it, and how often a
-review read it. The tabs (In use, Retired, Activity) stay when the last note goes, so Undo is always
-reachable. A note that came from an ignored finding takes that finding along, and the toast says so:
-"Note deleted. The finding it came from is open again."
+review read it. A path that was entered twice is kept once. The tabs (In use, Retired, Activity)
+stay when the last note goes, so Undo is always reachable. A note that came from an ignored finding
+takes that finding along, and the toast says so: "Note deleted. The finding it came from is open
+again."
 
 ## Telemetry
 
 `components/console/telemetry/` owns the Telemetry group. The whole search of a page is its URL, so
 anything elsewhere links to exactly what it counted (`logPatternSearch`, a service's requests,
-failures and lines).
+failures and lines). A pattern without a word to search for leads to the lines of its service, and
+says so.
 
 - `/console/live-logs` — lines by the time they were written, newest first, also while live. The
   chart's key is the level filter. A click on an attribute narrows to it; a row's text can be
@@ -1125,7 +1148,13 @@ Shared by all four, in `telemetry/shared`:
    the repository or organization without one and leads out of it. A deleted project, and a
    repository or organization that is not connected here (renamed, removed, mistyped), is a fifth:
    `ScopeNotFound`, never "Nothing needs you in …". A repository can have reviews before it was
-   synced, so `useIsScopeUnknown` is asked only where nothing was found.
+   synced, so `useIsScopeUnknown` is asked only where nothing was found. What belongs to an
+   organization the reader is not in (its rules, destinations, repositories, notes and shared
+   queries) is a sixth: studio shows it to that organization's members alone, so an empty list says
+   nothing. A page of such things hands `EmptyInScope` its `subject`, which then says whose they are
+   (`OwnedElsewhere`) and offers no first step; a count next to it asks `useForeignOwner` and stays
+   blank, as it does until that is known. Where the organizations did not load, what was read stays
+   on screen beside the retry, and comments and saved rules can still be written.
 4. Skeletons mirror the real layout (row height, column widths, column labels) so nothing jumps.
    `DataListSkeleton` takes the `density` of the rows it stands in for, and `hasLead={false}` where
    they start with words; `PageHeaderSkeleton` leaves out what its header has not. What is there

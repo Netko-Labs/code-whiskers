@@ -67,11 +67,19 @@ async function send(request: Request, target: URL, headers: Headers): Promise<Re
       if (!line || arrived.isLong) return ask()
       return inTurn(line, arrived.body?.byteLength ?? 0, signal, ask)
     })
-  return arrived.isLong ? await withRoomFor(arrived.bytes, passOn) : await passOn()
+  const answer = arrived.isLong ? await withRoomFor(arrived.bytes, passOn) : await passOn()
+  if (line === 'github' && answer.status === 401) unsigned(target.pathname)
+  return answer
 }
 
 /** `webhooks`, `api`, `otlp` or `v1`: a push that is lost is told, however many events are. */
 const doorOf = (path: string) => path.split('/', 2)[1]
+
+/** The worker turns these down without a word. */
+const unsigned = (path: string): void =>
+  tellSparingly('unsigned', (times) =>
+    logger.warn({ path, times }, 'webhook with a wrong signature'),
+  )
 
 /** 499 is what nginx writes down for a sender who went away: nobody is refused, or hears it. */
 function refused({ status, message }: NotForwarded, method: string, path: string): Response {

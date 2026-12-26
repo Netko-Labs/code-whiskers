@@ -8,6 +8,7 @@ import { CodeText } from '@/components/shared/prose'
 import { StateRing, TONE_INK } from '@/components/shared/status'
 import { endLinesOnDots, FACT_DOT } from '@/shared/facts'
 import { formatAgo } from '@/shared/format-date'
+import { elsewhereSentence, ShowAllRepositories } from '../shared/scope-empty'
 import {
   type Connection,
   type ConnectionRowProps,
@@ -31,15 +32,26 @@ function targetOf({ link }: Connection) {
 export function ConnectionRow({ entry }: ConnectionRowProps) {
   if (entry.status !== 'ready') {
     const isFailed = entry.status === 'failed'
+    const elsewhere =
+      entry.status === 'elsewhere' ? elsewhereSentence(entry.subject, entry.owner) : null
     return (
       <DataRow density="auto" className={cn(ROW_GRID, 'hover:bg-transparent')}>
         <DataRowLead>
-          <StateRing state="dashed" tone="neutral" label={isFailed ? 'Did not load' : 'Loading'} />
+          <StateRing
+            state="dashed"
+            tone="neutral"
+            label={elsewhere ? undefined : isFailed ? 'Did not load' : 'Loading'}
+          />
         </DataRowLead>
         <span className="truncate font-medium">{entry.name}</span>
         <span className={ROW_STATE}>
-          {isFailed ? 'Did not load' : <Skeleton className="h-4 w-3/5" />}
+          {elsewhere ?? (isFailed ? 'Did not load' : <Skeleton className="h-4 w-3/5" />)}
         </span>
+        {entry.status === 'elsewhere' && entry.scope && (
+          <span className={ROW_ACTION}>
+            <ShowAllRepositories scope={entry.scope} />
+          </span>
+        )}
       </DataRow>
     )
   }

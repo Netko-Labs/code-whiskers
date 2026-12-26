@@ -17,6 +17,8 @@ export type Platform = {
   isChoice?: boolean
   /** Its errors come out of a browser bundle, minified in production. */
   isBundled?: boolean
+  /** Its SDK leaves out an error that equals the one before, also on a server. */
+  skipsRepeats?: boolean
 }
 
 type CodeSnippet = {

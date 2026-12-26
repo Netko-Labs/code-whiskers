@@ -8,6 +8,7 @@ import { LogHours } from './log-hours'
 
 /** When it was logged and what it says; the explorer has every line of it. */
 export function LogDetail({ pattern }: LogDetailProps) {
+  const search = logPatternSearch(pattern)
   return (
     <>
       {pattern.issueId && (
@@ -29,8 +30,8 @@ export function LogDetail({ pattern }: LogDetailProps) {
       <Section
         title="Newest lines"
         actions={
-          <WayOn to="/console/live-logs" search={logPatternSearch(pattern)}>
-            All of them
+          <WayOn to="/console/live-logs" search={search}>
+            {search.q ? 'All of them' : 'Lines from this service'}
           </WayOn>
         }
       >

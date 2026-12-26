@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
+import {
+  foreignOwnerIn,
+  projectScopeValue,
+  resolveScope,
+  usePickedOrganization,
+} from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
 import { ruleSentence } from '../../../shared/rule-copy'
 import { useEnvironmentNote } from '../../../shared/rule-environment'
@@ -14,6 +20,7 @@ export function useProjectAlerts(project: WatchedProject): ProjectAlertsModel {
   const orgs = useQuery({ ...organizationsQuery(), retry: false })
   const names = useRuleNames()
   const environmentNote = useEnvironmentNote()
+  const picked = usePickedOrganization()
   const retry = useRetryFailed()
 
   if (rules.isLoadingError || orgs.isLoadingError) return { status: 'failed', retry }
@@ -21,6 +28,10 @@ export function useProjectAlerts(project: WatchedProject): ProjectAlertsModel {
   if (orgs.data.length === 0) return { status: 'unconnected' }
 
   const watching = rulesWatching(project, rules.data)
+  const place = resolveScope(projectScopeValue(project.id), [project], picked)
+  const owner = foreignOwnerIn(place, orgs.data)
+  if (owner && watching.length === 0) return { status: 'elsewhere', owner }
+
   const waiting = watching.filter(({ state }) => state === 'waiting')
   return {
     status: 'ready',

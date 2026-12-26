@@ -1,6 +1,7 @@
 import { Page } from '@/components/shared/page'
 import { ReviewPane } from '../../code-review'
 import { useViewer } from '../../shared/console-data'
+import { resolveScope, useForeignOwner } from '../../shared/console-scope'
 import { ItemActivity } from '../../shared/item-activity'
 import {
   type DecisionDetailProps,
@@ -8,7 +9,6 @@ import {
   KIND_NOUN,
   logLines,
   standingOf,
-  useDetailActions,
   useItemNow,
 } from '../lib'
 import { DecisionButtons } from './decision-buttons'
@@ -21,7 +21,7 @@ export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
   const item = useItemNow(listed.item)
   const entry = { ...listed, item }
   const viewerId = useViewer()?.id
-  const actions = useDetailActions(entry, target)
+  const owner = useForeignOwner(resolveScope(target.scope, undefined))
   const said = [standingOf(entry, viewerId), item.log && logLines(item.log)].filter(Boolean)
 
   return (
@@ -30,7 +30,9 @@ export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
         entry={entry}
         description={said.length > 0 && said.join(' ')}
         meta={<ItemFacts item={item} />}
-        actions={!isClosedSince(item) && <DecisionButtons entry={entry} actions={actions} />}
+        actions={
+          !owner && !isClosedSince(item) && <DecisionButtons entry={entry} target={target} />
+        }
       />
       <div className="flex flex-col gap-8 px-gutter pt-2 pb-10">
         {item.log ? (

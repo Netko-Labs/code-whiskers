@@ -17,6 +17,7 @@ export function useAlertMute(rule: AlertRule): () => void {
       },
       [rule, setMuted],
     ),
+    rule.state !== 'muted',
   )
   return mute
 }

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
-import { type RecentTriageActivity, recentTriageActivityQuery } from '@/integrations/studio-api'
+import {
+  organizationsQuery,
+  type RecentTriageActivity,
+  recentTriageActivityQuery,
+} from '@/integrations/studio-api'
 import {
   WHISKERS_QUERY_KEY,
   type WhiskersOverview,
@@ -98,22 +102,23 @@ test('the activity of one repository is its own decisions and reviews', async ()
   expect(web).toContain('Ada Lovelace')
 })
 
-test('the numbers of the week are those of the organization that is picked', async () => {
+function seedWeek(queryClient: QueryClient, owner: string | null, events: number): void {
   const counts = { newIssues: 0, regressions: 0, reviews: 0, failedReviews: 0 }
-  const seedWeek = (queryClient: QueryClient, owner: string | null, events: number) => {
-    const ofWeek = {
-      range: '7d',
-      offset: new Date().getTimezoneOffset(),
-      projectIds: owner ? [] : undefined,
-      owner,
-    } as const
-    queryClient.setQueryData(whiskersOverviewQuery(ofWeek).queryKey, {
-      range: '7d',
-      stepMs: 60 * 60 * 1000,
-      series: [{ ...counts, events, bucket: AT }],
-      totals: { ...counts, events, unresolved: 0 },
-    } satisfies WhiskersOverview)
-  }
+  const ofWeek = {
+    range: '7d',
+    offset: new Date().getTimezoneOffset(),
+    projectIds: owner ? [] : undefined,
+    owner,
+  } as const
+  queryClient.setQueryData(whiskersOverviewQuery(ofWeek).queryKey, {
+    range: '7d',
+    stepMs: 60 * 60 * 1000,
+    series: [{ ...counts, events, bucket: AT }],
+    totals: { ...counts, events, unresolved: 0 },
+  } satisfies WhiskersOverview)
+}
+
+test('the numbers of the week are those of the organization that is picked', async () => {
   const week = (search: string) =>
     overview(
       { scope: resolveScope(null, [], search ? 'acme' : null) },
@@ -126,4 +131,21 @@ test('the numbers of the week are those of the organization that is picked', asy
     )
   expect(await week('')).toContain('1,240')
   expect(await week('?org=acme')).toContain('310')
+})
+
+test('that no rule is armed is only said to who would see one', async () => {
+  const weekFor = (member: string) =>
+    overview(
+      { scope: resolveScope(null, [], 'acme') },
+      (queryClient) => {
+        seedFeed(queryClient)
+        seedWeek(queryClient, 'acme', 310)
+        queryClient.setQueryData(organizationsQuery().queryKey, [{ login: member } as never])
+      },
+      '?org=acme',
+    )
+  expect(await weekFor('acme')).toContain('no rule armed')
+  const words = await weekFor('hooli')
+  expect(words).toContain('— alerts')
+  expect(words).not.toContain('no rule armed')
 })

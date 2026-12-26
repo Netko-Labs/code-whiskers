@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { ReactNode } from 'react'
+import { ROW_FACT } from '@/components/shared/data-list'
 import type { AlertFiring, AlertRule } from '@/integrations/alerts-api'
 import type { Integration } from '@/integrations/studio-api'
 import type { WhiskersRelease, WhiskersReleaseCommit } from '@/integrations/whiskers'
@@ -34,7 +35,10 @@ const FIRING = {
   title: 'New issue in storefront',
   text: 'TypeError',
   status: 'failed',
-  deliveries: [{ name: 'PagerDuty bridge', isDelivered: false, error: 'webhook answered 503' }],
+  deliveries: [
+    { name: '#eng-alerts', isDelivered: true, error: null },
+    { name: 'PagerDuty bridge', isDelivered: false, error: 'webhook answered 503' },
+  ],
   createdAt: AT,
 } as unknown as AlertFiring
 
@@ -63,8 +67,8 @@ const RELEASE = {
 const COMMIT = {
   sha: 'b7e2c4d',
   message: 'ship it',
-  authorName: 'Ana',
-  authorLogin: 'ana',
+  authorName: 'Ana Maria',
+  authorLogin: 'ana-maria',
   authorAvatar: null,
   committedAt: AT,
   prNumber: 12,
@@ -109,4 +113,26 @@ test.each(LINES)('%s: folded over two lines, none starts with the dot', async (_
   const text = (await renderPage(line)).replaceAll(/<[^>]+>/g, '')
   expect(text).toContain('\u00a0· ')
   expect(text).not.toContain(' · ')
+})
+
+/** Safari breaks a line between a block and what follows it: a dot out there would start the next one. */
+test.each([
+  ['a rule', ['acme-labs']],
+  ['an alert', ['reached #eng-alerts\u00a0·', 'PagerDuty bridge answered 503']],
+  ['a destination', ['Webhook\u00a0· alerts.acme.dev\u00a0·', 'acme-labs\u00a0·', 'delivered']],
+  ['a release', ['checkout-api']],
+  ['a commit', ['ana-maria\u00a0·', '#12\u00a0·', 'touched the file']],
+])('%s: folded, every fact is a block of its own with its dot inside', async (row, facts) => {
+  const html = await renderPage(new Map(LINES).get(row))
+  const blocks = html.split(`<span class="${ROW_FACT}">`).slice(1)
+  expect(blocks.map((block) => block.replaceAll(/<[^>]+>/g, ''))).toEqual(
+    facts.map((fact) => expect.stringMatching(new RegExp(`^${fact}`))),
+  )
+})
+
+/** As a block a name of two lines is as wide as the row, and sends the fact after it to a third. */
+test.each(['a rule', 'an alert'])('%s: its facts go on where a long name ends', async (row) => {
+  const html = await renderPage(new Map(LINES).get(row))
+  const [lead = ''] = html.split(`<span class="${ROW_FACT}">`)
+  expect(lead.replaceAll(/<[^>]+>/g, '')).toEndWith('Production issues\u00a0· ')
 })

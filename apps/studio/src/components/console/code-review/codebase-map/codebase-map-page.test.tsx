@@ -39,7 +39,7 @@ const read = async (
   address = '',
 ) => {
   const html = await renderPage(<CodebaseMapPage search={search} />, { search: address, seed })
-  return { html, words: proseOf(html) }
+  return { html, words: proseOf(html), drawn: html.replaceAll(/<[^>]+>/g, '') }
 }
 
 describe('the codebase map', () => {
@@ -50,7 +50,8 @@ describe('the codebase map', () => {
     expect(both.html.match(/viewBox="0 0 12 16"/g)).toHaveLength(2)
     const one = await read(mapped(busy, spot('lib')), { q: 'lib' }, '?q=lib')
     expect(one.html.match(/viewBox="0 0 12 16"/g)).toHaveLength(1)
-    expect(one.words).not.toContain('src/pay/')
+    expect(both.drawn).toContain('src/pay/')
+    expect(one.drawn).not.toContain('src/pay/')
   })
 
   test('says the ticks in words, and nothing of owners nobody read yet', async () => {
@@ -58,6 +59,11 @@ describe('the codebase map', () => {
     expect(html).toContain('aria-label="8 high, 4 low"')
     expect(words.split('no owner')).toHaveLength(2)
     expect(html).toContain('aria-expanded="false"')
+  })
+
+  test('folds a long directory after a folder, not inside its name', async () => {
+    const { html } = await read(mapped(spot('packages/payment-methods')))
+    expect(html).toMatch(/>packages\/<\/span><span[^>]*>payment-methods\/<\/span>/)
   })
 
   test('finds nobody’s directory for an owner only once GitHub named them all', async () => {
@@ -90,7 +96,7 @@ describe('the codebase map', () => {
   })
 
   test('a project without a repository gets no map of everything', async () => {
-    const { words } = await read(
+    const { words, drawn } = await read(
       (queryClient) => {
         mapped(busy)(queryClient)
         queryClient.setQueryData(whiskersProjectsQuery().queryKey, [
@@ -101,15 +107,15 @@ describe('the codebase map', () => {
       '?scope=project:7',
     )
     expect(words).toContain('worker has no repository')
-    expect(words).not.toContain('src/pay/')
+    expect(drawn).not.toContain('src/pay/')
   })
 
   test('stays up when a refresh fails, and says so', async () => {
-    const { words } = await read((queryClient) => {
+    const { words, drawn } = await read((queryClient) => {
       mapped(busy)(queryClient)
       failRead(queryClient, whiskersHotspotsQuery().queryKey)
     })
     expect(words).toContain('the last refresh did not go through')
-    expect(words).toContain('src/pay/')
+    expect(drawn).toContain('src/pay/')
   })
 })

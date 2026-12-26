@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef } from 'react'
 import { useListEntry } from '@/components/shared/data-list'
+import { isSilenced } from '@/shared/single-keys'
 import type { TreeActions, TreeFocus, WaterfallRow } from '../types'
 import { treeMove } from '../utils'
 
@@ -30,7 +31,7 @@ export function useTreeFocus(rows: WaterfallRow[], actions: TreeActions): TreeFo
     treeRef,
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (event.target !== event.currentTarget) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey || isSilenced(event)) return
       const items = itemsIn(treeRef.current)
       const index = items.indexOf(event.currentTarget)
       const row = rows[index]

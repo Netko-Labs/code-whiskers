@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { WhiskersProject } from '@/integrations/whiskers'
 import {
   firingsIn,
+  foreignOwnerIn,
   isInScope,
   isUnknownScope,
   resolveScope,
@@ -105,8 +106,22 @@ test('something new starts with the organization in view, or with the first', ()
   expect(startsIn('project:4', 'acme')).toBe('other')
   expect(startsIn('project:2', 'acme')).toBe('Acme')
   expect(startsIn('project:2')).toBe('first')
-  expect(startsIn(null, 'gone')).toBe('first')
+  expect(startsIn(null, 'gone')).toBeUndefined()
   expect(startingOrganization(UNSCOPED, [])).toBeUndefined()
+})
+
+test('an organization in view is foreign once it is known that the viewer is not in it', () => {
+  const own = [{ login: 'Acme' }]
+  const ownerOf = (value: string | null, organization: string | null = null) =>
+    foreignOwnerIn(resolveScope(value, PROJECTS, organization), own)
+  expect([ownerOf(null), ownerOf('acme/web'), ownerOf(null, 'acme')]).toEqual([null, null, null])
+  expect(ownerOf('other/web')).toBe('other')
+  expect(ownerOf(null, 'other')).toBe('other')
+  // A project nobody linked is seen as the organization picked beside it sees it.
+  expect(ownerOf('project:2')).toBeNull()
+  expect(ownerOf('project:2', 'other')).toBe('other')
+  expect(foreignOwnerIn(resolveScope('other/web', PROJECTS), undefined)).toBeUndefined()
+  expect(foreignOwnerIn(UNSCOPED, undefined)).toBeNull()
 })
 
 describe('scopeReachOf', () => {

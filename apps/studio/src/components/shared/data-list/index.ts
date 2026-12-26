@@ -12,6 +12,7 @@ export {
   DataRowText,
   DataRowTitle,
   DataRowTrail,
+  RowFacts,
 } from './data-row-parts'
 export {
   COLUMN_LABELS,
@@ -19,6 +20,7 @@ export {
   fromPlace,
   GIVES_WAY,
   ROW_CONTROL,
+  ROW_FACT,
   ROW_LINK,
   useListEntry,
   useListKeys,

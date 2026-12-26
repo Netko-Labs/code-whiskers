@@ -41,7 +41,7 @@ export const NEXT_ON_LAYER =
 /** After a reply that whiskers answers by itself. */
 export const NEXT_AFTER_REPLY = {
   disagree:
-    'A checker reads the code and answers on the thread within minutes; while a review runs, that review does. Then call get_findings: a finding that was withdrawn is gone, and the verdict has followed; one that stands says what is still missing.',
+    'A checker reads the code, once a round, and answers on the thread within minutes; while a review runs, that review does. Then call get_findings: a finding that was withdrawn is gone, and the verdict has followed; one that stands says what is still missing.',
   question:
     'The answer comes on the thread within minutes, and changes no verdict. No tool here returns it: read it on GitHub, at the link under `posted`, or go on without it.',
 }

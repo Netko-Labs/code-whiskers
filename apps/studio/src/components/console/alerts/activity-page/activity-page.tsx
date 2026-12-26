@@ -24,7 +24,7 @@ export function ActivityPage({ search }: ActivityPageProps) {
   return (
     <Page>
       <AlertsToolbar tab="activity" isScoped={!search.rule}>
-        {(isFiltered || model.missed > 0) && <ActivityFilters model={model} search={search} />}
+        {(isFiltered || !!model.missed) && <ActivityFilters model={model} search={search} />}
       </AlertsToolbar>
       <ActivityList model={model} isFiltered={isFiltered} />
     </Page>
@@ -46,8 +46,8 @@ function ActivityList({ model, isFiltered }: ActivityListProps) {
   if (model.failed) {
     return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
   }
-  if (model.bands.length === 0 && !isFiltered) {
-    if (!model.isConnected) return <ConnectGithub subject="Alerts" />
+  if (model.bands.length === 0 && (!isFiltered || model.isForeign)) {
+    if (!model.isForeign && !model.isConnected) return <ConnectGithub subject="Alerts" />
     const { scope, hasRules, isFirstRun } = model
     return <ActivityEmpty scope={scope} hasRules={hasRules} isFirstRun={isFirstRun} />
   }

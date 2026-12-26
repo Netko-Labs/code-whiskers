@@ -31,16 +31,17 @@ export function draftOf(note: MemoryNote): NoteDraft {
     body: note.body,
     installationId: String(note.installationId),
     repositoryId: note.repositoryId === null ? WHOLE_INSTALLATION : String(note.repositoryId),
-    paths: note.paths.join(', '),
+    paths: [...new Set(note.paths)].join(', '),
   }
 }
 
 /** Folders as typed: commas or new lines between globs, blanks dropped. `{a,b}` is one glob. */
 export function parsePaths(text: string): string[] {
-  return text
+  const paths = text
     .split(/\n|,(?![^{}\n]*\})/)
     .map((path) => path.trim())
     .filter(Boolean)
+  return [...new Set(paths)]
 }
 
 function bodyProblem(length: number): string | null {

@@ -24,7 +24,8 @@ export type ActivityModel = {
   bands: DayBand<AlertFiring>[]
   /** Everything loaded, before the missed filter. */
   total: number
-  missed: number
+  missed: number | undefined
+  isForeign: boolean
   /** The rule in the URL by its name; null when the page shows them all. */
   ruleName: string | null
   /** False once it is known that there is no organization, whose rules send the alerts. */
@@ -35,7 +36,7 @@ export type ActivityModel = {
   isFirstRun: boolean
   isLoading: boolean
   /** What is missing to say what was sent; null when nothing is. */
-  failed: 'Activity' | 'Projects' | null
+  failed: 'Activity' | 'Projects' | 'Your organizations' | null
   retry: () => void
 }
 

@@ -47,10 +47,18 @@ type World = {
   orgs?: Organization[]
   rules?: AlertRule[] | 'failed'
   places?: Integration[]
+  search?: string
 }
 
-const draw = ({ project = PROJECT, orgs = [ACME], rules = [RULE], places = [] }: World = {}) =>
+const draw = ({
+  project = PROJECT,
+  orgs = [ACME],
+  rules = [RULE],
+  places = [],
+  search,
+}: World = {}) =>
   renderPage(<ProjectAlerts project={project} isTelemetry={false} />, {
+    search,
     seed: (queryClient) => {
       queryClient.setQueryData(organizationsQuery().queryKey, orgs)
       queryClient.setQueryData(integrationsQuery().queryKey, places)
@@ -112,6 +120,23 @@ describe('the end of a setup', () => {
     expect(both).toMatch(/>acme<[\s\S]*>beta</)
     expect(both).toContain(`Edit ${RULE.name} of beta`)
     expect(await draw({ project })).not.toMatch(/>acme<| of acme/)
+  })
+
+  test('what others have set up for their project is not called nobody', async () => {
+    const project = { ...PROJECT, repository: 'hooli/web' }
+    const html = await draw({ project, rules: [] })
+    expect(html).toContain('Alert rules belong to an organization, and hooli is not one of yours')
+    expect(html).not.toMatch(/nobody is told|Create a rule/)
+    expect(await draw({ project })).toContain('production')
+  })
+
+  test('the repository says whose the project is, and one without goes by what is picked', async () => {
+    const picked = { rules: [], search: '?org=hooli' }
+    expect(await draw(picked)).toContain('Create a rule')
+    expect(await draw({ ...picked, project: { ...PROJECT, repository: null } })).toContain(
+      'hooli is not one of yours',
+    )
+    expect(await draw({ search: '?org=hooli' })).toContain('Add a destination')
   })
 
   test('no rule, no organization and no answer are three different ends', async () => {

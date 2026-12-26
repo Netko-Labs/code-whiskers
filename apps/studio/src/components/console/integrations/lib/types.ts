@@ -26,6 +26,7 @@ export type Connection = {
 
 /** One line of the map. Each reads its own source, so one failing says so and spares the rest. */
 export type ConnectionEntry = { name: string } & (
+  | { status: 'elsewhere'; owner: string; subject: string; scope?: ConsoleScope }
   | { status: 'loading' }
   | { status: 'failed' }
   | ({ status: 'ready' } & Connection)

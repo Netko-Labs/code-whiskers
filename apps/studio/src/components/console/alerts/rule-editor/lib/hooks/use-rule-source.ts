@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { alertRuleQuery } from '@/integrations/alerts-api'
 import { organizationsQuery } from '@/integrations/studio-api'
 import {
+  foreignOwnerIn,
   projectScopeValue,
   resolveScope,
   useConsoleScope,
@@ -28,14 +29,18 @@ export function useRuleSource(
   if (isGone) return { status: 'missing' }
   // Only a first read that failed: a later one must not take the draft off the screen.
   if (ruleId && rule.isLoadingError) return { status: 'error', missing: 'The rule', retry }
-  if (orgs.isLoadingError) return { status: 'error', missing: 'Your organizations', retry }
-  if (!orgs.data || rule.isLoading || names.isLoading) return { status: 'loading' }
+  if (!ruleId && orgs.isLoadingError)
+    return { status: 'error', missing: 'Your organizations', retry }
+  if (rule.isLoading || names.isLoading) return { status: 'loading' }
   if (rule.data) {
     const { projects } = names.namesOf(rule.data)
     return { status: 'ready', initial: draftToEdit(rule.data, projects), rule: rule.data }
   }
 
+  if (!orgs.data) return { status: 'loading' }
   const place = project ? resolveScope(projectScopeValue(project), names.projects, picked) : scope
+  const owner = foreignOwnerIn(place, orgs.data)
+  if (owner) return { status: 'elsewhere', owner, scope: place }
   // Asked for less than an organization, the editor must not quietly open on all of one.
   if (!names.projects && place.value && !place.organization) {
     return { status: 'error', missing: project ? 'The project' : 'Projects', retry }

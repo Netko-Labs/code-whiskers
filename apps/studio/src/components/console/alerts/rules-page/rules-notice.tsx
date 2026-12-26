@@ -21,7 +21,13 @@ export function RulesNotice({ model }: RulesNoticeProps) {
           </Link>
         </div>
       )}
-      {!model.isWorkerReached && (
+      {model.isWorkerReached ? (
+        model.isOwnerReadFailed && (
+          <LoadNote isStrip onRetry={model.retry}>
+            Your organizations did not load.
+          </LoadNote>
+        )
+      ) : (
         <LoadNote isStrip onRetry={model.retry}>
           <OutageSentence so="these rules may not be checked right now." />
         </LoadNote>

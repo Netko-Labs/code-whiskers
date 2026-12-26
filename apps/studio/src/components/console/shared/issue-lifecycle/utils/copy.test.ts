@@ -123,8 +123,17 @@ describe('lifecycle copy', () => {
     expect(snooze(1)).toBe('Snoozed TypeError: cannot read sessionId for a while')
   })
 
-  test('a named release stays as it is', () => {
-    expect(shortRelease('api@4.18.2')).toBe('api@4.18.2')
+  test('a release named by its commit reads like git, also behind a name', () => {
+    const sha = '6942f5ff270008da1787e2b21b7594fc590a43bf'
+    expect(shortRelease(sha)).toBe('6942f5f')
+    expect(shortRelease(`web@${sha}`)).toBe('web@6942f5f')
+    expect(shortRelease(`shop@1.0.0+${sha}`)).toBe('shop@1.0.0+6942f5f')
+  })
+
+  test('any other stays whole: two deploys of a day would read the same without their time', () => {
+    for (const release of ['api@4.18.2', '20261226101500', 'web@20261226113000', '1.4.0+beta']) {
+      expect(shortRelease(release)).toBe(release)
+    }
   })
 })
 

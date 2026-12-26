@@ -1,6 +1,6 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { DataList, DataListFooter, DataListSkeleton } from '@/components/shared/data-list'
-import { EmptyState, ErrorState } from '@/components/shared/empty-state'
+import { EmptyState, ErrorState, LoadNote } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { NewLabel, TopbarActions } from '../../console-topbar'
 import { ConnectGithub } from '../../shared/connect-github'
@@ -32,21 +32,27 @@ function DestinationList() {
   if (model.failed) {
     return <ErrorState title={`${model.failed} did not load`} onRetry={model.retry} />
   }
-  if (!isLoading && model.installations.length === 0) {
+  if (!model.isForeign && isFirstRun && model.installations.length === 0) {
     return <ConnectGithub subject="Destinations" />
   }
 
   return (
     <>
-      {!isFirstRun && (
+      {!model.isForeign && !isFirstRun && (
         <TopbarActions>
-          <Button ref={dialog.addButton} size="sm" disabled={isLoading} onClick={dialog.add}>
+          <Button
+            ref={dialog.addButton}
+            size="sm"
+            disabled={isLoading || !model.installations.length}
+            onClick={dialog.add}
+          >
             <NewLabel thing="destination" />
           </Button>
         </TopbarActions>
       )}
       {isEmpty && (
         <EmptyInScope
+          subject="Destinations"
           title={`No destination for ${scope.label}`}
           description="Its alerts reach nobody. A destination is a Slack or Discord channel, or any HTTPS address."
           firstRun={
@@ -67,6 +73,11 @@ function DestinationList() {
       {isLoading && <DataListSkeleton rows={3} density="auto" />}
       {!isLoading && !isEmpty && (
         <>
+          {model.isOwnerReadFailed && (
+            <LoadNote isStrip onRetry={model.retry}>
+              Your organizations did not load.
+            </LoadNote>
+          )}
           <DataList label="Destinations">
             {entries.map((entry) => (
               <DestinationRow
@@ -84,14 +95,16 @@ function DestinationList() {
           <DataListFooter>Webhook URLs are stored encrypted and never shown again.</DataListFooter>
         </>
       )}
-      <DestinationDialog
-        dialog={dialog}
-        installations={model.installations}
-        onSaved={(saved) => {
-          dialog.close()
-          if (saved.isUnproven) actions.test(saved)
-        }}
-      />
+      {!model.isForeign && (
+        <DestinationDialog
+          dialog={dialog}
+          installations={model.installations}
+          onSaved={(saved) => {
+            dialog.close()
+            if (saved.isUnproven) actions.test(saved)
+          }}
+        />
+      )}
     </>
   )
 }

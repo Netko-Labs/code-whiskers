@@ -10,6 +10,8 @@ export type DestinationEntry = {
 
 export type DestinationsModel = {
   scope: ConsoleScope
+  isForeign: boolean
+  isOwnerReadFailed: boolean
   /** Those that hear of the scope, the failing ones first. */
   entries: DestinationEntry[]
   /** Every destination: what a rule is left with goes by all of them. */

@@ -33,12 +33,12 @@ export const REQUEST_BYTES = 32 * 1024
 /**
  * How many the worker has at once: together the 64 connections that Bun keeps open. It opens one for
  * each further request and closes it again, and a burst of those leaves no port free within a minute.
- * Behind them waits what fits, some 8,000 small ones. Refusing them sooner spares nothing: whoever
- * sends a flood comes back at once, and studio then has no time for anybody else.
+ * Behind them waits what fits, some 8,000 small ones in each line. Refusing them sooner spares
+ * nothing: whoever sends a flood comes back at once, and studio then has no time for anybody else.
  */
 export const LINE_LIMITS: Record<LineName, LineLoad> = {
   machines: { underWay: 48, waitingBytes: 256 * MAX_BODY_BYTES },
-  github: { underWay: 16, waitingBytes: 64 * MAX_BODY_BYTES },
+  github: { underWay: 16, waitingBytes: 256 * MAX_BODY_BYTES },
 }
 export const TOLD_EVERY_MS = 60_000
 export const KEY_WANTED = 'Send a CodeWhiskers API key: Authorization: Bearer cw_…'

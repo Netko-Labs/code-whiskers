@@ -11,7 +11,8 @@ const errorReportMiddleware = createMiddleware().server(async ({ next, request }
   try {
     return await next()
   } catch (error) {
-    // Whoever closes a tab ends its requests, and TanStack Start throws that too.
+    // Whoever closes a tab ends its requests. TanStack Start throws that too, past any answer given
+    // here, and h3 prints it.
     if (isControlFlow(error) || request.signal.aborted) throw error
     const { method, url } = request
     const path = new URL(url).pathname
@@ -38,15 +39,14 @@ const serverFnErrorMiddleware = createMiddleware({ type: 'function' }).server(as
  * ✧･ﾟ: *✧･ﾟ:* REQUEST LOGGER MIDDLEWARE *:･ﾟ✧*:･ﾟ✧
  *
  * Because even server logs deserve to be cute (◕‿◕✿). Without /api, where Elysia logs what fails,
- * and without /otlp: exporters send all day long, and the worker says what it turned away.
+ * and without the doors that anybody can knock on all day long: what is turned away there is said
+ * once a minute, by the worker or by the proxy.
  */
 const requestLoggerMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url)
   const path = url.pathname
 
-  if (path.startsWith('/api') || path.startsWith('/otlp')) {
-    return next()
-  }
+  if (/^\/(api|otlp|webhooks)/.test(path)) return next()
 
   const startTime = Date.now()
   const { method } = request

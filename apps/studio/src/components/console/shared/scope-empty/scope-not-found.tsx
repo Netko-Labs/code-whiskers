@@ -12,7 +12,7 @@ export function ScopeNotFound({ scope, isPageTitle }: ScopeNotFoundProps) {
       title={`${place ?? scope.label} not found`}
       description={
         place
-          ? 'Nothing by that name is connected here. It may have been renamed or removed.'
+          ? 'It was renamed or removed, it belongs to an organization you are not in, or the address is wrong.'
           : 'It was deleted, or the address is wrong.'
       }
       action={<ShowAllRepositories scope={scope} />}

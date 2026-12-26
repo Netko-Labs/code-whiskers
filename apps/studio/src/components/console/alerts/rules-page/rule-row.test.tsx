@@ -58,5 +58,18 @@ test('a name that runs right to left keeps its marks beside its organization', a
       onMutedChange={() => {}}
     />,
   )
-  expect(html).toMatch(/<bdi>שגיאות!<\/bdi>\s·\sacme</)
+  const isolated = html.replaceAll(/<(?!\/?bdi>)[^>]+>/g, '')
+  expect(isolated).toContain('<bdi>שגיאות!</bdi>\u00a0· acme')
+})
+
+test('a name without spaces wraps within the rule row', async () => {
+  const name = 'a'.repeat(80)
+  const html = await renderPage(
+    <RuleRow
+      entry={{ rule: ruleRow({ name }), names: { projects: [], destinations: [] } }}
+      isOwnerShown
+      onMutedChange={() => {}}
+    />,
+  )
+  expect(html).toMatch(new RegExp(`<span class="[^"]*wrap-anywhere[^"]*"><bdi>${name}</bdi>`))
 })

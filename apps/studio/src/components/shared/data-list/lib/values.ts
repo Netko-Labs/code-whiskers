@@ -69,6 +69,9 @@ export const ROW_LINES = 'flex min-w-0 flex-1 flex-col'
 export const ROW_TITLE =
   'min-w-0 truncate font-medium @max-2xl/list:line-clamp-2 @max-2xl/list:w-fit @max-2xl/list:max-w-full @max-2xl/list:whitespace-normal @max-2xl/list:break-words @max-2xl/list:text-start'
 
+/** Where a row folds, a fact stays whole: a line would break at the hyphen of a name. */
+export const ROW_FACT = '@max-2xl/list:inline-block @max-2xl/list:max-w-full'
+
 /**
  * Beside a name on one line: it gives way before the name does, down to its `basis-*`, and takes no
  * more room than it fills.

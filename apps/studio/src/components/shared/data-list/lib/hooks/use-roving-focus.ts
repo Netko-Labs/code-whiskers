@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type RefObject, useCallback, useEffect } from 'react'
 import { isTyping } from '@/shared/dom-events'
+import { isSilenced } from '@/shared/single-keys'
 import { isFocusIn, nextIndex, rowsIn, stopsIn, syncTabStops } from '../utils'
 import { ROVING_KEYS, ROW_SELECTOR } from '../values'
 
@@ -16,7 +17,7 @@ export function useRovingFocus(
       const move = ROVING_KEYS[event.key]
       const container = ref.current
       if (!move || !container || isTyping(event.target)) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey || isSilenced(event)) return
       // React hands over the keys of a row's open menu too, though it is drawn outside the list.
       if (!container.contains(event.target as Node)) return
       const stops = stopsIn(container)

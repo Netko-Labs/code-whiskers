@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { alertRulesQuery } from '@/integrations/alerts-api'
 import { integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
 import { useMinute } from '@/shared/format-date'
-import { ownerInView } from '../../../../shared/console-scope'
+import { foreignOwnerIn, ownerInView } from '../../../../shared/console-scope'
 import { useRetryFailed } from '../../../../shared/failed-reads'
-import { destinationsIn, useAlertScope } from '../../../shared/alert-scope'
+import { areOwnersShown, destinationsIn, useAlertScope } from '../../../shared/alert-scope'
 import { useSteadyOrder } from '../../../shared/steady-order'
 import type { DestinationsModel } from '../types'
 import { byTrouble, entriesOf } from '../utils'
@@ -16,16 +16,23 @@ export function useDestinations(): DestinationsModel {
   const rules = useQuery({ ...alertRulesQuery(), retry: false })
   useMinute()
   const ordered = useSteadyOrder(destinations.data ?? [], byTrouble, ({ name }) => name)
-  const installations = orgs.data ?? []
-  const isUnread = destinations.isLoadingError || orgs.isLoadingError
+  const shown = destinationsIn(scope, ordered, rules.data)
+  const needsOrgs = shown.length === 0 && (!!ownerInView(scope) || !destinations.data?.length)
+  const isUnread = destinations.isLoadingError || (needsOrgs && orgs.isLoadingError)
 
   return {
     scope,
-    entries: entriesOf(destinationsIn(scope, ordered, rules.data), rules.data),
+    isForeign: !!foreignOwnerIn(scope, orgs.data),
+    isOwnerReadFailed: orgs.isLoadingError,
+    entries: entriesOf(shown, rules.data),
     all: ordered,
-    installations,
-    isOwnerShown: installations.length > 1 && !ownerInView(scope),
-    isLoading: destinations.isPending || orgs.isPending || rules.isPending || reach === 'resolving',
+    installations: orgs.data ?? [],
+    isOwnerShown: areOwnersShown(scope, orgs.data, shown),
+    isLoading:
+      destinations.isPending ||
+      (needsOrgs && orgs.isPending) ||
+      rules.isPending ||
+      reach === 'resolving',
     failed: isUnread ? 'Destinations' : reach === 'failed' ? 'Projects' : null,
     retry: useRetryFailed(),
   }

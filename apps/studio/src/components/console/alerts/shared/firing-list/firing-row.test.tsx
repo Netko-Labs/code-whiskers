@@ -59,3 +59,11 @@ test.each([
     expect(offers).toEqual([...offered])
   },
 )
+
+test('a name without spaces wraps within the firing row', async () => {
+  const ruleName = 'a'.repeat(80)
+  const html = await renderPage(<FiringRow firing={{ ...FIRING, ruleName }} isRuleShown />)
+  expect(html).toMatch(
+    new RegExp(`<span class="[^"]*wrap-anywhere[^"]*"><a [^>]+><bdi>${ruleName}</bdi>`),
+  )
+})

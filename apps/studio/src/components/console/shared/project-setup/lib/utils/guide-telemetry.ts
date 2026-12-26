@@ -38,7 +38,8 @@ export const otlpGuide = ({ dsn, service }: GuideContext): GuideStep[] => {
   const { origin, publicKey } = dsnPartsOf(dsn)
   return [
     {
-      title: 'JavaScript or PHP: set these where the app runs',
+      title:
+        'JavaScript or PHP: set these where the app runs. PHP reads none without `OTEL_PHP_AUTOLOAD_ENABLED=true`',
       code: otlpEnv(origin, publicKey, service),
     },
     {

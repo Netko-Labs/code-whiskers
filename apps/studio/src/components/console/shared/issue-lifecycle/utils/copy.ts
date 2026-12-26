@@ -3,7 +3,7 @@ import type { Member } from '@/integrations/studio-api'
 import { loudestBadge, type WhiskersIssue } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
 import { DAY_MS, formatAgo, formatDay, formatMessageTime } from '@/shared/format-date'
-import { SHA_LENGTH, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
+import { COMMIT_AT_END, SHORT_SHA_LENGTH, TOAST_TITLE_LENGTH } from '../constants'
 import type { ArchiveChoice, ChangeFailure, LifecycleAction } from '../types'
 import { SNOOZE_OPTIONS } from '../values'
 
@@ -39,8 +39,7 @@ export function changeOf(action: LifecycleAction): string {
 
 /** Releases named by commit read like git does: seven characters. */
 export function shortRelease(release: string): string {
-  const isSha = release.length >= SHA_LENGTH && /^[0-9a-f]+$/i.test(release)
-  return isSha ? release.slice(0, SHORT_SHA_LENGTH) : release
+  return release.replace(COMMIT_AT_END, (sha) => sha.slice(0, SHORT_SHA_LENGTH))
 }
 
 const WEEKDAY_CLOCK = new Intl.DateTimeFormat('en-US', {

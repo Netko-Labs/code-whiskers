@@ -3,6 +3,7 @@ import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { Link } from '@tanstack/react-router'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section, SectionSkeleton } from '@/components/shared/page'
+import { elsewhereSentence } from '../../shared/scope-empty'
 import { AlertList } from './alert-list'
 import { type ProjectAlertsProps, proofNote, useProjectAlerts } from './lib'
 
@@ -38,6 +39,9 @@ export function ProjectAlerts({ project, isTelemetry }: ProjectAlertsProps) {
             Connect GitHub
           </Link>
         </div>
+      )}
+      {model.status === 'elsewhere' && (
+        <p className="m-0 text-ui">{elsewhereSentence('Alert rules', model.owner)}</p>
       )}
       {model.status === 'ready' &&
         (model.rules.length > 0 ? (

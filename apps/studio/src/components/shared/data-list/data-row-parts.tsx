@@ -1,12 +1,13 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
-import { Fragment } from 'react'
-import { FACT_DOT, factsOf } from '@/shared/facts'
+import { Children, Fragment } from 'react'
+import { FACT_DOT, factsOf, isSentence } from '@/shared/facts'
 import {
   type DataRowChevronProps,
   type DataRowMetaProps,
   type DataRowPartProps,
   type DataRowTextProps,
+  ROW_FACT,
   ROW_TEXT,
   ROW_TITLE,
   type RowFactsProps,
@@ -26,21 +27,32 @@ export function DataRowLead({ children, className }: DataRowPartProps) {
   )
 }
 
-/** Where the row folds a fact stays whole: a line would break at the hyphen of a name. */
-function RowFacts({ line }: RowFactsProps) {
-  const facts = factsOf(line)
-  return facts.map((fact, index) => (
-    <Fragment key={`${index} ${fact}`}>
-      <span className="@max-2xl/list:inline-block @max-2xl/list:max-w-full">
-        {index < facts.length - 1 ? `${fact}${FACT_DOT.trimEnd()}` : fact}
-      </span>{' '}
-    </Fragment>
-  ))
+/**
+ * The quiet line of a row, one child a fact. Where the row folds each is a block with its dot in it:
+ * Safari breaks a line between a block and the dot that follows it. A sentence flows, or it would
+ * leave the fact before it on a line alone.
+ */
+export function RowFacts({ lead, children }: RowFactsProps) {
+  const facts = Children.toArray(children)
+  return (
+    <>
+      {lead}
+      {lead && facts.length > 0 && FACT_DOT}
+      {facts.map((fact, index) => (
+        <Fragment key={index}>
+          <span className={typeof fact === 'string' && isSentence(fact) ? undefined : ROW_FACT}>
+            {fact}
+            {index < facts.length - 1 && FACT_DOT.trimEnd()}
+          </span>{' '}
+        </Fragment>
+      ))}
+    </>
+  )
 }
 
 /** What it is, then the quieter line: side by side in a wide list, stacked in a narrow one. */
 export function DataRowText({ title, facts, description, isWhole = !!facts }: DataRowTextProps) {
-  const words = facts ? <RowFacts line={facts} /> : description
+  const words = facts ? <RowFacts>{factsOf(facts)}</RowFacts> : description
   return (
     <span data-slot="row-text" className={ROW_TEXT}>
       <DataRowTitle className={cn(words && 'shrink-0 @min-2xl/list:max-w-[70%]')}>

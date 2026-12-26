@@ -22,6 +22,8 @@ export type ProjectAlertsModel =
   | { status: 'loading' }
   | { status: 'failed'; retry: () => void }
   | { status: 'unconnected' }
+  /** Its repository's owner is an organization the viewer is not in, whose rules only that sees. */
+  | { status: 'elsewhere'; owner: string }
   | {
       status: 'ready'
       rules: WatchingRule[]

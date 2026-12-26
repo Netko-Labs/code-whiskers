@@ -17,6 +17,8 @@ export type ActivityEntryProps = {
 }
 
 export type ItemActivityState = {
+  /** The organization that keeps them, when the viewer is not in it. */
+  foreignOwner: string | null
   entries: TriageActivity[]
   status: 'pending' | 'failed' | 'ready'
   retry: () => void

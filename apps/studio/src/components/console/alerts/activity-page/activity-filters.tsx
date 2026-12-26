@@ -12,7 +12,7 @@ export function ActivityFilters({ model, search }: ActivityFiltersProps) {
 
   return (
     <>
-      {(model.missed > 0 || isMissedOnly) && (
+      {(!!model.missed || isMissedOnly) && (
         <FilterToggle
           label="Not delivered"
           icon={IconBellOff}

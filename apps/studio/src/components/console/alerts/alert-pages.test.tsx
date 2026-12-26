@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Dialog } from '@code-whiskers/ui/components/dialog'
 import type { QueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import {
   type AlertFiring,
   type AlertFiringsFilter,
@@ -11,7 +12,7 @@ import {
 import { type Integration, integrationsQuery, organizationsQuery } from '@/integrations/studio-api'
 import { whiskersProjectsQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
-import { renderPage, wordsOf } from '@/shared/render-page'
+import { proseOf, renderPage, wordsOf } from '@/shared/render-page'
 import { AT, ruleRow } from '../shared/console-fixtures'
 import { ActivityPage } from './activity-page'
 import { DestinationsPage } from './destinations-page'
@@ -154,6 +155,36 @@ describe('with an organization picked', () => {
   })
 })
 
+/** Hooli's project shows to everybody, its rules and destinations only to who is in it. */
+function seedForeign(queryClient: QueryClient) {
+  seed(queryClient)
+  const parcels = { id: '4', name: 'parcels-api', repository: 'hooli/parcels' }
+  queryClient.setQueryData(whiskersProjectsQuery().queryKey, [...PROJECTS, parcels] as never)
+  for (const place of [
+    { organization: 'hooli' },
+    { repository: 'hooli/parcels', projectIds: ['4'] },
+  ]) {
+    queryClient.setQueryData(alertFiringsQuery(place).queryKey, [])
+  }
+}
+
+test.each([
+  ['rules', 'Alert rules'],
+  ['activity', 'Alerts'],
+  ['destinations', 'Destinations'],
+] as const)(
+  'where the viewer is no member, %s say that and call nothing missing',
+  async (page, subject) => {
+    for (const search of ['?org=hooli', '?scope=project:4']) {
+      const words = wordsOf(await renderPage(PAGES[page], { search, seed: seedForeign }))
+      expect(words).toContain(
+        `${subject} belong to an organization, and hooli is not one of yours here.`,
+      )
+      expect(words).not.toMatch(/No rule watches|nobody is told|reach nobody|Nothing has fired/)
+    }
+  },
+)
+
 const countsIn = async (search: string, world = seed) => {
   const Counts = () => JSON.stringify(useAlertCounts())
   const html = await renderPage(<Counts />, { search, seed: world })
@@ -177,6 +208,11 @@ describe('the tabs count what their pages list', () => {
   test('of a project nobody linked: everybody’s, or those of the organization picked', async () => {
     expect(await countsIn('?scope=project:5')).toMatchObject({ rules: 2, destinations: 2 })
     expect(await countsIn('?scope=project:5&org=acme')).toMatchObject({ rules: 1, destinations: 1 })
+  })
+
+  test('where the viewer is no member there is no count, least of all zero', async () => {
+    const counts = await countsIn('?org=hooli', seedForeign)
+    expect(counts).toEqual({ isBare: false })
   })
 })
 
@@ -237,4 +273,22 @@ test.each([
   const words = wordsOf(await renderPage(PAGES[page], { seed: nothing }))
   expect(words).toContain(`${subject} belong to an organization.`)
   expect(words).not.toMatch(/Create a rule|Add a destination/)
+})
+
+test('rows wait for no organization, and say whose they are once two have some', async () => {
+  const wordsWith = async (page: ReactNode, rules = RULES, destinations = DESTINATIONS) =>
+    proseOf(
+      await renderPage(page, {
+        seed(client) {
+          seed(client)
+          client.removeQueries({ queryKey: organizationsQuery().queryKey })
+          client.setQueryData(alertRulesQuery().queryKey, rules)
+          client.setQueryData(integrationsQuery().queryKey, destinations)
+        },
+      }),
+    )
+  expect(await wordsWith(PAGES.rules)).toMatch(/Acme anywhere · acme/)
+  expect(await wordsWith(PAGES.destinations)).toMatch(/#acme-ops.*acme/)
+  expect(await wordsWith(PAGES.rules, RULES.slice(0, 1))).not.toMatch(/Acme anywhere · acme/)
+  expect(await wordsWith(PAGES.destinations, [], DESTINATIONS.slice(0, 1))).not.toMatch(/· acme/)
 })

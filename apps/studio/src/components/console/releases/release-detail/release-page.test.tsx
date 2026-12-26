@@ -109,6 +109,7 @@ test('only what it did to the issues has a list; the rest is one line under them
 
 test('the link of a deploy stands on the line of its row, where a phone folds it too', async () => {
   const deploy = {
+    id: 'd1',
     environment: 'production',
     name: null,
     url: 'https://ci.acme.dev/1',

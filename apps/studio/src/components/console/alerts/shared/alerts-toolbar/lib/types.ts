@@ -9,8 +9,8 @@ export type AlertsTabItem = {
 }
 
 export type AlertCounts = Partial<Record<AlertsTab, number>> & {
-  firing: number
-  failing: number
+  firing: number | undefined
+  failing: number | undefined
   /** Nothing anywhere, so there is nothing to narrow either. */
   isBare: boolean
 }

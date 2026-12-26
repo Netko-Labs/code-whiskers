@@ -24,7 +24,7 @@ export function nextSelection(
   if (anchor?.view === view && anchor.requestedId === requestedId) {
     const open = entryOf(anchor.entry.item.id)
     if (open) return open
-    const left = follow(anchor.entry)
+    const left = follow(anchor.entry, anchor.isBack)
     // One that opened by itself was asked for by nobody: an empty list may say that it is empty.
     const isKept = !left.isDealtWith && (requestedId !== undefined || entries.length > 0)
     return isKept ? left.entry : entries[Math.min(anchor.index, entries.length - 1)]
@@ -45,7 +45,8 @@ export function anchorOf(
   selected: TriageEntry | undefined,
 ): SelectionAnchor | null {
   const index = selected ? entries.indexOf(selected) : -1
-  return selected && index !== -1 ? { view, requestedId, entry: selected, index } : null
+  if (!selected || index === -1) return null
+  return { view, requestedId, entry: selected, index, isBack: false }
 }
 
 /**
@@ -61,7 +62,7 @@ export function anchorLeft(
   const { anchor, order } = left
   const indexes = new Map(entries.map(({ item }, index) => [item.id, index]))
   const near = fromPlace(order, anchor.index).flatMap((id) => indexes.get(id) ?? [])
-  return { ...anchor, requestedId, index: near[0] ?? anchor.index }
+  return { ...anchor, requestedId, index: near[0] ?? anchor.index, isBack: true }
 }
 
 /** What Enter opens: the row with the focus, or what is open, also once its own row is gone. */

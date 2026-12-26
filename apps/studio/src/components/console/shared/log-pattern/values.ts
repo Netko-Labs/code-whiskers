@@ -14,3 +14,6 @@ export const PLACEHOLDER_WORDS = new Map([
 
 /** Shorter than this and a search would match half of the log. */
 export const MIN_LITERAL = 3
+
+/** The title of lines that carry nothing but their attributes. */
+export const WORDLESS_LINES = 'Log lines without a message'

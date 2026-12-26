@@ -2,6 +2,8 @@ import { afterAll, expect, test } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { forwardToWhiskers } from '../src/shared'
 
+/** Far more than the connections that stay open. */
+const BURST = 200
 let opened = 0
 const worker = Bun.listen({
   hostname: '127.0.0.1',
@@ -24,10 +26,10 @@ test('a burst goes over the connections that stay open, and opens none for each 
     forwardToWhiskers(
       new Request(`https://whiskers.example${path}`, { method: 'POST', body: '{}' }),
     )
-  const paths = Array.from({ length: 1_000 }, (_, at) =>
+  const paths = Array.from({ length: BURST }, (_, at) =>
     at % 10 === 0 ? '/webhooks/github' : '/api/1/envelope',
   )
   const answers = await Promise.all(paths.map(send))
-  expect(answers.map(({ status }) => status)).toEqual(Array(1_000).fill(200))
+  expect(answers.map(({ status }) => status)).toEqual(Array(BURST).fill(200))
   expect(opened).toBeLessThanOrEqual(64)
 })

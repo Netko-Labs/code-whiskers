@@ -292,9 +292,9 @@ describe('a new rule', () => {
     expect(startedIn('other/web', undefined, many.slice(1))?.projectIds).toHaveLength(20)
   })
 
-  test('for a project that is gone, or nobody’s here, is left to choose', () => {
+  test('leaves a missing project to choose and never switches owners', () => {
     const toChoose = { isAnyProject: false, projectIds: [], installationId: 1 }
     expect(startedIn('project:99')).toMatchObject(toChoose)
-    expect(startedIn('project:9')).toMatchObject(toChoose)
+    expect(startedIn('project:9')).toBeNull()
   })
 })

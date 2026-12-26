@@ -113,7 +113,8 @@ leaves the organization loses access, API keys included.
 filled in, and says when the first event has landed.
 
 - **Errors**: hand the DSN to a Sentry SDK. `release` and `environment` in its `init` are what
-  issues, releases and alerts go by.
+  issues, releases and alerts go by. A JavaScript one sends an error that equals the one before it
+  only once; the project's setup page has the line that sends each.
 - **Deploys**: tell it what runs where, from CI or a post-deployment command. With a repository
   linked to the project, the release then shows its commits, their pull requests and reviews:
 
@@ -138,9 +139,17 @@ filled in, and says when the first event has landed.
   ```
 
   Bodies are JSON; protobuf is refused with a 415 that says so. JavaScript, PHP and Go's traces send
-  JSON when asked, Python needs `opentelemetry-exporter-otlp-json-http`, and Go's logs and the other
-  languages go through an OpenTelemetry Collector whose `otlp_http` exporter (`otlphttp` before
-  0.144) has `encoding: json`. The project's setup page has its config.
+  JSON when asked, PHP only with `OTEL_PHP_AUTOLOAD_ENABLED=true` beside these. Python needs
+  `opentelemetry-exporter-otlp-json-http`, with `OTEL_TRACES_EXPORTER` and `OTEL_LOGS_EXPORTER` set
+  to `otlp_json_http`. Go's logs and the other languages go through an OpenTelemetry Collector whose
+  `otlp_http` exporter (`otlphttp` before 0.144) has `encoding: json`. The project's setup page has
+  its config.
+- **An error on the trace of its request**: a Sentry SDK gives it a trace id of its own until its
+  `init` takes OpenTelemetry's, with `integrations: [Sentry.openTelemetryIntegration()]` in Node.js
+  and Bun. In Python, install `sentry-sdk[opentelemetry-otlp]`, use
+  `from sentry_sdk.integrations.otlp import OTLPIntegration` and pass
+  `OTLPIntegration(setup_otlp_traces_exporter=False)` in `integrations`. Leave the SDK's own trace
+  sample rate unset. [Other languages](https://docs.sentry.io/concepts/otlp/sentry-with-otel/).
 
 What it does not do: source maps and debug files (a browser's stack reads as the bundle sent it, an
 iPhone's as libraries and addresses), metrics, and whatever a Sentry SDK sends besides errors.

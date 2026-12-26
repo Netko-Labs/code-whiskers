@@ -91,7 +91,10 @@ test('what studio would refuse is said before asking it', () => {
   expect(problemsOf(draft)).toEqual({})
   expect(problemsOf({ ...draft, body: 'ok' }).body).toMatch(/sentence/)
   expect(problemsOf({ ...draft, body: 'a'.repeat(601) }).body).toMatch(/601 .* 600/)
-  expect(problemsOf({ ...draft, paths: Array(11).fill('a').join(',') }).paths).toMatch(/11 folders/)
+  expect(
+    problemsOf({ ...draft, paths: Array.from({ length: 11 }, (_, i) => `src/${i}`).join(',') })
+      .paths,
+  ).toMatch(/11 folders/)
   expect(problemsOf({ ...draft, installationId: '' })).toHaveProperty('installationId')
 })
 
@@ -105,4 +108,14 @@ test('the repository of a note stays on offer when GitHub no longer lists it', (
   expect(repositoryChoicesOf(draftOf(noteWith()), state)).toEqual([
     { value: '42', label: 'acme/shop' },
   ])
+})
+
+test('the form keeps each path once in the order it was first given', () => {
+  const draft = draftOf(noteWith({ paths: ['src/**', 'src/**'] }))
+  expect(draft.paths).toBe('src/**')
+  expect(inputOf({ ...draft, paths: 'src/**, docs/**, src/**\n docs/**' }).paths).toEqual([
+    'src/**',
+    'docs/**',
+  ])
+  expect(problemsOf({ ...draft, paths: Array(11).fill('src/**').join(',') })).toEqual({})
 })

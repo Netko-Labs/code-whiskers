@@ -1,5 +1,5 @@
+import { RowFacts } from '@/components/shared/data-list'
 import { destinationTrouble } from '@/integrations/studio-api'
-import { FACT_DOT } from '@/shared/facts'
 import { formatAgo } from '@/shared/format-date'
 import { type DestinationLineProps, placeOf } from './lib'
 
@@ -9,16 +9,17 @@ export function DestinationLine({ destination, isOwnerShown = false }: Destinati
   const trouble = destinationTrouble(destination)
   return (
     <span className="text-pretty text-2xs text-muted-foreground">
-      {placeOf(destination)}
-      {isOwnerShown && `${FACT_DOT}${organization}`}
-      {FACT_DOT}
-      {trouble ? (
-        <span className="text-severity-error-ink">{trouble}</span>
-      ) : lastDeliveredAt ? (
-        `delivered ${formatAgo(lastDeliveredAt)}`
-      ) : (
-        'nothing sent yet'
-      )}
+      <RowFacts>
+        {placeOf(destination)}
+        {isOwnerShown && organization}
+        {trouble ? (
+          <span className="text-severity-error-ink">{trouble}</span>
+        ) : lastDeliveredAt ? (
+          `delivered ${formatAgo(lastDeliveredAt)}`
+        ) : (
+          'nothing sent yet'
+        )}
+      </RowFacts>
     </span>
   )
 }

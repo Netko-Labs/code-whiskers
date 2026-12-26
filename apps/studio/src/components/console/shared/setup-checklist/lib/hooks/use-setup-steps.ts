@@ -12,6 +12,7 @@ import {
   whiskersProjectsQuery,
   whiskersReviewsQuery,
 } from '@/integrations/whiskers'
+import { foreignOwnerIn, useConsoleScope } from '../../../console-scope'
 import { setupStepsOf } from '../steps'
 import type { SetupStep } from '../types'
 import { failedReviewOf } from '../utils'
@@ -27,6 +28,7 @@ export function useSetupSteps(): SetupStep[] {
   const { data: rules } = useQuery({ ...alertRulesQuery(), retry: false })
   const { data: instance } = useQuery({ ...instanceQuery(), retry: false })
 
+  const canSeeAlerts = foreignOwnerIn(useConsoleScope(), organizations) === null
   return setupStepsOf({
     organizations,
     repositories: repositories?.length,
@@ -34,8 +36,8 @@ export function useSetupSteps(): SetupStep[] {
     reviews: worker?.activity,
     failedReview: failedReviewOf(reviews),
     projects,
-    destinations,
-    rules,
+    destinations: canSeeAlerts ? destinations : undefined,
+    rules: canSeeAlerts ? rules : undefined,
     installUrl: instance?.githubApp.installUrl,
   })
 }

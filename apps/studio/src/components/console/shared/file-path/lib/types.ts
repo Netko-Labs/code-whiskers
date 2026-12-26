@@ -3,10 +3,14 @@ export type PathParts = {
   name: string
 }
 
+export type PathTextProps = {
+  path: string
+}
+
 export type FilePathProps = {
   file: string
   line?: number | null
-  /** Wraps between its parts instead of giving up folders: where it is what the reader came for. */
+  /** Folds after a folder instead of giving folders up: where it is what the reader came for. */
   isWhole?: boolean
   className?: string
 }
