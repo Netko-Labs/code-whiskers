@@ -18,6 +18,9 @@ export const LET_GO: Partial<Record<FindingAnswer['how'], string>> = {
   gone: 'comment deleted',
 }
 
+/** The note on an `ignore` or a 👎, up to the reason. */
+export const IGNORED_BY = /^ignored on GitHub by (@[^\s:]+)/
+
 export const HUMAN_REASON = {
   round_limit: `all ${MAX_ROUNDS} rounds are used up and not every blocker is cleared`,
   stalled:

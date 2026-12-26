@@ -7,7 +7,7 @@ import {
   OUTPUT_FOLDER,
   SKIP_PATTERNS,
 } from './constants'
-import { isDeletion, pathOf, readSection, sectionsOf } from './sections'
+import { isDeletion, oldPathOf, pathOf, readSection, sectionsOf } from './sections'
 import { pack, splitSection } from './split'
 import type { ChunkPlan } from './types'
 
@@ -59,7 +59,12 @@ export function planChunks(
   const unread: ChunkPlan['unread'] = []
   for (const section of sectionsOf(diff)) {
     const file = pathOf(section)
-    if (!isReviewable(file, unreviewed)) continue
+    if (!isReviewable(file, unreviewed)) {
+      // A move out still takes a file away from a path we review.
+      const was = oldPathOf(section)
+      if (was !== file && isReviewable(was, unreviewed)) kept.push(readSection(section).header)
+      continue
+    }
     if (hasUnsentLines(section)) {
       unread.push({ file, sections: 1 })
       continue

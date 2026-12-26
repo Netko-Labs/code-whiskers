@@ -7,6 +7,7 @@ import {
   type PrRef,
   replyToReviewComment,
   ruleOnDispute,
+  whileClosing,
 } from '../review'
 import { createDrafts } from '../shared/drafts'
 import { PULL_REQUEST_CLOSED } from './constants'
@@ -54,11 +55,14 @@ export async function settleDispute(ref: PrRef, request: AgentRequest): Promise<
     const answer = renderRuling(ref, request, ruled)
     if (ruled.outcome === 'unproven') return await say(answer)
     if (ruled.outcome === 'withdrawn') {
-      await answerThread(ref, id, answer, 'resolve')
-    } else {
-      await keepRuling(ref, finding.id, ruled.reason)
-      await say(answer)
+      await whileClosing([{ id: threadId }], async () => {
+        await answerThread(ref, id, answer, 'resolve')
+        await applyDecision(ref)
+      })
+      return
     }
+    await keepRuling(ref, finding.id, ruled.reason)
+    await say(answer)
     await applyDecision(ref)
   })
 }

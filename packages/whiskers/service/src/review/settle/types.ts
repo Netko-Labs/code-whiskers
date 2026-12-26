@@ -12,7 +12,7 @@ export type NamedFinding = {
 }
 
 /** `itemRef` is `file:title`, as the console keeps the dismissal: the title may be an older one. */
-export type NamedDismissal = { key: string; itemRef: string }
+export type NamedDismissal = { key: string; itemRef: string; note: string | null }
 
 /**
  * What a round made of a finding, on its conversations `upTo` the last it was on then, but for the
@@ -23,6 +23,9 @@ export type Fate = {
   upTo: number
   openOn?: number
 }
+
+/** `fate`, unless a thread's finding is open there; `isLeft`: it is on a later thread by now. */
+export type Whereabouts = { fate: Fate | undefined; isLeft: boolean }
 
 /** `threads` is null when GitHub did not list them; `rows` are the last review's findings. */
 export type StandingInput = {

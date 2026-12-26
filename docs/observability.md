@@ -41,7 +41,7 @@ for the configuration, `./server`, `./client`).
 | studio's server routes and rendering | The middleware in `apps/studio/src/start.ts`, sign-in and server functions included. Not redirects, pages that do not exist and requests whose tab was closed. A sign-in that breaks once GitHub sent the person back ends in a redirect: only the log has its reason |
 | studio in the browser | The route boundaries (`defaultOnCatch`), the global handlers, and a query or mutation the server never answered (`ResponseError` marks the ones it did). Not a page animation that did not run, whatever the browser calls it |
 | whiskers over HTTP | The error hook in `packages/whiskers/api/src/app.ts`: 5xx and what nobody expected |
-| whiskers in the background | A review, a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, intake, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
+| whiskers in the background | A review that failed and still mattered; a recomputed verdict, a mention or an agent's answer that failed; the loops for alerts, intake, reactions, retention, usage and the review queue; an issue that changed and a release's commits. Tagged with `task`; the review loops report once per outage |
 | both servers | Uncaught exceptions and unhandled rejections, by the SDK's own handlers |
 
 `reportError` reports the innermost `cause`, once per error: a wrapper's own message may carry what

@@ -5,7 +5,7 @@ import { COMPARE_FILE_LIMIT, MAX_COMPARED_LINES } from '../constants'
 import { fetchDiffBetween, fetchPrDiff, octokitFor, type PrHead, type PrRef } from '../github'
 import { fitText } from '../long-text'
 import { changeIn } from './fingerprint'
-import type { ChangeOfCommit, DescriptionContext } from './types'
+import type { ChangeOfCommit, Compared, DescriptionContext } from './types'
 
 const logger = createLogger('whiskers-review')
 
@@ -36,7 +36,7 @@ export async function fetchDeltaDiff(
   ref: PrRef,
   fromSha: string,
   toSha: string,
-): Promise<string | null> {
+): Promise<Compared | null> {
   const octokit = await octokitFor(ref.owner, ref.repo)
   const basehead = `${fromSha}...${toSha}`
   const { data: comparison } = await octokit.request(
@@ -50,7 +50,10 @@ export async function fetchDeltaDiff(
   if (comparison.status !== 'ahead') return null
   // A delta that size may be cut, so read the whole PR.
   if ((comparison.files?.length ?? 0) >= COMPARE_FILE_LIMIT) return null
-  return await fetchDiffBetween(ref, fromSha, toSha)
+  const { commits, total_commits: total } = comparison
+  // It names 250 commits at most, and any other may be a merge.
+  const hasMerge = commits.length < total || commits.some(({ parents }) => parents.length > 1)
+  return { raw: await fetchDiffBetween(ref, fromSha, toSha), hasMerge }
 }
 
 const MAX_DESCRIPTION_CHARS = 6_000

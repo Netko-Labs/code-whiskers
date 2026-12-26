@@ -418,7 +418,7 @@ have its `repository_id`, are no part of its rounds.
 | --- | --- |
 | `status` | `pending`, `running`, `completed`, `failed`, or `superseded` when something newer took its place |
 | `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`; `delta`, which is what the author changed since the sha in `delta_from` and the files that the base branch changed as well; or `docs`, which asked no model |
-| `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, and where its changed lines begin. The fingerprint is empty when nobody can know the change again, and all of it null when GitHub names no versions |
+| `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, where its changed lines begin and what the change did to its name, mode or existence. The fingerprint is empty when nobody can know the change again, and all of it null when GitHub names no versions |
 | `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
 | `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
 | `answered` | Findings that were answered on GitHub, as they stood, with how, by whom and when that was counted: its own after it ended, and those of the review before while it was read |
@@ -768,7 +768,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   file came off it, also one of docs alone, is read whole, because no review saw what the file had
   changed before, and so is one that moves a file to where files are read (`isOpenedNow`,
   `isMovedIn`). Which files the last review left out stands in its remark, by name or, past the
-  first five, by pattern.
+  first five, by pattern. Of a file that moves to where nobody reads it, the reviewer is shown the
+  move alone, and once (`planChunks`).
 - **File names.** `pathOf` alone reads a name from a diff, so a finding, its comment and the next
   round all mean the same file, also when git quotes the name in its header. A model may leave a
   space or a quote out of it: the finding stays with the file whose lines it quotes. Only a line
@@ -779,16 +780,20 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   name and the second vanish as HTML, and a fence offers no commit. A finding's title has to read
   the same everywhere: `ignore` and 👎 take it from the comment, and the console finds the finding
   by it.
-- **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
-  branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
-  shows, and another name or mode where it shows the same. A file that the pull request only renames
-  has no line of the author's, whatever the base branch writes in it. What the author takes back is
-  in no diff any more. In a file that the base branch left alone since it was last read, every hunk
-  is the author's (`isLeftAlone`). In one that it changed as well, a hunk is theirs where the change
-  had lines of its own then (`read_change`), also when a conflict was solved with all that the base
-  branch has. When nothing is left, the author pushed nothing and it is no round. Open blockers are
-  checked all the same, since a merge can bring the fix in. They go with their lines, and so do
-  their conversations: such a review is done before GitHub has counted them anew.
+- **Delta.** What GitHub compares since the last reviewed commit is the author's, unless a merge
+  commit is among the new ones. Then it also holds what the base branch has, so `narrowDelta` keeps
+  the hunks that change a line the pull request's own diff shows, and another name or mode where it
+  shows the same. A file that the pull request only renames has no line of the author's, whatever
+  the base branch writes in it. What the author takes back beside a merge is in no diff any more, so
+  `read_change` keeps what the change had. A push that undoes a name, a mode, or a file that the
+  change added or removed is the author's. In a file that the base branch left alone since it was
+  last read, every hunk is (`isLeftAlone`). In one that it changed as well, a hunk is theirs where
+  the change had lines of its own then, also when a conflict was solved with all that the base
+  branch has. That one is read whole, with what `takenBack` finds beside it. A file that is gone
+  went by the author when the base branch has it or never did, also where git pairs it with another
+  one. When nothing is left, the author pushed nothing and it is no round. Open blockers are checked
+  all the same, since a merge can bring the fix in. They go with their lines, and so do their
+  conversations: such a review is done before GitHub has counted them anew.
 - **The same change** (`sameChange` in `review/delta`). GitHub compares a rebased commit with
   nothing, so a review keeps what to know its change by: a fingerprint of each file's path, its mode
   and the lines it adds and takes out, and beside it the git ids of each file before and after it,
@@ -805,10 +810,12 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 - **Read again** is each file made from another version than the one it was read on, with all that
   the pull request changes in it: after a rebase, and after a merge (`mergedFiles`), which may come
   beside commits of the author's and give the file another name. So is a file that a merge made part
-  of the change without a line of the author's, because nobody has read it. The reviewer is told
-  which files these are and why they are shown once more, and judges them as if nobody had. A
-  suggestion in one goes when the reviewer does not raise it any more. A file that the author only
-  begins to change in that push is shown whole as well, as theirs.
+  of the change without a line of the author's, or a base branch that somebody wrote anew, because
+  nobody has read it. The reviewer is told which files these are and why they are shown once more,
+  and judges them as if nobody had. A suggestion in one goes when the reviewer does not raise it any
+  more. A file that the author only begins to change in that push is shown whole as well, as theirs,
+  and so is one that git shows by another name since the push. That another file began as the same
+  version, as empty ones do, never makes one count as read.
 - **What counts as read.** Each file counts as read in the version that the last review had of it.
   A file that is too long to read changes nothing about the others: it is named in every round, and
   holds each approval. After a review that got no answer for a part all is read (`isBase`).
@@ -824,13 +831,14 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 - **Checked again** (`review/recheck`). After every push one question goes over all open blockers of
   earlier rounds that nobody answered, 12 at most: does what `done_when` asks for hold in the code
   now? It gets each claim with what was said on it, the code around its place and around the places
-  those words name, and what changed since, in whichever file. The Claude checker answers in the
-  review's own checkout, else the review model in one structured call. `fixed` and `withdrawn` count
-  only with a quoted line of code that is in the file at that commit, and a comment is no such line.
-  Everything else leaves the blocker open: `open` with what is missing, or `unchecked` with why
-  nobody could tell. A pull request that no longer changes the file lets go of its blockers without
-  a model, unless they are about how it left: a part of the change that the author took back. After
-  a force-push that changed no file the last answer stands, if there was one and nobody wrote under
+  those words name, and what changed since, in whichever file. One that nobody reviews is kept out
+  of all that, and a blocker in it is `unchecked`. The Claude checker answers in the review's own
+  checkout, else the review model in one structured call. `fixed` and `withdrawn` count only with a
+  quoted line of code that is in the file at that commit, and a comment is no such line. Everything
+  else leaves the blocker open: `open` with what is missing, or `unchecked` with why nobody could
+  tell. A pull request that no longer changes the file lets go of its blockers without a model,
+  unless they are about how it left: a part of the change that the author took back. After a
+  force-push that changed no file the last answer stands, if there was one and nobody wrote under
   the blocker.
 - **A blocker somebody opened again** stands on their word while the code is the same, and later
   needs a line written since: a check that was wrong once would repeat itself on the same code.
@@ -845,10 +853,12 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
 - **Whose word counts.** `isInsider` is the one rule, for conversations, reactions and mentions:
   GitHub's `OWNER`, `MEMBER` or `COLLABORATOR`, else write permission, never a bot. An insider's
   `ignore`, 👎 or resolved conversation is an answer, and to a suggestion so is any reply; a mention
-  that asks for something is not. Whatever else is written under a finding reaches the next review as
-  remarks: of each conversation the last five, in the room of one. A dismissal in the console counts
-  by `file:title`, under any title the finding has had. Decisions are read when a review starts, and
-  again when the model is done.
+  that asks for something is not. Whatever else is written under a finding reaches the next review
+  as remarks: of each conversation the last five, in the room of one. A dismissal in the console
+  counts by `file:title`, under any title the finding has had. GitHub leaves a conversation with the
+  name its file had, so a settled one is looked up in the file by its new name before anything is
+  raised (`inRenamedFiles`). Decisions are read when a review starts, and again when the model is
+  done.
 - **Disputed** (`agent-replies`, `review/ruling`). A coding agent's `disagree` has the finding
   checked right away, by the Claude checker in a checkout of its own, else by the mention model over
   the file and the places the objection names. A withdrawal counts only with a quoted line, as
@@ -920,7 +930,8 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   then its lightest blockers, and says how many. A review that would be too long leaves out the
   lightest of the findings that are on no changed line, the only ones in its own text.
 - **Merge brief** (`review/brief`). Built from the rounds that are stored, without asking a model or
-  GitHub. A blocker that a person settled is named from the answers kept with them.
+  GitHub. A blocker that a person settled is named from the answers kept with them. A newer head
+  that a pause or a failed review left unread makes it *Out of date*.
 
 ## Review providers
 

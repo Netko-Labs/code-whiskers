@@ -37,6 +37,7 @@ let pull: PullRequest
 function merge(own: string): void {
   const moved = CART_DIFF.replace('1a2b3c4d..', '9c8d7e6f..').replace('-10,2 +10,4', '-20,2 +20,4')
   Object.assign(pull, { head: 'aaaaaaa2', diff: moved + own, delta: FROM_BASE + own })
+  pull.hasMerge = true
   pull.files[CART] = cartFile(...ABOVE)
 }
 /** Each blocker by its id, with the line it had before so many were put above it. */

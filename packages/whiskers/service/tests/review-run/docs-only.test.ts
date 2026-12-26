@@ -86,6 +86,7 @@ describe('a docs-only push', () => {
     const [before, now] = ['docs/guide.md', 'docs/start/guide.md']
     const pull = await readWith({ diff: withGuide(before, 10) })
     change(pull, { diff: withGuide(now, 14), push: movedDown(before, now) })
+    github.hasMerge = true
     await docsPushed(pull, [before, now])
     expect(await last()).toMatchObject({ round: 1, diffScope: 'delta' })
     await rebased(pull, 'c')
@@ -112,7 +113,7 @@ describe('docs pushed together with a merge of the base branch', () => {
 
   beforeEach(async () => {
     pull = await readWith({ diff: addition('one', 10) })
-    github.changedFiles = ['docs/guide.md', 'src/else.ts']
+    Object.assign(github, { changedFiles: ['docs/guide.md', 'src/else.ts'], hasMerge: true })
   })
 
   test('are not read, and neither is what the merge brought', async () => {
@@ -143,4 +144,16 @@ describe('docs pushed together with a merge of the base branch', () => {
     expect(filesShown()).toEqual([['src/one.ts'], ['src/one.ts']])
     expect(await last()).toMatchObject({ round: 1, verdict: 'approve' })
   })
+})
+
+test('of docs pushed after the base branch was written anew, only the code that it lost is read', async () => {
+  const guide = addition('guide', 10).replaceAll('src/guide.ts', 'docs/guide.md')
+  const longer = guide.replace('10bbbbb', '11bbbbb')
+  const pull = await readWith({ diff: guide + addition('two', 12) })
+  change(pull, {
+    push: longer.replace('10aaaaa', '10bbbbb'),
+    diff: longer + addition('two', 12) + addition('one', 10),
+  })
+  await docsPushed(pull, ['docs/guide.md'])
+  expect(filesShown().slice(1)).toEqual([['src/one.ts']])
 })

@@ -1,16 +1,22 @@
-import type { PrRef } from '../github'
+import { isReviewable } from '../chunk'
 import { newSideLines, sourceLines } from '../grounding'
 import { excerptOf, readAtHead } from '../ruling'
-import type { HeadSource, SourceReader } from './types'
+import type { HeadSource, RecheckInput, SourceReader } from './types'
 
 /**
  * Files at the head, each looked up once. For one that GitHub does not hand out, too large or
  * refused, the lines the diff shows of it are what there is.
  */
-export function createSourceReader(ref: PrRef, headSha: string, diff: string): SourceReader {
+export function createSourceReader({
+  ref,
+  headSha,
+  diff,
+  unreviewedPaths,
+}: RecheckInput): SourceReader {
   const shown = newSideLines(diff)
   const known = new Map<string, Promise<HeadSource | null>>()
   const look = async (path: string): Promise<HeadSource | null> => {
+    if (!isReviewable(path, unreviewedPaths)) return null
     const text = await readAtHead(ref, path, headSha)
     if (text !== null) return { text, lines: sourceLines(text) }
     const lines = shown.get(path)

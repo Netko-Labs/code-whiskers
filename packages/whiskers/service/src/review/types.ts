@@ -68,6 +68,7 @@ export type ConsoleClosing = 'closed' | 'touched'
 
 /**
  * An inline comment of ours and what insiders did with it; `remarks` and `closedBy` are anybody's.
+ * `isBroughtBack`: open again because the console took the dismissal of its finding back.
  * `ignoredAt`: their last 👎 or `ignore`; `isDismissed`: in the console; `isReopened`: open again;
  * `countedOn`: the commit that has it on `line`; `isUnexplained`: closed by the bot, which never
  * said why, so it counts as open.
@@ -97,6 +98,7 @@ export type PriorThread = {
   isExplained?: boolean
   isUnexplained?: boolean
   isReopened?: boolean
+  isBroughtBack?: boolean
   isDismissed?: boolean
   consoleClosing?: ConsoleClosing
   comment?: string

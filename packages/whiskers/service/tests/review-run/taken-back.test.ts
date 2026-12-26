@@ -5,6 +5,7 @@ import {
   addition,
   allDone,
   allReviews,
+  committed,
   type FakePull,
   filesShown,
   found,
@@ -20,6 +21,7 @@ import {
 
 const LOG = 'src/log.ts'
 const REFUND = 'src/refund.ts'
+const MOVED = 'src/refunds.ts'
 const ANYBODY = 'order.isPaid'
 const ADMINS = 'user.isAdmin && order.isPaid'
 const TEXT = 'text'
@@ -89,6 +91,25 @@ const REFUND_GONE = fileOf(
   CHARGED.replace(/^-(.+)\n\+(.+)/m, '-$2\n+$1'),
 )
 
+const named = (from: string, to: string) =>
+  `diff --git a/${from} b/${to}\nsimilarity index 100%\nrename from ${from}\nrename to ${to}\n`
+const gone = (path: string) => `diff --git a/${path} b/${path}
+deleted file mode 100644
+index eb16c9d..0000000
+--- a/${path}
++++ /dev/null
+@@ -1,1 +0,0 @@
+-export const canRefund = () => false
+`
+const added = (path: string) => `diff --git a/${path} b/${path}
+new file mode 100644
+index 0000000..eb16c9d
+--- /dev/null
++++ b/${path}
+@@ -0,0 +1,1 @@
++export const canRefund = () => false
+`
+
 useFakeWorld()
 
 describe('a part of the change that the author takes back', () => {
@@ -125,11 +146,17 @@ describe('a part of the change that the author takes back', () => {
   })
 
   test('is a round of theirs in a file that the base branch changed as well', async () => {
-    const both = fileOf(REFUND, '54c1e7a..b409a6b', guarded(ADMINS, ANYBODY), LABELLED)
-    const now = fileOf(REFUND, 'd1eb3ef..b409a6b', CHARGED)
+    const label = LABELLED.replace('+9,7', '+9,8').replace('+  return', '+  // Receipt\n+  return')
+    const both = fileOf(REFUND, '54c1e7a..b409a6b', guarded(ADMINS, ANYBODY), label)
+    const now = fileOf(REFUND, 'd1eb3ef..b409a6b', CHARGED.replaceAll('14,5', '15,5'))
     await merged(pull, 'b', both, LOGS + now)
     await allDone()
-    expect(filesShown().slice(1)).toEqual([[REFUND]])
+    const asked = model.prompts.at(-1)
+    expect(asked).toContain('@@ -15,5 +15,5 @@')
+    expect(asked).toContain('+  return await charge(order, -totalOf(order))')
+    expect(asked).toContain(`-  return ${ADMINS}`)
+    expect(asked).toContain(`+  return ${ANYBODY}`)
+    expect(asked).not.toContain('Order no.')
     expect((await last())?.summary).toStartWith('1 file read again that the base branch changed')
     expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
   })
@@ -166,6 +193,52 @@ describe('a part of the change that the author takes back', () => {
   })
 })
 
+describe('a push without a merge is read for all that it changes', () => {
+  test('and so for what it takes back of a change that the last review did not note', async () => {
+    const pull = await readWith({ diff: LOGS + REFUNDS })
+    await db.update(reviewTable).set({ readChange: null })
+    await committed(pull, 'b', GUARD_GONE, LOGS + UNGUARDED)
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[REFUND]])
+    expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
+  })
+
+  test('and so for the name that a file gets back', async () => {
+    const pull = await readWith({ diff: LOGS + named(REFUND, MOVED) })
+    await committed(pull, 'b', named(MOVED, REFUND), LOGS)
+    await allDone()
+    expect(model.prompts.at(-1)).toContain(`rename to ${REFUND}`)
+    expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
+  })
+
+  test('and so is what the pull request shows since its base branch was written anew', async () => {
+    const pull = await readWith({ diff: LOGS })
+    await committed(pull, 'b', REFUNDS, LOGS + REFUNDS + addition('below', 10))
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[REFUND, 'src/below.ts']])
+    expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
+  })
+
+  test('and none of it is said to come from the base branch', async () => {
+    const pull = await readWith({ diff: LOGS + named(REFUND, MOVED) })
+    await committed(pull, 'b', gone(MOVED), LOGS + gone(REFUND))
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[MOVED, REFUND]])
+    expect(await last()).toMatchObject({ round: 2, summary: 'Read it all.' })
+  })
+
+  test('also a file that began as empty as one that was read, once its base was written anew', async () => {
+    const filled = (path: string) =>
+      fileOf(path, 'e69de29..eb16c9d', '@@ -0,0 +1,1 @@\n+export const canRefund = () => false\n')
+    const read = LOGS + filled('api/__init__.py')
+    const pull = await readWith({ diff: read })
+    await committed(pull, 'b', REFUNDS, read + REFUNDS + filled('app/__init__.py'))
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[REFUND, 'app/__init__.py']])
+    expect((await last())?.summary).toStartWith('1 file read again that the base branch changed')
+  })
+})
+
 test('a part that the base branch took over is not read, nor what else that changed there', async () => {
   const pull = await readWith({ diff: LOGS + REFUNDS })
   await merged(pull, 'b', fileOf(LOG, 'e43b4be..d434dbd', WARNED), REFUNDS)
@@ -188,4 +261,22 @@ test('a file that nobody reviews is taken out without another look', async () =>
     [1, 'approve'],
     [1, 'approve'],
   ])
+})
+
+describe('a file that the author deletes beside a merge is read', () => {
+  test('though the pull request shows its copy as renamed', async () => {
+    const pull = await readWith({ diff: LOGS + added(MOVED) })
+    await merged(pull, 'b', gone(REFUND) + grown('else'), LOGS + named(REFUND, MOVED))
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[REFUND]])
+    expect(await last()).toMatchObject({ round: 2, verdict: 'approve', summary: 'Read it all.' })
+  })
+
+  test('though the base branch brings one that git takes for it', async () => {
+    const pull = await readWith({ diff: LOGS + added(REFUND) })
+    await merged(pull, 'b', named(REFUND, 'src/theirs.ts'), LOGS)
+    await allDone()
+    expect(filesShown().slice(1)).toEqual([[REFUND]])
+    expect(await last()).toMatchObject({ round: 2, verdict: 'approve', summary: 'Read it all.' })
+  })
 })

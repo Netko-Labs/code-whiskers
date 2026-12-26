@@ -21,11 +21,11 @@ verdict of the last review then goes over to the new commit, weighed again with 
 since, and the check says *the same change as in* that commit. Only a file that the base branch
 changed as well is read again: its lines may stand somewhere else by now, or beside code that the
 change was not written for. Where there is none, no model reads anything. When a merge comes with
-commits of the author's, each such file is read beside what those change. Findings move to their new
-lines, and an approval that GitHub took back is given again, once each such file was read to its
-end. Open blockers are checked again where the base branch brought other code along, since that can
-settle them. So when the lower part of a stack is merged, the layers above it are not reviewed
-again, but for a file that somebody else changed in the meantime.
+commits of the author's, each such file is read beside what those change or take back. Findings move
+to their new lines, and an approval that GitHub took back is given again, once each such file was
+read to its end. Open blockers are checked again where the base branch brought other code along,
+since that can settle them. So when the lower part of a stack is merged, the layers above it are not
+reviewed again, but for a file that somebody else changed in the meantime.
 
 In a file that the base branch left alone, the change has to begin on the same lines as before:
 equal lines further down are another change. After a rebase that one is read whole, and so is one of
@@ -57,7 +57,8 @@ the most severe.
 other binaries, translations, bulk data and generator templates. What lies in a folder called
 `build`, `out`, `target` or `coverage` passes for build output, unless that folder is inside `src`.
 Somebody may have written it all the same, so the review names those files. A repository can [list
-more that nobody reviews](#settings), and the review names the ones it left out for that.
+more that nobody reviews](#settings), and the review names the ones it left out for that. When a
+file moves from a path that is read to one that is not, the reviewer sees the move alone.
 
 Of a long file eight parts are read (14,000 characters each, 60,000 with Claude), and of a pull
 request with more than 200,000 changed lines the 3,000 files GitHub lists. What goes beyond that, or
@@ -110,7 +111,9 @@ alert *A pull request needs changes* comes again only for a new blocker. When a 
 loop, *Ready to merge* or *Needs a person*, the bot posts a **merge brief**: what each round fixed
 or withdrew, what still blocks and what it still misses, which blockers a person settled and the bot
 did not check for a fix, the suggestions, what the reviewer went without, the files it kept coming
-back to, and the team notes it applied. It is one comment, kept current from then on.
+back to, and the team notes it applied. It is one comment, kept current from then on. When the
+review of a newer push fails, the brief says *Out of date*, and **Re-run** on the check has that
+push read.
 
 Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
 while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
@@ -155,13 +158,14 @@ no event for a reaction, so they are read every minute, and every quarter of an 
 review is three days old or the pull request is closed. That ends 30 days after the last review, and
 a day after the pull request closed.
 
-An `ignore`, a 👎 and a conversation you resolved are answers: the finding is not raised again on this
-pull request, and holds the merge no longer. The bot does not check it for a fix then. When you push
-one, leave the conversation to the bot, which closes it once it has seen the fix. For a suggestion
-any plain reply of yours is an answer as well. What you write under a finding that blocks settles
-nothing by itself: the next review weighs it when it checks the code. If the bot closed one too
-early, open the conversation again. The finding then counts until a push writes a line that settles
-it, or until one of you resolves the conversation or reacts with 👎.
+An `ignore`, a 👎 and a conversation you resolved are answers: the finding is not raised again on
+this pull request, also when its file gets another name, and holds the merge no longer. The bot does
+not check it for a fix then. When you push one, leave the conversation to the bot, which closes it
+once it has seen the fix. For a suggestion any plain reply of yours is an answer as well. What you
+write under a finding that blocks settles nothing by itself: the next review weighs it when it
+checks the code. If the bot closed one too early, open the conversation again. The finding then
+counts until a push writes a line that settles it, or until one of you resolves the conversation or
+reacts with 👎.
 
 Findings can be dismissed in the console as well, and one that was dismissed, by `ignore` or 👎 too,
 comes back only there. That covers it in other words too, but not the same mistake in another

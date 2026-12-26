@@ -37,7 +37,8 @@ function mergeBase() {
     .replace('1a2b3c4d..', '2a2b3c4d..')
     .replace('-10,2 +10,4', '-11,2 +11,4')
   const delta = `diff --git a/${CART} b/${BASKET}\nsimilarity index 95%\nrename from ${CART}\nrename to ${BASKET}\n--- a/${CART}\n+++ b/${BASKET}\n@@ -1,1 +1,2 @@\n+// 0\n // line 1\n`
-  Object.assign(pull, { head: 'aaaaaaa2', diff, delta, deltaSince: { base000: diff } })
+  const deltaSince = { base000: diff }
+  Object.assign(pull, { head: 'aaaaaaa2', diff, delta, deltaSince, hasMerge: true })
   pull.files[BASKET] = cartFile('// 0')
   return reviewPush(pull)
 }

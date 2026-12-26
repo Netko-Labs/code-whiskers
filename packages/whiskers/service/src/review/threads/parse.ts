@@ -193,6 +193,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     isWithdrawn: isClosedByBot && word?.said === 'withdrawn',
     isExplained: (isClosedByBot && !isWordless(word)) || undone?.said === 'left_open',
     isReopened: undone !== undefined && undone.said !== 'left_open',
+    isBroughtBack: undone?.said === 'restored',
     consoleClosing: consoleClosingOf(
       word,
       isClosedByBot,

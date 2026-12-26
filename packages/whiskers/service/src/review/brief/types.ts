@@ -6,17 +6,19 @@ export type BriefNote = { kind: string; body: string }
 
 /**
  * `isReplaced`: another review of the last round's commit was asked for since, and has no verdict,
- * or nobody read the commit after it: `unreadHead`, pushed while reviews were paused.
+ * or nobody read the commit after it: `unreadHead`, left by a pause or a failed review.
  * `dismissed`: findings of the last round the console dismissed, which `findings` leaves out.
+ * `dismissalOf`: the words of a dismissal, of any round.
  */
 export type BriefInput = {
   pr: string
-  unreadHead?: string
+  unreadHead?: { sha: string; reason: 'paused' | 'failed' }
   isReplaced?: boolean
   place?: StackPlace | null
   reviews: Review[]
   findings: Finding[]
   dismissed?: Finding[]
+  dismissalOf?: (finding: Finding) => string | undefined
 }
 
 export type BriefRound = {
@@ -40,8 +42,10 @@ export type BriefItem = Pick<
   | 'recheck'
   | 'recheckReason'
 > & {
-  /** Of one that was settled on GitHub: how, by whom and when. */
+  /** Of one that was settled on its conversation: how, by whom and when. */
   answer?: FindingAnswer
+  /** Of one that was dismissed: `ignored on GitHub by @ana: why`, or that the console has it. */
+  dismissal?: string
 }
 
 export type MergeBrief = {

@@ -11,7 +11,7 @@ import { CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './su
 import { inFile, newFile } from './support/diff'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { allOpen, ruleOn, skipsFixed } from './support/rulings'
+import { allOpen, ruleOn, SUMMED, skipsFixed } from './support/rulings'
 import { resolveAs, sayOn, threadOn } from './support/threads'
 
 // The bot's own words are said at ten.
@@ -180,6 +180,16 @@ describe('a blocker closed as fixed and opened again', () => {
     expect(await weighed()).toEqual(BLOCKED)
   })
 
+  test('needs the quoted line itself to be new when another looks like it', async () => {
+    openAgain()
+    const part = 'const total = items'
+    pull.diff += `@@ -12,3 +14,3 @@\n function copy(items: Item[]) {\n-  const total = []\n+  ${part}\n }\n`
+    pull.rules = ruleOn(SKIPS.title, { ...SUMMED, line: 15 })
+    await push(cartChange(15, 'const total = []', part))
+    expect(thread.isResolved).toBe(false)
+    expect(await weighed()).toEqual(BLOCKED)
+  })
+
   test('is not closed again by a check that repeats itself, but by a push that settles it', async () => {
     openAgain('It still skips the last item of a cart of one.')
     pull.rules = skipsFixed
@@ -219,6 +229,7 @@ describe('a blocker closed as fixed and opened again', () => {
     const isNone = { ruling: 'fixed', reason: 'There is none.', file, line: 1, evidence } as const
     pull.files[file] = evidence
     pull.rules = ruleOn(SKIPS.title, isNone)
+    pull.hasMerge = true
     const { review } = await push(inFile(file, `@@ -0,0 +1,1 @@\n+${evidence}\n`))
     expect(review.summary).toBe(
       'The same change as in aaaaaaa, so it was not read again; that review still stands, but one blocker of it is settled.',

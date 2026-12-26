@@ -88,6 +88,7 @@ describe('so does one in a merged change of which GitHub lists no versions, on i
   const mergeBase = async () => {
     pull.diff = inFile(CART, hunk.replace('-10,2 +10,4', '-12,2 +12,4'))
     pull.delta = inFile(CART, '@@ -1,2 +1,4 @@\n import a\n+import b\n+import c\n import d\n')
+    pull.hasMerge = true
     await pushed('bbbbbbb1')
     expect(pull.slices).toEqual([])
     expect(await left()).toMatchObject({ round: 1, suggestions: [`${HINT.title}:14`] })
@@ -116,15 +117,16 @@ test('both go with their file once the base branch has it as the pull request ha
   await pushed('aaaaaaa1', [SKIPS, HINT])
   expect((await left()).suggestions).toHaveLength(1)
 
-  Object.assign(pull, { delta: inFile('src/tax.ts', TAX), diff: other })
+  Object.assign(pull, { delta: inFile('src/tax.ts', TAX), diff: other, hasMerge: true })
   await pushed('bbbbbbb1')
   expect(pull.slices).toEqual([])
   expect(await left()).toEqual({ round: 1, blockers: [], suggestions: [] })
 })
 
-describe('of a file with two changes, one of which a push took back', () => {
-  const takeBack = async () => {
+describe('of a file with two changes, one of which a merge undid', () => {
+  const undo = async () => {
     Object.assign(pull, { diff: inFile(CART, TOTAL), delta: inFile(CART, TAX_GONE) })
+    pull.hasMerge = true
     await pushed('bbbbbbb1')
     expect(pull.slices).toEqual([])
   }
@@ -137,7 +139,7 @@ describe('of a file with two changes, one of which a push took back', () => {
     const other = cartFinding(0, { severity: 'low', title: 'The name says nothing of tax' })
     await pushed('aaaaaaa1', [SKIPS, other, { ...HINT, line: 202 }])
     expect((await left()).suggestions).toHaveLength(2)
-    await takeBack()
+    await undo()
     expect(await left()).toEqual({
       round: 1,
       blockers: [SKIPS.title],
@@ -148,7 +150,7 @@ describe('of a file with two changes, one of which a push took back', () => {
   test('a blocker is looked at where it stood', async () => {
     await pushed('aaaaaaa1', [{ ...ROUNDS, line: 202 }])
     pull.files[CART] = `${`// ${'-'.repeat(300)}\n`.repeat(200)}function taxOf() {\n}\n`
-    await takeBack()
+    await undo()
     expect(pull.questions.at(-1)).toContain('201: function taxOf() {')
   })
 })

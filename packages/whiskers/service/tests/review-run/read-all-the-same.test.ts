@@ -93,7 +93,7 @@ describe('a rebased change is read', () => {
     // Nobody can tell whether what was read is what this commit changes.
     expect((await last())?.readChange).toMatchObject({ fingerprint: '' })
 
-    Object.assign(github, { isRewritten: false, changedFiles: [file] })
+    Object.assign(github, { isRewritten: false, hasMerge: true, changedFiles: [file] })
     await pushed(pull, sha('c'))
     await allDone()
     expect(model.prompts).toHaveLength(2)

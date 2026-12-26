@@ -8,7 +8,7 @@ import {
   type ThreadRoot,
   UNRECORDED_MARKER,
   whatIsLeft,
-  whileDismissing,
+  whileClosing,
 } from '../review'
 import { postToStudio, type StudioWrite, writeToStudio } from '../shared/studio'
 import {
@@ -133,7 +133,7 @@ export async function countDismissals(ref: PrRef, dismissals: Dismissal[], isSil
 
 /** `@code-whiskers ignore` on one of the reviewer's own threads; the reply says what is left. */
 export async function ignoreFinding(ref: PrRef, request: BotRequest, reason: string) {
-  await whileDismissing([request.thread], async () => {
+  await whileClosing([request.thread], async () => {
     const dismissal = await dismissFinding(ref, request, reason)
     if (dismissal) await countDismissals(ref, [dismissal])
   })

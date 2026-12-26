@@ -30,6 +30,7 @@ import {
   withdrawnSince,
 } from '../settle'
 import type { ClosedRound, Decisions, ReviewedFinding } from '../types'
+import { inRenamedFiles } from './renamed'
 import type { PullRequestReading, SettledRound, SettleInput } from './types'
 import { isSameRound, readAgain, threadsNow } from './utils'
 
@@ -119,7 +120,8 @@ function answersSince(
   const placeOf = (finding: Finding): Place => {
     if (read.delta && isSameRound(read)) return placeSince(read.delta, finding.file, finding.line)
     const thread = threads.find((one) => isRowOf(finding, one))
-    return { file: finding.file, line: thread && !thread.isOutdated ? thread.line : null }
+    const { file } = read.delta ? placeSince(read.delta, finding.file, null) : finding
+    return { file, line: thread && !thread.isOutdated ? thread.line : null }
   }
   return withAnswers(settled, threads, ref, round)
     .filter((finding) => isNews(finding, known))
@@ -148,7 +150,8 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
     suppressed,
   })
   const { isOpen } = standing
-  const threads = threadsNow(standing.threads, read)
+  const moved = threadsNow(standing.threads, read)
+  const threads = raised.length > 0 ? await inRenamedFiles(ref, headSha, moved, read) : moved
   // An answer may be taken back since, which nobody can tell without the conversations.
   const answered = previous && decisions.threads ? answeredOn([previous.review], left) : []
   const before = [...left, ...answered]

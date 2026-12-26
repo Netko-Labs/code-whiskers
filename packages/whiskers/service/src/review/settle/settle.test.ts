@@ -56,6 +56,13 @@ describe('settleFindings', () => {
     expect(result.settled).toHaveLength(0)
   })
 
+  test('but for one that was dismissed as well', () => {
+    const both = { isResolved: true, isFixed: true, isDismissed: true }
+    const again = finding('b.tsx', 12, 'Primary colors are lost')
+    const result = settleFindings([again], [thread('b.tsx', 10, raised, both)], [])
+    expect(result).toMatchObject({ fresh: [], settled: [{ line: 12 }] })
+  })
+
   test('a 👎 on the comment settles it too', () => {
     const result = settleFindings(
       [finding('a.tsx', 65, raised)],

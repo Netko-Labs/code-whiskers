@@ -1,4 +1,4 @@
-import { isReviewable, pathOf, sectionsOf } from '../chunk'
+import { isReviewable, pathOf, readSection, sectionsOf } from '../chunk'
 import { fetchDeltaDiff, narrowDelta } from '../delta'
 import { rowsOf } from '../loop'
 import { MAX_BASES, MAX_CHANGE_CHARS } from './constants'
@@ -19,9 +19,17 @@ function raisedOn(blockers: OpenBlocker[], { history }: RecheckInput): string[] 
     .map(({ headSha }) => headSha)
 }
 
+/** What a file's section holds beside the part of it that is shown already. */
+function besides(section: string, shown = ''): string {
+  const { header, hunks } = readSection(section)
+  const known = new Set(readSection(shown).hunks)
+  const left = hunks.filter((hunk) => !known.has(hunk))
+  return shown && left.length === 0 ? '' : header + left.join('')
+}
+
 /**
- * The files in question first, then what is the pull request's own, then what a merge brought in: a
- * fix may have come that way too. What has no room is named.
+ * The files in question first, then what is the author's own, then what else changed in any file: a
+ * fix may have come with a merge too. What has no room is named.
  */
 function fitted(
   raw: string,
@@ -30,24 +38,29 @@ function fitted(
   unreviewed: string[],
 ): Omit<ChangeSince, 'since'> {
   const isAsked = (section: string) => files.includes(pathOf(section))
-  const isRelevant = (section: string) =>
-    !isAsked(section) && isReviewable(pathOf(section), unreviewed)
-  const mine = sectionsOf(own).filter(isRelevant)
-  const named = new Set(mine.map(pathOf))
+  const reviewed = (diff: string) =>
+    sectionsOf(diff).filter((one) => isReviewable(pathOf(one), unreviewed))
+  const other = (one: string) => !isAsked(one)
+  const mine = new Map(
+    reviewed(own)
+      .filter(other)
+      .map((section) => [pathOf(section), section]),
+  )
+  const all = reviewed(raw)
   const inOrder = [
-    ...sectionsOf(raw).filter(isAsked),
-    ...mine,
-    ...sectionsOf(raw).filter((section) => isRelevant(section) && !named.has(pathOf(section))),
+    ...all.filter(isAsked),
+    ...mine.values(),
+    ...all.filter(other).map((section) => besides(section, mine.get(pathOf(section)))),
   ]
-  const others: string[] = []
+  const others = new Set<string>()
   let text = ''
   for (const section of inOrder) {
     const room = MAX_CHANGE_CHARS - text.length
     // A file in question is shown as far as it goes; half of another one says nothing.
     if (section.length <= room || (isAsked(section) && room > 0)) text += section.slice(0, room)
-    else others.push(pathOf(section))
+    else others.add(pathOf(section))
   }
-  return { text: text.trimEnd(), others }
+  return { text: text.trimEnd(), others: [...others] }
 }
 
 /**
@@ -63,12 +76,13 @@ export async function changeSince(
   const files = blockers.map(({ thread }) => thread.path)
   for (const since of raisedOn(blockers, input).slice(0, MAX_BASES)) {
     if (since === headSha) return { since, text: '', others: [] }
-    const raw =
-      since === delta?.from && delta.raw !== null
-        ? delta.raw
-        : await fetchDeltaDiff(ref, since, headSha).catch(() => null)
-    if (raw !== null) {
-      return { since, ...fitted(raw, narrowDelta(raw, diff), files, unreviewedPaths) }
+    if (since === delta?.from && delta.raw !== null) {
+      return { since, ...fitted(delta.raw, delta.own, files, unreviewedPaths) }
+    }
+    const push = await fetchDeltaDiff(ref, since, headSha).catch(() => null)
+    if (push) {
+      const own = push.hasMerge ? narrowDelta(push.raw, diff) : push.raw
+      return { since, ...fitted(push.raw, own, files, unreviewedPaths) }
     }
   }
   return { since: null, ...fitted(diff, diff, files, unreviewedPaths) }

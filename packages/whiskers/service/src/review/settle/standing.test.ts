@@ -162,7 +162,8 @@ describe('a finding that a round let go of, with conversations GitHub refused to
   /** What became of an id, or the comment it was on: null for one whose link nobody kept. */
   type Round = Record<string, number | null | 'fixed' | 'withdrawn'>
   /** On which of these comments, all made under the id `a`, it is open after the rounds. */
-  const openOn = (comments: number[], ...rounds: Round[]) => {
+  const openOn = (comments: number[], ...rounds: Round[]) => openAs({}, comments, ...rounds)
+  const openAs = (own: Partial<PriorThread>, comments: number[], ...rounds: Round[]) => {
     const settled = (round: Round, as: 'fixed' | 'withdrawn') =>
       Object.keys(round).filter((id) => round[id] === as)
     const reviews = rounds.map((round, at) => ({
@@ -182,7 +183,7 @@ describe('a finding that a round let go of, with conversations GitHub refused to
       ),
     )
     const { threads } = standingOf({
-      threads: comments.map((one) => thread(SIGN_IN, { fingerprint: 'a', url: url(one) })),
+      threads: comments.map((one) => thread(SIGN_IN, { fingerprint: 'a', url: url(one), ...own })),
       rows: [],
       history: { reviews, findings },
       suppressed: [],
@@ -208,6 +209,15 @@ describe('a finding that a round let go of, with conversations GitHub refused to
     expect(openOn([1, 2], { a: 2 }, fixed, { a: 1 })).toEqual([1])
     expect(openOn([1, 2], { a: 1 }, fixed, { a: 1 })).toEqual([1, 2])
     expect(openOn([1], { a: 1 }, fixed, { a: null })).toEqual([1])
+  })
+
+  test('is open for a dismissal taken back on the last one alone, and there unless it was fixed', () => {
+    const open = openAs.bind(null, { isReopened: true, isBroughtBack: true })
+    const withdrawn = { a: 'withdrawn' } as const
+    expect(open([1, 2], { a: 1 }, withdrawn, { a: 2 }, withdrawn)).toEqual([2])
+    expect(open([1, 2], { a: 1 }, fixed, { a: 2 }, fixed)).toEqual([])
+    // Nobody knows which one was the last.
+    expect(open([1], { a: null }, withdrawn)).toEqual([1])
   })
 
   test('goes by the id of its row where it was open on two', () => {
