@@ -1,7 +1,7 @@
 import type { Finding, LlmFinding, LlmRecheck } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory } from '../../queries'
 import type { TokenTally } from '../../shared/llm'
-import type { Delta } from '../delta'
+import type { Delta, ReadChange } from '../delta'
 import type { PrRef } from '../github'
 import type { ReviewSession } from '../providers'
 import type { FindingText } from '../render'
@@ -48,8 +48,8 @@ export type Candidate = Pick<OpenBlocker, 'thread' | 'row'>
 export type CheckedBlocker = OpenBlocker & RuledThread
 
 /**
- * `rows` are the last review's findings nobody answered, `known` those of every round that ended, and
- * `diff` the whole pull request's.
+ * `rows` are the last review's findings nobody answered, `known` those of every round that ended,
+ * `diff` is the whole pull request's, and `before` what is known of the one that review had.
  */
 export type BlockerInput = {
   threads: PriorThread[]
@@ -57,6 +57,7 @@ export type BlockerInput = {
   known: Finding[]
   answered: Finding[]
   raised: LlmFinding[]
+  before: ReadChange | null
   delta: Delta | null
   diff: string
 }
@@ -114,7 +115,7 @@ export type RecheckInput = {
   history: LoopHistory
   delta: Delta | null
   diff: string
-  /** Nothing of the pull request's own changed since the last review. */
+  /** Nothing is known to be new since the last review, neither the author's nor the base branch's. */
   isUnchanged: boolean
   /** What the repository lists as not reviewed. */
   unreviewedPaths: string[]

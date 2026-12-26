@@ -115,7 +115,7 @@ export async function recomputeReview(ref: PrRef): Promise<Recomputed> {
     // One blocker of several was dismissed: the review stays as it is, the lists count one less.
     announce('reviews')
   }
-  await followConsole(ref, weighed.threads)
+  await followConsole(ref, weighed)
   await publishMergeBrief(ref)
   if (!isChanged && !isNews) return { state: 'unchanged', contract }
   logger.info(

@@ -17,6 +17,8 @@ export type FakePull = {
   diff?: string
   /** What its last push brought, where that matters. */
   push?: string
+  /** How many it adds, where that matters: GitHub shows no diff past 20,000. */
+  lines?: number
 }
 
 /** Its place in a stack, 1 at the bottom, and since when. */

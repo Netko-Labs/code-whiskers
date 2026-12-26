@@ -8,7 +8,11 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { and, eq, exists, gt, inArray, ne, or, type SQL, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { announce } from '../../realtime'
-import { isPullRequestOfReview, isReviewOf, type ReviewedPull } from '../../shared/review-state'
+import {
+  isPullRequestNamedLikeReview,
+  isReviewOf,
+  type ReviewedPull,
+} from '../../shared/review-state'
 import {
   ASKED_AGAIN_SUMMARY,
   CLOSED_SUMMARY,
@@ -20,12 +24,14 @@ import type { ReviewUsage } from './types'
 
 // These read the database, not what the caller last heard: two webhooks of one pull request can be
 // handled at the same time, and the slower one must not close the review the newer one asked for.
+// With another repository's pull request in its place a review has lost its point as well: GitHub
+// would show it there.
 const isPullNow = (condition: SQL) =>
   exists(
     db
       .select({ id: pullRequestTable.id })
       .from(pullRequestTable)
-      .where(and(isPullRequestOfReview, condition)),
+      .where(and(isPullRequestNamedLikeReview, condition)),
   )
 const isClosed = isPullNow(ne(pullRequestTable.state, 'open'))
 const isPushedOver = isPullNow(ne(pullRequestTable.headSha, reviewTable.headSha))

@@ -94,11 +94,13 @@ async function weigh(
   const prepared = await prepare(flight)
   const docs = await tryDocsOnly(flight, prepared)
   if (docs === 'passed') return undefined
+  const { settings } = prepared
   return await runPipeline(flight.ref, prepared.head, flight.review, flight.tokens, progress, {
     force: prepared.isWholeDiff,
     isAsked: prepared.isAsked,
     isDocsOnly: docs === 'blocked',
-    unreviewedPaths: prepared.settings.unreviewedPaths,
+    docsPaths: settings.isDocsOnlySkipped ? settings.docsPaths : [],
+    unreviewedPaths: settings.unreviewedPaths,
   })
 }
 

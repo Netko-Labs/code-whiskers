@@ -1,5 +1,5 @@
 import { isDeletion, oldPathOf, pathOf, readHunk, readSection, sectionsOf } from '../chunk'
-import type { Delta, Place } from './types'
+import type { Delta, HunkMove, Place } from './types'
 
 /** Where a line of the last reviewed commit, or a file, is once `delta` is on top of it. */
 export function placeAfter(delta: string, file: string, line: number | null): Place {
@@ -24,12 +24,21 @@ export function placeAfter(delta: string, file: string, line: number | null): Pl
   return { file: now, line: line + shift }
 }
 
-/** The same for all a review can go on from. In a change that is the same a line went with its hunk. */
+/** How far a line was from a run of changed ones: 0 in it, 1 right beside it. */
+const distanceTo = ({ from, length }: HunkMove, line: number): number =>
+  line < from ? from - line : Math.max(0, line - from - length + 1)
+
+/**
+ * The same for all a review can go on from. In a change that is the same a line went with the run of
+ * changed lines it is in, or else nearest to: the base branch may have written between two of them.
+ */
 export function placeSince(delta: Delta, file: string, line: number | null): Place {
   if (delta.raw !== null) return placeAfter(delta.raw, file, line)
   if (line === null) return { file, line }
-  const hunk = delta.moves.get(file)?.findLast(({ from }) => from <= line)
-  return { file, line: hunk ? line - hunk.from + hunk.to : line }
+  const [run] = [...(delta.moves?.get(file) ?? [])].sort(
+    (one, other) => distanceTo(one, line) - distanceTo(other, line),
+  )
+  return { file, line: run ? line - run.from + run.to : line }
 }
 
 /** Whether `delta` wrote this line, by the number and the file name it has since. */

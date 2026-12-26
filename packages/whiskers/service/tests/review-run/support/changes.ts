@@ -26,6 +26,17 @@ export const diffOf = ({ diff, head, base }: FakePull): string =>
 +export const from = '${head[0]} on ${base}'
 `
 
+/** The same as GitHub lists it: each file with its patch, but nothing of its versions. */
+export const listOf = (pull: FakePull) =>
+  diffOf(pull)
+    .split(/^(?=diff --git )/m)
+    .map((section) => ({
+      filename: /^diff --git a\/(\S+)/.exec(section)?.[1],
+      status: 'modified',
+      patch: section.slice(section.indexOf('@@')),
+      changes: 1,
+    }))
+
 /** One line more in `src/<name>.ts`, `at` lines down. A rebase changes that and the ids, no more. */
 export const addition = (name: string, at: number, above = 'export const rate = 2'): string =>
   `diff --git a/src/${name}.ts b/src/${name}.ts
@@ -38,7 +49,23 @@ index ${at}aaaaa..${at}bbbbb 100644
  }
 `
 
-/** What a merge brings when the base branch moved a file and put four lines at its top. */
+const FOUR_ON_TOP = `@@ -1,1 +1,5 @@
++// one
++// two
++// three
++// four
+ export const all = 1
+`
+
+/** What a merge brings when the base branch put four lines at the top of `src/<name>.ts`. */
+export const grown = (name: string): string =>
+  `diff --git a/src/${name}.ts b/src/${name}.ts
+index 10bbbbb..14bbbbb 100644
+--- a/src/${name}.ts
++++ b/src/${name}.ts
+${FOUR_ON_TOP}`
+
+/** The same when the base branch moved the file as well. */
 export const movedDown = (before: string, now: string): string =>
   `diff --git a/${before} b/${now}
 similarity index 90%
@@ -47,13 +74,7 @@ rename to ${now}
 index 10bbbbb..14bbbbb 100644
 --- a/${before}
 +++ b/${now}
-@@ -1,1 +1,5 @@
-+// one
-+// two
-+// three
-+// four
- export const all = 1
-`
+${FOUR_ON_TOP}`
 
 /** What GitHub shows between two commits: of a pull request from its base, or of the last push. */
 export function diffBetween(path: string, pulls: FakePull[]): string {

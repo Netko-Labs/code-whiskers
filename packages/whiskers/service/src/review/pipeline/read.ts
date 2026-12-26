@@ -5,8 +5,8 @@ import { commentableLines, filesIn, isTakenForOutput } from '../chunk'
 import { buildPrContext } from '../context'
 import { buildConventionsContext, fetchConventions } from '../conventions'
 import { readDecisions } from '../decisions'
-import { buildDeltaNote, buildDescriptionContext, buildRereadNote } from '../delta'
-import { fetchPrConversation, fetchPrDiff } from '../github'
+import { buildDeltaNote, buildDescriptionContext, buildRereadNote, fetchChange } from '../delta'
+import { fetchPrConversation } from '../github'
 import { buildFileManifest } from '../grounding'
 import { historyUntil, rowsOf } from '../loop'
 import { buildMemoryContext, fetchMemory, markMemoryUsed, memoryForFiles } from '../memory'
@@ -21,11 +21,15 @@ import { shownFiles, threadsNow, warnWithout } from './utils'
 const logger = createLogger('whiskers-review')
 
 /** Why the reviewer is not shown all of the pull request. */
-function noteOn({ delta, plan }: ReadingPlan): string {
-  if (!delta?.own) return ''
-  return delta.raw === null
-    ? buildRereadNote(delta.from, shownFiles(plan))
-    : buildDeltaNote(delta.from)
+function noteOn({ delta, again, plan }: ReadingPlan): string {
+  if (!delta) return ''
+  const isAny = again.length > 0
+  return [
+    again.length < shownFiles(plan).length && buildDeltaNote(delta.from, isAny),
+    isAny && buildRereadNote(delta.from, again),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }
 
 /** Gathers what the pull request, the team and production say, and plans what to read of it. */
@@ -33,8 +37,8 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
   const { ref, head, review, options, chunkChars } = input
   const { unreviewedPaths } = options
   const slug = `${ref.owner}/${ref.repo}`
-  const [diff, conversation, stored, reviewCount, decisions] = await Promise.all([
-    fetchPrDiff(ref),
+  const [{ diff, change }, conversation, stored, reviewCount, decisions] = await Promise.all([
+    fetchChange(ref, head),
     fetchPrConversation(ref).catch(
       warnWithout('conversation', { verdicts: [], discussion: [], inline: [], isUnread: true }),
     ),
@@ -49,6 +53,7 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     ref,
     head,
     diff,
+    change,
     previous,
     options,
     chunkChars,
@@ -86,10 +91,10 @@ export async function readPullRequest(input: ReadInput): Promise<PullRequestRead
     conversation,
     suppressions,
     threads: decisions.threads
-      ? threadsNow(standing.threads, { ...reading, diff, history, previous })
+      ? threadsNow(standing.threads, { ...reading, history, previous })
       : [],
     changedFiles,
-    isReread: delta?.raw === null,
+    isReread: reading.again.length > 0,
     botHandle: whiskersEnvConfig.github.botHandle,
   })
   const context = [

@@ -4,7 +4,7 @@ import type { TokenTally } from '../../shared/llm'
 import type { ChunkPlan } from '../chunk'
 import type { PrContext } from '../context'
 import type { LeftOut } from '../conventions'
-import type { Delta, ReadChange } from '../delta'
+import type { ChangeOfCommit, Delta, ReadChange } from '../delta'
 import type { PrHead, PrRef } from '../github'
 import type { Asking } from '../recheck'
 import type { ReviewCoverage, ReviewReport } from '../render'
@@ -26,14 +26,16 @@ export type PipelineAttempt = {
 
 /**
  * `force`: the last review is no base to read only what was pushed since. `isAsked`: somebody asked
- * for this reading, so it is one also when nothing changed. `isDocsOnly`: the push is not read, and
- * only the blockers left open are checked again. `unreviewedPaths`: what the repository lists as not
- * reviewed.
+ * for this reading, so it is one also when nothing changed. `isDocsOnly`: what the author pushed is
+ * not read, and only the blockers left open are checked again. So it is when all of that is in
+ * `docsPaths`, whatever a merge brought beside it. `unreviewedPaths`: what the repository lists as
+ * not reviewed.
  */
 export type RunReviewOptions = {
   force?: boolean
   isAsked?: boolean
   isDocsOnly?: boolean
+  docsPaths?: string[]
   unreviewedPaths: string[]
 }
 
@@ -65,19 +67,20 @@ export type ReadInput = {
   chunkChars: number | undefined
 }
 
-export type PlanInput = Pick<ReadInput, 'ref' | 'head' | 'options' | 'chunkChars'> & {
-  diff: string
-  previous: ReviewWithFindings | undefined
-}
+export type PlanInput = Pick<ReadInput, 'ref' | 'head' | 'options' | 'chunkChars'> &
+  ChangeOfCommit & {
+    previous: ReviewWithFindings | undefined
+  }
 
 /**
- * `delta` is null when the whole pull request is read. `leftUnread` are files an earlier review
+ * `delta` is null when the whole pull request is read. `again` are the files to be read again, for
+ * the base branch changed them as well since they were read. `leftUnread` are files an earlier review
  * could not read whole and this push gives no reason to try again. `leftOut` are those nobody reads
- * because the repository lists them, of the whole pull request. `change` knows the pull request's
- * change again; null when GitHub did not say for sure what it is.
+ * because the repository lists them, of the whole pull request. `change` is what the row keeps.
  */
 export type ReadingPlan = {
   delta: Delta | null
+  again: string[]
   plan: ChunkPlan
   leftUnread: string[]
   leftOut: string[]

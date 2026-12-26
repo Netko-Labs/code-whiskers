@@ -86,7 +86,10 @@ export type Installation = {
   confirmedAt: number
 }
 
-/** What GitHub answers a write with: a check names the App behind it, all else its account. */
+/** A request as the code names it, with `{owner}` and the like still in its path. */
+export type RequestedRoute = { method: string; url: string }
+
+/** What GitHub answers one of `SIGNED_WRITES` with: a check names the App, all else its account. */
 export type Signed = {
   app?: { slug?: string } | null
   user?: { login?: string; type?: string } | null

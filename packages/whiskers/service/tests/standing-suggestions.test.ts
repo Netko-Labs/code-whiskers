@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import type { LlmFinding } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { requestAnotherReview, requestReview } from '../src/review'
+import { applyDecision, requestAnotherReview, requestReview } from '../src/review'
 import { allDone, endReviews } from './review-run/support'
 import {
   CART,
@@ -19,6 +19,7 @@ import { deliverAndWait } from './support/deliver'
 import { inFile } from './support/diff'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { allOpen } from './support/rulings'
+import { resolveAs, threadOn } from './support/threads'
 
 const HINT = cartFinding(1, { severity: 'medium', title: 'Tax is not rounded to cents' })
 const IN_CENTS = 'const tax = Math.trunc(total * rate)'
@@ -80,21 +81,45 @@ describe('a suggestion nobody answered stays while a blocker is checked again', 
     await pushed('ccccccc1')
     expect(await left()).toMatchObject({ blockers: [SKIPS.title], suggestions: [] })
   })
+})
 
-  test('after a merge from the base branch, on the line it has by then', async () => {
+describe('so does one in a merged change of which GitHub lists no versions, on its line by then', () => {
+  const hunk = CART_DIFF.slice(CART_DIFF.indexOf('@@'))
+  const mergeBase = async () => {
+    pull.diff = inFile(CART, hunk.replace('-10,2 +10,4', '-12,2 +12,4'))
     pull.delta = inFile(CART, '@@ -1,2 +1,4 @@\n import a\n+import b\n+import c\n import d\n')
     await pushed('bbbbbbb1')
     expect(pull.slices).toEqual([])
     expect(await left()).toMatchObject({ round: 1, suggestions: [`${HINT.title}:14`] })
+  }
+
+  beforeEach(async () => {
+    pull.diff = inFile(CART, hunk)
+    await pushed('aaaaaaa1', [SKIPS, HINT])
   })
 
-  test('but not once a push took its file back out of the pull request', async () => {
-    pull.delta = pull.diff.replaceAll('\n+', '\n-').replace('+10,4', '+10,2')
-    pull.diff = inFile('README.md', '@@ -1,1 +1,2 @@\n # Shop\n+Carts of one are refused.\n')
-    await pushed('bbbbbbb1')
-    expect(pull.slices).toEqual([])
-    expect(await left()).toMatchObject({ round: 1, blockers: [], suggestions: [] })
+  test('which nobody answered', mergeBase)
+
+  test('whose answer was taken back', async () => {
+    pull.insiders = ['ana']
+    resolveAs('ana', threadOn(pull, 12))
+    await applyDecision(REF)
+    expect(await left()).toMatchObject({ blockers: [SKIPS.title], suggestions: [] })
+    resolveAs(null, threadOn(pull, 12))
+    await mergeBase()
   })
+})
+
+test('both go with their file once the base branch has it as the pull request had it', async () => {
+  const other = inFile('README.md', '@@ -1,1 +1,2 @@\n # Shop\n+Carts of one are refused.\n')
+  pull.diff = `${CART_DIFF}${other}`
+  await pushed('aaaaaaa1', [SKIPS, HINT])
+  expect((await left()).suggestions).toHaveLength(1)
+
+  Object.assign(pull, { delta: inFile('src/tax.ts', TAX), diff: other })
+  await pushed('bbbbbbb1')
+  expect(pull.slices).toEqual([])
+  expect(await left()).toEqual({ round: 1, blockers: [], suggestions: [] })
 })
 
 describe('of a file with two changes, one of which a push took back', () => {

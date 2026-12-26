@@ -59,7 +59,7 @@ and the installation's page asks too.
 | App ID | `GITHUB_APP_ID` | whiskers |
 | Private keys → Generate a private key | `GITHUB_APP_PRIVATE_KEY_B64`: the whole file, `base64 < key.pem \| tr -d '\n'` | whiskers |
 | Webhook secret | `GITHUB_WEBHOOK_SECRET` | whiskers |
-| The slug | `GITHUB_BOT_HANDLE`: what people call the bot by. After you rename the App they go on using the old name until you change this. The bot knows what it wrote under either: GitHub tells it the App's name when it starts, with everything it writes, and once an hour | whiskers |
+| The slug | `GITHUB_BOT_HANDLE`: what people call the bot by. After you rename the App they go on using the old name until you change this. The bot knows what it wrote under either: GitHub tells it the App's name when it starts, with every check, comment and review it writes, and once an hour | whiskers |
 | The slug | `GITHUB_APP_SLUG`: the console's links to the App are made of it, so change it when you rename the App | studio |
 | Client ID | `GITHUB_CLIENT_ID` | studio |
 | Client secrets → Generate a new client secret | `GITHUB_CLIENT_SECRET` | studio |

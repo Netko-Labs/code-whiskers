@@ -1,14 +1,18 @@
-import { describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import {
   addition,
   allDone,
   allReviews,
   BASE,
   change,
+  checkOf,
   during,
   type FakePull,
   filesShown,
   github,
+  grown,
+  last,
+  merged,
   model,
   modelAsked,
   movedDown,
@@ -76,14 +80,14 @@ describe('a docs-only push', () => {
     expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'full' })
   })
 
-  test('that merges a document moved and changed has it read once that is rebased', async () => {
+  test('that merges a document moved and changed has it read, and is known by it from then on', async () => {
     const withGuide = (name: string, at: number) =>
       addition('one', 10) + addition('guide', at).replaceAll('src/guide.ts', name)
     const [before, now] = ['docs/guide.md', 'docs/start/guide.md']
     const pull = await readWith({ diff: withGuide(before, 10) })
     change(pull, { diff: withGuide(now, 14), push: movedDown(before, now) })
     await docsPushed(pull, [before, now])
-    expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'docs' })
+    expect(await last()).toMatchObject({ round: 1, diffScope: 'delta' })
     await rebased(pull, 'c')
     await allDone()
     expect(filesShown()).toEqual([['src/one.ts', before], [now]])
@@ -99,5 +103,44 @@ describe('a docs-only push', () => {
     await docsPushed(pull)
     expect(whileItEnds).toEqual(['a:completed', 'b:running'])
     expect((await allReviews()).at(-1)).toMatchObject({ status: 'completed', diffScope: 'docs' })
+  })
+})
+
+describe('docs pushed together with a merge of the base branch', () => {
+  const guide = addition('guide', 10).replaceAll('src/guide.ts', 'docs/guide.md')
+  let pull: FakePull
+
+  beforeEach(async () => {
+    pull = await readWith({ diff: addition('one', 10) })
+    github.changedFiles = ['docs/guide.md', 'src/else.ts']
+  })
+
+  test('are not read, and neither is what the merge brought', async () => {
+    await merged(pull, 'b', guide + grown('else'), addition('one', 10) + guide)
+    await allDone()
+    expect(model.prompts).toHaveLength(1)
+    expect(await last()).toMatchObject({ round: 1, verdict: 'approve', model: null })
+    expect(checkOf(sha('b'))).toMatchObject({ conclusion: 'success' })
+  })
+
+  test.each([
+    ['alone', ['docs/guide.md'], 'docs'],
+    ['with code', ['docs/guide.md', 'src/else.ts'], 'delta'],
+  ])(
+    'are not read where the base branch changed the same document %s',
+    async (_, files, diffScope) => {
+      const now = guide.replace('10aaaaa', '14aaaaa')
+      change(pull, { push: guide + (files[1] ? grown('else') : ''), diff: pull.diff + now })
+      await docsPushed(pull, files)
+      expect(model.prompts).toHaveLength(1)
+      expect(await last()).toMatchObject({ round: 1, verdict: 'approve', diffScope })
+    },
+  )
+
+  test('are not read with a file either that the base branch changed as well', async () => {
+    await merged(pull, 'b', guide + grown('one'), addition('one', 14) + guide)
+    await allDone()
+    expect(filesShown()).toEqual([['src/one.ts'], ['src/one.ts']])
+    expect(await last()).toMatchObject({ round: 1, verdict: 'approve' })
   })
 })

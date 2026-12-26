@@ -1,6 +1,12 @@
-export { buildDeltaNote, buildDescriptionContext, buildRereadNote, fetchDeltaDiff } from './delta'
-export { changeIn, isOneChange, knownAfter, storedChange } from './fingerprint'
+export {
+  buildDeltaNote,
+  buildDescriptionContext,
+  buildRereadNote,
+  fetchChange,
+  fetchDeltaDiff,
+} from './delta'
+export { changeIn, knownAfter, mergedFiles, storedChange } from './fingerprint'
 export { narrowDelta } from './narrow'
 export { isWrittenIn, placeAfter, placeSince } from './place'
 export { sameChange } from './same'
-export type { Delta, Place, Pushed, ReadChange, SameChange, SecondLook } from './types'
+export type { ChangeOfCommit, Delta, Place, ReadChange, SameChange, SecondLook } from './types'

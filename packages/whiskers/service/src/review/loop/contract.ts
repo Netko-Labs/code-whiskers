@@ -16,13 +16,15 @@ import { verdictOf } from './verdict'
 
 /** The order to fix them in, the same one wherever they are listed. */
 export function byWeight(
-  a: Pick<ContractFinding, 'severity' | 'file' | 'line'>,
-  b: Pick<ContractFinding, 'severity' | 'file' | 'line'>,
+  a: Pick<ContractFinding, 'id' | 'severity' | 'file' | 'line' | 'title'>,
+  b: Pick<ContractFinding, 'id' | 'severity' | 'file' | 'line' | 'title'>,
 ): number {
   return (
     SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] ||
     a.file.localeCompare(b.file) ||
-    (a.line ?? 0) - (b.line ?? 0)
+    (a.line ?? 0) - (b.line ?? 0) ||
+    a.title.localeCompare(b.title) ||
+    a.id.localeCompare(b.id)
   )
 }
 

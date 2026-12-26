@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from 'bun:test'
+import { logger } from '@code-whiskers/logger'
 import { redirect } from '@tanstack/react-router'
 import { startInstance } from './start'
 
@@ -33,4 +34,22 @@ test('neither a redirect nor somebody who left is a fault, and both go on', asyn
 
   const left = new Request(asked, { signal: AbortSignal.abort() })
   await expect(answerTo(left.signal.reason, left)).rejects.toBe(left.signal.reason)
+})
+
+test('the request log has the pages and /v1, and nothing of what machines send at volume', async () => {
+  const { requestMiddleware = [] } = await startInstance.getOptions()
+  const requestLog = requestMiddleware[1]?.options.server
+  if (!requestLog) throw new Error('studio starts without its request log')
+  const written = spyOn(logger, 'info').mockImplementation(() => {})
+  const linesFor = async (pathname: string): Promise<number> => {
+    written.mockClear()
+    const route = { request: new Request(`https://studio.test${pathname}`), pathname } as const
+    const next = () => Promise.resolve({ ...route, response: new Response('ok') } as never)
+    await requestLog({ ...route, context: undefined, next, handlerType: 'router' })
+    return written.mock.calls.length
+  }
+  expect(await linesFor('/v1/issues')).toBe(2)
+  expect(await linesFor('/api/42/envelope/')).toBe(0)
+  expect(await linesFor('/otlp/v1/logs')).toBe(0)
+  written.mockRestore()
 })

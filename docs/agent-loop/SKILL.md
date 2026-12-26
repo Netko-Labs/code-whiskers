@@ -64,9 +64,9 @@ A read-only key can look at everything here and is refused when it acts.
 6. Suggestions are optional: take the cheap ones, leave the rest.
 7. Back to step 2. Stop after 5 rounds or when the same blockers survive 2 rounds in a row, and
    hand over with what you tried; one that was `not checked again` has not survived a round. A push
-   that changes only docs is not read, and of a rebased change only the files that the base branch
-   changed as well: the check carries the last round's verdict at once, or as soon as those files
-   were read and the blockers still open were checked again.
+   that changes only docs is not read, and after a rebase or a merge of the base branch only the
+   files that it changed as well: the check carries the last round's verdict at once, or as soon as
+   those files were read and the blockers still open were checked again.
 8. `merge_pr(pr)`. It merges only if `merge_readiness` says this repository lets agents merge and
    the PR is mergeable, with the method the repository allows (pass `method` only when it asks
    you to). If it refuses, it says why: fix that, or hand over with `get_merge_brief`. Never merge

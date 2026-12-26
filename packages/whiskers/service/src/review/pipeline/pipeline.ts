@@ -11,6 +11,7 @@ import {
   resolveOutcome,
   reviewChunks,
   sameChangeAs,
+  withReadAgain,
 } from '../outcome'
 import { type ReviewProvider, reviewProvider, sessionOnDemand } from '../providers'
 import { uncheckedReasons } from '../recheck'
@@ -18,7 +19,7 @@ import type { ReviewCoverage, ReviewReport } from '../render'
 import { reviewVerdict } from '../settle'
 import { readPullRequest } from './read'
 import { remarksOn } from './remarks'
-import { isSilent, settleRound } from './settle'
+import { settleRound } from './settle'
 import type {
   AskInput,
   PipelineAttempt,
@@ -27,26 +28,24 @@ import type {
   RunReviewOptions,
   Weighed,
 } from './types'
-import { readAgain, readBefore } from './utils'
+import { isSameRound, readAgain, readBefore } from './utils'
 
 const logger = createLogger('whiskers-review')
 
-/** What a round says of itself that goes on with the one before it; null when a push was read. */
+/** What the reviewer `said` of a push, or what a review rests on that goes on with the last round. */
 function summaryOf(
   read: PullRequestReading,
   review: Review,
   coverage: ReviewCoverage,
   settled: number,
-): string | null {
+  said: string,
+): string {
+  const again = readAgain(read, coverage)
+  if (!read.delta || !isSameRound(read)) return withReadAgain(said, again)
   const where = readBefore(read, review)
-  if (where) {
-    return sameChangeAs(where, {
-      again: readAgain(read, coverage),
-      isWhole: isWhole(coverage),
-      settled,
-    })
-  }
-  return isSilent(read) && read.delta ? nothingNewSince(read.delta.from, settled) : null
+  return where
+    ? sameChangeAs(where, { again, isWhole: isWhole(coverage), settled })
+    : nothingNewSince(read.delta.from, settled, again)
 }
 
 /**
@@ -70,7 +69,7 @@ async function askModels(provider: ReviewProvider, input: AskInput): Promise<Wei
     const settled = await settleRound({ ref, headSha, review, read, raised, coverage, asking })
     const { fixedFingerprints, withdrawnFingerprints } = settled.loop
     const letGo = fixedFingerprints.length + withdrawnFingerprints.length
-    const summary = summaryOf(read, review, coverage, letGo) ?? raw.summary
+    const summary = summaryOf(read, review, coverage, letGo, raw.summary)
     return { ...settled, raw: { ...raw, summary }, coverage }
   } finally {
     await session.close()
@@ -109,15 +108,12 @@ export async function runPipeline(
   const merged = { ...raw, summary, findings: loop.findings, verdict }
   // Whoever waits for CI has to know: a verdict that no model gave is there before most checks are.
   const isUnread = read.plan.chunks.length === 0 && tokens.calls === 0
-  const sameAs = readBefore(read, review)
   const report: ReviewReport = {
     review: merged,
     model: isUnread ? null : (review.model ?? provider.model),
     coverage,
-    sameAs,
-    again: readAgain(read, coverage).length,
     skippedNotes: read.memory.skipped,
-    remarks: remarksOn(read, sameAs),
+    remarks: remarksOn(read),
     unchecked: uncheckedReasons(loop.findings),
   }
 
@@ -150,6 +146,6 @@ export async function runPipeline(
     answered,
     settledCount,
     diff: read.diff,
-    readChange: isComplete ? read.change : null,
+    readChange: read.change,
   }
 }

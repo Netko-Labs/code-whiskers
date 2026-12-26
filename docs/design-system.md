@@ -940,10 +940,11 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   review was done, or while the next push was read, comes in a list of its own (`answered`), with how
   and by whom: it counts for the round that raised it and for the gauge, and never as open. For the
   rest, a complete full read vouches for what it no longer reports. A delta, a partial read or the
-  few files of a rebased change that are read again do not (`outdated`), and it may still stand. The
-  page does not call that outdated, which on GitHub means that the lines changed. Dismissed in the
-  console, under this title or one of another round (`dismissedAs`), is answered, unless a push had
-  fixed it, and can be brought back. Two are the same by `fingerprint`; only without one do the file
+  few files that are read again after a rebase or a merge do not (`outdated`), and it may still
+  stand. The page does not call that outdated, which on GitHub means that the lines changed.
+  Dismissed in the console, under this title or one of another round (`dismissedAs`), is answered,
+  unless a push had fixed it, and can be brought back. Two are the same by `fingerprint`; only
+  without one do the file
   and the title decide.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
@@ -997,10 +998,10 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   request past them (`ListHint`). An older push names its own, in the rail alone, and asks nothing.
 - **Rail**: the rounds, newest first, each with what it fixed, withdrew, raised and left unread, and
   each a link to the page as it was then. A commit has one line per time it was read, so a review
-  that was dropped for a later one of the same commit has none. A rebased one says "same change", or
-  how many files of it were read again, which the summary of its review tells (`filesReadAgain`).
-  Then what the change does, the team notes the review went by and those that did not fit, and which
-  model read it, for how long and for how much.
+  that was dropped for a later one of the same commit has none. After a rebase or a merge it says
+  "same change", or how many files were read again, which the summary of its review tells
+  (`filesReadAgain`). Then what the change does, the team notes the review went by and those that
+  did not fit, and which model read it, for how long and for how much.
 - The inbox shows `review-pane`: the same sentence, unread files and findings under the same
   headings, six findings each, and the button for what the sentence asks. The state is in the ring
   of its head, so under it only the gauge is drawn.

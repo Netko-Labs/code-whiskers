@@ -185,7 +185,7 @@ describe('buildMergeBrief', () => {
     expect(brief?.markdown).toContain(
       '- **critical** [Title wf_gone](https://github.com/a/b/pull/1#discussion_r2) `src/otp.ts:9` — done when codes have six digits\n',
     )
-    expect(brief?.open.map(({ title }) => title)).toEqual(['Title wf_open', 'Title wf_back'])
+    expect(brief?.open.map(({ title }) => title)).toEqual(['Title wf_back', 'Title wf_open'])
     expect(brief?.rounds.at(-1)?.withdrawn).toEqual(['Title wf_wrong', LEFT_NO_TITLE])
   })
 

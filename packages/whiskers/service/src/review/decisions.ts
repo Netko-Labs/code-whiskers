@@ -19,6 +19,7 @@ const countedAs = new Map<string, ReadonlyMap<string | undefined, string | undef
  * no earlier answer settles it. A dismissal missing from a list that is cut says nothing.
  */
 function asConsoleSays(thread: PriorThread, isWhole: boolean): PriorThread {
+  if (thread.isUnexplained && !isWhole) return { ...thread, isResolved: true }
   if (thread.consoleClosing !== 'closed') return thread
   if (!isWhole) return { ...thread, consoleClosing: undefined }
   return {

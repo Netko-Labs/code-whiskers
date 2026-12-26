@@ -39,6 +39,8 @@ const whiskers = Bun.serve({
     const { pathname } = new URL(request.url)
     if (pathname === '/health') return Response.json({ status: isAway ? 'degraded' : 'ok' })
     if (pathname === '/internal/issues/lifecycle') return Response.json({ issues: [] })
+    // What an earlier file left running in this process may still ask something else.
+    if (pathname !== '/internal/issues/delete') return new Response(null, { status: 404 })
     asked.push(await request.json())
     return answers.shift() ?? Response.json({ deleted: true })
   },

@@ -1,7 +1,8 @@
-import type { AnsweredFinding, Finding, Review } from '@code-whiskers/whiskers-domain'
+import type { Finding, Review } from '@code-whiskers/whiskers-domain'
 import type { LoopHistory } from '../../queries'
 import { answeredOn } from '../../shared/review-state'
 import { withoutCoverage } from '../coverage'
+import { BLOCKING_SEVERITIES } from '../render'
 
 /** The rounds that had ended by `until`, for a review that started then. */
 export function historyUntil({ reviews, findings }: LoopHistory, until: Date): LoopHistory {
@@ -39,12 +40,27 @@ export function withAnswered({ reviews, findings }: LoopHistory): LoopHistory {
   return { reviews, findings: [...findings, ...answeredOn(reviews, findings)] }
 }
 
-/** What was answered on a round, unless that one or a later one has it open again. */
-export function answeredLast({ reviews, findings }: LoopHistory): AnsweredFinding[] {
-  const opened = new Set<string | null>()
-  return reviews.toReversed().flatMap(({ id, answered }) => {
-    for (const { reviewId, fingerprint } of findings) if (reviewId === id) opened.add(fingerprint)
-    return answered.filter(({ fingerprint }) => !opened.has(fingerprint))
+/**
+ * What left the rounds without being settled on one, and is open on none since: what was answered,
+ * and a blocker the next round does not name, which the console had dismissed by then.
+ */
+export function answeredLast(history: LoopHistory): Finding[] {
+  const named = new Set<string | null>([null])
+  const rounds = history.reviews.toReversed()
+  return rounds.flatMap((review, at) => {
+    const rows = rowsOf(history, review.id)
+    const opened = new Set(rows.map(({ fingerprint }) => fingerprint))
+    const answered = review.answered.filter(({ fingerprint }) => !opened.has(fingerprint))
+    // A round from before the base branch was kept let go of some without naming them.
+    const dismissed = rounds[at - 1]?.baseRef
+      ? rows.filter(({ severity }) => BLOCKING_SEVERITIES.has(severity))
+      : []
+    const left = [...answered, ...dismissed].filter(({ fingerprint }) => !named.has(fingerprint))
+    for (const { fingerprint } of [...rows, ...answered]) named.add(fingerprint)
+    for (const settled of [review.fixedSinceLastRound, review.withdrawnSinceLastRound]) {
+      for (const fingerprint of settled) named.add(fingerprint)
+    }
+    return left
   })
 }
 

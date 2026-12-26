@@ -2,7 +2,7 @@ import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { desc, isNull } from 'drizzle-orm'
 import { announce } from '../../realtime'
-import { isPullRequestOfReview, lockReviewState } from '../../shared/review-state'
+import { isPullRequestNamedLikeReview, lockReviewState } from '../../shared/review-state'
 
 /**
  * Adds a row for every pull request that has reviews and no row. Migration 0013 did so once, but the
@@ -23,7 +23,7 @@ export const addReviewedPullRequests = async (): Promise<void> => {
         updatedAt: reviewTable.createdAt,
       })
       .from(reviewTable)
-      .leftJoin(pullRequestTable, isPullRequestOfReview)
+      .leftJoin(pullRequestTable, isPullRequestNamedLikeReview)
       .where(isNull(pullRequestTable.id))
       .orderBy(
         reviewTable.owner,

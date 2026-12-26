@@ -6,7 +6,7 @@ import { publishMergeBrief } from '../brief-publish'
 import { postCompletedCheckRun } from '../check-run'
 import { COMPARE_FILE_LIMIT } from '../constants'
 import { isPartialSummary } from '../coverage'
-import { changeIn, knownAfter } from '../delta'
+import { fetchChange, knownAfter, mergedFiles } from '../delta'
 import { fetchDiffBetween, octokitFor, type PrHead, type PrRef } from '../github'
 import { answeredBefore, findingRows, historyUntil } from '../loop'
 import { isOpenedSince } from '../pipeline'
@@ -36,7 +36,8 @@ async function changedFiles(ref: PrRef, fromSha: string, toSha: string): Promise
  * with no model call: `review` becomes a stored round for this head (same round number, and the
  * same findings but for what people decided since) with a completed check. The first push of a PR
  * is always reviewed, so every PR is read at least once. While blockers are open there is no such
- * pass: docs can be what settles one.
+ * pass: docs can be what settles one. Nor is there when the base branch, merged in it, changed docs
+ * of the pull request as well.
  */
 export async function passDocsOnly(
   ref: PrRef,
@@ -61,15 +62,16 @@ export async function passDocsOnly(
   }
 
   const { review: last, findings } = previous
-  const [stored, diff, push] = await Promise.all([
+  const [stored, { change }, push] = await Promise.all([
     getLoopHistory(ref.owner, ref.repo, ref.prNumber),
-    fetchDiffBetween(ref, head.baseSha, head.sha).catch(() => ''),
+    fetchChange(ref, head),
     fetchDiffBetween(ref, last.headSha, head.sha).catch(() => ''),
   ])
   // Whoever answered a finding since, or opened it again, was told that the next review counts it.
   const weighed = await weighNow(ref, last, historyUntil(stored, review.createdAt))
   if (!weighed) return 'reviewable'
-  if (weighed.contract.blockers.length > 0) return 'blocked'
+  const isToBeRead = mergedFiles(last, change, { raw: push, own: push }).again.length > 0
+  if (weighed.contract.blockers.length > 0 || isToBeRead) return 'blocked'
   // The last round has named the others itself.
   const withdrawnSinceLastRound = weighed.withdrawn
   const contract = {
@@ -100,7 +102,7 @@ export async function passDocsOnly(
     memoryApplied: last.memoryApplied,
     memorySkipped: last.memorySkipped,
     remarks: last.remarks,
-    readChange: knownAfter(last, changeIn(diff), push),
+    readChange: knownAfter(last, change),
   } satisfies Partial<Review>
   await followVerdict(ref, last, { ...weighed, contract })
   // Before the row is closed: until then the sweep finishes whatever a stopped worker left open.

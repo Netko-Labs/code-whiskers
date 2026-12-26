@@ -35,7 +35,7 @@ function briefOf() {
     summary: partialSummary('', COVERAGE),
     unreadFiles: [FILE],
   } as unknown as Review
-  const rows = ['wf_a', 'wf_b'].map((fingerprint) => ({ ...FOUND, fingerprint, reviewId: 'r1' }))
+  const rows = ['wf_a', 'wf_b'].map((id) => ({ ...FOUND, id, fingerprint: id, reviewId: 'r1' }))
   return buildMergeBrief({ pr: 'acme/shop#7', reviews: [review], findings: rows as Finding[] })
 }
 

@@ -56,8 +56,9 @@ test('and at once when it writes a check or a comment there', () => {
   expect(told.ownNamesWritten).toEqual([false, true, false, true])
 })
 
-test('but takes no person for the App, when a write is answered with what they wrote', () => {
-  expect(told.authorOfAPull).toEqual([true, false])
+test('but takes no other App for itself, when a write is answered with what that one wrote', () => {
+  expect(told.ownNameKept).toEqual([true, true, true])
+  expect(told.isOtherAppOurs).toBe(false)
 })
 
 test('the installation of a repository is remembered until GitHub is to be asked again', () => {

@@ -5,8 +5,9 @@ import {
   type Review,
   reviewTable,
 } from '@code-whiskers/whiskers-domain'
-import type { Transaction } from '@code-whiskers/whiskers-repository'
-import { and, eq, or, type SQL, sql } from 'drizzle-orm'
+import { db, type Transaction } from '@code-whiskers/whiskers-repository'
+import { and, eq, isNull, ne, notExists, or, type SQL, sql } from 'drizzle-orm'
+import type { PgColumn } from 'drizzle-orm/pg-core'
 import { REVIEW_STATE_LOCK } from './constants'
 import type { ReviewedPull } from './types'
 
@@ -24,8 +25,47 @@ export function only<T>(rows: T[]): T {
   return row
 }
 
-export const isReviewOf = ({ owner, repo, prNumber }: ReviewedPull): SQL | undefined =>
-  and(eq(reviewTable.owner, owner), eq(reviewTable.repo, repo), eq(reviewTable.prNumber, prNumber))
+/** By GitHub's id, which rows from before it was kept do not have: there the name has to do. */
+export const isSameRepository = (id: PgColumn, other: PgColumn): SQL | undefined =>
+  or(isNull(id), isNull(other), eq(id, other))
+
+/** Another repository's too, if that one has the name now. */
+export const isPullRequestNamedLikeReview = and(
+  eq(pullRequestTable.owner, reviewTable.owner),
+  eq(pullRequestTable.repo, reviewTable.repo),
+  eq(pullRequestTable.number, reviewTable.prNumber),
+)
+
+/**
+ * A new repository can have the name of one that was renamed or deleted, and its pull requests count
+ * from 1 again. What was said about the first one's is no part of their history.
+ */
+export const isNameStillItsOwn = notExists(
+  db
+    .select({ id: pullRequestTable.id })
+    .from(pullRequestTable)
+    .where(
+      and(
+        isPullRequestNamedLikeReview,
+        ne(pullRequestTable.repositoryId, reviewTable.repositoryId),
+      ),
+    ),
+)
+
+export const isReviewOf = ({
+  owner,
+  repo,
+  prNumber,
+  repositoryId,
+}: ReviewedPull): SQL | undefined =>
+  and(
+    eq(reviewTable.owner, owner),
+    eq(reviewTable.repo, repo),
+    eq(reviewTable.prNumber, prNumber),
+    repositoryId
+      ? or(isNull(reviewTable.repositoryId), eq(reviewTable.repositoryId, repositoryId))
+      : isNameStillItsOwn,
+  )
 
 /**
  * A review that says something about every commit of its pull request: it was finished, and holds
@@ -46,10 +86,15 @@ export const isPullRequest = ({ owner, repo, prNumber }: ReviewedPull): SQL | un
 
 /** Joins a review to its pull request. */
 export const isPullRequestOfReview = and(
-  eq(pullRequestTable.owner, reviewTable.owner),
-  eq(pullRequestTable.repo, reviewTable.repo),
-  eq(pullRequestTable.number, reviewTable.prNumber),
+  isPullRequestNamedLikeReview,
+  isSameRepository(pullRequestTable.repositoryId, reviewTable.repositoryId),
 )
+
+/** Whether a row is about a repository that only had the same name at another time. */
+export const isOfAnother = (
+  { repositoryId }: Pick<Review, 'repositoryId'>,
+  id: number | null | undefined,
+): boolean => !!repositoryId && !!id && repositoryId !== id
 
 export const isSamePull = (a: ReviewedPull, b: ReviewedPull): boolean =>
   a.prNumber === b.prNumber && a.repo === b.repo && a.owner === b.owner

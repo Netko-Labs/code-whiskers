@@ -60,7 +60,7 @@ beforeEach(async () => {
 })
 
 describe('a look somebody asked for is repeated until GitHub and studio have both answered', () => {
-  /** In seconds. */
+  /** In seconds, to the nearest ten: a busy machine takes one or two of them itself. */
   let pauses: number[]
 
   /** It runs in this process, and its timers are as long as an earlier test has moved the clock. */
@@ -73,7 +73,7 @@ describe('a look somebody asked for is repeated until GitHub and studio have bot
       (least: number) =>
       (run: () => void, ms = 0, ...own: unknown[]) => {
         if (ms < least || own.length > 0 || isOfPostgres()) return wait(run, ms, ...own)
-        pauses.push(Math.ceil(ms / 1_000))
+        pauses.push(Math.round(ms / 10_000) * 10)
         return wait(run, ms / 1_000)
       }
     const sleep = hurryFrom(ASK_STUDIO_EVERY_MS)

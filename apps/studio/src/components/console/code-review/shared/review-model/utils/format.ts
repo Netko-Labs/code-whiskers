@@ -5,6 +5,7 @@ import {
   INTERRUPTED_PATTERN,
   NOTHING_READ_PATTERN,
   PARTIAL_PATTERN,
+  READ_AGAIN_PATTERN,
   SAME_CHANGE_PATTERN,
   UNANSWERED,
   UNOPENED_PATTERN,
@@ -81,10 +82,18 @@ export function summaryLines(summary: string | null): string[] {
     .filter(Boolean)
 }
 
-/** How many files of a change that was read before were read again; null where the change is new. */
+/** How many files that were read before were read again; null where the change is a new one. */
 export function filesReadAgain({ summary }: Pick<WhiskersReview, 'summary'>): number | null {
-  const same = SAME_CHANGE_PATTERN.exec(summaryLines(summary)[0] ?? '')
-  return same && Number(same[1]?.replaceAll(',', '') ?? 0)
+  const [line = ''] = summaryLines(summary)
+  const [, , files] = READ_AGAIN_PATTERN.exec(line) ?? []
+  if (files) return Number(files.replaceAll(',', ''))
+  return SAME_CHANGE_PATTERN.test(line) ? 0 : null
+}
+
+/** Whether they were read beside what the push changed. */
+export function isPushReadToo({ summary }: Pick<WhiskersReview, 'summary'>): boolean {
+  const [said, origin] = READ_AGAIN_PATTERN.exec(summaryLines(summary)[0] ?? '') ?? []
+  return said !== undefined && !origin
 }
 
 /** How long the reviewer read, or null where nobody noted when it began. */

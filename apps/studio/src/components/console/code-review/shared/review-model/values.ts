@@ -21,16 +21,18 @@ export const UNREAD_PREFIX = 'Not read in full: '
 export const UNREAD_NAME = /([^,]+?) \((too long|no answer from the model)\)/g
 export const UNANSWERED = 'no answer from the model'
 
-/** How the worker opens the summary of a rebased change that it had read before. */
-export const SAME_CHANGE_PATTERN =
-  /^The same change as (?:in [0-9a-f]{7}|on the old base branch)(?:, with ([\d,]+) files? read again)?/
+/** How the worker opens the summary of a rebased or merged change that it had read before. */
+export const SAME_CHANGE_PATTERN = /^The same change as (?:in [0-9a-f]{7}|on the old base branch)/
+/** That line says how many files it has read again; beside what a push changed it begins with them. */
+export const READ_AGAIN_PATTERN =
+  /^(.+, with )?([\d,]+) files? read again that the base branch changed as well: /
 
 /** How the summary of a review starts when its worker stopped before the review was done. */
 export const INTERRUPTED_PATTERN = /^Interrupted:?\s*/
 
 /** What a summary says when no model read anything; the last stands below what makes it partial. */
 export const NOTHING_READ_PATTERN =
-  /^(?:Nothing (?:was read|reviewable changed) —|Nothing reviewable of this pull request changed since|Everything reviewable in this change is too long to read\.)/m
+  /^(?:Nothing (?:was read|reviewable changed) —|Nothing reviewable of this pull request changed since [0-9a-f]{7};|Everything reviewable in this change is too long to read\.)/m
 
 /** How a remark starts that names files of the change nobody opened. */
 export const UNOPENED_PATTERN =

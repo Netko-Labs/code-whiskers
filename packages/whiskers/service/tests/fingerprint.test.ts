@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { changeIn, knownAfter, placeSince, type ReadChange, sameChange } from '../src/review/delta'
-import { movesSince, rebasedFiles } from '../src/review/delta/fingerprint'
+import { changeIn, mergedFiles, type ReadChange, sameChange } from '../src/review/delta'
+import { rebasedFiles } from '../src/review/delta/fingerprint'
 
 const CART = `diff --git a/src/cart.ts b/src/cart.ts
 index 1a2b3c4d..5e6f7a8b 100644
@@ -68,6 +68,13 @@ describe('a change is known again', () => {
     ['at other lines, from other versions of its files', CART, MOVED],
     ['with its files in another order', CART + RENAMED, RENAMED + CART],
     ['when more of a renamed file stayed', RENAMED, RENAMED.replace('96%', '88%')],
+    ['beside another line', CART, CART.replace(' const share = 0.2', ' const share = 0.3')],
+    ['in another function', CART, CART.replace('tax(net: number)', 'tax(net: bigint)')],
+    [
+      'above another end of its file',
+      CART,
+      CART.replace(' return share\n', ' return share\n\\ No newline at end of file\n'),
+    ],
   ])('%s', (_, before, now) => {
     expect(fingerprintOf(before)).toMatch(/^[0-9a-f]{64}$/)
     expect(fingerprintOf(now)).toBe(fingerprintOf(before))
@@ -75,15 +82,9 @@ describe('a change is known again', () => {
 
   test.each([
     ['a line of it', CART, ['net * rate', 'net / rate']],
-    ['a line beside it', CART, [' const share = 0.2', ' const share = 0.3']],
-    ['the function around it', CART, ['tax(net: number)', 'tax(net: bigint)']],
     ['its file', CART, ['src/cart.ts', 'src/basket.ts']],
     ['the mode of its file', CART, ['100644', '100755']],
-    [
-      'the end of its file',
-      CART,
-      [' return share\n', ' return share\n\\ No newline at end of file\n'],
-    ],
+    ['the end of a line', LINKED, ['+AGENTS.md\n\\ No newline at end of file\n', '+AGENTS.md\n']],
     ['the picture it brings', LOGO, ['5e6f7a8b', '5e6f7a8c']],
     ['the name a file had', RENAMED, ['src/old.ts', 'src/older.ts']],
   ] as const)('but not when %s is another one', (_, change, [said, instead]) => {
@@ -107,8 +108,8 @@ describe('a change is known again', () => {
 
   test('with the versions of each file before and after it, and where its parts begin', () => {
     expect(changeIn(CART + RENAMED + LOGO)?.files).toEqual({
-      'src/cart.ts': { from: '1a2b3c4d', to: '5e6f7a8b', starts: [10, 41] },
-      'src/new.ts': { from: '1a2b3c4d', to: '5e6f7a8b', starts: [3] },
+      'src/cart.ts': { from: '1a2b3c4d', to: '5e6f7a8b', starts: [11, 42], lengths: [2, 1] },
+      'src/new.ts': { from: '1a2b3c4d', to: '5e6f7a8b', starts: [4], lengths: [1] },
     })
   })
 
@@ -129,100 +130,85 @@ describe('a change is known again', () => {
   })
 })
 
+/** On another version of the file. */
+const rebased = (section: string) => section.replace('1a2b3c4d..', '9c8d7e6f..')
+
 describe('of a change that is the same', () => {
   const Files = [CART, RENAMED, QUOTED, LINKED]
   const all = Files.join('')
   const readAgain = (now: string) => {
     const [then, change] = [changeIn(all), changeIn(now)]
     if (!then || !change) throw new Error('nothing changed')
-    return sameChange('a', now, then, change)?.own
+    return sameChange('a', then, change)?.again
   }
-  /** On another version of the file. */
-  const rebased = (section: string) => section.replace('1a2b3c4d..', '9c8d7e6f..')
 
   test.each([
-    ['of any other', CART],
-    ['of one that it renames', RENAMED],
-    ['of one whose name git quotes', QUOTED],
-    ['of one that it makes a link', LINKED],
-  ])('that part is read again which is about a file of another version: %s', (_, file) => {
+    ['any other', CART, 'src/cart.ts'],
+    ['one that it renames', RENAMED, 'src/new.ts'],
+    ['one whose name git quotes', QUOTED, 'src/café.ts'],
+    ['one that it makes a link', LINKED, 'CLAUDE.md'],
+  ])('a file of another version is read again: %s', (_, file, name) => {
     const now = Files.map((one) => (one === file ? rebased(one) : one)).join('')
-    expect(readAgain(now)).toBe(rebased(file))
+    expect(readAgain(now)).toEqual([name])
   })
 
   test('nothing is read again on the same versions, and all where the change is another one', () => {
-    expect(readAgain(all)).toBe('')
-    expect(readAgain(Files.map(rebased).join(''))).toBe(Files.map(rebased).join(''))
+    expect(readAgain(all)).toEqual([])
+    expect(readAgain(Files.map(rebased).join(''))).toHaveLength(4)
     expect(readAgain(all.replace('net * rate', 'net / rate'))).toBeUndefined()
     expect(readAgain(all.replace('+41,3', '+42,3'))).toBeUndefined()
   })
 })
 
-describe('of a change that a push brought a part of, and that part alone was read', () => {
-  const [read, merged] = [changeIn(CART + RENAMED), changeIn(MOVED + RENAMED + QUOTED)]
-  const fromAfter = (before: string, now: string, push: string) =>
-    Object.entries(knownAfter({ readChange: kept(before) }, changeIn(now), push)?.files ?? {}).map(
-      ([file, { from }]) => `${file} ${from}`,
-    )
+describe('of a change that a merge brought into a push', () => {
+  const files = (before: string, now: string, raw = '', own = '') =>
+    mergedFiles({ readChange: kept(before) }, changeIn(now), { raw, own })
+  const again = (before: string, now: string, raw?: string) => files(before, now, raw).again
+  const shop = (diff: string) => diff.replaceAll('src/cart.ts', 'src/shop.ts')
+  const toShop = (diff: string) => diff.replaceAll('b/src/cart.ts', 'b/src/shop.ts')
 
-  test('a file of another version by now keeps the one it was read on, and nothing else', () => {
-    const known = knownAfter({ readChange: read }, merged, QUOTED)
-    expect(known?.fingerprint).toBe(merged?.fingerprint as string)
-    expect(known?.files).toEqual({
-      ...merged?.files,
-      'src/cart.ts': { from: '1a2b3c4d', to: '0a1b2c3d', starts: [14, 51] },
-    })
+  test('a file made from another version by now is read again, and no other', () => {
+    expect(again(CART + RENAMED, MOVED + RENAMED)).toEqual(['src/cart.ts'])
+    expect(again(CART, CART.replace('1a2b3c4d..5e6f7a8b', '1a2b3c4..0a1b2c3'))).toEqual([])
   })
 
   test('also under the name it has since, unless the change had a file of that name', () => {
-    const shop = (diff: string) => diff.replaceAll('src/cart.ts', 'src/shop.ts')
-    const push = MOVED.replaceAll('b/src/cart.ts', 'b/src/shop.ts')
-    expect(fromAfter(CART, shop(MOVED), push)).toEqual(['src/shop.ts 1a2b3c4d'])
-    const two = CART + shop(CART).replace('1a2b3c4d', '7d7d7d7d')
-    expect(fromAfter(two, shop(MOVED), push)).toEqual(['src/shop.ts 7d7d7d7d'])
+    expect(again(CART, shop(MOVED), toShop(MOVED))).toEqual(['src/shop.ts'])
+    expect(again(CART, shop(CART), toShop(CART))).toEqual([])
+    expect(again(CART + rebased(shop(CART)), shop(MOVED), toShop(MOVED))).toEqual([])
   })
 
-  test('one that is new in it has the version the push was made to, and is none without a push', () => {
-    const push = MOVED.replace('9c8d7e6f', '7d7d7d7d')
-    expect(fromAfter(LOGO, MOVED, push)).toEqual(['src/cart.ts 7d7d7d7d'])
-    expect(fromAfter(LOGO, LINKED, LINKED)).toEqual(['CLAUDE.md 1a2b3c4d'])
-    expect(fromAfter(LOGO, MOVED, RENAMED)).toEqual([])
+  test('one that is new in it only where the push was made to another version, or has none of it', () => {
+    expect(again(LOGO, MOVED, MOVED)).toEqual([])
+    expect(again(LOGO, LINKED, LINKED)).toEqual([])
+    expect(again(LOGO, MOVED, CART)).toEqual(['src/cart.ts'])
+    expect(again(LOGO, MOVED, RENAMED)).toEqual(['src/cart.ts'])
+  })
+
+  test('but one that is new in it and has lines of the author in the push is theirs', () => {
+    expect(files(LOGO, MOVED, CART, CART)).toEqual({ again: [], begun: ['src/cart.ts'] })
+    expect(files(CART, MOVED, CART, CART)).toEqual({ again: ['src/cart.ts'], begun: [] })
+    const [now, push] = [shop(MOVED), toShop(MOVED)]
+    expect(files(CART, now, push, push)).toEqual({ again: ['src/shop.ts'], begun: [] })
   })
 
   test.each(['constructor', '__proto__'])('nor is one lost that is named %s', (name) => {
     const named = (diff: string) => diff.replaceAll('src/cart.ts', name)
-    expect(fromAfter(named(CART), named(MOVED), '')).toEqual([`${name} 1a2b3c4d`])
+    expect(again(named(CART), named(MOVED))).toEqual([name])
   })
 
-  test('nothing is known when the review before was not sure of it, or this push is not', () => {
-    expect(knownAfter({ readChange: null }, merged, QUOTED)).toBeNull()
-    expect(knownAfter({ readChange: { fingerprint: 'x' } as ReadChange }, merged, '')).toBeNull()
-    expect(knownAfter({ readChange: read }, null, QUOTED)).toBeNull()
-  })
-})
-
-describe('a line of a change that is the same', () => {
-  const place = (file: string, line: number | null, before = CART, now = MOVED) => {
-    const moves = movesSince(kept(before), kept(now))
-    return placeSince({ from: 'a', own: '', raw: null, moves }, file, line)
-  }
-
-  test.each([
-    ['in its first part', 12, 16],
-    ['in its second part', 42, 52],
-    ['below the last one', 60, 70],
-    ['above the first one', 3, 3],
-    ['nowhere in particular', null, null],
-  ])('went with the hunk it is in: %s', (_, line, now) => {
-    expect(place('src/cart.ts', line)).toEqual({ file: 'src/cart.ts', line: now })
+  test('also when the review before did not keep how many lines a run has', () => {
+    const file = { from: '1a2b3c4d', to: '5e6f7a8b', starts: [11, 42] }
+    const readChange = { fingerprint: 'x', files: { 'src/cart.ts': file } }
+    const { again: files } = mergedFiles({ readChange }, changeIn(MOVED), { raw: '', own: '' })
+    expect(files).toEqual(['src/cart.ts'])
   })
 
-  test('stays where it is in a file that the change does not touch', () => {
-    expect(place('src/else.ts', 12)).toEqual({ file: 'src/else.ts', line: 12 })
-  })
-
-  test.each(['constructor', '__proto__'])('is found in a file named %s', (name) => {
-    const [before, now] = [CART, MOVED].map((diff) => diff.replaceAll('src/cart.ts', name))
-    expect(place(name, 12, before, now)).toEqual({ file: name, line: 16 })
+  test('none is when the review before was not sure of it, or this push is not', () => {
+    const [change, push, none] = [changeIn(MOVED), { raw: '', own: '' }, { again: [], begun: [] }]
+    const broken = { fingerprint: 'x' } as ReadChange
+    expect(mergedFiles({ readChange: null }, change, push)).toEqual(none)
+    expect(mergedFiles({ readChange: broken }, change, push)).toEqual(none)
+    expect(mergedFiles({ readChange: kept(CART) }, null, push)).toEqual(none)
   })
 })

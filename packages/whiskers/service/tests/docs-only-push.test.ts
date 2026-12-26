@@ -51,6 +51,7 @@ describe('a docs-only push with blockers left', () => {
     pull.raises = () => [SKIPS, ROUNDS]
     await pushed()
     pull.delta = inFile('README.md', '@@ -1,1 +1,2 @@\n # Shop\n+Carts of one are refused.\n')
+    pull.diff += pull.delta
   })
 
   test('is not read, but has them checked, without what was dismissed while it waited', async () => {

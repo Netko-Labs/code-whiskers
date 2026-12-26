@@ -20,7 +20,6 @@ import {
   last,
   model,
   modelAsked,
-  movedDown,
   openNow,
   pushed,
   readinessOf,
@@ -36,7 +35,6 @@ import {
 
 const ONE = 'src/one.ts'
 const TWO = 'src/two.ts'
-const MOVED = 'src/shop/one.ts'
 
 /** The same change to two files, at these lines of what the base branch has of them by now. */
 const both = (one: number, two: number, above?: string) =>
@@ -58,7 +56,7 @@ describe('a change that was read, once the base branch has changed one of its fi
     await rebased(pull, 'b', both(14, 10))
     await allDone()
     expect(filesShown()).toEqual([[ONE, TWO], [ONE]])
-    expect(model.prompts.at(-1)).toContain('This change was read at aaaaaaa and is the same here.')
+    expect(model.prompts.at(-1)).toContain('## What is read again')
     expect(model.prompts.at(-1)).not.toContain('Raise only what is new in this diff.')
     const review = await last()
     expect(review).toMatchObject({ round: 1, verdict: 'approve', loopVerdict: 'mergeable' })
@@ -83,30 +81,6 @@ describe('a change that was read, once the base branch has changed one of its fi
       restsOn: review?.summary,
     })
     expect(github.comments.at(-1)?.body).toContain(`\n\n${review?.summary}\n`)
-  })
-
-  test('has it read then also when a merge had brought the other version before, and once', async () => {
-    change(pull, { diff: both(14, 10) })
-    await pushed(pull, sha('b'))
-    await allDone()
-    expect((await last())?.summary).toStartWith('Nothing reviewable of this pull request changed')
-    await rebased(pull, 'c')
-    await allDone()
-    await rebased(pull, 'd')
-    await allDone()
-    expect(filesShown()).toEqual([[ONE, TWO], [ONE]])
-    expect((await last())?.summary).toStartWith('The same change as in ccccccc, so it was not read')
-  })
-
-  test('has it read then also when that merge had moved it to another place', async () => {
-    const push = movedDown(ONE, MOVED)
-    change(pull, { diff: both(14, 10).replaceAll(ONE, MOVED), push })
-    await pushed(pull, sha('b'))
-    await allDone()
-    expect((await openNow()).sort()).toEqual([`low ${MOVED}:14`, `low ${TWO}:10`])
-    await rebased(pull, 'c')
-    await allDone()
-    expect(filesShown()).toEqual([[ONE, TWO], [MOVED]])
   })
 
   test('is blocked by what the reviewer finds there now, and its round with it', async () => {
@@ -204,6 +178,19 @@ describe('a change that was read, once the base branch has changed one of its fi
       'the same change as on the old base branch, with 1 file read again',
     )
   })
+})
+
+test('a blocker stays on its line when the base branch wrote between that and the next change', async () => {
+  const close = (second: number) =>
+    `${addition('one', 10)}${addition('one', second).replace(/^[^@]*/, '')}`
+  const pull = await readWith({ diff: close(13) }, found('one', 10))
+  model.findings = []
+  await rebased(pull, 'b', close(43).replace('10aaaaa..10bbbbb', '7aaaaaa..7bbbbbb'))
+  await allDone()
+  expect(model.questions).toEqual([
+    expect.stringContaining(`high, on ${ONE}:10, raised in round 1:`),
+  ])
+  expect(await openNow()).toEqual([`high ${ONE}:10`])
 })
 
 describe('a file that could not be read again', () => {

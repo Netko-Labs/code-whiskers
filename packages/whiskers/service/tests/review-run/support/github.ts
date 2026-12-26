@@ -1,5 +1,5 @@
 import { PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
-import { BASE, diffBetween, diffOf, sha } from './changes'
+import { BASE, diffBetween, diffOf, listOf, sha } from './changes'
 import { BOT } from './constants'
 import { answerToQuery, layerOf, layersOf, reviewRow } from './stacks'
 import type { FakeCheck, FakeGithub, FakePull } from './types'
@@ -90,7 +90,7 @@ const described = (pull: FakePull) => ({
     repo: { id: pull.repositoryId, full_name: `${pull.owner}/${pull.repo}` },
   },
   stack: layerOf(pull),
-  additions: 3,
+  additions: pull.lines ?? 3,
   deletions: 1,
   created_at: new Date(pull.updatedAt.getTime() - 60_000).toISOString(),
   updated_at: pull.updatedAt.toISOString(),
@@ -232,11 +232,14 @@ function read(url: URL, isDiff: boolean): Response {
   if (/\/commits\/\w+\/status$/.test(path)) {
     return json({ state: 'pending', total_count: 0, statuses: [] })
   }
-  const pull = path.match(/\/pulls\/(\d+)$/)
+  const pull = path.match(/\/pulls\/(\d+)(\/files)?$/)
   if (pull) {
     const found = github.pulls.find(({ number }) => number === Number(pull[1]))
     if (!found) return json({ message: 'Not Found' }, 404)
-    return isDiff ? new Response(diffOf(found)) : json(described(found))
+    if (pull[2]) return json(listOf(found))
+    if (!isDiff) return json(described(found))
+    if ((found.lines ?? 0) > 20_000) return json({ message: 'too_large' }, 406)
+    return new Response(diffOf(found))
   }
   const stack = path.match(/\/stacks\/(\d+)$/)
   if (stack) {
@@ -255,7 +258,7 @@ function read(url: URL, isDiff: boolean): Response {
   // Any review comment is taken for the first one of its thread.
   const reviewComment = path.match(/\/pulls\/comments\/(\d+)$/)
   if (reviewComment) return json({ id: Number(reviewComment[1]) })
-  if (/\/(comments|files)$/.test(path)) return json([])
+  if (path.endsWith('/comments')) return json([])
   return json({ message: 'Not Found' }, 404)
 }
 

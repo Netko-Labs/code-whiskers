@@ -177,7 +177,7 @@ test('"Fixed in …" holds only while the thread stays resolved', async () => {
 test('"Fixed in …" from an older version, which said it first, proves no closing', async () => {
   const said = [{ by: BOT, kind: 'Bot', body: 'Fixed in abc1234.' }]
   const closed = await github('older-closed', { isResolved: true, resolvedBy: BOT, said }).read()
-  expect(closed).toMatchObject({ isFixed: true, isReopened: false })
+  expect(closed).toMatchObject({ isResolved: true, isFixed: true, isReopened: false })
   const refused = await github('older-refused', { isResolved: false, said }).read()
   expect(refused).toMatchObject({ isFixed: false, isReopened: false })
 })

@@ -6,6 +6,7 @@ import {
   hasUnopenedFiles,
   isInterrupted,
   isPartialReview,
+  isPushReadToo,
   ROUND_LIMIT,
   unreadFilesOf,
 } from '@/components/console/code-review/shared/review-model'
@@ -31,15 +32,29 @@ test('a verdict has the same name on GitHub, in an alert and in the console', as
 test('a summary that says how much of the same change was read again is understood', async () => {
   const worker: {
     sameChangeAs: (where: string, look: object) => string
-    nothingNewSince: (sha: string) => string
+    nothingNewSince: (sha: string, settled?: number, again?: string[]) => string
+    withReadAgain: (summary: string, again: string[]) => string
   } = await import(`${WORKER}/service/src/review/outcome.ts`)
-  const said = (where: string, files: number) =>
-    worker.sameChangeAs(where, { again: Array(files).fill('a.ts'), isWhole: true, settled: 0 })
+  const readBy = (say: (again: string[]) => string) =>
+    [0, 1, 1_234].map((files) => {
+      const summary = say(Array(files).fill('a.ts'))
+      return [filesReadAgain({ summary }), isPushReadToo({ summary })]
+    })
+  const alone = [
+    [1, false],
+    [1_234, false],
+  ]
   for (const where of ['in aaaaaaa', 'on the old base branch']) {
-    const counts = [0, 1, 1_234].map((files) => filesReadAgain({ summary: said(where, files) }))
-    expect(counts).toEqual([0, 1, 1_234])
+    const said = readBy((again) => worker.sameChangeAs(where, { again, isWhole: true, settled: 0 }))
+    expect(said).toEqual([[0, false], ...alone])
   }
-  expect(filesReadAgain({ summary: worker.nothingNewSince('aaaaaaa') })).toBeNull()
+  const nothingNew = readBy((again) => worker.nothingNewSince('aaaaaaa', 0, again))
+  expect(nothingNew).toEqual([[null, false], ...alone])
+  expect(readBy((again) => worker.withReadAgain('Rounds once.', again))).toEqual([
+    [null, false],
+    [1, true],
+    [1_234, true],
+  ])
 })
 
 test('the files GitHub does not list go by the name the worker gives them', async () => {
@@ -76,7 +91,7 @@ test('a summary that says it was cut short, or what it left out, is understood',
 test('a review of nothing that anybody reads, or of a part, is understood', async () => {
   const worker: {
     ALL_LEFT_OUT: string
-    nothingNewSince: (sha: string) => string
+    nothingNewSince: (sha: string, settled?: number, again?: string[]) => string
     resolveOutcome: (asked: [], tooLong?: object[]) => { review: { summary: string } }
   } = await import(`${WORKER}/service/src/review/outcome.ts`)
   const tooLong = worker.resolveOutcome([], [{ file: 'src/big.ts', sections: 3 }]).review.summary
@@ -88,6 +103,8 @@ test('a review of nothing that anybody reads, or of a part, is understood', asyn
   ]) {
     expect([summary, hadSomethingToRead({ summary })]).toEqual([summary, false])
   }
+  const summary = worker.nothingNewSince('aaaaaaa', 0, ['src/rates.ts'])
+  expect(hadSomethingToRead({ summary })).toBe(true)
 
   const remarks: { LEFT_OUT: string; TAKEN_FOR_OUTPUT: string } = await import(
     `${WORKER}/service/src/review/pipeline/constants.ts`

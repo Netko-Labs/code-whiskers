@@ -1,7 +1,7 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { Review } from '@code-whiskers/whiskers-domain'
 import { isCheckCurrent, postCompletedCheckRun } from '../check-run'
-import { answerThread, type PrRef, type ThreadRoot } from '../github'
+import { answerThread, changeThread, type PrRef, type ThreadRoot } from '../github'
 import { renderDismissedReply, renderRestoredReply } from '../render'
 import { isTransient } from '../retry'
 import { restateVerdict } from '../review-state'
@@ -74,20 +74,39 @@ export async function whileDismissing(
   }
 }
 
+/** Without a word where the bot gave none, and only what the round has open. */
+async function followOn(
+  ref: PrRef,
+  id: string,
+  { isDismissed, isResolved, isFixed, isUnexplained, consoleClosing }: PriorThread,
+  isOpen: boolean,
+): Promise<void> {
+  if (isResolved) return
+  if (isDismissed) {
+    if (isUnexplained || consoleClosing) return
+    await answerThread(ref, id, renderDismissedReply(), 'resolve')
+  } else if (!isFixed && consoleClosing === 'closed') {
+    await answerThread(ref, id, renderRestoredReply(), 'unresolve')
+  } else if (isUnexplained && isOpen) {
+    await changeThread(ref, id, 'unresolve')
+  }
+}
+
 /**
  * Closes the threads of findings dismissed in the console, and opens again those brought back, but
  * for what was fixed. A thread somebody else has touched since stays as they left it.
  */
-export async function followConsole(ref: PrRef, threads: PriorThread[]): Promise<void> {
-  for (const { id, url, isDismissed, isResolved, isFixed, consoleClosing } of threads) {
-    if (!id || beingDismissed.has(commentIdOf(url) ?? '')) continue
-    const isToClose = isDismissed === true && !isResolved && !consoleClosing
-    const isToOpen = !isDismissed && !isFixed && consoleClosing === 'closed'
-    if (!isToClose && !isToOpen) continue
-    const telling = isToClose
-      ? answerThread(ref, id, renderDismissedReply(), 'resolve')
-      : answerThread(ref, id, renderRestoredReply(), 'unresolve')
-    await telling.catch((error: unknown) => {
+export async function followConsole(
+  ref: PrRef,
+  { threads, contract }: WeighedRound,
+): Promise<void> {
+  const { blockers, suggestions } = contract
+  const open = new Set([...blockers, ...suggestions].map(({ thread }) => commentIdOf(thread)))
+  for (const thread of threads) {
+    const { id, url } = thread
+    const comment = commentIdOf(url)
+    if (!id || beingDismissed.has(comment ?? '')) continue
+    await followOn(ref, id, thread, open.has(comment)).catch((error: unknown) => {
       logger.warn(
         { ...ref, thread: url, err: error },
         'thread not brought in line with the console',

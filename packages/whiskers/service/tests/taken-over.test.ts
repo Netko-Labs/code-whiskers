@@ -20,6 +20,7 @@ import { allOpen, ruleOn, skipsFixed } from './support/rulings'
 import { BOT, resolveAs, sayOn, threadOn } from './support/threads'
 
 const FIXED = 'Fixed in aaaaaaa.'
+const [, TAX] = CART_LINES
 
 let pull: PullRequest
 
@@ -88,6 +89,20 @@ describe('a round that let go of a blocker, and whose worker is gone', () => {
     expect(saidFixed()).toHaveLength(1)
   })
 
+  test('is not taken at its word by a newer push, if it closed the conversation without one', async () => {
+    resolveAs(BOT, threadOn(pull))
+    const { questions } = pull
+    const before = questions.length
+    Object.assign(pull, { head: 'aaaaaaa3', delta: cartChange(12, TAX, `${TAX} // cents`) })
+    await deliver(pull, 'synchronize')
+    await nextWorker()
+    expect(questions).toHaveLength(before + 1)
+    expect(saidFixed().map(({ body }) => body)).toEqual([
+      expect.stringContaining('Every item is summed now.'),
+    ])
+    expect(await contract()).toMatchObject({ verdict: 'mergeable', round: 2, blockers: [] })
+  })
+
   test.each([
     ['closed', true],
     ['which GitHub kept open', false],
@@ -143,8 +158,6 @@ describe('a round that let go of a blocker, and whose worker is gone', () => {
     })
   })
 })
-
-const [, TAX] = CART_LINES
 
 /** A push whose review posts what it found and never ends: the next push finds its worker gone. */
 async function postedWithoutEnd(raised: LlmFinding): Promise<string> {

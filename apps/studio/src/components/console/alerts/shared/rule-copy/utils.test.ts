@@ -134,6 +134,9 @@ test('rhythmText: news is told once, a condition that holds is throttled', () =>
   expect(rhythmText(rule())).toBe('Once per issue')
   expect(rhythmText(rule({ triggers: ['mergeable'] }))).toBe('Once per pull request')
   expect(rhythmText(rule({ triggers: ['review_failed'] }))).toBe('Once per push')
+  expect(rhythmText(rule({ triggers: ['blocking_review'] }))).toBe(
+    'Once per round, again for a new blocker',
+  )
   expect(rhythmText(rule({ triggers: ['new_issue', 'issue_regressed'] }))).toBe(
     'At most once per issue every 30 minutes',
   )

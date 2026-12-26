@@ -118,14 +118,17 @@ export function actorsOf(node: ThreadNode, botHandle: string): GithubActor[] {
   ].filter((actor) => actor.login && !isBotLogin(actor.login, botHandle))
 }
 
-/** The bot closes a thread for a 👎 the console recorded without a word, so there the 👎 is the word. */
+/**
+ * The bot closes a thread for a 👎 the console recorded without a word, so there the 👎 is the word,
+ * as is an `ignore` it never got to answer.
+ */
 function consoleClosingOf(
   word: ClosingWord | undefined,
   isClosedByBot: boolean,
-  isDownvoted: boolean,
+  isIgnored: boolean,
 ): ConsoleClosing | undefined {
   const isDismissal = word?.said === 'dismissed'
-  if (isClosedByBot && (isDismissal || (isDownvoted && isWordless(word)))) return 'closed'
+  if (isClosedByBot && (isDismissal || (isIgnored && isWordless(word)))) return 'closed'
   return isDismissal ? 'touched' : undefined
 }
 
@@ -157,10 +160,12 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
   const downvotedBy = downvote?.user?.login
   // Of what is said to the bot only a decision is an answer.
   const ignore = answers.findLast(({ body }) => isBotMention(body, botHandle))
-  const agentReplies = agentRepliesAmong(own)
-  // The bot died, or was refused, before it could say why: what nobody explains is no answer.
-  const isUnexplained =
-    isWordless(word) && !downvotedBy && answers.length === 0 && agentReplies.length === 0
+  // Older versions answered one without a mark.
+  const isUnanswered =
+    ignore !== undefined && !own.some(({ createdAt }) => createdAt > ignore.createdAt)
+  const isFixed = isClosedByBot && isCalledFixed(own, word)
+  // Closed for a 👎 that is gone, or by a worker that is: what nobody explains is no answer.
+  const isUnexplained = isClosedByBot && !isFixed && isWordless(word) && !downvotedBy
 
   return {
     path: node.path,
@@ -168,7 +173,7 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
     countedOn: (node.line === null ? root.originalCommit : root.commit)?.oid,
     title,
     severity,
-    isResolved,
+    isResolved: isResolved && !isUnexplained,
     closedBy: closerOf(node),
     isOutdated: node.isOutdated,
     downvotedBy,
@@ -178,16 +183,21 @@ export function priorThreadOf(node: ThreadNode, reader: ThreadReader): PriorThre
       .at(-1),
     replies: answers.map(replyOf),
     remarks: others.filter((comment) => !answers.includes(comment)).map(replyOf),
-    agentReplies,
+    agentReplies: agentRepliesAmong(own),
     rulings: rulingsAmong(own),
     id: node.id,
     url: root.url,
     ...findingIdentityOf(root.body),
-    isFixed: isClosedByBot && (isUnexplained || isCalledFixed(own, word)),
+    isFixed,
+    isUnexplained,
     isWithdrawn: isClosedByBot && word?.said === 'withdrawn',
     isExplained: (isClosedByBot && !isWordless(word)) || undone?.said === 'left_open',
     isReopened: undone !== undefined && undone.said !== 'left_open',
-    consoleClosing: consoleClosingOf(word, isClosedByBot, downvotedBy !== undefined),
+    consoleClosing: consoleClosingOf(
+      word,
+      isClosedByBot,
+      downvotedBy !== undefined || isUnanswered,
+    ),
     comment: root.body,
   }
 }

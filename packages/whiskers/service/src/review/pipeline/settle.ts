@@ -2,7 +2,7 @@ import type { AnsweredFinding, Finding, LlmFinding } from '@code-whiskers/whiske
 import { answeredOn } from '../../shared/review-state'
 import { isOnlyTooLong, isWhole } from '../coverage'
 import { readDecisions } from '../decisions'
-import { type Place, placeSince } from '../delta'
+import { type Place, placeSince, storedChange } from '../delta'
 import type { PrRef } from '../github'
 import { newSideLines } from '../grounding'
 import {
@@ -48,10 +48,9 @@ async function latestDecisions(ref: PrRef, read: PullRequestReading): Promise<De
   }
 }
 
-/** Whether the pull request's own code is what the last review saw of it. */
+/** Whether there is nothing new since the last review that GitHub could show: a merge brings some. */
 function isUnchanged({ delta, previous }: PullRequestReading, headSha: string): boolean {
-  if (!delta) return previous?.review.headSha === headSha
-  return delta.raw === null || !delta.own
+  return delta ? !delta.raw : previous?.review.headSha === headSha
 }
 
 /** The loop counts what pushes brought, so whoever has the same commit read again adds no round. */
@@ -75,11 +74,13 @@ function suggestionsLeft(
   const shown = newSideLines(diff)
   const again = readAgain(read, coverage)
   return rows
-    .filter(({ severity, file }) => !BLOCKING_SEVERITIES.has(severity) && !again.includes(file))
+    .filter(({ severity }) => !BLOCKING_SEVERITIES.has(severity))
     .flatMap((row) => {
       const { file, line } = placeSince(delta, row.file, row.line)
       const isThere = shown.has(file) && (line !== null || row.line === null)
-      return isThere ? [{ ...findingOfRow(row, ref, round), file, line }] : []
+      return isThere && !again.includes(file)
+        ? [{ ...findingOfRow(row, ref, round), file, line }]
+        : []
     })
     .filter(({ fingerprint }) => !found.some((one) => one.fingerprint === fingerprint))
 }
@@ -164,6 +165,7 @@ export async function settleRound(input: SettleInput): Promise<SettledRound> {
         known: history.findings,
         answered: answeredLast(history),
         raised: [...fresh, ...repeated],
+        before: previous ? storedChange(previous.review) : null,
         delta,
         diff,
       }),

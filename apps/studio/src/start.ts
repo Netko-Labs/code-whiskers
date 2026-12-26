@@ -37,13 +37,14 @@ const serverFnErrorMiddleware = createMiddleware({ type: 'function' }).server(as
 /**
  * ✧･ﾟ: *✧･ﾟ:* REQUEST LOGGER MIDDLEWARE *:･ﾟ✧*:･ﾟ✧
  *
- * Because even server logs deserve to be cute (◕‿◕✿). Without /api, where Elysia logs what fails.
+ * Because even server logs deserve to be cute (◕‿◕✿). Without /api, where Elysia logs what fails,
+ * and without /otlp: exporters send all day long, and the worker says what it turned away.
  */
 const requestLoggerMiddleware = createMiddleware().server(async ({ next, request }) => {
   const url = new URL(request.url)
   const path = url.pathname
 
-  if (path.startsWith('/api')) {
+  if (path.startsWith('/api') || path.startsWith('/otlp')) {
     return next()
   }
 
