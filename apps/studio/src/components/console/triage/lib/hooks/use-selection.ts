@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { flashFailure } from '../../../shared/flash'
 import type { LeftSelection, Selection, SelectionAnchor, SelectionRequest } from '../types'
-import { anchorLeft, anchorOf, isSameAnchor, nextSelection } from '../utils'
+import { anchorLeft, anchorOf, isSameAnchor, nextSelection, wasOpenHere } from '../utils'
 import { useOpenItem } from './use-open-item'
 
 /** Set by an effect alone: a server that kept it would show one reader what another had open. */
@@ -14,13 +15,17 @@ export function useSelection(request: SelectionRequest): Selection {
   const next = anchorOf(request, selected)
   if (next && !isSameAnchor(next, anchor)) setAnchor(next)
 
-  const { entries, requestedId, isSettled } = request
+  const { entries, requestedId, isSettled, notHere } = request
   useEffect(() => {
     if (anchor) left = { anchor, order: entries.map(({ item }) => item.id) }
   }, [anchor, entries])
 
   const selectedId = selected?.item.id
   const isLost = isSettled && requestedId !== undefined && requestedId !== selectedId
+  const lostNote = isLost && !wasOpenHere(request, anchor) ? notHere : null
+  useEffect(() => {
+    if (lostNote) flashFailure(lostNote)
+  }, [lostNote])
   useEffect(() => {
     if (isLost) show(selectedId)
   }, [isLost, selectedId, show])

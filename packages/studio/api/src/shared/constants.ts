@@ -1,3 +1,5 @@
+import type { LineLoad, LineName } from './types'
+
 /**
  * Above the longest wait a route allows itself (the reviewer test gives up after 120 s), below
  * Bun's maximum of 255. Not 0, which is "never": the limit outlives the answer, and a proxy keeps
@@ -26,10 +28,19 @@ export const MACHINE_WAITS_MS = 30_000
 export const READER_WAITS_MS = 60_000
 /** A project with a million events takes the worker a while to delete. */
 export const WRITER_WAITS_MS = 200_000
-/** Of the 256 requests Bun sends at a time. The rest is for people, GitHub and the alerts. */
-export const MAX_MACHINE_FORWARDS = 192
-/** Many times a burst, each with 1 MiB at most. */
-export const MAX_MACHINES_WAITING = 2_000
+/** What one that waits takes of our memory beside its body, measured at 27 to 29 KiB. */
+export const REQUEST_BYTES = 32 * 1024
+/**
+ * How many the worker has at once: together the 64 connections that Bun keeps open. It opens one for
+ * each further request and closes it again, and a burst of those leaves no port free within a minute.
+ * Behind them waits what fits, some 8,000 small ones. Refusing them sooner spares nothing: whoever
+ * sends a flood comes back at once, and studio then has no time for anybody else.
+ */
+export const LINE_LIMITS: Record<LineName, LineLoad> = {
+  machines: { underWay: 48, waitingBytes: 256 * MAX_BODY_BYTES },
+  github: { underWay: 16, waitingBytes: 64 * MAX_BODY_BYTES },
+}
+export const TOLD_EVERY_MS = 60_000
 export const KEY_WANTED = 'Send a CodeWhiskers API key: Authorization: Bearer cw_…'
 export const KEY_UNKNOWN =
   'This API key was revoked, or belongs to another CodeWhiskers. Make a new one in Settings → API keys.'

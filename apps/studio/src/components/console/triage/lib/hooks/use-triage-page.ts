@@ -2,6 +2,7 @@ import { useIsMobile } from '@code-whiskers/ui/hooks/use-mobile'
 import { useEffect } from 'react'
 import { useListSearch } from '../../../shared/list-search'
 import type { TriagePage, TriageViewProps } from '../types'
+import { notHereNote } from '../utils'
 import { useSelection } from './use-selection'
 import { useShowTriage } from './use-show-triage'
 import { useTriageModel } from './use-triage-model'
@@ -21,6 +22,7 @@ export function useTriagePage({ bucket, search }: TriageViewProps): TriagePage {
     view: `${model.view}|${model.words}`,
     requestedId: search.sel,
     isSettled,
+    notHere: notHereNote(model),
     follow,
   })
 

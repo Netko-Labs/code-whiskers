@@ -82,9 +82,15 @@ export type DataRowPartProps = {
 
 export type DataRowTextProps = {
   title: ReactNode
+  /** Facts with a dot between them, in place of a description. A narrow row shows all of them. */
+  facts?: string
   description?: ReactNode
   /** In a narrow row the description takes the lines it needs: there is nowhere else to read it. */
   isWhole?: boolean
+}
+
+export type RowFactsProps = {
+  line: string
 }
 
 export type DataRowMetaProps = DataRowPartProps & {

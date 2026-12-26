@@ -49,7 +49,7 @@ export function OverviewQueue({ signals }: OverviewQueueProps) {
               <DataRowLead>
                 <StateRing {...itemRing(item)} label={undefined} />
               </DataRowLead>
-              <DataRowText title={item.title} description={reasonAndPlace(item)} />
+              <DataRowText title={item.title} facts={reasonAndPlace(item)} />
               <DataRowMeta>{formatAge(item.at)}</DataRowMeta>
             </DataRow>
           ))}

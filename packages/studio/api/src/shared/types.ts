@@ -12,5 +12,15 @@ export type ForwardedBody =
   | { isLong: false; body?: Buffer<ArrayBuffer> }
   | { isLong: true; bytes: number; body: ReadableStream<Uint8Array> }
 
-/** Who asks the worker through studio, as far as waiting for it goes. */
-export type Waiting = { waitMs: number; isMachine: boolean }
+export type LineName = 'github' | 'machines'
+
+/** Who asks the worker through studio, as far as waiting for it goes. People stand in no line. */
+export type Waiting = { waitMs: number; line: LineName | null }
+
+/** What a line has, and the most it may have. */
+export type LineLoad = { underWay: number; waitingBytes: number }
+/** `waiting` begins what stands in line. */
+export type Line = LineLoad & { waiting: (() => void)[] }
+
+/** How often something happened again since it was told, and how the last of it is told. */
+export type Untold = { times: number; tell: (times?: number) => void }

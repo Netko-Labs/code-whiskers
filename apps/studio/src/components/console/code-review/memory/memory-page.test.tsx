@@ -103,6 +103,20 @@ describe("notes in a project's scope", () => {
     expect(proseOf(await render('acme/checkout'))).toMatch(/In use 1 Retired 0 Activity/)
   })
 
+  test('a place that is not here is called that, and not one without notes', async () => {
+    for (const [scope, place] of [
+      ['acme/renamed', 'acme/renamed'],
+      ['project:99', 'Project 99'],
+    ] as const) {
+      for (const tab of [undefined, 'retired', 'activity'] as const) {
+        const html = await render(scope, { tab })
+        expect(html).toContain(`${place} not found`)
+        expect(html).toContain('Show all repositories')
+        expect(html).not.toMatch(/No notes|Nothing retired|No changes|Link a repository/)
+      }
+    }
+  })
+
   test('a quiet activity names where the console is looking', async () => {
     expect(await render('acme/checkout', { tab: 'activity' })).toContain(
       'No changes for acme/checkout yet',

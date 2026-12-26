@@ -107,6 +107,19 @@ test('only what it did to the issues has a list; the rest is one line under them
   expect(broke).not.toContain('What it fixed')
 })
 
+test('the link of a deploy stands on the line of its row, where a phone folds it too', async () => {
+  const deploy = {
+    environment: 'production',
+    name: null,
+    url: 'https://ci.acme.dev/1',
+    deployedAt: new Date(),
+    isActive: true,
+    isThisRelease: true,
+  }
+  const html = await show({ deploys: [deploy] } as unknown as Partial<WhiskersReleaseDetail>)
+  expect(html).toMatch(/title="https:\/\/ci\.acme\.dev\/1" class="[^"]*leading-5/)
+})
+
 test('a list of commits that was cut says so wherever it counts them, and leads to all of them', async () => {
   const many = {
     commits: Array.from({ length: 50 }, (_, index) => ({ ...COMMIT, sha: `${index}`.repeat(7) })),

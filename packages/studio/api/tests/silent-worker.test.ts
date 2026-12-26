@@ -3,14 +3,21 @@ import { studioEnvConfig } from '@code-whiskers/studio-config'
 import * as constants from '../src/shared/constants'
 import { fakeService, signedInAs } from './support/service'
 
+const NO_ANSWER = 'whiskers is not answering'
+const TOO_MANY = 'too many requests are waiting for whiskers'
 const real = { ...constants }
 const LIMITS = { GITHUB_WAITS_MS: 150, MACHINE_WAITS_MS: 300, READER_WAITS_MS: 450 }
-const ROOM = { MAX_MACHINE_FORWARDS: 3, MAX_MACHINES_WAITING: 2 }
+/** What a request with `{}` as its body weighs in line. */
+const SMALL = constants.REQUEST_BYTES + 2
+const ROOM = {
+  machines: { underWay: 3, waitingBytes: 2 * SMALL },
+  github: { underWay: 1, waitingBytes: SMALL },
+}
 mock.module('../src/shared/constants', () => ({
   ...real,
   ...LIMITS,
   WRITER_WAITS_MS: 600,
-  ...ROOM,
+  LINE_LIMITS: ROOM,
 }))
 await fakeService({
   auth: signedInAs(() => ({ id: 'u1' })),
@@ -65,7 +72,7 @@ describe('a worker that takes the request and says nothing', () => {
 
     expect(performance.now() - started).toBeGreaterThan(waitMs - 20)
     expect(answer.status).toBe(503)
-    expect(await answer.json()).toEqual({ error: 'whiskers is not answering' })
+    expect(await answer.json()).toEqual({ error: NO_ANSWER })
     await until(() => open() === 0)
   })
 
@@ -95,28 +102,64 @@ describe('a worker that takes the request and says nothing', () => {
 
 test('machines wait in line and leave room for everybody else', async () => {
   const [first, ...others] = Array.from({ length: 5 }, () => send('/otlp/v1/logs', { body: '{}' }))
-  await until(() => taken.length === ROOM.MAX_MACHINE_FORWARDS)
+  await until(() => taken.length === ROOM.machines.underWay)
 
   const refused = await send('/otlp/v1/logs', { body: '{}' })
   expect(refused.status).toBe(503)
-  expect(await refused.json()).toEqual({ error: 'too many requests are waiting for whiskers' })
-  expect(taken).toHaveLength(ROOM.MAX_MACHINE_FORWARDS)
+  expect(await refused.json()).toEqual({ error: TOO_MANY })
+  expect(taken).toHaveLength(ROOM.machines.underWay)
 
   const page = send('/v1/reviews', { method: 'GET' })
-  await until(() => taken.length === ROOM.MAX_MACHINE_FORWARDS + 1)
+  await until(() => taken.length === ROOM.machines.underWay + 1)
 
   taken[0]?.end('HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n')
   expect((await first)?.status).toBe(200)
-  await until(() => taken.length === ROOM.MAX_MACHINE_FORWARDS + 2)
+  await until(() => taken.length === ROOM.machines.underWay + 2)
 
   const late = await Promise.all([page, ...others])
   expect(late.map(({ status }) => status)).toEqual(Array(5).fill(503))
   expect((await send('/otlp/v1/logs', { body: '{}' })).status).toBe(503)
 })
 
+test('what waits is counted by what it weighs, and leaves its room behind', async () => {
+  const event = (body: string) => send('/api/1/envelope', { body })
+  const begun = Array.from({ length: ROOM.machines.underWay }, () => event('{}'))
+  await until(() => taken.length === ROOM.machines.underWay)
+
+  const large = 'x'.repeat(SMALL)
+  const waiting = event(large)
+  await Bun.sleep(20)
+  expect(await (await event('{}')).json()).toEqual({ error: TOO_MANY })
+  await Promise.all([...begun, waiting])
+
+  const again = Array.from({ length: ROOM.machines.underWay + 1 }, () => event('{}'))
+  await until(() => open() === ROOM.machines.underWay)
+  expect(await (await event(large)).json()).toEqual({ error: TOO_MANY })
+  const last = await Promise.all([...again, event('{}')])
+  for (const answer of last) expect(await answer.json()).toEqual({ error: NO_ANSWER })
+})
+
+test('a push is on its way however many events stand in line', async () => {
+  const event = () => send('/api/1/envelope', { body: '{}' })
+  const push = () => send('/webhooks/github', { body: '{}' })
+  const events = Array.from({ length: 5 }, event)
+  await until(() => taken.length === ROOM.machines.underWay)
+  expect((await event()).status).toBe(503)
+
+  const pushes = [push(), push()]
+  await until(() => taken.length === ROOM.machines.underWay + ROOM.github.underWay)
+  const oneTooMany = await push()
+  expect(oneTooMany.status).toBe(503)
+  expect(await oneTooMany.json()).toEqual({ error: TOO_MANY })
+  await Promise.all([...events, ...pushes])
+})
+
 test('the limits fit those who wait', () => {
   expect(real.GITHUB_WAITS_MS).toBeLessThan(10_000)
   expect(real.WRITER_WAITS_MS).toBeLessThan(real.SLOW_ANSWER_SECONDS * 1_000)
   expect(real.MACHINE_WAITS_MS + real.FORWARDED_BODY_MS).toBeLessThan(5 * 60_000)
-  expect(real.MAX_MACHINE_FORWARDS + real.MAX_LONG_BODIES).toBeLessThan(256)
+  const { machines, github } = real.LINE_LIMITS
+  expect(machines.underWay + github.underWay + real.MAX_LONG_BODIES).toBeLessThan(256)
+  // A flood over thousands of connections waits: refused, it is back at once.
+  expect(machines.waitingBytes / real.REQUEST_BYTES).toBeGreaterThan(5_000)
 })

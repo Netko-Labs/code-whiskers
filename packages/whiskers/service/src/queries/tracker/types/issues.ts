@@ -80,7 +80,10 @@ export interface IssueFilter {
 /** `at` is when the event arrived that it came back on, or when its snooze was over. */
 export type Reopening = { issueId: string; kind: IssueTransition; at: Date }
 
-export type ReopeningCause = Omit<Event, 'eventId' | 'payload' | 'userKey'>
+/** An event, or the issue itself once retention has taken its last one. */
+export type ReopeningCause = Omit<Event, 'id' | 'eventId' | 'payload' | 'userKey'> & {
+  id: string | null
+}
 
 export type RaisedIn = {
   path: string

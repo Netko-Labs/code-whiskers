@@ -48,6 +48,8 @@ const report = async (repository: string, id = '1') =>
 const releasedFrom = async (id = '1') =>
   (await db.select().from(releaseTable).where(eq(releaseTable.projectId, id)))[0]?.repository
 const namesOf = async (id: string) => [(await projectOf(id)).repository, await releasedFrom(id)]
+/** Whose a name is. What another test left running may ask the same GitHub for anything else. */
+const questions = () => github.requests.filter((one) => one.startsWith('GET /repos/'))
 const refusedAs = (name: string): DeployOutcome => ({
   ok: false,
   status: 422,
@@ -249,7 +251,7 @@ describe('while GitHub does not say', () => {
   test('a report under the name of the link needs no word of it', async () => {
     github.isAway = true
     expect(await report('Acme/Shop')).toMatchObject({ ok: true })
-    expect(github.requests).toEqual([])
+    expect(questions()).toEqual([])
   })
 })
 
@@ -262,7 +264,7 @@ describe('GitHub is not asked for every name somebody makes up', () => {
     const crowded = outcomes.filter((one) => !one.ok && one.status === 429)
     expect(crowded).toHaveLength(300 - MAX_QUESTIONS_OF_ONE)
     expect(crowded[0]).toMatchObject({ waitSeconds: 600 })
-    expect(github.requests.length).toBeLessThanOrEqual(3 * MAX_QUESTIONS_OF_ONE)
+    expect(questions()).toHaveLength(MAX_QUESTIONS_OF_ONE)
     github.rename({ [API]: 'gateway' })
     expect(await report('acme/gateway', '2')).toMatchObject({ ok: true })
   })
@@ -281,8 +283,6 @@ describe('GitHub is not asked for every name somebody makes up', () => {
     const jobs = Array.from({ length: 20 }, () => recordDeploy(project, body))
     expect((await Promise.all(jobs)).every(({ ok }) => ok)).toBe(true)
     expect(await recordDeploy(project, body)).toMatchObject({ ok: true })
-    expect(github.requests.filter((one) => one.startsWith('GET /repos/'))).toEqual([
-      'GET /repos/acme/store acme',
-    ])
+    expect(questions()).toEqual(['GET /repos/acme/store acme'])
   })
 })

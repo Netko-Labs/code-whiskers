@@ -135,10 +135,15 @@ origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's sessio
 the worker does not answer, studio says 503, which makes GitHub and an exporter send again. That goes
 for a worker that takes a request and then says nothing too: studio waits 8 seconds for GitHub, which
 hangs up after 10, 30 for any other machine, a minute for a read under `/v1` and just over three for
-a write there. At most 192 requests of machines are on their way to the worker at once and 2,000 wait
-in line, so that a slow worker leaves room for sign-ins and alerts. An address that only takes a
-`POST` answers anything else with a 405 and who sends there (`postOnly`): somebody tries it in a
-browser to see whether it is right. So does every other address for a method it has no use for.
+a write there. At most 48 requests of SDKs, exporters and deploy scripts are on their way to the
+worker at once, so that a slow worker leaves room for sign-ins and alerts. Behind them waits what
+fits into 256 MiB, some 8,000 small ones: a flood that is refused is back at once, and takes more of
+studio than one that waits. GitHub's webhooks stand in a line of their own, 16 and 64 MiB
+(`LINE_LIMITS`): a burst of events does not hold up a push. Together that is one request for each of
+the 64 connections that Bun keeps open; with more, it opens and closes one per request until studio
+has no port left. An address that only takes a `POST` answers anything else with a 405 and who sends
+there (`postOnly`): somebody tries it in a browser to see whether it is right. So does every other
+address for a method it has no use for.
 
 Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
 of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
@@ -966,7 +971,7 @@ says otherwise, and refills evenly. It lives in the worker's memory while a proj
 - **What was turned away is said** once a minute: a line in the worker's log, `usage_day`, and
   `refusedToday` of the project. It counts requests, not errors or lines: one is turned away
   unread, an SDK that was told to wait sends none, and an exporter's refused batch comes again.
-  Studio forwards all of it and logs none.
+  Studio forwards all that its line to the worker holds, and logs none.
 - **An alert counts what was let in**, which by default is 3,600 errors in 5 minutes at most: a full
   budget and what refills in that time. A rule that waits for more never fires, and its page says so
   (`unreachableReason`). A high threshold needs a limit to match.

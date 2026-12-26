@@ -57,6 +57,20 @@ describe('DataRow', () => {
     expect(title.split(' ')).toContain('@max-2xl/list:max-w-full')
   })
 
+  test('where a row folds, a line ends between two facts and not at a hyphen inside one', () => {
+    const html = renderToStaticMarkup(
+      <DataRowText title="TypeError" facts="New · 91 events · storefront-web" />,
+    )
+    expect(html).toMatch(/row-description" class="[^"]*@max-2xl\/list:whitespace-normal/)
+    const facts = [...html.matchAll(/<span class="([^"]*)">([^<]*)<\/span> /g)]
+    expect(facts.map(([, , fact]) => fact)).toEqual([
+      'New\u00a0·',
+      '91 events\u00a0·',
+      'storefront-web',
+    ])
+    for (const [, classes] of facts) expect(classes).toContain('@max-2xl/list:inline-block')
+  })
+
   test('a button over the row link takes the press while it waits, and the row stays shut', () => {
     const waiting = renderToStaticMarkup(
       <Button disabled className={ROW_CONTROL}>

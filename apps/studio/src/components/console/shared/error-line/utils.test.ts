@@ -82,6 +82,16 @@ const PRINTS: [from: string, trace: string, line: string][] = [
     'ExceptionGroup: unhandled errors in a TaskGroup',
   ],
   [
+    'Python, for an error raised because of a group',
+    '  + Exception Group Traceback (most recent call last):\n  |   File "/app/sync.py", line 9, in sync\n  |     raise ExceptionGroup(name, errors)\n  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File "/app/sync.py", line 4, in read\n    |     raise ValueError(sku)\n    | ValueError: sku\n    +------------------------------------\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File "/app/jobs.py", line 28, in run\n    raise RuntimeError(\'sync failed\') from group\nRuntimeError: sync failed',
+    'RuntimeError: sync failed',
+  ],
+  [
+    'Python, for a group raised because of another, with one in it',
+    '  + Exception Group Traceback (most recent call last):\n  |   File "/app/sync.py", line 9, in sync\n  |     raise ExceptionGroup(name, errors)\n  | ExceptionGroup: the first (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | ValueError: sku\n    +------------------------------------\n\nDuring handling of the above exception, another exception occurred:\n\n  + Exception Group Traceback (most recent call last):\n  |   File "/app/jobs.py", line 46, in run\n  |     raise ExceptionGroup(\'the second\', [inner])\n  | ExceptionGroup: the second (1 sub-exception)\n  +-+---------------- 1 ----------------\n    | Exception Group Traceback (most recent call last):\n    |   File "/app/jobs.py", line 14, in inner\n    |     raise ExceptionGroup(\'inner\', errors)\n    | ExceptionGroup: inner (1 sub-exception)\n    +-+---------------- 1 ----------------\n      | KeyError: 2\n      +------------------------------------',
+    'ExceptionGroup: the second',
+  ],
+  [
     'Ruby, which puts the name last',
     "basket.rb:8:in '<main>': no prices (Shop::BasketEmpty)\nbasket.rb:2:in 'Integer#/': divided by 0 (ZeroDivisionError)\n\tfrom basket.rb:2:in 'Object#total'",
     'Shop::BasketEmpty: no prices',

@@ -1,5 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconChevronRight } from '@tabler/icons-react'
+import { Fragment } from 'react'
+import { FACT_DOT, factsOf } from '@/shared/facts'
 import {
   type DataRowChevronProps,
   type DataRowMetaProps,
@@ -7,6 +9,7 @@ import {
   type DataRowTextProps,
   ROW_TEXT,
   ROW_TITLE,
+  type RowFactsProps,
 } from './lib'
 
 /** A 16px slot for a ring, avatar or icon, so titles line up down the list; a ring keeps its size. */
@@ -23,14 +26,27 @@ export function DataRowLead({ children, className }: DataRowPartProps) {
   )
 }
 
+/** Where the row folds a fact stays whole: a line would break at the hyphen of a name. */
+function RowFacts({ line }: RowFactsProps) {
+  const facts = factsOf(line)
+  return facts.map((fact, index) => (
+    <Fragment key={`${index} ${fact}`}>
+      <span className="@max-2xl/list:inline-block @max-2xl/list:max-w-full">
+        {index < facts.length - 1 ? `${fact}${FACT_DOT.trimEnd()}` : fact}
+      </span>{' '}
+    </Fragment>
+  ))
+}
+
 /** What it is, then the quieter line: side by side in a wide list, stacked in a narrow one. */
-export function DataRowText({ title, description, isWhole }: DataRowTextProps) {
+export function DataRowText({ title, facts, description, isWhole = !!facts }: DataRowTextProps) {
+  const words = facts ? <RowFacts line={facts} /> : description
   return (
     <span data-slot="row-text" className={ROW_TEXT}>
-      <DataRowTitle className={cn(description && 'shrink-0 @min-2xl/list:max-w-[70%]')}>
+      <DataRowTitle className={cn(words && 'shrink-0 @min-2xl/list:max-w-[70%]')}>
         {title}
       </DataRowTitle>
-      {description && (
+      {words && (
         <span
           data-slot="row-description"
           className={cn(
@@ -38,7 +54,7 @@ export function DataRowText({ title, description, isWhole }: DataRowTextProps) {
             isWhole && '@max-2xl/list:whitespace-normal @max-2xl/list:break-words',
           )}
         >
-          {description}
+          {words}
         </span>
       )}
     </span>

@@ -16,6 +16,7 @@ import { NotForwarded } from './not-forwarded'
 import { FORBIDDEN_ORIGIN, isForeignWrite } from './origin-guard'
 import { signedInCaller } from './session'
 import { allowSlowAnswer } from './slow-answer'
+import { tellSparingly } from './told-sparingly'
 
 const logger = createLogger('whiskers-proxy')
 
@@ -56,21 +57,31 @@ async function send(request: Request, target: URL, headers: Headers): Promise<Re
   const { method, signal: here } = request
   const arrived = await forwardedBody(request)
   const { body } = arrived
-  const { waitMs, isMachine } = waitingOf(request)
+  const { waitMs, line } = waitingOf(request)
   const passOn = () =>
     answerWithin(arrived.isLong ? waitMs + FORWARDED_BODY_MS : waitMs, (limit) => {
       // A question ends with whoever asked it. What somebody sent is passed on in any case.
       const signal = method === 'GET' ? AbortSignal.any([limit, here]) : limit
       const ask = () => fetch(target, { method, headers, body, redirect: 'manual', signal })
-      return isMachine ? inTurn(signal, ask) : ask()
+      // One that still arrives may take minutes, and has a room of its own.
+      if (!line || arrived.isLong) return ask()
+      return inTurn(line, arrived.body?.byteLength ?? 0, signal, ask)
     })
   return arrived.isLong ? await withRoomFor(arrived.bytes, passOn) : await passOn()
 }
 
+/** `webhooks`, `api`, `otlp` or `v1`: a push that is lost is told, however many events are. */
+const doorOf = (path: string) => path.split('/', 2)[1]
+
 /** 499 is what nginx writes down for a sender who went away: nobody is refused, or hears it. */
 function refused({ status, message }: NotForwarded, method: string, path: string): Response {
+  const told = { method, path, status, refusal: message }
   if (status === 499) logger.info({ path }, message)
-  else logger.warn({ method, path, status, refusal: message }, 'request refused')
+  else {
+    tellSparingly(`${message}, ${doorOf(path)}`, (times) =>
+      logger.warn({ ...told, times }, 'request refused'),
+    )
+  }
   return Response.json({ error: message }, { status })
 }
 
@@ -79,7 +90,9 @@ function refused({ status, message }: NotForwarded, method: string, path: string
  * Sentry SDK takes one as a rate limit and drops every event until then.
  */
 function whiskersAway(error: unknown, path: string): Response {
-  logger.warn({ err: error, path }, 'whiskers unreachable')
+  tellSparingly(`away, ${doorOf(path)}`, (times) =>
+    logger.warn({ err: error, path, times }, 'whiskers unreachable'),
+  )
   return Response.json({ error: 'whiskers is not answering' }, { status: 503 })
 }
 

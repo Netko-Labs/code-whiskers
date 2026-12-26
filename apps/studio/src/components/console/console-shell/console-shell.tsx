@@ -9,6 +9,7 @@ import { useConsoleStore } from '../use-console-store'
 import { ConsoleToast } from './console-toast'
 import { type ConsoleShellProps, useShellEffects } from './lib'
 import { SkipLink } from './skip-link'
+import { ThemeColor } from './theme-color'
 
 /**
  * Sidebar on the canvas, the page in an inset panel beside it. Below `lg` the rail is the nav;
@@ -23,6 +24,7 @@ export function ConsoleShell({ children }: ConsoleShellProps) {
 
   return (
     <OutageReason>
+      <ThemeColor />
       <div className="flex h-dvh overflow-hidden bg-canvas font-sans text-foreground max-md:flex-col">
         <SkipLink />
         {isNavCollapsed ? (

@@ -8,6 +8,9 @@ const EXTRAS = String.raw`\] \{|(?: and defined)? in \S+:\d+\sStack trace:`
 
 export const PYTHON_TRACE = 'Traceback (most recent call last):'
 export const PYTHON_FRAME = 'File "'
+/** What stands before the trace of a group, and before that of an error or a group in it. */
+export const IN_A_GROUP = ['Exception Group ', '| ']
+export const GROUP_TRACE = `+ Exception Group ${PYTHON_TRACE}`
 
 /** Python prints a group above the errors in it, and counts them behind its message. */
 export const ERROR_GROUP =

@@ -8,6 +8,7 @@ import {
   isSameAnchor,
   nextSelection,
   stepFrom,
+  wasOpenHere,
 } from './selection'
 
 const entryOf = (id: string): TriageEntry => ({
@@ -30,6 +31,7 @@ const request = (
   view: 'inbox',
   requestedId: undefined,
   isSettled: true,
+  notHere: 'Not opened',
   follow: (entry) => ({ entry, isDealtWith: true }),
   ...patch,
 })
@@ -102,6 +104,16 @@ describe('what is open', () => {
 
   test('an address of something that is not here opens nothing until it is cleared', () => {
     expect(openedIn(request(listOf('a'), { requestedId: 'gone' }))).toBeUndefined()
+  })
+
+  test('it is told from what was open here, whose row left', () => {
+    const asked = { requestedId: 'b' }
+    const anchor = anchored(request(listOf('a', 'b', 'c'), asked))
+    const next = anchored(request(listOf('a', 'c'), { requestedId: 'c' }))
+    expect(wasOpenHere(asked, anchor)).toBe(true)
+    expect(wasOpenHere({ requestedId: 'c' }, { ...next, requestedId: 'b' })).toBe(true)
+    expect(wasOpenHere({ requestedId: 'sent' }, anchor)).toBe(false)
+    expect(wasOpenHere({ requestedId: 'sent' }, null)).toBe(false)
   })
 
   test('an anchor only changes when what it says does', () => {

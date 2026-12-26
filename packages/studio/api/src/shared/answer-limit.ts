@@ -5,10 +5,11 @@ import type { Waiting } from './types'
 export function waitingOf({ method, url }: Request): Waiting {
   const { pathname } = new URL(url)
   if (pathname.startsWith('/v1/')) {
-    return { waitMs: method === 'GET' ? READER_WAITS_MS : WRITER_WAITS_MS, isMachine: false }
+    return { waitMs: method === 'GET' ? READER_WAITS_MS : WRITER_WAITS_MS, line: null }
   }
-  const isGithub = pathname.startsWith('/webhooks/')
-  return { waitMs: isGithub ? GITHUB_WAITS_MS : MACHINE_WAITS_MS, isMachine: true }
+  return pathname.startsWith('/webhooks/')
+    ? { waitMs: GITHUB_WAITS_MS, line: 'github' }
+    : { waitMs: MACHINE_WAITS_MS, line: 'machines' }
 }
 
 /** Limits the silence before an answer and not the answer: what has begun may take its time. */
