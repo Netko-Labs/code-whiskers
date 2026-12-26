@@ -10,7 +10,8 @@ import {
 import { failRead } from '@/shared/fail-read'
 import { proseOf, renderPage } from '@/shared/render-page'
 import { ActivityPage, DestinationsPage, RuleEditorPage, RulesPage } from './alerts'
-import { RepositoriesPage } from './code-review'
+import { RepositoriesPage, ReviewPage } from './code-review'
+import { seedPullRequest } from './code-review/shared/review-fixtures'
 import { ruleRow, seedConsole } from './shared/console-fixtures'
 import { useSetupSteps } from './shared/setup-checklist'
 import { SavedQueriesPage } from './telemetry'
@@ -112,6 +113,22 @@ test.each([
     if (world === failed) expect(html).toContain('Try again')
   }
 })
+test('a finding is dismissed by the members of its organization, and read by everybody', async () => {
+  const pageFor = async (login: string) => {
+    const html = await renderPage(<ReviewPage reviewId="bbbbbbb" />, {
+      seed(client) {
+        seedPullRequest({})(client)
+        client.setQueryData(organizationsQuery().queryKey, [{ login } as never])
+      },
+    })
+    return proseOf(html)
+  }
+  expect(await pageFor('acme')).toContain('Dismiss')
+  const theirs = await pageFor('hooli')
+  expect(theirs).toContain('The retry charges twice')
+  expect(theirs).not.toContain('Dismiss')
+})
+
 test('a saved rule can still be edited if the organization list fails', async () => {
   const html = await renderPage(<RuleEditorPage ruleId="one" />, {
     seed(client) {

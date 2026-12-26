@@ -38,6 +38,15 @@ function finding(file: string, evidence: string, line: number | null = 3): LlmFi
   }
 }
 
+/** The lines findings end up on in a new file, by what they quote and the line they name. */
+function placedIn(code: string) {
+  const lines = code.split('\n').map((line) => `+${line}`)
+  const patch = `@@ -0,0 +1,${lines.length} @@\n${lines.join('\n')}`
+  const diff = diffFromFiles([{ filename: 'pay.ts', status: 'added', patch }])
+  return (evidence: string, line: number | null) =>
+    groundFindings([finding('pay.ts', evidence, line)], diff).kept.map((kept) => kept.line)
+}
+
 describe('groundFindings', () => {
   test('keeps a finding that quotes a new-side line of its own file', () => {
     const result = groundFindings(
@@ -68,15 +77,15 @@ describe('groundFindings', () => {
   })
 
   test('of two lines that read the same, a finding stands on the one nearest to its own', () => {
-    const lines = ['if (isPaid) {', '  await book(order)', '} else {', '  await book(order)', '}']
-    const patch = `@@ -0,0 +1,5 @@\n${lines.map((line) => `+${line}`).join('\n')}`
-    const diff = diffFromFiles([{ filename: 'pay.ts', status: 'added', patch }])
-    const placed = (evidence: string, line: number | null) =>
-      groundFindings([finding('pay.ts', evidence, line)], diff).kept.map((kept) => kept.line)
-    expect([1, 2, 3, 4, 5, null].flatMap((line) => placed('await book(order)', line))).toEqual([
-      2, 2, 2, 4, 4, 2,
-    ])
-    expect(placed('} else {\n  await book(order)', 1)).toEqual([3])
+    const placed = placedIn('if (isPaid) {\n  await book(it)\n} else {\n  await book(it)\n}')
+    const lines = [1, 2, 3, 4, 5, null].flatMap((line) => placed('await book(it)', line))
+    expect(lines).toEqual([2, 2, 2, 4, 4, 2])
+    expect(placed('} else {\n  await book(it)', 1)).toEqual([3])
+  })
+
+  test('a part of the line it names is about that line, whatever another one says in full', () => {
+    const placed = placedIn('if (!user) return null\nconst cart = await cartOf(user)\nreturn null')
+    expect([1, 2, 3].flatMap((line) => placed('return null', line))).toEqual([1, 3, 3])
   })
 
   test('a finding about the file as a whole, line 0 to a model, stands on the line it quotes', () => {

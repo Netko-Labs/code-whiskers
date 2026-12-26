@@ -42,6 +42,13 @@ was asked for stays owed until one is done.
 Its replies fire comment webhooks, and the threads it closes fire thread webhooks. Rule: whoever
 handles a webhook leaves out what the bot did itself (`isBotLogin`), or the loop feeds itself.
 
+### A door nobody times may be shut
+
+Every deploy was watched at the console's pages, and they answered. Timed for the first time, the
+doors that lead to the worker were silent for 21 seconds: the new worker had another address, and Bun
+remembered the old one for 30. Rule: over a deploy ask every kind of door once a second, those that
+studio hands on as well as its own, and count what did not come back.
+
 ### Rounds of review converge, until they don't
 
 Findings got fewer and smaller from round to round, and then later rounds began to reshape earlier
@@ -58,6 +65,15 @@ and nothing here ever showed it. Rule: a test ends what it starts, `mock.restore
 test that spies, and whoever waits for the background waits with a limit and says what never came
 (`eventually` in `packages/whiskers/service/tests/support`). Run a package in a few shuffled orders
 before calling it done.
+
+### A stand-in for a timer is given more than two arguments
+
+Once in many runs a test with nothing wrong in it failed with `undefined is not an object`, from
+inside Bun's Postgres driver. A test before it had put a function in place of `setTimeout` that passed
+on the callback and the time, and the driver gives its own timers a third argument. The test database
+takes one connection, so whenever two queries overlap the pool is turned away and tries again a
+moment later: this could hit any test. Rule: a stand-in passes on everything it is given (`...own`),
+and leaves alone a timer that has arguments of its own.
 
 ### `toMatchObject` writes into what it compares
 

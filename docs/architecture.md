@@ -135,17 +135,19 @@ origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's sessio
 the worker does not answer, studio says 503, which makes GitHub and an exporter send again. That
 goes for a worker that takes a request and then says nothing too: studio waits 8 seconds for GitHub,
 which hangs up after 10, 30 for any other machine, a minute for a read under `/v1` and just over
-three for a write there. At most 48 requests of SDKs, exporters and deploy scripts are on their way
-to the worker at once, so that a slow worker leaves room for sign-ins and alerts. Behind them waits
-what fits into 256 MiB, some 8,000 small ones: a flood that is refused is back at once, and takes
-more of studio than one that waits. GitHub's webhooks stand in a line of their own (`LINE_LIMITS`),
-16 at once and as many behind them: a burst of events does not hold up a push. Together that is one
-request for each of the 64 connections that Bun keeps open; with more, it opens and closes one per
-request until studio has no port left. Studio's request log has the pages and `/v1`: at the other
-doors anybody can knock all day long, and what is turned away there is one line a minute. An address
-that only takes a `POST` answers anything else with a 405 and who sends there (`postOnly`): somebody
-tries it in a browser to see whether it is right. So does every other address for a method it has no
-use for.
+three for a write there. After a deploy the worker has the same name and another address: studio
+looks it up again every 5 seconds (`BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS` in its `railpack.json`;
+Bun's own 30 are longer than a deploy leaves the old container beside the new one). At most 48
+requests of SDKs, exporters and deploy scripts are on their way to the worker at once, so that a
+slow worker leaves room for sign-ins and alerts. Behind them waits what fits into 256 MiB, some
+8,000 small ones: a flood that is refused is back at once, and takes more of studio than one that
+waits. GitHub's webhooks stand in a line of their own (`LINE_LIMITS`), 16 at once and as many behind
+them: a burst of events does not hold up a push. Together that is one request for each of the 64
+connections that Bun keeps open; with more, it opens and closes one per request until studio has no
+port left. Studio's request log has the pages and `/v1`: at the other doors anybody can knock all
+day long, and what is turned away there is one line a minute. An address that only takes a `POST`
+answers anything else with a 405 and who sends there (`postOnly`): somebody tries it in a browser to
+see whether it is right. So does every other address for a method it has no use for.
 
 Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
 of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
@@ -519,11 +521,12 @@ somebody known without access gets a 403 with `reason: "no-instance-access"`.
   never. While studio is silent, its last clear answer stands. An installation studio does not know
   is posted to it; a removal it did not hear is a lost webhook, which GitHub is asked for again.
 - **GitHub is asked again** on every load of the console, and for each membership once a day, so an
-  API key does not outlive its owner's access. Where the worker has to ask (`github-access`), an
-  answer stands for ten minutes, 15 seconds for somebody who presses *Sync now*, and a minute when it
-  let nobody in. When GitHub does not answer for an account, nothing about it changes. Somebody who
-  took their consent back on GitHub signs in again before their own sync runs; any other failure is
-  said as one, and may be tried again.
+  API key does not outlive its owner's access. Somebody without any account is also looked up when
+  they come back to the tab, for they may have installed the App meanwhile. Where the worker has to
+  ask (`github-access`), an answer stands for ten minutes, 15 seconds for somebody who presses *Sync
+  now*, and a minute when it let nobody in. When GitHub does not answer for an account, nothing about
+  it changes. Somebody who took their consent back on GitHub signs in again before their own sync
+  runs; any other failure is said as one, and may be tried again.
 - **A reinstall is the same account.** It gets a new `installation_id`, and the next sync moves
   everything over from the old one: approval, members, memory, rules, destinations, saved queries
   and decisions.
@@ -628,7 +631,9 @@ it was checked, and a redirect is not followed.
 project's linked repository is the account's login, or GitHub's id behind the link is the account's,
 which holds through a rename. A project without a repository belongs to nobody and counts for every
 account. Reviews follow the account, by its login or by the App's installation there; a project
-filter narrows them to those projects' repositories.
+filter narrows them to those projects' repositories. So a rule that somebody made for one project
+goes on about its errors when the repository gets another owner, and not about its reviews: its page
+says which project that is (`lostReviews`).
 
 **Default rules.** A new project gets "new or regressed issue in production, to every destination,
 once per issue in 30 minutes" on the account that owns it, or on every account when it has no

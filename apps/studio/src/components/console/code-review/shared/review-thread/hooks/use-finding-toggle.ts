@@ -8,8 +8,10 @@ import {
   readTriage,
   restoreTriageCache,
 } from '../../../../shared/console-data'
+import { resolveScope, useForeignOwner } from '../../../../shared/console-scope'
 import { flash, flashFailure } from '../../../../shared/flash'
 import { decidedSince, undoOwn } from '../../../../shared/own-undo'
+import type { ReviewedFinding } from '../../review-model'
 import { DISMISS_NOTE } from '../constants'
 import type { FindingToggle } from '../types'
 import { dismissalsOf } from '../utils'
@@ -30,12 +32,16 @@ function saveDecision(
   return previous
 }
 
-/** Puts a finding away or brings it back. Whiskers weighs the pull request again on its own. */
+/**
+ * Puts a finding away or brings it back, which is for the members of its organization. Whiskers
+ * weighs the pull request again on its own.
+ */
 export function useFindingToggle(slug: string): FindingToggle {
   const queryClient = useQueryClient()
+  const foreignOwner = useForeignOwner(resolveScope(slug, undefined))
 
-  return useCallback(
-    ({ finding, isDismissed }) => {
+  const toggle = useCallback(
+    ({ finding, isDismissed }: ReviewedFinding) => {
       const own = findingRef(slug, finding)
       const targets = isDismissed
         ? dismissalsOf(own, (ref) => readTriage(queryClient, ref), finding.dismissedAs)
@@ -63,4 +69,5 @@ export function useFindingToggle(slug: string): FindingToggle {
     },
     [queryClient, slug],
   )
+  return foreignOwner ? null : toggle
 }

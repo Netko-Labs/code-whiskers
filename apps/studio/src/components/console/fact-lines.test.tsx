@@ -8,6 +8,8 @@ import { renderPage } from '@/shared/render-page'
 import { RuleRow } from './alerts/rules-page/rule-row'
 import { DestinationLine } from './alerts/shared/destination-line'
 import { FiringRow } from './alerts/shared/firing-list/firing-row'
+import { PullRequestRow } from './code-review/pull-requests/pull-request-row'
+import { pull } from './code-review/shared/review-fixtures'
 import { ConnectionRow } from './integrations/connection-row'
 import type { ConnectionEntry } from './integrations/lib'
 import { ReleaseListRow } from './releases/release-list/release-list-row'
@@ -107,6 +109,16 @@ const LINES: [string, ReactNode][] = [
     </CommitRow>,
   ],
   ['a connection', <ConnectionRow key="connection" entry={CONNECTION} />],
+  [
+    'a pull request',
+    <PullRequestRow
+      key="pull"
+      pull={pull({ number: 41, author: 'ana', isDraft: true, stackNumber: 119, stackPosition: 3 })}
+      repository="web"
+      isPaused
+      arrival={undefined}
+    />,
+  ],
 ]
 
 test.each(LINES)('%s: folded over two lines, none starts with the dot', async (_, line) => {
@@ -122,10 +134,20 @@ test.each([
   ['a destination', ['Webhook\u00a0· alerts.acme.dev\u00a0·', 'acme-labs\u00a0·', 'delivered']],
   ['a release', ['checkout-api']],
   ['a commit', ['ana-maria\u00a0·', '#12\u00a0·', 'touched the file']],
+  [
+    'a pull request',
+    [
+      'web#41\u00a0·',
+      'ana\u00a0·',
+      'Draft\u00a0·',
+      'Reviews paused\u00a0·',
+      'Layer 3 of stack #119',
+    ],
+  ],
 ])('%s: folded, every fact is a block of its own with its dot inside', async (row, facts) => {
   const html = await renderPage(new Map(LINES).get(row))
-  const blocks = html.split(`<span class="${ROW_FACT}">`).slice(1)
-  expect(blocks.map((block) => block.replaceAll(/<[^>]+>/g, ''))).toEqual(
+  const blocks = html.split(`<span class="${ROW_FACT}`).slice(1)
+  expect(blocks.map((block) => block.replace(/^[^>]*>/, '').replaceAll(/<[^>]+>/g, ''))).toEqual(
     facts.map((fact) => expect.stringMatching(new RegExp(`^${fact}`))),
   )
 })

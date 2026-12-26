@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readSources } from '@/shared/read-sources'
+import { RESOLVE_OPTIONS } from '../shared/issue-lifecycle'
 import type { KeysAtHand } from './types'
 import { shortcutsThatWork } from './utils'
 import { SHORTCUT_GROUPS } from './values'
@@ -28,6 +29,14 @@ describe('the shortcuts sheet', () => {
     expect(keysOnSheet('An issue, or the picked ones')).toEqual(
       onButtons.filter((key) => key !== 'enter'),
     )
+  })
+
+  test('says of a key what the menu of an issue says of it', () => {
+    const later = RESOLVE_OPTIONS.find(({ mode }) => mode === 'next_release')
+    expect(SHORTCUT_GROUPS.flatMap(({ entries }) => entries)).toContainEqual({
+      keys: later?.keys ?? [],
+      label: later?.label ?? '',
+    })
   })
 
   test('names the key of a message that can be taken back', async () => {

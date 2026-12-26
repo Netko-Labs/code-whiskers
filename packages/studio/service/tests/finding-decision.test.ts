@@ -23,8 +23,8 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 5))
 function passWaits() {
   const passed = { waits: [] as number[], held: 0 }
   const wait = globalThis.setTimeout
-  spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms = 0) => {
-    if (ms < 1_000) return wait(run, ms)
+  const passing = (run: () => void, ms = 0, ...own: unknown[]) => {
+    if (ms < 1_000 || own.length > 0) return wait(run, ms, ...own)
     passed.waits.push(ms)
     passed.held += 1
     queueMicrotask(run)
@@ -32,7 +32,8 @@ function passWaits() {
       passed.held -= 1
     }
     return { unref }
-  }) as unknown as typeof setTimeout)
+  }
+  spyOn(globalThis, 'setTimeout').mockImplementation(passing as unknown as typeof setTimeout)
   return passed
 }
 

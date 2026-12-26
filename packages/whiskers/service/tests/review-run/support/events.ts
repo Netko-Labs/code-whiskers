@@ -33,8 +33,8 @@ export const reopened = (pull: FakePull) =>
 /** GitHub's patience with a webhook ends in a millisecond, until this is restored. */
 export function hangUpAtOnce(): Mock<typeof setTimeout> {
   const { setTimeout: wait } = globalThis
-  const hurried = (run: () => void, ms = 0) =>
-    wait(run, ms > GITHUB_ANSWER_MS / 2 && ms <= GITHUB_ANSWER_MS ? 1 : ms)
+  const hurried = (run: () => void, ms = 0, ...own: unknown[]) =>
+    wait(run, ms > GITHUB_ANSWER_MS / 2 && ms <= GITHUB_ANSWER_MS ? 1 : ms, ...own)
   return spyOn(globalThis, 'setTimeout').mockImplementation(hurried as typeof setTimeout)
 }
 

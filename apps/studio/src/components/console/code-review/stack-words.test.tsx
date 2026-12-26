@@ -45,8 +45,8 @@ test('the page of a layer says which one it is, and leads to the ones beside it'
 test('so does its row in the list, which is one link as a whole', async () => {
   const html = await listOf(pull(LAYER))
   expect(proseOf(html)).toContain('· Layer 3 of stack #119 · feature')
-  // Cut in the middle, the number would be the one of another stack.
-  expect(html).toContain('<span class="truncate">Layer 3 of stack #119</span>')
+  // Cut in the middle, the number would be the one of another stack. A narrow row cuts nothing.
+  expect(html).toContain('<span class="@min-2xl/list:truncate">Layer 3 of stack #119</span>')
   expect(html).not.toContain('r-41')
   expect(proseOf(await listOf(pull()))).not.toContain('stack')
 })

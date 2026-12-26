@@ -12,7 +12,9 @@ export function SettingsMembers() {
     <SettingsPage>
       <div className="flex flex-col gap-5">
         <p className="m-0 text-pretty text-ui">
-          Every member sees everything on this instance and can change any of its settings.
+          Every member sees all errors, logs, traces and reviews on this instance and can change its
+          settings. The repositories, alert rules and notes of an account are for the members who
+          come through it.
         </p>
         <MemberList directory={directory} />
       </div>

@@ -192,9 +192,9 @@ will do.
    container and then starts the server, while the old container still answers.
 
 Without Railpack: `bun run repo build --app <app>` builds, and `startCommand` in the app's
-`railpack.json` runs what it built; Claude as the reviewer needs `git` beside the worker.
-`/api/health` on studio and `/health` on whiskers say whether they are well. Run one studio; there
-may be several workers.
+`railpack.json` runs what it built, with the `variables` there set. Claude as the reviewer needs
+`git` beside the worker. `/api/health` on studio and `/health` on whiskers say whether they are
+well. Run one studio; there may be several workers.
 
 | studio | |
 | --- | --- |
