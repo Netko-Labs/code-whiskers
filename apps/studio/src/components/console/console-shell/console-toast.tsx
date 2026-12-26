@@ -6,6 +6,8 @@ import { ToastPane } from './toast-pane'
 /**
  * The region is there before any toast, because a screen reader skips one that arrives with it. It
  * stands above dialogs, and `aria-live` keeps them from hiding it: a refusal often comes with one open.
+ * The bar for picked issues, a small control and its padding high, stays where it is: a toast stands
+ * over it.
  */
 export function ConsoleToast() {
   const toast = useConsoleStore((s) => s.toast)
@@ -28,7 +30,7 @@ export function ConsoleToast() {
       ref={regionRef}
       role="status"
       aria-live="polite"
-      className="pointer-events-none absolute inset-x-4 bottom-5 z-60 flex justify-center"
+      className="pointer-events-none absolute inset-x-4 bottom-5 z-60 flex justify-center [main:has([data-bulk-bar])_&]:bottom-[calc(var(--control-sm)+2.875rem)]"
     >
       {toast && <ToastPane key={toast.id} toast={toast} />}
     </div>

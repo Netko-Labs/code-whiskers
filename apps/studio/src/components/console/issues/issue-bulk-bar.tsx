@@ -1,5 +1,4 @@
 import { Button } from '@code-whiskers/ui/components/button'
-import { cn } from '@code-whiskers/ui/lib/utils'
 import {
   IconArchive,
   IconArrowBackUp,
@@ -11,7 +10,6 @@ import {
 import { formatInteger } from '@/components/shared/stats'
 import { AssignMenu } from '../shared/assign-menu'
 import { IssueArchiveMenu, IssueResolveMenu, IssueSnoozeMenu } from '../shared/issue-ui'
-import { useConsoleStore } from '../use-console-store'
 import { type IssueBulkBarProps, SELECT_ALL_LIMIT, useBackToRow, useBulkActions } from './lib'
 
 const LABEL = 'max-md:sr-only'
@@ -19,20 +17,18 @@ const LABEL = 'max-md:sr-only'
 /** What can be done to the picked issues; an action none of them needs stays away. */
 export function IssueBulkBar({ issues, list, selection }: IssueBulkBarProps) {
   const bulk = useBulkActions(issues, list, selection)
-  const hasToast = useConsoleStore((s) => s.toast !== null)
   const reach = Math.min(list.total, SELECT_ALL_LIMIT)
   useBackToRow(issues.length)
 
   return (
     <section
       aria-label="Selected issues"
-      className={cn(
-        '-translate-x-1/2 absolute left-1/2 z-10 flex animate-enter-up items-center gap-0.5 whitespace-nowrap rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-overlay transition-[bottom] duration-base',
-        hasToast ? 'bottom-18' : 'bottom-5',
-      )}
+      data-bulk-bar=""
+      className="-translate-x-1/2 absolute bottom-5 left-1/2 z-10 flex animate-enter-up items-center gap-0.5 whitespace-nowrap rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-overlay"
     >
       <span role="status" className="px-2 font-medium text-ui tabular-nums">
-        {formatInteger(issues.length)} selected
+        {formatInteger(issues.length)}
+        <span className="max-[375px]:sr-only"> selected</span>
       </span>
       {issues.length < reach && (
         <Button
