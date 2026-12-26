@@ -242,6 +242,11 @@ an empty answer mean that there are none, and a count stays blank until that is 
 organizations did not load, what studio answered stays on screen beside a retry, and studio checks
 every write itself.
 
+**What a page loads** is its own script and one that holds whatever three pages or more use. The
+scripts of the other pages follow two seconds later (`usePagesAtHand`). A page takes from a barrel
+only what it uses, because the browser's build leaves out a module nobody takes a name from
+(`vite.config.ts`). So none may act by being imported, which `src/imports.test.ts` holds.
+
 ## Studio's tables
 
 Columns and types are in `packages/studio/domain/src/db`. Here is what they mean where the name does

@@ -15,6 +15,10 @@ const SECURITY_HEADERS = {
 // Built servers only: HSTS on a dev https *.localhost would pin every local project for a year.
 const HSTS_HEADER = { 'strict-transport-security': 'max-age=31536000; includeSubDomains' }
 
+// Only the browser's entry does anything by being imported (`src/imports.test.ts`). Without knowing
+// that, the bundler hands every page all that the console's barrels lead to.
+const INERT_MODULES = /\/(?:apps\/studio|packages\/shared\/ui)\/src\/(?!client\.tsx$).+\.tsx?$/
+
 export default defineConfig(({ command }) => ({
   server: {
     // portless assigns PORT per run; 3000 is the PORTLESS=0 fallback
@@ -32,6 +36,19 @@ export default defineConfig(({ command }) => ({
       onLog(level, log, handler) {
         if (log.code === 'MODULE_LEVEL_DIRECTIVE') return
         handler(level, log)
+      },
+    },
+  },
+  environments: {
+    client: {
+      build: {
+        // In kB, before gzip takes two thirds: the file the pages share has 810.
+        chunkSizeWarningLimit: 1_000,
+        rolldownOptions: {
+          treeshake: { moduleSideEffects: [{ test: INERT_MODULES, sideEffects: false }] },
+          // What three pages share is one file, or the first page would ask for two hundred.
+          output: { codeSplitting: { groups: [{ name: 'shared', minShareCount: 3 }] } },
+        },
       },
     },
   },
