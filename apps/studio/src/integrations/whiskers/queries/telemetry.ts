@@ -3,7 +3,7 @@ import { fetchWhiskers } from '../client'
 import {
   type ProjectScope,
   params,
-  REFRESH_MAX_MS,
+  REFRESH_CHART_MAX_MS,
   scopedOr,
   scopeKey,
   WHISKERS_QUERY_KEY,
@@ -21,5 +21,6 @@ export const whiskersLatestTelemetryQuery = (projectIds: ProjectScope) =>
       scopedOr(projectIds, NOTHING_SENT, (projectId) =>
         fetchWhiskers(`/telemetry/latest${params({ projectId })}`, whiskersLatestTelemetrySchema),
       ),
-    meta: { refreshEveryMs: REFRESH_MAX_MS },
+    // With the first line a page gets its search and filters, and whoever sent it is watching.
+    meta: { refreshEveryMs: REFRESH_CHART_MAX_MS },
   })

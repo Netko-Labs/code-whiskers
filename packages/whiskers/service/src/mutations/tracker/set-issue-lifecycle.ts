@@ -2,6 +2,7 @@ import {
   type IssueLifecycleBody,
   type IssueRestore,
   issueTable,
+  releaseTable,
 } from '@code-whiskers/whiskers-domain'
 import { db, type Transaction } from '@code-whiskers/whiskers-repository'
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
@@ -27,6 +28,13 @@ const LIFECYCLE_COLUMNS = {
   lastRelease: issueTable.lastRelease,
 }
 
+/** Not the one that failed last: an old client goes on sending after newer ones are out. */
+const NEWEST_RELEASE = sql`(
+  select ${releaseTable.version} from ${releaseTable}
+  where ${releaseTable.projectId} = ${issueTable.projectId}
+  order by ${releaseTable.firstSeen} desc limit 1
+)`
+
 /** Targets are computed from the row's own counts, so one statement serves a whole selection. */
 function patchOf(body: IssueLifecycleBody, now: Date): IssuePatch {
   if (body.status === 'unresolved') return REOPENED
@@ -37,7 +45,10 @@ function patchOf(body: IssueLifecycleBody, now: Date): IssuePatch {
       status: 'resolved',
       resolvedAt: now,
       // No release seen yet means there is no "next" one to wait for: it resolves now.
-      resolvedInRelease: isNextRelease ? sql`${issueTable.lastRelease}` : null,
+      resolvedInRelease: isNextRelease
+        ? sql`case when ${issueTable.lastRelease} is not null
+            then coalesce(${NEWEST_RELEASE}, ${issueTable.lastRelease}) end`
+        : null,
     }
   }
   const archive = body.archive ?? { mode: 'forever' }

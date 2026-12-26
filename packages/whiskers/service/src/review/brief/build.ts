@@ -9,6 +9,7 @@ import {
   HOTSPOT_LIMIT,
   HUMAN_REASON,
   LEFT_NO_TITLE,
+  LET_GO,
   LIST_LIMIT,
   MEMORY_LIMIT,
 } from './constants'
@@ -26,9 +27,14 @@ function whatIsLeft({ doneWhen, recheck, recheckReason }: BriefItem): string {
     : done
 }
 
+function letGo({ answer }: BriefItem): string {
+  const how = answer && LET_GO[answer.how]
+  return how ? ` (${how}${answer.by ? ` by @${answer.by}` : ''})` : ''
+}
+
 function itemLine(item: BriefItem): string {
   const title = item.threadUrl ? `[${item.title}](${item.threadUrl})` : item.title
-  return `- **${item.severity}** ${title} ${where(item)}${whatIsLeft(item)}`
+  return `- **${item.severity}** ${title} ${where(item)}${letGo(item)}${whatIsLeft(item)}`
 }
 
 const bodiesOf = (notes: BriefNote[], kind: string) =>

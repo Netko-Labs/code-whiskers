@@ -83,7 +83,7 @@ test('any other reply is answered later, and says where and what to look at then
   })
   expect(await reply('question', 'Which caller?')).toEqual({
     posted: POSTED,
-    next: 'The answer comes on the thread within minutes, and changes no verdict.',
+    next: expect.stringMatching(/changes no verdict\. No tool here returns it: read it on GitHub/),
   })
   expect(worker.calls.map(({ route }) => route)).toEqual(['reply', 'reply'])
 })

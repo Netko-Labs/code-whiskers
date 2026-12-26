@@ -10,13 +10,12 @@ export function consolePathOf(value: unknown): string | undefined {
   return isConsole ? `${url.pathname}${url.search}${url.hash}` : undefined
 }
 
+/** Each key is named, also without a value: the router keeps what this leaves out as it was typed. */
 export function parseSignInSearch(search: Record<string, unknown>): SignInSearch {
-  const redirect = consolePathOf(search.redirect)
-  const error = typeof search.error === 'string' ? search.error : undefined
   return {
-    ...(redirect && { redirect }),
-    ...(error && { error }),
-    ...(search.account === 'other' && { account: search.account }),
+    redirect: consolePathOf(search.redirect),
+    error: typeof search.error === 'string' ? search.error : undefined,
+    account: search.account === 'other' ? search.account : undefined,
   }
 }
 

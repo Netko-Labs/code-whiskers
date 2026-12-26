@@ -7,6 +7,7 @@ import {
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq, sql, TransactionRollbackError } from 'drizzle-orm'
 import type { ProjectSummary } from '../../queries'
+import { announce } from '../../realtime'
 import { lookSoonAt } from '../../renames'
 import { newPublicKey } from '../../tracker'
 import { tellOfProject } from './tell-studio'
@@ -63,6 +64,7 @@ export const createProject = async (
     const created = await insertProject({ name, repository, publicKey: newPublicKey() })
     if (!created) continue
     const { project, key } = created
+    announce('issues')
     void tellOfProject(project)
     askAboutLink(repository)
     return {
@@ -98,6 +100,7 @@ export const updateProject = async (id: string, patch: ProjectUpdate) => {
       .returning()
     return { before, project }
   })
+  if (project) announce('issues')
   if (before && project && project.repository !== before.repository) {
     void tellOfProject(project, before.repository)
     askAboutLink(project.repository)

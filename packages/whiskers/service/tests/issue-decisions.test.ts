@@ -86,6 +86,24 @@ describe('resolved in the next release', () => {
   })
 })
 
+describe('the release a resolve waits to be followed', () => {
+  test('is the newest one out, also when an old client failed last', async () => {
+    const issueId = await send('web@1')
+    await deploy('web@2')
+    await send('web@1')
+    expect(await decide(issueId, NEXT_RELEASE)).toMatchObject({
+      lastRelease: 'web@1',
+      resolvedInRelease: 'web@2',
+    })
+  })
+
+  test('is none where the events name none, whatever was deployed', async () => {
+    const issueId = await send(null)
+    await deploy('web@2')
+    expect(await decide(issueId, NEXT_RELEASE)).toMatchObject({ resolvedInRelease: null })
+  })
+})
+
 describe('undoing a reopen', () => {
   test('a release that shipped since the resolve still counts as the next one', async () => {
     const issueId = await send('web@1')

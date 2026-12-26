@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { whiskersLatestTelemetryQuery } from '@/integrations/whiskers'
 import { passTime } from '@/shared/pass-time'
 import { createRefresher } from './refresher'
+import { topicKeys } from './utils'
 
 const KEY = ['whiskers', 'logs']
 
@@ -77,6 +79,24 @@ describe('createRefresher', () => {
     await passTime(400)
     expect(page.reads()).toBe(2)
     page.leave()
+  })
+
+  test('the first line ever sent is known to an open page within a quarter of a minute', async () => {
+    const client = new QueryClient()
+    let lastLogAt: Date | null = null
+    const observer = new QueryObserver(client, {
+      ...whiskersLatestTelemetryQuery(undefined),
+      queryFn: async () => ({ lastLogAt, lastSpanAt: null }),
+    })
+    const unsubscribe = observer.subscribe(() => {})
+    await passTime(1)
+    const refresher = createRefresher(client)
+    lastLogAt = new Date()
+    topicKeys(['logs']).forEach(refresher.refresh)
+    await passTime(15_000)
+    expect(observer.getCurrentResult().data?.lastLogAt).toEqual(lastLogAt)
+    refresher.stop()
+    unsubscribe()
   })
 
   test('a query nobody is looking at is only marked, to be read when someone comes back', async () => {

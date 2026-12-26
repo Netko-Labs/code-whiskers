@@ -7,6 +7,11 @@ const FRAME = String.raw`\sat (?:async |new )?\S+?(?::\d| ?\()`
 const EXTRAS = String.raw`\] \{|(?: and defined)? in \S+:\d+\sStack trace:`
 
 export const PYTHON_TRACE = 'Traceback (most recent call last):'
+export const PYTHON_FRAME = 'File "'
+
+/** Python prints a group above the errors in it, and counts them behind its message. */
+export const ERROR_GROUP =
+  /\b(?<name>\w*ExceptionGroup): (?<message>.{1,1000}?) \(\d+ sub-exceptions?\)/s
 
 /** Python ends with the error. The code it shows above can read like one: `except KeyError: retry()`. */
 export const LAST_ERROR = new RegExp(
@@ -14,15 +19,19 @@ export const LAST_ERROR = new RegExp(
   's',
 )
 
+/** After the code of the last frame, one of another name: `shop.Order.DoesNotExist: x`, `StopIteration`. */
+export const LAST_RAISED = /\s(?:\w+\.)*(?<name>[A-Z]\w*)(?:: (?<message>\S.*?))?\s*$/s
+
 /**
  * How the others print what was thrown; what it was caused by comes after it. A field makes a blank
  * of every line break and keeps the indent behind it, so two blanks end a message as well. Where an
  * end is required it is looked for within 1,000 characters, all that a title holds.
  */
 export const PRINTED_ERRORS: RegExp[] = [
-  // JavaScript, the JVM, .NET, PHP: `TypeError [ERR_INVALID_ARG_TYPE]: x`, `LogicException(code: 0): x`
+  // JavaScript, the JVM, .NET, PHP: `TypeError [ERR_INVALID_ARG_TYPE]: x`, `LogicException(code: 0): x`.
+  // Prisma begins its message on the next line.
   new RegExp(
-    String.raw`\b(?<name>${NAME})(?: \[\w+\]|\(code: \d+\))?: (?<message>\S.*?)(?=\s\s|${FRAME}|${EXTRAS}|\s*$)`,
+    String.raw`\b(?<name>${NAME})(?: \[\w+\]|\(code: \d+\))?: \s?(?<message>\S.*?)(?=\s\s|${FRAME}|${EXTRAS}|\s*$)`,
     's',
   ),
   // The same without a message: `java.lang.NullPointerException`

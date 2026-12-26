@@ -96,6 +96,15 @@ describe('waitForReview', () => {
     expect(text).toContain(`Wait for ${NEWER}`)
   })
 
+  test('a wait too short to tell names the newer push, so that no agent asks for the old one for ever', async () => {
+    worker.answers('status', () => status({ head: NEWER }))
+    const { text, isError } = await wait(HEAD, 5)
+    expect(waited).toBe(5_000)
+    expect(isError).toBe(false)
+    expect(text).toContain('Call wait_for_review again with abcdef1.')
+    expect(text).toEndWith('If fedcba9 came after it, wait for that one.')
+  })
+
   test('a push nobody has confirmed yet is waited for, not called replaced', async () => {
     worker.answers('status', () =>
       status({ ...REVIEWED, state: 'none', head: null, reviewedHead: NEWER }),

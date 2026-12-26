@@ -91,6 +91,13 @@ describe('the loop over MCP', () => {
     expect(answer.next).toContain('request_review')
   })
 
+  test('review_status counts nothing while no review was finished', async () => {
+    worker.answers('status', () => status({ blockers: 0, suggestions: 0 }))
+    const answer = (await call('review_status')).json()
+    expect(answer).toMatchObject({ state: 'running', verdict: null, blockers: null })
+    expect(answer.suggestions).toBeNull()
+  })
+
   test('a push that failed too often is a person’s, and no tool sends an agent asking again', async () => {
     const error = 'Out of credit.'
     worker.answers('status', () => status({ state: 'failed', error, mayAskAgain: false }))

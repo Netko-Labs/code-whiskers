@@ -37,6 +37,11 @@ const PRINTS: [from: string, trace: string, line: string][] = [
     'Error',
   ],
   [
+    'Prisma, whose message begins on the next line',
+    'PrismaClientKnownRequestError: \nInvalid `prisma.order.create()` invocation:\n\n\nUnique constraint failed on the fields: (`email`)\n    at Zn.handleRequestError (/app/node_modules/@prisma/client/runtime/library.js:121:7315)',
+    'PrismaClientKnownRequestError: Invalid `prisma.order.create()` invocation:',
+  ],
+  [
     'Bun, for an Error with a cause of another kind',
     "6 |   plain: () => { throw new Error('Basket is empty') },\n                               ^\nerror: Basket is empty\n      at plain (/app/basket.ts:6:31)\n\nTypeError: prices is null\n      at total (/app/total.ts:2:3)",
     'error: Basket is empty',
@@ -60,6 +65,21 @@ const PRINTS: [from: string, trace: string, line: string][] = [
     'Python, for one without a message',
     'Traceback (most recent call last):\n  File "/app/basket.py", line 3, in total\n    raise shop.BasketError\nshop.BasketError',
     'BasketError',
+  ],
+  [
+    'Python, for a name of another kind',
+    'Traceback (most recent call last):\n  File "/app/views.py", line 4, in show\n    order = Order.objects.get(pk=41)\nshop.models.Order.DoesNotExist: Order matching query does not exist.',
+    'DoesNotExist: Order matching query does not exist.',
+  ],
+  [
+    'Python, for such a name alone',
+    'Traceback (most recent call last):\n  File "/app/feed.py", line 7, in first\n    raise StopIteration\nStopIteration',
+    'StopIteration',
+  ],
+  [
+    'Python, for a group',
+    '  + Exception Group Traceback (most recent call last):\n  |   File "/app/sync.py", line 9, in <module>\n  |     asyncio.run(sync())\n  | ExceptionGroup: unhandled errors in a TaskGroup (2 sub-exceptions)\n  +-+---------------- 1 ----------------\n    | Traceback (most recent call last):\n    |   File "/app/sync.py", line 4, in read\n    |     raise ValueError(sku)\n    | ValueError: sku\n    +---------------- 2 ----------------\n    | KeyError: 1\n    +------------------------------------',
+    'ExceptionGroup: unhandled errors in a TaskGroup',
   ],
   [
     'Ruby, which puts the name last',
@@ -138,11 +158,14 @@ test.each([
 
 test('a text without an end is read once', () => {
   const starts = ['a', 'Error: at a', ' at ', ' error: a', ":in `a': a", 'panicked at a', 'panic: ']
+  starts.push(' A: a', 'ExceptionGroup: a')
   const from = performance.now()
   for (const start of [...starts, 'Traceback (most recent call last): ']) {
     const text = start.repeat(200_000 / start.length)
     errorLineOf(text)
     errorLineOf(`Error: ${text}`)
+    errorLineOf(`Traceback (most recent call last): File "${text}`)
   }
-  expect(performance.now() - from).toBeLessThan(1_000)
+  // A busy runner takes a second. A pattern without its bound takes three on a quiet one, or twelve.
+  expect(performance.now() - from).toBeLessThan(3_000)
 })

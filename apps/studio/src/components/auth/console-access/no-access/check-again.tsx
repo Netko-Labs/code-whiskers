@@ -5,7 +5,10 @@ import type { CheckAgainProps } from '../lib'
 export function CheckAgain({ check }: CheckAgainProps) {
   const { state, isChecking, checkedAt, reason, checkAgain } = check
   const lastAnswer =
-    state === 'unanswered' ? reason : checkedAt && `Last checked at ${formatTimeOfDay(checkedAt)}`
+    state === 'unanswered'
+      ? reason
+      : checkedAt &&
+        `Last checked at ${formatTimeOfDay(checkedAt)}. A change on GitHub can take a minute to show.`
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

@@ -30,7 +30,7 @@ const finding = (reviewId: string, fingerprint: string, over: Partial<Finding> =
   }) as Finding
 
 /** One that people answered after the round that raised it. */
-const answered = (reviewId: string, fingerprint: string, over: Partial<Finding> = {}) =>
+const answered = (reviewId: string, fingerprint: string, over: Partial<AnsweredFinding> = {}) =>
   finding(reviewId, fingerprint, {
     threadUrl: 'https://github.com/a/b/pull/1#discussion_r2',
     ...over,
@@ -158,14 +158,17 @@ describe('buildMergeBrief', () => {
     expect(again?.waived).toEqual([])
   })
 
-  test('one that was answered in the round that raised it is named too, and none of them twice', () => {
+  test('one that was answered in the round that raised it is named too, with by whom, once', () => {
+    const at = new Date('2026-12-24T09:00:00Z')
+    const byAna = { answer: { how: 'resolved', by: 'ana', at } } as const
     const brief = buildMergeBrief({
       pr: 'a/b#1',
       reviews: [
         review('r1', 1, {
           answered: [
-            answered('r1', 'wf_gone', { severity: 'critical', doneWhen: 'codes have six digits' }),
+            answered('r1', 'wf_gone', { ...byAna, severity: 'critical', doneWhen: 'it has six' }),
             answered('r1', 'wf_small', { severity: 'low' }),
+            answered('r1', 'wf_deleted', { answer: { how: 'gone', by: null, at } }),
             answered('r1', 'wf_open'),
           ],
         }),
@@ -180,11 +183,12 @@ describe('buildMergeBrief', () => {
     expect(brief?.waived.map(({ title }) => title)).toEqual([
       'Title wf_gone',
       'Title wf_answered',
+      'Title wf_deleted',
       'Title wf_dismissed',
     ])
-    expect(brief?.markdown).toContain(
-      '- **critical** [Title wf_gone](https://github.com/a/b/pull/1#discussion_r2) `src/otp.ts:9` — done when codes have six digits\n',
-    )
+    expect(brief?.markdown).toMatch(/wf_gone.+9` \(resolved by `@ana`\) — done when it has six\n/)
+    expect(brief?.markdown).toMatch(/wf_deleted.+9` \(comment deleted\)\n/)
+    expect(brief?.markdown).toContain('- **high** Title wf_dismissed `src/otp.ts:9`\n')
     expect(brief?.open.map(({ title }) => title)).toEqual(['Title wf_back', 'Title wf_open'])
     expect(brief?.rounds.at(-1)?.withdrawn).toEqual(['Title wf_wrong', LEFT_NO_TITLE])
   })

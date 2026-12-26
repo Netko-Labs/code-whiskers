@@ -55,6 +55,16 @@ describe('a push that was not read', () => {
     expect(words).toContain(`was not reviewed. ${summary}`)
   })
 
+  test('was passed over before any was read: that says nothing of the pushes after it', async () => {
+    const summary = 'A newer push arrived before this one was reviewed.'
+    const first = review('aaaaaaa', 1, { status: 'superseded', summary, loopVerdict: null })
+    const wordsOn = async (state: 'open' | 'merged') =>
+      (await open({ at: first.id, pushes: [SECOND, first], pullRequest: { state } })).words
+    for (const state of ['open', 'merged'] as const) {
+      expect(await wordsOn(state)).toContain('Findings No push had been read to the end by then.')
+    }
+  })
+
   test('never passes for a clean one, when nothing holds the push before it', async () => {
     const note = 'As of round 1, aaaaaaa, the last review that finished.'
     const clean = review('aaaaaaa', 1, { loopVerdict: 'mergeable', verdict: 'approve', round: 1 })

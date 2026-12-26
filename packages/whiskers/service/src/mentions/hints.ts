@@ -9,7 +9,9 @@ export const commandList = (): string => `Write one of these, on a finding or in
 - \`${callBot('remember')} [kind]: <note>\` keeps a note for later reviews, about the file or, in the conversation, the repository
 - anything else is a question, and is answered
 
-Or react to the comment that raised a finding: 👎 is \`ignore\`, 🚀 is \`fix\`, 😕 asks why.`
+Or react to the comment that raised a finding: 👎 is \`ignore\`, 🚀 is \`fix\`, 😕 asks why.
+
+A reply without a command settles a suggestion. A finding that blocks stays open until a push fixes it, somebody ignores it, or its conversation is resolved.`
 
 export const rememberUsage = (): string =>
   `Say what to remember: \`${callBot('remember')} rule: money is integer cents\`. Kinds: rule, preference, dont-flag, context (the default), lesson.`
