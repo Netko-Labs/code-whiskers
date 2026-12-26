@@ -34,7 +34,7 @@ export function DataRowText({ title, description, isWhole }: DataRowTextProps) {
         <span
           data-slot="row-description"
           className={cn(
-            'tap-room min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs',
+            'ring-room tap-room min-w-0 flex-1 truncate text-muted-foreground @max-2xl/list:text-2xs',
             isWhole && '@max-2xl/list:whitespace-normal @max-2xl/list:break-words',
           )}
         >

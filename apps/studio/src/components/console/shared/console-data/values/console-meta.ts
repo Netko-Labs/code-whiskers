@@ -90,13 +90,17 @@ export const CUT_NOTES: Partial<Record<CountSource, string>> = {
 /** Studio answers for alerts itself; the rest is the worker's. */
 export const WORKER_SOURCES: ItemSource[] = ['issues', 'reviews', 'logs']
 
-/** Studio answers these by the organizations someone is in: a sync changes them only with that list. */
+/**
+ * Studio answers these by the organizations someone is in, or for the person alone: a sync changes
+ * them only with that list, if at all.
+ */
 export const READS_BY_ACCESS: ReadonlySet<unknown> = new Set([
   ALERTS_KEY,
   ALERT_FIRINGS_KEY,
   ALERT_PREVIEW_KEY,
   'instance',
   'integrations',
+  'keys',
   'memory',
   'memory-activity',
   'saved-queries',

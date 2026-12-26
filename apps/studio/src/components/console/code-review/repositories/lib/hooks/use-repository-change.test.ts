@@ -58,6 +58,31 @@ describe('a setting of a repository', () => {
     expect(page.shown()).toEqual([true, true])
   })
 
+  test('switched on and off again in a moment arrives in that order', async () => {
+    const page = setUp()
+    const answers: (() => void)[] = []
+    answer.mockImplementation((async (_url: string, init: RequestInit) => {
+      page.requests.push({ body: JSON.parse(String(init.body)), shown: page.shown() })
+      return new Promise((resolve) => answers.push(() => resolve(saved())))
+    }) as unknown as typeof fetch)
+    const answerNext = async () => {
+      answers.shift()?.()
+      await Bun.sleep(1)
+    }
+    const off = page.change(web, { isWatched: false })
+    const on = page.change({ ...web, isWatched: false }, { isWatched: true })
+    await Bun.sleep(1)
+    expect(page.requests.map(({ body }) => body)).toEqual([{ isWatched: false }])
+    await answerNext()
+    expect(page.requests.map(({ body }) => body)).toEqual([
+      { isWatched: false },
+      { isWatched: true },
+    ])
+    await answerNext()
+    expect(await Promise.all([off, on])).toEqual([true, true])
+    expect(page.shown()).toEqual([true, true])
+  })
+
   test('goes back by itself when studio says no, with the reason', async () => {
     const page = setUp(new Response('{"message":"you have no access to it"}', { status: 403 }))
     expect(await page.change(web, { isWatched: false })).toBe(false)

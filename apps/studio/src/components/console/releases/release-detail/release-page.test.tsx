@@ -71,6 +71,12 @@ test('a release says a thing once, and a commit of this moment has no age yet', 
   expect(html).not.toContain('0s ago')
 })
 
+test('whether it broke something and whether it is out stand out from what is muted', async () => {
+  expect(await show()).toContain(
+    '<span class="text-foreground">Nothing new broke in it. No deploy or event says where it runs.</span>',
+  )
+})
+
 test('without events there is no last one, and events that name no user are not "0 people"', async () => {
   const deployed = await show()
   expect(deployed).toContain('No event is stored for it.')

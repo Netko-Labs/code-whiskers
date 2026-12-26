@@ -28,7 +28,7 @@ export function ConsoleSidebar() {
 
       <ConsoleSearchButton />
 
-      <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pt-1">
+      <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 py-1">
         <ConsoleNavList />
       </div>
 

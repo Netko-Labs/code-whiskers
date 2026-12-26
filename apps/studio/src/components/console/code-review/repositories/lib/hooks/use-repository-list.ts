@@ -44,7 +44,7 @@ export function useRepositoryList({ tab, query }: RepositoryFilter): RepositoryL
     scope,
     groups: groupByOwner(shown),
     entries,
-    counts: data && !isUnread ? tabCounts(data) : undefined,
+    counts: data && !isUnread ? tabCounts(entries, query) : undefined,
     isRefreshFailed: repositories.isRefetchError,
     reviews: reviewed.data ? 'ready' : reviewed.isError ? 'failed' : 'pending',
     retry: useRetryFailed(),

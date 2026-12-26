@@ -1,7 +1,7 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { formatDuration } from '../../shared/telemetry-time'
 import { lengthOf, mergeIntervals } from '../lib'
-import { type GroupRowProps, repeatMarks, spokenLine, WATERFALL_GRID } from './lib'
+import { type GroupRowProps, repeatMarks, spokenLine, UNDRAWN_SPAN, WATERFALL_GRID } from './lib'
 import { RowName } from './row-name'
 import { SpanBar } from './span-bar'
 
@@ -27,7 +27,10 @@ export function RepeatsRow({ row, durationMs, onToggle, onKeyDown }: GroupRowPro
       aria-label={spokenLine({ name, service, isServiceShown, took, count })}
       onClick={() => onToggle(row)}
       onKeyDown={onKeyDown}
-      className="focus-ring-inset relative scroll-mt-8 cursor-default transition-colors duration-fast [contain-intrinsic-size:auto_30px] [content-visibility:auto] hover:bg-surface-hover"
+      className={cn(
+        'focus-ring-inset relative scroll-mt-8 cursor-default transition-colors duration-fast hover:bg-surface-hover',
+        UNDRAWN_SPAN,
+      )}
     >
       <div className={cn(WATERFALL_GRID, 'h-row-compact @max-xl/list:h-auto @max-xl/list:py-2')}>
         <RowName

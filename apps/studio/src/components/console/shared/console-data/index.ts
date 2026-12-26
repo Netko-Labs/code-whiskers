@@ -31,6 +31,7 @@ export {
   settingsLabelFor,
   sourceStateOf,
   statusFor,
+  teammateOf,
   unansweredOf,
 } from './utils'
 export * from './values'

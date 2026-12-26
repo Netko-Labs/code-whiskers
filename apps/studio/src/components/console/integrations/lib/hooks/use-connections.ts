@@ -14,8 +14,9 @@ import {
 } from '@/integrations/whiskers'
 import { slugOf } from '@/shared/github-url'
 import { isInScope, isUnknownScope, useOrganizationScope } from '../../../shared/console-scope'
+import { useIsRevealed } from '../../../shared/reveal'
 import { LAST_DAY } from '../constants'
-import type { ConnectionMap } from '../types'
+import type { ConnectionGroup, ConnectionMap } from '../types'
 import {
   agentsConnection,
   destinationsConnection,
@@ -24,6 +25,14 @@ import {
   githubConnection,
   telemetryConnection,
 } from '../utils'
+
+const isLoading = ({ entries }: ConnectionGroup): boolean =>
+  entries.some(({ status }) => status === 'loading')
+
+const asLoading = ({ label, entries }: ConnectionGroup): ConnectionGroup => ({
+  label,
+  entries: entries.map(({ name }) => ({ name, status: 'loading' })),
+})
 
 /** What feeds the organization picked, or all of them, and what they feed. */
 export function useConnections(): ConnectionMap {
@@ -53,49 +62,53 @@ export function useConnections(): ConnectionMap {
   const { isPending, errorUpdateCount } = reviewer
   const worker = { data: null, isPending, errorUpdateCount }
 
+  const groups: ConnectionGroup[] = [
+    {
+      label: 'Coming in',
+      entries: [
+        entryOf('GitHub', [orgs, repositories, worker], () =>
+          githubConnection(
+            (orgs.data ?? []).filter(({ login }) => isInScope(scope, { organization: login })),
+            (repositories.data ?? []).filter((repository) =>
+              isInScope(scope, { repository: slugOf(repository) }),
+            ),
+            instance.data?.githubApp.installUrl,
+            reviewer.isError ? undefined : reviewer.data?.github,
+          ),
+        ),
+        entryOf('Error SDKs', [projects], () =>
+          errorsConnection(
+            (projects.data ?? []).filter(({ id }) => isInScope(scope, { projectId: id })),
+          ),
+        ),
+        entryOf(
+          'Logs and traces',
+          scope.value ? [projects, services, telemetry] : [services, telemetry],
+          () => telemetryConnection(services.data ?? [], telemetry.data),
+        ),
+      ],
+    },
+    {
+      label: 'Going out',
+      entries: [
+        entryOf('Alert destinations', destinationReads, () =>
+          destinationsConnection(
+            (destinations.data ?? []).filter(({ organization }) =>
+              isInScope(scope, { organization }),
+            ),
+            orgs.data?.length !== 0,
+          ),
+        ),
+        entryOf('Coding agents', [keys], () => agentsConnection(keys.data ?? [])),
+      ],
+    },
+  ]
+  // On a phone a line grows by one when it is known, and would push those under it one by one.
+  const isRevealed = useIsRevealed(groups.some(isLoading))
+
   return {
     scope,
     isUnknown: isUnknownScope(scope, { repositories: repositories.data, organizations: orgs.data }),
-    groups: [
-      {
-        label: 'Coming in',
-        entries: [
-          entryOf('GitHub', [orgs, repositories, worker], () =>
-            githubConnection(
-              (orgs.data ?? []).filter(({ login }) => isInScope(scope, { organization: login })),
-              (repositories.data ?? []).filter((repository) =>
-                isInScope(scope, { repository: slugOf(repository) }),
-              ),
-              instance.data?.githubApp.installUrl,
-              reviewer.isError ? undefined : reviewer.data?.github,
-            ),
-          ),
-          entryOf('Error SDKs', [projects], () =>
-            errorsConnection(
-              (projects.data ?? []).filter(({ id }) => isInScope(scope, { projectId: id })),
-            ),
-          ),
-          entryOf(
-            'Logs and traces',
-            scope.value ? [projects, services, telemetry] : [services, telemetry],
-            () => telemetryConnection(services.data ?? [], telemetry.data),
-          ),
-        ],
-      },
-      {
-        label: 'Going out',
-        entries: [
-          entryOf('Alert destinations', destinationReads, () =>
-            destinationsConnection(
-              (destinations.data ?? []).filter(({ organization }) =>
-                isInScope(scope, { organization }),
-              ),
-              orgs.data?.length !== 0,
-            ),
-          ),
-          entryOf('Coding agents', [keys], () => agentsConnection(keys.data ?? [])),
-        ],
-      },
-    ],
+    groups: isRevealed ? groups : groups.map(asLoading),
   }
 }

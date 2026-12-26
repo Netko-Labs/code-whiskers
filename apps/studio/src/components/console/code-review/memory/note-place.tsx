@@ -5,7 +5,7 @@ export function NotePlace({ note }: NotePlaceProps) {
     <span className="flex flex-wrap items-baseline gap-x-2 text-2xs text-muted-foreground">
       {placeOf(note)}
       {note.paths.map((path) => (
-        <code key={path} className="break-all font-mono text-body">
+        <code key={path} className="wrap-anywhere font-mono text-body">
           {path}
         </code>
       ))}

@@ -4,6 +4,7 @@ import { type AttributeListProps, attributeEntries, nameParts } from './lib'
 
 /** Every attribute in full: names in a quiet margin, values in the reader's ink. */
 export function AttributeList({ attributes, onPick, pickLabel }: AttributeListProps) {
+  const room = cn('py-0.5', onPick && 'pointer-coarse:py-2.5')
   return (
     <dl className="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 font-mono text-xs leading-5">
       {attributeEntries(attributes).map(({ key, value, isLong, isPickable }) => (
@@ -11,7 +12,7 @@ export function AttributeList({ attributes, onPick, pickLabel }: AttributeListPr
           key={key}
           className={cn('col-span-2 grid', isLong ? 'gap-1 py-1' : 'grid-cols-subgrid')}
         >
-          <dt className="min-w-0 break-words py-0.5 text-muted-foreground">
+          <dt className={cn('min-w-0 break-words text-muted-foreground', room)}>
             {nameParts(key).map((part, index) => (
               <Fragment key={index}>
                 {part}
@@ -34,12 +35,12 @@ export function AttributeList({ attributes, onPick, pickLabel }: AttributeListPr
                 type="button"
                 title={`${pickLabel} ${key}: ${value}`}
                 onClick={() => onPick(key, value)}
-                className="focus-ring -mx-1 max-w-full break-words rounded-sm px-1 py-0.5 text-left underline decoration-transparent underline-offset-2 transition-colors hover:bg-surface-hover hover:decoration-current"
+                className="focus-ring -mx-1 max-w-full break-words rounded-sm px-1 py-0.5 pointer-coarse:py-2.5 text-left underline decoration-transparent underline-offset-2 transition-colors hover:bg-surface-hover hover:decoration-current"
               >
                 {value}
               </button>
             ) : (
-              <span className="block break-words py-0.5">{value}</span>
+              <span className={cn('block break-words', room)}>{value}</span>
             )}
           </dd>
         </div>

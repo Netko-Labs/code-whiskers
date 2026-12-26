@@ -9,7 +9,7 @@ const FIGURES =
 /** Numbers on the marks they were counted from; side by side where the row is folded. */
 export function ServiceMetric({ figures, columns, cursor, children }: ServiceMetricProps) {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-1 @max-2xl/list:flex-row-reverse @max-2xl/list:items-center @max-2xl/list:gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-1 pointer-coarse:gap-4 @max-2xl/list:flex-row-reverse @max-2xl/list:items-center @max-2xl/list:gap-4">
       <div className={FIGURES}>{figures}</div>
       <TimePlot
         columns={columns}

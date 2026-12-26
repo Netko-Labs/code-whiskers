@@ -7,6 +7,10 @@ import { HOUR_MS, MINUTE_MS, SECOND_MS } from '@/shared/format-date'
 export const WATERFALL_GRID =
   'grid grid-cols-[minmax(200px,38%)_minmax(0,1fr)_64px] items-center gap-x-3 pr-3 @max-3xl/list:grid-cols-[44%_minmax(0,1fr)_64px] @max-xl/list:grid-cols-[minmax(0,1fr)_auto] @max-xl/list:gap-x-2'
 
+/** Not drawn while it is out of sight, a line holds the height it has in either layout. */
+export const UNDRAWN_SPAN =
+  '[contain-intrinsic-size:auto_var(--row-compact)] [content-visibility:auto] @max-xl/list:[contain-intrinsic-size:auto_44px]'
+
 /** Quiet beside the name, but still legible on the surface of the selected line. */
 export const QUIET_TEXT = 'text-muted-foreground group-aria-selected/row:text-foreground'
 

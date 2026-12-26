@@ -18,7 +18,7 @@ export function TriggerOption({
         type="button"
         aria-pressed={isChosen}
         onClick={onToggle}
-        className="focus-ring -mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 text-left transition-colors duration-fast hover:bg-surface-hover"
+        className="focus-ring -mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 pointer-coarse:sm:py-2.5 text-left transition-colors duration-fast hover:bg-surface-hover"
       >
         <span
           className={cn(

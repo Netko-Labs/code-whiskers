@@ -7,6 +7,7 @@ import type {
   WhiskersTracePoint,
   WhiskersTraceStats,
 } from '@/integrations/whiskers'
+import { upperFirst } from '@/shared/letter-case'
 import { searchText } from '../../../shared/console-routing'
 import {
   formatDuration,
@@ -74,7 +75,9 @@ export function suggestTraceViewName(search: TraceSearch): string {
     search.minMs && `over ${formatLimit(search.minMs)}`,
     search.q && `“${search.q}”`,
   ]
-  return (parts.filter(Boolean).join(' · ') || 'All traces').slice(0, 80)
+  const name = parts.filter(Boolean).join(' · ') || 'All traces'
+  const isNamed = search.service || search.environment
+  return (isNamed ? name : upperFirst(name)).slice(0, 80)
 }
 
 /** The usual steps, and whatever a link asked for beside them. */

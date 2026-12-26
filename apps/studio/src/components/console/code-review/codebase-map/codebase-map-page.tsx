@@ -14,7 +14,7 @@ export function CodebaseMapPage({ search }: CodebaseMapPageProps) {
 
   return (
     <Page>
-      {!!map.total && <TopbarMeta>{formatInteger(map.total)}</TopbarMeta>}
+      {map.rows.length > 0 && <TopbarMeta>{formatInteger(map.rows.length)}</TopbarMeta>}
       {hasNothingToFilter ? <ScopeOnlyToolbar /> : <CodebaseMapToolbar filter={filter} />}
       <CodebaseMapBody map={map} filter={filter} />
     </Page>

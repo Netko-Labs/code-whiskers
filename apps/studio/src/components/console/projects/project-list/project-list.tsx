@@ -22,7 +22,7 @@ export function ProjectList() {
 
   return (
     <Page>
-      {projects.length > 0 && <TopbarMeta>{formatInteger(projects.length)}</TopbarMeta>}
+      {shown.length > 0 && <TopbarMeta>{formatInteger(shown.length)}</TopbarMeta>}
       {(projects.length > 0 || isLoading) && (
         <TopbarActions>
           <Link to="/console/projects/new" className={buttonVariants({ size: 'sm' })}>

@@ -17,6 +17,7 @@ export function CodebaseMapToolbar({ filter }: CodebaseMapToolbarProps) {
         label="Critical and high"
         icon={IconAlertTriangle}
         title="Directories with a finding that held a merge"
+        isOnly
         isOn={filter.isBlockingOnly}
         onToggle={filter.toggleBlocking}
       />

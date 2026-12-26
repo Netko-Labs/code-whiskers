@@ -40,7 +40,7 @@ export function LoadNote({
             <button
               type="button"
               onClick={onRetry}
-              className={cn(INLINE_LINK, 'tap-area ml-1 whitespace-nowrap font-medium')}
+              className={cn(INLINE_LINK, 'ml-1 whitespace-nowrap font-medium')}
             >
               {label}
             </button>

@@ -34,3 +34,15 @@ test('ending the other sessions says whether they ended', async () => {
   expect(failed?.isFailure).toBe(true)
   expect(failed?.message).toStartWith('Your other browsers are still signed in: the server')
 })
+
+test('a double click ends the other sessions once, and the next press asks again', async () => {
+  const fetched = spyOn(globalThis, 'fetch').mockImplementation((async () =>
+    Response.json({ status: true })) as unknown as typeof fetch)
+  await Promise.all([signOutOthersOrSay(), signOutOthersOrSay()])
+  const afterTwoClicks = fetched.mock.calls.length
+  await signOutOthersOrSay()
+  const afterAnother = fetched.mock.calls.length
+  fetched.mockRestore()
+
+  expect([afterTwoClicks, afterAnother]).toEqual([1, 2])
+})

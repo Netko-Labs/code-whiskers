@@ -1,4 +1,5 @@
 import { buttonVariants } from '@code-whiskers/ui/components/button'
+import { cn } from '@code-whiskers/ui/lib/utils'
 import { IconGitCommit } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import { formatAgo, formatDateTime } from '@/shared/format-date'
@@ -22,7 +23,7 @@ export function EventBar({ issue, state }: IssueEventProps) {
         </h2>
         {event && (
           <div className="flex min-w-0 whitespace-pre text-2xs text-muted-foreground">
-            <span className="tap-room min-w-0 truncate">
+            <span className="ring-room tap-room min-w-0 truncate">
               <time
                 dateTime={event.receivedAt.toISOString()}
                 title={formatDateTime(event.receivedAt)}
@@ -71,7 +72,11 @@ export function EventBar({ issue, state }: IssueEventProps) {
           <Link
             to="/console/traces/$traceId"
             params={{ traceId: event.traceId }}
-            className={buttonVariants({ variant: 'outline', size: 'xs' })}
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'xs' }),
+              /* Known last: on a line of its own it would push the steps from under a thumb. */
+              '@max-2xl:order-last',
+            )}
           >
             <IconGitCommit stroke={1.75} />
             Open the trace

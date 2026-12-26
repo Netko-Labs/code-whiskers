@@ -10,7 +10,7 @@ export function ProjectHeader({ project }: ProjectSectionProps) {
     <PageHeader
       lead={<StateRing {...projectRing(project)} label={undefined} size="lg" />}
       title={project.name}
-      description={headlineOf(project)}
+      description={<span className="text-foreground">{headlineOf(project)}</span>}
       meta={
         <>
           {project.repository && (

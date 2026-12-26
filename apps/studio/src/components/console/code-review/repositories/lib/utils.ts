@@ -68,9 +68,13 @@ export function shownRepositories(
   )
 }
 
-export function tabCounts(repositories: Repository[]): Record<RepositoryTab, number> {
-  const on = repositories.filter(({ isWatched }) => isWatched).length
-  return { all: repositories.length, on, paused: repositories.length - on }
+/** How many each tab lists while this is searched for. */
+export function tabCounts(
+  entries: RepositoryEntry[],
+  query: string,
+): Record<RepositoryTab, number> {
+  const count = (tab: RepositoryTab) => shownRepositories(entries, { tab, query }).length
+  return { all: count('all'), on: count('on'), paused: count('paused') }
 }
 
 export function groupByOwner(entries: RepositoryEntry[]): RepositoryGroup[] {

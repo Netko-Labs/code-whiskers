@@ -1,4 +1,3 @@
-import { Skeleton } from '@code-whiskers/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
@@ -12,7 +11,7 @@ import {
   nothingOutWords,
   standingOut,
 } from '../lib'
-import { BriefLine } from './brief-line'
+import { BriefLine, BriefLineSkeleton } from './brief-line'
 import { BriefMerger } from './brief-merger'
 import { BriefPlaces } from './brief-places'
 import { BriefUnchecked } from './brief-unchecked'
@@ -46,9 +45,9 @@ export function MergeBrief({ thread, onToggle }: FindingsPartProps) {
             <span className="text-body">{nothingOutWords(thread)}</span>
           </BriefLine>
         )}
+        {brief.isPending && <BriefLineSkeleton />}
         <BriefMerger thread={thread} />
       </dl>
-      {brief.isPending && <Skeleton className="h-4 w-2/3" />}
       {brief.isLoadingError && <LoadNote onRetry={retry}>What to look at did not load.</LoadNote>}
     </Section>
   )

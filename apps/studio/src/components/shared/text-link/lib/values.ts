@@ -1,6 +1,12 @@
-/** Inside a sentence color alone does not tell a link from the words around it. */
-export const INLINE_LINK =
+/**
+ * In a text somebody wrote, where links may stand on neighbouring lines: with a finger's area each
+ * would cover the one above it, so these stay as high as their line.
+ */
+export const PROSE_LINK =
   'focus-ring rounded-sm text-foreground underline decoration-rule-strong underline-offset-4 transition-colors hover:decoration-foreground'
+
+/** Inside a sentence color alone does not tell a link from the words around it. */
+export const INLINE_LINK = `tap-area ${PROSE_LINK}`
 
 /** A name, an id or a number that leads somewhere looks like the evidence it is until pointed at. */
 export const QUIET_LINK =

@@ -1,5 +1,6 @@
 import type { InfiniteData } from '@tanstack/react-query'
 import type { AlertRule } from '@/integrations/alerts-api'
+import type { Member } from '@/integrations/studio-api'
 import type {
   WhiskersIssue,
   WhiskersIssuePage,
@@ -8,6 +9,8 @@ import type {
   WhiskersPullRequest,
 } from '@/integrations/whiskers'
 import type { ConsoleItem, ConsoleOrg, TriageBucket } from '../console-model'
+
+export type Teammate = Pick<Member, 'id' | 'name' | 'image'>
 
 /**
  * `stale` still shows its last answer, `missing` never had one, `refused` was told no: none of them

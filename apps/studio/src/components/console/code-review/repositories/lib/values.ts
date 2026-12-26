@@ -59,13 +59,13 @@ export const PATH_LIST: Record<PathListKey, PathListCopy> = {
   docsPaths: {
     what: 'counts as docs',
     hint: `${PATTERNS_HINT} With no pattern, nothing is skipped.`,
-    none: 'no pattern',
+    none: 'No pattern',
     start: DEFAULT_DOCS_PATHS,
   },
   unreviewedPaths: {
     what: 'is not reviewed',
     hint: `${PATTERNS_HINT} Lock files, build output, generated and vendored code and binaries are never read, unless ! takes one back. A change counts from the next push, or from Re-run on a check.`,
-    none: 'none',
+    none: 'None',
     start: [],
   },
 }

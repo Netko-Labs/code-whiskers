@@ -27,7 +27,7 @@ export function NoteEvidence({ note }: NoteEvidenceProps) {
                 href={source.href}
                 target="_blank"
                 rel="noreferrer"
-                className={cn(ROW_CONTROL, INLINE_LINK, 'tap-area')}
+                className={cn(ROW_CONTROL, INLINE_LINK)}
               >
                 {source.label}
               </a>

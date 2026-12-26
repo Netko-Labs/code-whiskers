@@ -31,7 +31,7 @@ export type ConnectionEntry = { name: string } & (
   | ({ status: 'ready' } & Connection)
 )
 
-type ConnectionGroup = {
+export type ConnectionGroup = {
   label: string
   entries: ConnectionEntry[]
 }

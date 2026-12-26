@@ -148,7 +148,8 @@ function identityOf(runs: ServiceRunRow[]): ServiceIdentity {
 
 /**
  * Spans give requests, errors and latency; logs give volume. A service that only logs still
- * gets a row, with an empty request series.
+ * gets a row, with an empty request series, and so does one whose spans are all within requests of
+ * others: only its runs tell of it.
  */
 export function mergeServiceStats(
   totals: ServiceTotalRow[],
@@ -161,10 +162,12 @@ export function mergeServiceStats(
   const pointsOf = Map.groupBy(points, (row) => row.service)
   const linesOf = Map.groupBy(logs, (row) => row.service)
   const runsOf = Map.groupBy(runs, (row) => row.service)
-  return [...new Set([...totalOf.keys(), ...linesOf.keys()])]
+  return [...new Set([...totalOf.keys(), ...linesOf.keys(), ...runsOf.keys()])]
     .map((service) => {
       const total = totalOf.get(service)
       const lines = linesOf.get(service) ?? []
+      const own = runsOf.get(service) ?? []
+      const seen = [total, ...lines, ...own].map((row) => row?.lastSeen ?? null)
       return {
         service,
         requests: total?.requests ?? 0,
@@ -173,8 +176,8 @@ export function mergeServiceStats(
         p95Ms: total?.p95Ms ?? null,
         logs: lines.reduce((sum, row) => sum + row.logs, 0),
         logErrors: lines.reduce((sum, row) => sum + row.logErrors, 0),
-        lastSeen: lines.reduce((seen, row) => latest(seen, row.lastSeen), total?.lastSeen ?? null),
-        ...identityOf(runsOf.get(service) ?? []),
+        lastSeen: seen.reduce(latest, null),
+        ...identityOf(own),
         points: fillPoints(pointsOf.get(service) ?? [], lines, plan),
       }
     })

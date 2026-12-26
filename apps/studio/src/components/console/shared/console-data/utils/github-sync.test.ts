@@ -4,6 +4,7 @@ import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { alertFiringsQuery, alertPreviewQuery, alertRulesQuery } from '@/integrations/alerts-api'
 import { ResponseError } from '@/integrations/observability'
 import {
+  apiKeysQuery,
   instanceHealthQuery,
   instanceQuery,
   integrationsQuery,
@@ -97,6 +98,7 @@ describe('refetchAfterSync', () => {
       memoryQuery().queryKey,
       memoryActivityQuery().queryKey,
       savedQueriesQuery().queryKey,
+      apiKeysQuery().queryKey,
       instanceQuery().queryKey,
       instanceHealthQuery().queryKey,
       studioStorageQuery().queryKey,

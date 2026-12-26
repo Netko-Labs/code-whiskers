@@ -40,9 +40,9 @@ export function PullRequestPlace({ pull, repository, isPaused }: PullRequestPlac
   ].filter(({ content }) => content)
 
   return (
-    <span className="flex min-w-0 flex-1 gap-1.5 overflow-hidden text-2xs text-muted-foreground">
+    <span className="flex min-w-0 flex-1 gap-1 overflow-hidden text-2xs text-muted-foreground">
       {parts.map(({ key, content, className }, index) => (
-        <span key={key} className={cn('flex gap-1.5', className ?? 'shrink-0')}>
+        <span key={key} className={cn('flex gap-1', className ?? 'shrink-0')}>
           {index > 0 && <span aria-hidden>·</span>}
           {content}
         </span>

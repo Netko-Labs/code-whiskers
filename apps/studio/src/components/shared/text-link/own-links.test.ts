@@ -32,6 +32,22 @@ test('a link that cuts itself short still answers a finger above and below it', 
   expect(cut).toEqual([])
 })
 
+test('a line that truncates around a link leaves room for its ring', async () => {
+  const cut = await pathsWhere('components', (text) =>
+    [...text.matchAll(/<span[^>]*tap-room[^'"]*/g)].some(([line]) => !line.includes('ring-room')),
+  )
+  expect(cut).toEqual([])
+})
+
+test('a text cut after some lines has no room below, where the next line would show', async () => {
+  const shown = await pathsWhere('components', (text) =>
+    [...text.matchAll(/(['"])(?:(?!\1).)*line-clamp(?:(?!\1).)*\1/g)].some(([classes]) =>
+      /tap-room|\bp[by]?-\d/.test(classes),
+    ),
+  )
+  expect(shown).toEqual([])
+})
+
 test('the arrow up and out is only on what leaves CodeWhiskers', async () => {
   const found = await pathsWhere(
     'components',

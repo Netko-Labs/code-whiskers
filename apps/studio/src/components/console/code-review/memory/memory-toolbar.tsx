@@ -7,10 +7,17 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from '@/components/shared/toolbar'
-import type { MemoryKind } from '@/integrations/studio-api'
+import type { MemoryKind, MemoryNote } from '@/integrations/studio-api'
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../../scope-picker'
-import { KIND_META, KIND_ORDER, type MemoryToolbarProps, TAB_LABEL, toggleKind } from './lib'
+import {
+  isShown,
+  KIND_META,
+  KIND_ORDER,
+  type MemoryToolbarProps,
+  TAB_LABEL,
+  toggleKind,
+} from './lib'
 
 export function MemoryToolbar({ view }: MemoryToolbarProps) {
   const { search, update, tab, filter, inScope } = view
@@ -19,10 +26,8 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
   const isBare = isCounted && tab !== 'activity' && !view.isFiltered && inScope[tab].length === 0
   const [draft, setDraft] = useDebouncedText(search.q ?? '', (q) => update({ q: q || undefined }))
   const toggle = (kind: MemoryKind) => update({ kind: toggleKind(search.kind, kind) })
-  const countOf = (kind: MemoryKind) =>
-    tab === 'activity' || !isCounted
-      ? undefined
-      : inScope[tab].filter((note) => note.kind === kind).length
+  const countOf = (notes: MemoryNote[], kinds = filter.kinds) =>
+    isCounted ? notes.filter((note) => isShown(note, { ...filter, kinds })).length : undefined
 
   return (
     <Toolbar>
@@ -34,14 +39,14 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
           {
             key: 'active',
             label: TAB_LABEL.active,
-            count: isCounted ? inScope.active.length : undefined,
+            count: countOf(inScope.active),
             isActive: tab === 'active',
             onSelect: () => update({ tab: undefined }),
           },
           {
             key: 'retired',
             label: TAB_LABEL.retired,
-            count: isCounted ? inScope.retired.length : undefined,
+            count: countOf(inScope.retired),
             isActive: tab === 'retired',
             onSelect: () => update({ tab: 'retired' }),
           },
@@ -62,7 +67,7 @@ export function MemoryToolbar({ view }: MemoryToolbarProps) {
             options={KIND_ORDER.map((kind) => ({
               value: kind,
               label: KIND_META[kind].plural,
-              count: countOf(kind),
+              count: tab === 'activity' ? undefined : countOf(inScope[tab], [kind]),
             }))}
             selected={filter.kinds}
             onToggle={(kind) => toggle(kind as MemoryKind)}

@@ -6,7 +6,7 @@ import { isPickingText } from '../../shared/text-selection'
 import { offsetLabel, type TraceLogRowProps } from './lib'
 
 const ROW =
-  'grid w-full grid-cols-[64px_44px_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-1.5 text-left font-mono text-muted-foreground text-xs leading-[18px] @max-xl/list:grid-cols-[auto_auto_minmax(0,1fr)] @max-xl/list:gap-y-0.5 @max-xl/list:py-2'
+  'grid w-full grid-cols-[64px_44px_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-1.5 pointer-coarse:@min-xl/list:py-[11px] text-left font-mono text-muted-foreground text-xs leading-[18px] @max-xl/list:grid-cols-[auto_auto_minmax(0,1fr)] @max-xl/list:gap-y-0.5 @max-xl/list:py-2'
 
 /** A line where it was written along the trace; a click selects the span that wrote it. */
 export function TraceLogRow({ line, trace, node, isSelected, onSelect }: TraceLogRowProps) {

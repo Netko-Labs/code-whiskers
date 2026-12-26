@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { AlertRule, AlertRuleInput } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
-import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
+import type {
+  WhiskersProject,
+  WhiskersProjectEnvironments,
+  WhiskersRelease,
+} from '@/integrations/whiskers'
 import { resolveScope, UNSCOPED } from '../../../shared/console-scope'
 import type { RuleDraft, RuleEditorSearchInput } from './types'
 import {
@@ -208,13 +212,23 @@ test('a window made elsewhere stays one of the options', () => {
 test('an environment is suggested without a release, and before anything was sent from it', () => {
   const release = (projectId: string, version: string, place: string) =>
     ({ projectId, release: version, environments: [{ name: place }] }) as WhiskersRelease
-  const watched = suggestionsOf(
-    [release('7', '1.4.0', 'canary'), release('8', '2.0.0', 'elsewhere')],
-    ['production', 'worker'],
-    draft({ isAnyProject: false, projectIds: ['7'] }),
-  )
+  const report = (projectId: string, ...environments: string[]) =>
+    ({ projectId, environments }) as WhiskersProjectEnvironments
+  const suggested = (watched: Partial<RuleDraft>) =>
+    suggestionsOf(
+      [release('7', '1.4.0', 'canary'), release('8', '2.0.0', 'elsewhere')],
+      [report('7', 'production', 'worker'), report('8', 'beta', 'production')],
+      draft(watched),
+    )
+  const watched = suggested({ isAnyProject: false, projectIds: ['7'] })
   expect(watched.environments).toEqual(['production', 'worker', 'canary', 'staging', 'development'])
   expect(watched.releases).toEqual(['1.4.0'])
+  expect(suggested({ isAnyProject: true }).environments.slice(0, 4)).toEqual([
+    'beta',
+    'production',
+    'worker',
+    'canary',
+  ])
 })
 
 describe('templates and search', () => {

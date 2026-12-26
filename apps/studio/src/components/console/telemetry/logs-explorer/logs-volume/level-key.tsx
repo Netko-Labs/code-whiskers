@@ -8,7 +8,11 @@ export function LevelKey({ levels, totals, onChange }: LevelKeyProps) {
   const { bands } = bandsOf(levels)
 
   return (
-    <div role="group" aria-label="Levels" className="flex gap-x-3 max-md:flex-wrap md:flex-col">
+    <div
+      role="group"
+      aria-label="Levels"
+      className="flex gap-x-3 max-md:w-full max-md:flex-wrap md:flex-col"
+    >
       {LEVEL_BANDS.map((band) => {
         const isOn = bands.includes(band.key)
         const isOff = bands.length > 0 && !isOn

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { QueryClient } from '@tanstack/react-query'
 import { type AlertRule, alertPreviewQuery, alertRuleQuery } from '@/integrations/alerts-api'
 import { ResponseError } from '@/integrations/observability'
 import {
@@ -23,16 +24,18 @@ const ORGS = [
 const UNSAVED = 'aria-label="Not saved yet"'
 const PROJECT = { id: '7', name: 'hive', repository: 'umbrella/hive', keys: [] } as unknown
 
+const seed = (queryClient: QueryClient, projects: WhiskersProject[] | 'failed') => {
+  queryClient.setQueryData(organizationsQuery().queryKey, ORGS)
+  queryClient.setQueryData(integrationsQuery().queryKey, [])
+  const { queryKey } = whiskersProjectsQuery()
+  if (projects === 'failed') failRead(queryClient, queryKey)
+  else queryClient.setQueryData(queryKey, projects)
+}
+
 const open = (start: RuleEditorSearch, projects: WhiskersProject[] | 'failed', search = '') =>
   renderPage(<RuleEditorPage start={start} />, {
     search,
-    seed: (queryClient) => {
-      queryClient.setQueryData(organizationsQuery().queryKey, ORGS)
-      queryClient.setQueryData(integrationsQuery().queryKey, [])
-      const { queryKey } = whiskersProjectsQuery()
-      if (projects === 'failed') failRead(queryClient, queryKey)
-      else queryClient.setQueryData(queryKey, projects)
-    },
+    seed: (queryClient) => seed(queryClient, projects),
   })
 
 describe('a new rule for one project', () => {
@@ -59,9 +62,35 @@ describe('a new rule for one project', () => {
     expect(html).not.toContain(UNSAVED)
   })
 
+  test('among hundreds is there, with a field to find the others by', async () => {
+    const others = Array.from({ length: 300 }, (_, index) => ({
+      ...(PROJECT as WhiskersProject),
+      id: String(1000 + index),
+      name: `api-${1000 + index}`,
+    }))
+    const html = await open(start, [...others, PROJECT as WhiskersProject])
+    expect(html).toMatch(/aria-pressed="true"[^>]*><span[^>]*>hive</)
+    expect(html).toContain('aria-label="Find a project"')
+    expect(proseOf(html)).toContain('280 more: type a part of the name.')
+    expect(await open(start, [PROJECT as WhiskersProject])).not.toContain('Find a project')
+  })
+
   test('a rule for any project needs no list of them', async () => {
     expect(await open({ template: 'new-issues' }, 'failed')).toContain(UNSAVED)
   })
+})
+
+test('what the projects report is read once, for the suggestions and for the note', async () => {
+  const clients: QueryClient[] = []
+  await renderPage(<RuleEditorPage start={{}} />, {
+    seed: (queryClient) => {
+      seed(queryClient, [PROJECT as WhiskersProject])
+      clients.push(queryClient)
+    },
+  })
+  const reads = clients.flatMap((client) => client.getQueryCache().getAll())
+  const names = reads.map(({ queryKey }) => String(queryKey[1]))
+  expect(names.filter((name) => name.endsWith('environments'))).toEqual(['project-environments'])
 })
 
 describe('a new rule starts where the console is looking', () => {

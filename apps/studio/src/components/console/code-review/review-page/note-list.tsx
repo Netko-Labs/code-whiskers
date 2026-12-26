@@ -20,9 +20,11 @@ export function NoteList({ notes }: NoteListProps) {
               to="/console/memory"
               search={{ q: noteQuery(body) }}
               title={body}
-              className={cn(QUIET_LINK, 'tap-room line-clamp-2 max-w-[72ch] text-body')}
+              className={cn(QUIET_LINK, 'block max-w-[72ch] text-body')}
             >
-              <CodeText>{body}</CodeText>
+              <span className="line-clamp-2">
+                <CodeText>{body}</CodeText>
+              </span>
             </Link>
           </li>
         ))}

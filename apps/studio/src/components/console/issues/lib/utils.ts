@@ -11,6 +11,7 @@ import {
   type WhiskersProject,
   type WhiskersRelease,
 } from '@/integrations/whiskers'
+import { upperFirst } from '@/shared/letter-case'
 import { searchText } from '../../shared/console-routing'
 import { shortRelease } from '../../shared/issue-lifecycle'
 import { STATUS_WORDS } from '../../shared/saved-view'
@@ -94,7 +95,7 @@ function describeIssueSearch({ kind, search }: SavedIssueView): string[] {
 }
 
 export function suggestedViewName(view: SavedIssueView): string {
-  const name = describeIssueSearch(view).join(' · ')
+  const name = upperFirst(describeIssueSearch(view).join(' · '))
   return name.length > VIEW_NAME_LIMIT ? `${name.slice(0, VIEW_NAME_LIMIT - 1)}…` : name
 }
 

@@ -268,3 +268,11 @@
     margin-block: -12px;
   }
 }
+
+/* The same for the ring of a link in a line that truncates. */
+@utility ring-room {
+  @media (pointer: fine) {
+    padding: 4px;
+    margin: -4px;
+  }
+}

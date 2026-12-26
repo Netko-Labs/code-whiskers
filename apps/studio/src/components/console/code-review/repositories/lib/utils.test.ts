@@ -57,7 +57,8 @@ describe('the list', () => {
     expect(names('paused')).toEqual(['mokafor/dotfiles'])
     expect(names('all', 'rust')).toEqual(['Acme/api'])
     expect(names('all', ' ACME/w ')).toEqual(['Acme/web'])
-    expect(tabCounts([web, api, dots])).toEqual({ all: 3, on: 2, paused: 1 })
+    expect(tabCounts(entries, '')).toEqual({ all: 3, on: 2, paused: 1 })
+    expect(tabCounts(entries, 'dot')).toEqual({ all: 1, on: 0, paused: 1 })
   })
 
   test('stands under its owners, the last pushed first', () => {

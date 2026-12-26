@@ -1,7 +1,7 @@
 import { Skeleton } from '@code-whiskers/ui/components/skeleton'
-import { KeyValueSkeleton, PAGE_COLUMNS, Page, SectionSkeleton } from '@/components/shared/page'
-import { ActivitySkeleton } from '../shared/item-activity'
+import { PAGE_COLUMNS, Page } from '@/components/shared/page'
 import { EventSkeleton } from './issue-event'
+import { IssueRailSkeleton } from './issue-rail'
 import { TimelineSkeleton } from './issue-timeline'
 
 /** The layout of the page before any of it is known. */
@@ -42,14 +42,7 @@ export function IssueDetailSkeleton() {
             <EventSkeleton />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-8">
-          <SectionSkeleton>
-            <ActivitySkeleton />
-          </SectionSkeleton>
-          <SectionSkeleton>
-            <KeyValueSkeleton rows={4} />
-          </SectionSkeleton>
-        </div>
+        <IssueRailSkeleton />
       </div>
     </Page>
   )

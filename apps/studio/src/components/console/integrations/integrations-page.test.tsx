@@ -149,3 +149,14 @@ test('whose services report is not known without the projects, which is not "non
   expect(words).not.toContain('Set it up')
   expect(await read('', withoutProjects)).toContain('1 of 5 connections did not load')
 })
+
+test('the lines are known together: one that grows by a line moves none that stands', async () => {
+  const withoutKeys = (change: (queryClient: QueryClient, queryKey: readonly unknown[]) => void) =>
+    read('', (queryClient) => {
+      const { queryKey } = apiKeysQuery()
+      queryClient.removeQueries({ queryKey })
+      change(queryClient, queryKey)
+    })
+  expect(await withoutKeys(() => undefined)).not.toContain('#acme-ops')
+  expect(await withoutKeys(failRead)).toContain('#acme-ops')
+})
