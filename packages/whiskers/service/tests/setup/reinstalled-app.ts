@@ -6,6 +6,7 @@ let slug = 'acme-reviewer'
 let isRefusing = false
 let leftOfTheHour = 5_000
 const asked: string[] = []
+const OTHER_APP = 'dependabot[bot]'
 
 // Octokit gives GitHub seconds to get to know a token it has just made; here nobody waits for that.
 const RealDate = Date
@@ -25,7 +26,7 @@ const seconds = (count: number) => {
 
 const missing = () => Response.json({ message: 'Not Found' }, { status: 404 })
 
-function github({ pathname }: URL, headers: Headers): Response {
+function github({ pathname }: URL, method: string, headers: Headers): Response {
   asked.push(pathname)
   if (isRefusing) seconds(10)
   if (pathname.endsWith('/installation')) {
@@ -42,12 +43,11 @@ function github({ pathname }: URL, headers: Headers): Response {
   if (pathname === '/graphql') return Response.json({ data: { viewer: { login: token } } })
   if (pathname.endsWith('/pulls/404')) return missing()
   if (pathname.endsWith('/check-runs')) return Response.json({ id: 1, app: { slug } })
-  if (pathname.endsWith('/comments')) {
+  if (pathname.endsWith('/issues/1/comments')) {
     return Response.json({ id: 1, user: { login: `${slug}[bot]`, type: 'Bot' } })
   }
-  if (pathname.endsWith('/assignees')) {
-    return Response.json({ id: 1, user: { login: 'ana', type: 'User' } })
-  }
+  // Whoever opened the pull request, or wrote the comment or the review.
+  if (method !== 'GET') return Response.json({ id: 1, user: { login: OTHER_APP, type: 'Bot' } })
   const side = { sha: token, ref: 'feature', repo: { full_name: 'acme/shop' } }
   return Response.json({ head: side, base: side, state: 'open', title: 'A pull request' })
 }
@@ -56,7 +56,7 @@ globalThis.fetch = Object.assign(
   async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input)
     if (url.hostname !== 'api.github.com') throw new TypeError(`no network for ${url.hostname}`)
-    const answer = github(url, new Headers(init?.headers))
+    const answer = github(url, init?.method ?? 'GET', new Headers(init?.headers))
     answer.headers.set('x-ratelimit-limit', '5000')
     answer.headers.set('x-ratelimit-remaining', String(leftOfTheHour))
     answer.headers.set('x-ratelimit-reset', String(Math.ceil(Date.now() / 1_000) + 600))
@@ -125,16 +125,32 @@ seconds(60 * 60)
 told.events = [told.events, await hearsOfThreads()].flat()
 told.ownNames = [...ownNames, isOwnName()]
 
-const writes = async (path: string) => {
+const writes = async (route: string) => {
   const hour = await octokitFor('acme', 'shop')
-  await hour.request(`POST /repos/acme/shop/${path}`)
+  await hour.request(route.replace('/', '/repos/{owner}/{repo}/'), {
+    owner: 'acme',
+    repo: 'shop',
+    issue_number: 1,
+    pull_number: 1,
+    comment_id: 1,
+    review_id: 1,
+  })
   return isOwnName()
 }
 slug = 'acme-owl'
-told.ownNamesWritten = [isOwnName(), await writes('check-runs')]
+told.ownNamesWritten = [isOwnName(), await writes('POST /check-runs')]
 slug = 'acme-fox'
-told.ownNamesWritten = [told.ownNamesWritten, isOwnName(), await writes('issues/1/comments')].flat()
-told.authorOfAPull = [await writes('issues/1/assignees'), isBotLogin('ana', 'code-whiskers')]
+told.ownNamesWritten = [
+  told.ownNamesWritten,
+  isOwnName(),
+  await writes('POST /issues/{issue_number}/comments'),
+].flat()
+told.ownNameKept = [
+  await writes('POST /issues/{issue_number}/assignees'),
+  await writes('PATCH /issues/comments/{comment_id}'),
+  await writes('PUT /pulls/{pull_number}/reviews/{review_id}/dismissals'),
+]
+told.isOtherAppOurs = isBotLogin(OTHER_APP, 'code-whiskers')
 
 isRefusing = true
 const before = tokens()

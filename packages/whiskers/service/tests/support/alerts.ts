@@ -82,7 +82,11 @@ export async function addReview(patch: Partial<typeof reviewTable.$inferInsert> 
 export const addPullRequest = (state: 'open' | 'closed' | 'merged', number = 7) =>
   db.insert(pullRequestTable).values({ owner: 'acme', repo: 'shop', number, state })
 
-export const addFinding = (reviewId: string, severity: 'low' | 'medium' | 'high' | 'critical') =>
+export const addFinding = (
+  reviewId: string,
+  severity: 'low' | 'medium' | 'high' | 'critical',
+  fingerprint?: string,
+) =>
   db.insert(findingTable).values({
     reviewId,
     file: 'src/a.ts',
@@ -90,4 +94,5 @@ export const addFinding = (reviewId: string, severity: 'low' | 'medium' | 'high'
     category: 'bug',
     title: 'Off by one',
     body: '',
+    fingerprint,
   })

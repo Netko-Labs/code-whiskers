@@ -45,14 +45,30 @@ export const failureOf = (delivery: Promise<unknown>): Promise<string | null> =>
     ({ message }: Error) => message,
   )
 
-/** Its branch is built anew on other code: GitHub takes our approval back, and may show the change elsewhere. */
-export async function rebased(pull: FakePull, letter: string, diff = pull.diff): Promise<void> {
-  github.isRewritten = true
+/** GitHub takes our approval back when the branch is another one. */
+async function replaced(pull: FakePull, letter: string, patch: Partial<FakePull>): Promise<void> {
   for (const review of github.reviews) {
     if (review.number === pull.number && review.state === 'APPROVED') review.state = 'DISMISSED'
   }
-  change(pull, { diff })
+  change(pull, patch)
   await pushed(pull, sha(letter))
+}
+
+/** Its branch is built anew on other code, which may show the change elsewhere. */
+export async function rebased(pull: FakePull, letter: string, diff = pull.diff): Promise<void> {
+  github.isRewritten = true
+  await replaced(pull, letter, { diff })
+}
+
+/** The base branch is merged into it, alone or with commits: `push` is all that is new since. */
+export async function merged(
+  pull: FakePull,
+  letter: string,
+  push: string,
+  diff = pull.diff,
+): Promise<void> {
+  github.isRewritten = false
+  await replaced(pull, letter, { push, diff })
 }
 
 /** Joins stack 119 as its third layer, `seconds` ago. The worker has not heard of it yet. */

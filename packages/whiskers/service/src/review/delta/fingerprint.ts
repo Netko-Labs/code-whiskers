@@ -1,11 +1,32 @@
 import { createHash } from 'node:crypto'
 import { type Review, ReviewSchema } from '@code-whiskers/whiskers-domain'
-import { oldPathOf, pathOf, readHunk, readSection, sectionsOf } from '../chunk'
-import type { FileOfChange, HunkMove, ReadChange } from './types'
+import {
+  type DiffHunk,
+  type DiffLine,
+  oldPathOf,
+  pathOf,
+  readHunk,
+  readSection,
+  sectionsOf,
+} from '../chunk'
+import type { Delta, FileOfChange, HunkMove, KnownFile, MergedFiles, ReadChange } from './types'
 
 /** Says how much of a renamed file stayed, which a line in another part of it changes. */
 const SIMILARITY = /^(?:dis)?similarity index /
 const BLOB_IDS = /^index (\w+)\.\.(\w+)/
+
+/**
+ * The lines that a hunk adds and takes out, each run of them by itself. Those around them are not
+ * the change's: where the base branch wrote other ones, the file has another version.
+ */
+function runsOf({ lines }: DiffHunk): DiffLine[][] {
+  const runs: DiffLine[][] = [[]]
+  for (const line of lines) {
+    if (line.sign === ' ') runs.push([])
+    else runs.at(-1)?.push(line)
+  }
+  return runs.filter((run) => run.length > 0)
+}
 
 /**
  * One file of a change. Its text leaves out what a rebase writes anew: the numbers of the lines, and
@@ -20,20 +41,23 @@ function readFile(section: string): FileOfChange | null {
   if (read.length === 0) return { path, text: JSON.stringify(said), kept: null }
   const [, from, to] = said.flatMap((line) => BLOB_IDS.exec(line) ?? [])
   if (!from || !to) return null
+  const runs = read.flatMap(runsOf)
   const text = JSON.stringify([
     said.map((line) => line.replace(BLOB_IDS, 'index')),
-    read.map(({ heading, lines }) => [heading, ...lines.map((line) => line.text)]),
+    runs.map((run) => run.map((line) => line.text)),
   ])
-  return { path, text, kept: { from, to, starts: read.map(({ lines }) => lines[0]?.newLine ?? 0) } }
+  const starts = runs.map(([first]) => first?.newLine ?? 0)
+  const lengths = runs.map((run) => run.filter(({ sign }) => sign === '+').length)
+  return { path, text, kept: { from, to, starts, lengths } }
 }
 
 /** A file that became a link is in a diff twice. What it was made from stands in the first of them. */
 const firstOfEach = <T>(files: [path: string, found: T][]) => new Map(files.toReversed())
 
 /**
- * What to know a change again by, on another commit or base branch: a fingerprint of its lines and
- * those around them, and of each file which version it was made to, which one it leads to and where
- * its hunks begin. Null when there is no change, or none that can be read.
+ * What to know a change again by, on another commit or base branch: a fingerprint of the lines it
+ * adds and takes out, and of each file which version it was made to, which one it leads to and where
+ * each run of those lines begins. Null when there is no change, or none that can be read.
  */
 export function changeIn(diff: string): ReadChange | null {
   const files = sectionsOf(diff).map(readFile)
@@ -49,6 +73,16 @@ export function changeIn(diff: string): ReadChange | null {
 
 /** GitHub shortens the id of a version, and to more letters once the repository has grown. */
 const isSameVersion = (one: string, other: string) => one.startsWith(other) || other.startsWith(one)
+
+/**
+ * Whether the base branch left a file alone since it was `read`. Its version is the one that the pull
+ * request's diff, `whole`, starts from, or where that has no line of the file the one a push ends at.
+ */
+export function isLeftAlone(read: KnownFile, push: string, whole: string | undefined): boolean {
+  const now = whole === undefined ? null : readFile(whole)
+  const version = now?.kept?.from ?? readFile(push)?.kept?.to
+  return version !== undefined && isSameVersion(read.from, version)
+}
 
 /**
  * Of two changes that read alike, the files made from another version now: the base branch changed
@@ -68,10 +102,6 @@ export function rebasedFiles(then: ReadChange, now: ReadChange): string[] | null
   return rebased
 }
 
-/** Whether two diffs are about one change on one version of the files. */
-export const isOneChange = (one: ReadChange, other: ReadChange): boolean =>
-  one.fingerprint === other.fingerprint && rebasedFiles(one, other)?.length === 0
-
 /**
  * What a stored review knows of its change. Another version of the worker may have written the row.
  * What the schema makes of it has no file named `__proto__`, so it only judges.
@@ -80,36 +110,56 @@ export const storedChange = ({ readChange }: Pick<Review, 'readChange'>): ReadCh
   ReviewSchema.shape.readChange.safeParse(readChange).success ? readChange : null
 
 /**
- * What is known of a change when only what a push brought was looked at, after the `last` review:
- * nothing, where that one was not sure of its own. Each file keeps the version it was read as a change
- * of, whatever it was called: where a merge brought another one, a rebase will have it read. A file is
- * left out that is part of the change since, though no line of it was in the push: nobody read it.
+ * What is known of a change when only what a push brought was looked at, after the `last` review: no
+ * more than that one knew of its own.
  */
 export function knownAfter(
   last: Pick<Review, 'readChange'>,
   now: ReadChange | null,
-  push: string,
 ): ReadChange | null {
   const then = storedChange(last)
-  if (!then || !now) return null
-  const before = new Map(Object.entries(then.files))
-  const pushed = firstOfEach(sectionsOf(push).map((section) => [pathOf(section), section]))
-  const files = Object.entries(now.files).flatMap(([file, kept]) => {
-    const section = pushed.get(file)
-    const known =
-      before.get(file) ?? (section && (before.get(oldPathOf(section)) ?? readFile(section)?.kept))
-    return known ? [[file, { ...kept, from: known.from }] as const] : []
-  })
-  return { ...now, files: Object.fromEntries(files) }
+  return then && now && { ...now, fingerprint: then.fingerprint && now.fingerprint }
 }
 
-/** Where the hunks of a change went that is the same as before. */
+/**
+ * The files of the change that the base branch changed as well since the `last` review: a merge in
+ * this push made them from another version than the one they were read on, whatever they were called
+ * then. Or it kept its own side, and no line of them is the author's: nobody has read what that takes
+ * back. None where one of the two reviews is not sure of its change.
+ */
+export function mergedFiles(
+  last: Pick<Review, 'readChange'>,
+  now: ReadChange | null,
+  { raw, own }: Pick<Delta, 'raw' | 'own'>,
+): MergedFiles {
+  const then = storedChange(last)
+  const merged: MergedFiles = { again: [], begun: [] }
+  if (!then || !now) return merged
+  const before = new Map(Object.entries(then.files))
+  const pushed = firstOfEach(sectionsOf(raw ?? '').map((section) => [pathOf(section), section]))
+  const authors = new Set(sectionsOf(own).map(pathOf))
+  for (const [file, { from }] of Object.entries(now.files)) {
+    const section = pushed.get(file)
+    const read = before.get(file) ?? (section && before.get(oldPathOf(section)))
+    const known = read ?? (section && readFile(section)?.kept)
+    if (known && isSameVersion(known.from, from)) continue
+    const files = !read && authors.has(file) ? merged.begun : merged.again
+    files.push(file)
+  }
+  return merged
+}
+
+/** Where the lines of a change went that is the same as before, with as many lines in each run. */
 export function movesSince(then: ReadChange, now: ReadChange): ReadonlyMap<string, HunkMove[]> {
   const before = new Map(Object.entries(then.files))
   return new Map(
-    Object.entries(now.files).map(([file, { starts }]) => [
+    Object.entries(now.files).map(([file, { starts, lengths = [] }]) => [
       file,
-      starts.map((to, at) => ({ from: before.get(file)?.starts[at] ?? to, to })),
+      starts.map((to, at) => ({
+        from: before.get(file)?.starts[at] ?? to,
+        to,
+        length: lengths[at] ?? 0,
+      })),
     ]),
   )
 }

@@ -3,6 +3,7 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import { announce } from '../../realtime'
 import {
+  isOfAnother,
   isPullRequest,
   lockReviewState,
   only,
@@ -47,15 +48,14 @@ export const recordPullRequest = async (
     await lockReviewState(tx)
     const facts = askedAs ? told : await underCurrentName(tx, told)
     await followRepository(tx, facts, askedAs ?? facts)
-    const [known] = await tx
+    const [row] = await tx
       .select()
       .from(pullRequestTable)
       .where(isPullRequest({ ...facts, prNumber: facts.number }))
-    const isLate =
-      known && (known.updatedAt > facts.updatedAt || (!askedAs && isUndecided(known, facts)))
-    if (known?.syncedAt && isLate) {
+    const isLate = row && (row.updatedAt > facts.updatedAt || (!askedAs && isUndecided(row, facts)))
+    if (row?.syncedAt && isLate) {
       return {
-        pull: known,
+        pull: row,
         isNewBase: false,
         isNewStack: false,
         replacement: null,
@@ -63,6 +63,8 @@ export const recordPullRequest = async (
         isNews: false,
       }
     }
+    // One of another repository, which had the name before, says nothing of this one.
+    const known = row && isOfAnother(row, facts.repositoryId) ? undefined : row
     const isNewStack =
       known !== undefined &&
       facts.state === 'open' &&
@@ -75,11 +77,11 @@ export const recordPullRequest = async (
       ...(isNewStack && { stackDueAt: new Date() }),
     }
     const pull = only(
-      known
+      row
         ? await tx
             .update(pullRequestTable)
             .set(values)
-            .where(eq(pullRequestTable.id, known.id))
+            .where(eq(pullRequestTable.id, row.id))
             .returning()
         : await tx.insert(pullRequestTable).values(values).returning(),
     )

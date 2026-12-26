@@ -2,6 +2,7 @@ import { createLogger } from '@code-whiskers/logger'
 import { mapWithConcurrency, type TokenTally } from '../shared/llm'
 import { asCode, listed, plural } from '../shared/words'
 import { pathOf, sectionsOf, splitChunk, type UnreadPart } from './chunk'
+import { withoutCoverage } from './coverage'
 import type { SecondLook } from './delta'
 import { failureReasonOf, isUselessAnswer } from './failures'
 import { mergeReviews, reviewChunk } from './llm'
@@ -27,21 +28,45 @@ function exceptSettled(settled: number): string {
   return `, but ${settled === 1 ? 'one blocker of it is' : `${settled} blockers of it are`} settled`
 }
 
-/** Said of a push that only merged the base branch, or touched only what no review reads. */
-export function nothingNewSince(sha: string, settled = 0): string {
-  return `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}; the last review still stands${exceptSettled(settled)}.`
+/** The console knows it by these words, and so does whoever reads the check. */
+function readAgainNote(again: string[]): string {
+  const names = listed(again.map(asCode), MAX_NAMED)
+  return `${plural(again.length, 'file')} read again that the base branch changed as well: ${names}.`
 }
 
-/** Said of a rebase or a new base branch that left the change as it was read `where`. */
+/** Said above what the reviewer made of a push, when it was shown such files as well. */
+export const withReadAgain = (summary: string, again: string[]): string =>
+  again.length > 0 ? `${readAgainNote(again)}\n${summary}` : summary
+
+/** Said of a push that brought nothing of the author's that a review reads. */
+export function nothingNewSince(sha: string, settled = 0, again: string[] = []): string {
+  const nothing = `Nothing reviewable of this pull request changed since ${sha.slice(0, 7)}`
+  const stands = `the last review still stands${exceptSettled(settled)}.`
+  return again.length > 0
+    ? `${nothing}, with ${readAgainNote(again)} For the rest ${stands}`
+    : `${nothing}; ${stands}`
+}
+
+/** Said of a merge, a rebase or a new base branch that left the change as it was read `where`. */
 export function sameChangeAs(where: string, { again, isWhole, settled }: SecondLook): string {
   const same = `The same change as ${where}`
   const stands = `that review still stands${exceptSettled(settled)}.`
-  if (again.length > 0) {
-    return `${same}, with ${plural(again.length, 'file')} read again that the base branch changed as well: ${listed(again.map(asCode), MAX_NAMED)}. For the rest ${stands}`
-  }
+  if (again.length > 0) return `${same}, with ${readAgainNote(again)} For the rest ${stands}`
   return isWhole
     ? `${same}, so it was not read again; ${stands}`
     : `${same}. For the rest ${stands}`
+}
+
+const SAME_CHANGE = /^The same change as (?:in [0-9a-f]{7}|on the old base branch)/
+const READ_AGAIN =
+  /^(?:.+, with )?([\d,]+ files? read again) that the base branch changed as well: /
+
+/** The same in short, for a title. Of a stored review nothing but its summary says it. */
+export function originOf(summary: string): string {
+  const [said = ''] = withoutCoverage(summary).split('\n')
+  const [same = ''] = SAME_CHANGE.exec(said) ?? []
+  const [, again] = READ_AGAIN.exec(said) ?? []
+  return [same.replace('The', 'the'), again].filter(Boolean).join(', with ')
 }
 
 function combineOutcomes(outcomes: ChunkOutcome[]): ChunkOutcome {

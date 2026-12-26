@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { db } from '@code-whiskers/whiskers-repository'
-import { evaluateRule } from '../src/alerts'
+import { evaluateRule, previewCondition } from '../src/alerts'
 import { addFinding, addPullRequest, addReview, ago, HOUR, MIN, NOW, rule } from './support/alerts'
 
 const NEEDS_HUMAN = { triggers: ['needs_human' as const] }
 const MERGEABLE = { triggers: ['mergeable' as const] }
+const BLOCKED = { triggers: ['blocking_review' as const] }
+const BLOCKS = { verdict: 'request_changes', loopVerdict: 'needs_changes', round: 1 } as const
 const refsOf = async (patch: Parameters<typeof rule>[0]) =>
   (await evaluateRule(rule(patch), NOW)).firings.map((firing) => firing.subject.ref)
 
@@ -102,6 +104,12 @@ describe('a pull request becomes mergeable', () => {
     expect(firings.map(({ text }) => text)).toEqual(['Retry webhooks\nRound 3 · nothing blocks'])
   })
 
+  test('in a new repository, whatever was said of another one that had its name', async () => {
+    await addReview({ repositoryId: 900, loopVerdict: 'mergeable', completedAt: ago(HOUR) })
+    const ready = await addReview({ repositoryId: 901, loopVerdict: 'mergeable' })
+    expect(await refsOf(MERGEABLE)).toEqual([ready])
+  })
+
   test('belongs to the installation that owns the repository', async () => {
     await addReview({ owner: 'someone-else', loopVerdict: 'mergeable' })
     expect(await refsOf(MERGEABLE)).toEqual([])
@@ -125,19 +133,17 @@ describe('a finished review', () => {
 
   test('of a push that is read again is told only when it ends another way', async () => {
     const failed = { triggers: ['review_failed' as const] }
-    const blocked = { triggers: ['blocking_review' as const] }
     const push = { headSha: 'abc1234', verdict: null }
     const first = await addReview({ ...push, status: 'failed', completedAt: ago(MIN) })
     await addReview({ ...push, status: 'failed', completedAt: ago(MIN / 2) })
     expect(await refsOf(failed)).toEqual([first])
 
-    const blocks = await addReview({
-      ...push,
-      verdict: 'request_changes',
-      completedAt: ago(MIN / 3),
-    })
-    await addReview({ ...push, verdict: 'request_changes', completedAt: ago(MIN / 4) })
-    expect(await refsOf(blocked)).toEqual([blocks])
+    const blocks = await addReview({ ...push, ...BLOCKS, completedAt: ago(MIN / 3) })
+    await addReview({ ...push, ...BLOCKS, completedAt: ago(MIN / 4) })
+    expect(await refsOf(BLOCKED)).toEqual([blocks])
+    const worse = await addReview({ ...push, ...BLOCKS, completedAt: ago(MIN / 5) })
+    await addFinding(worse, 'high', 'rate')
+    expect(await refsOf(BLOCKED)).toEqual([blocks, worse])
 
     const next = await addReview({ headSha: 'def5678', status: 'failed', completedAt: ago(1) })
     expect(await refsOf(failed)).toEqual([first, next])
@@ -165,5 +171,48 @@ describe('a finished review', () => {
     await addFinding(id, 'high')
     const { firings } = await evaluateRule(rule({ triggers: ['blocking_review'] }), NOW)
     expect(firings[0]?.text).toBe('Retry webhooks\n2 blocking findings open')
+  })
+})
+
+describe('a review that needs changes', () => {
+  /** One that ended so many seconds ago, with these findings by severity and fingerprint. */
+  const blocks = async (
+    seconds: number,
+    round: number,
+    ...found: `${'high' | 'low'} ${string}`[]
+  ) => {
+    const id = await addReview({ ...BLOCKS, round, completedAt: ago(seconds * 1_000) })
+    for (const finding of found) {
+      const [severity, fingerprint] = finding.split(' ') as ['high' | 'low', string]
+      await addFinding(id, severity, fingerprint)
+    }
+    return id
+  }
+
+  test('is told once per round, and in one that goes on only of a blocker new in it', async () => {
+    const first = await blocks(60, 1, 'high rate', 'low unit')
+    await blocks(50, 1, 'high rate', 'low unit', 'low total')
+    expect(await refsOf(BLOCKED)).toEqual([first])
+
+    const worse = await blocks(40, 1, 'high rate', 'high unit')
+    await addReview({ status: 'failed', completedAt: ago(35_000) })
+    await blocks(30, 1, 'high unit')
+    expect(await refsOf(BLOCKED)).toEqual([first, worse])
+
+    const pushed = await blocks(20, 2, 'high unit')
+    expect(await refsOf(BLOCKED)).toEqual([first, worse, pushed])
+    expect(await previewCondition(rule(BLOCKED), NOW)).toMatchObject({ count: 3 })
+  })
+
+  test('is told again in the same round when nothing blocked in between', async () => {
+    const first = await blocks(60, 1, 'high rate')
+    await addReview({
+      verdict: 'approve',
+      loopVerdict: 'mergeable',
+      round: 1,
+      completedAt: ago(50_000),
+    })
+    const again = await blocks(40, 1, 'high rate')
+    expect(await refsOf(BLOCKED)).toEqual([first, again])
   })
 })

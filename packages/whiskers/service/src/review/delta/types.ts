@@ -2,40 +2,61 @@ import type { Review } from '@code-whiskers/whiskers-domain'
 
 /** What a review keeps of the change it has read, to know it again. */
 export type ReadChange = NonNullable<Review['readChange']>
+export type KnownFile = ReadChange['files'][string]
+
+/** `change` is null when GitHub does not say of which versions the diff is made. */
+export type ChangeOfCommit = {
+  diff: string
+  change: ReadChange | null
+}
 
 /** `text` is all that must be the same, `kept` null for a file without lines to show. */
 export type FileOfChange = {
   path: string
   text: string
-  kept: ReadChange['files'][string] | null
-}
-
-/** What lies between the last reviewed commit and this one, when that review is one to go on from. */
-export type Delta = Pushed | SameChange
-
-/** A push after a review: `own` is the pull request's part of it, `raw` all GitHub compares. */
-export type Pushed = {
-  from: string
-  own: string
-  raw: string
+  kept: KnownFile | null
 }
 
 /**
- * The change that review has read, now on another commit or another base branch. GitHub compares a
- * rebased commit with nothing, so there is no `raw`. `own` is what the change does to the files that
- * the base branch changed as well, and `moves` says by file where its hunks went.
+ * What lies between the last reviewed commit and this one, when that review is one to go on from.
+ * `own` is the author's part of it, and `raw` all that GitHub compares: null after a rebase, when
+ * that is nothing. `moves` is there when the pull request's change is the one that was read, and says
+ * by file where its lines went.
  */
-export type SameChange = {
+export type Delta = {
   from: string
   own: string
-  raw: null
-  moves: ReadonlyMap<string, HunkMove[]>
+  raw: string | null
+  moves?: ReadonlyMap<string, HunkMove[]>
 }
 
-/** The line a hunk began at, and the one it begins at now. */
+/**
+ * The change a review has read, now on another commit or another base branch. `again` are the files
+ * that the base branch changed as well.
+ */
+export type SameChange = Required<Delta> & { again: string[] }
+
+/**
+ * Files of a change that the base branch changed as well, of which all that the change does is read:
+ * `again`, or for the first time where the author has only `begun` to change them.
+ */
+export type MergedFiles = { again: string[]; begun: string[] }
+
+/**
+ * The lines of a file that a pull request changes: those its diff has `shown` at the head, and the
+ * `runs` of them at the last reviewed commit. `isAll` where nobody else has changed it since.
+ */
+export type OwnLines = {
+  isAll: boolean
+  shown: ReadonlySet<number>
+  runs: readonly { from: number; to: number }[]
+}
+
+/** The line that a run of changed lines began at, the one it begins at now, and how many it has. */
 export type HunkMove = {
   from: number
   to: number
+  length: number
 }
 
 /**

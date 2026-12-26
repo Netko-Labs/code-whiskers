@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { changeIn } from './fingerprint'
 import { narrowDelta } from './narrow'
 import { isWrittenIn, placeAfter } from './place'
 
@@ -53,6 +54,50 @@ describe('narrowDelta after a merge from the base branch', () => {
   test('keeps a file whose name git quotes, however the other diff writes it', () => {
     const quoted = `diff --git "a/a\\tb.ts" "b/a\\tb.ts"\n--- "a/a\\tb.ts"\n+++ "b/a\\tb.ts"\n${THEIRS}`
     expect(narrowDelta(quoted, PR_DIFF)).toBe(quoted)
+  })
+
+  test.each([
+    ['mode', 'src/cart.ts', 'old mode 100644\nnew mode 100755\n'],
+    ['name', 'src/shop.ts', 'rename from src/cart.ts\nrename to src/shop.ts\n'],
+  ])('keeps another %s of a file only when the pull request gives it', (_, path, given) => {
+    const push = `diff --git a/src/cart.ts b/${path}\n${given}`
+    const own = PR_DIFF.replaceAll('src/cart.ts', path)
+    expect(narrowDelta(push, own)).toBe('')
+    expect(narrowDelta(push, own.replace('--- a/', `${given}--- a/`))).toBe(push)
+    expect(narrowDelta(push, own.replace('--- a/', 'new file mode 100755\n--- a/'))).toBe(push)
+  })
+
+  test.each([
+    ['mode', 'src/rate.ts', 'old mode 100644\nnew mode 100755\n'],
+    ['name', 'src/rates.ts', 'rename from src/rate.ts\nrename to src/rates.ts\n'],
+  ])('says only the %s of a file the push brings, when that is the author’s', (_, path, given) => {
+    const brought = file(path, '@@ -0,0 +1 @@\n+export const RATE = 0.2\n')
+    const own = `diff --git a/src/rate.ts b/${path}\n${given}`
+    const push = brought.replace('--- a/', 'new file mode 100755\n--- a/')
+    expect(narrowDelta(push, PR_DIFF)).toBe('')
+    expect(narrowDelta(push, PR_DIFF + own)).toBe(own)
+  })
+
+  test('drops the lines of a file the pull request only renames, and keeps its name', () => {
+    const named = 'similarity index 90%\nrename from src/rate.ts\nrename to src/rates.ts\n'
+    const own = `${PR_DIFF}diff --git a/src/rate.ts b/src/rates.ts\n${named.replace('90%', '100%')}`
+    const push = file('src/rates.ts', THEIRS)
+    const pushWithName = push.replace('--- a/', `${named}--- a/`)
+    expect(narrowDelta(push, own)).toBe('')
+    expect(narrowDelta(pushWithName, own)).toBe(pushWithName.replace(THEIRS, ''))
+    expect(narrowDelta(push, `${own}Binary files a/x and b/x differ\n`)).toBe(push)
+  })
+
+  test('keeps a line put back that the pull request had taken out, in a file by another name', () => {
+    const [was, is] = ['src/refund.ts', 'src/refunds.ts']
+    const refunds = (from: string, to: string, ids: string, hunk: string) =>
+      `diff --git a/${from} b/${to}\nsimilarity index 88%\nrename from ${from}\nrename to ${to}\nindex ${ids} 100644\n--- a/${from}\n+++ b/${to}\n${hunk}`
+    const checks = (sizes: string, sign: string) =>
+      `@@ ${sizes} @@ import type { Order } from './types'\n \n export function canRefund(order: Order) {\n   if (!order.isPaid) return false\n${sign}  if (order.isClosed) return false\n   return true\n }\n \n`
+    const read = refunds(was, is, '16e5f1c..8f9b0bc', checks('-2,7 +2,6', '-'))
+    const back = refunds(is, was, '8f9b0bc..16e5f1c', checks('-2,6 +2,7', '+'))
+    expect(narrowDelta(back, PR_DIFF)).toBe('')
+    expect(narrowDelta(back, PR_DIFF, changeIn(read))).toBe(back)
   })
 
   test('tells hunks apart by git’s lines, not by a carriage return in the code', () => {

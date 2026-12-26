@@ -26,7 +26,7 @@ type OnPage<F extends Finding> = F & { dismissedAs: string[] }
 
 /** The reviewed pushes of a pull request, newest first; `total` also counts those left out. */
 export type PullRequestReviews = {
-  /** Null when no row exists, which only a review older than the table can have. */
+  /** Null for a review older than the table, or when another repository has the name by now. */
   pull: (Omit<BandedPull, 'stackDueAt'> & LayersBeside) | null
   pushes: ReviewListItem[]
   findings: OnPage<Finding>[]

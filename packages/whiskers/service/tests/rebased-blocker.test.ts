@@ -42,7 +42,7 @@ function moveTo(head: string, down: number): void {
   const diff = edited(CART_DIFF)
     .replace('1a2b3c4d..', down ? `${10 + down}2b3c4d..` : '1a2b3c4d..')
     .replace('@@ -10,2 +10,4 @@', `@@ -${10 + down},2 +${10 + down},4 @@`)
-  Object.assign(pull, { head, isRewritten: true, diff, deltaSince: { base000: diff } })
+  Object.assign(pull, { head, isRewritten: true, diff })
   pull.files[CART] = edited(cartFile(...Array.from({ length: down }, (_, at) => `// ${at}`)))
 }
 async function rebase({ head = 'aaaaaaa2', down = 0 } = {}) {
@@ -64,8 +64,7 @@ async function rebaseOnHeader() {
 /** Another commit on the branch, which changes one of the cart's lines. */
 async function push(head: string, line: number, from: string, to: string) {
   edits.push([from, to])
-  const diff = edited(CART_DIFF)
-  Object.assign(pull, { head, diff, deltaSince: { base000: diff }, isRewritten: false })
+  Object.assign(pull, { head, diff: edited(CART_DIFF), isRewritten: false })
   pull.delta = cartChange(line, from, to)
   pull.files[CART] = edited(cartFile())
   return await reviewPush(pull)
@@ -76,7 +75,7 @@ beforeEach(async () => {
   await emptyTestDatabase(db)
   pull = openPullRequest()
   edits = []
-  Object.assign(pull, { diff: CART_DIFF, deltaSince: { base000: CART_DIFF } })
+  pull.diff = CART_DIFF
   pull.files[CART] = cartFile()
   pull.raises = () => [SKIPS, ROUNDS]
   await reviewPush(pull)
@@ -101,7 +100,7 @@ describe('a blocker of a change that was only rebased', () => {
     const delta = `diff --git a/${CART} b/${CART}\n@@ -1,1 +1,2 @@\n+// 0\n // line 1\n`
     Object.assign(pull, { isRewritten: false, delta })
     await reviewPush(pull)
-    expect(pull.slices).toEqual([])
+    expect(pull.slices).toHaveLength(1)
     expect(await placesOf()).toEqual([`${CART}:12`, `${CART}:13`])
     await rebase({ head: 'aaaaaaa3', down: 11 })
     expect(threadOn(pull).line).toBe(11)
@@ -182,6 +181,7 @@ describe('a blocker of a change that was only rebased', () => {
     await sweepReviews()
     await allDone()
     expect(pull.checks.at(-1)).toMatchObject({ head: 'aaaaaaa2', conclusion: 'failure' })
+    expect(pull.checks.at(-1)?.output.title).toEndWith('in aaaaaaa, with 1 file read again')
     expect(await placesOf()).toEqual([`${CART}:21`, `${CART}:22`])
     expect(pull.slices).toHaveLength(1)
 

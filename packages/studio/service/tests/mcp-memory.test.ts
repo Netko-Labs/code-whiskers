@@ -69,11 +69,11 @@ describe('memory over MCP', () => {
   test.each([
     ['memory_search', {}],
     ['memory_write', { body: 'jobs/ runs on a cron.' }],
-  ])('%s under the name before a rename says that there may be another one', async (tool, more) => {
+  ])('%s in a repository nobody knows says what else that may mean', async (tool, more) => {
     const { text, isError } = await callTool(tool, { repo: 'acme-labs/basket', ...more })
     expect(isError).toBe(true)
     expect(text).toBe(
-      "No access to acme-labs/basket: the key's owner is not in the installation that has it, or it has another name on GitHub now.",
+      "No access to acme-labs/basket: the key's owner is not in the installation that has it, it has another name on GitHub now, or it is new there and the console has not synced since (Settings → GitHub).",
     )
   })
 

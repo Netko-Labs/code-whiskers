@@ -3,7 +3,13 @@ import { db } from '@code-whiskers/whiskers-repository'
 import { asc, count, eq, inArray } from 'drizzle-orm'
 import { dismissalsIn } from '../../review/dismissed'
 import { dismissalsOf } from '../../review/settle'
-import { answeredOn, isReviewOf, only, type ReviewedPull } from '../../shared/review-state'
+import {
+  answeredOn,
+  isOfAnother,
+  isReviewOf,
+  only,
+  type ReviewedPull,
+} from '../../shared/review-state'
 import { getLayersBeside, getPullRequest } from '../pull-requests'
 import { listReviews } from './list-reviews'
 import type { PullRequestReviews } from './types'
@@ -13,7 +19,7 @@ const PUSH_LIMIT = 100
 
 const getPullWithLayers = async (reviewed: ReviewedPull): Promise<PullRequestReviews['pull']> => {
   const pull = await getPullRequest(reviewed)
-  if (!pull) return null
+  if (!pull || isOfAnother(pull, reviewed.repositoryId)) return null
   const { stackDueAt: _stackDueAt, ...shown } = pull
   return { ...shown, ...(await getLayersBeside(pull)) }
 }
@@ -26,7 +32,12 @@ export const getPullRequestReviews = async (
   reviewId: string,
 ): Promise<PullRequestReviews | undefined> => {
   const anchor = await db
-    .select({ owner: reviewTable.owner, repo: reviewTable.repo, prNumber: reviewTable.prNumber })
+    .select({
+      owner: reviewTable.owner,
+      repo: reviewTable.repo,
+      prNumber: reviewTable.prNumber,
+      repositoryId: reviewTable.repositoryId,
+    })
     .from(reviewTable)
     .where(eq(reviewTable.id, reviewId))
     .then(([row]) => row)

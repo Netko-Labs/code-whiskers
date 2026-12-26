@@ -63,16 +63,14 @@ export type AgentReply = {
   hasHeard?: boolean
 }
 
-/**
- * What became of a thread the bot closed because the finding was dismissed in the console:
- * `closed` as it left it, or `touched` by somebody who opened or closed it since.
- */
+/** Closed by the bot for a dismissal in the console, or `touched` by somebody since. */
 export type ConsoleClosing = 'closed' | 'touched'
 
 /**
  * An inline comment of ours and what insiders did with it; `remarks` and `closedBy` are anybody's.
  * `ignoredAt`: their last 👎 or `ignore`; `isDismissed`: in the console; `isReopened`: open again;
- * `countedOn`: the commit that has it on `line`.
+ * `countedOn`: the commit that has it on `line`; `isUnexplained`: closed by the bot, which never
+ * said why, so it counts as open.
  */
 export type PriorThread = {
   path: string
@@ -97,6 +95,7 @@ export type PriorThread = {
   isFixed?: boolean
   isWithdrawn?: boolean
   isExplained?: boolean
+  isUnexplained?: boolean
   isReopened?: boolean
   isDismissed?: boolean
   consoleClosing?: ConsoleClosing

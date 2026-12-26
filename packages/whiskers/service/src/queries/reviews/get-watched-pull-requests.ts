@@ -1,7 +1,7 @@
 import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { and, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
-import { isPullRequestOfReview } from '../../shared/review-state'
+import { isPullRequestNamedLikeReview } from '../../shared/review-state'
 import type { WatchedPullRequest } from './types'
 
 /**
@@ -22,7 +22,7 @@ export const getWatchedPullRequests = async (
       reviewedAt: saidSomethingAt.mapWith(reviewTable.createdAt),
     })
     .from(reviewTable)
-    .leftJoin(pullRequestTable, isPullRequestOfReview)
+    .leftJoin(pullRequestTable, isPullRequestNamedLikeReview)
     .where(
       and(
         gt(reviewTable.createdAt, reviewedSince),

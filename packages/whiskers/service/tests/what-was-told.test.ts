@@ -75,10 +75,10 @@ describe('a review the console gave no notes for', () => {
 })
 
 test('a change that is read again in part rests on what neither reviewer was told', async () => {
-  Object.assign(pull, { deltaSince: { base000: CART_DIFF }, unanswered: ['memory'] })
+  pull.unanswered = ['memory']
   await reviewPush(pull)
   const diff = CART_DIFF.replace('1a2b3c4d..', '9c8d7e6f..')
-  Object.assign(pull, { head: 'aaaaaaa2', isRewritten: true, diff, deltaSince: { base000: diff } })
+  Object.assign(pull, { head: 'aaaaaaa2', isRewritten: true, diff })
   Object.assign(pull, { unanswered: [], body: TOO_LONG })
   expect((await reviewPush(pull)).review.remarks).toEqual([
     expect.stringContaining(UNREAD_MEMORY),

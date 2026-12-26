@@ -11,24 +11,25 @@ The reviewer comments, suggests, and closes the conversations it began. It never
 ## What a push sets off
 
 **What is read.** The first push of a pull request is read whole, a draft's too. A later one is read
-for what it changes since the last reviewed commit, without what a merge from the base branch
-brought in. A force-push and a new base branch have all of it read again, unless it is the same
-change as before. `@code-whiskers review` and **Re-run** always read.
+for what the author changes or takes back since the last reviewed commit. A force-push and a new
+base branch have all of it read again, unless it is the same change as before.
+`@code-whiskers review` and **Re-run** always read.
 
-**The same change is not read twice.** A rebase, or another base branch, often leaves a pull request
-as it was: the same lines of the same files, with the same lines around them. The verdict of the
-last review then goes over to the new commit, weighed again with what people decided since, and the
-check says *the same change as in* that commit. Only a file that the base branch changed as well is
-read again: its lines may stand somewhere else by now, or beside code that the change was not
-written for. Where there is none, no model reads anything. Findings move to their new lines, and an
-approval that GitHub took back is given again, once each such file was read to its end. Open
-blockers are checked again where the new base brought other code along, since that can settle them.
-So when the lower part of a stack is merged, the layers above it are not reviewed again, but for a
-file that somebody else changed in the meantime.
+**The same change is not read twice.** A rebase, a merge of the base branch or another base branch
+often leaves a pull request as it was: it adds and takes out the same lines of the same files. The
+verdict of the last review then goes over to the new commit, weighed again with what people decided
+since, and the check says *the same change as in* that commit. Only a file that the base branch
+changed as well is read again: its lines may stand somewhere else by now, or beside code that the
+change was not written for. Where there is none, no model reads anything. When a merge comes with
+commits of the author's, each such file is read beside what those change. Findings move to their new
+lines, and an approval that GitHub took back is given again, once each such file was read to its
+end. Open blockers are checked again where the base branch brought other code along, since that can
+settle them. So when the lower part of a stack is merged, the layers above it are not reviewed
+again, but for a file that somebody else changed in the meantime.
 
 In a file that the base branch left alone, the change has to begin on the same lines as before:
-equal lines further down are another change. That one is read whole, and so is one that the last
-review did not read to its end.
+equal lines further down are another change. After a rebase that one is read whole, and so is one of
+which the last review got no answer for a part. A file that is too long to read stays with a person.
 
 **What the reviewer knows.** Beside the changes it gets
 
@@ -55,18 +56,19 @@ the most severe.
 **What is not read.** Lock files, build output, generated and vendored code, snapshots, images and
 other binaries, translations, bulk data and generator templates. What lies in a folder called
 `build`, `out`, `target` or `coverage` passes for build output, unless that folder is inside `src`.
-Somebody may have written it all the same, so the review names those files. A repository can
-[list more that nobody reviews](#settings), and the review names the ones it left out for that.
+Somebody may have written it all the same, so the review names those files. A repository can [list
+more that nobody reviews](#settings), and the review names the ones it left out for that.
 
 Of a long file eight parts are read (14,000 characters each, 60,000 with Claude), and of a pull
-request the 3,000 files GitHub lists. What goes beyond that, or got no answer from the model, is
-named in the review, and such a review never approves.
+request with more than 200,000 changed lines the 3,000 files GitHub lists. What goes beyond that, or
+got no answer from the model, is named in the review, and such a review never approves.
 
 **Docs-only pushes** pass without a model. When every file changed since the last reviewed commit
 matches the repository's docs paths, the check completes as *Docs only, not reviewed* on the verdict
 of the round before, weighed again with what people decided since. While a blocker is open the docs
-are not read either, but the blocker is checked again: docs can be what settles it. The first push
-is always reviewed, and `@code-whiskers review` always reads.
+are not read either, but the blocker is checked again: docs can be what settles it. Nor are docs
+that come with a merge of the base branch. The first push is always reviewed, and
+`@code-whiskers review` always reads.
 
 **One at a time.** One review runs per pull request and three across the instance; the others wait,
 and their check says `queued`. The newest push wins: an older review that waits is dropped, and one
@@ -102,12 +104,13 @@ reviews it in other pull requests either, until somebody takes it off the list. 
 file and leaves that to a person. Only for what lies past the 3,000 files GitHub lists does the
 change have to get smaller.
 
-A round is a push that brought something of the author's to read. A rebase stays in the round of the
-review before it, also when files are read again for it. When a verdict ends the loop, *Ready to
-merge* or *Needs a person*, the bot posts a **merge brief**: what each round fixed or withdrew, what
-still blocks and what it still misses, which blockers a person settled and the bot did not check for
-a fix, the suggestions, what the reviewer went without, the files it kept coming back to, and the
-team notes it applied. It is one comment, kept current from then on.
+A round is a push that brought something of the author's to read. A rebase or a merge of the base
+branch stays in the round of the review before it, also when files are read again for it, and the
+alert *A pull request needs changes* comes again only for a new blocker. When a verdict ends the
+loop, *Ready to merge* or *Needs a person*, the bot posts a **merge brief**: what each round fixed
+or withdrew, what still blocks and what it still misses, which blockers a person settled and the bot
+did not check for a fix, the suggestions, what the reviewer went without, the files it kept coming
+back to, and the team notes it applied. It is one comment, kept current from then on.
 
 Two pull requests may share a commit. GitHub shows one check per name and commit, so it stays red
 while either of them has something open. **Re-run** on the check reviews the one it is about, **Re-run
@@ -229,13 +232,14 @@ only look.
 - **Merging** has to be allowed for the repository (Repositories → *Who merges*). `merge_pr` merges
   when the verdict on the current commit is `mergeable`, every other check and commit status on it
   is green and GitHub calls the pull request clean. A commit without any is given a minute for its
-  CI to begin, and so is a rebased one, whose verdict can be there before most checks are. Where no
-  CI begins, as with `[skip ci]` or docs pushed alone, what failed or still runs on the code before
-  it holds the merge. It goes by the repository's merge settings and rulesets, never around them.
-  When GitHub breaks over the merge, nobody knows whether it went through: `merge_pr` says so, and
-  `merge_readiness` tells. `auto: true` turns on GitHub's auto-merge instead, where the base branch
-  requires the check `code-whiskers review`. GitHub then waits for the checks the branch requires
-  and for no others, so require each one that should hold a merge.
+  CI to begin, and so is one that a rebase or a merge of the base branch brought, whose verdict can
+  be there before most checks are. Where no CI begins, as with `[skip ci]` or docs pushed alone,
+  what failed or still runs on the code before it holds the merge. It goes by the repository's merge
+  settings and rulesets, never around them. When GitHub breaks over the merge, nobody knows whether
+  it went through: `merge_pr` says so, and `merge_readiness` tells. `auto: true` turns on GitHub's
+  auto-merge instead, where the base branch requires the check `code-whiskers review`. GitHub then
+  waits for the checks the branch requires and for no others, so require each one that should hold a
+  merge.
 - **A stack** is merged from the bottom: `merge_pr` on a layer merges it with every open one below
   it, all or none, and only when each of them is ready. `merge_readiness` says how they stand, so
   `review_status` of an approved layer sends there, and the merge brief of a layer reminds a person

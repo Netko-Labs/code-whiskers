@@ -13,22 +13,24 @@ import { deletedReason, leftReason, REASON_LOST } from './values'
 /**
  * Where the code of a blocker went that GitHub shows on no current line. After a full read there is
  * no push to follow it through, so the line it quotes speaks for it. Null when the pull request no
- * longer changes its file, nor has the code in another one.
+ * longer changes its file, nor has the code in another one. A blocker about what was taken back is
+ * in a file that it had left before.
  */
 function followed(
   { thread, row }: Candidate,
   input: BlockerInput,
   shown: ShownLines,
 ): Place | null {
-  const { delta, diff } = input
+  const { before, delta, diff } = input
   const from = { file: row?.file ?? thread.path, line: row?.line ?? null }
+  const hadLeft = before !== null && !Object.hasOwn(before.files, from.file)
   const evidence = row?.evidence ?? ''
   const quoteIn = (file: string) => quotedAt({ evidence, line: null }, shown.get(file) ?? [])
   const file = delta ? '' : placeAfter(diff, from.file, null).file
   const now = delta
     ? placeSince(delta, from.file, from.line)
     : { file, line: quoteIn(file), near: from.line ?? undefined }
-  if (shown.has(now.file)) return now
+  if (hadLeft || shown.has(now.file)) return now
   const elsewhere =
     evidence.trim().length < MIN_QUOTE_CHARS
       ? undefined

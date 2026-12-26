@@ -1,7 +1,7 @@
 import { pullRequestTable, type Review, reviewTable } from '@code-whiskers/whiskers-domain'
 import { and, eq, lt, sql } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
-import { isReviewOf, type ReviewedPull } from '../../shared/review-state'
+import { isNameStillItsOwn, isReviewOf, type ReviewedPull } from '../../shared/review-state'
 
 /** GitHub ignores case in names and an agent types them as it likes; rows keep GitHub's spelling. */
 const isNamed = (column: PgColumn, name: string) => eq(sql`lower(${column})`, name.toLowerCase())
@@ -11,6 +11,7 @@ export const isReviewNamed = ({ owner, repo, prNumber }: ReviewedPull) =>
     isNamed(reviewTable.owner, owner),
     isNamed(reviewTable.repo, repo),
     eq(reviewTable.prNumber, prNumber),
+    isNameStillItsOwn,
   )
 
 export const isPullNamed = ({ owner, repo, prNumber }: ReviewedPull) =>

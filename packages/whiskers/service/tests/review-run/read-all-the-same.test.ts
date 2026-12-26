@@ -3,19 +3,17 @@ import { CheckRerunEventSchema, reviewTable } from '@code-whiskers/whiskers-doma
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
 import { receivePullRequest, requestReview, rerunCheck } from '../../src/review'
+import { MAX_CHUNK_CHARS } from '../../src/review/chunk/constants'
 import { CHECK_NAME } from '../../src/review/constants'
 import { REBASE_PATIENCE_MS } from '../../src/review/run/constants'
 import { wakeReviewsOf } from '../../src/review/run/flights'
-import { tooLong } from '../support/diff'
 import {
   addition,
   allDone,
   blocker,
   change,
-  during,
   eventOf,
   type FakePull,
-  filesShown,
   github,
   joins,
   last,
@@ -26,6 +24,7 @@ import {
   REF,
   readPull,
   rebased,
+  refuse,
   retargeted,
   sha,
   statuses,
@@ -54,7 +53,8 @@ async function isReadOn(letter: string): Promise<void> {
 
 describe('a rebased change is read', () => {
   test('when a line beside it is another one now', async () => {
-    await rebased(pull, 'b', addition('one', 10, 'export const rate = 3'))
+    const beside = addition('one', 10, 'export const rate = 3')
+    await rebased(pull, 'b', beside.replace('10aaaaa..10bbbbb', '12aaaaa..12bbbbb'))
     await isReadOn('b')
   })
 
@@ -83,61 +83,38 @@ describe('a rebased change is read', () => {
     await isReadOn('b')
   })
 
-  /** On `b` the pull request changes another file, and GitHub still shows what it changed before. */
-  async function readBehind(): Promise<void> {
-    during(/GET .*\/compare\/0{40}/, async () => {
-      pull.diff = addition('two', 10)
-    })
-    await rebased(pull, 'b')
-    await isReadOn('b')
-  }
-
-  test('when GitHub still shows the diff of the commit before', async () => {
-    await readBehind()
-    // What was read is not what this commit changes, so nothing is known again by it either.
-    expect((await last())?.readChange).toBeNull()
-  })
-
   test.each([
     ['docs', 'README.md'],
     ['code', 'src/a.ts'],
-  ])('when GitHub had done so before the last push, of %s', async (_, file) => {
-    await readBehind()
+  ])('when GitHub had not compared its commits before the last push, of %s', async (_, file) => {
+    refuse(/GET .*\/compare\/0{40}/, 404, 1)
+    await rebased(pull, 'b')
+    await isReadOn('b')
+    // Nobody can tell whether what was read is what this commit changes.
+    expect((await last())?.readChange).toMatchObject({ fingerprint: '' })
+
     Object.assign(github, { isRewritten: false, changedFiles: [file] })
     await pushed(pull, sha('c'))
     await allDone()
     expect(model.prompts).toHaveLength(2)
     await rebased(pull, 'd')
     await allDone()
-    expect(filesShown()).toEqual([['src/one.ts'], ['src/one.ts'], ['src/two.ts']])
+    expect(model.prompts).toHaveLength(3)
   })
 
-  test('when a merge had kept its own side of a file that the base branch changed', async () => {
-    change(pull, { diff: `${addition('one', 10)}${addition('two', 10)}` })
-    await pushed(pull, sha('b'))
+  test('when its last review got no answer for a part of it', async () => {
+    const above = 'x'.repeat(MAX_CHUNK_CHARS * 0.6)
+    model.failures = 1
+    await rebased(pull, 'b', addition('one', 10, above) + addition('two', 10, above))
     await allDone()
-    expect(model.prompts).toHaveLength(1)
-    await rebased(pull, 'c')
-    await isReadOn('c')
-    expect(filesShown().at(-1)).toEqual(['src/one.ts', 'src/two.ts'])
-  })
-
-  test('when its last review left a file unread', async () => {
-    const long = await readLongFile()
+    expect(await last()).toMatchObject({ headSha: sha('b'), unreadFiles: [expect.any(String)] })
     const asked = model.prompts.length
-    await rebased(long, 'd')
+    await rebased(pull, 'c')
     await allDone()
-    expect(model.prompts).toHaveLength(asked + 8)
+    expect(model.prompts).toHaveLength(asked + 2)
+    expect(await last()).toMatchObject({ headSha: sha('c'), verdict: 'approve' })
   })
 })
-
-/** Eight parts of it, and the rest stays unread. */
-async function readLongFile(): Promise<FakePull> {
-  const long = openPull({ number: 2, head: sha('c'), diff: tooLong() })
-  await readPull(long)
-  expect(await last()).toMatchObject({ headSha: long.head, unreadFiles: ['src/big.ts'] })
-  return long
-}
 
 const pressed = () =>
   rerunCheck(
@@ -213,7 +190,7 @@ describe('a layer of a stack whose base branch is another one now', () => {
   test('is read at once when it comes rebased, though it changes something else now', async () => {
     await retargeted(pull)
     await isWaiting()
-    await rebased(pull, 'b', addition('one', 10, 'export const rate = 3'))
+    await rebased(pull, 'b', addition('one', 10).replace('0.2', '0.3'))
     await modelAsked(1)
     await allDone()
     expect(await statuses()).toEqual(['a:completed', 'a:superseded', 'b:completed'])

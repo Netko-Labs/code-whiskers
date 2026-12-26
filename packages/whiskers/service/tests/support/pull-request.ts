@@ -1,3 +1,4 @@
+// conventions: >300 lines — one pretended pull request with all GitHub says of it; split when next touched
 import { spyOn } from 'bun:test'
 import type { LlmFinding, LlmRecheck } from '@code-whiskers/whiskers-domain'
 import * as access from '../../src/github-access'
@@ -127,13 +128,15 @@ export function openPullRequest(): PullRequest {
 
   const github = fakeGithub({
     [`GET ${PULL}`]: (params) => (params.mediaType ? pull.diff : describePull(pull)),
-    'GET /repos/{owner}/{repo}/compare/{basehead}': (params) =>
-      params.mediaType
-        ? (pull.deltaSince[String(params.basehead).split('...')[0] ?? ''] ?? pull.delta)
-        : {
-            status: pull.isRewritten ? 'diverged' : 'ahead',
-            files: pull.changedSince.map((filename) => ({ filename })),
-          },
+    'GET /repos/{owner}/{repo}/compare/{basehead}': (params) => {
+      const [from = ''] = String(params.basehead).split('...')
+      if (params.mediaType && from === 'base000') return pull.diff
+      if (params.mediaType) return pull.deltaSince[from] ?? pull.delta
+      return {
+        status: pull.isRewritten ? 'diverged' : 'ahead',
+        files: pull.changedSince.map((filename) => ({ filename })),
+      }
+    },
     'GET /repos/{owner}/{repo}/git/trees/{tree_sha}': { tree: [], truncated: false },
     'GET /repos/{owner}/{repo}/collaborators/{username}/permission': (params) => ({
       permission: pull.insiders.includes(String(params.username)) ? 'write' : 'read',

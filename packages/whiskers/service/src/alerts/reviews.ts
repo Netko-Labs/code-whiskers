@@ -1,4 +1,4 @@
-import { pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
+import { findingTable, pullRequestTable, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import {
   aliasedTable,
@@ -8,10 +8,12 @@ import {
   eq,
   gt,
   isNotNull,
+  isNull,
   lt,
   lte,
   ne,
   notExists,
+  or,
   type SQL,
   sql,
 } from 'drizzle-orm'
@@ -19,7 +21,7 @@ import { getLoopHistory } from '../queries'
 import { dismissedAmong } from '../review/dismissed'
 import { nameOfPull } from '../review/github'
 import { BLOCKING_SEVERITIES, LOOP_HEADLINE } from '../review/render'
-import { isPullRequestOfReview } from '../shared/review-state'
+import { isPullRequestOfReview, isSameRepository } from '../shared/review-state'
 import { plural } from '../shared/words'
 import { ALERT_MAX_FIRINGS } from './constants'
 import { reviewFilters } from './scope'
@@ -35,47 +37,68 @@ import type {
 import { alertText, capPass } from './utils'
 
 const other = aliasedTable(reviewTable, 'other_review')
+const known = aliasedTable(findingTable, 'known_finding')
 
 const isSamePullRequest = and(
   eq(other.owner, reviewTable.owner),
   eq(other.repo, reviewTable.repo),
   eq(other.prNumber, reviewTable.prNumber),
+  isSameRepository(other.repositoryId, reviewTable.repositoryId),
 )
 
-const endsIn = (table: typeof reviewTable | typeof other, trigger: ReviewOutcomeTrigger): SQL =>
-  trigger === 'review_failed' ? eq(table.status, 'failed') : eq(table.verdict, 'request_changes')
-
-/** Once per push: one that is read again, because somebody asked, and ends the same is no news. */
-export const outcomeFilter = (trigger: ReviewOutcomeTrigger): SQL[] => [
-  endsIn(reviewTable, trigger),
-  notExists(
-    db
-      .select({ one: sql`1` })
-      .from(other)
-      .where(
-        and(
-          isSamePullRequest,
-          eq(other.headSha, reviewTable.headSha),
-          endsIn(other, trigger),
-          lt(other.completedAt, reviewTable.completedAt),
-        ),
+/** What the review before this one said; a failed or superseded one never had a say. */
+const lastSaid = (column: typeof other.id | typeof other.loopVerdict | typeof other.round) =>
+  db
+    .select({ said: column })
+    .from(other)
+    .where(
+      and(
+        isSamePullRequest,
+        isNotNull(other.loopVerdict),
+        lt(other.completedAt, reviewTable.completedAt),
       ),
-  ),
-]
+    )
+    .orderBy(desc(other.completedAt))
+    .limit(1)
 
-/** The verdict that stood before this review; a failed or superseded one never had a say. */
-const previousVerdict = db
-  .select({ verdict: other.loopVerdict })
-  .from(other)
-  .where(
+const isBlocker = ({ severity }: typeof findingTable) =>
+  or(eq(severity, 'high'), eq(severity, 'critical'))
+
+const newBlockers = db
+  .select({ one: sql`1` })
+  .from(findingTable)
+  .leftJoin(
+    known,
     and(
-      isSamePullRequest,
-      isNotNull(other.loopVerdict),
-      lt(other.completedAt, reviewTable.completedAt),
+      eq(known.reviewId, lastSaid(other.id)),
+      isBlocker(known),
+      eq(known.fingerprint, findingTable.fingerprint),
     ),
   )
-  .orderBy(desc(other.completedAt))
-  .limit(1)
+  .where(and(eq(findingTable.reviewId, reviewTable.id), isBlocker(findingTable), isNull(known.id)))
+
+/** Once per push: one that is read again, because somebody asked, and fails again is no news. */
+const isFirstToFail = notExists(
+  db
+    .select({ one: sql`1` })
+    .from(other)
+    .where(
+      and(
+        isSamePullRequest,
+        eq(other.headSha, reviewTable.headSha),
+        eq(other.status, 'failed'),
+        lt(other.completedAt, reviewTable.completedAt),
+      ),
+    ),
+)
+
+/** Once per round. One that goes on, as after a rebase, is news again for a blocker new in it. */
+const isNewlyBlocked = sql`(((${lastSaid(other.round)}) = ${reviewTable.round}) is not true or exists (${newBlockers}))`
+
+export const outcomeFilter = (trigger: ReviewOutcomeTrigger): SQL[] =>
+  trigger === 'review_failed'
+    ? [eq(reviewTable.status, 'failed'), isFirstToFail]
+    : [eq(reviewTable.verdict, 'request_changes'), isNewlyBlocked]
 
 /**
  * The review that brought its pull request to `trigger`. Every push is a new review, so the ones
@@ -83,7 +106,7 @@ const previousVerdict = db
  */
 export const turnsInto = (trigger: LoopTrigger): SQL[] => [
   eq(reviewTable.loopVerdict, trigger),
-  sql`(${previousVerdict}) is distinct from ${trigger}`,
+  sql`(${lastSaid(other.loopVerdict)}) is distinct from ${trigger}`,
 ]
 
 /** Nothing said otherwise since, and the pull request still waits for someone. */

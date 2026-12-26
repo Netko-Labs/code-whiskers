@@ -3,7 +3,7 @@ import { reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { eq } from 'drizzle-orm'
 import type { MergeOutcome } from '../src/review'
-import { MERGE_ANSWER_MS } from '../src/review/merge/constants'
+import { COUNTING_MS, MERGE_ANSWER_MS } from '../src/review/merge/constants'
 import { skipWaits } from './support/clock'
 import {
   asked,
@@ -190,19 +190,24 @@ describe('nothing of a stack is merged', () => {
   test.each([
     ['how the layers below it stand', /^GET \/rules/, /^GET \/stacks/],
     ['what people decided', /^GET \/stacks/, /^POST \/graphql/],
-  ])('when GitHub does not say in that time %s', async (_, before, silent) => {
-    // Leaves the question a moment of real time, in which it hears nothing.
-    during(before, () => {
-      setSystemTime(new Date(Date.now() + MERGE_ANSWER_MS - 50))
-    })
-    const silence = Promise.withResolvers<void>()
-    during(silent, () => {
-      setSystemTime(new Date(Date.now() + 50))
-      return silence.promise
-    })
-    await nothing(TOO_SLOW).finally(silence.resolve)
-    expect(orders()).toEqual([])
-  })
+  ])(
+    'when GitHub does not say in that time %s',
+    async (_, before, silent) => {
+      // Leaves the question a moment of real time, in which it hears nothing.
+      during(before, () => {
+        setSystemTime(new Date(Date.now() + MERGE_ANSWER_MS - 50))
+      })
+      const silence = Promise.withResolvers<void>()
+      during(silent, () => {
+        setSystemTime(new Date(Date.now() + 50))
+        return silence.promise
+      })
+      await nothing(TOO_SLOW).finally(silence.resolve)
+      expect(orders()).toEqual([])
+    },
+    // A question that ran on by a time of its own would say the same, long after studio hung up.
+    COUNTING_MS / 2,
+  )
 
   test('when GitHub breaks over a layer, and that is what is said', async () => {
     during(/^GET \/compare/, () => {

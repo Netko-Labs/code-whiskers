@@ -8,9 +8,10 @@ import { applyDecision } from '../src/review'
 import { FINDING_MARKER } from '../src/review/render/constants'
 import type { ThreadNode } from '../src/review/threads'
 import { CART_DIFF, CART_LINES, cartChange, ROUNDS, SKIPS, SUMS_ALL } from './support/cart'
+import { inFile, newFile } from './support/diff'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
-import { allOpen, skipsFixed } from './support/rulings'
+import { allOpen, ruleOn, skipsFixed } from './support/rulings'
 import { resolveAs, sayOn, threadOn } from './support/threads'
 
 // The bot's own words are said at ten.
@@ -134,6 +135,8 @@ describe('a fixed blocker that comes back blocks until it is fixed again, and on
 
 test('a closing the bot never got to explain waives nothing: raised again, the blocker blocks', async () => {
   thread.latest.nodes.pop()
+  expect(await weighed()).toEqual(CLEAN)
+  expect(thread.isResolved).toBe(true)
   pull.raises = () => [SKIPS]
   pull.diff = CART_DIFF
   expect((await push(cartChange(11, SUMS_ALL, WRONG))).review.verdict).toBe('request_changes')
@@ -195,12 +198,31 @@ describe('a blocker closed as fixed and opened again', () => {
     openAgain('It still skips the last item of a cart of one.')
     pull.rules = skipsFixed
     pull.isRewritten = true
+    pull.diff += newFile('src/tax.ts', 1)
     await push(cartChange(11, WRONG, SUMS_ALL), true)
     expect(thread.isResolved).toBe(false)
     expect(await weighed()).toEqual(BLOCKED)
 
     pull.isRewritten = false
+    pull.diff += newFile('src/items.ts', 1)
     await push(cartChange(11, WRONG, SUMS_ALL), true)
+    expect(thread.isResolved).toBe(true)
+    expect(await weighed()).toEqual(CLEAN)
+  })
+
+  test('is closed by a merge of the base branch that settles it, though the change is the same', async () => {
+    openAgain('It still skips the last item of a cart of one.')
+    await push('', true)
+    expect(await weighed()).toEqual(BLOCKED)
+
+    const [file, evidence] = ['src/items.ts', 'export const isCartOfOne = () => false']
+    const isNone = { ruling: 'fixed', reason: 'There is none.', file, line: 1, evidence } as const
+    pull.files[file] = evidence
+    pull.rules = ruleOn(SKIPS.title, isNone)
+    const { review } = await push(inFile(file, `@@ -0,0 +1,1 @@\n+${evidence}\n`))
+    expect(review.summary).toBe(
+      'The same change as in aaaaaaa, so it was not read again; that review still stands, but one blocker of it is settled.',
+    )
     expect(thread.isResolved).toBe(true)
     expect(await weighed()).toEqual(CLEAN)
   })

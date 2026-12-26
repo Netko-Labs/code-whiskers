@@ -37,14 +37,13 @@ describe('buildRereadNote', () => {
   const From = '0123456789abcdef'
 
   test('says which files are shown and why, and asks for every problem that is left in them', () => {
-    const note = buildRereadNote(From, ['src/cart.ts', 'src/tax.ts'])
-    expect(note).toContain('This change was read at 0123456 and is the same here.')
+    const note = buildRereadNote(From, ['src/cart.ts', 'src/tax.ts']).replaceAll('\n', ' ')
     expect(note).toContain(
-      'the base branch has changed as well since then: src/cart.ts, src/tax.ts.',
+      'The base branch has changed files of this pull request as well since 0123456, the last reviewed commit: src/cart.ts, src/tax.ts.',
     )
-    expect(note).toContain('Judge every shown line as it stands in its file now')
+    expect(note).toContain('Judge every line of it as it stands in its file now')
     expect(note).toContain('that still holds is to be raised again')
-    expect(note).not.toContain('only\nproblems these lines introduce')
+    expect(note).not.toContain('only problems these lines introduce')
   })
 
   test('names no more files than anybody reads', () => {

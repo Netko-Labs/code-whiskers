@@ -100,6 +100,7 @@ const open = (patch: Partial<BlockerInput>) =>
     known: [],
     answered: [],
     raised: [],
+    before: null,
     delta: null,
     diff: DIFF,
     ...patch,

@@ -400,15 +400,16 @@ and `stack_due_at` asks for a look at whether GitHub still counts the verdict. G
 for a pull request that leaves its stack, so these are right again with the next word about it,
 which is asked for after a day of silence. The size of a stack is kept nowhere, because it grows
 without a word about the other layers. A repository heard of under a new name has its rows here and
-in `review` renamed.
+in `review` renamed. One that takes a name another had begins anew: the reviews of the other, which
+have its `repository_id`, are no part of its rounds.
 
 **`review`** is one review of one commit.
 
 | Column | |
 | --- | --- |
 | `status` | `pending`, `running`, `completed`, `failed`, or `superseded` when something newer took its place |
-| `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`, `delta` since the sha in `delta_from`, or `docs`, which asked no model. Where the change is the one that was read on that sha, a `delta` is the files the base branch changed as well |
-| `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, and the line each hunk begins at. Null when the change was not read whole, or nobody can tell |
+| `head_sha`, `base_ref`, `diff_scope`, `delta_from` | What was read: `full`; `delta`, which is what the author changed since the sha in `delta_from` and the files that the base branch changed as well; or `docs`, which asked no model |
+| `is_asked`, `read_change` | Whether somebody asked for this reading; and what the change it is about is known again by: a fingerprint, and of each file the git ids of the version it was read on and of the one it leads to, which say whether the file has to be read again, and where its changed lines begin. The fingerprint is empty when nobody can know the change again, and all of it null when GitHub names no versions |
 | `verdict`, `loop_verdict`, `round` | What GitHub was told; where the loop stands; which round it was |
 | `fixed_since_last_round`, `withdrawn_since_last_round` | Finding ids |
 | `answered` | Findings that were answered on GitHub, as they stood, with how, by whom and when that was counted: its own after it ended, and those of the review before while it was read |
@@ -571,9 +572,10 @@ nobody: the issue is back in the inbox.
   `error_rate` counts every event of the project.
 - A muted rule misses what happens meanwhile, and nobody is told of it later: armed again, it goes
   on from that moment.
-- `needs_human` and `mergeable` fire on the review that brought an open pull request there, and
-  `review_failed` and `blocking_review` once per push. A decision can move a finished verdict, so
-  the recompute asks too (`alertOnRevisedReview`).
+- `needs_human` and `mergeable` fire on the review that brought an open pull request there,
+  `review_failed` once per push, and `blocking_review` once per round, again only when the round
+  goes on with a blocker that the review before it did not have. A decision can move a finished
+  verdict, so the recompute asks too (`alertOnRevisedReview`).
 
 **Studio throttles, records, answers, and then delivers.** A new issue and a review are news once,
 everything else once per subject and interval. Each destination gets three attempts, on a 429, a
@@ -740,10 +742,10 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   and all that was missed is too long to read. `mergeable` is exactly when the bot approves.
 - **Coverage.** `planChunks` cuts a file longer than the provider's chunk at its hunks, and inside a
   hunk when it has to, repeating the file header. Unread are the parts past the eighth, a line
-  longer than a chunk, a file GitHub reports changed lines for but sends no patch, files past the
-  3,000 it lists, and a part no attempt got an answer for. After a partial review the next push
-  reads the whole pull request again, unless all that was missed is still too long or was listed as
-  not reviewed since.
+  longer than a chunk and a part no attempt got an answer for, and of a change that is read from
+  GitHub's list a file it sends no patch for and those past the 3,000 it lists. After a partial
+  review the next push reads the whole pull request again, unless all that was missed is still too
+  long or was listed as not reviewed since.
 - **What nobody reviews** (`isReviewable`) is no gap in that. The repository's `unreviewed_paths`
   are asked first, by the matcher of `docs_paths` (`isListed`), then the built-in `SKIP_PATTERNS`.
   Only studio sends that list: nothing in a pull request or a comment changes it. A push after a
@@ -763,32 +765,46 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   by it.
 - **Delta.** GitHub's compare from the last reviewed commit also holds what a merge from the base
   branch brought in, so `narrowDelta` keeps the hunks that change a line the pull request's own diff
-  shows. When nothing is left, nothing is read and it is no round. Open blockers are checked all the
-  same, since a merge can bring the fix in. They go with their lines, and so do their conversations:
-  such a review is done before GitHub has counted them anew.
+  shows, and another name or mode where it shows the same. A file that the pull request only renames
+  has no line of the author's, whatever the base branch writes in it. What the author takes back is
+  in no diff any more. In a file that the base branch left alone since it was last read, every hunk
+  is the author's (`isLeftAlone`). In one that it changed as well, a hunk is theirs where the change
+  had lines of its own then (`read_change`), also when a conflict was solved with all that the base
+  branch has. When nothing is left, the author pushed nothing and it is no round. Open blockers are
+  checked all the same, since a merge can bring the fix in. They go with their lines, and so do
+  their conversations: such a review is done before GitHub has counted them anew.
 - **The same change** (`sameChange` in `review/delta`). GitHub compares a rebased commit with
-  nothing, so a review that read everything keeps what to know its change by: a fingerprint of each
-  file's path, its mode and the lines of its hunks with those around them, and beside it the git ids
-  of each file before and after it and the line each hunk begins at. If the next commit or base
-  branch has the same change, only what was made from another version of its file is read, and the
-  round keeps its number. Findings go with their hunk, and so do their conversations: GitHub names
-  the commit on which it last counted a line, which may be that of an earlier round. An open blocker
-  keeps what was said of it when both commits hold the same files, and is checked again otherwise. A
-  suggestion stays, unless its file was read again and the reviewer does not raise it any more.
+  nothing, so a review keeps what to know its change by: a fingerprint of each file's path, its mode
+  and the lines it adds and takes out, and beside it the git ids of each file before and after it,
+  and where each run of those lines begins and how long it is. The lines around them are the base
+  branch's to change, and not in it. If the next commit or base branch has the same change, the round
+  keeps its number, also after a merge that wrote a line beside the author's. A finding goes with the
+  run it is in, or else nearest to, for the base branch may have written between two of them
+  (`placeSince`). So does its conversation: GitHub names the commit on which it last counted a line,
+  which may be that of an earlier round. An open blocker keeps what was said of it when both commits
+  hold the same files, and is checked again otherwise.
 - **The same place.** Equal lines can stand twice in a file, as in a list of roles, so the
   fingerprint alone does not do. In the same version of a file the same beginnings are the same
-  place (`rebasedFiles`). Where the base branch brought another version, nobody looks for the place:
-  that file's part of the change is read again, as it stands there now. The reviewer is told that
-  it was read before and why it is shown once more, and judges it as if nobody had.
-- **What counts as read** (`knownAfter`). A push is read for what it brings alone. A file that a
-  merge of the base branch changed in it keeps the version it was read on, also under another name,
-  so the next rebase has it read. One that such a merge made part of the change, without a line of it
-  in the push, is not known at all, and the next rebase reads everything. So it does after a review
-  that could not tell what its commit changes: no push and no docs-only pass makes up for that.
-- **Not before GitHub is done.** GitHub's diff of a pull request can be behind its commit, so it
-  counts only when the diff between the two commits says the same, down to the line. GitHub names
-  the new base branch of a layer some seconds before it pushes the rebased commit, and until then
-  the diff holds what was merged from below. Such a review waits for that push, a minute at most.
+  place (`rebasedFiles`). Where the base branch brought another version, nobody looks for the place.
+- **Read again** is each file made from another version than the one it was read on, with all that
+  the pull request changes in it: after a rebase, and after a merge (`mergedFiles`), which may come
+  beside commits of the author's and give the file another name. So is a file that a merge made part
+  of the change without a line of the author's, because nobody has read it. The reviewer is told
+  which files these are and why they are shown once more, and judges them as if nobody had. A
+  suggestion in one goes when the reviewer does not raise it any more. A file that the author only
+  begins to change in that push is shown whole as well, as theirs.
+- **What counts as read.** Each file counts as read in the version that the last review had of it.
+  A file that is too long to read changes nothing about the others: it is named in every round, and
+  holds each approval. After a review that got no answer for a part all is read (`isBase`).
+- **Which diff is read.** GitHub's diff of a pull request can be of another push than the commit, and
+  there is none past 300 files or 20,000 lines. So `fetchChange` takes the one between the commit and
+  its base, up to 200,000 lines. Where GitHub does not give that, the other one has to do: it still
+  tells which files the base branch changed as well, but nobody knows the change again, and no push
+  and no docs-only pass makes up for that: after the next rebase all is read. A larger change is read
+  from GitHub's list of files, which names no versions, and a merge has none of them read again.
+- **Not before GitHub is done.** GitHub names the new base branch of a layer some seconds before it
+  pushes the rebased commit, and until then the diff holds what was merged from below. Such a review
+  waits for that push, a minute at most.
 - **Checked again** (`review/recheck`). After every push one question goes over all open blockers of
   earlier rounds that nobody answered, 12 at most: does what `done_when` asks for hold in the code
   now? It gets each claim with what was said on it, the code around its place and around the places
@@ -797,8 +813,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   only with a quoted line of code that is in the file at that commit, and a comment is no such line.
   Everything else leaves the blocker open: `open` with what is missing, or `unchecked` with why
   nobody could tell. A pull request that no longer changes the file lets go of its blockers without
-  a model. After a force-push that changed no file the last answer stands, if there was one and
-  nobody wrote under the blocker.
+  a model, unless they are about how it left: a part of the change that the author took back. After
+  a force-push that changed no file the last answer stands, if there was one and nobody wrote under
+  the blocker.
 - **A blocker somebody opened again** stands on their word while the code is the same, and later
   needs a line written since: a check that was wrong once would repeat itself on the same code.
   After a force-push nobody can tell which lines are new, and a person settles it.
@@ -806,7 +823,9 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   permission for contents) and then says why: `Fixed in <sha>.` or `Withdrawn.`, the reason, and a
   link to the line. Where GitHub refuses, it says that, with a hidden mark so that the open
   conversation does not pass for one somebody opened again. A conversation the bot closed settles
-  nothing by itself: raised again, the finding is open and keeps its id.
+  nothing by itself: raised again, the finding is open and keeps its id. One it closed without a
+  word, for a 👎 that is gone or because its worker was stopped, is opened again while the finding is
+  open.
 - **Whose word counts.** `isInsider` is the one rule, for conversations, reactions and mentions:
   GitHub's `OWNER`, `MEMBER` or `COLLABORATOR`, else write permission, never a bot. An insider's
   `ignore`, 👎 or resolved conversation is an answer, and to a suggestion so is any reply; a mention
@@ -936,6 +955,7 @@ says otherwise, and refills evenly. It lives in the worker's memory while a proj
 - **What was turned away is said** once a minute: a line in the worker's log, `usage_day`, and
   `refusedToday` of the project. It counts requests, not errors or lines: one is turned away
   unread, an SDK that was told to wait sends none, and an exporter's refused batch comes again.
+  Studio forwards all of it and logs none.
 - **An alert counts what was let in**, which by default is 3,600 errors in 5 minutes at most: a full
   budget and what refills in that time. A rule that waits for more never fires, and its page says so
   (`unreachableReason`). A high threshold needs a limit to match.

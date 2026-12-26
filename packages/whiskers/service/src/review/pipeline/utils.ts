@@ -17,65 +17,61 @@ import type { PullRequestReading } from './types'
 
 const logger = createLogger('whiskers-review')
 
-/**
- * Whether a push brought nothing of the author's to read, and its review goes on with the last round:
- * a rebase or another base branch, also when files are read again for it, or a push that is not read.
- */
-export const isSameRound = ({ delta, plan }: Pick<PullRequestReading, 'delta' | 'plan'>): boolean =>
-  delta !== null && (delta.raw === null || plan.chunks.length === 0)
-
-/** Where the change was read before; undefined when it is another one. */
-export function readBefore(
-  { delta, previous }: PullRequestReading,
-  { headSha, baseRef }: Review,
-): string | undefined {
-  if (delta?.raw !== null) return undefined
-  const isOnlyOnNewBase = delta.from === headSha && !isSameBase(previous?.review.baseRef, baseRef)
-  return isOnlyOnNewBase ? 'on the old base branch' : `in ${delta.from.slice(0, 7)}`
-}
-
 /** The files the reviewer is shown, whole or in part. */
 export const shownFiles = ({ chunks }: ChunkPlan): string[] => [
   ...new Set(chunks.flatMap(sectionsOf).map(pathOf)),
 ]
 
-/** Of a change that was read before, the files that were read here once more, and to their end. */
-export function readAgain(
-  { delta, plan }: PullRequestReading,
-  { unread }: ReviewCoverage,
-): string[] {
-  if (delta?.raw !== null) return []
-  return shownFiles(plan).filter((shown) => !unread.some(({ file }) => file === shown))
+/**
+ * Whether a push brought nothing of the author's to read, and its review goes on with the last round:
+ * a rebase, a merge of the base branch or another one, also when files are read again for it, or a
+ * push that is not read.
+ */
+export function isSameRound({ delta, plan }: Pick<PullRequestReading, 'delta' | 'plan'>): boolean {
+  if (!delta) return false
+  const own = new Set(sectionsOf(delta.own).map(pathOf))
+  return !shownFiles(plan).some((file) => own.has(file))
 }
 
-/** What a rebase or another base branch left as that review has read it. */
-export function unchangedSince(
-  review: Review,
-  diff: string,
-  change: ReadChange | null,
-): SameChange | null {
+/** Where the change was read before; undefined when it is another one, or that is this very commit. */
+export function readBefore(
+  { delta, previous }: PullRequestReading,
+  { headSha, baseRef }: Review,
+): string | undefined {
+  if (!delta?.moves) return undefined
+  if (delta.from !== headSha) return `in ${delta.from.slice(0, 7)}`
+  return isSameBase(previous?.review.baseRef, baseRef) ? undefined : 'on the old base branch'
+}
+
+/** The files that were read here once more, and to their end. */
+export const readAgain = ({ again }: PullRequestReading, { unread }: ReviewCoverage): string[] =>
+  again.filter((shown) => !unread.some(({ file }) => file === shown))
+
+/** What is there now of the change that review has read, if it is still the same one. */
+export function unchangedSince(review: Review, change: ReadChange | null): SameChange | null {
   const then = storedChange(review)
-  return then && change ? sameChange(review.headSha, diff, then, change) : null
+  return then && change ? sameChange(review.headSha, then, change) : null
 }
 
 /**
  * The conversations where their code is now. GitHub counts their lines anew only some time after a
- * push, and loses some. A review that goes on with the last round takes them on from where that had
- * them, else from the commit GitHub counted on, if a round read the same change there.
+ * push, and loses some. After a rebase or a merge they are taken from where the last review had them,
+ * else from the commit GitHub counted on, if a round read the same change there.
  */
 export function threadsNow(
   threads: PriorThread[],
-  read: Pick<PullRequestReading, 'change' | 'delta' | 'diff' | 'history' | 'plan' | 'previous'>,
+  read: Pick<PullRequestReading, 'again' | 'change' | 'delta' | 'history' | 'plan' | 'previous'>,
 ): PriorThread[] {
-  const { change, delta, diff, history, previous } = read
+  const { again, change, delta, history, previous } = read
   const rows = previous ? [...previous.findings, ...previous.review.answered] : []
+  const isMoved = isSameRound(read) || again.length > 0
   const placeOf = (thread: PriorThread): Place | null => {
     const row = rows.find((candidate) => isRowOf(candidate, thread))
-    if (row?.line && delta && isSameRound(read)) return placeSince(delta, row.file, row.line)
+    if (row?.line && delta && isMoved) return placeSince(delta, row.file, row.line)
     const then = history.reviews.find(
       ({ headSha, readChange }) => readChange && headSha === thread.countedOn,
     )
-    const since = then && unchangedSince(then, diff, change)
+    const since = then && unchangedSince(then, change)
     return since ? placeSince(since, thread.path, thread.line) : null
   }
   return threads.map((thread) => {

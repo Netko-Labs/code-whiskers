@@ -33,7 +33,8 @@ export type CarryInput = Pick<RoundInput, 'ref' | 'round' | 'previous'>
 
 /**
  * `rows` are the findings that stay on the round, `previous` those of every round, latest first, and
- * `answered` the ones of them that were answered after their round and are open on none since.
+ * `answered` the ones of them that were answered or dismissed after their round and are open on none
+ * since.
  */
 export type ReopenedInput = CarryInput & {
   threads: PriorThread[]

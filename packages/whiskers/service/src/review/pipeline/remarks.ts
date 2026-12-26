@@ -4,6 +4,7 @@ import { TAKEN_FOR_OUTPUT } from './constants'
 import { isOnFiles, leftOutRemark } from './opened'
 import { isSilent } from './settle'
 import type { PullRequestReading, ReadingGaps } from './types'
+import { isSameRound } from './utils'
 
 /** What would be markup, or somebody's name, in the comment these end up in. */
 const MARKUP = /[`*_~<>[\]@#|]/g
@@ -47,12 +48,12 @@ export function remarksOf(gaps: ReadingGaps): string[] {
 }
 
 /**
- * What the reviewer went without, here and wherever it read what this round rests on: a push that
- * left nothing to read, and a change that was read before `sameAs`, rest on the review before. Which
- * files nobody opens is told of the pull request as it is now.
+ * What the reviewer went without, here and wherever it read what this round rests on: one that goes
+ * on with the round before rests on the review of that. Which files nobody opens is told of the pull
+ * request as it is now.
  */
-export function remarksOn(read: PullRequestReading, sameAs?: string): string[] {
-  if (!isSilent(read) && !sameAs) return read.remarks
+export function remarksOn(read: PullRequestReading): string[] {
+  if (!isSameRound(read)) return read.remarks
   const before = (read.previous?.review.remarks ?? []).filter((remark) => !isOnFiles(remark))
   const here = isSilent(read) ? read.remarks.filter(isOnFiles) : read.remarks
   return [...new Set([...before, ...here])]

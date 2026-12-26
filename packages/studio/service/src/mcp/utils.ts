@@ -34,9 +34,12 @@ export async function accessibleRepository(userId: string, slug: string) {
   return (await isInstallationMember(userId, repository.installationId)) ? repository : null
 }
 
-/** An agent's clone goes on working under a name from before, so it does not know of another. */
+/**
+ * An agent's clone goes on working under a name from before, so it does not know of another. A new
+ * repository is reviewed from its first push, and known here once a console has synced.
+ */
 export const noAccessTo = (slug: string): string =>
-  `No access to ${slug}: the key's owner is not in the installation that has it, or it has another name on GitHub now.`
+  `No access to ${slug}: the key's owner is not in the installation that has it, it has another name on GitHub now, or it is new there and the console has not synced since (Settings → GitHub).`
 
 /** Agents write names in any case; from here on they are spelled the way GitHub and whiskers do. */
 export async function accessiblePr(

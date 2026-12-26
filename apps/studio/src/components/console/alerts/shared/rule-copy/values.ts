@@ -47,10 +47,10 @@ export const TRIGGER_COPY: Record<AlertTrigger, TriggerCopy> = {
   },
   blocking_review: {
     label: 'A pull request needs changes',
-    description: 'A push still has something that must be fixed',
+    description: 'A round ends with something that must be fixed',
     name: 'Pull requests that need changes',
     subject: 'review',
-    unit: 'push',
+    unit: 'round, again for a new blocker',
   },
   review_failed: {
     label: 'A review fails',

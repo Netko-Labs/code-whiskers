@@ -7,6 +7,7 @@ import {
   hadSomethingToRead,
   hasUnopenedFiles,
   isPartialReview,
+  isPushReadToo,
   type RoundLine,
   readingTime,
   unreadFilesOf,
@@ -52,7 +53,8 @@ function workOf(review: WhiskersReview): string {
   const isCutShort = isPartialReview(review.summary)
   const isInPart = isCutShort || unreadFilesOf(review).length > 0
   const again = filesReadAgain(review)
-  if (again) return `read ${countOf(again, 'file')} again`
+  const push = isPushReadToo(review) ? 'what the push changed and ' : ''
+  if (again) return `read ${push}${countOf(again, 'file')} again`
   if (again === 0 && isCutShort) return 'read part of the change again'
   if (again === 0 || !hadSomethingToRead(review)) return 'checked the open findings again'
   if (review.diffScope === 'delta') return `read ${isInPart ? 'part of ' : ''}what the push changed`

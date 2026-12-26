@@ -3,9 +3,9 @@ import { githubAppProblem, whiskersEnvConfig } from '@code-whiskers/whiskers-con
 import { App, type Octokit } from 'octokit'
 import { noteAppSlug } from '../../shared/bot'
 import { httpStatusOf } from '../../shared/errors'
-import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS } from './constants'
+import { INSTALLATION_CACHE_MS, RECONFIRMED_AFTER_MS, SIGNED_WRITES } from './constants'
 import { noteQuota } from './quota'
-import type { FailedRequest, Installation, Repository, Signed } from './types'
+import type { FailedRequest, Installation, Repository, RequestedRoute, Signed } from './types'
 
 const { appId, appPrivateKey, token } = whiskersEnvConfig.github
 const githubApp =
@@ -59,12 +59,9 @@ async function successorOf(
   return found
 }
 
-/**
- * A renamed App writes under its new name at once; the installation is asked only once an hour.
- * `user` is whoever wrote what comes back, which for a pull request is a person.
- */
-function noteSignature(method: string, written: unknown): void {
-  if (method === 'GET') return
+/** A renamed App writes under its new name at once; the installation is asked only once an hour. */
+function noteSignature({ method, url }: RequestedRoute, written: unknown): void {
+  if (!SIGNED_WRITES.has(`${method} ${url}`)) return
   const { app, user } = (written ?? {}) as Signed
   const name = app?.slug ?? (user?.type === 'Bot' ? user.login : undefined)
   if (name) noteAppSlug(name)
@@ -77,7 +74,7 @@ function healing(app: App, repository: Repository, installation: Installation): 
     try {
       const response = await request(options)
       noteQuota(repository.owner, response.headers)
-      noteSignature(options.method, response.data)
+      noteSignature(options, response.data)
       return response
     } catch (error) {
       const { status, response } = error as FailedRequest

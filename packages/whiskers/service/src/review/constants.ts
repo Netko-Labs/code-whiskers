@@ -15,6 +15,8 @@ export const MAX_CI_LOOK_BACK = 3
 export const MAX_SUPPRESSION_PAGES = 50
 /** GitHub's compare lists no more files than this: a list that long may be cut, so none trusts it. */
 export const COMPARE_FILE_LIMIT = 300
+/** Its diff between two commits has no limit, so it is only asked for up to so many changed lines. */
+export const MAX_COMPARED_LINES = 200_000
 /** How long GitHub may take over all layers below one in its stack: each takes several questions. */
 export const LAYERS_ANSWER_MS = 15_000
 
