@@ -91,12 +91,12 @@ export function hasEventFilter(condition: AlertCondition): boolean {
 
 /**
  * What happened, then where: a long message gives way so the details below it survive. A culprit
- * whose function has no name ends in a colon.
+ * whose function has no name ends in a colon, or in the `?` a JavaScript SDK sends for one.
  */
 export function alertText(message: string, ...details: (string | null | undefined)[]): string {
   const tail = details
     .filter((detail) => detail?.trim())
-    .map((detail) => `\n${clip(detail?.replace(/:$/, '') ?? '', ALERT_TEXT_MAX / 4)}`)
+    .map((detail) => `\n${clip(detail?.replace(/:\??$/, '') ?? '', ALERT_TEXT_MAX / 4)}`)
     .join('')
   return `${clip(message.trim() || UNTITLED_EVENT, ALERT_TEXT_MAX - tail.length)}${tail}`
 }

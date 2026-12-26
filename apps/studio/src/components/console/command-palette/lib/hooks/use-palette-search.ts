@@ -38,20 +38,31 @@ export function usePaletteSearch(query: string): PaletteSearch {
   const foundBy = (search: typeof issues | typeof pulls) => (search.isPlaceholderData ? '' : asked)
   const issuesFoundBy = foundBy(issues)
   const pullsFoundBy = foundBy(pulls)
+  // A pasted id can be that of an event, which the server knows and the page of an issue does not.
+  const isIdLookedUp = issues.isSuccess && issuesFoundBy === typed
 
   const commands = useMemo(() => {
     const names = new Map(projects.data?.map((project) => [project.id, project.name]))
     const foundIssues = enabled ? (issues.data?.pages[0]?.issues ?? []) : []
     const foundPulls = enabled ? (pulls.data?.pages[0]?.pullRequests ?? []) : []
     return [
-      ...(isUuid(typed) ? [issueIdCommand(typed)] : []),
+      ...(isUuid(typed) && !isIdLookedUp ? [issueIdCommand(typed)] : []),
       ...foundIssues.map((issue) => issueCommand(issue, names.get(issue.projectId), issuesFoundBy)),
       ...foundPulls
         .slice(0, PULL_REQUEST_RESULTS)
         .map((pull) => pullRequestCommand(pull, pullsFoundBy)),
       ...projectCommands(projects.data ?? []),
     ]
-  }, [enabled, typed, issues.data, issuesFoundBy, pulls.data, pullsFoundBy, projects.data])
+  }, [
+    enabled,
+    typed,
+    isIdLookedUp,
+    issues.data,
+    issuesFoundBy,
+    pulls.data,
+    pullsFoundBy,
+    projects.data,
+  ])
 
   const isAsked = typed.length >= MIN_SEARCH
   const isBehind = typed !== asked || issuesFoundBy !== asked || pullsFoundBy !== asked

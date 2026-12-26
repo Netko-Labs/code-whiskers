@@ -80,6 +80,13 @@ describe('parseLogs', () => {
     ])
   })
 
+  test('a line that is nothing but its attributes has no message, not two quote marks', () => {
+    const [line] = logsOf([
+      { attributes: [{ key: 'order.id', value: { stringValue: 'ord_1' } }] },
+    ]).rows
+    expect(line).toMatchObject({ message: '', attributes: { 'order.id': 'ord_1' } })
+  })
+
   test('a line with no time of its own takes the time it was observed', () => {
     const { rows } = logsOf([{ timeUnixNano: '0', observedTimeUnixNano: '1790000000123000000' }])
     expect(rows[0]?.timestamp.getTime()).toBe(1_790_000_000_123)

@@ -52,7 +52,10 @@ function notYet(
   const again = `Call wait_for_review again with ${shortSha(sha)}.`
   if ('isPassing' in last) return fail(`${last.error}. ${again}`)
   if (last.head && !isSameCommit(last.head, sha)) {
-    return ok(`${nameOf(pr)} does not show ${shortSha(sha)} as its newest push yet. ${again}`)
+    const newest = shortSha(last.head)
+    return ok(
+      `The newest push ${nameOf(pr)} shows is ${newest}, not ${shortSha(sha)} yet. ${again} If ${newest} came after it, wait for that one.`,
+    )
   }
   if (last.state === 'none') {
     return ok(

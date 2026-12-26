@@ -92,7 +92,7 @@ minutes when nobody announced it. While the database is away nobody is sent off 
 | Topic | Says that this changed |
 | --- | --- |
 | `reviews` | A review or a pull request, or a decision about a finding |
-| `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened |
+| `issues` | An issue, a release or a deploy; or an issue was resolved, archived or reopened; or a project or one of its keys |
 | `logs`, `traces` | Lines or spans came in |
 | `triage` | Somebody decided, assigned or commented, whatever it was about |
 | `repositories` | A switch of a repository: whether and how it is reviewed, or who merges; the App was installed or removed somewhere; a member let an account in or turned it away; or a GitHub sync found another repository, account or member, or the worker another name. `triage`, `memory` and `alerts` go out with the last two: all three are read by account and repository (`SYNC_TOPICS`) |
@@ -504,9 +504,11 @@ somebody known without access gets a 403 with `reason: "no-instance-access"`.
   never. While studio is silent, its last clear answer stands. An installation studio does not know
   is posted to it; a removal it did not hear is a lost webhook, which GitHub is asked for again.
 - **GitHub is asked again** on every load of the console, and for each membership once a day, so an
-  API key does not outlive its owner's access. When GitHub does not answer for an account, nothing
-  about it changes. Somebody who took their consent back on GitHub signs in again before their own
-  sync runs; any other failure is said as one, and may be tried again.
+  API key does not outlive its owner's access. Where the worker has to ask (`github-access`), an
+  answer stands for ten minutes, 15 seconds for somebody who presses *Sync now*, and a minute when it
+  let nobody in. When GitHub does not answer for an account, nothing about it changes. Somebody who
+  took their consent back on GitHub signs in again before their own sync runs; any other failure is
+  said as one, and may be tried again.
 - **A reinstall is the same account.** It gets a new `installation_id`, and the next sync moves
   everything over from the old one: approval, members, memory, rules, destinations, saved queries
   and decisions.
@@ -548,9 +550,10 @@ sequenceDiagram
   `mirrored: false`, and sends it again every half minute. Until then the lists show the issue as it
   was. One that the worker refuses holds up no other, and waits twice as long before each new try,
   an hour at most.
-- **Resolved in the next release** remembers the issue's latest release. An event brings the issue
-  back only when its release is another one *and* first reached the project after the decision. An
-  issue whose events name no release is resolved now, and the console says so.
+- **Resolved in the next release** remembers the project's newest release, which an old client that
+  failed last is not. An event brings the issue back only when its release is another one *and* first
+  reached the project after the decision. An issue whose events name no release is resolved now, and
+  the console says so.
 - **An undo sends what was held before** (when it was resolved, the release, the totals), and the
   worker puts that back instead of deciding again.
 - **The way back is told at once, then every minute until studio answers.** What the worker did not

@@ -100,8 +100,12 @@ export function holdOf(status: LoopStatus | null): string {
   return status.state === 'failed' ? `${said}; request_review asks for another attempt` : said
 }
 
-/** The verdict, round and counts are of `reviewed_head`, which may be behind `head`. */
+/**
+ * The verdict, round and counts are of `reviewed_head`, which may be behind `head`. Without one
+ * nobody has looked yet, and "0 blockers" would say that somebody did.
+ */
 export function statusReport(status: LoopStatus) {
+  const isCounted = status.reviewedHead !== null
   return {
     pr: status.pr,
     state: status.state,
@@ -112,8 +116,8 @@ export function statusReport(status: LoopStatus) {
     reviewed_head: status.reviewedHead,
     verdict: status.verdict,
     round: status.round,
-    blockers: status.blockers,
-    suggestions: status.suggestions,
+    blockers: isCounted ? status.blockers : null,
+    suggestions: isCounted ? status.suggestions : null,
     ...(status.incomplete && { incomplete: status.incomplete }),
     ...(status.remarks?.length && { remarks: status.remarks }),
     next: nextStep(status),

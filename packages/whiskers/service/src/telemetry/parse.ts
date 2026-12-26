@@ -108,8 +108,8 @@ function overCapReason(count: number, noun: string): string {
 
 /** An event may be nothing but its name. */
 function messageOf(body: OtlpValue | undefined, eventName: unknown): string {
-  const value = anyValue(body) ?? eventName
-  const text = typeof value === 'string' ? Bun.stripANSI(value) : JSON.stringify(value ?? '')
+  const value = anyValue(body) ?? eventName ?? ''
+  const text = typeof value === 'string' ? Bun.stripANSI(value) : JSON.stringify(value)
   return cutText(text, MAX_MESSAGE_CHARS)
 }
 

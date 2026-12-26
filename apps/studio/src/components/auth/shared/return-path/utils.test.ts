@@ -1,5 +1,26 @@
 import { describe, expect, test } from 'bun:test'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { consolePathOf, parseSignInSearch, returnTo, signInUrl } from './utils'
+
+/** What the page is handed: the router lays the parsed search over the address as it was typed. */
+function searchAt(address: string) {
+  const root = createRootRoute()
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/sign-in',
+    validateSearch: parseSignInSearch,
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    history: createMemoryHistory({ initialEntries: [address] }),
+  })
+  return router.matchRoutes(router.latestLocation).at(-1)?.search
+}
 
 describe('consolePathOf', () => {
   test.each([
@@ -56,5 +77,13 @@ describe('coming back after a sign-in', () => {
     expect(
       parseSignInSearch({ redirect: 'https://evil.example', error: 'access_denied', state: 'x' }),
     ).toEqual({ error: 'access_denied' })
+  })
+
+  test('the page is handed what was kept, not what the address said', () => {
+    expect(searchAt('/sign-in?redirect=%2Fconsole%2Fmemory')).toEqual({
+      redirect: '/console/memory',
+    })
+    expect(searchAt('/sign-in?redirect=%2Fapi%2Fme&error={"a":1}&account=mine')).toEqual({})
+    expect(searchAt('/sign-in?redirect=https%3A%2F%2Felsewhere.example')).toEqual({})
   })
 })

@@ -1,4 +1,4 @@
-import type { LoopVerdict } from '@code-whiskers/whiskers-domain'
+import type { FindingAnswer, LoopVerdict } from '@code-whiskers/whiskers-domain'
 import { MAX_ROUNDS } from '../loop'
 
 export const BRIEF_MARKER = '<!-- whiskers-merge-brief -->'
@@ -9,6 +9,14 @@ export const LIST_LIMIT = 8
 export const MEMORY_LIMIT = 5
 /** For one withdrawn in the round that raised it, from before a review kept such a finding. */
 export const LEFT_NO_TITLE = 'one raised in that same round; its conversation says why'
+
+/** How a blocker that nobody checked was let go on GitHub. */
+export const LET_GO: Partial<Record<FindingAnswer['how'], string>> = {
+  resolved: 'resolved',
+  replied: 'answered',
+  downvoted: 'answered',
+  gone: 'comment deleted',
+}
 
 export const HUMAN_REASON = {
   round_limit: `all ${MAX_ROUNDS} rounds are used up and not every blocker is cleared`,

@@ -14,6 +14,9 @@ export const NOTHING_READ: Partial<Record<LoopStanding, string>> = {
 
 export const NOTHING_KNOWN = 'No push was read to the end, so nobody knows yet what is in it.'
 
+/** An older push that was passed over, opened after a later one was read. */
+export const NOTHING_READ_BY_THEN = 'No push had been read to the end by then.'
+
 /** Not that none was raised: older workers kept nothing of one that was answered on GitHub. */
 export const NOTHING_OPEN = 'No finding is open.'
 

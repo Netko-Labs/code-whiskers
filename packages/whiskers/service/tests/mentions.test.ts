@@ -122,6 +122,7 @@ describe('help', () => {
       expect(lastWord()).toContain('- `@code-whiskers ignore [why]`, on a finding, dismisses it')
       expect(pull.comments.at(-1)?.body).toStartWith('@ana Write one of these')
       expect(pull.comments.at(-1)?.body).toContain('- `@code-whiskers review` reads the current')
+      expect(lastWord()).toContain('settles a suggestion. A finding that blocks stays open until')
       expect(asked).toEqual([])
       expect(pull.github.to(EYES_ON_THREAD)).toEqual([])
     },

@@ -1,4 +1,4 @@
-import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
+import type { Finding, FindingAnswer, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import type { StackPlace } from '../../queries'
 import type { HumanReason } from '../types'
 
@@ -39,7 +39,10 @@ export type BriefItem = Pick<
   | 'threadUrl'
   | 'recheck'
   | 'recheckReason'
->
+> & {
+  /** Of one that was settled on GitHub: how, by whom and when. */
+  answer?: FindingAnswer
+}
 
 export type MergeBrief = {
   pr: string
