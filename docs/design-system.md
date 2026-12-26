@@ -420,7 +420,8 @@ once per item read. Use for inbox-style triage; full pages for anything linkable
 ### States — `@/components/shared/empty-state`
 
 `EmptyState` (`expression`, `title`, `description`, one `action`, one quieter `secondary`,
-`size="page" | "inline"`) is what the other three are made of:
+`size="page" | "inline"`) fills the page where its list has nothing. What a filter left of a list,
+and a section inside a page, take `inline`. The other three are made of it:
 
 - **`NoMatches`**: a filter or a search left nothing. It makes the sentence from the `noun`, the
   `query` and whether something else narrows the list, and offers to clear them. On a tab the noun
@@ -620,10 +621,11 @@ next. The same goes for `Enter` on whatever has the focus (`useHeldEnter`).
 Speech input can press a letter by accident, so whoever speaks to their computer turns the single
 keys off in Settings → Account, which sets `data-single-keys="off"` on `<html>`
 (`@/shared/single-keys`). `useDocumentKeydown` then hears no letter or sign without ⌘ or Ctrl, so no
-handler asks, and `Shortcut` and `ButtonKey` draw none; ⌘K, `Enter`, Space, `Esc` and the arrows go
-on. A list that reads its keys through React asks `isSilenced(event)` itself. An entry of the sheet
-names under `otherwise` what does the same then: the arrows for `j` and `k`. Other tabs follow, and
-where the browser refuses storage the choice holds for this visit.
+handler asks. `Shortcut` and `ButtonKey` draw none, and `ShortcutButton` leaves them out of
+`aria-keyshortcuts`. ⌘K, `Enter`, Space, `Esc` and the arrows go on. A list that reads its keys
+through React asks `isSilenced(event)` itself. An entry of the sheet names under `otherwise` what
+does the same then: the arrows for `j` and `k`. Other tabs follow, and where the browser refuses
+storage the choice holds for this visit.
 
 ### One of each
 
@@ -761,7 +763,8 @@ What each page answers, and what it does that the rules above do not say.
   "Unknown event", in its alert too.
 - **Filters** are the address (`parseIssueSearch`; a default is left out). A saved query keeps that
   address, so opening one brings every filter back. An environment or a release picks which issues
-  are listed; their numbers stay those of the whole issue, and the end of the list says so.
+  are listed; their numbers stay those of the whole issue, and the end of the list says so. A
+  release keeps its full name in the title and in the menu wherever short names would match.
 - **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar
   where nothing hovers. The bar offers what the picked issues can still take (Reopen among it),
   works on any number of them, and the toast counts what failed. It picks the whole list, or the
@@ -824,11 +827,12 @@ words.
   pull request somebody merged, one whose snooze is over, one a teammate put away, moved back or
   took over. Once its reader dealt with it the one in its place opens (`nextSelection`,
   `followEntry`; `?sel=` follows), also when that was done on the item's own page and Back leads
-  here (`anchorLeft`). A list shows a decision a moment before studio says whose it was, and nobody
-  is ever named for a muted rule or for a change of hands: it was the reader if this tab is writing
-  it (`isBeingWritten`) or comes back from the item's page, and otherwise somebody else. An address
-  that names an item without a row, the link of a teammate or yesterday's tab, says so in a toast
-  (`notHereNote`): the item that opens instead is another one.
+  here (`anchorLeft`). Correcting an address starts no view transition of its own. A list shows a
+  decision a moment before studio says whose it was, and nobody is ever named for a muted rule or
+  for a change of hands: it was the reader if this tab is writing it (`isBeingWritten`) or comes
+  back from the item's page, and otherwise somebody else. An address that names an item without a
+  row, the link of a teammate or yesterday's tab, says so in a toast (`notHereNote`): the item that
+  opens instead is another one.
 - **Toolbar**: the kinds are tabs with their counts, **Show done** (`?done=1`) lists what was
   decided in the last seven days, the last decision first, by whom, and with "Move back". The count
   and the title are the top bar's. With nothing in the list only **Show done** stays, and the scope
@@ -843,7 +847,9 @@ words.
   closed has nothing left to decide, also while it is still open here: its review says so before the
   list does (`useItemNow`). Nor has an alert whose rule somebody muted: its page arms it again. One
   of somebody else's organization has neither the buttons nor their keys: studio takes decisions
-  about it from its members alone.
+  about it from its members alone. Until it is known whether the reader is one, the buttons are
+  there and `inert`, so nothing moves, and neither a key nor the activity asks studio. A refused
+  decision opens its row again unless the reader moved on.
 - **Not all there is**: what is known is shown, what is not is said. The rows come in together, once
   every list has answered (`useIsRevealed`, 1.2s at most): one that came first would be pushed from
   under a tap by the next. A list that failed is named above the rows with a retry (`gaps`), and
@@ -1123,7 +1129,8 @@ Shared by all four, in `telemetry/shared`:
 - **`time-chart`**: `TimeChart` gives its lanes one set of columns and one cursor. Pointing, a tap
   or ←→ reads a column, dragging or Enter makes it the window, and `describe` says the numbers to a
   screen reader. A tapped column stays until the next press beside the plots. Where one outlier
-  would flatten the rest the scale is cut, and says so.
+  would flatten the rest the scale is cut, and says so. Where nothing was counted there is no chart,
+  and until that answers what is asked now it keeps its place over the list (`isUncounted`).
 - **`window-status`**: "Live" as `LiveStatus` says it for a window that slides, "Paused" for an
   exact one.
 - **`quiet-window`**: "Quiet is not empty" under *Empty, loading and error*.

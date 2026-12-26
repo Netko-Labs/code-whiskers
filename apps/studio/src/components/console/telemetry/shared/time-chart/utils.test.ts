@@ -1,10 +1,26 @@
 import { describe, expect, test } from 'bun:test'
-import { laneScale, moveCursor, readoutPlace, spanOf, timeTicks, windowOf } from './utils'
+import {
+  isUncounted,
+  laneScale,
+  moveCursor,
+  readoutPlace,
+  spanOf,
+  timeTicks,
+  windowOf,
+} from './utils'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const local = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, day, hour, minute).getTime()
+
+test('nothing counted is believed once it answers what is asked now', () => {
+  const none = { isNone: true, isPlaceholderData: false, reach: 'ready' } as const
+  expect(isUncounted(none)).toBe(false)
+  expect(isUncounted({ ...none, isPlaceholderData: true })).toBe(true)
+  expect(isUncounted({ ...none, reach: 'resolving' })).toBe(true)
+  expect(isUncounted({ isNone: false, isPlaceholderData: true, reach: 'ready' })).toBe(false)
+})
 
 describe('reading a column', () => {
   test('arrows start from the newest column and leave other keys to the page', () => {

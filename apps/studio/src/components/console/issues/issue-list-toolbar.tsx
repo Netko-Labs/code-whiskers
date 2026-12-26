@@ -12,7 +12,6 @@ import {
 import { useDebouncedText } from '@/shared/debounced-text'
 import { ScopePicker } from '../scope-picker'
 import { errorLineOf } from '../shared/error-line'
-import { shortRelease } from '../shared/issue-lifecycle'
 import {
   DEFAULT_SORT,
   FACETS,
@@ -20,6 +19,7 @@ import {
   type IssueListToolbarProps,
   isIssueSearchFiltered,
   NO_ISSUE_FILTERS,
+  releaseOptions,
   SORT_OPTIONS,
   statusOf,
   useFilterOptions,
@@ -50,10 +50,11 @@ export function IssueListToolbar({ kind, search, update }: IssueListToolbarProps
           key={key}
           {...facet}
           value={search[key]}
-          options={options[key].values.map((value) => ({
-            value,
-            label: key === 'release' ? shortRelease(value) : value,
-          }))}
+          options={
+            key === 'release'
+              ? releaseOptions(options[key].values)
+              : options[key].values.map((value) => ({ value, label: value }))
+          }
           note={options[key].note}
           onChange={(value) => update({ [key]: value })}
         />

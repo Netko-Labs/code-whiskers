@@ -37,7 +37,7 @@ export function ReleaseCommits({ detail }: ReleaseSectionProps) {
               to="/console/releases/$version"
               params={{ version: previousVersion }}
               search={{ project: release.projectId }}
-              className={`${QUIET_LINK} font-mono text-foreground`}
+              className={`${QUIET_LINK} wrap-anywhere font-mono text-foreground`}
             >
               {shortRelease(previousVersion)}
             </Link>

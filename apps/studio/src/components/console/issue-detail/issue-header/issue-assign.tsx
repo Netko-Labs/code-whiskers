@@ -1,6 +1,7 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { IconRefresh } from '@tabler/icons-react'
 import { useRetryState } from '@/components/shared/empty-state'
+import { ShortcutButton } from '@/components/shared/kbd'
 import { AssignMenu } from '../../shared/assign-menu'
 import type { IssueActionsPartProps } from '../lib'
 
@@ -25,7 +26,7 @@ export function IssueAssign({ actions }: IssueActionsPartProps) {
       onAssign={actions.assign}
       shortcut="i"
       trigger={
-        <Button
+        <ShortcutButton
           variant="outline"
           size="sm"
           aria-keyshortcuts="i"

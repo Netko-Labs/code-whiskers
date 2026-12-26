@@ -74,13 +74,15 @@ export type PlanInput = Pick<ReadInput, 'ref' | 'head' | 'options' | 'chunkChars
 
 /**
  * `delta` is null when the whole pull request is read. `again` are the files to be read again, for
- * the base branch changed them as well since they were read. `leftUnread` are files an earlier review
- * could not read whole and this push gives no reason to try again. `leftOut` are those nobody reads
- * because the repository lists them, of the whole pull request. `change` is what the row keeps.
+ * the base branch changed them as well since they were read, and `tookBack` those of them where the
+ * push took back a part of the change. `leftUnread` are files an earlier review could not read whole
+ * and this push gives no reason to try again. `leftOut` are those nobody reads because the repository
+ * lists them, of the whole pull request. `change` is what the row keeps.
  */
 export type ReadingPlan = {
   delta: Delta | null
   again: string[]
+  tookBack: string[]
   plan: ChunkPlan
   leftUnread: string[]
   leftOut: string[]

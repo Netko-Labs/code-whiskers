@@ -103,9 +103,10 @@ console asks. Each has its own Postgres, and both hold the same `INTERNAL_TOKEN`
 
 **Setup** on the Overview lists what is still missing, until everything works.
 
-Who reaches an approved repository on GitHub gets in, sees everything on the instance and may do the
-same things as everybody else. GitHub is asked again on every visit and once a day, so whoever
-leaves the organization loses access, API keys included.
+Who reaches an approved repository on GitHub gets in and sees the errors, logs, traces and reviews
+of the whole instance. There are no roles: the rules, notes and pull requests of an account are up
+to all its members alike. GitHub is asked again on every visit and once a day, so whoever leaves the
+organization loses access, API keys included.
 
 ## Connect an app
 

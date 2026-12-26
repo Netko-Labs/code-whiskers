@@ -14,6 +14,7 @@ export type Decision = Omit<TriageDecision, keyof TriageItemRef>
 
 export type DecisionSubject = Pick<ConsoleItem, 'handle'> & {
   target: TriageItemRef
+  reselect?: () => void
 }
 
 /** What the inbox can do to a review or a log pattern; issues and alerts bring their own actions. */
@@ -32,9 +33,15 @@ export type DecisionDetailProps = TriageDetailProps & {
   target: TriageItemRef
 }
 
-export type DecisionButtonsProps = TriageDetailProps & {
-  actions: Decisions
+export type DecisionButtonsProps = DecisionDetailProps & {
+  /** Nobody knows yet whether the reader may decide: the buttons are there, and nothing works. */
+  isPending: boolean
 }
+
+export type DetailKeysProps = TriageDetailProps &
+  Pick<DecisionButtonsProps, 'isPending'> & {
+    actions: Decisions
+  }
 
 export type PaneHeaderProps = TriageDetailProps & {
   description?: ReactNode

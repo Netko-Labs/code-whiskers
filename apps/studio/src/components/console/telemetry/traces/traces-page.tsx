@@ -32,7 +32,15 @@ export function TracesPage({ search }: TracesPageProps) {
         </TopbarActions>
       )}
       {isUnused ? <ScopeOnlyToolbar /> : <TracesToolbar state={state} />}
-      <ScopeGate reason="Traces arrive with a project’s key." skeleton={<TracesSkeleton />}>
+      <ScopeGate
+        reason="Traces arrive with a project’s key."
+        skeleton={
+          <>
+            <TracesChart state={state} />
+            <TracesSkeleton />
+          </>
+        }
+      >
         <TracesChart state={state} />
         <TracesList state={state} />
       </ScopeGate>

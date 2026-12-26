@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, gt, gte, lt, lte, sql } from 'drizzle-orm'
 import { columnWithoutCredentials } from '../shared/credentials'
 import { clip, plural } from '../shared/words'
 import { UNTITLED_EVENT } from '../tracker'
-import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES } from './constants'
+import { ALERT_MAX_FIRINGS, ISSUE_SKEW_MS, LOUDEST_ISSUES } from './constants'
 import { eventDetails, projectScope } from './scope'
 import type { AlertCondition, AlertFiring, AlertNews, MatchLimits, TimeRange } from './types'
 import { alertText, capPass, hasEventFilter, placeOf } from './utils'
@@ -15,12 +15,14 @@ const TITLE = columnWithoutCredentials(issueTable.title)
 const windowStart = (condition: AlertCondition, now: Date) =>
   new Date(now.getTime() - condition.windowMinutes * 60_000)
 
+/** The earliest an issue can be stamped whose event arrived after `since`. */
+const earliestStamp = (since: Date) => new Date(since.getTime() - ISSUE_SKEW_MS)
+
 /**
  * Every read starts from the issues seen lately and walks their events by time. Nothing indexes
  * events by time alone, and a pass runs every minute: it must not read all there ever were.
  */
-const seenSince = (since: Date) =>
-  gt(issueTable.lastSeen, new Date(since.getTime() - LAST_SEEN_SKEW_MS))
+const seenSince = (since: Date) => gt(issueTable.lastSeen, earliestStamp(since))
 
 /**
  * Issues whose first matching event arrived inside the range, oldest first. A bug that lived in
@@ -70,7 +72,7 @@ export function firstMatches(
       and(
         seenSince(since),
         // Old events are pruned, so without a filter only the issue's own date is proof.
-        hasEventFilter(condition) ? undefined : gt(issueTable.firstSeen, since),
+        hasEventFilter(condition) ? undefined : gt(issueTable.firstSeen, earliestStamp(since)),
         projectScope(condition, issueTable.projectId),
         sql`(${before}) is null`,
         ...issues,

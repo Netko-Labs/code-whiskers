@@ -8,7 +8,7 @@ import {
 } from '@code-whiskers/ui/components/dropdown-menu'
 import { IconArrowBackUp, IconChevronDown } from '@tabler/icons-react'
 import { useRef } from 'react'
-import { ButtonKey, Shortcut } from '@/components/shared/kbd'
+import { ButtonKey, Shortcut, ShortcutButton } from '@/components/shared/kbd'
 import { useFocusAround } from '@/shared/dom-events'
 import { RowMenuDelete } from '../../shared/row-menu'
 import type { IssueDecisionProps } from '../lib'
@@ -23,11 +23,11 @@ export function IssueReopen({ actions, onDelete }: IssueDecisionProps) {
 
   return (
     <ButtonGroup ref={buttons}>
-      <Button size="sm" aria-keyshortcuts="e" onClick={reopen}>
+      <ShortcutButton size="sm" aria-keyshortcuts="e" onClick={reopen}>
         <IconArrowBackUp stroke={1.75} />
         Reopen
         <ButtonKey name="e" isOnFill />
-      </Button>
+      </ShortcutButton>
       {onDelete && (
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -14,5 +14,7 @@ export function useLogPatterns({ filter, window }: LogsExplorerState): LogPatter
   })
   const retry = useRetryFailed()
   useMinute()
-  return { patterns: data, isError, isStale: isPlaceholderData, retry }
+  // None is only said of what is asked now.
+  const isUnread = isPlaceholderData && data?.length === 0
+  return { patterns: isUnread ? undefined : data, isError, isStale: isPlaceholderData, retry }
 }

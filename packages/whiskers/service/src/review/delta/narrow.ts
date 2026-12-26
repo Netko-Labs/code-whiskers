@@ -43,14 +43,25 @@ function reversals(read: ReadChange | null) {
   }
 }
 
+/** Runs are in the order of their lines, and a formatter leaves tens of thousands in one file. */
+function isInRun(runs: OwnLines['runs'], line: number): boolean {
+  let [first, end] = [0, runs.length]
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2)
+    if ((runs[middle]?.from ?? line) <= line) first = middle + 1
+    else end = middle
+  }
+  return (runs[first - 1]?.to ?? -1) >= line
+}
+
 /** A removed line has no place at the head, so its neighbours stand for it. */
 function touches(hunk: string, { shown, runs }: OwnLines): boolean {
   const read = readHunk(hunk)
   if (!read) return true
   return read.lines.some(({ sign, oldLine, newLine }) => {
     if (sign === ' ') return false
-    const isTakenBack = runs.some(({ from, to }) => from <= oldLine && oldLine <= to)
-    return isTakenBack || shown.has(newLine) || (sign === '-' && shown.has(newLine - 1))
+    const isShown = shown.has(newLine) || (sign === '-' && shown.has(newLine - 1))
+    return isShown || isInRun(runs, oldLine)
   })
 }
 
@@ -71,9 +82,7 @@ function missingIn(push: string, whole: string, known: KnownFile): string {
     if (!parsed) return true
     return parsed.lines.some(
       ({ sign, oldLine, newLine, text }) =>
-        sign !== ' ' &&
-        runs.some(({ from, to }) => from <= oldLine && oldLine <= to) &&
-        !shown.has(`${newLine}:${text}`),
+        sign !== ' ' && isInRun(runs, oldLine) && !shown.has(`${newLine}:${text}`),
     )
   })
   return kept.length ? header + kept.join('') : ''

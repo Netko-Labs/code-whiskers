@@ -170,15 +170,39 @@ test('a destination that was read shows, whoever was asked for the organizations
   expect(words).toContain('#acme-ops')
 })
 
+const withoutOrganization = (client: QueryClient) => {
+  seed(client)
+  for (const { queryKey } of [organizationsQuery(), repositoriesQuery(), integrationsQuery()]) {
+    client.setQueryData(queryKey as readonly unknown[], [])
+  }
+}
+
 test('only repositories and destinations belong to the other organization', async () => {
-  const words = await read('?org=umbrella', (client) => {
-    client.setQueryData(organizationsQuery().queryKey, [])
-    client.setQueryData(repositoriesQuery().queryKey, [])
-    client.setQueryData(integrationsQuery().queryKey, [])
-  })
+  const words = await read('?org=umbrella', withoutOrganization)
   expect(words).toContain('1 project: hive-api')
   expect(words).toContain('1 service in the last 24 hours: hive')
   expect(words).toContain('1 review loop key of yours: laptop')
   expect(words.match(/umbrella is not one of yours here/g)).toHaveLength(2)
   expect(words).not.toMatch(/Connect GitHub|Add a destination/)
+})
+
+test('the way back to all organizations is a button of the size the other rows have', async () => {
+  const html = await renderPage(<IntegrationsPage />, {
+    search: '?org=umbrella',
+    seed: withoutOrganization,
+  })
+  const [button] = html.match(/<a [^>]*>Show all organizations/) ?? []
+  expect(button).toContain('h-control-xs')
+})
+
+test('an organization refresh leaves the connections and one retry', async () => {
+  for (const both of [false, true]) {
+    const words = await read('?org=acme', (client) => {
+      failRead(client, organizationsQuery().queryKey)
+      if (both) failRead(client, repositoriesQuery().queryKey)
+    })
+    expect(words).toContain('acme · reviews pull requests in 1 of 1')
+    expect(words).toContain('the last refresh did not go through')
+    expect(words.match(/Try again/g)).toHaveLength(1)
+  }
 })

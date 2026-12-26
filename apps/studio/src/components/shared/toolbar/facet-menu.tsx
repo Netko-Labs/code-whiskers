@@ -21,14 +21,15 @@ export function FacetMenu({
   note,
 }: FacetMenuProps) {
   // A linked or saved filter stays visible, and removable, when the page no longer offers it.
-  const isListed = options.some((option) => option.value === value)
-  const choices = value === undefined || isListed ? options : [{ value, label: value }, ...options]
+  const picked = options.find((option) => option.value === value)
+  const choices = value === undefined || picked ? options : [{ value, label: value }, ...options]
 
   return (
     <DropdownMenu>
       <FilterTrigger
         label={label}
         icon={icon}
+        title={picked?.title}
         chosen={value === undefined ? [] : labelsOf(choices, [value])}
       />
       <DropdownMenuContent align="start" sideOffset={6} className={FILTER_MENU}>

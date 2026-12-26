@@ -58,6 +58,7 @@ describe('a change that was read, once the base branch is merged into it', () =>
     await allDone()
     expect(filesShown()).toEqual([[ONE, TWO], [ONE]])
     expect(model.prompts.at(-1)).toContain('## What is read again')
+    expect(model.prompts.at(-1)).not.toContain('took back')
     expect(model.prompts.at(-1)).not.toContain('Raise only what is new in this diff.')
     expect(model.prompts.at(-1)).not.toContain('problems these lines introduce')
     const review = await last()
@@ -149,6 +150,7 @@ describe('a change that was read, once the base branch is merged into it', () =>
     expect(model.prompts.at(-1)).toContain(`-  export const ${was}`)
     expect(model.prompts.at(-1)).not.toContain('// four')
     expect(model.prompts.at(-1)).toContain('## What is read again')
+    expect(model.prompts.at(-1)).toContain('in a part of its own: in\\nsrc/one.ts.')
     expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
 
     const three = addition('three', 10)

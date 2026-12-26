@@ -1,9 +1,10 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
 import { whiskersIssueEventQuery, whiskersIssueQuery } from '@/integrations/whiskers'
 import { failRead } from '@/shared/fail-read'
 import { DAY_MS } from '@/shared/format-date'
 import { renderPage } from '@/shared/render-page'
+import * as keys from '@/shared/single-keys'
 import { IssueView } from './issue-view'
 import { detailWith, eventWith, issueWith } from './lib/utils/test-fixtures'
 
@@ -60,4 +61,21 @@ test('an open page of an issue somebody deleted says so instead of what it still
   expect(html).toContain('It was deleted, ')
   expect(html).toContain('href="/console/issues"')
   expect(html).not.toContain('Boom')
+})
+
+test('an issue advertises its letters only while they work, and always offers Enter', async () => {
+  const pane = () => renderPage(<IssueView issueId="i1" seed={issueWith()} />)
+  const on = await pane()
+  for (const letter of ['i', 's', 'a', 'e', 'o', 'n']) {
+    expect(on).toContain(`aria-keyshortcuts="${letter}"`)
+  }
+  const setting = spyOn(keys, 'useSingleKeys').mockReturnValue({ isOn: false, setOn: () => {} })
+  try {
+    const off = await pane()
+    expect(off).not.toMatch(/aria-keyshortcuts="[a-z]"/)
+    expect(off).toContain('aria-keyshortcuts="Enter"')
+    expect(off).not.toMatch(/event · [ON]/)
+  } finally {
+    setting.mockRestore()
+  }
 })

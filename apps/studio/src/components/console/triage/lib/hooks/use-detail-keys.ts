@@ -1,13 +1,14 @@
 import { useCallback } from 'react'
 import { type KeyedMenus, useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
-import type { DecisionButtonsProps, DetailMenu } from '../types'
+import type { DetailKeysProps, DetailMenu } from '../types'
 import { isClosedSince } from '../utils'
 
 /** e finishes or brings back, s snoozes or ends the snooze, i hands over: as the buttons say. */
 export function useDetailKeys({
   entry,
   actions,
-}: DecisionButtonsProps): KeyedMenus<DetailMenu>['menuProps'] {
+  isPending,
+}: DetailKeysProps): KeyedMenus<DetailMenu>['menuProps'] {
   const { open, menuProps } = useKeyedMenus<DetailMenu>()
   const { done, snoozedUntil } = entry.status
 
@@ -24,7 +25,7 @@ export function useDetailKeys({
       },
       [actions, done, snoozedUntil, open],
     ),
-    !isClosedSince(entry.item),
+    !isPending && !isClosedSince(entry.item),
   )
 
   return menuProps

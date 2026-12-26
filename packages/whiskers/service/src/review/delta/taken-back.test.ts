@@ -87,6 +87,17 @@ describe('what a push takes back of a change that was read', () => {
   })
 })
 
+test('a file with a hundred thousand changed places holds nobody up', () => {
+  const places = Array.from({ length: 100_000 }, (_, at) => 10 * at + 5)
+  const [mine, theirs] = [0, 5].map((off) =>
+    places.map((at) => `@@ -${at + off},1 +${at + off},1 @@\n-${at}\n+${at + 1}\n`),
+  )
+  const known = changeIn(section(BASE, READ, ...(mine ?? [])))
+  const began = performance.now()
+  expect(narrowDelta(section(READ, NOW, ...(theirs ?? [])), '', known)).toBe('')
+  expect(performance.now() - began).toBeLessThan(5_000)
+})
+
 test('a name or a mode that the base branch gives is not the author’s for that', () => {
   const now = section(BASE, READ, CHECKED, PRICED)
   const mode = `diff --git a/${FILE} b/${FILE}\nold mode 100644\nnew mode 100755\n`

@@ -8,13 +8,14 @@ import {
   useViewer,
 } from '../../../shared/console-data'
 import type { TriageBucket } from '../../../shared/console-model'
-import { useConsoleScope } from '../../../shared/console-scope'
+import { useConsoleScope, useForeignOwner } from '../../../shared/console-scope'
 import type { TriageEntries } from '../types'
 import { bucketEntries, doneEntries, entriesOf, followEntry } from '../utils'
 
 /** Everything in the bucket, or everything of it that was decided in the last week. */
 export function useTriageEntries(bucket: TriageBucket, isDone: boolean): TriageEntries {
   const scope = useConsoleScope()
+  const canCountAlerts = useForeignOwner(scope) === null
   const { items, now, sources, beyond } = useConsoleItems(scope)
   const done = useDoneItems(scope, isDone, now)
   const records = useTriageRecords()
@@ -26,6 +27,7 @@ export function useTriageEntries(bucket: TriageBucket, isDone: boolean): TriageE
     const byId = new Map(all.map((entry) => [entry.item.id, entry]))
     return {
       scope,
+      canCountAlerts,
       entries: isDone ? doneEntries(all, request) : bucketEntries(all, request),
       follow: (entry, isBack) => {
         const { item } = entry
@@ -38,5 +40,5 @@ export function useTriageEntries(bucket: TriageBucket, isDone: boolean): TriageE
       // A rule says nothing about whether anything ever arrived for it to watch.
       hasHistory: items.some(({ alert }) => !alert) || records.size > 0,
     }
-  }, [bucket, isDone, scope, items, now, sources, beyond, done, records, viewerId])
+  }, [canCountAlerts, bucket, isDone, scope, items, now, sources, beyond, done, records, viewerId])
 }

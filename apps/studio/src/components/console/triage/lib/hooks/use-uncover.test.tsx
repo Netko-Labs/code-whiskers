@@ -50,3 +50,19 @@ test('an item that a link opened has no list before it, so the list takes its pl
   const phone = await phoneAt('?filter=errors&sel=a')
   expect(await phone.uncover()).toEqual(['/?filter=errors', 1])
 })
+
+test('correcting the open item leaves the transition back to the list alone', async () => {
+  const changes: unknown[] = []
+  function Probe() {
+    const router = useRouter()
+    const show = useOpenItem()
+    router.navigate = async (options) => {
+      changes.push(options.viewTransition)
+    }
+    show('next')
+    show(undefined)
+    return null
+  }
+  await renderPage(<Probe />, { search: '?sel=resolved' })
+  expect(changes).toEqual([false, false])
+})

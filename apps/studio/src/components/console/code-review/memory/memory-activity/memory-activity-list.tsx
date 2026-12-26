@@ -28,7 +28,6 @@ export function MemoryActivityList({ view, state }: MemoryActivityListProps) {
   if (shown.length === 0) {
     return (
       <EmptyState
-        size="inline"
         expression="sleeping"
         title={`No changes${forScope(view.filter.scope)} yet`}
         description="A note added, edited, retired or deleted shows here, with the way to take it back."

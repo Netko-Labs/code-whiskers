@@ -1,7 +1,8 @@
+import { LoadNote } from '@/components/shared/empty-state'
 import { Page } from '@/components/shared/page'
 import { ReviewPane } from '../../code-review'
 import { useViewer } from '../../shared/console-data'
-import { resolveScope, useForeignOwner } from '../../shared/console-scope'
+import { resolveScope, useMembership } from '../../shared/console-scope'
 import { ItemActivity } from '../../shared/item-activity'
 import {
   type DecisionDetailProps,
@@ -21,7 +22,9 @@ export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
   const item = useItemNow(listed.item)
   const entry = { ...listed, item }
   const viewerId = useViewer()?.id
-  const owner = useForeignOwner(resolveScope(target.scope, undefined))
+  const { foreignOwner, isLoading, isFailed, retry } = useMembership(
+    resolveScope(target.scope, undefined),
+  )
   const said = [standingOf(entry, viewerId), item.log && logLines(item.log)].filter(Boolean)
 
   return (
@@ -31,10 +34,16 @@ export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
         description={said.length > 0 && said.join(' ')}
         meta={<ItemFacts item={item} />}
         actions={
-          !owner && !isClosedSince(item) && <DecisionButtons entry={entry} target={target} />
+          !isClosedSince(item) &&
+          (isLoading || foreignOwner === null) && (
+            <div inert={isLoading} className="contents inert:*:opacity-50">
+              <DecisionButtons entry={entry} target={target} isPending={isLoading} />
+            </div>
+          )
         }
       />
       <div className="flex flex-col gap-8 px-gutter pt-2 pb-10">
+        {isFailed && <LoadNote onRetry={retry}>Your organizations did not load.</LoadNote>}
         {item.log ? (
           <LogDetail pattern={item.log} />
         ) : (

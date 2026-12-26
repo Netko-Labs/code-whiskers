@@ -95,14 +95,19 @@ from the base branch brought in is left out. Earlier code was reviewed already; 
 problems these lines introduce${isExcepted ? ', but for the files below' : ''}.`
 }
 
-/** For what was read before: it is the base branch that moved, not the author. */
-export function buildRereadNote(fromSha: string, files: string[]): string {
+/** For what was read before: it is the base branch that moved, not the author, but for `tookBack`. */
+export function buildRereadNote(fromSha: string, files: string[], tookBack: string[] = []): string {
+  const beside = tookBack.length
+    ? `
+What this push took back of the change is shown too, in a part of its own: in
+${listed(tookBack, MAX_NAMED_FILES)}.`
+    : ''
   return `## What is read again
 
 The base branch has changed files of this pull request as well since ${fromSha.slice(0, 7)}, the last
 reviewed commit: ${listed(files, MAX_NAMED_FILES)}.
 You see all that the pull request changes in them. Judge every line of it as it stands in its file
 now, as if nobody had read it: what the base branch brought may break code that was right before. A
-problem you raised there and that still holds is to be raised again, by the same title. What you are
-not shown was read at that commit and stands.`
+problem you raised there and that still holds is to be raised again, by the same title.${beside}
+What you are not shown was read at that commit and stands.`
 }

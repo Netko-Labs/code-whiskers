@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { organizationsQuery } from '@/integrations/studio-api'
-import { isUnanswered } from '../../failed-reads'
+import { isUnanswered, useRetryFailed } from '../../failed-reads'
 import type { ConsoleScope } from '../types'
 import { foreignOwnerIn } from '../utils'
 
@@ -9,6 +9,7 @@ export function useMembership(scope: ConsoleScope) {
   const foreignOwner = foreignOwnerIn(scope, orgs.data)
   return {
     foreignOwner,
+    retry: useRetryFailed(),
     isLoading: foreignOwner === undefined && isUnanswered(orgs),
     isFailed: foreignOwner === undefined && !isUnanswered(orgs),
   }

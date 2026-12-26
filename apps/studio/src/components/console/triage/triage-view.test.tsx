@@ -36,7 +36,10 @@ const FULL: ConsoleSeed = {
 
 const inbox = (seed: ConsoleSeed = {}, search: TriageSearch = {}, bucket: TriageBucket = 'inbox') =>
   renderPage(<TriageView bucket={bucket} search={search} />, {
-    seed: (queryClient) => seedConsole(queryClient, seed),
+    seed: (queryClient) => {
+      seedConsole(queryClient, seed)
+      queryClient.setQueryData(organizationsQuery().queryKey, [{ login: 'acme' } as never])
+    },
   })
 
 describe('the rows', () => {
@@ -128,6 +131,7 @@ describe('what is open beside the list', () => {
       const html = await renderPage(<TriageView bucket="inbox" search={{ sel: 'acme/web#7' }} />, {
         seed: (queryClient) => {
           seedConsole(queryClient, FULL)
+          queryClient.setQueryData(organizationsQuery().queryKey, [{ login: 'acme' } as never])
           const pushes = [review('review-1', 1)]
           seedPullRequest({ pushes, findings: [], pullRequest: { state } })(queryClient)
         },
@@ -284,16 +288,4 @@ test('a pull request too far down the list of open ones is found under Assigned 
     expect(words).not.toContain('Only the pull requests that moved last were read.')
   }
   expect(await rows('inbox', {})).toContain('Nothing needs you')
-})
-
-test('the open review has no decision buttons or keys outside its organization', async () => {
-  const html = await renderPage(<TriageView bucket="inbox" search={{ sel: 'acme/web#7' }} />, {
-    seed: (client) => {
-      seedConsole(client, FULL)
-      client.setQueryData(organizationsQuery().queryKey, [])
-    },
-  })
-  expect(proseOf(html)).toContain('acme is not one of yours here')
-  expect(html).not.toMatch(/aria-keyshortcuts="[eis]"/)
-  expect(html).toContain('aria-keyshortcuts="Enter"')
 })

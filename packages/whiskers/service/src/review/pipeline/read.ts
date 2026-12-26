@@ -21,12 +21,12 @@ import { shownFiles, threadsNow, warnWithout } from './utils'
 const logger = createLogger('whiskers-review')
 
 /** Why the reviewer is not shown all of the pull request. */
-function noteOn({ delta, again, plan }: ReadingPlan): string {
+function noteOn({ delta, again, tookBack, plan }: ReadingPlan): string {
   if (!delta) return ''
   const isAny = again.length > 0
   return [
     again.length < shownFiles(plan).length && buildDeltaNote(delta.from, isAny),
-    isAny && buildRereadNote(delta.from, again),
+    isAny && buildRereadNote(delta.from, again, tookBack),
   ]
     .filter(Boolean)
     .join('\n\n')

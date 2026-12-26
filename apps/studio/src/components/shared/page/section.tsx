@@ -12,7 +12,7 @@ export function Section({ title, description, actions, children, className }: Se
       <div className="flex flex-col">
         <div className="flex min-h-control-sm flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
           <h2 className="m-0 min-w-0 font-semibold text-foreground text-ui">{title}</h2>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {actions && <div className="flex max-w-full shrink-0 items-center gap-2">{actions}</div>}
         </div>
         {description && (
           <p

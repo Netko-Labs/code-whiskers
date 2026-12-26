@@ -220,9 +220,12 @@ describe('a blocker closed as fixed and opened again', () => {
     expect(await weighed()).toEqual(CLEAN)
   })
 
-  test('is closed by a merge of the base branch that settles it, though the change is the same', async () => {
+  test.each([
+    ['though the change is the same', 1],
+    ['before anybody has looked at it again', 0],
+  ])('is closed by a merge of the base branch that settles it, %s', async (_, looks) => {
     openAgain('It still skips the last item of a cart of one.')
-    await push('', true)
+    if (looks > 0) await push('', true)
     expect(await weighed()).toEqual(BLOCKED)
 
     const [file, evidence] = ['src/items.ts', 'export const isCartOfOne = () => false']

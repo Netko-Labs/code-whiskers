@@ -46,6 +46,13 @@ describe('guideFor', () => {
     expect(text('python')).toContain('LoggingIntegration(event_level=logging.ERROR)')
   })
 
+  test('the Java steps go inside main without an import', () => {
+    const start = step('java', /Start it first in `main\(\)`/)
+    expect(start).toStartWith('io.sentry.Sentry.init(')
+    expect(start).not.toContain('import ')
+    expect(step('java', /Report/)).toStartWith('io.sentry.Sentry.captureException(')
+  })
+
   test('Java is told which package is the app, or an issue names a library as its place', () => {
     expect(step('java', /main/)).toContain('options.addInAppInclude(')
   })

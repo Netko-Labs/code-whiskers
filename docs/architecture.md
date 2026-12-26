@@ -27,7 +27,7 @@ A team runs CodeWhiskers for itself, against its own GitHub accounts. That shape
 - It has to run on a modest box beside its own Postgres. So there is no broker, no cache server and
   no second kind of store, and defaults fit a team of ten with a handful of repositories.
 - `installation_id` says which GitHub account something belongs to. It narrows what is shown and is
-  no wall: every member sees every approved account.
+  no wall around what the worker keeps: every member sees that of every approved account.
 
 ## Between the two apps
 
@@ -530,7 +530,10 @@ somebody known without access gets a 403 with `reason: "no-instance-access"`.
 - **An approval can be taken back** by somebody who belongs to another approved account, so nobody
   locks themselves out. Memberships go and the account's rules are muted at once; the rest stays for
   the day it is approved again.
-- **Every member sees everything** and may do the same things. There are no roles.
+- **There are no roles.** Every member sees the errors, logs, traces and reviews of every approved
+  account, and decides about its issues and log patterns. What studio keeps for an account is for
+  its own members, all alike: repositories and what is decided about their pull requests, rules,
+  destinations, notes and shared queries.
 
 `github.approved_installations` is one row, so one lock covers every decision about it. Without the
 row nobody has decided yet: everything connected counts, and the next sync writes it down.
@@ -827,11 +830,12 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   the pull request changes in it: after a rebase, and after a merge (`mergedFiles`), which may come
   beside commits of the author's and give the file another name. So is a file that a merge made part
   of the change without a line of the author's, or a base branch that somebody wrote anew, because
-  nobody has read it. The reviewer is told which files these are and why they are shown once more,
-  and judges them as if nobody had. A suggestion in one goes when the reviewer does not raise it any
-  more. A file that the author only begins to change in that push is shown whole as well, as theirs,
-  and so is one that git shows by another name since the push. That another file began as the same
-  version, as empty ones do, never makes one count as read.
+  nobody has read it. The reviewer is told which files these are, why they are shown once more and
+  in which of them the push took something back, and judges them as if nobody had. A suggestion in
+  one goes when the reviewer does not raise it any more. A file that the author only begins to
+  change in that push is shown whole as well, as theirs, and so is one that git shows by another
+  name since the push. That another file began as the same version, as empty ones do, never makes
+  one count as read.
 - **What counts as read.** Each file counts as read in the version that the last review had of it.
   A file that is too long to read changes nothing about the others: it is named in every round, and
   holds each approval. After a review that got no answer for a part all is read (`isBase`).
@@ -850,11 +854,11 @@ of it is in [`reviews.md`](reviews.md); these are the rules behind it.
   those words name, and what changed since, in whichever file. One that nobody reviews is kept out
   of all that, and a blocker in it is `unchecked`. The Claude checker answers in the review's own
   checkout, else the review model in one structured call. `fixed` and `withdrawn` count only with a
-  quoted line of code that is in the file at that commit, and a comment is no such line. Everything
-  else leaves the blocker open: `open` with what is missing, or `unchecked` with why nobody could
-  tell. A pull request that no longer changes the file lets go of its blockers without a model,
-  unless they are about how it left: a part of the change that the author took back. After a
-  force-push that changed no file the last answer stands, if there was one and nobody wrote under
+  line of code that is in the file at that commit as it is quoted, and a comment is no such line.
+  Everything else leaves the blocker open: `open` with what is missing, or `unchecked` with why
+  nobody could tell. A pull request that no longer changes the file lets go of its blockers without
+  a model, unless they are about how it left: a part of the change that the author took back. After
+  a force-push that changed no file the last answer stands, if there was one and nobody wrote under
   the blocker.
 - **A blocker somebody opened again** stands on their word while the code is the same, and later
   needs a line written since: a check that was wrong once would repeat itself on the same code.

@@ -49,7 +49,13 @@ export function useFollowedNames(lookAgain: () => void): void {
     const next = followNames({ scope, org }, known.current, now)
     const isLost = !next && isUnknown && isRemembered({ scope, org }, known.current)
     rememberNames(known.current, now)
-    if (next) void navigate({ to: '.', search: (all) => ({ ...all, ...next }), replace: true })
+    if (next)
+      void navigate({
+        to: '.',
+        search: (all) => ({ ...all, ...next }),
+        replace: true,
+        viewTransition: false,
+      })
     if (isLost && !wasLost.current) lookAgain()
     wasLost.current = isLost
   }, [scope, org, repositories, organizations, isUnknown, navigate, lookAgain])

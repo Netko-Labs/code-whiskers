@@ -13,6 +13,24 @@ describe('provenAt', () => {
     expect(proven(source, 'if (attempts >= 6) throw tooMany()')).toBeNull()
   })
 
+  test.each([
+    ['attempts >= 50', 2],
+    ['throw tooMany()\nreturn attempts', 2],
+    ['```ts\n`throw tooMany();`\n```', 2],
+    ['+if (attempts >= 50) throw tooMany()\n return attempts', 2],
+    ['2\tif (attempts >= 50) throw tooMany()\n3\treturn attempts', 2],
+    ['2→if (attempts >= 50) throw tooMany()', 2],
+    ['src/otp.ts:2:if (attempts >= 50) throw tooMany()', 2],
+    ['-if (attempts >= 50) throw tooMany()', null],
+    ['attempts >= 5', null],
+    ['if (attempts >= 50) throw tooMany() ?? lock()', null],
+    ['throw tooMany()\nreturn attempts + 1', null],
+  ])('a quote is as good as what it says of its line: %j', (quote, line) => {
+    const source = 'const attempts = 3.5\nif (attempts >= 50) throw tooMany()\nreturn attempts\n'
+    expect(proven(source, quote)).toBe(line)
+    expect(proven(source, 'const attempts = 3')).toBeNull()
+  })
+
   test('the number only tells two places of one quote apart', () => {
     const once = `${'\n'.repeat(39)}limit(attempts, 5)\n`
     const twice = `${once}${once}`

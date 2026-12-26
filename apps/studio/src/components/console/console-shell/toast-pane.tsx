@@ -1,5 +1,5 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { ButtonKey } from '@/components/shared/kbd'
+import { ButtonKey, ShortcutButton } from '@/components/shared/kbd'
 import { StateRing } from '@/components/shared/status'
 import { QUIET_LINK } from '@/components/shared/text-link'
 import { focusPage } from '../shared/page-focus'
@@ -18,7 +18,8 @@ export function ToastPane({ toast: { message, isFailure, onUndo } }: ToastPanePr
       )}
       <span className="min-w-0 text-pretty font-medium">{message}</span>
       {onUndo && (
-        <button
+        <ShortcutButton
+          isPlain
           type="button"
           aria-keyshortcuts="z"
           onClick={() => {
@@ -32,7 +33,7 @@ export function ToastPane({ toast: { message, isFailure, onUndo } }: ToastPanePr
         >
           Undo
           <ButtonKey name="z" />
-        </button>
+        </ShortcutButton>
       )}
     </div>
   )

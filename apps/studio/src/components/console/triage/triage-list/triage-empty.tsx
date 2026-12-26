@@ -1,8 +1,8 @@
 import { Button } from '@code-whiskers/ui/components/button'
 import { EmptyState, ErrorState, NoMatches } from '@/components/shared/empty-state'
 import { isWorkerSilent, missingSentence } from '../../shared/console-data'
-import { useIsScopeUnknown } from '../../shared/console-scope'
-import { ScopeNotFound, ShowAllRepositories } from '../../shared/scope-empty'
+import { useIsScopeUnknown, useMembership } from '../../shared/console-scope'
+import { OwnedElsewhere, ScopeNotFound, ShowAllRepositories } from '../../shared/scope-empty'
 import {
   BUCKET_NOT_LOADED,
   EMPTY_BUCKET,
@@ -21,6 +21,7 @@ export function TriageEmpty({ model, onClear }: TriageEmptyProps) {
     model
 
   const isUnknown = useIsScopeUnknown()
+  const { foreignOwner, isFailed } = useMembership(scope)
 
   if (scope.isGone) return <ScopeNotFound scope={scope} />
   if (isWorkerSilent(gaps.missing)) {
@@ -34,6 +35,11 @@ export function TriageEmpty({ model, onClear }: TriageEmptyProps) {
         onRetry={retry}
       />
     )
+  }
+  if (filter === 'alerts' && foreignOwner !== null) {
+    if (isUnknown) return <ScopeNotFound scope={scope} />
+    if (foreignOwner) return <OwnedElsewhere subject="Alerts" owner={foreignOwner} scope={scope} />
+    return isFailed ? <ErrorState title="Your organizations did not load" onRetry={retry} /> : null
   }
   if (words) {
     return (

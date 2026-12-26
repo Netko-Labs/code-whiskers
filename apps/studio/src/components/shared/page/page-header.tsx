@@ -24,7 +24,7 @@ export function PageHeader({
               {title}
             </Title>
             {description && (
-              <p className="m-0 max-w-[72ch] text-pretty text-muted-foreground text-ui">
+              <p className="wrap-anywhere m-0 max-w-[72ch] text-pretty text-muted-foreground text-ui">
                 {description}
               </p>
             )}
