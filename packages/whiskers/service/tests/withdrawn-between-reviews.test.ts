@@ -4,6 +4,7 @@ import { allDone, allReviews, endReviews } from './review-run/support'
 import { CART_LINES, ROUNDS, SKIPS } from './support/cart'
 import { deliver } from './support/deliver'
 import { eventually } from './support/eventually'
+import { holdCall } from './support/github'
 import { fakeMentionModel } from './support/model'
 import { useOpenBlocker, withdrawn } from './support/open-blocker'
 import { type PullRequest, REF } from './support/pull-request'
@@ -14,7 +15,8 @@ const SECTION = '### What the loop withdrew (a second look found no problem)'
 const KEEPS_IT = `${CART_LINES[0]} // the header`
 
 let pull: PullRequest
-const { opened, contract, thread, lastWord, reply, answerTo, disagree, push } = useOpenBlocker()
+const { opened, contract, thread, lastWord, post, reply, answerTo, disagree, push } =
+  useOpenBlocker()
 
 beforeEach(() => {
   pull = opened()
@@ -98,6 +100,23 @@ describe('a blocker withdrawn between two reviews', () => {
     })
     expect(lastCheck()).toContain('1 withdrawn since last round')
     expect(await brief()).toContain(`${SECTION}\n- round 1: ${SKIPS.title}`)
+  })
+
+  test('is, whatever is counted between the closing of its conversation and the word on it', async () => {
+    const id = await idOf()
+    fakeMentionModel(() => withdrawn())
+    const word = await holdCall((call) => call.includes('addPullRequestReviewThreadReply'))
+    const url = await reply('disagree')
+    await eventually(() => expect(word.isOnItsWay()).toBe(true))
+    await post('fixed', 'And pushed.')
+    await applyDecision(REF)
+    const isClosed = thread().isResolved
+    word.release()
+    expect(await answerTo(url)).toStartWith('**Withdrawn.**')
+    expect([isClosed, thread().isResolved]).toEqual([true, true])
+    expect(await contract()).toMatchObject({ blockers: [], withdrawn_since_last_round: [id] })
+    const [review] = await allReviews()
+    expect(review?.answered).toMatchObject([{ answer: { how: 'withdrawn', by: 'laptop' } }])
   })
 
   test('is not once somebody opened its conversation again, nor when a person closes it then', async () => {

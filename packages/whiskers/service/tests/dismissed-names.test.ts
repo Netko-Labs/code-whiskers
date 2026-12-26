@@ -52,9 +52,12 @@ afterEach(() => mock.restore())
 
 test('an agent, the brief and the list hear that it is dismissed', async () => {
   expect(await contract()).toMatchObject({ verdict: 'mergeable', blockers: [] })
-  const { open, waived } = (await mergeBriefOf(REF)) ?? {}
+  const { open, waived, markdown } = (await mergeBriefOf(REF)) ?? {}
   expect(open).toEqual([])
-  expect(waived).toMatchObject([{ title: REWORDED.title }])
+  expect(waived).toMatchObject([
+    { title: REWORDED.title, dismissal: 'ignored on GitHub by @ana: by design' },
+  ])
+  expect(markdown).toMatch(/First item is dropped from totals.+ \(ignored by `@ana`\)/)
   const { pullRequests } = await list()
   expect(pullRequests).toMatchObject([{ open: { high: 0 }, raised: 1 }])
 })

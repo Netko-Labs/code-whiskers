@@ -10,7 +10,7 @@ import {
   type PrRef,
   readSuppressions,
   suppressedFindings,
-  whileDismissing,
+  whileClosing,
 } from '../review'
 import { isBotLogin } from '../shared/bot'
 import { busyWith } from '../shared/busy'
@@ -107,7 +107,7 @@ export async function scanPullRequest(ref: PrRef): Promise<boolean> {
     ({ command }) => (command === 'ignore' ? 'downvotes' : 'others'),
   )
   const threads = downvotes.map(({ thread }) => thread)
-  await busyWith(whileDismissing(threads, () => dismissAll(ref, downvotes)))
+  await busyWith(whileClosing(threads, () => dismissAll(ref, downvotes)))
   for (const pending of others) await handle(ref, pending)
   return comments.some(isOwnFinding)
 }

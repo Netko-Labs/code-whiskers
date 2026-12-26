@@ -1,5 +1,6 @@
 import { createLogger } from '@code-whiskers/logger'
 import type { LlmRecheck } from '@code-whiskers/whiskers-domain'
+import { isReviewable } from '../chunk'
 import { fetchDeltaDiff, isWrittenIn } from '../delta'
 import { failureReasonOf } from '../failures'
 import { isSameTree } from '../github'
@@ -14,7 +15,7 @@ import { gatherQuestion } from './question'
 import { createSourceReader } from './source'
 import type { Asking, CheckedBlocker, OpenBlocker, RecheckInput, Ruling } from './types'
 import { isLetGo, isWaitedFor } from './utils'
-import { FOR_A_PERSON, NOT_LISTED, OPENED_AGAIN, OVER_LIMIT } from './values'
+import { FOR_A_PERSON, NOT_LISTED, NOT_REVIEWED, OPENED_AGAIN, OVER_LIMIT } from './values'
 
 const logger = createLogger('whiskers-review')
 
@@ -64,6 +65,9 @@ function knownRuling(
   const { thread, row, gone } = blocker
   if (isUnlisted) return { outcome: 'unchecked', reason: NOT_LISTED }
   if (gone) return { outcome: 'fixed', reason: gone, proof: null }
+  if (!isReviewable(thread.path, input.unreviewedPaths)) {
+    return { outcome: 'unchecked', reason: NOT_REVIEWED }
+  }
   // Until somebody has looked again, the code they saw is the code there is.
   const isSeen = isUnchanged && (!row?.recheck || row.recheckReason === OPENED_AGAIN)
   if (thread.isReopened && isSeen) return { outcome: 'open', reason: OPENED_AGAIN }
@@ -93,8 +97,8 @@ async function rulingsOn(
   input: RecheckInput,
   asking: Asking,
 ): Promise<Ruling[]> {
-  const { ref, headSha, diff } = input
-  const read = createSourceReader(ref, headSha, diff)
+  const { ref, headSha } = input
+  const read = createSourceReader(input)
   try {
     const question = await gatherQuestion(due, input, read)
     const { rulings } = await ask(recheckPrompt(question), asking)
@@ -125,11 +129,11 @@ async function pushedSince(thread: PriorThread, input: RecheckInput): Promise<st
   )
   if (!last) return ''
   if (delta?.from === last.headSha) return delta.raw ?? ''
-  const raw = await fetchDeltaDiff(ref, last.headSha, headSha).catch((error: unknown) => {
+  const push = await fetchDeltaDiff(ref, last.headSha, headSha).catch((error: unknown) => {
     if (isTransient(error)) throw error
     return null
   })
-  return raw ?? ''
+  return push?.raw ?? ''
 }
 
 /**

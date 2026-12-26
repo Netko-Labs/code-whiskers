@@ -51,6 +51,27 @@ describe('narrowDelta after a merge from the base branch', () => {
     expect(narrowDelta(delta, PR_DIFF + own)).toBe(delta)
   })
 
+  test.each([
+    ['deleted', 'src/rate.ts', 'deleted file mode 100644\n'],
+    ['renamed', 'src/theirs.ts', 'rename from src/rate.ts\nrename to src/theirs.ts\n'],
+  ])('keeps a file told as %s that the other diff has as the old name of one', (_, path, told) => {
+    const gone = `diff --git a/src/rate.ts b/${path}\n${told}--- a/src/rate.ts\n`
+    const copy =
+      'diff --git a/src/rate.ts b/src/rates.ts\nrename from src/rate.ts\nrename to src/rates.ts\n'
+    expect(narrowDelta(gone, PR_DIFF)).toBe('')
+    expect(narrowDelta(gone, PR_DIFF + copy)).toBe(gone)
+  })
+
+  test('keeps a file that the pull request had added, and git pairs with one of the base branch', () => {
+    const added = (from: string) =>
+      `diff --git a/src/rate.ts b/src/rate.ts\nindex ${from}..8f9b0bc 100644\n@@ -0,0 +1 @@\n+export const RATE = 0.2\n`
+    const gone =
+      'diff --git a/src/rate.ts b/src/theirs.ts\nrename from src/rate.ts\nrename to src/theirs.ts\n'
+    expect(narrowDelta(gone, PR_DIFF, changeIn(added('16e5f1c')))).toBe('')
+    expect(narrowDelta(gone, PR_DIFF, changeIn(added('0000000')))).toBe(gone)
+    expect(narrowDelta(file('src/rate.ts', THEIRS), PR_DIFF, changeIn(added('0000000')))).toBe('')
+  })
+
   test('keeps a file whose name git quotes, however the other diff writes it', () => {
     const quoted = `diff --git "a/a\\tb.ts" "b/a\\tb.ts"\n--- "a/a\\tb.ts"\n+++ "b/a\\tb.ts"\n${THEIRS}`
     expect(narrowDelta(quoted, PR_DIFF)).toBe(quoted)

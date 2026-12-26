@@ -185,11 +185,11 @@ async function reviewUntilDone(flight: Flight): Promise<void> {
       const { ref, review, tokens } = flight
       const about = { ...ref, headSha: review.headSha, attempt: attempt + 1, err: error }
       if (next === undefined) {
-        logger.error(about, 'review attempt failed — giving up')
-        reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
         // Nobody needs to hear that the review of a replaced push broke, or of a paused repository.
         await stopIfOutdated(flight)
         await stopIfPaused(flight)
+        logger.error(about, 'review attempt failed — giving up')
+        reportError(error, { tags: { task: 'review', repo: `${ref.owner}/${ref.repo}` } })
         return await failReview(review, reasonOf(error), usageOf(tokens))
       }
       delayMs = next

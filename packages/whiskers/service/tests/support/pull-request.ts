@@ -8,6 +8,8 @@ import { forgetDecisions } from '../../src/review/recompute/queue'
 import type { ThreadNode } from '../../src/review/threads'
 import type { MemoryNote, RepositorySettings } from '../../src/review/types'
 import * as studio from '../../src/shared/studio/studio-client'
+import { comparisonOf } from './comparison'
+import { suppressionsOf } from './console'
 import { type FakeGithub, fakeGithub, httpError } from './github'
 import { providerFor } from './provider'
 import { allOpen } from './rulings'
@@ -45,6 +47,8 @@ export type PullRequest = {
   changedSince: string[]
   /** A force-push: earlier commits are no longer in the branch. */
   isRewritten: boolean
+  /** One of the commits since is a merge of the base branch. */
+  hasMerge: boolean
   state: 'open' | 'closed'
   threads: ThreadNode[]
   /** GitHub lets the bot resolve conversations. */
@@ -128,15 +132,7 @@ export function openPullRequest(): PullRequest {
 
   const github = fakeGithub({
     [`GET ${PULL}`]: (params) => (params.mediaType ? pull.diff : describePull(pull)),
-    'GET /repos/{owner}/{repo}/compare/{basehead}': (params) => {
-      const [from = ''] = String(params.basehead).split('...')
-      if (params.mediaType && from === 'base000') return pull.diff
-      if (params.mediaType) return pull.deltaSince[from] ?? pull.delta
-      return {
-        status: pull.isRewritten ? 'diverged' : 'ahead',
-        files: pull.changedSince.map((filename) => ({ filename })),
-      }
-    },
+    'GET /repos/{owner}/{repo}/compare/{basehead}': (params) => comparisonOf(pull, params),
     'GET /repos/{owner}/{repo}/git/trees/{tree_sha}': { tree: [], truncated: false },
     'GET /repos/{owner}/{repo}/collaborators/{username}/permission': (params) => ({
       permission: pull.insiders.includes(String(params.username)) ? 'write' : 'read',
@@ -248,6 +244,7 @@ export function openPullRequest(): PullRequest {
     deltaSince: {},
     changedSince: ['any.ts'],
     isRewritten: false,
+    hasMerge: false,
     state: 'open',
     threads: [],
     isResolvable: true,
@@ -274,12 +271,7 @@ export function openPullRequest(): PullRequest {
   spyOn(access, 'hasGithubApp').mockReturnValue(true)
   spyOn(factory, 'reviewProvider').mockResolvedValue(providerFor(pull))
   const studioSays = (): Record<string, unknown> => ({
-    suppressions: pull.dismissed.map((itemRef) => ({
-      itemKind: 'finding',
-      itemRef,
-      status: 'dismissed',
-      note: null,
-    })),
+    suppressions: suppressionsOf(pull),
     memory: pull.memory,
     repository: pull.settings,
     installation: { isApproved: pull.isApproved, isKnown: true },

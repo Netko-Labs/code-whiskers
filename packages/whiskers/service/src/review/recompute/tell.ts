@@ -12,8 +12,8 @@ import type { WeighedRound } from './types'
 import { restatement, weighedCompletion } from './utils'
 
 const logger = createLogger('whiskers-review')
-/** Threads whose finding somebody dismisses on GitHub right now, by their first comment. */
-const beingDismissed = new Set<string>()
+/** Threads the bot closes right now, by their first comment. */
+const beingClosed = new Set<string>()
 
 /** GitHub being down means trying it all again; what it refuses for good must not hold the rest. */
 async function say<T>(ref: PrRef, what: string, telling: () => Promise<T>): Promise<T | undefined> {
@@ -58,19 +58,20 @@ export async function tellVerdict(
 }
 
 /**
- * `dismiss` closes the threads of what it dismisses and answers there. The console has the decision
- * a moment before, and whatever is counted then must not announce it as made in the console.
+ * `close` closes these threads and says there why, for a finding that is dismissed on GitHub or
+ * withdrawn. Whatever is counted in between leaves them alone: it finds a decision of the console's
+ * that nobody told yet, or a closing without a reason.
  */
-export async function whileDismissing(
+export async function whileClosing(
   threads: (Pick<ThreadRoot, 'id'> | null)[],
-  dismiss: () => Promise<void>,
+  close: () => Promise<void>,
 ): Promise<void> {
   const ids = threads.flatMap((thread) => (thread ? [String(thread.id)] : []))
-  for (const id of ids) beingDismissed.add(id)
+  for (const id of ids) beingClosed.add(id)
   try {
-    await dismiss()
+    await close()
   } finally {
-    for (const id of ids) beingDismissed.delete(id)
+    for (const id of ids) beingClosed.delete(id)
   }
 }
 
@@ -105,7 +106,7 @@ export async function followConsole(
   for (const thread of threads) {
     const { id, url } = thread
     const comment = commentIdOf(url)
-    if (!id || beingDismissed.has(comment ?? '')) continue
+    if (!id || beingClosed.has(comment ?? '')) continue
     await followOn(ref, id, thread, open.has(comment)).catch((error: unknown) => {
       logger.warn(
         { ...ref, thread: url, err: error },

@@ -10,6 +10,7 @@ import type {
   NamedFinding,
   Standing,
   StandingInput,
+  Whereabouts,
 } from './types'
 
 /** Console dismissals are keyed `file:title` — the file never holds a colon, the title may. */
@@ -39,7 +40,7 @@ function dismissalsByKey(
   suppressed: Suppressed[],
 ): ReadonlyMap<string, NamedDismissal[]> {
   return Map.groupBy(
-    suppressed.flatMap(({ file, title }) => {
+    suppressed.flatMap(({ file, title, note }) => {
       const exact = named.filter((name) => name.file === file && name.title === title)
       const about =
         exact.length > 0
@@ -49,7 +50,7 @@ function dismissalsByKey(
                 name.file === file &&
                 isSameFinding({ ...name, line: null }, { file, line: null, title }),
             )
-      return about.map(({ key }) => ({ key, itemRef: `${file}:${title}` }))
+      return about.map(({ key }) => ({ key, itemRef: `${file}:${title}`, note }))
     }),
     ({ key }) => key,
   )
@@ -81,19 +82,28 @@ export function matchDismissals(
 /** GitHub counts its comments up: the later conversation has the higher number. */
 const numberOf = (url: string | null | undefined): number => Number(commentIdOf(url))
 
+/** What was said with the newest dismissal of a finding, `null` for nothing; else `undefined`. */
+export function dismissalNotes(
+  suppressed: Suppressed[],
+  known: (FindingName | PriorThread)[],
+): (finding: FindingName | PriorThread) => string | null | undefined {
+  const dismissals = dismissalsByKey(known.map(nameOf), suppressed)
+  return (finding) => dismissals.get(nameOf(finding).key)?.[0]?.note
+}
+
 /**
  * What became of a thread's finding, if a round let go of it: on the conversation it was on then and
  * on older ones, but for the one it is open on again. A later one is there because it was raised
  * anew. The id is that of the last row: two that are open at once have one each, while both comments
  * carry the first.
  */
-function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => Fate | undefined {
+function whereaboutsIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => Whereabouts {
   const fates = new Map<string, Fate>()
   const ids = new Map<number, string>()
   const places = new Map<string, number>()
   const letGo = (outcome: Fate['outcome'], gone: string[]) => {
     for (const one of gone) {
-      const place = places.get(one) ?? Number.POSITIVE_INFINITY
+      const place = places.get(one) || Number.POSITIVE_INFINITY
       fates.set(one, { outcome, upTo: Math.max(place, fates.get(one)?.upTo ?? 0) })
     }
   }
@@ -103,7 +113,7 @@ function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => F
       const place = numberOf(threadUrl)
       const fate = fates.get(fingerprint)
       if (place) ids.set(place, fingerprint)
-      places.set(fingerprint, place || Number.POSITIVE_INFINITY)
+      places.set(fingerprint, place)
       if (fate && place) fates.set(fingerprint, { ...fate, openOn: place })
       else fates.delete(fingerprint)
     }
@@ -112,21 +122,24 @@ function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => F
   }
   return ({ url, fingerprint }) => {
     const place = numberOf(url)
-    const fate = fates.get(ids.get(place) ?? fingerprint ?? '')
+    const id = ids.get(place) ?? fingerprint ?? ''
+    const fate = fates.get(id)
     const isOpenAgain = fate && (place === fate.openOn || place > fate.upTo)
-    return isOpenAgain ? undefined : fate
+    return { fate: isOpenAgain ? undefined : fate, isLeft: place < (places.get(id) ?? 0) }
   }
 }
 
 /**
  * A thread whose finding was let go of reads as closed, also where GitHub refused to close it. Only
  * a person who opens a closed one again, or answers it, has a later word. Taking a dismissal back
- * in the console is none on what was fixed before it.
+ * in the console is none on what was fixed, nor on a thread the finding has left for a later one.
  */
-function withFate(thread: PriorThread, fate: Fate | undefined): PriorThread {
-  const isStillFixed = fate?.outcome === 'fixed' && thread.consoleClosing === 'closed'
-  if (!fate || (thread.isReopened && !isStillFixed) || isAnswered(thread)) return thread
-  return fate.outcome === 'fixed' ? { ...thread, isFixed: true } : { ...thread, isResolved: true }
+function withFate(thread: PriorThread, { fate, isLeft }: Whereabouts): PriorThread {
+  const isFixed = fate?.outcome === 'fixed'
+  const isAsBefore = thread.isBroughtBack && (isFixed || isLeft)
+  const own = isAsBefore ? { ...thread, isReopened: false } : thread
+  if (!fate || own.isReopened || isAnswered(own)) return own
+  return isFixed ? { ...own, isFixed } : { ...own, isResolved: true }
 }
 
 /**
@@ -135,9 +148,9 @@ function withFate(thread: PriorThread, fate: Fate | undefined): PriorThread {
  */
 export function standingOf(input: StandingInput): Standing {
   const { rows, history, suppressed } = input
-  const fateOf = letGoIn(history)
+  const whereaboutsOf = whereaboutsIn(history)
   const shown =
-    input.threads?.map((thread) => withFate(thread, fateOf(thread))) ?? rows.map(threadOfRow)
+    input.threads?.map((thread) => withFate(thread, whereaboutsOf(thread))) ?? rows.map(threadOfRow)
   const isDismissed = matchDismissals(suppressed, [...history.findings, ...shown])
   const threads = shown.map((thread) =>
     isDismissed(thread) ? { ...thread, isDismissed: true } : thread,

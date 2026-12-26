@@ -73,6 +73,8 @@ export type FakeGithub = {
   changedFiles: string[]
   /** Pushes are forced: the commit read last is no longer in the branch. */
   isRewritten: boolean
+  /** A merge of the base branch is among what they bring. */
+  hasMerge: boolean
   /** The tree of a commit, which has one of its own unless it is named here. */
   trees: Record<string, string>
 }

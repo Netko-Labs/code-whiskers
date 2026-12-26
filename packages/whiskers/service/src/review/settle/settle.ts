@@ -33,8 +33,8 @@ export function settleFindings(
   threads: PriorThread[],
   suppressed: Suppressed[],
 ): SettledFindings {
-  // A thread the bot closed as fixed was never answered by a human; raised again, it is news.
-  const standing = threads.filter((thread) => !thread.isFixed)
+  // What the bot closed as fixed is news when it is raised again, unless somebody dismissed it too.
+  const standing = threads.filter((thread) => !thread.isFixed || thread.isDismissed)
   const result: SettledFindings = { fresh: [], repeated: [], settled: [] }
   for (const finding of findings) {
     const thread = closestTo(finding, standing, threadClaim)

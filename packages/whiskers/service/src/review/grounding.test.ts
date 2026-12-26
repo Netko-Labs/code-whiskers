@@ -67,6 +67,18 @@ describe('groundFindings', () => {
     expect(groundFindings([finding('src/scan.ts', quote, null)], DIFF).kept[0]?.line).toBe(3)
   })
 
+  test('of two lines that read the same, a finding stands on the one nearest to its own', () => {
+    const lines = ['if (isPaid) {', '  await book(order)', '} else {', '  await book(order)', '}']
+    const patch = `@@ -0,0 +1,5 @@\n${lines.map((line) => `+${line}`).join('\n')}`
+    const diff = diffFromFiles([{ filename: 'pay.ts', status: 'added', patch }])
+    const placed = (evidence: string, line: number | null) =>
+      groundFindings([finding('pay.ts', evidence, line)], diff).kept.map((kept) => kept.line)
+    expect([1, 2, 3, 4, 5, null].flatMap((line) => placed('await book(order)', line))).toEqual([
+      2, 2, 2, 4, 4, 2,
+    ])
+    expect(placed('} else {\n  await book(order)', 1)).toEqual([3])
+  })
+
   test('a finding about the file as a whole, line 0 to a model, stands on the line it quotes', () => {
     const answered = { ...finding('src/scan.ts', 'const reactions = await list()'), line: 0 }
     const { kept } = groundFindings([LlmFindingSchema.parse(answered)], DIFF)

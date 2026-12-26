@@ -1,4 +1,4 @@
-import type { FakePull } from './types'
+import type { FakeGithub, FakePull } from './types'
 
 /** A commit is a letter, spelled out. */
 export const sha = (letter: string): string => letter.repeat(40)
@@ -75,6 +75,14 @@ index 10bbbbb..14bbbbb 100644
 --- a/${before}
 +++ b/${now}
 ${FOUR_ON_TOP}`
+
+/** What GitHub says of two commits beside their diff. */
+export const comparisonOf = ({ changedFiles, hasMerge, isRewritten }: FakeGithub) => ({
+  status: isRewritten ? 'diverged' : 'ahead',
+  files: changedFiles.map((filename) => ({ filename })),
+  commits: [{ parents: hasMerge ? [{}, {}] : [{}] }],
+  total_commits: 1,
+})
 
 /** What GitHub shows between two commits: of a pull request from its base, or of the last push. */
 export function diffBetween(path: string, pulls: FakePull[]): string {

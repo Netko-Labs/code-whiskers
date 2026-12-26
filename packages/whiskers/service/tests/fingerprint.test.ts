@@ -132,6 +132,7 @@ describe('a change is known again', () => {
 
 /** On another version of the file. */
 const rebased = (section: string) => section.replace('1a2b3c4d..', '9c8d7e6f..')
+const shop = (diff: string) => diff.replaceAll('src/cart.ts', 'src/shop.ts')
 
 describe('of a change that is the same', () => {
   const Files = [CART, RENAMED, QUOTED, LINKED]
@@ -160,11 +161,54 @@ describe('of a change that is the same', () => {
   })
 })
 
+describe('of a push without a merge', () => {
+  const [gone = '', added = ''] = LINKED.split(/^(?=diff)/m)
+  const inOld = (section: string) => section.replaceAll('CLAUDE.md', 'src/old.ts')
+  const inNew = (section: string) => section.replaceAll(/CLAUDE.md|src\/cart.ts/g, 'src/new.ts')
+  /** Goes on in the file that the change renames. */
+  const Push = inNew(CART).replace('1a2b3c4d..5e6f7a8b', '5e6f7a8b..0a1b2c3d')
+  const files = (before: string, now: string, push = Push) => {
+    const read = { readChange: kept(before) }
+    return mergedFiles(read, changeIn(now), { raw: push, own: push, hasMerge: false })
+  }
+
+  test('a file is read again that shows another change since the base branch was written anew', () => {
+    const cart = { again: ['src/cart.ts'], begun: [], paired: [] }
+    expect(files(RENAMED + CART, RENAMED + rebased(CART))).toEqual(cart)
+    expect(files(RENAMED, RENAMED + rebased(CART))).toEqual(cart)
+    expect(files(RENAMED, RENAMED + added, Push + inOld(added)).again).toEqual(['CLAUDE.md'])
+  })
+
+  test('nor does another file that was made from the same version stand for it', () => {
+    const cart = { again: ['src/cart.ts'], begun: [], paired: [] }
+    expect(files(RENAMED, RENAMED + CART, '')).toEqual(cart)
+    expect(files(rebased(CART) + RENAMED, CART + RENAMED, '')).toEqual(cart)
+    expect(Object.values(files(RENAMED, RENAMED + CART)).flat()).toEqual(['src/cart.ts'])
+  })
+
+  test('but one that is in the push is the author’s', () => {
+    const theirs = { again: [], begun: ['src/new.ts'], paired: [] }
+    expect(files(RENAMED, rebased(RENAMED))).toEqual(theirs)
+  })
+
+  test('one that has its old name in the diff, now that the new one is not like it, is only shown', () => {
+    const paired = { again: [], begun: ['src/new.ts'], paired: ['src/old.ts'] }
+    expect(files(RENAMED, inOld(gone) + inNew(added))).toEqual(paired)
+  })
+
+  test('and so is one that the push gives a new name, with so much new that it is gone', () => {
+    const old = CART.replaceAll('src/cart.ts', 'src/old.ts')
+    const push = RENAMED.replace('1a2b3c4d..5e6f7a8b', '5e6f7a8b..0a1b2c3d')
+    const paired = { again: [], begun: ['src/new.ts'], paired: ['src/old.ts'] }
+    expect(files(old, inOld(gone) + inNew(added), push)).toEqual(paired)
+    expect(files(old, RENAMED, push)).toEqual({ again: [], begun: [], paired: [] })
+  })
+})
+
 describe('of a change that a merge brought into a push', () => {
   const files = (before: string, now: string, raw = '', own = '') =>
     mergedFiles({ readChange: kept(before) }, changeIn(now), { raw, own })
   const again = (before: string, now: string, raw?: string) => files(before, now, raw).again
-  const shop = (diff: string) => diff.replaceAll('src/cart.ts', 'src/shop.ts')
   const toShop = (diff: string) => diff.replaceAll('b/src/cart.ts', 'b/src/shop.ts')
 
   test('a file made from another version by now is read again, and no other', () => {
@@ -186,10 +230,10 @@ describe('of a change that a merge brought into a push', () => {
   })
 
   test('but one that is new in it and has lines of the author in the push is theirs', () => {
-    expect(files(LOGO, MOVED, CART, CART)).toEqual({ again: [], begun: ['src/cart.ts'] })
-    expect(files(CART, MOVED, CART, CART)).toEqual({ again: ['src/cart.ts'], begun: [] })
+    expect(files(LOGO, MOVED, CART, CART)).toMatchObject({ again: [], begun: ['src/cart.ts'] })
+    expect(files(CART, MOVED, CART, CART)).toMatchObject({ again: ['src/cart.ts'], begun: [] })
     const [now, push] = [shop(MOVED), toShop(MOVED)]
-    expect(files(CART, now, push, push)).toEqual({ again: ['src/shop.ts'], begun: [] })
+    expect(files(CART, now, push, push)).toMatchObject({ again: ['src/shop.ts'], begun: [] })
   })
 
   test.each(['constructor', '__proto__'])('nor is one lost that is named %s', (name) => {
@@ -205,7 +249,8 @@ describe('of a change that a merge brought into a push', () => {
   })
 
   test('none is when the review before was not sure of it, or this push is not', () => {
-    const [change, push, none] = [changeIn(MOVED), { raw: '', own: '' }, { again: [], begun: [] }]
+    const [change, push] = [changeIn(MOVED), { raw: '', own: '' }]
+    const none = { again: [], begun: [], paired: [] }
     const broken = { fingerprint: 'x' } as ReadChange
     expect(mergedFiles({ readChange: null }, change, push)).toEqual(none)
     expect(mergedFiles({ readChange: broken }, change, push)).toEqual(none)

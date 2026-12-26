@@ -1,5 +1,5 @@
 import { PullRequestEventSchema } from '@code-whiskers/whiskers-domain'
-import { BASE, diffBetween, diffOf, listOf, sha } from './changes'
+import { BASE, comparisonOf, diffBetween, diffOf, listOf, sha } from './changes'
 import { BOT } from './constants'
 import { answerToQuery, layerOf, layersOf, reviewRow } from './stacks'
 import type { FakeCheck, FakeGithub, FakePull } from './types'
@@ -17,6 +17,7 @@ const nothingYet = (): FakeGithub => ({
   calls: [],
   changedFiles: ['src/a.ts'],
   isRewritten: false,
+  hasMerge: false,
   trees: {},
 })
 
@@ -206,9 +207,7 @@ function read(url: URL, isDiff: boolean): Response {
   if (path === '/app/hook/deliveries') return pageOf(url, deliveryRows())
   if (path.endsWith('/installation')) return json({ id: 7 })
   if (path.includes('/compare/')) {
-    if (isDiff) return new Response(diffBetween(path, github.pulls))
-    const files = github.changedFiles.map((filename) => ({ filename }))
-    return json({ status: github.isRewritten ? 'diverged' : 'ahead', files })
+    return isDiff ? new Response(diffBetween(path, github.pulls)) : json(comparisonOf(github))
   }
   const tree = path.match(/\/git\/commits\/(\w+)$/)?.[1]
   if (tree) return json({ sha: tree, tree: { sha: github.trees[tree] ?? tree } })

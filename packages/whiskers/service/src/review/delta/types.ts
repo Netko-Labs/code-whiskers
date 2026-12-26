@@ -2,6 +2,7 @@ import type { Review } from '@code-whiskers/whiskers-domain'
 
 /** What a review keeps of the change it has read, to know it again. */
 export type ReadChange = NonNullable<Review['readChange']>
+export type FileHeader = NonNullable<ReadChange['headers']>[number]
 export type KnownFile = ReadChange['files'][string]
 
 /** `change` is null when GitHub does not say of which versions the diff is made. */
@@ -14,7 +15,14 @@ export type ChangeOfCommit = {
 export type FileOfChange = {
   path: string
   text: string
+  header: FileHeader | null
   kept: KnownFile | null
+}
+
+/** What GitHub shows between two commits. Where no merge is among them, all of it is the author's. */
+export type Compared = {
+  raw: string
+  hasMerge: boolean
 }
 
 /**
@@ -37,10 +45,11 @@ export type Delta = {
 export type SameChange = Required<Delta> & { again: string[] }
 
 /**
- * Files of a change that the base branch changed as well, of which all that the change does is read:
- * `again`, or for the first time where the author has only `begun` to change them.
+ * Files of a change that start from another version now, of which all that the change does is read:
+ * `again` because the base branch changed them as well, for the first time where the author has only
+ * `begun` to change them, and `paired` where git shows them by another name since the push.
  */
-export type MergedFiles = { again: string[]; begun: string[] }
+export type MergedFiles = { again: string[]; begun: string[]; paired: string[] }
 
 /**
  * The lines of a file that a pull request changes: those its diff has `shown` at the head, and the

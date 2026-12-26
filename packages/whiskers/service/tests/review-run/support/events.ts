@@ -4,7 +4,7 @@ import { GITHUB_ANSWER_MS } from '../../../src/review/constants'
 import { sha } from './changes'
 import { change, eventOf, github, openPull } from './github'
 import { ago } from './stacks'
-import type { FakePull } from './types'
+import type { FakeGithub, FakePull } from './types'
 import { allDone } from './world'
 
 /** The pull request `openPull` opens when it is told nothing else. */
@@ -60,16 +60,17 @@ export async function rebased(pull: FakePull, letter: string, diff = pull.diff):
   await replaced(pull, letter, { diff })
 }
 
+const broughtBy =
+  (commits: Pick<FakeGithub, 'hasMerge'>) =>
+  async (pull: FakePull, letter: string, push: string, diff = pull.diff): Promise<void> => {
+    Object.assign(github, { isRewritten: false, ...commits })
+    await replaced(pull, letter, { push, diff })
+  }
+
 /** The base branch is merged into it, alone or with commits: `push` is all that is new since. */
-export async function merged(
-  pull: FakePull,
-  letter: string,
-  push: string,
-  diff = pull.diff,
-): Promise<void> {
-  github.isRewritten = false
-  await replaced(pull, letter, { push, diff })
-}
+export const merged = broughtBy({ hasMerge: true })
+/** The author pushes commits, and no merge is among them. */
+export const committed = broughtBy({ hasMerge: false })
 
 /** Joins stack 119 as its third layer, `seconds` ago. The worker has not heard of it yet. */
 export const joins = (pull: FakePull, seconds: number, number = 119) =>

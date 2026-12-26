@@ -7,8 +7,8 @@ import {
   addition,
   allDone,
   allReviews,
-  change,
   checkOf,
+  committed,
   EVERY_ATTEMPT,
   type FakePull,
   filesShown,
@@ -23,7 +23,6 @@ import {
   opened,
   openNow,
   openPull,
-  pushed,
   readinessOf,
   readWith,
   rebased,
@@ -121,10 +120,8 @@ describe('a change that was read, once the base branch is merged into it', () =>
   test('has it read once: neither the next push nor the next merge shows it a third time', async () => {
     await merged(pull, 'b', grown('one'), both(14, 10))
     await allDone()
-    github.isRewritten = false
     const three = addition('three', 10)
-    change(pull, { push: three, diff: both(14, 10) + three })
-    await pushed(pull, sha('c'))
+    await committed(pull, 'c', three, both(14, 10) + three)
     await allDone()
     expect(await last()).toMatchObject({ round: 2, summary: 'Read it all.' })
     await merged(pull, 'd', ELSE)
@@ -148,7 +145,9 @@ describe('a change that was read, once the base branch is merged into it', () =>
 `
     await merged(pull, 'b', conflict, solved + addition('two', 10))
     await allDone()
-    expect(filesShown().slice(1)).toEqual([[ONE]])
+    expect(filesShown().slice(1)).toEqual([[ONE, ONE]])
+    expect(model.prompts.at(-1)).toContain(`-  export const ${was}`)
+    expect(model.prompts.at(-1)).not.toContain('// four')
     expect(model.prompts.at(-1)).toContain('## What is read again')
     expect(await last()).toMatchObject({ round: 2, verdict: 'approve' })
 

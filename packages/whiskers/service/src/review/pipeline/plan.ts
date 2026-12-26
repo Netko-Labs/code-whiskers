@@ -1,15 +1,25 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
-import { filesIn, isLeftOut, oldPathOf, pathOf, planChunks, sectionsOf } from '../chunk'
+import {
+  filesIn,
+  isLeftOut,
+  isReviewable,
+  oldPathOf,
+  pathOf,
+  planChunks,
+  sectionsOf,
+} from '../chunk'
 import { isBase } from '../coverage'
 import {
+  type Compared,
   type Delta,
   fetchDeltaDiff,
   knownAfter,
   mergedFiles,
   narrowDelta,
   storedChange,
+  takenBack,
 } from '../delta'
-import { isDocsOnly } from '../docs-only'
+import { isDocsOnly, isDocsPath } from '../docs-only'
 import type { PrRef } from '../github'
 import { isStillHead } from '../review-state'
 import { isMovedIn, isOpenedNow } from './opened'
@@ -21,16 +31,17 @@ async function deltaSince(
   last: Review,
   headSha: string,
   diff: string,
-): Promise<Delta | null> {
+): Promise<(Delta & Compared) | null> {
   const from = last.headSha
-  if (from === headSha) return { from, raw: '', own: '' }
-  const raw = await fetchDeltaDiff(ref, from, headSha).catch(warnWithout('delta diff', null))
-  if (raw === null) return null
+  if (from === headSha) return { from, raw: '', own: '', hasMerge: false }
+  const push = await fetchDeltaDiff(ref, from, headSha).catch(warnWithout('delta diff', null))
+  if (push === null) return null
+  const { raw, hasMerge } = push
   // Of a pull request that changes nothing any more there is nothing left to judge.
-  const own = narrowDelta(raw, diff, diff ? storedChange(last) : null)
+  const own = diff && (hasMerge ? narrowDelta(raw, diff, storedChange(last)) : raw)
   // The two diffs line up only while they end at the same commit; else nothing may be left out.
   const isAligned = own === raw || (await isStillHead(ref, headSha))
-  return { from, raw, own: isAligned ? own : raw }
+  return { from, raw, own: isAligned ? own : raw, hasMerge }
 }
 
 /** Of a push that a merge brought more along with, nobody has told yet that its own part is docs. */
@@ -46,13 +57,12 @@ function isDocsPush(
  * What there is to read. A push after a review is read for what the author changes in the pull
  * request, which is nothing when the same commit is looked at again. A first push, a forced review
  * and one with no base to stand on are read whole, unless nobody asked and all of it was read before.
- * Whether it was merged or rebased, a file that the base branch changed as well is read again: once,
- * as the pull request changes it now. All is read where a file is read now that the last review did
- * not open: nobody knows what that one had changed.
+ * A file that the base branch changed as well is read as the pull request changes it now, beside
+ * what the push takes back. All is read where the last review did not open a file read now.
  */
 export async function planReading(input: PlanInput): Promise<ReadingPlan> {
   const { ref, head, diff, change, previous, options, chunkChars } = input
-  const { unreviewedPaths } = options
+  const { unreviewedPaths, docsPaths = [] } = options
   const files = filesIn(diff)
   const leftOut = files.filter((file) => isLeftOut(file, unreviewedPaths))
   const whole = planChunks(diff, unreviewedPaths, chunkChars)
@@ -72,13 +82,20 @@ export async function planReading(input: PlanInput): Promise<ReadingPlan> {
     return { delta: null, again: [], plan: whole, leftUnread: [], leftOut, change }
   }
 
-  const { again, begun } = same ? { ...same, begun: [] } : mergedFiles(last, change, delta)
+  const { begun, paired, ...both } = same
+    ? { ...same, begun: [], paired: [] }
+    : mergedFiles(last, change, { ...delta, hasMerge: push?.hasMerge })
   const isDocs = isDocsPush(delta, options)
   const own = isDocs ? [] : sectionsOf(delta.own)
-  const merged = isDocs ? again : [...again, ...begun]
+  // Of a file that nobody reviews there is no more to see than its move, and that was shown.
+  const again = both.again.filter((file) => isReviewable(file, unreviewedPaths))
+  const isPassed = (file: string) => isDocs && isDocsPath(file, docsPaths)
+  const merged = [...again, ...[...begun, ...paired].filter((file) => !isPassed(file))]
   const isMerged = (section: string) => merged.includes(pathOf(section))
+  const reread = sectionsOf(diff).filter(isMerged)
+  const extra = push?.hasMerge ? takenBack(own, reread, storedChange(last)) : []
   const plan = planChunks(
-    [...own.filter((one) => !isMerged(one)), ...sectionsOf(diff).filter(isMerged)].join(''),
+    [...own.filter((one) => !isMerged(one)), ...reread, ...extra].join(''),
     unreviewedPaths,
     chunkChars,
   )

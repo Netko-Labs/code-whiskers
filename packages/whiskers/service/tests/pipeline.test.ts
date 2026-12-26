@@ -80,6 +80,7 @@ describe('a merge from the base branch', () => {
     pull.diff = CART_DIFF
     pull.raises = (diff) => (diff.includes(SKIPS) ? [blocker] : [])
     await reviewPush(pull)
+    pull.hasMerge = true
   })
 
   test('is not read and spends no round, but the blocker is checked, and stands', async () => {

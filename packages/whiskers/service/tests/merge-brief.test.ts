@@ -28,8 +28,10 @@ afterEach(async () => {
   mock.restore()
 })
 
-/** The section on blockers that people settled, with the one these tests raise in it. */
-const NOT_CHECKED = new RegExp(`### Not checked for a fix .*\\n- \\*\\*high\\*\\* .*${SKIPS.title}`)
+const NOT_CHECKED = '### Not checked for a fix'
+/** The section on blockers that people settled, with the one these tests raise in it, and how. */
+const letGo = (how: string) =>
+  new RegExp(`${NOT_CHECKED} .*\\n- \\*\\*high\\*\\* .*${SKIPS.title}.* \\(${how}\\)`)
 
 const edits = () => pull.github.to('PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}')
 const briefs = () => pull.comments.filter(({ body }) => body.includes(BRIEF_MARKER))
@@ -126,13 +128,21 @@ describe('the merge brief on the pull request', () => {
     expect(briefs()[0]?.body).toContain(SKIPS.title)
   })
 
-  test('is left alone by a later push that could not be read: it names the commit it is about', async () => {
+  test('says which later push failed and how to have it read, only while it is newest', async () => {
     await push('aaaaaaa1', [], 'Ready to merge')
     const before = briefs()[0]?.body
     pull.raises = outOfCredits
     pull.head = 'bbbbbbb1'
     await deliverAndWait(pull)
-    expect(briefs().map(({ body }) => body)).toEqual([before ?? ''])
+    const body = briefs()[0]?.body
+    expect(body).toStartWith('## Merge brief — Out of date')
+    expect(body).toContain('Review failed on `bbbbbbb`')
+    expect(body).toContain('Re-run')
+    expect(body).not.toContain('Ready to merge')
+    expect(body).not.toContain('credits')
+    expect(await mergeBriefOf(REF)).toMatchObject({ head: 'aaaaaaa1', isReplaced: true })
+    await db.update(pullRequestTable).set({ headSha: 'ccccccc1' })
+    expect((await mergeBriefOf(REF))?.markdown).toBe(before)
   })
 
   test('names the new head after a docs-only push', async () => {
@@ -149,19 +159,19 @@ describe('the merge brief on the pull request', () => {
     pull.dismissed = [nameOf(SKIPS)]
     await applyDecision(REF)
     expect(briefs()[0]?.body).toContain('Ready to merge')
-    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).toMatch(letGo('dismissed in the console'))
     pull.dismissed = []
     await applyDecision(REF)
     expect(briefs()).toHaveLength(1)
     expect(briefs()[0]?.body).toContain('Needs changes')
-    expect(briefs()[0]?.body).not.toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).not.toContain(NOT_CHECKED)
   })
 
   test('names a blocker that a person let go before the push that ended the loop', async () => {
     await push('aaaaaaa1', [SKIPS])
     pull.dismissed = [nameOf(SKIPS)]
     await push('bbbbbbb1', [], '## Merge brief — Ready to merge', '0 blockers open')
-    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).toMatch(letGo('dismissed in the console'))
   })
 
   test('names one that was answered in the round that raised it, and lost its row with that', async () => {
@@ -169,12 +179,12 @@ describe('the merge brief on the pull request', () => {
     resolveAs('ana', threadOn(pull))
     await applyDecision(REF)
     expect(briefs()[0]?.body).toContain('Ready to merge')
-    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).toMatch(letGo('resolved by `@ana`'))
     await push('bbbbbbb1', [], 'Ready to merge', 'round 2')
-    expect(briefs()[0]?.body).toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).toMatch(letGo('resolved by `@ana`'))
     resolveAs(null, threadOn(pull))
     await push('ccccccc1', [SKIPS], 'Needs changes', '1 blocker open')
-    expect(briefs()[0]?.body).not.toMatch(NOT_CHECKED)
+    expect(briefs()[0]?.body).not.toContain(NOT_CHECKED)
   })
 
   test('names one whose comment is gone from GitHub, and while GitHub does not answer', async () => {
@@ -185,7 +195,7 @@ describe('the merge brief on the pull request', () => {
     await refuseCalls(() => true, 502)
     const brief = await mergeBriefOf(REF)
     expect(brief).toMatchObject({ verdict: 'mergeable', waived: [{ title: SKIPS.title }] })
-    expect(brief?.markdown).toMatch(NOT_CHECKED)
+    expect(brief?.markdown).toMatch(letGo('comment deleted'))
   })
 
   test('that GitHub did not take is brought up to date by the next look', async () => {

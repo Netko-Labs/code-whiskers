@@ -163,14 +163,35 @@ describe('a file on the list', () => {
     expect(shown()).not.toContain(`+++ b/${CART}`)
     expect(await blockers()).toEqual([SKIPS.title])
     expect(check()).toMatchObject({ conclusion: 'failure' })
-    expect(pull.questions.at(-1)).toContain('src/small.ts')
-    expect(pull.questions.at(-1)).not.toContain(SCHEMA)
+    expect(pull.questions).toEqual([])
+    const why = 'this file is not reviewed'
+    expect((await contract())?.blockers).toMatchObject([{ title: SKIPS.title, not_checked: why }])
+    expect(check()?.output.summary).toContain(why)
 
     pull.rules = skipsFixed
     pull.files[CART] = `${'\n'.repeat(10)}  const total = items.reduce(add, 0)`
     await push('ccccccc1', cartChange(11, 'b()', 'c()'))
+    expect(pull.questions).toEqual([])
+    expect(await blockers()).toEqual([SKIPS.title])
+    list(SCHEMA)
+    pull.raises = () => []
+    await push('ddddddd1', newFile('src/one.ts', 1))
+    expect(pull.questions).toHaveLength(1)
     expect(await blockers()).toEqual([])
     expect(check()).toMatchObject({ conclusion: 'success' })
+  })
+
+  test('lets go of its blocker once the pull request no longer changes it', async () => {
+    pull.diff = CART_DIFF
+    pull.raises = () => [SKIPS]
+    await deliverAndWait(pull)
+    list(CART)
+    pull.raises = () => []
+    const small = newFile('src/small.ts', 3)
+    await push('bbbbbbb1', cartChange(11, CART_LINES[0], 'takenBack()') + small, small)
+    expect(pull.questions).toEqual([])
+    expect(await blockers()).toEqual([])
+    expect(check()).toMatchObject({ head: 'bbbbbbb1', conclusion: 'success' })
   })
 
   test.each([

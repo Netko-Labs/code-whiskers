@@ -16,6 +16,8 @@ import { allOpen, ruleOn, SUMMED } from './support/rulings'
 import { botLogin, resolveAs, sayOn, threadOn } from './support/threads'
 
 const [WRONG, TAX] = CART_LINES
+/** The first blocker, in words that only its line makes the same. */
+const REWORDED = { ...SKIPS, title: 'First item is dropped from totals' }
 
 let pull: PullRequest
 let reviewId: string
@@ -76,10 +78,17 @@ describe('a blocker that a push fixed', () => {
     expect(old.isResolved).toBe(true)
     expect(await blockers()).toEqual([ROUNDS.title])
   })
+
+  test('is not raised again once it was ignored, in whatever words', async () => {
+    await ignore(old)
+    await pushed(11, SUMS_ALL, WRONG, REWORDED)
+    expect(await titles()).toEqual({ open: [ROUNDS.title], answered: [] })
+    expect([pull.threads.length, await blockers()]).toEqual([2, [ROUNDS.title]])
+  })
 })
 
 describe('one that came back on a conversation of its own', () => {
-  const again = { ...SKIPS, title: 'First item is dropped from totals' }
+  const again = REWORDED
 
   beforeEach(() => pushed(11, SUMS_ALL, WRONG, again))
 
@@ -173,6 +182,20 @@ describe('one that came back on a conversation of its own', () => {
     await applyDecision(REF)
     expect(await blockers()).toContain(again.title)
     expect((await contract())?.withdrawn_since_last_round).toEqual([])
+  })
+
+  test('is not open on the old one when it is withdrawn, for a dismissal taken back before that', async () => {
+    pull.dismissed = [nameOf(again)]
+    await applyDecision(REF)
+    resolveAs(null, old)
+    await applyDecision(REF)
+    pull.dismissed = []
+    await applyDecision(REF)
+    expect([old, fresh()].map((thread) => thread?.isResolved)).toEqual([true, false])
+    withdraw()
+    await applyDecision(REF)
+    await applyDecision(REF)
+    expect([old.isResolved, await blockers()]).toEqual([true, [ROUNDS.title]])
   })
 
   test.each([

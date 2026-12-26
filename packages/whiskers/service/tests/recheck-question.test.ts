@@ -4,7 +4,7 @@ import { APICallError } from 'ai'
 import type { OpenBlocker } from '../src/review/recheck'
 import { MAX_CHANGE_CHARS } from '../src/review/recheck/constants'
 import { CART, CART_DIFF, CART_LINES, cartChange, SUMS_ALL } from './support/cart'
-import { inFile } from './support/diff'
+import { inFile, newFile } from './support/diff'
 import { fakeGithub, httpError } from './support/github'
 import { timedOut } from './support/model'
 import {
@@ -137,6 +137,39 @@ describe('the question', () => {
     expect(question).toContain('Named above, but not in the repository now: src/none.ts')
   })
 
+  test('leaves out a listed file both as a blocker and where another one names it', async () => {
+    world.compared = { aaaaaaa1: RateDiff + CART_DIFF }
+    const remarks = [{ author: 'ana', body: `See ${RATE}:2.` }]
+    const hidden = blocker({ path: RATE, fingerprint: 'wf_000002', title: 'Hidden claim' })
+    const question = await asked([hidden, blocker({ remarks })], { unreviewedPaths: [RATE] })
+    expect(question).toContain('Blockers of earlier rounds: 1.')
+    expect(question).toContain(`+++ b/${CART}`)
+    expect(question).not.toContain('Hidden claim')
+    expect(question).not.toContain(LIMITS)
+    expect(question).not.toContain(`+++ b/${RATE}`)
+    expect(question).not.toContain('not in the repository now')
+    expect(world.github.to(CONTENTS).map(({ path }) => path)).not.toContain(RATE)
+  })
+
+  test('shows the file meant by a short name, also where one that nobody reviews has it too', async () => {
+    const remarks = [{ author: 'ana', body: 'See rate.ts:2 and gone.ts:4.' }]
+    const generated = ['gen/rate.ts', 'gen/gone.ts'].map((path) => newFile(path, 1)).join('')
+    const question = await asked([blocker({ remarks })], {
+      unreviewedPaths: ['gen/**'],
+      diff: generated + RateDiff,
+    })
+    expect(question).toContain(`${RATE} at the pull request's head:\n<code-at-head>`)
+    expect(question).not.toContain('gen/')
+    expect(question).not.toContain('not in the repository now')
+  })
+
+  test('a line in an excluded file cannot settle a blocker in a reviewed one', async () => {
+    world.answers = [{ rulings: [{ ...FIXED, file: RATE, line: 2, evidence: LIMITS }] }]
+    const input = { unreviewedPaths: [RATE], diff: CART_DIFF + RateDiff }
+    expect(await rulingsIn(world, [blocker()], input)).toMatchObject([{ outcome: 'unchecked' }])
+    expect(world.github.to(CONTENTS).map(({ path }) => path)).toEqual([CART])
+  })
+
   test('names a blocker in the words it was last raised with, however its rounds are stored', async () => {
     const raised = (reviewId: string, title: string) => ({ ...found(reviewId, 'wf_000001'), title })
     const findings = [raised('r2', 'Sums skip the first item'), raised('r1', 'Totals are off')]
@@ -171,6 +204,35 @@ describe('the question', () => {
     const question = await asked([blocker()], { diff: prices + CART_DIFF })
     expect(question).toContain(`+  ${SUMS_ALL}`)
     expect(question).toContain('Changed as well, without room to be shown: src/prices.ts')
+  })
+
+  describe('of a file that changed in two places, one of them in the pull request no more', () => {
+    const Retries = '-  while (true) await retry()'
+    const FromBase = `@@ -20,2 +22,1 @@\n${Retries}\n }\n`
+    const isMerge = () => {
+      world.commits = [{ parents: [{}, {}] }]
+    }
+
+    test.each([
+      ['a push', () => {}],
+      ['a merge', isMerge],
+    ])('shows both places after %s', async (_, push) => {
+      push()
+      world.compared = { aaaaaaa1: RateDiff + FromBase }
+      const question = await asked([blocker()])
+      expect(question).toContain(`+${LIMITS}`)
+      expect(question).toContain(Retries)
+    })
+
+    test('shows what the author wrote before what a merge brought, and names the file for the rest', async () => {
+      isMerge()
+      const long = FromBase.replace(' }', ` ${'}'.repeat(MAX_CHANGE_CHARS)}`)
+      world.compared = { aaaaaaa1: RateDiff + long }
+      const question = await asked([blocker()])
+      expect(question).toContain(`+${LIMITS}`)
+      expect(question).not.toContain(Retries)
+      expect(question).toContain(`Changed as well, without room to be shown: ${RATE}`)
+    })
   })
 
   test('counts from a later round, and at last shows it all, once a force-push took the commit', async () => {

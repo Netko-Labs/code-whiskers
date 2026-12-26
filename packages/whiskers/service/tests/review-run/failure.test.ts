@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import * as observability from '@code-whiskers/observability/server'
 import {
   type CheckRerunEvent,
   CheckRerunEventSchema,
@@ -47,6 +48,10 @@ const pressedRerun = (headSha: string, name = CHECK_NAME): CheckRerunEvent =>
   })
 
 describe('a review that breaks', () => {
+  const reported = spyOn(observability, 'reportError').mockReturnValue()
+  beforeEach(() => void reported.mockClear())
+  afterAll(() => reported.mockRestore())
+
   test('holds the merge, and says how to ask again', async () => {
     model.failures = EVERY_ATTEMPT
     await openAndReview()
@@ -64,6 +69,7 @@ describe('a review that breaks', () => {
     })
     expect(failureComments()).toHaveLength(1)
     expect(github.reviews).toEqual([])
+    expect(reported).toHaveBeenCalledTimes(1)
   })
 
   test('says so in the end, where the check still tells how the review before it ended', async () => {
@@ -156,6 +162,7 @@ describe('a review that breaks', () => {
     await allDone()
     expect(await statuses()).toEqual(['a:superseded', 'b:completed'])
     expect(failureComments()).toEqual([])
+    expect(reported).not.toHaveBeenCalled()
   })
 })
 

@@ -7,6 +7,7 @@ import { renderAgentReply } from '../src/review/agent-reply'
 import { renderRulingMarker } from '../src/review/render'
 import type { ThreadNode } from '../src/review/threads'
 import {
+  CART,
   CART_DIFF,
   CART_LINES,
   cartChange,
@@ -25,6 +26,8 @@ import { botLogin, repliesOn, resolveAs, sayOn, threadOn } from './support/threa
 
 const [WRONG, TAX] = CART_LINES
 const BOTH = [ROUNDS.title, SKIPS.title].toSorted()
+const OBJECTION = renderAgentReply('laptop', 'disagree', 'By design.')
+const STANDS = `**Stands.**${renderRulingMarker({ outcome: 'stands', round: 1 })}`
 
 let pull: PullRequest
 /** Of the blocker that is dismissed and brought back in the console; the other one stays open. */
@@ -33,15 +36,13 @@ let thread: ThreadNode
 const count = () => applyDecision(REF)
 const open = async () => (await blockers())?.toSorted()
 
-async function push(line: number, from: string, to: string, ...findings: LlmFinding[]) {
-  Object.assign(pull, {
-    head: `${pull.head.slice(0, -1)}${Number(pull.head.at(-1)) + 1}`,
-    diff: pull.diff.replace(from, to),
-    delta: cartChange(line, from, to),
-    raises: () => findings,
-  })
+async function pushed(change: Pick<PullRequest, 'diff' | 'delta'>, ...findings: LlmFinding[]) {
+  const head = `${pull.head.slice(0, -1)}${Number(pull.head.at(-1)) + 1}`
+  Object.assign(pull, { ...change, head, raises: () => findings })
   await reviewPush(pull)
 }
+const push = (line: number, from: string, to: string, ...findings: LlmFinding[]) =>
+  pushed({ diff: pull.diff.replace(from, to), delta: cartChange(line, from, to) }, ...findings)
 const pushElsewhere = (...findings: LlmFinding[]) => push(12, TAX, `${TAX} // cents`, ...findings)
 /** A 👎 that the console records, and that is taken away again. */
 async function downvoteForAWhile(on: ThreadNode) {
@@ -91,11 +92,12 @@ describe('a blocker dismissed by a 👎 that somebody has taken away since', () 
     expect([thread.isResolved, repliesOn(pull, 11)]).toEqual([false, []])
   })
 
-  test('is open again too where a coding agent had said something about it', async () => {
-    const stands = `**Stands.**${renderRulingMarker({ outcome: 'stands', round: 1 })}`
-    for (const body of [renderAgentReply('laptop', 'disagree', 'By design.'), stands]) {
-      sayOn(thread, { by: botLogin(), kind: 'Bot', body })
-    }
+  test.each([
+    ['had objected, and once more in vain', [OBJECTION, STANDS, OBJECTION, 'Checked already.']],
+    ['had called it fixed', [renderAgentReply('laptop', 'fixed', 'Pushed.')]],
+    ['had objected, and nobody looked into it any more', [OBJECTION]],
+  ])('is open again too where a coding agent %s', async (_, said) => {
+    for (const body of said) sayOn(thread, { by: botLogin(), kind: 'Bot', body })
     await bringBack()
     expect([thread.isResolved, await open()]).toEqual([false, BOTH])
   })
@@ -137,6 +139,26 @@ test('a blocker ignored under an older version, whose answer had no mark, stays 
   sayOn(thread, { by: botLogin(), kind: 'Bot', body: answer, at: '2026-12-20T10:30:02Z' })
   await count()
   expect([thread.isResolved, await open()]).toEqual([true, [ROUNDS.title]])
+})
+
+test('a blocker told once more under the new name of its file counts once when it is brought back', async () => {
+  const basket = 'src/basket.ts'
+  const names = `rename from ${CART}\nrename to ${basket}\n--- a/${CART}\n+++ b/${basket}\n`
+  const renamed = (diff: string) => diff.replace(/(index|---)[^@]*/, names)
+  const [all, cents] = [`${WRONG} // all`, `${TAX} // cents`]
+  for (const one of pull.threads) Object.assign(one, { isOutdated: true, line: null })
+  const diff = renamed(pull.diff).replace(WRONG, all)
+  await pushed({ diff, delta: renamed(cartChange(11, WRONG, all)) }, { ...SKIPS, file: basket })
+  pull.dismissed = [`${basket}:${SKIPS.title}`]
+  await count()
+  expect(pull.threads.map(({ isResolved }) => isResolved)).toEqual([true, false, true])
+  await bringBack()
+  expect(pull.threads.map(({ isResolved }) => isResolved)).toEqual([false, false, false])
+  expect(await open()).toEqual(BOTH)
+  expect((await count()).state).toBe('unchanged')
+  const delta = cartChange(12, TAX, cents).replaceAll(CART, basket)
+  await pushed({ diff: diff.replace(TAX, cents), delta })
+  expect(await open()).toEqual(BOTH)
 })
 
 describe('a blocker dismissed in the console while a push changed its line', () => {

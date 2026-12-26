@@ -1,4 +1,4 @@
-import { pathOf, sectionsOf } from '../chunk'
+import { isReviewable, pathOf, sectionsOf } from '../chunk'
 import { shareByNeed } from '../long-text'
 import { rowsNewestFirst, withAnswered } from '../loop'
 import { findingTextOf } from '../render'
@@ -51,7 +51,8 @@ export async function gatherQuestion(
   const missing = new Set<string>()
   const looked = new Set<string>()
   const look = async (paths: string[], lines: number[]): Promise<void> => {
-    for (const path of paths) {
+    const reviewed = paths.filter((path) => isReviewable(path, input.unreviewedPaths))
+    for (const path of reviewed) {
       // Only what was looked for and is not there may be called missing.
       if (!looked.has(path) && looked.size >= MAX_SHOWN_FILES) return
       looked.add(path)
@@ -60,7 +61,7 @@ export async function gatherQuestion(
       found.set(path, { source, lines: [...(found.get(path)?.lines ?? []), ...lines] })
       return
     }
-    if (paths[0]) missing.add(paths[0])
+    if (paths[0] && reviewed.length === paths.length) missing.add(paths[0])
   }
 
   for (const { thread, around } of all) await look([thread.path], around)

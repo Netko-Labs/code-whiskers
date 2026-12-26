@@ -13,6 +13,8 @@ export const CI_BEGINS_WITHIN_MS = 60_000
 export const MAX_CI_LOOK_BACK = 3
 /** Of a thousand dismissals each: a stop for a studio that never ends its list. */
 export const MAX_SUPPRESSION_PAGES = 50
+/** Of a finding nobody ignored on GitHub. */
+export const DISMISSED_IN_CONSOLE = 'dismissed in the console'
 /** GitHub's compare lists no more files than this: a list that long may be cut, so none trusts it. */
 export const COMPARE_FILE_LIMIT = 300
 /** Its diff between two commits has no limit, so it is only asked for up to so many changed lines. */

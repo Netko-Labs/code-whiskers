@@ -29,6 +29,7 @@ function asConsoleSays(thread: PriorThread, isWhole: boolean): PriorThread {
     replies: [],
     remarks: [...(thread.remarks ?? []), ...thread.replies],
     isReopened: true,
+    isBroughtBack: true,
   }
 }
 

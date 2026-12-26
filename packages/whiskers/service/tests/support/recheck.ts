@@ -14,6 +14,8 @@ export type RecheckInput = Parameters<typeof recheckBlockers>[0]
 type RecheckWorld = {
   files: Record<string, string>
   compared: Record<string, string | null | Error>
+  /** Those that lie between them. */
+  commits: { parents: object[] }[]
   answers: (LlmRecheck | Error)[]
   questions: string[]
   github: FakeGithub
@@ -72,6 +74,7 @@ export function recheckWorld(): RecheckWorld {
       [RATE]: `// verifyOtp gives up after five attempts\n${LIMITS}\n`,
     },
     compared: {},
+    commits: [{ parents: [{}] }],
     answers: [{ rulings: [ruling()] }],
     questions: [],
     github: fakeGithub({
@@ -83,7 +86,9 @@ export function recheckWorld(): RecheckWorld {
       [COMPARE]: ({ basehead, mediaType }) => {
         const diff = world.compared[String(basehead).split('...')[0] ?? ''] ?? null
         if (diff instanceof Error) throw diff
-        return mediaType ? diff : { status: diff === null ? 'diverged' : 'ahead', files: [] }
+        const status = diff === null ? 'diverged' : 'ahead'
+        const { commits } = world
+        return mediaType ? diff : { status, files: [], commits, total_commits: commits.length }
       },
     }),
   }

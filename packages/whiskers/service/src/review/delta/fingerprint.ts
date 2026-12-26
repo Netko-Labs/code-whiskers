@@ -3,17 +3,30 @@ import { type Review, ReviewSchema } from '@code-whiskers/whiskers-domain'
 import {
   type DiffHunk,
   type DiffLine,
+  isAddition,
+  isDeletion,
   oldPathOf,
   pathOf,
   readHunk,
   readSection,
   sectionsOf,
 } from '../chunk'
-import type { Delta, FileOfChange, HunkMove, KnownFile, MergedFiles, ReadChange } from './types'
+import type {
+  Compared,
+  Delta,
+  FileHeader,
+  FileOfChange,
+  HunkMove,
+  KnownFile,
+  MergedFiles,
+  ReadChange,
+} from './types'
 
 /** Says how much of a renamed file stayed, which a line in another part of it changes. */
 const SIMILARITY = /^(?:dis)?similarity index /
 const BLOB_IDS = /^index (\w+)\.\.(\w+)/
+/** Stands for the version of a file that is not there. */
+const NO_VERSION = /^0+$/
 
 /**
  * The lines that a hunk adds and takes out, each run of them by itself. Those around them are not
@@ -28,6 +41,17 @@ function runsOf({ lines }: DiffHunk): DiffLine[][] {
   return runs.filter((run) => run.length > 0)
 }
 
+/** Changes git can show even when there are no lines. */
+function headerChange(path: string, header: string): FileHeader | null {
+  const added = isAddition(header)
+  const deleted = isDeletion(header)
+  const was = oldPathOf(header)
+  const renamedFrom = was === path ? undefined : was
+  const oldMode = /^old mode (\d+)$/m.exec(header)?.[1]
+  if (!added && !deleted && !renamedFrom && !oldMode) return null
+  return { path, added, deleted, renamedFrom, oldMode }
+}
+
 /**
  * One file of a change. Its text leaves out what a rebase writes anew: the numbers of the lines, and
  * the ids of its two versions. Those are all there is to tell a binary file by, so there they stay.
@@ -38,7 +62,8 @@ function readFile(section: string): FileOfChange | null {
   if (!read.every((hunk) => hunk !== null)) return null
   const path = pathOf(section)
   const said = header.split('\n').filter((line) => !SIMILARITY.test(line))
-  if (read.length === 0) return { path, text: JSON.stringify(said), kept: null }
+  const change = headerChange(path, header)
+  if (read.length === 0) return { path, header: change, text: JSON.stringify(said), kept: null }
   const [, from, to] = said.flatMap((line) => BLOB_IDS.exec(line) ?? [])
   if (!from || !to) return null
   const runs = read.flatMap(runsOf)
@@ -48,7 +73,7 @@ function readFile(section: string): FileOfChange | null {
   ])
   const starts = runs.map(([first]) => first?.newLine ?? 0)
   const lengths = runs.map((run) => run.filter(({ sign }) => sign === '+').length)
-  return { path, text, kept: { from, to, starts, lengths } }
+  return { path, header: change, text, kept: { from, to, starts, lengths } }
 }
 
 /** A file that became a link is in a diff twice. What it was made from stands in the first of them. */
@@ -65,11 +90,16 @@ export function changeIn(diff: string): ReadChange | null {
   const texts = files.map(({ text }) => text).sort()
   return {
     fingerprint: createHash('sha256').update(texts.join('\n')).digest('hex'),
+    headers: files.flatMap(({ header }) => header ?? []),
     files: Object.fromEntries(
       firstOfEach(files.flatMap(({ path, kept }) => (kept ? [[path, kept]] : []))),
     ),
   }
 }
+
+/** Whether the pull request had added a file when that was `known` of it. */
+export const isKnownAsAdded = (known: { from: string } | undefined): boolean =>
+  known !== undefined && NO_VERSION.test(known.from)
 
 /** GitHub shortens the id of a version, and to more letters once the repository has grown. */
 const isSameVersion = (one: string, other: string) => one.startsWith(other) || other.startsWith(one)
@@ -130,21 +160,35 @@ export function knownAfter(
 export function mergedFiles(
   last: Pick<Review, 'readChange'>,
   now: ReadChange | null,
-  { raw, own }: Pick<Delta, 'raw' | 'own'>,
+  { raw, own, hasMerge = true }: Pick<Delta, 'raw' | 'own'> & Partial<Pick<Compared, 'hasMerge'>>,
 ): MergedFiles {
   const then = storedChange(last)
-  const merged: MergedFiles = { again: [], begun: [] }
+  const merged: MergedFiles = { again: [], begun: [], paired: [] }
   if (!then || !now) return merged
   const before = new Map(Object.entries(then.files))
   const pushed = firstOfEach(sectionsOf(raw ?? '').map((section) => [pathOf(section), section]))
   const authors = new Set(sectionsOf(own).map(pathOf))
+  const readOf = (section: string) => before.get(pathOf(section)) ?? before.get(oldPathOf(section))
+  // That a file went stands only in the section of its new name, which may be shown as a new file.
+  const moved = new Set(
+    [...pushed].flatMap(([file, one]) => (oldPathOf(one) === file ? [] : oldPathOf(one))),
+  )
+  // Two files can have one version, as empty ones do, so this only says why a file is shown.
+  const versions = hasMerge
+    ? []
+    : [...pushed.values()]
+        .flatMap((section) => readOf(section) ?? readFile(section)?.kept ?? [])
+        .map(({ from }) => from)
+        .filter((from) => !NO_VERSION.test(from))
   for (const [file, { from }] of Object.entries(now.files)) {
     const section = pushed.get(file)
-    const read = before.get(file) ?? (section && before.get(oldPathOf(section)))
+    const read = section ? readOf(section) : before.get(file)
     const known = read ?? (section && readFile(section)?.kept)
-    if (known && isSameVersion(known.from, from)) continue
-    const files = !read && authors.has(file) ? merged.begun : merged.again
-    files.push(file)
+    const isKnown = known ? isSameVersion(known.from, from) : false
+    if (isKnown && !moved.has(file)) continue
+    if (authors.has(file)) (read && hasMerge ? merged.again : merged.begun).push(file)
+    else if (isKnown || versions.some((one) => isSameVersion(one, from))) merged.paired.push(file)
+    else merged.again.push(file)
   }
   return merged
 }

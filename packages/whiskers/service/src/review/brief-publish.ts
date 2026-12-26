@@ -2,29 +2,34 @@ import { createLogger } from '@code-whiskers/logger'
 import { isLeftByPause } from '../mutations'
 import { getLoopHistory, getNewestAttempt, getStackPlace, hasStandingVerdict } from '../queries'
 import { createTurns } from '../shared/turns'
-import { buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
-import { dismissedAmong } from './dismissed'
+import { type BriefInput, buildMergeBrief, type MergeBrief, upsertBriefComment } from './brief'
+import { dismissalWordsAmong } from './dismissed'
 import { keyOfPull, nameOfPull, type PrRef } from './github'
 
 const logger = createLogger('whiskers-review')
 
-/** The newest commit of a pull request, if nobody read it because reviews were paused. */
-async function unreadHeadOf({ owner, repo, prNumber }: PrRef): Promise<string | undefined> {
+/** A failed second reading of the same commit follows the usual standing-verdict check. */
+async function unreadHeadOf(
+  { owner, repo, prNumber }: PrRef,
+  reviewed?: string,
+): Promise<BriefInput['unreadHead']> {
   const { attempt, pull } = await getNewestAttempt(owner, repo, prNumber)
-  const isNewest = attempt !== null && attempt.headSha === pull?.headSha
-  return isNewest && isLeftByPause(attempt) ? attempt.headSha : undefined
+  if (!attempt || attempt.headSha !== pull?.headSha) return
+  const sha = attempt.headSha
+  if (isLeftByPause(attempt)) return { sha, reason: 'paused' }
+  if (attempt.status === 'failed' && sha !== reviewed) return { sha, reason: 'failed' }
 }
 
 /** The brief for a pull request's latest round, from what is stored. */
 export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
   const history = await getLoopHistory(ref.owner, ref.repo, ref.prNumber)
   const { reviews, findings } = history
-  const isDismissed = await dismissedAmong(`${ref.owner}/${ref.repo}`, history)
+  const dismissalOf = await dismissalWordsAmong(`${ref.owner}/${ref.repo}`, history)
   const latest = reviews.at(-1)
   const { dismissed = [], standing = [] } = Object.groupBy(findings, (row) =>
-    row.reviewId === latest?.id && isDismissed(row) ? 'dismissed' : 'standing',
+    row.reviewId === latest?.id && dismissalOf(row) ? 'dismissed' : 'standing',
   )
-  const unreadHead = await unreadHeadOf(ref)
+  const unreadHead = await unreadHeadOf(ref, latest?.headSha)
   const isStanding = latest && !unreadHead && (await hasStandingVerdict(ref, latest.headSha))
   return buildMergeBrief({
     pr: nameOfPull(ref),
@@ -34,6 +39,7 @@ export async function mergeBriefOf(ref: PrRef): Promise<MergeBrief | null> {
     reviews,
     findings: standing,
     dismissed,
+    dismissalOf,
   })
 }
 

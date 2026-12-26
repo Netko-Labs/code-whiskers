@@ -7,6 +7,17 @@ import { z } from 'zod'
  */
 export const ReadChangeSchema = z.object({
   fingerprint: z.string(),
+  headers: z
+    .array(
+      z.object({
+        path: z.string(),
+        added: z.boolean(),
+        deleted: z.boolean(),
+        renamedFrom: z.string().optional(),
+        oldMode: z.string().optional(),
+      }),
+    )
+    .optional(),
   files: z.record(
     z.string(),
     z.object({

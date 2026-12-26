@@ -96,7 +96,7 @@ describe('what a review cost', () => {
     const pull = openPull({ diff: addition('one', 10) })
     await opened(pull)
     await allDone()
-    github.changedFiles = [file]
+    Object.assign(github, { changedFiles: [file], hasMerge: true })
     await pushed(pull, sha('b'))
     await allDone()
     expect(model.prompts).toHaveLength(1)

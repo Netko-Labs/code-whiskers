@@ -51,6 +51,15 @@ const isQuoteOf = (shown: string, quoted: string) =>
 
 const asEvidence = (line: string) => redact(line).slice(0, MAX_QUOTED_CHARS).trimEnd()
 
+/** Those around a line, the nearest first, or all of them in order when there is none. */
+function around(line: number | null, lines: ShownLine[]): ShownLine[] {
+  if (line === null) return lines
+  const distance = ({ number }: ShownLine) => Math.abs(number - line)
+  return lines
+    .filter((shown) => distance(shown) <= LINE_WINDOW)
+    .sort((one, other) => distance(one) - distance(other))
+}
+
 /** The shown lines a quote is taken from; none when it is not there. */
 function linesQuoted(
   { evidence, line }: Pick<LlmFinding, 'evidence' | 'line'>,
@@ -61,9 +70,9 @@ function linesQuoted(
     .map(squash)
     .filter((text) => text.length > 2)
   if (!first) return []
-  for (const shown of lines) {
-    const isNear = line === null || Math.abs(shown.number - line) <= LINE_WINDOW
-    if (!isNear || !isQuoteOf(shown.text, first)) continue
+  let partial: ShownLine[] | undefined
+  for (const shown of around(line, lines)) {
+    if (!isQuoteOf(shown.text, first)) continue
     // The rest of a multi-line quote must follow the first line, not appear anywhere in the file.
     const next = lines.filter(
       ({ number }) => number > shown.number && number <= shown.number + rest.length + 2,
@@ -71,14 +80,18 @@ function linesQuoted(
     const following = rest.flatMap(
       (text) => next.find((other) => isQuoteOf(other.text, text)) ?? [],
     )
-    if (following.length === rest.length) return [shown, ...following]
+    if (following.length !== rest.length) continue
+    if (line === null || shown.text === first || redact(shown.text) === first) {
+      return [shown, ...following]
+    }
+    partial ??= [shown, ...following]
   }
-  return []
+  return partial ?? []
 }
 
 /**
- * Where the evidence's first line sits — near the reported line when there is one, since models
- * misnumber by a few lines but a quote from elsewhere in the file supports a different claim.
+ * Near the reported line a whole match comes before a partial one, the nearest of either first.
+ * With no number, keep file order so a caller can look for a second occurrence after this one.
  */
 export function quotedAt(
   finding: Pick<LlmFinding, 'evidence' | 'line'>,

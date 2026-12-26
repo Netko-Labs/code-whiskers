@@ -1,5 +1,6 @@
 import type { Finding, LoopVerdict, Review } from '@code-whiskers/whiskers-domain'
 import { asCode } from '../../shared/words'
+import { DISMISSED_IN_CONSOLE } from '../constants'
 import { coverageOf, incompleteOf, unreadNextStep } from '../coverage'
 import { byWeight, MAX_ROUNDS, restsOn, verdictOf } from '../loop'
 import { BLOCKING_SEVERITIES, inert, LOOP_HEADLINE } from '../render'
@@ -8,6 +9,7 @@ import {
   BRIEF_MARKER,
   HOTSPOT_LIMIT,
   HUMAN_REASON,
+  IGNORED_BY,
   LEFT_NO_TITLE,
   LET_GO,
   LIST_LIMIT,
@@ -27,7 +29,10 @@ function whatIsLeft({ doneWhen, recheck, recheckReason }: BriefItem): string {
     : done
 }
 
-function letGo({ answer }: BriefItem): string {
+function letGo({ answer, dismissal }: BriefItem): string {
+  const person = dismissal && IGNORED_BY.exec(dismissal)?.[1]
+  if (person) return ` (ignored by ${person})`
+  if (dismissal) return ` (${DISMISSED_IN_CONSOLE})`
   const how = answer && LET_GO[answer.how]
   return how ? ` (${how}${answer.by ? ` by @${answer.by}` : ''})` : ''
 }
@@ -119,10 +124,15 @@ function humanReasonOf(verdict: LoopVerdict, round: number, open: number): Human
 }
 
 /** Why the verdict on a commit, in that word, no longer counts. */
-function doubtAbout(headSha: string, word: string, unreadHead = headSha): string {
-  return unreadHead === headSha
-    ? `This commit was to be reviewed again and has no new verdict, so this one (${word}) no longer counts.`
-    : `This verdict (${word}) is of an earlier commit: nobody read \`${unreadHead.slice(0, 7)}\`, because reviews were paused.`
+function doubtAbout(headSha: string, word: string, unread?: BriefInput['unreadHead']): string {
+  if (!unread || unread.sha === headSha) {
+    return `This commit was to be reviewed again and has no new verdict, so this one (${word}) no longer counts.`
+  }
+  const sha = unread.sha.slice(0, 7)
+  if (unread.reason === 'failed') {
+    return `Review failed on \`${sha}\`. Press **Re-run** on the check to have that push read.`
+  }
+  return `This verdict (${word}) is of an earlier commit: nobody read \`${sha}\`, because reviews were paused.`
 }
 
 /** Why a person has it, and for what nobody read, what gets it read. */
@@ -154,6 +164,7 @@ export function buildMergeBrief(input: BriefInput): MergeBrief | null {
   const waived = waivedOf(input.reviews, [...input.findings, ...(input.dismissed ?? [])])
     .filter((f) => !current.includes(f))
     .toSorted(byWeight)
+    .map((f) => ({ ...f, dismissal: input.dismissalOf?.(f) }))
   const hotspots = hotspotsOf(input.findings)
   const memory = (latest.memoryApplied ?? []).slice(0, MEMORY_LIMIT)
   const memorySkipped = latest.memorySkipped ?? []
