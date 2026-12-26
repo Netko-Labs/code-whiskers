@@ -11,10 +11,15 @@ const TTL_MS = 60_000
 const NEVER_KEPT = new Set(['memory'])
 const cache = new Map<string, { at: number; value: unknown; headers: Headers }>()
 
+function repositoryIn(about: object): string | undefined {
+  const slug = 'repo' in about ? about.repo : 'scope' in about ? about.scope : undefined
+  return typeof slug === 'string' ? slug : undefined
+}
+
 /** After a rename studio may know only the new name of a repository, or still the old one. */
 async function repositoryIdIn(about: object): Promise<number | undefined> {
-  const slug = 'repo' in about ? about.repo : 'scope' in about ? about.scope : undefined
-  return typeof slug === 'string' ? await repositoryIdOf(slug) : undefined
+  const repository = repositoryIn(about)
+  return repository ? await repositoryIdOf(repository) : undefined
 }
 
 /**
@@ -29,6 +34,7 @@ export async function readFromStudio<T>(
   const token = whiskersEnvConfig.app.internalToken
   if (!token) return { value: fallback, headers: new Headers(), isKnown: true }
 
+  const asked = { path, repository: repositoryIn(params) }
   const url = new URL(`/api/internal/${path}`, whiskersEnvConfig.app.webBaseUrl)
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   const key = url.toString()
@@ -45,7 +51,7 @@ export async function readFromStudio<T>(
       signal: AbortSignal.timeout(5_000),
     })
     if (!response.ok) {
-      logger.warn({ path, status: response.status }, 'studio lookup failed')
+      logger.warn({ ...asked, status: response.status }, 'studio lookup failed')
       return { value: fallback, headers: response.headers, isKnown: false }
     }
     const value = (await response.json()) as T
@@ -54,7 +60,7 @@ export async function readFromStudio<T>(
     }
     return { value, headers: response.headers, isKnown: true }
   } catch (error) {
-    logger.warn({ path, err: error }, 'studio unreachable')
+    logger.warn({ ...asked, err: error }, 'studio unreachable')
     return { value: fallback, headers: new Headers(), isKnown: false }
   }
 }
@@ -63,6 +69,7 @@ export async function readFromStudio<T>(
 export async function writeToStudio(path: string, body: object): Promise<StudioWrite> {
   const token = whiskersEnvConfig.app.internalToken
   if (!token) return { isDone: false, status: null, value: null }
+  const told = { path, repository: repositoryIn(body) }
   try {
     const response = await fetch(
       new URL(`/api/internal/${path}`, whiskersEnvConfig.app.webBaseUrl),
@@ -78,11 +85,11 @@ export async function writeToStudio(path: string, body: object): Promise<StudioW
       },
     )
     const { ok: isDone, status } = response
-    if (!isDone) logger.warn({ path, status }, 'studio write failed')
+    if (!isDone) logger.warn({ ...told, status }, 'studio write failed')
     const value: unknown = isDone ? await response.json().catch(() => null) : null
     return { isDone, status, value }
   } catch (error) {
-    logger.warn({ path, err: error }, 'studio unreachable')
+    logger.warn({ ...told, err: error }, 'studio unreachable')
     return { isDone: false, status: null, value: null }
   }
 }

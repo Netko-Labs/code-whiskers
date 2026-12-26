@@ -92,8 +92,8 @@ describe('a new issue', () => {
     const first = await evaluateRule(rule({}), NOW)
     const resumed = rule({ lastEvaluatedAt: first.cursor.toISOString() })
     const second = await evaluateRule(resumed, new Date(NOW.getTime() + MIN))
-    // The last one of a pass comes again with the next; studio tells it once.
-    expect([first, second].map(({ firings }) => firings.length)).toEqual([20, 6])
+    // Both events at the cut wait for the next pass.
+    expect([first, second].map(({ firings }) => firings.length)).toEqual([19, 6])
     const told = [...first.firings, ...second.firings].map(({ subject }) => subject.ref)
     expect(told.slice(0, 19)).toEqual(ids.slice(0, 19))
     expect(new Set(told)).toEqual(new Set(ids))

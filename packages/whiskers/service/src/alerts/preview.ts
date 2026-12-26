@@ -5,8 +5,9 @@ import { DAY_MS } from '../shared/time'
 import { PREVIEW_DAYS, PREVIEW_ROW_CAP } from './constants'
 import { firstMatches } from './issues'
 import { historyOf, recentOf } from './preview-history'
+import { laterReturns, reopenedBy } from './returns'
 import { outcomeFilter, turnsInto } from './reviews'
-import { eventFilters, reopenedBy, reviewFilters } from './scope'
+import { eventFilters, reviewFilters } from './scope'
 import type {
   AlertCondition,
   AlertPreviewResult,
@@ -15,7 +16,7 @@ import type {
   RateTrigger,
   TimeRange,
 } from './types'
-import { dayCounts, throttledFirings } from './utils'
+import { dayCounts, hasEventFilter, throttledFirings } from './utils'
 
 const isRateTrigger = (trigger: AlertTrigger): trigger is RateTrigger =>
   trigger === 'issue_frequency' || trigger === 'error_rate'
@@ -70,11 +71,9 @@ async function issueFirings(condition: AlertCondition, range: TimeRange): Promis
   return rows.map(({ id, at }) => ({ at, kind: 'issue', ref: id }))
 }
 
-async function regressions(
-  condition: AlertCondition,
-  { since, until }: TimeRange,
-): Promise<PreviewFiring[]> {
-  const rows = await db
+async function regressions(condition: AlertCondition, range: TimeRange): Promise<PreviewFiring[]> {
+  const { since, until } = range
+  const reopened = await db
     .select({ ref: issueTable.id, at: issueTable.regressedAt })
     .from(issueTable)
     .where(
@@ -86,7 +85,12 @@ async function regressions(
     )
     .orderBy(asc(issueTable.regressedAt))
     .limit(PREVIEW_ROW_CAP)
-  return rows.flatMap(({ ref, at }) => (at ? [{ at, kind: 'issue', ref, isReturn: true }] : []))
+  const later = hasEventFilter(condition)
+    ? await laterReturns(condition, range, PREVIEW_ROW_CAP)
+    : []
+  return [...reopened, ...later.map(({ id, at }) => ({ ref: id, at }))].flatMap(({ ref, at }) =>
+    at ? [{ at, kind: 'issue', ref, isReturn: true }] : [],
+  )
 }
 
 async function reviews(condition: AlertCondition, { since, until }: TimeRange, filters: SQL[]) {

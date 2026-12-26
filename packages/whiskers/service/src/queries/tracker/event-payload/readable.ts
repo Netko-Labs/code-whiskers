@@ -59,10 +59,13 @@ export function readable(value: unknown): Loose | null {
   return Object.fromEntries(left > 0 ? [...kept, ['…', `${left} more values`]] : kept)
 }
 
-/** A text on its own, minus the same. Cut last: half a credential no longer looks like one. */
-export function readableText(value: unknown): string | null {
+/**
+ * A text on its own, minus the same and the colors of a terminal, which a page shows as `[31m`. Cut
+ * last: half a credential no longer looks like one.
+ */
+export function readableText(value: unknown, max?: number): string | null {
   const text = str(value, WHOLE)
-  return text && cut(withoutCredentials(text))
+  return text && cut(withoutCredentials(Bun.stripANSI(text)), max)
 }
 
 function tagText(name: string, value: unknown): string {

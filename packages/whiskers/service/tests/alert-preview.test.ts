@@ -62,13 +62,15 @@ describe('previewing a new-issue rule', () => {
     expect(history.buckets.at(-1)).toMatchObject({ volume: 1, firings: 0 })
   })
 
-  test('counts a regression by the event that caused it', async () => {
+  test('counts a regression by the event that caused it, or the first where it looks', async () => {
     const id = await addIssue({ regressedAt: ago(DAY) })
     await addEvent(id, { environment: 'staging', receivedAt: ago(DAY + 50) })
     await addEvent(id, { environment: 'production', receivedAt: ago(HOUR) })
-    const regressed = { triggers: ['issue_regressed' as const] }
-    expect((await preview({ ...regressed, environment: 'staging' })).count).toBe(1)
-    expect((await preview({ ...regressed, environment: 'production' })).count).toBe(0)
+    const cameBack = async (environment: string) =>
+      (await preview({ triggers: ['issue_regressed'], environment })).recent.map(({ at }) => at)
+    expect(await cameBack('staging')).toEqual([ago(DAY)])
+    expect(await cameBack('production')).toEqual([ago(HOUR)])
+    expect(await cameBack('preview')).toEqual([])
   })
 
   test('an issue that came back within the interval of its first alert counts once', async () => {

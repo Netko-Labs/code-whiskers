@@ -73,16 +73,19 @@ test('an error is listed, titled and alerted on without the password in its text
 
 test.each(TELLERS)('one stored before that reads the same: %s', async (_, tell) => {
   await addProject()
-  const told = { title: TOLD, culprit: 'src/db.ts', lastSeen: new Date() }
+  const colored = `\u001b[31m${TOLD}\u001b[0m`
+  const told = { title: colored, culprit: 'src/db.ts', lastSeen: new Date() }
   const issueId = await addIssue(told)
   const payload = { contexts: { trace: { trace_id: TRACE } } }
-  await addEvent(issueId, { message: TOLD, payload })
+  await addEvent(issueId, { message: colored, payload })
   const span = { traceId: TRACE, spanId: 'b', parentSpanId: null, service: 'shop', name: 'pay' }
   await ingestSpans('1', [{ ...span, startTime: ago(MIN), durationMs: 1 }])
 
   const said = JSON.stringify(await tell(issueId))
   expect(said).toContain('cannot reach postgres://app:[hidden]@db/shop')
   expect(said).not.toContain('s3cret')
+  expect(said).not.toContain('[31m')
+  expect(said).not.toContain('[0m')
 })
 
 test('a log line that repeats the error is still known as its issue', async () => {

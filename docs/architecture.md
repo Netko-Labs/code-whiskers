@@ -449,12 +449,13 @@ arrived that showed it, or when a snooze was over. A later decision keeps both.
 **`event`** is one error as the SDK sent it, unique by `project_id` and `event_id`, so a retry is
 stored once. `user_key` is a hash of the user's id, else email, else IP, else name: counting people
 needs no more. `payload` is everything the SDK sent until the event expires. The console hides the
-values of credentials and any card number when it shows one. `message` and an issue's `title` are
-stored without them, because alerts and reviews repeat those.
+values of credentials and any card number when it shows one, and leaves out a terminal's colors.
+`message` and an issue's `title` are stored without either, because alerts and reviews repeat those.
+Rows older than that are read the same way (`columnWithoutCredentials`).
 
 **`release`** is a version of a project, made by the first event that names it or by a deploy.
 `repository` and `commit_sha` may be null: the project's repository counts then, and a version that
-looks like a sha. **`deploy`** says that a release went to an environment, and the newest per
+is a sha or ends in one. **`deploy`** says that a release went to an environment, and the newest per
 environment is what runs there. **`release_commit`** is a commit the release brought, with its files
 and pull request; `commits_synced_at` on the release says that they were read.
 
@@ -578,10 +579,12 @@ the part that breaks.
 
 **Every minute** the worker reads the rules and looks at what is new since `last_evaluated_at`:
 issues, finished reviews, and event counts for the rates. It posts one `fire` per subject and then
-`evaluated`. A pass sends 20 per rule at most and the next goes on from there, never more than 15
-minutes back: of more than about 300 errors at once the rest shows in the console only. Regressions
-do not wait for the loop: they fire with the transition above. An archive that ran out alerts
-nobody: the issue is back in the inbox.
+`evaluated`. A pass reads up to 20 matches per event trigger, and all triggers of a rule stop where
+the first of them had to, so what came later waits for the pass that gets there and is told once.
+None looks back past 15 minutes: of more than about 300 errors at once the rest shows in the console
+only, and what still waits for them by then is told out of turn. Regressions do not wait for the
+loop: they fire with the transition above. An archive that ran out alerts nobody: the issue is back
+in the inbox.
 
 - `new_issue` means the first event that passes the rule's filters, so a bug known in staging still
   alerts the day production sees it. It and `issue_frequency` look at unresolved issues;
@@ -595,6 +598,10 @@ nobody: the issue is back in the inbox.
 
 **Studio throttles, records, answers, and then delivers.** A new issue and a review are news once,
 everything else once per subject and interval. Each destination gets three attempts, on a 429, a
+- `issue_regressed` fires with the event that opened the issue again. When that one was staging's, a
+  rule for production hears from the loop of the first event there. One of an older release that ran
+  there before, with an event of any level, does not count: it is still in the wild, and no fix
+  failing. Nor does an issue that somebody archived since it came back, also once that ran out.
 5xx, a timeout of eight seconds or a broken connection: the second after 3 to 6 seconds, the third
 after 30 to 60 more. A `Retry-After` that asks for longer is kept to, up to a minute; one beyond
 that ends the attempts. What a restart cuts off, one of the processes running then picks up within a
@@ -1004,12 +1011,12 @@ stands for the one the event has anyway; else the type and text of the error wit
 the app's own code; else the message. The SDK says which frames are the app's. A language's own
 library and installed packages are not, also where an SDK leaves that open or counts them in. What
 changes from one occurrence to the next is taken out first: ids, numbers, dates, a query's values,
-text quoted next to a frame, a bundle's content hash, the folder PHP was deployed to
-(`releases/42`) and the line it writes into a closure's name. An error that was never thrown and a
-message may bring the stack of whoever reported them: it names the place, and is no part of the
-fingerprint. A key past 2,000 bytes is cut and hashed. A stack from a browser or from React Native
-reads as the bundle sent it, because there are no source maps; its minified names stay out of the
-key, so a new build does not open every issue again.
+text quoted next to a frame, a bundle's content hash, the address of a page whose own script broke,
+the folder PHP was deployed to (`releases/42`) and the line it writes into a closure's name. An error
+that was never thrown and a message may bring the stack of whoever reported them: it names the
+place, and is no part of the fingerprint. A key past 2,000 bytes is cut and hashed. A stack from a
+browser or from React Native reads as the bundle sent it, because there are no source maps; its
+minified names stay out of the key, so a new build does not open every issue again.
 
 **Reading.** `GET /v1/issues` filters, sorts and pages. Three badges and `isReturned` are worked out
 per read: `new` and `regressed` mean the last seven days, `isReturned` that an archive ran out in

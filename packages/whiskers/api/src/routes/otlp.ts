@@ -23,8 +23,9 @@ const logger = createLogger('whiskers-otlp')
 
 const NOT_JSON =
   'this endpoint reads OTLP as JSON, not protobuf: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json. ' +
-  'The Java, .NET and Ruby SDKs cannot send JSON; export to an OpenTelemetry Collector and ' +
-  'give its otlp_http exporter `encoding: json`'
+  'Python needs opentelemetry-exporter-otlp-json-http instead, with OTEL_TRACES_EXPORTER and ' +
+  'OTEL_LOGS_EXPORTER set to otlp_json_http. Java, .NET and Ruby, and Go for logs, cannot send ' +
+  'JSON; export to an OpenTelemetry Collector and give its otlp_http exporter `encoding: json`'
 
 const NO_METRICS =
   'metrics are not kept here: set OTEL_METRICS_EXPORTER=none, or leave them out of the ' +

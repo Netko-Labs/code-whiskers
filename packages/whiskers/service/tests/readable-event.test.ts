@@ -137,6 +137,18 @@ describe('what a reader is not shown', () => {
 })
 
 describe('what a page cannot hold', () => {
+  test('the colors of a terminal, which it would show as [31m', () => {
+    const red = (text: string) => `\u001b[31m${text}\u001b[39m`
+    const detail = normalizeEvent({
+      exception: { values: [{ type: 'TimeoutError', value: `click: ${red('too late')}` }] },
+      breadcrumbs: [{ category: 'console', message: `${red('WARN')} pool is full` }],
+    })
+    expect(detail.message).toBe('TimeoutError: click: too late')
+    expect(detail.exceptions[0]?.value).toBe('click: too late')
+    expect(detail.breadcrumbs[0]?.message).toBe('WARN pool is full')
+    expect(normalizeEvent({ message: red('') }).message).toBe(normalizeEvent({}).message)
+  })
+
   test('a value too long for a page is cut and says so', () => {
     const long = 'x'.repeat(50_000)
     const detail = normalizeEvent({

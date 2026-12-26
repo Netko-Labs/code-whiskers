@@ -27,7 +27,7 @@ async function knownIssues(projectIds: string[]): Promise<Map<string, KnownIssue
     .limit(KNOWN_ISSUE_LIMIT)
   const byTelling = new Map<string, KnownIssue[]>()
   for (const issue of issues) {
-    for (const telling of new Set(tellingsOfIssue(issue.title))) {
+    for (const telling of new Set(tellingsOfIssue(Bun.stripANSI(issue.title)))) {
       const key = `${issue.projectId}\u0000${telling}`
       byTelling.set(key, [...(byTelling.get(key) ?? []), issue])
     }

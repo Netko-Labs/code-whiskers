@@ -18,7 +18,29 @@ const MAX_SOURCE_COLUMN = 1_000
  * characters of mixed case count unless they read as words, like `order-UserCard.js`.
  */
 const BUILD_HASH =
-  /([-._/:])(?:(?=\d*[a-f])(?=[a-f]*\d)[\da-f]{8,}|(?<=[-.])(?=[\w-]*[A-Z])(?![A-Z]?[a-z]+(?:[A-Z][a-z]+)*(?:\.|$))[\w-]{8})(?=\.|$)/
+  /(?<=[-._/:])(?:(?=\d*[a-f])(?=[a-f]*\d)[\da-f]{8,}|(?<=[-.])(?=[\w-]*[A-Z])(?![A-Z]?[a-z]+(?:[A-Z][a-z]+)*(?:\.|$))[\w-]{8})(?=\.|$)/g
+/**
+ * A hash may read as words as well, or hold no capital letter. In a line that nobody wrote it
+ * counts unless it is plain lower-case text.
+ */
+const BUNDLE_HASH = /(?<=[-.])(?![a-z_-]+(?:\.|$))[\w-]{8}(?=(?:\.[cm]?js)?$)/
+/**
+ * Folders of a framework where every name bears a hash, so there it may look like anything.
+ * Turbopack gives a chunk of Next.js thirteen characters, and gave the server's seven before 16.4.
+ */
+const HASHED_FOLDERS: [folder: RegExp, hash: RegExp][] = [
+  [
+    /[\\/][._]next[\\/].*[\\/]chunks[\\/]/,
+    /(?:(?<=^|[-_/:])[0-4][\da-z_.~-]{12}|(?<=_)[0-4][\da-z_.~-]{6})(?=\.|$)/,
+  ],
+  [/\/(?:_nuxt|_app\/immutable\/\w+)\/[^/]+$/, /(?<=[-./])[\w-]{8}(?=\.js$)/],
+]
+
+/**
+ * A script that stands in the page itself goes by the address the page was opened under, and so does
+ * an error the server handed over with the page. Sources of a dev server keep their path.
+ */
+const PAGE = /^(https?:\/\/[^/?#]+)(?![^?#]*\.(?:[cm]?[jt]sx?|vue|svelte|astro|wasm)(?:[?#]|$)).*$/
 
 /** PHP writes the line into the name of a closure: `{closure:Shop\Cart::total():19}`. */
 const CLOSURE_LINE = /:\d+(?=\})/g
@@ -44,6 +66,14 @@ export function stackBesideOf(event: Record<string, unknown>): unknown {
 // `module` is root-relative in server SDKs, so it survives a different checkout path.
 const fileOf = (frame: SentryFrame) => frame.module ?? frame.filename ?? frame.abs_path
 
+const withoutQuery = (address: string) => address.replace(/[?#].*$/, '')
+
+const hashesOf = (path: string, isEndless: boolean): RegExp[] => [
+  ...HASHED_FOLDERS.filter(([folder]) => folder.test(path)).map(([, hash]) => hash),
+  BUILD_HASH,
+  ...(isEndless ? [BUNDLE_HASH] : []),
+]
+
 export function culpritOf(frame: SentryFrame | undefined): string | undefined {
   const file = frame && fileOf(frame)
   if (!file && !frame?.function) return undefined
@@ -60,10 +90,15 @@ export function stableCulpritOf(frame: SentryFrame | undefined): string | undefi
   const address = frame?.filename ?? frame?.abs_path ?? ''
   if (!file || Math.max(file.length, address.length) > MAX_SCRIPT_NAME) return culpritOf(frame)
   if (!SCRIPT.test(address)) {
-    return culpritOf(frame)?.replace(CLOSURE_LINE, '').replace(RELEASE_FOLDER, '$1<release>')
+    return `${file.replace(PAGE, '$1/<page>')}:${frame?.function ?? ''}`
+      .replace(CLOSURE_LINE, '')
+      .replace(RELEASE_FOLDER, '$1<release>')
   }
-  const name = file.replace(/[?#].*$/, '').replace(BUILD_HASH, `$1${HASH}`)
-  const isMinified =
-    name.includes(HASH) || MINIFIED.test(name) || (frame?.colno ?? 0) > MAX_SOURCE_COLUMN
+  const isEndless = (frame?.colno ?? 0) > MAX_SOURCE_COLUMN
+  const name = hashesOf(withoutQuery(address), isEndless).reduce(
+    (path, hash) => path.replace(hash, HASH),
+    withoutQuery(file),
+  )
+  const isMinified = isEndless || name.includes(HASH) || MINIFIED.test(name)
   return `${name}:${isMinified ? '' : (frame?.function ?? '')}`
 }

@@ -24,6 +24,28 @@ describe('release commit targets', () => {
     expect(shaInVersion('web@1.4.0')).toBeNull()
   })
 
+  test('so does the build .NET puts behind a version', () => {
+    const sha = '1ef987f18a54e4982490aae448923d19c1c7c2b0'
+    expect(shaInVersion(`shop@1.0.0+${sha}`)).toBe(sha)
+    expect(shaInVersion('1.4.0+4F2A9C1')).toBe('4f2a9c1')
+    expect(shaInVersion('1.4.0+beta')).toBeNull()
+  })
+
+  test.each([
+    '20261226101500',
+    'web@20261226',
+    'web@12345678901',
+    'com.acme.shop@1.4.0+20261226',
+    'com.acme.shop@1.4.0+1000123',
+  ])('the time of a deploy or the number of a build is no commit: %s', (version) => {
+    expect(shaInVersion(version)).toBeNull()
+  })
+
+  test('seven digits still are, as git shortens one commit in twenty-seven to them', () => {
+    expect(shaInVersion('1234567')).toBe('1234567')
+    expect(shaInVersion('web@1234567')).toBe('1234567')
+  })
+
   test('its own repository and sha win over the project and the version', () => {
     const release = { version: 'abc1234', repository: null, commitSha: null }
     expect(commitTargetOf(release, 'acme/web')).toEqual({ repository: 'acme/web', sha: 'abc1234' })

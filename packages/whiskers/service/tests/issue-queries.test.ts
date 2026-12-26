@@ -3,6 +3,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import {
   eventTable,
   IssueListQuerySchema,
+  issueTable,
   logLineTable,
   type SentryEvent,
   spanTable,
@@ -241,5 +242,17 @@ describe('getIssues', () => {
     }
     expect(await search(dashed.replaceAll('-', '').toUpperCase())).toBe(1)
     expect(await search(crypto.randomUUID())).toBe(0)
+  })
+
+  test('an error colored for a terminal has only its words, also one stored before', async () => {
+    const red = (text: string) => `\u001b[31m${text}\u001b[39m`
+    const titles = async () =>
+      (await getIssues({ query: IssueListQuerySchema.parse({}) }))?.issues.map(({ title }) => title)
+    await send(WEB, { message: red('too late') })
+    expect(await db.select({ title: issueTable.title }).from(issueTable)).toEqual([
+      { title: 'too late' },
+    ])
+    await db.update(issueTable).set({ title: red('stored before') })
+    expect(await titles()).toEqual(['stored before'])
   })
 })
