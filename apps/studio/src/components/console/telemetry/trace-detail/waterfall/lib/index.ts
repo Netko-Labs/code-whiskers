@@ -16,5 +16,6 @@ export {
   MAX_INDENTS,
   QUIET_TEXT,
   READING_TURNS_AT,
+  UNDRAWN_SPAN,
   WATERFALL_GRID,
 } from './values'

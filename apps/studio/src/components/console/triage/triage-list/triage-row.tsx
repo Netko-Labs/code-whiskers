@@ -2,6 +2,7 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DataRow, DataRowLead, DataRowMeta, DataRowText } from '@/components/shared/data-list'
 import { StateRing } from '@/components/shared/status'
+import { endLinesOnDots } from '@/shared/facts'
 import { formatAge } from '@/shared/format-date'
 import { PersonAvatar } from '../../shared/console-ui'
 import { itemRing } from '../../shared/ring-state'
@@ -44,7 +45,7 @@ export function TriageRow({
           <DataRowLead>
             <StateRing {...itemRing(item, status)} />
           </DataRowLead>
-          <DataRowText title={item.title} description={line} />
+          <DataRowText title={item.title} description={endLinesOnDots(line)} isWhole />
           {assignee && (
             <span title={assignee.name} className="flex h-5 shrink-0 items-center">
               <PersonAvatar name={assignee.name} image={assignee.image} size="xs" />

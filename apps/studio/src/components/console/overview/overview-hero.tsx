@@ -34,7 +34,11 @@ export function OverviewHero({ signals }: OverviewHeroProps) {
           <>
             <h1 className="sr-only">Overview</h1>
             <Skeleton className="h-9 w-72 max-w-full" />
-            <Skeleton className="h-5 w-56" />
+            {/* What waits takes two lines on a phone. */}
+            <div className="flex flex-col gap-1 py-0.5">
+              <Skeleton className="h-4 w-56" />
+              <Skeleton className="h-4 w-40 sm:hidden" />
+            </div>
           </>
         ) : (
           <>

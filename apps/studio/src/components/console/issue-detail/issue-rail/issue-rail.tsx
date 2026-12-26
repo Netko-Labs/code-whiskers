@@ -2,7 +2,8 @@ import { KeyValueSkeleton } from '@/components/shared/page'
 import { issueTriageRef } from '../../shared/console-data'
 import { ItemActivity } from '../../shared/item-activity'
 import { SuspectCommits } from '../../shared/release-ui'
-import type { IssueRailProps } from '../lib'
+import { ISSUE_RAIL, type IssueRailProps, useIsRailIn } from '../lib'
+import { IssueRailSkeleton } from './issue-rail-skeleton'
 import { IssueSpread } from './issue-spread'
 
 /**
@@ -10,11 +11,11 @@ import { IssueSpread } from './issue-spread'
  * Under the evidence rather than beside it, a wide enough pane has room for two columns of it.
  */
 export function IssueRail({ issue, detail, isFailed }: IssueRailProps) {
+  const isIn = useIsRailIn({ issue, detail, isFailed })
+  if (!isIn) return <IssueRailSkeleton />
+
   return (
-    <aside
-      aria-label="Around this issue"
-      className="grid min-w-0 content-start gap-x-12 gap-y-8 @2xl:grid-cols-2 @5xl:grid-cols-1"
-    >
+    <aside aria-label="Around this issue" className={ISSUE_RAIL}>
       <div className="flex min-w-0 flex-col gap-8">
         <SuspectCommits issueId={issue.id} projectId={issue.projectId} />
         <ItemActivity subject={issueTriageRef(issue)} noun="issue" level={issue.level} />

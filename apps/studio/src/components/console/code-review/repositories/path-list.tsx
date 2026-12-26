@@ -18,7 +18,8 @@ export function PathList({ list, repository, editor, className }: PathListProps)
         .join(' ')}
       title={repository[list].join('\n')}
       className={cn(
-        'focus-ring tap-area flex min-w-0 items-center gap-1 rounded-sm font-mono text-2xs text-muted-foreground transition-colors hover:text-foreground',
+        'focus-ring tap-area flex min-w-0 items-center gap-1 rounded-sm text-2xs text-muted-foreground transition-colors hover:text-foreground',
+        repository[list].length > 0 && 'font-mono',
         className,
       )}
     >

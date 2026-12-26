@@ -23,7 +23,6 @@ export function useCodebaseMap(filter: MapFilter): CodebaseMapState {
     }),
     rows,
     scale: Math.max(1, ...(spots ?? []).map(({ findings }) => findings)),
-    total: spots?.length,
     areOwnersKnown: (spots ?? []).every(({ isOwnerKnown }) => isOwnerKnown),
     scope,
     isRefreshFailed: isRefetchError,

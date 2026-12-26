@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test'
+import { Button } from '@code-whiskers/ui/components/button'
 import { DropdownMenuItem } from '@code-whiskers/ui/components/dropdown-menu'
 import type { Integration } from '@/integrations/studio-api'
 import { drawnBy } from '@/shared/drawn-by'
@@ -46,4 +47,11 @@ test('a destination can be tried and changed from its menu', async () => {
   const menu = await drawnBy(DestinationMenu, row.propsOf(DestinationMenu))
   expect(menu.propsOf(DropdownMenuItem, 'Send test').onClick).toBe(onTest)
   expect(menu.propsOf(DropdownMenuItem, 'Edit').onClick).toBe(onEdit)
+})
+
+test('the test is in the menu only where the row has no room for its button', async () => {
+  const { row } = await drawRow()
+  const menu = await drawnBy(DestinationMenu, row.propsOf(DestinationMenu))
+  expect(row.propsOf(Button, 'Send test').className).toBe('@max-2xl/list:hidden')
+  expect(menu.propsOf(DropdownMenuItem, 'Send test').className).toBe('md:hidden')
 })

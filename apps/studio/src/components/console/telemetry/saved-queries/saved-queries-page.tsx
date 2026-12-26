@@ -33,7 +33,7 @@ export function SavedQueriesPage() {
 
   return (
     <Page>
-      {all && <TopbarMeta>{formatInteger(views.length)}</TopbarMeta>}
+      {found.length > 0 && <TopbarMeta>{formatInteger(found.length)}</TopbarMeta>}
       <Toolbar>
         <ToolbarSpacer />
         <ToolbarSearch

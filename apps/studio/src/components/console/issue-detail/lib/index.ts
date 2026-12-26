@@ -1,5 +1,6 @@
 export * from './constants'
 export { useEventKeys } from './hooks/use-event-keys'
+export { useIsRailIn } from './hooks/use-is-rail-in'
 export { useIssueActions } from './hooks/use-issue-actions'
 export { useIssueDeletion } from './hooks/use-issue-deletion'
 export { useIssueDetail } from './hooks/use-issue-detail'

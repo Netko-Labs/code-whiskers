@@ -18,6 +18,7 @@ import {
   whiskersReleasePageSchema,
   whiskersReleasePagesQuery,
 } from '@/integrations/whiskers'
+import { failReads } from '@/shared/fail-read'
 import { renderPage } from '@/shared/render-page'
 import { ActivityPage, DestinationsPage, RulesPage } from './alerts'
 import { CodebaseMapPage, PullRequestsPage, RepositoriesPage } from './code-review'
@@ -252,7 +253,10 @@ describe('a page about what an organization has', () => {
         seed(queryClient)
         const put = (queryKey: readonly unknown[], rows: unknown[]) =>
           queryClient.setQueryData(queryKey, rows)
-        put(organizationsQuery().queryKey, [{ login: 'acme' }, { login: 'umbrella' }])
+        put(
+          organizationsQuery().queryKey,
+          ['acme', 'umbrella'].map((login) => ({ login, syncedAt: new Date(AT) })),
+        )
         put(repositoriesQuery().queryKey, [
           { id: 1, owner: 'acme', name: 'web', docsPaths: [], unreviewedPaths: [] },
         ])
@@ -262,6 +266,8 @@ describe('a page about what an organization has', () => {
         put(integrationsQuery().queryKey, [
           { id: 'd', name: '#acme-ops', organization: 'acme', lastDeliveredAt: null },
         ])
+        // The rest failed: Integrations waits for a read that has not answered.
+        failReads(queryClient)
       },
     })
 

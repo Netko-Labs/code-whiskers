@@ -218,6 +218,8 @@ describe('suggestViewName', () => {
     expect(suggestViewName({ service: 'api', levels: ['error'], q: 'timeout' })).toBe(
       'api · error · “timeout”',
     )
+    expect(suggestViewName({ levels: ['error'], q: 'timeout' })).toBe('Error · “timeout”')
+    expect(suggestViewName({ attrs: { 'http.method': 'GET' } })).toBe('http.method=GET')
     expect(suggestViewName({ range: '1h' })).toBe('All logs')
   })
 })

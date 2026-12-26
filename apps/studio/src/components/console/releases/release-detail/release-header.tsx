@@ -23,7 +23,11 @@ export function ReleaseHeader({ detail, projectName }: ReleaseHeaderProps) {
           {shortRelease(release.version)}
         </span>
       }
-      description={`${outcomeSentence(detail)} ${whereSentence(detail)}`}
+      description={
+        <span className="text-foreground">
+          {outcomeSentence(detail)} {whereSentence(detail)}
+        </span>
+      }
       meta={
         <>
           <Link

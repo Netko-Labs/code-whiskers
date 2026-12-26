@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { repositoriesQuery } from '@/integrations/studio-api'
 import type { WhiskersReview } from '@/integrations/whiskers'
+import { failRead } from '@/shared/fail-read'
 import { proseOf, renderPage } from '@/shared/render-page'
 import {
   answered,
@@ -10,6 +12,7 @@ import {
   RACE,
   review,
   seedPullRequest,
+  withRepository,
 } from '../../shared/review-fixtures'
 import { ReviewPage } from '..'
 
@@ -103,5 +106,24 @@ describe('what to look at before a merge', () => {
     })
     for (const without of [remark, unsaid]) expect(words.split(without)).toHaveLength(2)
     expect(words).not.toContain('Nothing stands out')
+  })
+
+  test('holds the place of who merges until the repositories are read, and no longer', async () => {
+    const seed: PullRequestSeed = { pushes: [clean('aaaaaaa', 1)], findings: [], brief: {} }
+    const briefWith = async (more?: PullRequestSeed['more']) => {
+      const { html } = await open({ ...seed, more })
+      const [, rest = ''] = html.split('Before you merge')
+      return rest.slice(0, rest.indexOf('</section>'))
+    }
+    const read = await briefWith(withRepository({}))
+    expect(proseOf(read)).toContain('Who merges')
+    expect(read).not.toContain('data-slot="skeleton"')
+    const asked = await briefWith()
+    expect(proseOf(asked)).not.toContain('Who merges')
+    expect(asked).toContain('data-slot="skeleton"')
+    const failed = await briefWith((queryClient) =>
+      failRead(queryClient, repositoriesQuery().queryKey),
+    )
+    expect(failed).not.toContain('data-slot="skeleton"')
   })
 })

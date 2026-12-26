@@ -60,7 +60,7 @@ export function IssueRow({
             {formatAge(issue.lastSeen)}
           </DataRowMeta>
         </span>
-        <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+        <span className="flex items-center gap-1 text-2xs text-muted-foreground">
           <IssuePlace culprit={issue.culprit} project={project} note={note} />
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5 @min-2xl/list:hidden">
             {countOf(issue.eventCount, 'event')}

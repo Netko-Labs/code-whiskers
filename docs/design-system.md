@@ -84,8 +84,9 @@ Sentence case and curly apostrophes everywhere. A heading and a text in the midd
   smaller takes `tap-area`, which answers on 40px in both directions and moves nothing. `Button`,
   the toolbar's controls and the links of `text-link` have it; a control with a small height of its
   own needs it too, which a test checks. A line that truncates around such a link, or a link that
-  truncates itself, takes `tap-room`, or the ellipsis cuts that area off. What stands under another
-  thing one can press needs the room itself: the area of whatever comes later wins.
+  truncates itself, takes `tap-room`, or the ellipsis cuts that area off; one that ends after some
+  lines clamps a `span` inside the link, because the next line would show in that room. What stands
+  under another thing one can press needs the room itself: the area of whatever comes later wins.
 - Radius: `rounded-xl` (12px) for panels, dark panes and dialogs, `rounded-lg` (8px) for controls of
   32px, fields and menus, `rounded-md` (7px) for controls of 24 and 28px, `rounded-sm` (6px) for
   what stands in a line of text, `rounded-full` for faces and pills.
@@ -276,7 +277,7 @@ The toolbar reads its own width, not the window's. Under 960px the tabs take the
 hairline, the sort keeps its icon and the range its short name ("24h"). Under 672px the scope, the
 search and the sort fill the first line and the filters start the second; without a search the scope
 takes what the line has left. "Clear" ends the filters' line, where it pushes nothing away when it
-comes. A toggle that is the one filter of its list (Show done, Mine on Pull requests) would stand
+comes. A toggle that is the one filter of its list (Show done, Mine, Critical and high) would stand
 alone there: `isOnly` ends the first line with its icon, which has to say enough by itself, and
 leaves out "Clear", since that icon and the field's own cross undo all there is. A menu has to keep
 naming what is chosen, so `isOnly` puts it at the end of the tabs' line (Environment on Releases,
@@ -394,8 +395,9 @@ A link in the text is one of four, and nothing else draws its own underline:
   sidebar: "Open in Live logs →".
 - **`ExternalLink`** leaves CodeWhiskers, in a new tab: "Edit on GitHub ↗".
 
-All four are as big as a finger needs. A step someone should take is a button, also where it
-navigates (`buttonVariants` on the `Link`). To a list it says See ("See logs"), to one thing Open
+All four are as big as a finger needs; only the links in a text somebody wrote stay as high as their
+line (`PROSE_LINK`), or one would cover the next. A step someone should take is a button, also where
+it navigates (`buttonVariants` on the `Link`). To a list it says See ("See logs"), to one thing Open
 ("Open the review"): "Open issues" are the ones nobody resolved.
 
 ### Split view — `@/components/shared/split-view`
@@ -637,9 +639,11 @@ Before writing one of these, take the one there is. `console/shared` is
 - **List page**: `Page` → `TopbarMeta` (the count) and `TopbarActions` (the primary action) →
   `Toolbar` (scope, tabs, filters, then search, sort and range) → `DataList` edge to edge →
   `DataListFooter`. No title, no description: the top bar has the name. The total stands there or on
-  the tabs that divide the list, never on both; the sidebar counts only what waits for a person, so
-  its number may be the smaller one. Loading: `DataListSkeleton`. Empty: `EmptyState` with the next
-  step. Filtered to nothing: `NoMatches`, never the setup prompt.
+  the tabs that divide the list, never on both, and is of what the toolbar lets through: a search
+  that finds nothing has no "14" above it, and a tab says how many of its own match. The sidebar
+  counts only what waits for a person, so its number may be the smaller one. Loading:
+  `DataListSkeleton`. Empty: `EmptyState` with the next step. Filtered to nothing: `NoMatches`,
+  never the setup prompt.
 - **The main action** of a page that makes things is its one filled button, in the top bar:
   `NewLabel` of `console/console-topbar`, "+ New rule". The page or dialog it opens is called "New
   rule" too, and what sends it is a verb ("Create rule"). An empty page has no such button, because
@@ -663,7 +667,8 @@ Before writing one of these, take the one there is. `console/shared` is
   note, a rule and a destination alike, and a new rule already watches the project or repository
   that is on.
 - **Detail page**: top bar crumbs lead back; `PageHeader` with the entity's ring as `lead`, its name
-  as the `h1`, mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
+  as the `h1`, under it the answer to what someone came for, in the ink of the text (an explanation
+  is muted), mono id in `meta`, actions on the right (or `TopbarActions` for secondary ones) →
   `PAGE_COLUMNS`: evidence left (`Section`s, code in dark panes), context right in `Section`s of its
   own (`KeyValueList`, activity). On a phone the context follows the evidence. A section with
   nothing in it is one quiet sentence beside the others', not a heading over an empty space.
@@ -816,13 +821,14 @@ words.
   and its row is gone: the next `j` opens the one in its place. A pull request that was merged or
   closed has nothing left to decide, also while it is still open here: its review says so before the
   list does (`useItemNow`).
-- **Not all there is**: what is known is shown, what is not is said. A list that failed is named
-  above the rows with a retry (`gaps`), and until everything a count leans on has answered
-  (`countSources`) there is no count here nor in the sidebar (`navCountsOf`), and both say the same
-  number. Issues past the first page are counted by the worker and loaded from the footer
-  (`beyond`); those that came back are asked for by themselves, so that new ones never hide them. A
-  list that cannot say how much it left out makes every count of it the least it can be, "143+", and
-  says so in a sentence (`cutNote`).
+- **Not all there is**: what is known is shown, what is not is said. The rows come in together, once
+  every list has answered (`useIsRevealed`, 1.2s at most): one that came first would be pushed from
+  under a tap by the next. A list that failed is named above the rows with a retry (`gaps`), and
+  until everything a count leans on has answered (`countSources`) there is no count here nor in the
+  sidebar (`navCountsOf`), and both say the same number. Issues past the first page are counted by
+  the worker and loaded from the footer (`beyond`); those that came back are asked for by
+  themselves, so that new ones never hide them. A list that cannot say how much it left out makes
+  every count of it the least it can be, "143+", and says so in a sentence (`cutNote`).
 - **Empty**: the inbox gets the one sleeping mouse of its page and what came in since yesterday,
   from the worker's own totals. Where nothing ever arrived it leads to the setup steps instead,
   without a toolbar, and until that is known the page is still loading (`settledOf`). An empty tab,
@@ -835,7 +841,9 @@ words.
 - **A rule is a sentence** (`ruleSentence`, `RuleSentence`): "When **a new issue** appears in
   **production**, tell **#ops**". Its own choices are ink, the words every rule shares are muted,
   and whatever it still lacks is amber. It is the row in the list and the `h1` of the editor, where
-  it rewrites itself as the clauses below it (when, only if, then) change.
+  it rewrites itself as the clauses below it (when, only if, then) change. Of more than twenty
+  projects the editor offers the first by name with those of the rule, and a field that finds the
+  others (`PROJECTS_OFFERED`).
 - **A rule is tried before it is saved** (`rule-preview`): beside the clauses stands how often it
   would have fired in the last seven days, day by day, and the last things it would have fired for.
   A count no project can reach is said under the numbers while they are typed, with the way to the
@@ -962,8 +970,7 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   stand. The page does not call that outdated, which on GitHub means that the lines changed.
   Dismissed in the console, under this title or one of another round (`dismissedAs`), is answered,
   unless a push had fixed it, and can be brought back. Two are the same by `fingerprint`; only
-  without one do the file
-  and the title decide.
+  without one do the file and the title decide.
 - **Whiskers never pushes and never merges on its own**. `fixHint` and `MERGE_HINT`
   (`console/shared/console-ui`) say so, and no page has words of its own for it.
 - **Before the first review** a page says which step is missing (`shared/nothing-reviewed`): connect
@@ -1144,20 +1151,21 @@ Shared by all four, in `telemetry/shared`:
 ## Accessibility
 
 Every interactive element is reachable by keyboard and shows `focus-ring` (or `focus-ring-inset`
-inside rows). Lists use `DataList`'s roving focus, which enters a row of several controls at its
-first, and stays at its place when the row, or the button that was pressed, goes; dialogs and menus
-come from the ui package (focus trapped, Escape closes). A popover has a `PopoverTitle` or an
-`aria-label`. Icon-only buttons carry `aria-label`, and a button repeated down a list says which row it
-is for, in that label or through `aria-describedby`.
-When what was pressed leaves with its page, the next page takes the focus (`usePageFocus`,
-`console/shared/page-focus`; on `Page`'s own scroller, so Tab, the arrows and Space go on from
-there, and it lets go for any other key); a list that is returned to takes it from the page, back to
-its row or the one in its place. A key that scrolls goes to `Page`'s scroller too while the focus is
-on nothing: the window itself has nothing to scroll. A dialog that keys open passes
-`finalFocus={useFinalFocus(isOpen)}`. Code that asks whether the focus was lost asks
+inside rows), whole: a line that truncates around a link takes `ring-room`. Lists use `DataList`'s
+roving focus, which enters a row of several controls at its first, and stays at its place when the
+row, or the button that was pressed, goes; dialogs and menus come from the ui package (focus
+trapped, Escape closes). A popover has a `PopoverTitle` or an `aria-label`. Icon-only buttons carry
+`aria-label`, and a button repeated down a list says which row it is for, in that label or through
+`aria-describedby`. When what was pressed leaves with its page, the next page takes the focus
+(`usePageFocus`, `console/shared/page-focus`; on `Page`'s own scroller, so Tab, the arrows and Space
+go on from there, and it lets go for any other key); a list that is returned to takes it from the
+page, back to its row or the one in its place. A key that scrolls goes to `Page`'s scroller too
+while the focus is on nothing: the window itself has nothing to scroll. A dialog that keys open
+passes `finalFocus={useFinalFocus(isOpen)}`. Code that asks whether the focus was lost asks
 `isFocusAdrift()` (`@/shared/dom-events`), never `document.body`. Color never carries meaning alone:
-a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are checked for every screen: nothing scrolls sideways except
-code, wide tables and long tab rows, each in its own box.
+a ring's shape repeats it and words or a `label` say it. Both themes and a 390px phone are checked
+for every screen: nothing scrolls sideways except code, wide tables and long tab rows, each in its
+own box.
 
 A disabled `Button` stays focusable (`aria-disabled`; style it with `data-disabled:`), so one that
 waits for its own answer never throws the keyboard back to the top of the page. A link in a page

@@ -66,7 +66,7 @@ describe('the address of a list', () => {
     const nameOf = (release: string) =>
       suggestedViewName({ kind: 'issues', search: { release, mine: '1', sort: 'users' } })
     expect(nameOf('4f1c9a7e2b6d8035a1c4e7f90b2d5a8c3e6f1047')).toBe(
-      'unresolved · 4f1c9a7 · assigned to me · most users first',
+      'Unresolved · 4f1c9a7 · assigned to me · most users first',
     )
     expect(nameOf('checkout@4.12.1-'.repeat(12))).toHaveLength(80)
   })

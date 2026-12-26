@@ -1,5 +1,4 @@
 import type { FacetMenuProps } from '@/components/shared/toolbar'
-import type { Member } from '@/integrations/studio-api'
 import type {
   IssueListParams,
   IssueSort,
@@ -7,6 +6,7 @@ import type {
   WhiskersIssue,
   WhiskersProject,
 } from '@/integrations/whiskers'
+import type { Teammate } from '../../shared/console-data'
 import type { ConsoleScope } from '../../shared/console-scope'
 import type { AvatarSize } from '../../shared/console-ui'
 
@@ -176,15 +176,12 @@ export type IssueListFooterProps = {
   list: IssueListState
 }
 
-/** `null` when nobody has it; a member can be unknown until the member list has loaded. */
-type IssueAssignee = Pick<Member, 'id' | 'name' | 'image'>
-
 export type IssueAssigneeProps = {
-  assignee: IssueAssignee | null
+  assignee: Teammate | null
   size: AvatarSize
 }
 
-type AssigneeLookup = (issue: WhiskersIssue) => IssueAssignee | null
+type AssigneeLookup = (issue: WhiskersIssue) => Teammate | null
 
 export type AssigneesState = {
   assigneeOf: AssigneeLookup
@@ -196,7 +193,7 @@ export type AssigneesState = {
 export type IssueRowProps = {
   issue: WhiskersIssue
   project: string | undefined
-  assignee: IssueAssignee | null
+  assignee: Teammate | null
   isChecked: boolean
   isSelecting: boolean
   onToggle: (id: string, isRange: boolean) => void

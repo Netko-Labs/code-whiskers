@@ -52,6 +52,11 @@ test('a search looks through all notes, also those far down that are not drawn y
   expect(await render('', { q: 'number 299' }, true, many)).toContain(last)
 })
 
+test('a path that does not fit breaks after a folder, not in the middle of its name', async () => {
+  const notes = [noteWith({ paths: ['packages/checkout/src/payment-methods/**'] })]
+  expect(await render('', {}, true, notes)).toMatch(/<code class="wrap-anywhere[^>]*>packages\//)
+})
+
 test('a group is read as its kind, how many and what they do', async () => {
   const html = await render('acme/checkout')
   expect(html.replace(/<[^>]*>/g, '')).toContain('Context 1 How the code works')
@@ -118,6 +123,7 @@ test('a search that finds its note under the other tab says so and leads there',
   const inUse = await render('', { q: 'pages are' }, true, notes)
   expect(proseOf(inUse)).toContain('Nothing here, but 1 note under Retired matches.')
   expect(inUse).toContain('Look in Retired')
+  expect(proseOf(inUse)).toMatch(/In use 0 Retired 1/)
   const retired = await render('', { tab: 'retired', q: 'integer' }, true, notes)
   expect(proseOf(retired)).toContain('Nothing here, but 1 note under In use matches.')
   const nowhere = await render('', { q: 'semicolons' }, true, notes)

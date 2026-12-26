@@ -25,6 +25,14 @@ test('a row is as tall as the list makes it, on every page', async () => {
   expect(found).toEqual([])
 })
 
+const FOLDED_HEIGHT = /@max-\w+\/list:\[contain-intrinsic-size:auto_\d+px\]/
+
+test('a line that is not drawn while out of sight holds its height, folded too', async () => {
+  const undrawn = await pathsWhere('components', (text) => text.includes('[content-visibility:'))
+  expect(undrawn).not.toEqual([])
+  expect(await pathsWhere('components', (text) => FOLDED_HEIGHT.test(text))).toEqual(undrawn)
+})
+
 const HAS_ROOM = /density="(?:columns|auto)"/
 
 test('columns of its own never squeeze the name of a row: its words stack first', async () => {

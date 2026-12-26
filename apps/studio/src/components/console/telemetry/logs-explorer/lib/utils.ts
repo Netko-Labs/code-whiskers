@@ -5,6 +5,7 @@ import type {
   WhiskersLogPattern,
   WhiskersVolumeBucket,
 } from '@/integrations/whiskers'
+import { upperFirst } from '@/shared/letter-case'
 import { searchText } from '../../../shared/console-routing'
 import { projectScopeValue } from '../../../shared/console-scope'
 import { patternFilter } from '../../../shared/log-pattern'
@@ -159,10 +160,12 @@ export function applyQuery(search: LogSearch, parsed: ParsedQuery): LogSearch {
 
 /** A starting name for "Save view": what the filters say, in a few words. */
 export function suggestViewName(search: LogSearch): string {
+  const isNamed = search.service || search.environment
+  const levels = search.levels?.join(' and ')
   const parts = [
     search.service,
     search.environment,
-    search.levels?.join(' and '),
+    levels && (isNamed ? levels : upperFirst(levels)),
     search.q && `“${search.q}”`,
     ...Object.entries(search.attrs ?? {}).map(([key, value]) => `${key}=${value}`),
   ].filter(Boolean)

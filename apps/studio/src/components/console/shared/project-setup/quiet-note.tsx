@@ -18,7 +18,7 @@ export function QuietNote({ quiet: { sentence, watchAny } }: QuietNoteProps) {
               leaveFocusAround(currentTarget)
               watchAny()
             }}
-            className={cn(INLINE_LINK, 'tap-area whitespace-nowrap font-medium')}
+            className={cn(INLINE_LINK, 'whitespace-nowrap font-medium')}
           >
             Watch any environment
           </button>

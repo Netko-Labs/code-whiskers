@@ -61,6 +61,8 @@ test('a press opens the service anywhere in its row but on what says or does som
   for (const over of [heard, ...figures, ...charts]) expect(over).toContain('z-[1]')
   // A finger that misses a chart must not leave the page, nor one on the name find the repository.
   for (const chart of charts) expect(chart).toContain('tap-area')
+  // Those areas would cover the numbers over them.
+  expect(row.match(/pointer-coarse:gap-4/g)).toHaveLength(charts.length)
   expect(repository).toMatch(/z-\[2\] .*pointer-coarse:pb-6/)
   expect(repository).not.toContain('tap-room')
 })

@@ -35,6 +35,11 @@ test('a condition the worker refuses says why, and promises neither another try 
   expect(html).not.toMatch(/not answering|<button|can still be saved/)
 })
 
+test('what most rules answer has its room before the week is counted, so what follows stays', () => {
+  const html = renderToStaticMarkup(<RulePreview preview={{ status: 'loading' }} rule={RULE} />)
+  expect(html.match(/data-slot="row-text"/g)).toHaveLength(2)
+})
+
 test('an issue that was new and came back is two rows that can be told apart', async () => {
   const row = (at: string, isReturn?: boolean): RecentMatch => ({
     at: new Date(at),

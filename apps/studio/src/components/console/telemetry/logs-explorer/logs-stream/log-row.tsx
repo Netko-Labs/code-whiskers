@@ -4,7 +4,7 @@ import { levelInk } from '../../shared/telemetry-levels'
 import { formatClock, formatStamp } from '../../shared/telemetry-time'
 import { lineText } from '../../shared/telemetry-words'
 import { isPickingText } from '../../shared/text-selection'
-import { LINE_GRID, type LogRowProps } from './lib'
+import { FOLDED_LINE, LINE_GRID, type LogRowProps, UNDRAWN_LINE } from './lib'
 import { LogRowDetail } from './log-row-detail'
 
 /** The message is the row; when, who and how bad are its margin, or its first line on a phone. */
@@ -12,11 +12,7 @@ export function LogRow({ line, isFresh, isOpen, onToggle, explorer }: LogRowProp
   return (
     <div
       role="listitem"
-      className={cn(
-        '[contain-intrinsic-size:auto_30px] [content-visibility:auto]',
-        isFresh && 'animate-highlight',
-        isOpen && 'bg-surface-subtle',
-      )}
+      className={cn(UNDRAWN_LINE, isFresh && 'animate-highlight', isOpen && 'bg-surface-subtle')}
     >
       <button
         type="button"
@@ -26,9 +22,9 @@ export function LogRow({ line, isFresh, isOpen, onToggle, explorer }: LogRowProp
           if (!isPickingText(event)) onToggle(line.id)
         }}
         className={cn(
-          'focus-ring-inset w-full select-text py-1.5 text-left font-mono text-muted-foreground text-xs leading-[18px] transition-colors duration-fast hover:bg-surface-hover',
+          'focus-ring-inset w-full select-text py-1.5 pointer-coarse:@min-2xl/list:py-[11px] text-left font-mono text-muted-foreground text-xs leading-[18px] transition-colors duration-fast hover:bg-surface-hover',
           LINE_GRID,
-          '@max-2xl/list:flex @max-2xl/list:flex-wrap @max-2xl/list:gap-x-2.5 @max-2xl/list:gap-y-0.5 @max-2xl/list:py-2',
+          FOLDED_LINE,
         )}
       >
         <time

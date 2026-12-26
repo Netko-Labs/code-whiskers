@@ -2,7 +2,14 @@ import { cn } from '@code-whiskers/ui/lib/utils'
 import { useRef } from 'react'
 import { formatDuration } from '../../shared/telemetry-time'
 import { SpanDetail } from '../span-detail'
-import { ownMarks, QUIET_TEXT, type SpanRowProps, spokenLine, WATERFALL_GRID } from './lib'
+import {
+  ownMarks,
+  QUIET_TEXT,
+  type SpanRowProps,
+  spokenLine,
+  UNDRAWN_SPAN,
+  WATERFALL_GRID,
+} from './lib'
 import { RowName } from './row-name'
 import { SpanBar } from './span-bar'
 
@@ -47,7 +54,7 @@ export function SpanRow({
       className={cn(
         'group/row focus-ring-inset relative scroll-mt-8 cursor-default @max-xl/list:scroll-mt-14 transition-colors duration-fast hover:bg-surface-hover',
         /* Contained, a row would keep what it opens under the line that reads the time. */
-        !isPicked && '[contain-intrinsic-size:auto_30px] [content-visibility:auto]',
+        !isPicked && UNDRAWN_SPAN,
         isSelected && 'bg-surface-selected hover:bg-surface-selected',
       )}
     >

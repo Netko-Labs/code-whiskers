@@ -3,6 +3,9 @@ import type { IssuePeriod } from '@/integrations/whiskers'
 import { DAY_MS, HOUR_MS } from '@/shared/format-date'
 import type { FoldReason, SpreadShade } from './types'
 
+export const ISSUE_RAIL =
+  'grid min-w-0 content-start gap-x-12 gap-y-8 @2xl:grid-cols-2 @5xl:grid-cols-1'
+
 export const PERIODS: SegmentOption<IssuePeriod>[] = [
   { value: '24h', label: '24h', title: 'Show the last 24 hours' },
   { value: '14d', label: '14d', title: 'Show the last 14 days' },

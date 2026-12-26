@@ -10,6 +10,7 @@ import {
   minDurationOptions,
   nextTraceSearch,
   parseTraceSearch,
+  suggestTraceViewName,
   tracesNote,
   uniqueTraces,
 } from './utils'
@@ -151,6 +152,14 @@ describe('what the page says', () => {
       '5000',
     ])
   })
+})
+
+test('a view starts with our word as a sentence does, and with a service as it is written', () => {
+  expect(suggestTraceViewName({ errors: true, minMs: 1000 })).toMatch(/^Failed · over /)
+  expect(suggestTraceViewName({ service: 'checkout-api', errors: true })).toBe(
+    'checkout-api · failed',
+  )
+  expect(suggestTraceViewName({})).toBe('All traces')
 })
 
 test('a trace that is on two pages is listed once', () => {

@@ -117,6 +117,19 @@ describe('what is running', () => {
   })
 })
 
+test('a service that only works within the requests of others is listed as it is counted', async () => {
+  const span = { traceId: 't', durationMs: 5, startTime: new Date(NOW - HOUR) }
+  await ingestSpans(WEB, [
+    { ...span, spanId: 'a', service: 'api', name: 'GET /', kind: 2 },
+    { ...span, spanId: 'b', parentSpanId: 'a', service: 'cache', name: 'get', kind: 3 },
+  ])
+  const { services } = await getServiceStats({}, 6)
+  const counted = await getServices()
+  expect(services.map(({ service }) => service)).toEqual(['api', 'cache'])
+  expect(counted.map(({ service }) => service).sort()).toEqual(['api', 'cache'])
+  expect(services[1]).toMatchObject({ requests: 0, logs: 0, lastSeen: new Date(NOW - HOUR) })
+})
+
 describe('a service that reports from two repositories', () => {
   test('names them in the same order whichever spoke last', async () => {
     await insertProject({

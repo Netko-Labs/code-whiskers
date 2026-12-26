@@ -30,7 +30,10 @@ export function ConsoleBreadcrumbs({ crumbs }: ConsoleBreadcrumbsProps) {
                     {crumb.label}
                   </BreadcrumbPage>
                 ) : crumb.to ? (
-                  <BreadcrumbLink className={label} render={<CrumbLink crumb={crumb} />}>
+                  <BreadcrumbLink
+                    className={cn(label, 'tap-room')}
+                    render={<CrumbLink crumb={crumb} />}
+                  >
                     {crumb.label}
                   </BreadcrumbLink>
                 ) : (

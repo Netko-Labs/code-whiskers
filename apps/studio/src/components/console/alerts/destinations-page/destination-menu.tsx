@@ -11,7 +11,8 @@ export function DestinationMenu({
 }: DestinationMenuProps) {
   return (
     <RowMenu name={name}>
-      <DropdownMenuItem disabled={isTesting} onClick={onTest}>
+      {/* A row with room has a button for it. */}
+      <DropdownMenuItem disabled={isTesting} onClick={onTest} className="md:hidden">
         Send test
       </DropdownMenuItem>
       <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>

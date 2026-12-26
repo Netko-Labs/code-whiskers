@@ -92,6 +92,14 @@ describe('the stylesheet', () => {
     expect(css.slice(css.indexOf('.tap-area'))).toContain('(pointer: coarse)')
   })
 
+  test('what scrolls to a control brings its ring along, unless the control says how far', async () => {
+    const css = await buildUtilities(['focus-ring'])
+    const ring = css.slice(css.indexOf('.focus-ring {'))
+    const px = (property: string) => Number(ring.match(new RegExp(`${property}: (\\d+)px`))?.[1])
+    expect(px('scroll-margin')).toBe(px('outline') + px('outline-offset'))
+    expect(ring).toContain(':where(&:focus-visible)')
+  })
+
   test('both reduced-motion switches turn every animation off', () => {
     const tokens = [...motion.matchAll(/(--animate-[\w-]+): (?!none)/g)].map((match) => match[1])
     const switches = motion

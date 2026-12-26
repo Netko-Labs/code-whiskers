@@ -1,4 +1,4 @@
-import { useMembers, useViewer } from '../../../shared/console-data'
+import { teammateOf, useMembers, useViewer } from '../../../shared/console-data'
 import type { TriageModel, TriageRows } from '../types'
 import { rowLine } from '../utils'
 import { useLeavingRows } from './use-leaving-rows'
@@ -14,6 +14,6 @@ export function useTriageRows({ bucket, entries, view, words }: TriageModel): Tr
     lineOf: (entry) => rowLine(entry, viewerId),
     // In the list of what is mine, my own face on every row says nothing.
     assigneeOf: ({ status }) =>
-      bucket === 'assigned' ? undefined : members.find(({ id }) => id === status.assigneeUserId),
+      bucket === 'assigned' ? null : teammateOf(members, status.assigneeUserId),
   }
 }

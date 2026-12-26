@@ -28,7 +28,7 @@ export function MemberList({ directory }: MemberListProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <TopbarMeta>{formatInteger(members.length)}</TopbarMeta>
+      {shown.length > 0 && <TopbarMeta>{formatInteger(shown.length)}</TopbarMeta>}
       {members.length > MEMBER_SEARCH_FROM && (
         <ToolbarSearch value={query} onValueChange={setQuery} placeholder="Name or GitHub login…" />
       )}

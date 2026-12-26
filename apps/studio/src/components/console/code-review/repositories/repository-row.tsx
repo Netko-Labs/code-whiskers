@@ -80,7 +80,7 @@ export function RepositoryRow({ entry, isReviewPending, onChange, onOpen }: Repo
           {settingWords(repository)}
         </span>
       </span>
-      <span className={COLUMN.review}>
+      <span className={cn(COLUMN.review, 'flex items-center')}>
         <LastReview lastReview={lastReview} isPending={isReviewPending} />
       </span>
       <span className={cn(COLUMN.reviews, 'flex self-stretch')}>

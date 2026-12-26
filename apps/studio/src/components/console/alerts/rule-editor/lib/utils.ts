@@ -2,7 +2,11 @@ import { MAX_RULE_PROJECTS } from '@code-whiskers/studio-domain'
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertRule, AlertRuleInput, AlertRulePatch } from '@/integrations/alerts-api'
 import type { Integration, Organization } from '@/integrations/studio-api'
-import type { WhiskersProject, WhiskersRelease } from '@/integrations/whiskers'
+import type {
+  WhiskersProject,
+  WhiskersProjectEnvironments,
+  WhiskersRelease,
+} from '@/integrations/whiskers'
 import { changesBetween } from '@/shared/changes-between'
 import { searchText } from '../../../shared/console-routing'
 import { type ConsoleScope, startingOrganization } from '../../../shared/console-scope'
@@ -254,20 +258,21 @@ export function windowOptions(current: number): number[] {
 }
 
 /**
- * Names the watched projects have really reported, before the usual ones. `reported` comes from
+ * Names the watched projects have really reported, before the usual ones. `reports` come from
  * events; a release also names where it was deployed, which may have sent nothing yet.
  */
 export function suggestionsOf(
   releases: WhiskersRelease[],
-  reported: string[],
+  reports: WhiskersProjectEnvironments[],
   { isAnyProject, projectIds }: Pick<RuleDraft, 'isAnyProject' | 'projectIds'>,
 ): FilterSuggestions {
-  const watched = releases.filter(
-    (release) => isAnyProject || projectIds.includes(release.projectId),
-  )
+  const isWatched = ({ projectId }: Pick<WhiskersRelease, 'projectId'>) =>
+    isAnyProject || projectIds.includes(projectId)
+  const watched = releases.filter(isWatched)
+  const reported = reports.filter(isWatched).flatMap(({ environments }) => environments)
   const deployed = watched.flatMap((release) => release.environments.map(({ name }) => name))
   return {
-    environments: [...new Set([...reported, ...deployed, ...ENVIRONMENT_SUGGESTIONS])],
+    environments: [...new Set([...reported.sort(), ...deployed, ...ENVIRONMENT_SUGGESTIONS])],
     releases: [...new Set(watched.map((release) => release.release))].slice(0, SUGGESTED_RELEASES),
   }
 }

@@ -89,10 +89,12 @@ describe('where Whiskers works', () => {
     const { html } = await read(
       listed([WEB, repository({ id: 2, name: 'api', isDocsOnlySkipped: false, unreviewedPaths })]),
     )
-    const [none = ''] = html.match(/<button[^>]*Change what is not reviewed in web: none"/) ?? []
+    const [none = ''] =
+      html.match(/<button[^>]*Change what is not reviewed in web: None"[^>]*>/) ?? []
     const [full = ''] = html.match(/<button[^>]*Change what is not reviewed in api: [^"]*"/) ?? []
     expect(full).toEndWith('api: src/…/schema.d.ts +2"')
     expect(none).toContain('aria-expanded="false"')
+    expect(none).not.toContain('font-mono')
     expect(html).toContain('3 patterns not reviewed')
   })
 
@@ -118,7 +120,7 @@ describe('where Whiskers works', () => {
   test('on a phone its sheet has that list too, whatever comes of a push of docs', async () => {
     const entry = { repository: repository({ isDocsOnlySkipped: false }), slug: 'acme/web' }
     const html = await renderPage(<SheetSettings entry={entry} onChange={async () => true} />)
-    expect(html).toContain('Change what is not reviewed in web: none')
+    expect(html).toContain('Change what is not reviewed in web: None')
     expect(html).not.toContain('Change what counts as docs')
   })
 
@@ -138,10 +140,13 @@ describe('where Whiskers works', () => {
     expect(button).toContain('data-slot="row-title"')
   })
 
-  test('its tabs count what is on and what is paused', async () => {
-    const { html, words } = await read(listed([WEB, API, INFRA]), { reviews: 'paused' })
+  test('its tabs count what is on and what is paused, of what is searched for', async () => {
+    const all = listed([WEB, API, INFRA])
+    const { html, words } = await read(all, { reviews: 'paused' })
     expect(words).toContain('All 3 Reviews on 2 Paused 1')
     expect(html.match(/data-slot="data-row"/g)).toHaveLength(1)
+    const searched = await read(all, {}, '?q=infra')
+    expect(searched.words).toContain('All 1 Reviews on 0 Paused 1')
   })
 })
 

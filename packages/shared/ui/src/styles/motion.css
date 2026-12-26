@@ -158,6 +158,10 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* What scrolls to it brings the ring along. */
+  :where(&:focus-visible) {
+    scroll-margin: 4px;
+  }
 }
 
 @utility focus-ring-inset {

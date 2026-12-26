@@ -4,12 +4,13 @@ import { INLINE_LINK } from '@/components/shared/text-link'
 import { repositoriesQuery } from '@/integrations/studio-api'
 import { slugOf } from '@/shared/github-url'
 import { type ReviewThreadProps, WHO_MERGES } from '../lib'
-import { BriefLine } from './brief-line'
+import { BriefLine, BriefLineSkeleton } from './brief-line'
 
-/** Who may press the button here. Unknown until the repositories are read, and then said as it is. */
+/** Who may press the button here, which is not guessed at before the repositories are read. */
 export function BriefMerger({ thread: { slug, target } }: ReviewThreadProps) {
-  const { data } = useQuery({ ...repositoriesQuery(), retry: false })
+  const { data, isPending } = useQuery({ ...repositoriesQuery(), retry: false })
   const repository = data?.find((one) => slugOf(one).toLowerCase() === slug.toLowerCase())
+  if (isPending) return <BriefLineSkeleton />
   if (!repository) return null
 
   return (

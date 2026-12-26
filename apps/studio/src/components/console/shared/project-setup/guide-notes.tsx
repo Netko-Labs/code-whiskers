@@ -1,10 +1,7 @@
-import { cn } from '@code-whiskers/ui/lib/utils'
 import { CodeText } from '@/components/shared/prose'
 import { INLINE_LINK } from '@/components/shared/text-link'
 import { GuideNote } from './guide-note'
 import { type GuideNotesProps, PROTOBUF_ONLY_NOTE, platformOf } from './lib'
-
-const SWITCH = cn(INLINE_LINK, 'tap-area')
 
 /** What the steps leave out and the next hour asks for. */
 export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
@@ -14,7 +11,7 @@ export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
         <>
           <GuideNote term="Errors come from a Sentry SDK">
             An exception on a span stays on its trace; an issue needs the SDK.{' '}
-            <button type="button" className={SWITCH} onClick={() => onPlatform('node')}>
+            <button type="button" className={INLINE_LINK} onClick={() => onPlatform('node')}>
               Show the SDK steps
             </button>
           </GuideNote>
@@ -37,7 +34,7 @@ export function GuideNotes({ platform, onPlatform }: GuideNotesProps) {
           </GuideNote>
           <GuideNote term="Logs and traces come over OpenTelemetry">
             A Sentry SDK sends its errors here, nothing else.{' '}
-            <button type="button" className={SWITCH} onClick={() => onPlatform('otlp')}>
+            <button type="button" className={INLINE_LINK} onClick={() => onPlatform('otlp')}>
               Show the OpenTelemetry steps
             </button>
           </GuideNote>

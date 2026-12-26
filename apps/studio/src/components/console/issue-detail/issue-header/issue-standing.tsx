@@ -17,11 +17,11 @@ export function IssueStanding({ issue }: IssueStandingProps) {
   return (
     <span
       className={cn(
-        'flex flex-wrap gap-x-3 overflow-x-clip',
+        '-mr-1 flex flex-wrap gap-x-3 overflow-x-clip pr-1',
         isTwoLinks && 'pointer-coarse:gap-y-2',
       )}
     >
-      <span className="font-medium text-foreground">{lead}</span>
+      <span className="text-foreground">{lead}</span>
       {!isOnce && (
         <span className={CLAUSE}>
           <time dateTime={lastSeen.toISOString()} title={formatDateTime(lastSeen)}>
