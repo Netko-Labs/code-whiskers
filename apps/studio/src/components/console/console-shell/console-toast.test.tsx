@@ -39,6 +39,12 @@ describe('ConsoleToast', () => {
   })
 })
 
+test('a toast stands over the bar for picked issues, which it knows by its mark', async () => {
+  expect(renderToStaticMarkup(<ConsoleToast />)).toContain('main:has([data-bulk-bar])')
+  const isMarked = (text: string) => text.includes('data-bulk-bar=""')
+  expect(await pathsWhere('components/console', isMarked)).toHaveLength(1)
+})
+
 describe('what a toast says about its news', () => {
   const { flash, flashFailure } = useConsoleStore.getState()
 

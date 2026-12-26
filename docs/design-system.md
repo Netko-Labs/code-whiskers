@@ -769,8 +769,8 @@ What each page answers, and what it does that the rules above do not say.
 - **Picking**: a box on hover, `x` on the row at hand, shift for a range, Select in the top bar
   where nothing hovers. The bar offers what the picked issues can still take (Reopen among it),
   works on any number of them, and the toast counts what failed: that is picked again for the next
-  try, unless somebody has pressed something since. It picks the whole list, or the first thousand of
-  a longer one.
+  try, unless somebody has pressed something since. The bar keeps its place under a hand, and a toast
+  stands over it. It picks the whole list, or the first thousand of a longer one.
 
 ### One issue (`/console/issues/$issueId`, and the inbox's pane)
 
