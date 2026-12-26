@@ -57,6 +57,11 @@ describe('a log pattern that only repeats an issue names it', () => {
     expect(await told([message])).toEqual([issueId])
   })
 
+  test('also when the stored title still has terminal colors', async () => {
+    const issueId = await open(`\u001b[31m${TITLE}\u001b[0m`)
+    expect(await told([TITLE])).toEqual([issueId])
+  })
+
   test('also when both name another id each time', async () => {
     const issueId = await open('ChunkLoadError: Loading chunk 4821 failed.')
     expect(await told(['Loading chunk 17 failed.', 'Loading chunk 4821 failed.'])).toEqual([

@@ -88,7 +88,7 @@ export const getTraceContext = async (traceId: string): Promise<TraceContext> =>
     errors: errors.map((row) => ({
       eventId: String(row.event_id),
       issueId: String(row.issue_id),
-      title: withoutCredentials(String(row.title)),
+      title: withoutCredentials(Bun.stripANSI(String(row.title))),
       level: String(row.level),
       receivedAt: asDate(row.received_at),
       count: Number(row.count),

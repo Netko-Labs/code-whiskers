@@ -1,4 +1,6 @@
 import type { ALERT_LEVELS, ALERT_TRIGGERS, LoopVerdict } from '@code-whiskers/whiskers-domain'
+import type { SQL } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 export type AlertTrigger = (typeof ALERT_TRIGGERS)[number]
 export type AlertLevel = (typeof ALERT_LEVELS)[number]
@@ -44,8 +46,8 @@ export interface AlertFiring {
 
 /** What happened since the cursor, as much of it as one pass sends, and where the next resumes. */
 export interface AlertNews {
-  firings: AlertFiring[]
-  cursor: Date
+  firings: { at: Date; firing: AlertFiring }[]
+  through: Date | null
 }
 
 export interface AlertEvaluation {
@@ -73,6 +75,15 @@ export interface ReviewRow {
 export interface TimeRange {
   since: Date
   until: Date
+}
+
+/** What a rule can ask of an event, under whatever name a query reads it. */
+export type EventColumns = Record<'environment' | 'release' | 'level', AnyPgColumn>
+
+/** Which events count beside what the rule asks of them, and of which issues. */
+export interface MatchLimits {
+  events?: (SQL | undefined)[]
+  issues?: (SQL | undefined)[]
 }
 
 export interface PreviewFiring {

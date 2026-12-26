@@ -107,7 +107,9 @@ describe('POST /otlp/v1/*', () => {
   test('protobuf, a wrong key and a body that is not an object are refused with a reason', async () => {
     const protobuf = await post('/logs', 'x', { 'content-type': 'application/x-protobuf' })
     expect(protobuf.status).toBe(415)
-    expect(((await protobuf.json()) as { error: string }).error).toContain('Collector')
+    const { error } = (await protobuf.json()) as { error: string }
+    expect(error).toContain('Collector')
+    expect(error).toContain('OTEL_LOGS_EXPORTER set to otlp_json_http')
     expect((await post('/logs', '{}', { authorization: 'Bearer nope' })).status).toBe(401)
     for (const body of ['null', '[]', '{nope', '{"resourceLogs":{}}', '{"resourceLogs":[null]}']) {
       const refused = await post('/logs', body)

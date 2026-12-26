@@ -73,3 +73,31 @@ test('whatever is about a repository names its id, which studio knows also after
   await postToStudio('installations/removed', { installationId: 1 })
   expect(about).toEqual([null, undefined])
 })
+
+const ASK_NOBODY = `
+  const { postToStudio, readFromStudio } = await import('${import.meta.dir}')
+  await readFromStudio('suppressions', { scope: 'acme/shop' }, null)
+  await postToStudio('memory', { repo: 'acme/web' })
+  await postToStudio('installations/removed', { installationId: 1 })
+  process.exit()
+`
+
+test('the log says which repository went without an answer', async () => {
+  const worker = Bun.spawn([process.execPath, '-e', ASK_NOBODY], {
+    env: {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
+      INTERNAL_TOKEN: 'internal-test-token',
+      WEB_BASE_URL: 'http://127.0.0.1:1',
+    },
+    stdout: 'pipe',
+  })
+  const lines = (await new Response(worker.stdout).text()).trim().split('\n')
+  expect(
+    lines.map((line) => JSON.parse(line)).map(({ path, repository }) => [path, repository]),
+  ).toEqual([
+    ['suppressions', 'acme/shop'],
+    ['memory', 'acme/web'],
+    ['installations/removed', undefined],
+  ])
+})

@@ -1,15 +1,15 @@
 import { eventTable, issueTable, projectTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
-import { and, asc, count, desc, eq, gt, gte, lt, lte, type SQL, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, gte, lt, lte, sql } from 'drizzle-orm'
 import { columnWithoutCredentials } from '../shared/credentials'
 import { clip, plural } from '../shared/words'
 import { UNTITLED_EVENT } from '../tracker'
 import { ALERT_MAX_FIRINGS, LAST_SEEN_SKEW_MS, LOUDEST_ISSUES } from './constants'
 import { eventDetails, projectScope } from './scope'
-import type { AlertCondition, AlertFiring, AlertNews, TimeRange } from './types'
+import type { AlertCondition, AlertFiring, AlertNews, MatchLimits, TimeRange } from './types'
 import { alertText, capPass, hasEventFilter, placeOf } from './utils'
 
-const issuePath = (id: string) => `/console/issues/${id}`
+export const issuePath = (id: string) => `/console/issues/${id}`
 const TITLE = columnWithoutCredentials(issueTable.title)
 
 const windowStart = (condition: AlertCondition, now: Date) =>
@@ -30,9 +30,9 @@ export function firstMatches(
   condition: AlertCondition,
   { since, until }: TimeRange,
   limit: number,
-  ...extra: SQL[]
+  { events = [], issues = [] }: MatchLimits = {},
 ) {
-  const isMatch = and(eq(eventTable.issueId, issueTable.id), ...eventDetails(condition))
+  const isMatch = and(eq(eventTable.issueId, issueTable.id), ...eventDetails(condition), ...events)
   const first = db
     .select({
       at: eventTable.receivedAt,
@@ -73,7 +73,7 @@ export function firstMatches(
         hasEventFilter(condition) ? undefined : gt(issueTable.firstSeen, since),
         projectScope(condition, issueTable.projectId),
         sql`(${before}) is null`,
-        ...extra,
+        ...issues,
       ),
     )
     .orderBy(asc(first.at))
@@ -81,14 +81,10 @@ export function firstMatches(
 }
 
 export async function newIssues(condition: AlertCondition, range: TimeRange): Promise<AlertNews> {
-  const rows = await firstMatches(
-    condition,
-    range,
-    ALERT_MAX_FIRINGS + 1,
-    eq(issueTable.status, 'unresolved'),
-  )
-  const { shown, cursor } = capPass(rows, range.until)
-  const firings: AlertFiring[] = shown.map((issue) => ({
+  const rows = await firstMatches(condition, range, ALERT_MAX_FIRINGS + 1, {
+    issues: [eq(issueTable.status, 'unresolved')],
+  })
+  return capPass(rows, (issue) => ({
     title: `New issue in ${issue.project}`,
     text: alertText(issue.title, issue.culprit, placeOf(issue)),
     path: issuePath(issue.id),
@@ -96,7 +92,6 @@ export async function newIssues(condition: AlertCondition, range: TimeRange): Pr
     subject: { kind: 'issue', ref: issue.id },
     projectId: issue.projectId,
   }))
-  return { firings, cursor }
 }
 
 /** Issues with enough matching events inside the window; one a human set aside stays quiet. */

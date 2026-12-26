@@ -175,15 +175,11 @@ export async function finishedReviews(
   range: TimeRange,
 ): Promise<AlertNews> {
   const rows = await reviewsWhere(condition, ...finishedIn(range), ...outcomeFilter(trigger))
-  const { shown, cursor } = capPass(rows, range.until)
-  const firings = await Promise.all(
-    shown.map(async (review) =>
-      trigger === 'review_failed'
-        ? firingOf(review, trigger, 'Review failed', review.summary)
-        : firingOf(review, trigger, headlineOf(review), await blockersOf(review)),
-    ),
+  return capPass(rows, async (review) =>
+    trigger === 'review_failed'
+      ? firingOf(review, trigger, 'Review failed', review.summary)
+      : firingOf(review, trigger, headlineOf(review), await blockersOf(review)),
   )
-  return { firings, cursor }
 }
 
 /** What the check of the same push says. */
@@ -224,8 +220,7 @@ export async function settledPullRequests(
     ...turnsInto(trigger),
     ...isStillSo(trigger, range.until),
   )
-  const { shown, cursor } = capPass(rows, range.until)
-  return { firings: await Promise.all(shown.map((row) => loopFiring(row, trigger))), cursor }
+  return capPass(rows, (row) => loopFiring(row, trigger))
 }
 
 /** The pull request of one review whose verdict was just moved, if it was moved to `trigger`. */

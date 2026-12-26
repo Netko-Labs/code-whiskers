@@ -1,6 +1,7 @@
-import { COMMIT_SHA_PATTERN, type Release } from '@code-whiskers/whiskers-domain'
+import type { Release } from '@code-whiskers/whiskers-domain'
 import {
   BUILD_FOLDERS,
+  COMMIT_IN_VERSION,
   COMPILED_EXTENSION,
   SOURCE_EXTENSION,
   SUSPECT_MIN_SEGMENTS,
@@ -15,10 +16,9 @@ import type {
   SuspectMatch,
 } from './types'
 
-/** A version like `web@4f2a9c1` or `4f2a9c1e…` names its commit; anything else names none. */
+/** `4f2a9c1e…`, `web@4f2a9c1` and .NET's own `shop@1.0.0+4f2a9c1…` name their commit; nothing else does. */
 export function shaInVersion(version: string): string | null {
-  const tail = version.slice(version.lastIndexOf('@') + 1)
-  return COMMIT_SHA_PATTERN.test(tail) ? tail.toLowerCase() : null
+  return COMMIT_IN_VERSION.exec(version)?.[1]?.toLowerCase() ?? null
 }
 
 export function commitTargetOf(

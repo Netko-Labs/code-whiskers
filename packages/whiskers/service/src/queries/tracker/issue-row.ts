@@ -52,7 +52,7 @@ export async function toIssueRows(
       ...issue,
       // The key is made of the text as it was sent, and so was a title once.
       fingerprint: withoutCredentials(issue.fingerprint),
-      title: withoutCredentials(issue.title),
+      title: withoutCredentials(Bun.stripANSI(issue.title)),
       firstRelease,
       regressedRelease,
       trend: issueStats?.trend ?? new Array<number>(TREND_DAYS).fill(0),

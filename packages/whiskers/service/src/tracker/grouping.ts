@@ -39,12 +39,12 @@ function wordsOf(said: SentryEvent['logentry']): string | undefined {
 export function messageOf(event: SentryEvent): string {
   const thrown = thrownException(event)
   const { message, logentry } = event
-  return withoutCredentials(
-    present([thrown?.type, thrown?.value].filter(present).join(': ')) ??
-      present(typeof message === 'string' ? message : wordsOf(message)) ??
-      present(wordsOf(logentry)) ??
-      UNTITLED_EVENT,
-  )
+  const said = [
+    [thrown?.type, thrown?.value].filter(present).join(': '),
+    typeof message === 'string' ? message : wordsOf(message),
+    wordsOf(logentry),
+  ].map((text) => Bun.stripANSI(text ?? ''))
+  return withoutCredentials(said.find(present) ?? UNTITLED_EVENT)
 }
 
 export function titleOf(event: SentryEvent): string {

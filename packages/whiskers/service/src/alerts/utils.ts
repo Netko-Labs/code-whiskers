@@ -2,8 +2,22 @@ import { ALERT_LEVEL_ALIASES, ALERT_LEVELS } from '@code-whiskers/whiskers-domai
 import { DAY_MS } from '../shared/time'
 import { clip } from '../shared/words'
 import { UNTITLED_EVENT } from '../tracker'
-import { ALERT_LOOKBACK_MS, ALERT_MAX_FIRINGS, ALERT_OVERLAP_MS, ALERT_TEXT_MAX } from './constants'
-import type { AlertCondition, AlertLevel, AlertRule, PreviewBucket, PreviewFiring } from './types'
+import {
+  ALERT_INTERVAL_MS,
+  ALERT_LOOKBACK_MS,
+  ALERT_MAX_FIRINGS,
+  ALERT_OVERLAP_MS,
+  ALERT_TEXT_MAX,
+} from './constants'
+import type {
+  AlertCondition,
+  AlertFiring,
+  AlertLevel,
+  AlertNews,
+  AlertRule,
+  PreviewBucket,
+  PreviewFiring,
+} from './types'
 
 /** Every stored spelling at or above `min`, for an `IN (…)` filter; null means no floor. */
 export function levelsAtLeast(min: AlertLevel | null): string[] | null {
@@ -22,19 +36,30 @@ export function cursorFor(rule: Pick<AlertRule, 'lastEvaluatedAt'>, now: Date): 
   return new Date(Math.max(floor, last - ALERT_OVERLAP_MS))
 }
 
+/** What is as old as this may be out of sight for the next pass, even if that comes a minute late. */
+export const lastCallAt = (now: Date): number =>
+  now.getTime() - ALERT_LOOKBACK_MS + 2 * ALERT_INTERVAL_MS
+
 /**
- * As many rows as one pass sends, oldest first; read one more than `ALERT_MAX_FIRINGS` to know that
- * there are others. The next pass resumes at the last of them, since another may share its instant
- * and studio drops the repeat. When they all share one it resumes after it, or it would read them
- * for ever: whatever else happened in that instant goes without an alert. So does what `cursorFor`
- * has left behind before a storm is over.
+ * Read one extra row to detect a backlog. Keep a split millisecond for the next pass unless it
+ * fills this one by itself, in which case a time cursor has to leave the excess behind.
  */
-export function capPass<Row extends { at: Date }>(rows: Row[], until: Date) {
+export async function capPass<Row extends { at: Date }>(
+  rows: Row[],
+  firingOf: (row: Row) => AlertFiring | Promise<AlertFiring>,
+): Promise<AlertNews> {
   const shown = rows.slice(0, ALERT_MAX_FIRINGS)
-  if (rows.length === shown.length) return { shown, cursor: until }
-  const times = shown.map(({ at }) => at.getTime())
-  const resumeAt = Math.max(Math.min(...times), Math.max(...times) - 1)
-  return { shown, cursor: new Date(resumeAt + ALERT_OVERLAP_MS) }
+  const last = shown.at(-1)?.at
+  const next = rows[ALERT_MAX_FIRINGS]?.at
+  let through = null
+  if (last && next) {
+    const split = last.getTime() === next.getTime() && shown[0] && shown[0].at < last
+    through = split ? new Date(last.getTime() - 1) : last
+  }
+  const firings = await Promise.all(
+    shown.map(async (row) => ({ at: row.at, firing: await firingOf(row) })),
+  )
+  return { firings, through }
 }
 
 /** Studio's throttle, oldest first: one alert per subject and interval, across all triggers. */

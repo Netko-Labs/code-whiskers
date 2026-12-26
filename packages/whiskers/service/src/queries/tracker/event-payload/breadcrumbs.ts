@@ -1,8 +1,7 @@
-import { withoutCredentials } from '../../../shared/credentials'
 import type { EventCrumb } from '../types'
 import { MAX_CRUMB_CHARS, MAX_CRUMBS, WHOLE } from './constants'
-import { cut, instant, list, obj, str } from './loose'
-import { readable } from './readable'
+import { instant, list, obj, str } from './loose'
+import { readable, readableText } from './readable'
 import type { Loose } from './types'
 
 /** What the SDK's console text says for anything that is not plain text. */
@@ -50,10 +49,8 @@ function toCrumb(raw: unknown): EventCrumb {
     type: str(crumb.type),
     category: str(crumb.category) ?? str(crumb.type) ?? 'default',
     level: str(crumb.level) ?? 'info',
-    message: cut(
-      withoutCredentials(said(str(crumb.message, WHOLE), data) ?? described(data)),
-      MAX_CRUMB_CHARS,
-    ),
+    message:
+      readableText(said(str(crumb.message, WHOLE), data) ?? described(data), MAX_CRUMB_CHARS) ?? '',
   }
 }
 
