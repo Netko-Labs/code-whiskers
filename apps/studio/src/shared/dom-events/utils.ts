@@ -6,6 +6,7 @@ import {
   FOCUSABLE_BY_SCRIPT,
   OVERLAY,
   PAGE_GROUND,
+  PRESSES,
   TAKES_HOLD,
 } from './constants'
 import type { FocusState, HeldKey, KeydownHandler, PointerClick } from './types'
@@ -57,6 +58,20 @@ export function keepRevealed(
     const item = find()
     if (item) revealIn(scroller, item)
   })
+}
+
+/** Tells of every key and pointer that goes down, until the function it returns is called. */
+export function onPress(page: EventTarget, tell: () => void): () => void {
+  const watch = new AbortController()
+  const hear = (event: Event) => {
+    // One that is still held went down before.
+    if (!('repeat' in event && event.repeat)) tell()
+  }
+  for (const press of PRESSES) {
+    // On the way down: a menu keeps its keys to itself.
+    page.addEventListener(press, hear, { capture: true, signal: watch.signal })
+  }
+  return () => watch.abort()
 }
 
 /** Hears no letter or sign while single keys are off, so that no shortcut has to ask. */

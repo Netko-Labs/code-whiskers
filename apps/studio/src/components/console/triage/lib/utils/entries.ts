@@ -33,6 +33,12 @@ export function doneEntries(all: TriageEntry[], { bucket, viewerId }: EntryReque
     .sort((a, b) => decidedTime(b) - decidedTime(a))
 }
 
+/** What this tab names when it writes about it: the thing itself, or what studio keeps of it. */
+export const writtenAs = ({ triage, issue, alert }: ConsoleItem): string[] =>
+  [triage ? triageKey(triage) : undefined, issue?.id, alert?.id].filter(
+    (thing) => thing !== undefined,
+  )
+
 /** What people made of an issue or a rule, as the lists have it. */
 const listedAs = ({ issue, alert }: ConsoleItem): string =>
   [issue?.status, alert?.state === 'muted'].join('|')

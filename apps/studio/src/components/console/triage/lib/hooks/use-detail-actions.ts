@@ -1,5 +1,4 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import {
   assignTriage,
@@ -16,7 +15,6 @@ import { decidedSince, handedOnSince, undoOwn } from '../../../shared/own-undo'
 import { useSteadyPress } from '../../../shared/steady-press'
 import type { Decision, DecisionSubject, Decisions, TriageEntry } from '../types'
 import { backMessage, doneMessage, lastChangeOf } from '../utils'
-import { useOpenItem } from './use-open-item'
 
 /** By name, because the pane is on the next item by then. */
 const sayWhyNot = (handle: string, error: unknown) =>
@@ -27,11 +25,7 @@ const refreshActivity = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({ queryKey: [STUDIO_QUERY_KEY, 'triage-activity'] })
 
 /** The page moves first; what studio did not take goes back to how it was, and says why. */
-function save(
-  queryClient: QueryClient,
-  { target, handle, reselect }: DecisionSubject,
-  decision: Decision,
-) {
+function save(queryClient: QueryClient, { target, handle }: DecisionSubject, decision: Decision) {
   const { status, note, snoozedUntil } = decision
   const previous = patchTriageCache(queryClient, target, {
     status,
@@ -42,7 +36,6 @@ function save(
     .then(() => refreshActivity(queryClient))
     .catch((error: unknown) => {
       restoreTriageCache(queryClient, target, previous)
-      reselect?.()
       sayWhyNot(handle, error)
     })
   return previous
@@ -55,17 +48,12 @@ function decide(
   message: string,
 ) {
   const before = save(queryClient, subject, decision)
-  const { target, handle } = subject
   const putBack = () =>
-    save(
-      queryClient,
-      { target, handle },
-      {
-        status: before?.status ?? 'open',
-        note: before?.note ?? undefined,
-        snoozedUntil: before?.snoozedUntil ?? undefined,
-      },
-    )
+    save(queryClient, subject, {
+      status: before?.status ?? 'open',
+      note: before?.note ?? undefined,
+      snoozedUntil: before?.snoozedUntil ?? undefined,
+    })
   flash(message, () =>
     undoOwn([{ ref: subject.target, before }], (item) => decidedSince(queryClient, item), putBack),
   )
@@ -74,7 +62,7 @@ function decide(
 /** Hands it over and answers who had it. */
 function handOver(
   queryClient: QueryClient,
-  { target, handle, reselect }: DecisionSubject,
+  { target, handle }: DecisionSubject,
   assigneeUserId: string | null,
 ) {
   const previous = patchTriageCache(queryClient, target, { assigneeUserId })
@@ -82,7 +70,6 @@ function handOver(
     .then(() => refreshActivity(queryClient))
     .catch((error: unknown) => {
       restoreTriageCache(queryClient, target, previous)
-      reselect?.()
       sayWhyNot(handle, error)
     })
   return previous?.assigneeUserId ?? null
@@ -94,8 +81,6 @@ export function useDetailActions(
   target: TriageItemRef,
 ): Decisions {
   const queryClient = useQueryClient()
-  const { history } = useRouter()
-  const show = useOpenItem()
   const press = useSteadyPress({
     id: item.id,
     name: upperFirst(item.handle),
@@ -103,16 +88,9 @@ export function useDetailActions(
   })
 
   return useMemo(() => {
-    const subject = () => {
-      const key = history.location.state.__TSR_key
-      const reselect = () => {
-        const { state } = history.location
-        if (key && (state.__TSR_key === key || state.correctedFrom === key)) show(item.id)
-      }
-      return { target, handle: item.handle, reselect }
-    }
+    const subject = { target, handle: item.handle }
     const take = (decision: Decision, message: string) =>
-      press(() => void decide(queryClient, subject(), decision, message))
+      press(() => void decide(queryClient, subject, decision, message))
 
     return {
       done: () => take({ status: 'archived' }, doneMessage(item)),
@@ -124,17 +102,17 @@ export function useDetailActions(
       },
       assignTo: (member) => {
         const givenTo = member?.id ?? null
-        const previous = handOver(queryClient, subject(), givenTo)
+        const previous = handOver(queryClient, subject, givenTo)
         flash(
           member ? `Assigned ${item.handle} to ${member.name}` : `Unassigned ${item.handle}`,
           () =>
             undoOwn(
               [target],
               (ref) => handedOnSince(queryClient, ref, givenTo),
-              () => void handOver(queryClient, { target, handle: item.handle }, previous),
+              () => void handOver(queryClient, subject, previous),
             ),
         )
       },
     }
-  }, [item, target, queryClient, press, history, show])
+  }, [item, target, queryClient, press])
 }

@@ -19,6 +19,7 @@ export {
   EDGE_LIST,
   fromPlace,
   GIVES_WAY,
+  isFocusIn,
   ROW_CONTROL,
   ROW_FACT,
   ROW_LINK,

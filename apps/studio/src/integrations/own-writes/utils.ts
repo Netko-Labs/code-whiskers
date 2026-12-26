@@ -1,7 +1,9 @@
-import { WRITE_PATIENCE_MS } from './constants'
+import { AT_ONCE_MS, WRITE_PATIENCE_MS } from './constants'
 import type { OwnWrite } from './types'
 
 const underWay = new Set<OwnWrite>()
+/** When this tab asked for what was refused, by what it was about. */
+const refused = new Map<string, number>()
 let landed = 0
 
 function pause(ms: number): Promise<void> {
@@ -15,6 +17,10 @@ const settled = (writes: Iterable<OwnWrite>, patienceMs: number) =>
 export const isBeingWritten = (thing: string): boolean =>
   [...underWay].some(({ about }) => about.has(thing))
 
+/** Whether this tab just asked for a change to it, and it was refused already. */
+export const isJustRefused = (thing: string): boolean =>
+  Date.now() - (refused.get(thing) ?? 0) < AT_ONCE_MS
+
 /**
  * Sends a change this tab already shows, and lets the lists it changes know about it. Whatever is
  * under way about the same thing goes first: an Undo that overtook its change would lose to it.
@@ -23,9 +29,13 @@ export async function ownWrite<T>(about: readonly string[], send: () => Promise<
   const before = [...underWay].filter((write) => about.some((thing) => write.about.has(thing)))
   const answer = before.length > 0 ? settled(before, WRITE_PATIENCE_MS).then(send) : send()
   const write = { about: new Set(about), answer }
+  const askedAt = Date.now()
   underWay.add(write)
   try {
     return await answer
+  } catch (error) {
+    for (const thing of about) refused.set(thing, askedAt)
+    throw error
   } finally {
     underWay.delete(write)
     landed += 1

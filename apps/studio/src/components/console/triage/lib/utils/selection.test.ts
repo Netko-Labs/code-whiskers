@@ -7,6 +7,7 @@ import {
   entryToOpen,
   isSameAnchor,
   nextSelection,
+  refusedEntry,
   stepFrom,
   wasOpenHere,
 } from './selection'
@@ -41,7 +42,12 @@ const openedIn = (asked: SelectionRequest, anchor: SelectionAnchor | null = null
 
 /** What is open after it was looked at once. */
 function anchored(asked: SelectionRequest): SelectionAnchor {
-  const anchor = anchorOf(asked, nextSelection(asked, null))
+  return anchoredAfter(null, asked)
+}
+
+/** The same for a list that showed something else before. */
+function anchoredAfter(before: SelectionAnchor | null, asked: SelectionRequest): SelectionAnchor {
+  const anchor = anchorOf(asked, nextSelection(asked, before), before)
   if (!anchor) throw new Error('nothing opened')
   return anchor
 }
@@ -125,8 +131,8 @@ describe('what is open', () => {
   })
 
   test('one without a row leaves the anchor where its row was', () => {
-    expect(anchorOf(request(listOf('a')), entryOf('gone'))).toBeNull()
-    expect(anchorOf(request([]), undefined)).toBeNull()
+    expect(anchorOf(request(listOf('a')), entryOf('gone'), null)).toBeNull()
+    expect(anchorOf(request([]), undefined, null)).toBeNull()
   })
 })
 
@@ -167,6 +173,54 @@ describe('back from the page of what was open', () => {
     expect(openedAfter(listOf('a', 'b', 'd'), { view: 'snoozed' })).toBeUndefined()
     expect(openedAfter(listOf('a', 'b', 'd'), { requestedId: undefined })).toBe('a')
     expect(anchorLeft(null, request(before))).toBeNull()
+  })
+})
+
+describe('a decision that was refused', () => {
+  const all = listOf('a', 'b', 'c')
+  const without = listOf('a', 'c')
+  const opened = anchored(request(all, { requestedId: 'b' }))
+  const next = anchoredAfter(opened, request(without, { requestedId: 'b' }))
+  const followed = anchoredAfter(next, request(without, { requestedId: 'c' }))
+  const leadsTo = (anchor: SelectionAnchor, isRefused = true) =>
+    refusedEntry(all, anchor, () => isRefused)?.item.id
+
+  test('leads back from what opened in its place', () => {
+    expect(next.entry.item.id).toBe('c')
+    expect(leadsTo(next)).toBe('b')
+    expect(leadsTo(followed)).toBe('b')
+    expect(leadsTo(followed, false)).toBeUndefined()
+    const implicit = anchored(request(all))
+    expect(leadsTo(anchoredAfter(implicit, request(listOf('b', 'c'))))).toBe('a')
+  })
+
+  test('also when it is back before the address has gone on, which is on its way by then', () => {
+    const back = anchoredAfter(next, request(all, { requestedId: 'b' }))
+    expect(back.entry.item.id).toBe('b')
+    expect(leadsTo(back)).toBe('b')
+  })
+
+  test('leaves a reader alone who picked another one, or looks at another list', () => {
+    const elsewhere: Partial<SelectionRequest>[] = [
+      { requestedId: 'a' },
+      { requestedId: undefined },
+      { requestedId: 'c', view: 'inbox|logs' },
+    ]
+    for (const asked of elsewhere) {
+      expect(anchoredAfter(followed, request(without, asked)).decidedId).toBeNull()
+    }
+    const back = request(without, { requestedId: 'c' })
+    expect(anchorLeft({ anchor: followed, order: ['a', 'c'] }, back)?.decidedId).toBeNull()
+  })
+
+  test('is forgotten by none of the next ones, one after the other', () => {
+    const third = anchoredAfter(followed, request(listOf('a'), { requestedId: 'c' }))
+    expect(third.entry.item.id).toBe('a')
+    expect(leadsTo(third)).toBe('c')
+  })
+
+  test('nothing was decided about what the reader only turned away from', () => {
+    expect(anchoredAfter(opened, request(all, { requestedId: 'c' })).decidedId).toBeNull()
   })
 })
 

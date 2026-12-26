@@ -41,13 +41,36 @@ export const wasOpenHere = (
 
 /** Null for one without a row, whose anchor stays what it was. */
 export function anchorOf(
-  { entries, view, requestedId }: SelectionRequest,
+  request: SelectionRequest,
   selected: TriageEntry | undefined,
+  before: SelectionAnchor | null,
 ): SelectionAnchor | null {
+  const { entries, view, requestedId } = request
   const index = selected ? entries.indexOf(selected) : -1
   if (!selected || index === -1) return null
-  return { view, requestedId, entry: selected, index, isBack: false }
+  const decidedId = decidedBefore(request, selected, before)
+  return { view, requestedId, entry: selected, index, isBack: false, decidedId }
 }
+
+/** What they decided about just before: forgotten once they pick another item, or another list. */
+function decidedBefore(
+  { entries, view, requestedId }: SelectionRequest,
+  { item }: TriageEntry,
+  before: SelectionAnchor | null,
+): string | null {
+  if (before?.view !== view || !wasOpenHere({ requestedId }, before)) return null
+  const { entry, decidedId } = before
+  if (item.id === entry.item.id || item.id === decidedId) return decidedId
+  return entries.some((listed) => listed.item.id === entry.item.id) ? null : entry.item.id
+}
+
+/** Where a decision that was refused leads back to, from what opened by itself after it. */
+export const refusedEntry = (
+  entries: TriageEntry[],
+  anchor: SelectionAnchor | null,
+  isRefused: (entry: TriageEntry) => boolean,
+): TriageEntry | undefined =>
+  entries.find((entry) => entry.item.id === anchor?.decidedId && isRefused(entry))
 
 /**
  * Where to go on in a list that Back returns to: what the address names was open when the list was
@@ -62,7 +85,8 @@ export function anchorLeft(
   const { anchor, order } = left
   const indexes = new Map(entries.map(({ item }, index) => [item.id, index]))
   const near = fromPlace(order, anchor.index).flatMap((id) => indexes.get(id) ?? [])
-  return { ...anchor, requestedId, index: near[0] ?? anchor.index, isBack: true }
+  const index = near[0] ?? anchor.index
+  return { ...anchor, requestedId, index, isBack: true, decidedId: null }
 }
 
 /** What Enter opens: the row with the focus, or what is open, also once its own row is gone. */
@@ -76,7 +100,8 @@ export const isSameAnchor = (a: SelectionAnchor, b: SelectionAnchor | null): boo
   a.view === b?.view &&
   a.requestedId === b.requestedId &&
   a.entry === b.entry &&
-  a.index === b.index
+  a.index === b.index &&
+  a.decidedId === b.decidedId
 
 /** The row that many places on; both ends hold. After one whose row is gone comes what took its place. */
 export function stepFrom(

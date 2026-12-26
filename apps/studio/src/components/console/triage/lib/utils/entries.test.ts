@@ -1,5 +1,14 @@
-import { describe, expect, test } from 'bun:test'
-import { triageKey } from '@/integrations/studio-api'
+import { describe, expect, mock, spyOn, test } from 'bun:test'
+import { updateAlertRule } from '@/integrations/alerts-api'
+import { isJustRefused } from '@/integrations/own-writes'
+import {
+  assignTriage,
+  recordTriage,
+  setIssueLifecycle,
+  type TriageItemRef,
+  triageKey,
+} from '@/integrations/studio-api'
+import { closeWindow, openWindow } from '@/shared/open-window'
 import {
   issueRow,
   itemsOf,
@@ -20,6 +29,7 @@ import {
   matchesFilter,
   matchesWords,
   tabsOf,
+  writtenAs,
 } from './entries'
 
 /** How the list stands when a row leaves it, and what this tab is writing about just then. */
@@ -241,4 +251,33 @@ describe('narrowing', () => {
     expect(labels('inbox', true)).not.toContain('Alerts')
     expect(labels('assigned', false)).not.toContain('Alerts')
   })
+})
+
+test('an item answers for whatever this tab wrote about it, of each kind', async () => {
+  const isRefused = (id: string) =>
+    ITEMS.some((item) => item.id === id && writtenAs(item).some(isJustRefused))
+  const refOf = (id: string) => ITEMS.find((item) => item.id === id)?.triage as TriageItemRef
+  const lifecycle = { status: 'resolved', resolve: { mode: 'now' } } as const
+  const writes: [string, () => Promise<unknown>][] = [
+    [
+      'project:1/new',
+      () => setIssueLifecycle({ scope: 'project:1', issueIds: ['new'], ...lifecycle }),
+    ],
+    ['project:1/mine', () => assignTriage(refOf('project:1/mine'), null)],
+    ['acme/web#7', () => recordTriage({ ...refOf('acme/web#7'), status: 'archived' })],
+    [
+      'project:1/log:feedface01',
+      () => recordTriage({ ...refOf('project:1/log:feedface01'), status: 'archived' }),
+    ],
+    ['alert:rule-1', () => updateAlertRule('rule-1', { isMuted: true })],
+  ]
+  openWindow()
+  spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
+  for (const [id, write] of writes) {
+    expect(isRefused(id)).toBe(false)
+    await expect(write()).rejects.toThrow()
+    expect(isRefused(id)).toBe(true)
+  }
+  mock.restore()
+  closeWindow()
 })

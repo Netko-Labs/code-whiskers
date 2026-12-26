@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, jest, setSystemTime, test } from 'bun:test'
 import { passTime } from '@/shared/pass-time'
-import { WRITE_PATIENCE_MS } from './constants'
-import { isBeingWritten, ownWrite, readPastOwnWrites } from './utils'
+import { AT_ONCE_MS, WRITE_PATIENCE_MS } from './constants'
+import { isBeingWritten, isJustRefused, ownWrite, readPastOwnWrites } from './utils'
 
 /** A server that keeps one list, answers a read with what it held when asked, and takes its time. */
 function serverHolding(...rows: string[]) {
@@ -31,6 +31,7 @@ function serverHolding(...rows: string[]) {
 
 afterEach(() => {
   jest.useRealTimers()
+  setSystemTime()
 })
 
 describe('ownWrite', () => {
@@ -74,6 +75,37 @@ describe('ownWrite', () => {
     stuck.resolve()
     next.resolve()
     await Promise.all([stuck.answer, next.answer])
+  })
+})
+
+describe('isJustRefused', () => {
+  const asked = Date.now()
+  /** A write that takes that long to be refused, and what is said of it right then. */
+  async function refusedAfter(ms: number, ...about: string[]) {
+    setSystemTime(asked)
+    const refusal = Promise.withResolvers<void>()
+    const write = ownWrite(about, () => refusal.promise)
+    expect(about.some(isJustRefused)).toBe(false)
+    setSystemTime(asked + ms)
+    refusal.reject(new Error('refused'))
+    await expect(write).rejects.toThrow('refused')
+    return about.map(isJustRefused)
+  }
+
+  test('for as long as whoever asked is still there', async () => {
+    expect(await refusedAfter(AT_ONCE_MS - 1, 'first', 'second')).toEqual([true, true])
+    expect(isJustRefused('another')).toBe(false)
+    setSystemTime(asked + AT_ONCE_MS)
+    expect(isJustRefused('first')).toBe(false)
+  })
+
+  test('an answer that took longer finds them busy with something else', async () => {
+    expect(await refusedAfter(AT_ONCE_MS, 'late')).toEqual([false])
+  })
+
+  test('what went through was not refused', async () => {
+    await ownWrite(['landed'], () => Promise.resolve())
+    expect(isJustRefused('landed')).toBe(false)
   })
 })
 
