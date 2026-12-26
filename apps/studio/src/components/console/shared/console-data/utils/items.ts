@@ -19,6 +19,10 @@ import { LOG_PATTERNS_READ } from '../values'
 const projectLabel = (projectId: string, project: WhiskersProject | undefined): string =>
   project?.name ?? `project ${projectId}`
 
+/** The end of a snooze is news too, however long ago the last event was. */
+const movedAt = ({ lastSeen, unarchivedAt }: WhiskersIssue): Date =>
+  unarchivedAt && unarchivedAt > lastSeen ? unarchivedAt : lastSeen
+
 /** Whether it waits is the worker's to say: an issue asked for by id is only somebody's. */
 export function issueToConsoleItem(
   issue: WhiskersIssue,
@@ -31,7 +35,7 @@ export function issueToConsoleItem(
     handle: issue.id.slice(0, 8),
     kind: 'error',
     triage: { scope, itemKind: 'issue', itemRef: issue.id },
-    at: issue.lastSeen,
+    at: movedAt(issue),
     title: issue.title,
     repository: project?.repository ?? null,
     projectId: issue.projectId,

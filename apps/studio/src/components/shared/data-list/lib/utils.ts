@@ -1,5 +1,12 @@
 import type { GroupRows, RovingMove, RowPlace } from './types'
-import { FOCUSABLE_ROW, ITEM_SELECTOR, LONGEST_HISTORY, ROW_SELECTOR } from './values'
+import {
+  ADDRESSES_KEPT,
+  FOCUSABLE_ROW,
+  ITEM_SELECTOR,
+  LONGEST_HISTORY,
+  OPEN_ROW,
+  ROW_SELECTOR,
+} from './values'
 
 /** Clamps at both ends: Linear-style lists stop at the edge rather than wrap. */
 export function nextIndex(current: number, move: RovingMove, length: number): number {
@@ -56,11 +63,15 @@ export function placeIn(container: HTMLElement): RowPlace | null {
   return index !== -1 && held ? { held, rows, index } : null
 }
 
+/** The one at `index`, then all below it, then all above it: the nearest first on either side. */
+export const fromPlace = <Row>(rows: Row[], index: number): Row[] => [
+  ...rows.slice(index),
+  ...rows.slice(0, index).reverse(),
+]
+
 /** The same row while it is in the list, else the next one down that still is, else up. */
 function indexInPlace(rows: HTMLElement[], place: RowPlace): number {
-  const below = place.rows.slice(place.index)
-  const above = place.rows.slice(0, place.index).reverse()
-  const kept = [...below, ...above].find((row) => rows.includes(row))
+  const kept = fromPlace(place.rows, place.index).find((row) => rows.includes(row))
   return kept ? rows.indexOf(kept) : 0
 }
 
@@ -77,9 +88,27 @@ export function entryOf(container: HTMLElement, place: RowPlace | null): HTMLEle
   return stops.find(({ tabIndex }) => tabIndex === 0) ?? stops[0]
 }
 
-/** The row that opens `address`. */
-export const rowAt = (container: HTMLElement, address: string): HTMLElement | undefined =>
-  stopsIn(container).find((stop) => stop.getAttribute('href') === address)
+const addressOf = (stop: HTMLElement | undefined) => stop?.getAttribute('href') ?? undefined
+
+/** What the row with the focus opens, then what the rows around it do; none for one without a link. */
+export function addressesFrom(container: HTMLElement): string[] {
+  const stops = stopsIn(container)
+  const index = stops.findIndex(isFocusIn)
+  if (!addressOf(stops[index])) return []
+  return fromPlace(stops, index)
+    .slice(0, ADDRESSES_KEPT)
+    .flatMap((stop) => addressOf(stop) ?? [])
+}
+
+/** The row that opens the first of these that is still in the list. */
+export function rowAt(container: HTMLElement, addresses: string[]): HTMLElement | undefined {
+  const rows = new Map(stopsIn(container).map((stop) => [addressOf(stop), stop]))
+  return addresses.map((address) => rows.get(address)).find((row) => row !== undefined)
+}
+
+/** Whether what this row opens is open beside the list. */
+export const isOpenRow = (item: HTMLElement): boolean =>
+  item.matches(OPEN_ROW) || item.querySelector(OPEN_ROW) !== null
 
 export const lastRowAbove = (container: HTMLElement, button: Node): HTMLElement | undefined =>
   allRowsIn(container)
@@ -97,9 +126,9 @@ export function historyKey(state: unknown): string {
 }
 
 /** Keeps the latest visits, as far back as Back can go. */
-export function noteVisit(visits: Map<string, string>, key: string, address: string): void {
+export function noteVisit<Place>(visits: Map<string, Place>, key: string, place: Place): void {
   visits.delete(key)
-  visits.set(key, address)
+  visits.set(key, place)
   const [oldest] = visits.keys()
   if (visits.size > LONGEST_HISTORY && oldest !== undefined) visits.delete(oldest)
 }

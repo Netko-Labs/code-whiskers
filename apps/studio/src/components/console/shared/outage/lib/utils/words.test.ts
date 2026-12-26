@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { ResponseError } from '@/integrations/observability'
-import { connectionNote, errorReason } from './words'
+import { connectionNote, errorReason, silentParty } from './words'
 
 describe('what the shell says about its servers', () => {
   test('nothing while changes arrive, and nothing before the first connection stands', () => {
@@ -22,6 +22,13 @@ describe('what the shell says about its servers', () => {
   test('only the reason a page gives itself may step back for that page', () => {
     expect(connectionNote('unreachable', 'connected')?.isReason).toBe(true)
     expect(connectionNote('away', 'reconnecting')?.isReason).toBeUndefined()
+  })
+
+  test('a sentence blames the worker only once that is known', () => {
+    expect(silentParty('unreachable')).toBe('Whiskers is not answering')
+    expect(silentParty('degraded')).toBe('Whiskers runs without its database')
+    expect(silentParty('away')).toBe('The server did not answer')
+    expect(silentParty(null)).toBe('The server did not answer')
   })
 
   test('a page that did not load says why, and what has to happen', () => {

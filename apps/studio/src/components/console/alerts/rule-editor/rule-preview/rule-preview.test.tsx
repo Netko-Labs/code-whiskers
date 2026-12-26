@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { renderPage } from '@/shared/render-page'
+import { proseOf, renderPage } from '@/shared/render-page'
 import type { PreviewedRule, RecentMatch } from './lib'
 import { RecentMatches } from './recent-matches'
 import { RulePreview } from './rule-preview'
@@ -22,7 +22,7 @@ const whileSilent = (rule: PreviewedRule) =>
 test('only a rule for any project is promised a save while whiskers is silent', () => {
   expect(whileSilent(RULE)).toContain('The rule can still be saved.')
   const html = whileSilent({ ...RULE, projectIds: ['7'] })
-  expect(html).toContain('Whiskers is not answering')
+  expect(proseOf(html)).toContain('The server did not answer, so this cannot be tried on')
   expect(html).not.toContain('can still be saved')
 })
 

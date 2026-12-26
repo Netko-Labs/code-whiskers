@@ -3,9 +3,12 @@ import type { SignInRequest } from './types'
 import {
   EXPIRED_SIGN_IN_CODES,
   GITHUB_ACCOUNT_PICKER,
+  SIGN_IN_AS_OTHER,
   SIGN_IN_CANCELLED,
+  SIGN_IN_ENDED,
   SIGN_IN_EXPIRED,
   SIGN_IN_FAILED,
+  SIGN_IN_HINT,
   SIGN_IN_NOT_SET_UP,
   SIGN_IN_NOT_STARTED,
 } from './values'
@@ -19,6 +22,12 @@ export function signInRequest({ redirect, account }: SignInSearch): SignInReques
     errorCallbackURL: url,
     ...(account && { additionalParams: GITHUB_ACCOUNT_PICKER }),
   }
+}
+
+/** What stands under the button while nothing failed: why they are here, if they were in. */
+export function captionOf({ account, ended }: SignInSearch): string {
+  if (account) return SIGN_IN_AS_OTHER
+  return ended ? SIGN_IN_ENDED : SIGN_IN_HINT
 }
 
 /** Why nobody was sent to GitHub: without a client id and secret, studio has no such provider. */

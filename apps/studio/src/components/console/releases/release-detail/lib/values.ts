@@ -9,4 +9,4 @@ export const ISSUE_LISTS: Record<ReleaseIssueList, IssueListCopy> = {
 }
 
 export const MISSING_RELEASE =
-  'No release by that version in this project. It may belong to another project, or nothing has reported it yet.'
+  'No event and no deploy has named that version, or it belongs to another project.'

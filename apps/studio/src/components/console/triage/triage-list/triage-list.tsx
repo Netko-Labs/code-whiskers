@@ -7,10 +7,10 @@ import { TriageGroups } from './triage-groups'
 import { TriageListFooter } from './triage-list-footer'
 
 /** The scroller of the page's left half: rows, or why there are none. */
-export function TriageList({ model, open, toolbar, onClear }: TriageListProps) {
+export function TriageList({ model, open, selected, toolbar, onClear }: TriageListProps) {
   const { scope, entries, words, gaps, beyond, isSettled, retry } = model
   const ref = useSelectedRow(open.id)
-  useTriageKeys(entries, open)
+  useTriageKeys({ entries, open, selected })
   // With everything read dealt with, the page asks for the next issues: that is not an empty list.
   const isReading = !scope.isGone && (!isSettled || (!words && beyond.hasMore && !beyond.isError))
 

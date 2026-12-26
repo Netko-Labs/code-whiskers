@@ -2,8 +2,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { usePageKeydown } from '../../../shared/page-keys'
 import { ITEM_ID_ATTRIBUTE } from '../constants'
-import type { OpenPlace, TriageEntry } from '../types'
-import { itemPage, stepFrom } from '../utils'
+import type { TriageKeysInput } from '../types'
+import { entryToOpen, itemPage, stepFrom } from '../utils'
 import { LIST_KEYS } from '../values'
 import { useOpenItem } from './use-open-item'
 
@@ -23,7 +23,8 @@ const isControl = (target: EventTarget | null) =>
  * the list its own keys have moved that by now, and what is open follows it. From outside they take
  * it there: it may be on a link, which enter would follow instead.
  */
-export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: OpenPlace): void {
+export function useTriageKeys({ entries, open, selected }: TriageKeysInput): void {
+  const { id: openId, place } = open
   const navigate = useNavigate()
   const show = useOpenItem()
 
@@ -32,7 +33,7 @@ export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: Ope
       (event) => {
         const focused = focusedId()
         if (event.key === 'Enter') {
-          const opened = entries.find(({ item }) => item.id === (focused ?? openId))
+          const opened = entryToOpen({ entries, selected }, focused)
           const page = opened && itemPage(opened.item)
           if (!page || (!focused && isControl(event.target))) return
           event.preventDefault()
@@ -48,7 +49,7 @@ export function useTriageKeys(entries: TriageEntry[], { id: openId, place }: Ope
         event.preventDefault()
         show(next)
       },
-      [entries, openId, place, navigate, show],
+      [entries, openId, place, selected, navigate, show],
     ),
   )
 }

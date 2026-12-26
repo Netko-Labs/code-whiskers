@@ -1,7 +1,14 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
-import { LoadNote, SaysWhy } from '@/components/shared/empty-state'
+import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
-import { type PreviewResultProps, quietReason, type RulePreviewProps, timesText } from './lib'
+import { OutageSentence, useOutage } from '../../../shared/outage'
+import {
+  isSavable,
+  type PreviewResultProps,
+  quietReason,
+  type RulePreviewProps,
+  timesText,
+} from './lib'
 import { PreviewSkeleton } from './preview-skeleton'
 import { RecentMatches } from './recent-matches'
 import { WeekChart } from './week-chart'
@@ -32,6 +39,8 @@ function PreviewResult({ preview, rule, isRecounting }: PreviewResultProps) {
 
 /** The rule run over the week that really happened, before anyone is told anything. */
 export function RulePreview({ preview, rule }: RulePreviewProps) {
+  const outage = useOutage()
+
   if (preview.status === 'idle') {
     return (
       <Section title="The last 7 days">
@@ -52,10 +61,8 @@ export function RulePreview({ preview, rule }: RulePreviewProps) {
     return (
       <Section title="The last 7 days">
         <LoadNote onRetry={preview.retry}>
-          <SaysWhy>
-            Whiskers is not answering, so this cannot be tried on what happened.
-            {rule.projectIds.length === 0 && ' The rule can still be saved.'}
-          </SaysWhy>
+          <OutageSentence so="this cannot be tried on what happened." />
+          {isSavable(rule, outage) && ' The rule can still be saved.'}
         </LoadNote>
       </Section>
     )

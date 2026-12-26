@@ -21,7 +21,7 @@ export function DecisionDetail({ entry: listed, target }: DecisionDetailProps) {
   const item = useItemNow(listed.item)
   const entry = { ...listed, item }
   const viewerId = useViewer()?.id
-  const actions = useDetailActions(item, target)
+  const actions = useDetailActions(entry, target)
   const said = [standingOf(entry, viewerId), item.log && logLines(item.log)].filter(Boolean)
 
   return (

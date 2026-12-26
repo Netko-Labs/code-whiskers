@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { spreadOf } from './spread'
-import { firstPeriodOf, standingOf } from './standing'
+import { firstPeriodOf, lastChangeOf, standingOf } from './standing'
 import { detailWith, issueWith } from './test-fixtures'
 
 const NOW = new Date('2026-12-24T10:00:00Z')
@@ -100,4 +100,12 @@ describe('spreadOf', () => {
       { key: 'os', value: 'Linux' },
     ])
   })
+})
+
+test('what was done with it last is what a press that came too late is told', () => {
+  const words = (patch: Parameters<typeof issueWith>[0]) => lastChangeOf(issueWith(patch))
+  expect(words({ status: 'resolved' })).toBe('resolved')
+  expect(words({ status: 'archived' })).toBe('archived')
+  expect(words({ status: 'archived', archivedUntil: NOW })).toBe('snoozed')
+  expect(words({})).toBe('reopened')
 })

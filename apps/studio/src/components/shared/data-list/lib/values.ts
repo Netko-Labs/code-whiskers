@@ -3,6 +3,7 @@ import type { RovingMove, RowDensity } from './types'
 export const LIST_SELECTOR = '[data-slot="data-list"], [role="tree"]'
 export const ROW_SELECTOR = '[data-slot="data-row"]'
 export const ITEM_SELECTOR = '[role="listitem"], tr'
+export const OPEN_ROW = '[data-selected="true"]'
 
 export const FOCUSABLE_ROW = 'a[href], button, [tabindex]'
 
@@ -20,6 +21,9 @@ export const ROWS_AT_ONCE = 250
 
 /** How many pages of a tab Safari goes back; other browsers keep fewer. */
 export const LONGEST_HISTORY = 100
+
+/** Of a list that Back may return to: its row, and as many around it as may be dealt with by then. */
+export const ADDRESSES_KEPT = 50
 
 /** The arrows scroll the page until the focus is in the list. */
 export const ENTRY_KEYS = ['j', 'k']

@@ -2,6 +2,7 @@ import { countOf, formatInteger } from '@/components/shared/stats'
 import type { WhiskersLogPattern, WhiskersOverview } from '@/integrations/whiskers'
 import { formatAgo } from '@/shared/format-date'
 import { formatList } from '@/shared/format-names'
+import { upperFirst } from '@/shared/letter-case'
 import { loggedThisHour, placeOf, reasonAndPlace } from '../../../shared/console-data'
 import type { ConsoleItem } from '../../../shared/console-model'
 import { formatUntil } from '../../../shared/issue-lifecycle'
@@ -54,14 +55,24 @@ export function standingOf(
   return `Done${by}${when}. ${next}`
 }
 
+/** What was done with it last, as in "it was moved back". */
+export function lastChangeOf({ done, snoozedUntil }: TriageEntry['status']): string {
+  if (snoozedUntil) return 'snoozed'
+  return done ? 'marked done' : 'moved back'
+}
+
 export const returnsWhen = ({ kind }: ConsoleItem): string =>
   kind === 'review' ? RETURNS_WHEN.review : RETURNS_WHEN.log
+
+/** A message says of what, because the pane is on the next item by then. */
+export const doneMessage = (item: ConsoleItem): string =>
+  `${upperFirst(item.handle)} is done. ${returnsWhen(item)}`
 
 /** Moving it back only shows it again when there is something left to do about it. */
 export const backMessage = ({ handle, isWaiting }: ConsoleItem): string =>
   isWaiting
-    ? `${handle} is back in the inbox`
-    : `${handle} is no longer put away. It shows in the inbox once it needs someone`
+    ? `${upperFirst(handle)} is back in the inbox`
+    : `${upperFirst(handle)} is no longer put away. It shows in the inbox once it needs someone`
 
 /** How many there are, for the top bar; null for none, which the page says, and while nobody knows. */
 export function countText({

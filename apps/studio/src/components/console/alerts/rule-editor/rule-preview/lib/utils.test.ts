@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { PreviewedRule, WeekHistory } from './types'
-import { dayTicks, describeColumn, latestText, peakText, quietReason, timesText } from './utils'
+import {
+  dayTicks,
+  describeColumn,
+  isSavable,
+  latestText,
+  peakText,
+  quietReason,
+  timesText,
+} from './utils'
 
 const STEP_MS = 6 * 3_600_000
 const history = (volumes: number[], start = '2026-12-16T15:00:00'): WeekHistory => ({
@@ -16,6 +24,13 @@ const history = (volumes: number[], start = '2026-12-16T15:00:00'): WeekHistory 
 test('timesText does not claim more than was counted', () => {
   expect(timesText({ count: 1, isCapped: false })).toBe('once')
   expect(timesText({ count: 200, isCapped: true })).toBe('at least 200 times')
+})
+
+test('a save is promised while the worker is away, never while studio is', () => {
+  const rule = { projectIds: [] as string[] } as PreviewedRule
+  expect(isSavable(rule, 'unreachable')).toBe(true)
+  expect(isSavable(rule, 'away')).toBe(false)
+  expect(isSavable({ ...rule, projectIds: ['7'] }, 'unreachable')).toBe(false)
 })
 
 test('a list of the latest few says how many it leaves out', () => {

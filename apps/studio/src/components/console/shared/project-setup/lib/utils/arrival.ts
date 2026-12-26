@@ -80,7 +80,7 @@ export function arrivalWords(
     return { title: `Waiting for a new ${what}`, note: `The last one came ${ago}.` }
   }
   if (state === 'unreachable') {
-    return { title: 'Whiskers is not answering', note: 'Still trying.' }
+    return { title: 'No answer', note: 'Still trying.' }
   }
   if (state === 'checking') return { title: 'Looking for events', note: '' }
   if (signal) {

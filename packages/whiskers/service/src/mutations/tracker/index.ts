@@ -1,6 +1,7 @@
 export * from './create-project'
 export * from './delete-issue'
 export * from './delete-project'
+export { endSnoozes } from './end-snoozes'
 export * from './ingest-event'
 export * from './project-keys'
 export { reportMissedTransitions } from './report-transition'

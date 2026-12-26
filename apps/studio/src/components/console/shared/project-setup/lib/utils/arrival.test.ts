@@ -97,6 +97,10 @@ describe('arrivalWords', () => {
     expect(note).toContain('rules for production stay quiet about it')
   })
 
+  test('no answer blames nobody: who is silent stands over the page', () => {
+    expect(said('unreachable', null)).toEqual({ title: 'No answer', note: 'Still trying.' })
+  })
+
   test('a wait says for what, and when the last one came', () => {
     expect(said('waiting', null).title).toBe('Waiting for the first event')
     expect(said('waiting', event('t', minutesAgo(9), TEST_EVENT_TITLE)).title).toBe(

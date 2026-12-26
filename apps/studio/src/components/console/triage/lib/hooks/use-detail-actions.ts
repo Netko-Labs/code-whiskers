@@ -7,16 +7,18 @@ import {
   type TriageItemRef,
 } from '@/integrations/studio-api'
 import { failureReason } from '@/shared/failure-reason'
+import { upperFirst } from '@/shared/letter-case'
 import { patchTriageCache, restoreTriageCache } from '../../../shared/console-data'
-import type { ConsoleItem } from '../../../shared/console-model'
 import { flash, flashFailure } from '../../../shared/flash'
 import { formatUntil } from '../../../shared/issue-lifecycle'
-import type { Decision, DecisionSubject, Decisions } from '../types'
-import { backMessage, returnsWhen } from '../utils'
+import { decidedSince, handedOnSince, undoOwn } from '../../../shared/own-undo'
+import { useSteadyPress } from '../../../shared/steady-press'
+import type { Decision, DecisionSubject, Decisions, TriageEntry } from '../types'
+import { backMessage, doneMessage, lastChangeOf } from '../utils'
 
 /** By name, because the pane is on the next item by then. */
 const sayWhyNot = (handle: string, error: unknown) =>
-  flashFailure(`${handle} was not changed: ${failureReason(error)}`)
+  flashFailure(`${upperFirst(handle)} was not changed: ${failureReason(error)}`)
 
 /** The pane's own history, also while nothing arrives over realtime. */
 const refreshActivity = (queryClient: QueryClient) =>
@@ -45,13 +47,15 @@ function decide(
   decision: Decision,
   message: string,
 ) {
-  const previous = save(queryClient, subject, decision)
-  flash(message, () =>
+  const before = save(queryClient, subject, decision)
+  const putBack = () =>
     save(queryClient, subject, {
-      status: previous?.status ?? 'open',
-      note: previous?.note ?? undefined,
-      snoozedUntil: previous?.snoozedUntil ?? undefined,
-    }),
+      status: before?.status ?? 'open',
+      note: before?.note ?? undefined,
+      snoozedUntil: before?.snoozedUntil ?? undefined,
+    })
+  flash(message, () =>
+    undoOwn([{ ref: subject.target, before }], (item) => decidedSince(queryClient, item), putBack),
   )
 }
 
@@ -72,28 +76,43 @@ function handOver(
 }
 
 /** Decisions about a review or a log pattern; an issue and an alert bring their own. */
-export function useDetailActions(item: ConsoleItem, target: TriageItemRef): Decisions {
+export function useDetailActions(
+  { item, status }: Pick<TriageEntry, 'item' | 'status'>,
+  target: TriageItemRef,
+): Decisions {
   const queryClient = useQueryClient()
+  const press = useSteadyPress({
+    id: item.id,
+    name: upperFirst(item.handle),
+    standing: lastChangeOf(status),
+  })
 
   return useMemo(() => {
     const subject = { target, handle: item.handle }
     const take = (decision: Decision, message: string) =>
-      decide(queryClient, subject, decision, message)
+      press(() => void decide(queryClient, subject, decision, message))
 
     return {
-      done: () => take({ status: 'archived' }, `Done. ${returnsWhen(item)}`),
+      done: () => take({ status: 'archived' }, doneMessage(item)),
       putBack: () => take({ status: 'open' }, backMessage(item)),
       snooze: (ms) => {
         const snoozedUntil = new Date(Date.now() + ms)
-        take({ status: 'snoozed', snoozedUntil }, `Snoozed until ${formatUntil(snoozedUntil)}`)
+        const until = formatUntil(snoozedUntil)
+        take({ status: 'snoozed', snoozedUntil }, `Snoozed ${item.handle} until ${until}`)
       },
       assignTo: (member) => {
-        const previous = handOver(queryClient, subject, member?.id ?? null)
+        const givenTo = member?.id ?? null
+        const previous = handOver(queryClient, subject, givenTo)
         flash(
           member ? `Assigned ${item.handle} to ${member.name}` : `Unassigned ${item.handle}`,
-          () => void handOver(queryClient, subject, previous),
+          () =>
+            undoOwn(
+              [target],
+              (ref) => handedOnSince(queryClient, ref, givenTo),
+              () => void handOver(queryClient, subject, previous),
+            ),
         )
       },
     }
-  }, [item, target, queryClient])
+  }, [item, target, queryClient, press])
 }

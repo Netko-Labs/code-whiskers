@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
-import { triageQuery } from '@/integrations/studio-api'
+import { type TriageRecord, triageQuery, viewerQuery } from '@/integrations/studio-api'
 import { whiskersIssuesQuery } from '@/integrations/whiskers'
 import { closeWindow, openWindow } from '@/shared/open-window'
 import { renderPage } from '@/shared/render-page'
 import { useConsoleStore } from '../../../use-console-store'
-import { issueRow } from '../../console-fixtures'
+import { issueTriageRef } from '../../console-data'
+import { issueRow, triageRecord, VIEWER } from '../../console-fixtures'
 import type { IssueLifecycleApi } from '../types'
 import { useIssueLifecycle } from './use-issue-lifecycle'
 
@@ -31,6 +32,7 @@ async function lifecycle(answer: () => Response | Promise<Response>) {
   await renderPage(<Page />, {
     seed: (queryClient) => {
       seen.queryClient = queryClient
+      queryClient.setQueryData(viewerQuery().queryKey, VIEWER)
       queryClient.setQueryData(triageQuery().queryKey, [])
       queryClient.setQueryData(LIST, {
         pages: [{ issues: [ISSUE, OTHER], nextCursor: null, total: 2 }],
@@ -48,8 +50,18 @@ async function lifecycle(answer: () => Response | Promise<Response>) {
       api.apply([ISSUE], SNOOZE)
       await Bun.sleep(5)
     },
+    /** What a teammate did about the first issue, as the console hears of it. */
+    heardOfFirst: (patch: Partial<TriageRecord>) =>
+      queryClient.setQueryData(triageQuery().queryKey, [
+        triageRecord({ ...issueTriageRef(ISSUE), ...patch }),
+      ]),
+    undo: async () => {
+      useConsoleStore.getState().toast?.onUndo?.()
+      await Bun.sleep(5)
+    },
     isStale: (queryKey: readonly unknown[]) => queryClient.getQueryState(queryKey)?.isInvalidated,
     statusNow: (at = 0) => queryClient.getQueryData(LIST)?.pages[0]?.issues[at]?.status,
+    assigneeNow: () => queryClient.getQueryData(triageQuery().queryKey)?.[0]?.assigneeUserId,
   }
 }
 
@@ -82,6 +94,36 @@ test('a change nobody took goes back, says of which issue and why, and asks for 
   expect(page.statusNow()).toBe('unresolved')
   expect(page.isStale(triageQuery().queryKey)).toBe(false)
   expect(useConsoleStore.getState().toast?.message).toStartWith(`${ISSUE.title} was not snoozed: `)
+})
+
+describe('an undo', () => {
+  const mirrored = () => Response.json({ issues: [], mirrored: true })
+  const Left = 'Undone for 1 of 2. Teo Varga changed the rest since.'
+
+  test('takes back both of two issues nobody else touched', async () => {
+    const page = await lifecycle(mirrored)
+    page.api.apply([ISSUE, OTHER], RESOLVE)
+    await page.undo()
+    expect(page.asked).toEqual(['resolved issue-1,issue-2', 'unresolved issue-1,issue-2'])
+  })
+
+  test('leaves the issue a teammate decided about since, and says who', async () => {
+    const page = await lifecycle(mirrored)
+    page.api.apply([ISSUE, OTHER], RESOLVE)
+    page.heardOfFirst({ decidedByUserId: 'u-teo', decidedByName: 'Teo Varga', status: 'archived' })
+    await page.undo()
+    expect(page.asked).toEqual(['resolved issue-1,issue-2', 'unresolved issue-2'])
+    expect(useConsoleStore.getState().toast?.message).toBe(Left)
+  })
+
+  test('leaves the issue somebody took since', async () => {
+    const page = await lifecycle(() => Response.json({ ok: true }))
+    page.api.assign([ISSUE], null)
+    page.heardOfFirst({ assigneeUserId: 'u-teo' })
+    await page.undo()
+    expect(page.assigneeNow()).toBe('u-teo')
+    expect(useConsoleStore.getState().toast?.message).toStartWith('Not undone: ')
+  })
 })
 
 describe('a change that is still under way', () => {

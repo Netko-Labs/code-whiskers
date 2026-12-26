@@ -32,10 +32,18 @@ export function issueTriageRef(issue: Pick<WhiskersIssue, 'id' | 'projectId'>): 
   return { scope: `project:${issue.projectId}`, itemKind: 'issue', itemRef: issue.id }
 }
 
-/** An issue is snoozed by archiving it until a day; everything else has a snooze of its own. */
-function snoozeEnd({ issue }: ConsoleItem, record: TriageRecord | undefined): Date | null {
+/**
+ * An issue is snoozed by archiving it until a time, and Whiskers brings it back within a minute of
+ * that: until then it is under Snoozed, not nowhere. Every other snooze ends by the clock.
+ */
+function snoozeEnd(
+  { issue }: ConsoleItem,
+  record: TriageRecord | undefined,
+  now: Date,
+): Date | null {
   if (issue) return issue.status === 'archived' ? issue.archivedUntil : null
-  return record?.status === 'snoozed' ? record.snoozedUntil : null
+  const end = record?.status === 'snoozed' ? record.snoozedUntil : null
+  return end && end > now ? end : null
 }
 
 /** A decision on a review or a log pattern is older news once the item moved again after it. */
@@ -51,8 +59,7 @@ export function statusFor(
   now: Date,
 ): TriageStatus {
   const record = item.triage ? records.get(triageKey(item.triage)) : undefined
-  const end = snoozeEnd(item, record)
-  const snoozedUntil = end && end > now ? end : null
+  const snoozedUntil = snoozeEnd(item, record, now)
   const status = { ...UNDECIDED, done: !snoozedUntil && isPutAway(item, record), snoozedUntil }
   if (!record) return status
   const isDecided = record.status !== 'open'

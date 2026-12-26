@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { GITHUB_AWAY } from '@code-whiskers/studio-domain'
+import { GITHUB_AWAY, GITHUB_SPENT } from '@code-whiskers/studio-domain'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { alertFiringsQuery, alertPreviewQuery, alertRulesQuery } from '@/integrations/alerts-api'
 import { ResponseError } from '@/integrations/observability'
@@ -147,7 +147,10 @@ test('a sync nobody asked for names what someone can mend, else what it leaves o
   expect(uncheckedNote(cut, true)).toBe(open)
   expect(uncheckedNote(refused, false)).toBeNull()
   expect(uncheckedNote(cut, false)).toBe(open)
-  const away = new ResponseError(`${GITHUB_AWAY}.`, 424)
-  expect(uncheckedNote(away, true)).toBe(open)
-  expect(uncheckedNote(away, false)).toBe(open)
+  // The wait of a used up limit is said once, on "Sync now": here it would stand and go stale.
+  for (const reason of [`${GITHUB_AWAY}.`, `${GITHUB_SPENT}, try again in 23 minutes.`]) {
+    const passing = new ResponseError(reason, 424)
+    expect(uncheckedNote(passing, true)).toBe(open)
+    expect(uncheckedNote(passing, false)).toBe(open)
+  }
 })

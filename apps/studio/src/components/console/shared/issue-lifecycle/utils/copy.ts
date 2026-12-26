@@ -1,4 +1,5 @@
 import { countOf } from '@/components/shared/stats'
+import type { Member } from '@/integrations/studio-api'
 import { loudestBadge, type WhiskersIssue } from '@/integrations/whiskers'
 import { failureReason } from '@/shared/failure-reason'
 import { DAY_MS, formatAgo, formatDay, formatMessageTime } from '@/shared/format-date'
@@ -14,6 +15,14 @@ export function clip(title: string): string {
 function nameOf(issues: Pick<WhiskersIssue, 'title'>[]): string {
   const [only] = issues
   return issues.length === 1 && only ? clip(only.title) : countOf(issues.length, 'issue')
+}
+
+export function assignedMessage(
+  issues: Pick<WhiskersIssue, 'title'>[],
+  member: Pick<Member, 'name'> | null,
+): string {
+  const what = nameOf(issues)
+  return member ? `Assigned ${what} to ${member.name}` : `Unassigned ${what}`
 }
 
 /** What was not done, to which or to how many, and why: by now the page may be on another one. */
@@ -49,11 +58,7 @@ export function formatUntil(until: Date, now = new Date()): string {
 }
 
 function archivedNote(issue: WhiskersIssue, now: Date): string {
-  if (issue.archivedUntil) {
-    // Time alone brings nothing back: ingest ends a snooze with the first event after it.
-    const isOver = issue.archivedUntil <= now
-    return `snoozed until ${isOver ? 'its next event' : formatUntil(issue.archivedUntil, now)}`
-  }
+  if (issue.archivedUntil) return `snoozed until ${formatUntil(issue.archivedUntil, now)}`
   if (issue.archiveUntilEvents !== null) {
     const left = Math.max(1, issue.archiveUntilEvents - issue.eventCount)
     return `archived until ${countOf(left, 'more event')}`

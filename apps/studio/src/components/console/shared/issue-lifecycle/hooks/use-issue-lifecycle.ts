@@ -1,6 +1,5 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { countOf } from '@/components/shared/stats'
 import {
   assignTriageMany,
   type IssueLifecycleInput,
@@ -16,9 +15,11 @@ import {
   restoreTriageCache,
 } from '../../console-data'
 import { flash, flashFailure } from '../../flash'
+import { decidedSince, handedOnSince, undoOwn } from '../../own-undo'
 import type { Assignment, IssueCacheSnapshot, IssueLifecycleApi, LifecycleAction } from '../types'
 import {
   applyAction,
+  assignedMessage,
   assignRequests,
   changeOf,
   failedIssueIds,
@@ -74,14 +75,20 @@ function applyLifecycle(
   if (issues.length === 0) return
   const now = new Date()
   const next = new Map(issues.map((issue) => [issue.id, applyAction(issue, action, now)]))
-  const previous = new Map(issues.map((issue) => [issue.id, issue]))
+  const decided = issues.map((issue) => {
+    const ref = issueTriageRef(issue)
+    return { issue, ref, before: readTriage(queryClient, ref) }
+  })
+  const putBack = (own: WhiskersIssue[]) => {
+    const previous = new Map(own.map((issue) => [issue.id, issue]))
+    const shown = rewrite(queryClient, previous)
+    void send(queryClient, 'put back', own, restoreRequests(own), shown)
+  }
   const undo = () =>
-    void send(
-      queryClient,
-      'put back',
-      issues,
-      restoreRequests(issues),
-      rewrite(queryClient, previous),
+    undoOwn(
+      decided,
+      (item) => decidedSince(queryClient, item),
+      (own) => putBack(own.map(({ issue }) => issue)),
     )
   void send(
     queryClient,
@@ -126,18 +133,22 @@ async function sendAssignments(queryClient: QueryClient, assignments: Assignment
 
 function assignLifecycle(queryClient: QueryClient, issues: WhiskersIssue[], member: Member | null) {
   if (issues.length === 0) return
+  const givenTo = member?.id ?? null
   const before = issues.map((issue) => ({
     issue,
     assigneeUserId: readTriage(queryClient, issueTriageRef(issue))?.assigneeUserId ?? null,
   }))
   void sendAssignments(
     queryClient,
-    issues.map((issue) => ({ issue, assigneeUserId: member?.id ?? null })),
+    issues.map((issue) => ({ issue, assigneeUserId: givenTo })),
   )
-  const what = issues.length === 1 ? 'the issue' : countOf(issues.length, 'issue')
-  flash(member ? `Assigned ${what} to ${member.name}` : `Unassigned ${what}`, () => {
-    void sendAssignments(queryClient, before)
-  })
+  flash(assignedMessage(issues, member), () =>
+    undoOwn(
+      before,
+      ({ issue }) => handedOnSince(queryClient, issueTriageRef(issue), givenTo),
+      (own) => void sendAssignments(queryClient, own),
+    ),
+  )
 }
 
 /** Optimistic lifecycle and assignee changes, each with an undo in the console toast. */

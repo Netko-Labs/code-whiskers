@@ -15,6 +15,7 @@ export function openRealtimeConnection({
   onState,
   onTopics,
   onReconnect,
+  subscribeToOnline,
   retryDelayMs = reconnectDelayMs,
   silenceLimitMs = SILENCE_LIMIT_MS,
 }: RealtimeConnectionOptions): () => void {
@@ -58,6 +59,7 @@ export function openRealtimeConnection({
   }
 
   function connect() {
+    retry = undefined
     const current = createSocket()
     socket = current
     watchSilence()
@@ -84,11 +86,20 @@ export function openRealtimeConnection({
     }
   }
 
+  // An open socket may have survived the gap; whether it did shows in its silence.
+  const unsubscribe = subscribeToOnline(() => {
+    if (retry === undefined) return
+    clearTimeout(retry)
+    attempt = 0
+    connect()
+  })
+
   onState('connecting')
   connect()
   return () => {
     isStopped = true
     clearTimeout(retry)
+    unsubscribe()
     drop()
   }
 }

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { triageActivity, triageState, user } from '@code-whiskers/studio-domain'
+import {
+  type IssueTransitionBody,
+  triageActivity,
+  triageState,
+  user,
+} from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { recordIssueTransition } from '../src/mutations'
@@ -8,10 +13,10 @@ const ISSUE = '6762076c-880a-40ba-ac33-2830f16207d5'
 const EVENT = '0b6c0f0e-6d0a-4a56-9a0e-3a3f6f1f9a11'
 const MINUTE = 60_000
 
-const regression = (patch: { eventId?: string; at?: Date } = {}) => ({
+const regression = (patch: Partial<IssueTransitionBody> = {}): IssueTransitionBody => ({
   issueId: ISSUE,
   projectId: '1',
-  kind: 'regressed' as const,
+  kind: 'regressed',
   eventId: EVENT,
   release: 'web@2',
   ...patch,
@@ -28,7 +33,7 @@ const resolvedBy = (userId: string, updatedAt: Date) =>
     updatedAt,
   })
 
-const record = (body: ReturnType<typeof regression>) =>
+const record = (body: IssueTransitionBody) =>
   db.transaction((tx) => recordIssueTransition(tx, body))
 
 const state = async () => (await db.select().from(triageState))[0]
@@ -85,5 +90,17 @@ describe('recordIssueTransition', () => {
     await record(regression())
     await record(regression({ eventId: crypto.randomUUID() }))
     expect(await timeline()).toHaveLength(2)
+  })
+
+  test('a snooze that was over is one entry as well, however often it is told', async () => {
+    const at = new Date(Date.now() - MINUTE)
+    const over = regression({ kind: 'unarchived', eventId: null, release: null, at })
+    expect(await record(over)).toBe(true)
+    expect(await record(over)).toBe(false)
+    expect(await record({ ...over, at: new Date(at.getTime() + MINUTE) })).toBe(true)
+    expect(await timeline()).toMatchObject([
+      { kind: 'unarchived', createdAt: at, data: { eventId: null, release: null } },
+      { kind: 'unarchived' },
+    ])
   })
 })

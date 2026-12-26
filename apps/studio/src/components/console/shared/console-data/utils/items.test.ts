@@ -45,6 +45,14 @@ describe('why an issue is here', () => {
     expect(issue({ badges: [], eventCount: 1 })).toBe('1 event')
   })
 
+  test('one whose snooze is over moved then, not when it was last seen', () => {
+    const [seen, back] = [new Date('2026-12-01T10:00:00Z'), new Date('2026-12-09T10:00:00Z')]
+    const at = (patch: Partial<WhiskersIssue>) => issueToConsoleItem(issueRow(patch), undefined).at
+    expect(at({ lastSeen: seen, unarchivedAt: back })).toEqual(back)
+    expect(at({ lastSeen: back, unarchivedAt: seen })).toEqual(back)
+    expect(at({ lastSeen: seen, unarchivedAt: null })).toEqual(seen)
+  })
+
   test('the log lines that repeat its message are counted with it', () => {
     const item = issueToConsoleItem(issueRow({ badges: ['regressed'] }), undefined)
     const echoes = [patternRow({ hourly: [2, 1] }), patternRow({ hourly: [4] })]

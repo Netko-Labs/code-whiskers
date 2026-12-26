@@ -16,6 +16,7 @@ export function parseSignInSearch(search: Record<string, unknown>): SignInSearch
     redirect: consolePathOf(search.redirect),
     error: typeof search.error === 'string' ? search.error : undefined,
     account: search.account === 'other' ? search.account : undefined,
+    ended: String(search.ended) === 'true' || undefined,
   }
 }
 

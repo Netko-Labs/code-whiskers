@@ -2,10 +2,9 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { IconBrandGithub } from '@tabler/icons-react'
 import { StateRing } from '@/components/shared/status'
 import {
+  captionOf,
   type GithubSignInProps,
-  SIGN_IN_AS_OTHER,
   SIGN_IN_GITHUB,
-  SIGN_IN_HINT,
   SIGN_IN_LEAVING,
   useSignIn,
 } from './lib'
@@ -30,10 +29,8 @@ export function GithubSignIn({ search }: GithubSignInProps) {
             <StateRing state="broken" tone="warning" className="mt-0.5" />
             {failure}
           </span>
-        ) : search.account ? (
-          SIGN_IN_AS_OTHER
         ) : (
-          SIGN_IN_HINT
+          captionOf(search)
         )}
       </p>
     </div>

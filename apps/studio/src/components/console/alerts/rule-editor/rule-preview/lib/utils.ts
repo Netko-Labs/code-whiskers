@@ -1,6 +1,7 @@
 import { countOf, formatInteger } from '@/components/shared/stats'
 import type { AlertPreview } from '@/integrations/alerts-api'
 import { formatMessageTime, formatWeekday, HOUR_MS } from '@/shared/format-date'
+import type { Outage } from '../../../../shared/outage'
 import { spellMinutes } from '../../../shared/rule-copy'
 import type { DayTick, PreviewCount, PreviewedRule, WeekBucket, WeekHistory } from './types'
 import { TICK_ROOM, UNIT_NOUN } from './values'
@@ -46,6 +47,10 @@ export function quietReason(
   const [who, what] = triggers.includes('error_rate') ? ['project', 'error'] : ['issue', 'event']
   return `The busiest ${who} got ${countOf(peak, what)} in ${spellMinutes(windowMinutes)}.`
 }
+
+/** Studio keeps the rules; it asks the worker only about the projects that one names. */
+export const isSavable = (rule: PreviewedRule, outage: Outage | null): boolean =>
+  rule.projectIds.length === 0 && outage !== 'away'
 
 /** The tallest column, with the hours it covers: a rule's own window is another one. */
 export function peakText({ buckets, stepMs }: WeekHistory): string {

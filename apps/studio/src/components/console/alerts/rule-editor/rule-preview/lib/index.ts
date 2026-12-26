@@ -2,6 +2,7 @@ export type * from './types'
 export {
   dayTicks,
   describeColumn,
+  isSavable,
   latestText,
   peakText,
   quietReason,

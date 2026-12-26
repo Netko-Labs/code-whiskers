@@ -37,14 +37,14 @@ export const issuesById = (ids: string[]): IssueListParams => ({
 const isClosed = ({ status }: TriageRecord) => status === 'resolved' || status === 'archived'
 
 /**
- * Put away until a day that is still to come; the other archives have no day to come back on.
- * Decisions from before issues were archived until a day say `snoozed`.
+ * Put away until a time; the other archives have none to come back on. Whiskers ends the snooze of
+ * an issue, and until it did, one whose time is up is still away. Decisions from before issues were
+ * archived until a time say `snoozed`.
  */
 export function isAwayUntil(record: TriageRecord, now: Date): boolean {
-  const { status, archiveMode, archiveValue, snoozedUntil } = record
+  const { status, archiveMode, snoozedUntil } = record
   if (status === 'snoozed') return !!snoozedUntil && snoozedUntil > now
-  if (status !== 'archived' || archiveMode !== 'until' || !archiveValue) return false
-  return new Date(archiveValue) > now
+  return status === 'archived' && archiveMode === 'until'
 }
 
 /**

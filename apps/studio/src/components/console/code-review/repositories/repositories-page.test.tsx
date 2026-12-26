@@ -146,7 +146,7 @@ describe('where Whiskers works', () => {
 })
 
 describe('when something is not known', () => {
-  test('a worker that is away is said once, and no repository is called unread', async () => {
+  test('what did not come is said once, and no repository is called unread', async () => {
     const { words } = await read(
       listed([WEB, API], (queryClient) => {
         const { queryKey } = whiskersReviewedRepositoriesQuery()
@@ -155,7 +155,7 @@ describe('when something is not known', () => {
       }),
     )
     expect(words).toContain(
-      'Whiskers is not answering, so nobody can say when each was last reviewed.',
+      'The server did not answer, so nobody can say when each was last reviewed.',
     )
     expect(words).not.toContain('Never')
   })

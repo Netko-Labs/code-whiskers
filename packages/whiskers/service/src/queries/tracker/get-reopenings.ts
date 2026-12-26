@@ -24,7 +24,7 @@ export async function getReopenings(since: Date): Promise<Reopening[]> {
     .sort((a, b) => a.at.getTime() - b.at.getTime())
 }
 
-/** The event it came back on: the newest one there was by then. */
+/** The newest event there was by then: the one it came back on, unless its snooze was over. */
 export async function getReopeningCause({
   issueId,
   at,

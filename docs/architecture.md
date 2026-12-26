@@ -438,8 +438,8 @@ because the event it came with is the first one retention deletes. `culprit` is 
 app's own code in the newest event that had one. The columns of the lifecycle mirror what studio
 decided: `status`, `resolved_at`, `resolved_in_release`, `archived_until`, and
 `archive_until_events` and `archive_until_users`, which are totals to reach. `regressed_at` and
-`unarchived_at` are the last time a resolve did not hold and an archive ran out, which is when the
-event arrived that showed it; a later decision keeps both.
+`unarchived_at` are the last time a resolve did not hold and an archive ran out: when the event
+arrived that showed it, or when a snooze was over. A later decision keeps both.
 
 **`event`** is one error as the SDK sent it, unique by `project_id` and `event_id`, so a retry is
 stored once. `user_key` is a hash of the user's id, else email, else IP, else name: counting people
@@ -550,6 +550,9 @@ sequenceDiagram
   `mirrored: false`, and sends it again every half minute. Until then the lists show the issue as it
   was. One that the worker refuses holds up no other, and waits twice as long before each new try,
   an hour at most.
+- **A snooze ends with its time**, whether the error happened again or not: the worker looks once a
+  minute (`endSnoozes`), and the issue is in the inbox again. Every other archive ends with the
+  event that fulfils it.
 - **Resolved in the next release** remembers the project's newest release, which an old client that
   failed last is not. An event brings the issue back only when its release is another one *and* first
   reached the project after the decision. An issue whose events name no release is resolved now, and
@@ -558,8 +561,9 @@ sequenceDiagram
   worker puts that back instead of deciding again.
 - **The way back is told at once, then every minute until studio answers.** What the worker did not
   get to say before it was stopped, the next one says: it looks 15 minutes back, as for the alerts.
-  The entry carries the id of the event behind it, so a repeat changes nothing and a late one leaves
-  a newer decision alone. The timeline and the alerts of a regression are one transaction.
+  The entry carries the id of the event behind it, or of the moment a snooze was over, so a repeat
+  changes nothing and a late one leaves a newer decision alone. The timeline and the alerts of a
+  regression are one transaction.
 
 ## Alerts
 

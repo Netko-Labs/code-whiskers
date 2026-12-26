@@ -24,13 +24,22 @@ class FakeSocket implements RealtimeSocket {
   }
 }
 
-type Overrides = { isSessionAlive?: () => Promise<boolean>; silenceLimitMs?: number }
+type Overrides = {
+  isSessionAlive?: () => Promise<boolean>
+  silenceLimitMs?: number
+  waitMs?: number
+}
 
-function start({ isSessionAlive = async () => true, silenceLimitMs = 60_000 }: Overrides = {}) {
+function start({
+  isSessionAlive = async () => true,
+  silenceLimitMs = 60_000,
+  waitMs = 0,
+}: Overrides = {}) {
   const sockets: FakeSocket[] = []
   const states: RealtimeState[] = []
   const topics: RealtimeTopic[][] = []
   const attempts: number[] = []
+  const online = new Set<() => void>()
   let reconnects = 0
   const stop = openRealtimeConnection({
     createSocket: () => {
@@ -44,9 +53,13 @@ function start({ isSessionAlive = async () => true, silenceLimitMs = 60_000 }: O
     onReconnect: () => {
       reconnects += 1
     },
+    subscribeToOnline: (onOnline) => {
+      online.add(onOnline)
+      return () => online.delete(onOnline)
+    },
     retryDelayMs: (attempt) => {
       attempts.push(attempt)
-      return 0
+      return waitMs
     },
     silenceLimitMs,
   })
@@ -55,7 +68,19 @@ function start({ isSessionAlive = async () => true, silenceLimitMs = 60_000 }: O
     if (!socket) throw new Error('no socket was opened')
     return socket
   }
-  return { sockets, states, topics, attempts, latest, stop, reconnects: () => reconnects }
+  const comeOnline = () => {
+    for (const onOnline of online) onOnline()
+  }
+  return {
+    sockets,
+    states,
+    topics,
+    attempts,
+    latest,
+    stop,
+    comeOnline,
+    reconnects: () => reconnects,
+  }
 }
 
 const settle = () => passTime(5)
@@ -151,6 +176,42 @@ describe('openRealtimeConnection', () => {
     expect(connection.attempts).toEqual([0, 1, 2, 0])
     expect(connection.topics).toEqual([['logs']])
     connection.stop()
+  })
+
+  test('a network that is back ends the wait for the next try, and the waits start over', async () => {
+    const connection = start({ waitMs: 30_000 })
+    connection.latest().receive({ type: 'ready' })
+    connection.latest().hangUp()
+    await passTime(30_000)
+    connection.latest().hangUp()
+    expect(connection.attempts).toEqual([0, 1])
+    expect(connection.sockets).toHaveLength(2)
+
+    connection.comeOnline()
+    expect(connection.sockets).toHaveLength(3)
+    connection.latest().hangUp()
+    expect(connection.attempts).toEqual([0, 1, 0])
+    connection.comeOnline()
+    connection.latest().receive({ type: 'ready' })
+    expect(connection.states.at(-1)).toBe('connected')
+    await passTime(30_000)
+    expect(connection.sockets).toHaveLength(4)
+    connection.stop()
+  })
+
+  test('a connection that lived through the gap is kept, and one that was ended stays so', async () => {
+    const connection = start()
+    connection.latest().hangUp()
+    await settle()
+    connection.latest().receive({ type: 'ready' })
+    connection.comeOnline()
+    expect(connection.sockets).toHaveLength(2)
+    expect(connection.states.at(-1)).toBe('connected')
+
+    connection.latest().hangUp()
+    connection.stop()
+    connection.comeOnline()
+    expect(connection.sockets).toHaveLength(2)
   })
 
   test('nothing is retried or reported once it is stopped', async () => {

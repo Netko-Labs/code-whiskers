@@ -143,11 +143,12 @@ export type IssueDeleteRequest = z.infer<typeof IssueDeleteRequestSchema>
 /** What whiskers answers; false says there was no such issue any more. */
 export const IssueDeletedSchema = z.object({ deleted: z.boolean() })
 
-/** Whiskers → studio: ingest reopened an issue a human had resolved or archived. */
+/** Whiskers → studio: an issue a human had resolved or archived is open again. */
 export const IssueTransitionBodySchema = z.object({
   issueId: z.guid(),
   projectId: z.string().min(1).max(200),
   kind: z.enum(ISSUE_TRANSITIONS),
+  /** The event it came back on; null when its snooze was over. */
   eventId: z.string().max(200).nullish(),
   /** When it happened; the post can be minutes later when studio was away. */
   at: z.coerce.date().optional(),

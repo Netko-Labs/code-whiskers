@@ -64,7 +64,7 @@ export function QuietWindow({
     </Link>
   ) : (
     <Link to="/console/projects" className={LINK}>
-      Check the projects' keys
+      Check the projects’ keys
     </Link>
   )
 

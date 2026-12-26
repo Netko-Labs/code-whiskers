@@ -65,6 +65,12 @@ export type SelectionAnchor = {
   index: number
 }
 
+/** What was open when its list was left, and the ids of that list from first to last. */
+export type LeftSelection = {
+  anchor: SelectionAnchor
+  order: string[]
+}
+
 export type SelectionRequest = {
   entries: TriageEntry[]
   view: string
@@ -78,6 +84,13 @@ export type SelectionRequest = {
 export type OpenPlace = {
   id: string | undefined
   place: number
+}
+
+export type TriageKeysInput = {
+  entries: TriageEntry[]
+  open: OpenPlace
+  /** What is open, also when no row of the list is left for it. */
+  selected: TriageEntry | undefined
 }
 
 export type Selection = {
@@ -176,6 +189,7 @@ export type TriageToolbarProps = {
 export type TriageListProps = {
   model: TriageModel
   open: OpenPlace
+  selected: TriageEntry | undefined
   /** On a phone it scrolls away with the rows. */
   toolbar: ReactNode
   onClear: () => void

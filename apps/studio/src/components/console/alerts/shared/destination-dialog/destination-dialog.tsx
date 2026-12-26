@@ -17,7 +17,7 @@ export function DestinationDialog({
       description={
         destination
           ? 'Rules that tell it keep doing so, under its new name or at its new address.'
-          : 'A webhook URL is a credential: studio encrypts it and never shows it again.'
+          : 'A webhook URL is a credential: it is stored encrypted and never shown again.'
       }
       returnTo={destination ? undefined : returnTo}
     >

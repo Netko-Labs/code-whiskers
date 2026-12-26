@@ -13,9 +13,11 @@ import {
   backMessage,
   countText,
   dayNote,
+  doneMessage,
   goneNote,
   hourColumns,
   isClosedSince,
+  lastChangeOf,
   logLines,
   returnsWhen,
   rowLine,
@@ -182,4 +184,19 @@ describe('countText', () => {
       expect(said(null, isDone)).toBeNull()
     }
   })
+})
+
+test('what was done with it last is what a press that came too late is told', () => {
+  const words = (patch: Partial<TriageStatus>) => lastChangeOf(entry(PULL, patch).status)
+  expect(words({ done: true })).toBe('marked done')
+  expect(words({ snoozedUntil: minutes(30) })).toBe('snoozed')
+  expect(words({})).toBe('moved back')
+})
+
+test('a message says of what, because the next item is open by then', () => {
+  expect(doneMessage(PULL)).toBe(
+    '#7 is done. It returns when Whiskers reviews the pull request again.',
+  )
+  expect(doneMessage(LOG)).toMatch(/^Log \w+ is done\. It returns when it is logged again\.$/)
+  expect(backMessage(LOG)).toMatch(/^Log \w+ is back in the inbox$/)
 })

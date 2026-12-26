@@ -4,10 +4,16 @@ import { type Member, type ResolveMode, triageKey, triageQuery } from '@/integra
 import type { WhiskersIssue } from '@/integrations/whiskers'
 import { issueTriageRef } from '../../../shared/console-data'
 import { useRetryFailed } from '../../../shared/failed-reads'
-import { type ArchiveChoice, useIssueLifecycle } from '../../../shared/issue-lifecycle'
+import {
+  type ArchiveChoice,
+  clip,
+  type LifecycleAction,
+  useIssueLifecycle,
+} from '../../../shared/issue-lifecycle'
 import { useKeyedMenus, usePageKeydown } from '../../../shared/page-keys'
+import { useSteadyPress } from '../../../shared/steady-press'
 import type { IssueActionMenu, IssueActionsState } from '../types'
-import { readStatusOf } from '../utils'
+import { lastChangeOf, readStatusOf } from '../utils'
 
 /**
  * The header's actions and their keys: e resolves, or reopens what was put away; shift+e resolves in
@@ -20,16 +26,21 @@ export function useIssueActions(issue: WhiskersIssue): IssueActionsState {
   const { open, menuProps } = useKeyedMenus<IssueActionMenu>()
   const key = triageKey(issueTriageRef(issue))
   const isOpen = issue.status === 'unresolved'
+  const press = useSteadyPress({
+    id: issue.id,
+    name: clip(issue.title),
+    standing: lastChangeOf(issue),
+  })
 
-  const actions = useMemo(
-    () => ({
-      resolve: (mode: ResolveMode) => lifecycle.apply([issue], { kind: 'resolve', mode }),
-      archive: (choice: ArchiveChoice) => lifecycle.apply([issue], { kind: 'archive', choice }),
-      reopen: () => lifecycle.apply([issue], { kind: 'unresolve' }),
+  const actions = useMemo(() => {
+    const decide = (action: LifecycleAction) => press(() => lifecycle.apply([issue], action))
+    return {
+      resolve: (mode: ResolveMode) => decide({ kind: 'resolve', mode }),
+      archive: (choice: ArchiveChoice) => decide({ kind: 'archive', choice }),
+      reopen: () => decide({ kind: 'unresolve' }),
       assign: (member: Member | null) => lifecycle.assign([issue], member),
-    }),
-    [issue, lifecycle],
-  )
+    }
+  }, [issue, lifecycle, press])
 
   usePageKeydown(
     useCallback(

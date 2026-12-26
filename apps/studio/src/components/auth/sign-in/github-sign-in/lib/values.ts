@@ -2,6 +2,7 @@ export const SIGN_IN_GITHUB = 'Continue with GitHub'
 export const SIGN_IN_LEAVING = 'Opening GitHub…'
 export const SIGN_IN_HINT =
   'Signing in reads your GitHub profile and email, and whether you belong to an account connected here.'
+export const SIGN_IN_ENDED = 'Your session ended. Sign in to go on where you were.'
 export const SIGN_IN_AS_OTHER = 'You are signed out. GitHub will ask which account to use.'
 
 export const GITHUB_ACCOUNT_PICKER = { prompt: 'select_account' }

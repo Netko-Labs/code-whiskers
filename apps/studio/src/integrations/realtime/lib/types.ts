@@ -27,6 +27,8 @@ export type RealtimeConnectionOptions = {
   onTopics: (topics: RealtimeTopic[]) => void
   /** Whatever changed while the socket was down was never announced. */
   onReconnect: () => void
+  /** Calls back each time the browser has a network again; returns how to stop that. */
+  subscribeToOnline: (onOnline: () => void) => () => void
   retryDelayMs?: (attempt: number) => number
   silenceLimitMs?: number
 }

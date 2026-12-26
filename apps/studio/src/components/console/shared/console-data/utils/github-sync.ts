@@ -1,4 +1,4 @@
-import { GITHUB_AWAY } from '@code-whiskers/studio-domain'
+import { GITHUB_AWAY, GITHUB_SPENT } from '@code-whiskers/studio-domain'
 import type { Query, QueryClient } from '@tanstack/react-query'
 import { isNoAnswer, ResponseError } from '@/integrations/observability'
 import { organizationsQuery, repositoriesQuery, STUDIO_QUERY_KEY } from '@/integrations/studio-api'
@@ -47,8 +47,8 @@ export async function refetchAfterSync(queryClient: QueryClient): Promise<void> 
  */
 export function uncheckedNote(error: unknown, hasAccount: boolean): string | null {
   const cause = failureReason(error)
-  const isMendable =
-    error instanceof ResponseError && error.status < 500 && !cause.startsWith(GITHUB_AWAY)
+  const isPassing = [GITHUB_AWAY, GITHUB_SPENT].some((reason) => cause.startsWith(reason))
+  const isMendable = error instanceof ResponseError && error.status < 500 && !isPassing
   if (isMendable && !hasAccount) return null
   return `GitHub could not be checked: ${isMendable ? cause : 'repositories and access may be out of date'}`
 }

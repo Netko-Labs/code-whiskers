@@ -124,7 +124,7 @@ describe('a rule that waits for more errors than a project may send', () => {
 
 test.each([
   [422, 'Text cannot hold a NUL character', 'on what happened: Text cannot hold a NUL character.'],
-  [503, 'Whiskers is not answering', 'Whiskers is not answering, so this cannot be tried'],
+  [503, 'Whiskers is not answering', 'The server did not answer, so this cannot be tried'],
 ])('a preview answered with a %i says so', async (status, message, words) => {
   const rule = ruleRow({ id: 'r1', environment: 'prod' })
   const html = await renderPage(<RuleEditorPage ruleId="r1" />, {

@@ -1,4 +1,12 @@
-import type { OpenPlace, SelectionAnchor, SelectionRequest, TriageEntry } from '../types'
+import { fromPlace } from '@/components/shared/data-list'
+import type {
+  LeftSelection,
+  OpenPlace,
+  SelectionAnchor,
+  SelectionRequest,
+  TriageEntry,
+  TriageKeysInput,
+} from '../types'
 
 /**
  * What the address asks for, while it is here. Whatever is open stays open when others arrive above
@@ -32,6 +40,29 @@ export function anchorOf(
   const index = selected ? entries.indexOf(selected) : -1
   return selected && index !== -1 ? { view, requestedId, entry: selected, index } : null
 }
+
+/**
+ * Where to go on in a list that Back returns to: what the address names was open when the list was
+ * left, and may have been dealt with on its own page since. Its place is that of the nearest one that
+ * is still there, whatever arrived above it meanwhile.
+ */
+export function anchorLeft(
+  left: LeftSelection | null,
+  { entries, view, requestedId }: SelectionRequest,
+): SelectionAnchor | null {
+  if (!left || left.anchor.view !== view || left.anchor.entry.item.id !== requestedId) return null
+  const { anchor, order } = left
+  const indexes = new Map(entries.map(({ item }, index) => [item.id, index]))
+  const near = fromPlace(order, anchor.index).flatMap((id) => indexes.get(id) ?? [])
+  return { ...anchor, requestedId, index: near[0] ?? anchor.index }
+}
+
+/** What Enter opens: the row with the focus, or what is open, also once its own row is gone. */
+export const entryToOpen = (
+  { entries, selected }: Pick<TriageKeysInput, 'entries' | 'selected'>,
+  focusedId: string | undefined,
+): TriageEntry | undefined =>
+  focusedId ? entries.find(({ item }) => item.id === focusedId) : selected
 
 export const isSameAnchor = (a: SelectionAnchor, b: SelectionAnchor | null): boolean =>
   a.view === b?.view &&
