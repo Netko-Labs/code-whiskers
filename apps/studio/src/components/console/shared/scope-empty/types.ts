@@ -3,6 +3,8 @@ import type { ConsoleScope } from '../console-scope'
 export type ShowAllRepositoriesProps = {
   /** What narrows the page, where that is not what the address has picked: `useOrganizationScope`. */
   scope?: ConsoleScope
+  /** `xs` in a row, beside its text. */
+  size?: 'xs' | 'sm'
 }
 
 export type ScopeNotFoundProps = {
@@ -21,5 +23,4 @@ export type OwnedElsewhereProps = Pick<ScopeNotFoundProps, 'scope'> & {
   subject: string
   /** The organization in view, which the viewer is not in: `useForeignOwner`. */
   owner: string
-  size?: 'inline'
 }

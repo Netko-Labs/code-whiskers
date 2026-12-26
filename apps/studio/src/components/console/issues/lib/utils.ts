@@ -1,4 +1,5 @@
 import { formatCount } from '@/components/shared/stats'
+import type { MenuOption } from '@/components/shared/toolbar'
 import type { TriageRecord } from '@/integrations/studio-api'
 import {
   ISSUE_ID_BATCH,
@@ -211,6 +212,17 @@ export function filterOptions(
       search.release,
     ),
   }
+}
+
+export function releaseOptions(values: string[]): MenuOption[] {
+  const choices = values.map((value) => ({ value, label: shortRelease(value) }))
+  const counts = new Map<string, number>()
+  for (const { label } of choices) counts.set(label, (counts.get(label) ?? 0) + 1)
+  return choices.map(({ value, label }) => ({
+    value,
+    title: value,
+    label: counts.get(label) === 1 ? label : value,
+  }))
 }
 
 export function bulkTargets(issues: WhiskersIssue[]): BulkTargets {

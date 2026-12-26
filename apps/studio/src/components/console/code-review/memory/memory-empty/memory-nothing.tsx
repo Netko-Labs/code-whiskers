@@ -9,7 +9,6 @@ export function MemoryNothing({ view, onWrite }: MemoryNothingProps) {
   if (view.tab === 'retired') {
     return (
       <EmptyState
-        size="inline"
         expression="sleeping"
         title={`Nothing retired${place}`}
         description="A retired note stays here, out of every review, until you use it again."
@@ -18,7 +17,6 @@ export function MemoryNothing({ view, onWrite }: MemoryNothingProps) {
   }
   return (
     <EmptyState
-      size="inline"
       expression="sleeping"
       title={`No notes in use${place}`}
       description="Reviews go by their own judgement until there is one."

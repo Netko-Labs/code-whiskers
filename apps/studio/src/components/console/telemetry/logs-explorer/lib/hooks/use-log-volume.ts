@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRealtimeFallback } from '@/integrations/realtime'
 import { whiskersLogVolumeQuery } from '@/integrations/whiskers'
-import { refreshEvery, useRetryFailed } from '../../../../shared/failed-reads'
+import { useScopeReach } from '../../../../shared/console-scope'
+import { refreshEvery } from '../../../../shared/failed-reads'
 import { bandsOf } from '../../../shared/telemetry-levels'
+import { isUncounted } from '../../../shared/time-chart'
 import type { LogsExplorerState } from '../types'
+import { matchingLines } from '../utils'
 import { COUNT_FALLBACK_MS, VOLUME_BUCKETS } from '../values'
 
 /**
@@ -12,7 +15,7 @@ import { COUNT_FALLBACK_MS, VOLUME_BUCKETS } from '../values'
  */
 export function useLogVolume({ filter, window, isLive }: LogsExplorerState) {
   const fallbackMs = useRealtimeFallback(COUNT_FALLBACK_MS)
-  const retry = useRetryFailed()
+  const { reach, retry } = useScopeReach()
   const levels = filter.levels ?? []
   const { data, isError, isPlaceholderData } = useQuery({
     ...whiskersLogVolumeQuery(
@@ -24,5 +27,12 @@ export function useLogVolume({ filter, window, isLive }: LogsExplorerState) {
     refetchInterval: refreshEvery(isLive && fallbackMs),
   })
 
-  return { data, isError, isPlaceholderData, retry }
+  const isNone = !!data && matchingLines(data.buckets) === 0
+  const isUnread = isUncounted({ isNone, isPlaceholderData, reach })
+  return {
+    data: isUnread ? undefined : data,
+    isError,
+    isPlaceholderData: isPlaceholderData && !isUnread,
+    retry,
+  }
 }

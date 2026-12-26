@@ -62,6 +62,7 @@ function modelOf(
   const { words = '', bucket = 'inbox', ...search } = asked
   const all: TriageEntries = {
     scope: UNSCOPED,
+    canCountAlerts: true,
     entries: bucketEntries(entriesOf(ITEMS, recordsOf(), UNSCOPED, AT), {
       bucket: 'inbox',
       viewerId: undefined,

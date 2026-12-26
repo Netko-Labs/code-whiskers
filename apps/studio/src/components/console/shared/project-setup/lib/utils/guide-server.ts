@@ -76,16 +76,14 @@ export const javaGuide = ({ dsn }: GuideContext): GuideStep[] => [
   {
     title: 'Start it first in `main()`',
     code: [
-      'import io.sentry.Sentry;',
-      '',
-      'Sentry.init(options -> {',
+      'io.sentry.Sentry.init(options -> {',
       `  options.setDsn("${dsn}");`,
       '  // The package your own code is in: an issue names the place there.',
       '  options.addInAppInclude("com.example");',
       '});',
     ].join('\n'),
   },
-  report(`Sentry.captureException(new Exception("${TEST_ERROR_MESSAGE}"));`),
+  report(`io.sentry.Sentry.captureException(new Exception("${TEST_ERROR_MESSAGE}"));`),
 ]
 
 export const dotnetGuide = ({ dsn }: GuideContext): GuideStep[] => [

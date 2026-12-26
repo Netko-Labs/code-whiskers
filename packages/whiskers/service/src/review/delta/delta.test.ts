@@ -46,6 +46,15 @@ describe('buildRereadNote', () => {
     expect(note).not.toContain('only problems these lines introduce')
   })
 
+  test('says where a part stands beside that which the push took back, and only there', () => {
+    const note = (tookBack: string[]) =>
+      buildRereadNote(From, ['src/cart.ts', 'src/tax.ts'], tookBack).replaceAll('\n', ' ')
+    expect(note(['src/tax.ts'])).toContain(
+      'What this push took back of the change is shown too, in a part of its own: in src/tax.ts. What you are not shown',
+    )
+    expect(note([])).toContain('by the same title. What you are not shown')
+  })
+
   test('names no more files than anybody reads', () => {
     const files = Array.from({ length: 60 }, (_, at) => `src/${at}.ts`)
     expect(buildRereadNote(From, files)).toContain('src/49.ts and 10 more.')

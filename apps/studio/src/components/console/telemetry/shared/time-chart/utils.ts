@@ -12,6 +12,7 @@ import type {
   CursorMove,
   CursorState,
   LaneScale,
+  NoneRead,
   ReadoutPlace,
   TimeColumns,
   TimeTick,
@@ -65,6 +66,14 @@ export function readoutPlace({ count }: TimeColumns, { start, end }: ColumnSpan)
   }
   const before = `var(--lane-label) + ${plot} * ${(end + 1) / count} + ${READOUT_GAP_PX}px`
   return { left: `min(${before}, ${room})` }
+}
+
+/**
+ * Nothing was counted, but in answer to the question before this one, or for a scope whose projects
+ * are still being read. A chart that believed it would give up its place, and move the list.
+ */
+export function isUncounted({ isNone, isPlaceholderData, reach }: NoneRead): boolean {
+  return isNone && (isPlaceholderData || reach === 'resolving')
 }
 
 /** The tallest value, unless a few dwarf the rest: those are cut, so the others keep their shape. */

@@ -85,7 +85,8 @@ describe('a new issue', () => {
     for (let index = 0; index < 25; index += 1) {
       // The 20th and the 21st come in the same instant, one on each side of the cut.
       const at = new Date(ago(20_000).getTime() + (index < 20 ? index : index - 1))
-      const id = await addIssue({ firstSeen: at, lastSeen: at })
+      const made = new Date(at.getTime() - 5)
+      const id = await addIssue({ firstSeen: made, lastSeen: made })
       await addEvent(id, { receivedAt: at })
       ids.push(id)
     }

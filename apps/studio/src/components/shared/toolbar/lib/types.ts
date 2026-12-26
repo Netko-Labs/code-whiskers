@@ -31,16 +31,18 @@ export type FilterChipProps = Omit<FilterChipItem, 'key'>
 export type MenuOption<Value extends string = string> = {
   value: Value
   label: string
+  title?: string
   count?: number
 }
 
-export type FilterOptionProps = Pick<MenuOption, 'label' | 'count'>
+export type FilterOptionProps = Pick<MenuOption, 'label' | 'title' | 'count'>
 
 export type FilterTriggerProps = {
   label: string
   icon: Icon
   /** What is chosen, in words. */
   chosen: string[]
+  title?: string
   isOnly?: boolean
 }
 

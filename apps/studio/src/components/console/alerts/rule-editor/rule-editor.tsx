@@ -34,7 +34,9 @@ export function RuleEditor({ initial, rule }: RuleEditorProps) {
     <Page className="@container">
       <RuleHeader model={model} rule={rule} />
       {model.isOwnerReadFailed && (
-        <LoadNote onRetry={model.retry}>Your organizations did not load.</LoadNote>
+        <LoadNote onRetry={model.retry} className="px-gutter pb-5">
+          Your organizations did not load.
+        </LoadNote>
       )}
       <LeaveGuard isDirty={model.isDirty}>
         {rule ? 'The rule goes on as it was last saved.' : 'The rule has not been created yet.'}

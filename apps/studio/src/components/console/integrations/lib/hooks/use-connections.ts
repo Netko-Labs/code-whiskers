@@ -116,6 +116,7 @@ export function useConnections(): ConnectionMap {
 
   return {
     scope,
+    isRefreshFailed: orgs.isRefetchError || repositories.isRefetchError,
     isUnknown: isUnknownScope(scope, { repositories: repositories.data, organizations: orgs.data }),
     groups: isRevealed ? groups : groups.map(asLoading),
   }

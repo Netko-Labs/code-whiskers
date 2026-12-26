@@ -121,6 +121,8 @@ test('a saved rule can still be edited if the organization list fails', async ()
   })
   expect(html).toContain('<form')
   expect(html).toContain('Try again')
+  const [note = ''] = html.match(/<p class="[^"]*">(?:(?!<\/p>).)*Your organizations/s) ?? []
+  expect(note).toContain('px-gutter')
 })
 
 test('setup does not offer to create alerts in another organization', async () => {

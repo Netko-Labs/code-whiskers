@@ -42,6 +42,7 @@ export type ConnectionMap = {
   scope: ConsoleScope
   /** Nothing by that name is connected here. */
   isUnknown: boolean
+  isRefreshFailed: boolean
   groups: ConnectionGroup[]
 }
 

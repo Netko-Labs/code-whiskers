@@ -17,6 +17,7 @@ import {
   ROW_SEEN,
   ROW_STATE,
   ROW_STEP,
+  ROW_WIDE_STEP,
 } from './lib'
 
 function targetOf({ link }: Connection) {
@@ -48,8 +49,8 @@ export function ConnectionRow({ entry }: ConnectionRowProps) {
           {elsewhere ?? (isFailed ? 'Did not load' : <Skeleton className="h-4 w-3/5" />)}
         </span>
         {entry.status === 'elsewhere' && entry.scope && (
-          <span className={ROW_ACTION}>
-            <ShowAllRepositories scope={entry.scope} />
+          <span className={ROW_WIDE_STEP}>
+            <ShowAllRepositories scope={entry.scope} size="xs" />
           </span>
         )}
       </DataRow>

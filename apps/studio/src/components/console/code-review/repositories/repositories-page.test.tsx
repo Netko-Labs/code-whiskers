@@ -229,3 +229,19 @@ describe('a list without rows', () => {
     expect((await read(listed([WEB]), { reviews: 'paused' })).words).toContain('Nothing is paused')
   })
 })
+
+test('an organization refresh leaves the repositories and one retry', async () => {
+  for (const both of [false, true]) {
+    const { words } = await read(
+      listed([WEB], (client) => {
+        failRead(client, organizationsQuery().queryKey)
+        if (both) failRead(client, repositoriesQuery().queryKey)
+      }),
+      {},
+      '?org=acme',
+    )
+    expect(words).toContain('All 1')
+    expect(words).toContain('the last refresh did not go through')
+    expect(words.match(/Try again/g)).toHaveLength(1)
+  }
+})

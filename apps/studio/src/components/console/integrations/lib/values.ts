@@ -15,3 +15,7 @@ export const ROW_ACTION =
 
 /** A button is as tall as the name and the state together, so there it stands beside both. */
 export const ROW_STEP = `${ROW_ACTION} row-span-2 -my-0.5 self-center @min-2xl/list:row-span-1`
+
+/** Too wide to stand beside the name on a phone: there it comes after the sentence. */
+export const ROW_WIDE_STEP =
+  'col-start-2 row-start-3 mt-1.5 justify-self-start @min-2xl/list:col-start-5 @min-2xl/list:row-start-1 @min-2xl/list:-my-0.5 @min-2xl/list:self-center @min-2xl/list:justify-self-end'

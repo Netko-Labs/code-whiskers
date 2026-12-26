@@ -46,8 +46,8 @@ function overlaps(shown: string, quoted: string): boolean {
 }
 
 /** An agentic reviewer's quote arrives with its tokens masked. */
-const isQuoteOf = (shown: string, quoted: string) =>
-  overlaps(shown, quoted) || overlaps(redact(shown), quoted)
+const isQuoteOf = (shown: string, quoted: string, isIn: typeof overlaps) =>
+  isIn(shown, quoted) || isIn(redact(shown), quoted)
 
 const asEvidence = (line: string) => redact(line).slice(0, MAX_QUOTED_CHARS).trimEnd()
 
@@ -64,6 +64,7 @@ function around(line: number | null, lines: ShownLine[]): ShownLine[] {
 function linesQuoted(
   { evidence, line }: Pick<LlmFinding, 'evidence' | 'line'>,
   lines: ShownLine[],
+  isIn = overlaps,
 ): ShownLine[] {
   const [first, ...rest] = evidence
     .split('\n')
@@ -72,13 +73,13 @@ function linesQuoted(
   if (!first) return []
   let partial: ShownLine[] | undefined
   for (const shown of around(line, lines)) {
-    if (!isQuoteOf(shown.text, first)) continue
+    if (!isQuoteOf(shown.text, first, isIn)) continue
     // The rest of a multi-line quote must follow the first line, not appear anywhere in the file.
     const next = lines.filter(
       ({ number }) => number > shown.number && number <= shown.number + rest.length + 2,
     )
     const following = rest.flatMap(
-      (text) => next.find((other) => isQuoteOf(other.text, text)) ?? [],
+      (text) => next.find((other) => isQuoteOf(other.text, text, isIn)) ?? [],
     )
     if (following.length !== rest.length) continue
     if (line === null || shown.text === first || redact(shown.text) === first) {
@@ -96,8 +97,9 @@ function linesQuoted(
 export function quotedAt(
   finding: Pick<LlmFinding, 'evidence' | 'line'>,
   lines: ShownLine[],
+  isIn?: typeof overlaps,
 ): number | null {
-  return linesQuoted(finding, lines)[0]?.number ?? null
+  return linesQuoted(finding, lines, isIn)[0]?.number ?? null
 }
 
 /** What is left of a name without the characters a model does not see in it, or writes otherwise. */

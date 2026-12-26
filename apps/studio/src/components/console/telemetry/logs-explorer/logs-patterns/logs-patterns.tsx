@@ -1,6 +1,6 @@
 import { cn } from '@code-whiskers/ui/lib/utils'
 import { useState } from 'react'
-import { DataList, DataListSkeleton } from '@/components/shared/data-list'
+import { DataList } from '@/components/shared/data-list'
 import { ErrorState } from '@/components/shared/empty-state'
 import { copyRows } from '../../shared/text-selection'
 import type { ExplorerPartProps } from '../lib'
@@ -9,6 +9,7 @@ import { LogsVolume } from '../logs-volume'
 import { useLogPatterns } from './lib'
 import { PatternRow } from './pattern-row'
 import { PatternsFooter } from './patterns-footer'
+import { PatternsSkeleton } from './patterns-skeleton'
 
 /** What kinds of line there are, the most common first, whatever their level. */
 export function LogsPatterns({ explorer }: ExplorerPartProps) {
@@ -19,7 +20,7 @@ export function LogsPatterns({ explorer }: ExplorerPartProps) {
     <>
       <LogsVolume explorer={explorer} hasLines={!!patterns} />
       {!patterns && isError && <ErrorState title="Patterns did not load" onRetry={retry} />}
-      {!patterns && !isError && <DataListSkeleton rows={10} hasLead={false} />}
+      {!patterns && !isError && <PatternsSkeleton />}
       {patterns?.length === 0 && <LogsQuiet explorer={explorer} />}
       {!!patterns?.length && (
         <section aria-label="Patterns" onCopy={copyRows} className="min-w-0">

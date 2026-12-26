@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import type { ScopeReach } from '../../../shared/console-scope'
 
 /**
  * Equal slices of a window: every lane of a chart, its axis and its readout share them. None of them
@@ -8,6 +9,13 @@ export type TimeColumns = {
   from: number
   stepMs: number
   count: number
+}
+
+/** What a count of nothing was the answer to. */
+export type NoneRead = {
+  isNone: boolean
+  isPlaceholderData: boolean
+  reach: ScopeReach
 }
 
 /** Inclusive at both ends, in reading order. */

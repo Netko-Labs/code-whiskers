@@ -62,3 +62,33 @@ test.each(COUNTED_PAGES)(
     expect(html).not.toMatch(/>0</)
   },
 )
+
+const NOTHING = { from: new Date(0), to: new Date(0), stepMs: 0 }
+/** The page and its chart. */
+const CHARTED_PAGES: [string, ReactNode, string][] = [
+  ['live logs', <LogsExplorer key="logs" search={{}} />, 'Lines over time'],
+  [
+    'log patterns',
+    <LogsExplorer key="patterns" search={{ view: 'patterns' }} />,
+    'Lines over time',
+  ],
+  ['traces', <TracesPage key="traces" search={{}} />, 'Traces over time'],
+]
+
+test.each(CHARTED_PAGES)(
+  '%s, while nobody knows what the scope covers: the chart keeps its place over the list',
+  async (_, page, chart) => {
+    const html = await renderPage(page, {
+      search: '?org=acme',
+      seed: (queryClient) => {
+        queryClient.setQueryDefaults([WHISKERS_QUERY_KEY, 'logs', 'volume'], {
+          initialData: { ...NOTHING, buckets: [] },
+        })
+        queryClient.setQueryDefaults([WHISKERS_QUERY_KEY, 'traces', 'stats'], {
+          initialData: { ...NOTHING, count: 0, errors: 0, p50Ms: null, p95Ms: null, points: [] },
+        })
+      },
+    })
+    expect(html).toContain(`aria-label="${chart}`)
+  },
+)

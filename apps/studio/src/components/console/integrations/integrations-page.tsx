@@ -11,7 +11,7 @@ import { summaryOf, useConnections } from './lib'
 
 /** The map of what is connected. Every line leads to the page that manages it; none does here. */
 export function IntegrationsPage() {
-  const { scope, isUnknown, groups } = useConnections()
+  const { scope, isUnknown, isRefreshFailed, groups } = useConnections()
   const retry = useRetryFailed()
   useMinute()
   if (isUnknown) return <ScopeNotFound scope={scope} />
@@ -23,9 +23,11 @@ export function IntegrationsPage() {
   return (
     <Page>
       {summary && <TopbarNote isTrouble={summary.isTrouble}>{summary.text}</TopbarNote>}
-      {failed > 0 && (
+      {(failed > 0 || isRefreshFailed) && (
         <LoadNote isStrip onRetry={retry}>
-          {failed} of {countOf(entries.length, 'connection')} did not load.
+          {failed > 0
+            ? `${failed} of ${countOf(entries.length, 'connection')} did not load.`
+            : 'These connections may be out of date because the last refresh did not go through.'}
         </LoadNote>
       )}
       <DataList label="Integrations">

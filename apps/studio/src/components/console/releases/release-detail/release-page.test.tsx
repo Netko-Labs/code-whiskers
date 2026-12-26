@@ -159,3 +159,15 @@ describe('a release that cannot be shown', () => {
     expect(html).toContain('href="/console/releases"')
   })
 })
+
+test('long names wrap in the description and within the commits column', async () => {
+  const name = 'E'.repeat(120)
+  const previousVersion = 'V'.repeat(120)
+  const html = await show({
+    environments: [{ name, isCurrent: true, deployedAt: null, count: 1 }],
+    previousVersion,
+  })
+  expect(html).toMatch(/<p class="[^"]*wrap-anywhere[^"]*"><span[^>]*>[^<]*E{120}/)
+  expect(html).toMatch(/>Commits<\/h2><div class="[^"]*max-w-full[^"]*">/)
+  expect(html).toMatch(/since <a [^>]*wrap-anywhere[^>]*>V{120}<\/a>/)
+})

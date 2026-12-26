@@ -22,6 +22,8 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     /** An item was opened over the list, which is the page before it. */
     isOverList?: boolean
+    /** The history entry whose selected row left by itself. */
+    correctedFrom?: string
   }
 }
 
@@ -115,6 +117,7 @@ export type Selection = {
 
 /** Everything of the bucket, whatever tab is on. */
 export type TriageEntries = {
+  canCountAlerts: boolean
   scope: ConsoleScope
   entries: TriageEntry[]
   follow: FollowEntry

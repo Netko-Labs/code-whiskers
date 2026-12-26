@@ -79,7 +79,7 @@ export async function planReading(input: PlanInput): Promise<ReadingPlan> {
   const same = isSame ? known : null
   const delta = same ? { ...same, raw: push?.raw ?? null } : push
   if (!last || !delta || isOpened) {
-    return { delta: null, again: [], plan: whole, leftUnread: [], leftOut, change }
+    return { delta: null, again: [], tookBack: [], plan: whole, leftUnread: [], leftOut, change }
   }
 
   const { begun, paired, ...both } = same
@@ -107,6 +107,7 @@ export async function planReading(input: PlanInput): Promise<ReadingPlan> {
   return {
     delta,
     again: shownFiles(plan).filter((file) => again.includes(file)),
+    tookBack: extra.map(pathOf).filter((file) => again.includes(file)),
     plan: { ...plan, unread: [...plan.unread, ...leftUnread] },
     leftUnread: leftUnread.map(({ file }) => file),
     leftOut,

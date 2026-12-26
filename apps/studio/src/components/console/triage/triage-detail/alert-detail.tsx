@@ -1,5 +1,4 @@
-import { Button } from '@code-whiskers/ui/components/button'
-import { ButtonKey } from '@/components/shared/kbd'
+import { ButtonKey, ShortcutButton } from '@/components/shared/kbd'
 import { Page } from '@/components/shared/page'
 import { formatAgo } from '@/shared/format-date'
 import { ruleSentence } from '../../alerts/shared/rule-copy'
@@ -30,10 +29,10 @@ export function AlertDetail({ entry, rule }: AlertDetailProps) {
         }
         actions={
           !isMuted && (
-            <Button size="sm" aria-keyshortcuts="e" onClick={mute}>
+            <ShortcutButton size="sm" aria-keyshortcuts="e" onClick={mute}>
               Mute
               <ButtonKey name="e" isOnFill />
-            </Button>
+            </ShortcutButton>
           )
         }
       />

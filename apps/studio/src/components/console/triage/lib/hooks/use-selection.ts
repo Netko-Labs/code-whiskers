@@ -9,7 +9,7 @@ let left: LeftSelection | null = null
 
 /** The entry that is open. The address follows when another one opens than it names. */
 export function useSelection(request: SelectionRequest): Selection {
-  const show = useOpenItem()
+  const show = useOpenItem('correction')
   const [anchor, setAnchor] = useState<SelectionAnchor | null>(() => anchorLeft(left, request))
   const selected = nextSelection(request, anchor)
   const next = anchorOf(request, selected)

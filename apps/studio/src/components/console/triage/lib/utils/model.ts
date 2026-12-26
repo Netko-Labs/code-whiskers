@@ -50,6 +50,7 @@ export function triageModelOf(
   const reads = readsOf(filter)
   const kinds: TriageCounts['kinds'] = {}
   for (const kind of tabs) {
+    if (kind === 'alerts' && !all.canCountAlerts) continue
     const count = entries.filter((entry) => matchesFilter(entry, kind)).length + (unread(kind) ?? 0)
     // None among those read says nothing about the rest.
     const isTold = count > 0 || isWhole(kind)
@@ -57,7 +58,8 @@ export function triageModelOf(
   }
   // The words are looked for in what was read, so what lies beyond may match too.
   const rest = words ? 0 : (unread(filter) ?? 0)
-  const total = hasAll(sources, reads) ? shown.length + rest : null
+  const canCount = filter !== 'alerts' || all.canCountAlerts
+  const total = canCount && hasAll(sources, reads) ? shown.length + rest : null
   const isFloor = !isWhole(filter) || (!!words && unread(filter) !== 0)
 
   return {

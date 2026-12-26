@@ -280,13 +280,14 @@ because its branch came to require it after the last push, gets one with the nex
 closed and opened again.
 
 Beside the switches stand two lists of paths. What counts as docs starts as `*.md` and `docs/**`.
-What is not reviewed starts empty and adds to [what is never read](#what-a-push-sets-off): no model
-sees such a file and nothing is raised on it, but a blocker that is open there stays open until
-something settles it. Both work as in a `.gitignore`: a name without a slash matches in any folder,
-the last pattern that matches decides, and `!docs/api/**` takes files out again; on the second list
-also some that are never read otherwise, such as `!*.csv`. A path with brackets, such as
-`app/[slug]/page.tsx`, is listed as it is. Each holds 30 patterns. A change counts from the next
-push, and for all of an open pull request from **Re-run** on its check.
+What is not reviewed starts empty and adds to [what is never read](#what-a-push-sets-off): no review
+shows such a file to a model and nothing is raised on it, but a blocker that is open there stays
+open until something settles it. Only an answer about the file itself still reads it: to a question,
+to `fix`, or to a coding agent's `disagree`. Both work as in a `.gitignore`: a name without a slash
+matches in any folder, the last pattern that matches decides, and `!docs/api/**` takes files out
+again; on the second list also some that are never read otherwise, such as `!*.csv`. A path with
+brackets, such as `app/[slug]/page.tsx`, is listed as it is. Each holds 30 patterns. A change counts
+from the next push, and for all of an open pull request from **Re-run** on its check.
 
 **Settings → General → AI reviewer** picks who reviews:
 

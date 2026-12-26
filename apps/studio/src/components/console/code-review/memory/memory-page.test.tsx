@@ -105,6 +105,15 @@ describe("notes in a project's scope", () => {
     expect(proseOf(await render('acme/checkout'))).toMatch(/In use 1 Retired 0 Activity/)
   })
 
+  test('a tab without notes fills the page, as every list without anything does', async () => {
+    const elsewhere = [noteWith({ repository: 'acme/site' })]
+    for (const scope of ['acme/checkout', 'other/toolkit', 'project:8']) {
+      for (const tab of [undefined, 'retired', 'activity'] as const) {
+        expect(await render(scope, { tab }, true, elsewhere)).toContain('min-h-[320px] flex-1')
+      }
+    }
+  })
+
   test('a place that is not here is called that, and not one without notes', async () => {
     for (const [scope, place] of [
       ['acme/renamed', 'acme/renamed'],

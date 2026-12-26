@@ -2,7 +2,7 @@ import { Button } from '@code-whiskers/ui/components/button'
 import { ButtonGroup } from '@code-whiskers/ui/components/button-group'
 import { IconArchive, IconChevronDown, IconClock } from '@tabler/icons-react'
 import { useRef } from 'react'
-import { ButtonKey } from '@/components/shared/kbd'
+import { ButtonKey, ShortcutButton } from '@/components/shared/kbd'
 import type { ResolveMode } from '@/integrations/studio-api'
 import { useFocusAround } from '@/shared/dom-events'
 import type { ArchiveChoice } from '../../shared/issue-lifecycle'
@@ -31,11 +31,11 @@ export function IssuePutAway({ actions, onDelete }: IssueDecisionProps) {
         align="start"
         onSelect={archive}
         trigger={
-          <Button variant="outline" size="sm" title="Snooze" aria-keyshortcuts="s">
+          <ShortcutButton variant="outline" size="sm" title="Snooze" aria-keyshortcuts="s">
             <IconClock stroke={1.75} />
             <span className={LABEL}>Snooze</span>
             <ButtonKey name="s" />
-          </Button>
+          </ShortcutButton>
         }
       />
       <IssueArchiveMenu
@@ -43,18 +43,18 @@ export function IssuePutAway({ actions, onDelete }: IssueDecisionProps) {
         align="start"
         onSelect={archive}
         trigger={
-          <Button variant="outline" size="sm" title="Archive" aria-keyshortcuts="a">
+          <ShortcutButton variant="outline" size="sm" title="Archive" aria-keyshortcuts="a">
             <IconArchive stroke={1.75} />
             <span className={LABEL}>Archive</span>
             <ButtonKey name="a" />
-          </Button>
+          </ShortcutButton>
         }
       />
       <ButtonGroup ref={buttons}>
-        <Button size="sm" aria-keyshortcuts="e" onClick={() => resolve('now')}>
+        <ShortcutButton size="sm" aria-keyshortcuts="e" onClick={() => resolve('now')}>
           Resolve
           <ButtonKey name="e" isOnFill />
-        </Button>
+        </ShortcutButton>
         <IssueResolveMenu
           onSelect={resolve}
           trigger={

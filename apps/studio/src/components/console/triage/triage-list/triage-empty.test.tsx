@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import type { QueryClient } from '@tanstack/react-query'
-import { triageQuery } from '@/integrations/studio-api'
+import { organizationsQuery, triageQuery } from '@/integrations/studio-api'
 import {
   whiskersInstanceQuery,
   whiskersIssuesQuery,
@@ -11,7 +11,7 @@ import {
   whiskersPullRequestsByRefQuery,
 } from '@/integrations/whiskers'
 import { failRead, retryReads } from '@/shared/fail-read'
-import { renderPage, wordsOf } from '@/shared/render-page'
+import { proseOf, renderPage, wordsOf } from '@/shared/render-page'
 import { WAITING_ISSUE_QUERY } from '../../shared/console-data'
 import {
   AT,
@@ -242,4 +242,25 @@ describe('what did not load', () => {
     expect(wordsOf(html)).not.toContain('Nothing needs you')
     expect(wordsOf(html)).not.toMatch(/\n0\n/)
   })
+})
+
+test('the Alerts tab counts only for a member and leaves the other counts alone', async () => {
+  const tab = async (login?: string) =>
+    proseOf(
+      await renderPage(<TriageView bucket="inbox" search={{ filter: 'alerts' }} />, {
+        search: '?org=acme&filter=alerts',
+        seed(client) {
+          const projects = [{ id: '1', repository: 'acme/web', name: 'web' } as never]
+          const scope = resolveScope(null, projects, 'acme')
+          seedConsole(client, { projects, scope, ...BUSY })
+          if (login) client.setQueryData(organizationsQuery().queryKey, [{ login } as never])
+        },
+      }),
+    )
+  const theirs = await tab('hooli')
+  expect(theirs).toContain('Alerts belong to an organization, and acme is not one of yours here.')
+  expect(theirs).toContain('Issues 1')
+  expect(theirs).not.toMatch(/Alerts 0|No alert needs you/)
+  expect(await tab()).not.toMatch(/Alerts 0|No alert needs you/)
+  expect(await tab('acme')).toContain('Alerts 0')
 })

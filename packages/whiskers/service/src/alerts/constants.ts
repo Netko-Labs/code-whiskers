@@ -11,8 +11,8 @@ export const ALERT_MAX_FIRINGS = 20
 /** What studio stores of an alert; the services it goes to take less. */
 export const ALERT_TITLE_MAX = 200
 export const ALERT_TEXT_MAX = 2_000
-/** `issue.last_seen` is stamped before the row lock, `event.received_at` after it. */
-export const LAST_SEEN_SKEW_MS = 60_000
+/** An issue's own dates are stamped before its row lock, `event.received_at` after it. */
+export const ISSUE_SKEW_MS = 60_000
 /** How many of a noisy project's issues its alert names. */
 export const LOUDEST_ISSUES = 3
 
