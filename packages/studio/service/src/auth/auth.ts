@@ -6,7 +6,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { jwt, lastLoginMethod } from 'better-auth/plugins'
 import type { GithubProfile } from 'better-auth/social-providers'
 import { endSocketsOf } from '../realtime'
-import { AUTH_RATE_LIMIT } from './constants'
+import { AUTH_RATE_LIMIT, CLOSED_AUTH_PATHS } from './constants'
 import { logger } from './log'
 
 const { socialProviders, ...authOptions } = studioEnvConfig.auth
@@ -42,6 +42,7 @@ export const auth = betterAuth({
     cookiePrefix: 'studio',
   },
   rateLimit: AUTH_RATE_LIMIT,
+  disabledPaths: CLOSED_AUTH_PATHS,
   // For the failures that lost the page they started from, such as a sign-in link used twice.
   onAPIError: {
     errorURL: new URL('/sign-in', studioEnvConfig.app.baseUrl).toString(),

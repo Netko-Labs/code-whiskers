@@ -5,6 +5,7 @@ export {
   forwardSignedInToWhiskers,
   forwardToWhiskers,
   isTrustedOrigin,
+  onlyTakes,
   postOnly,
   realtimeCallerOf,
   signInOriginFor,

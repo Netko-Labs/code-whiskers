@@ -14,11 +14,13 @@ const REVIEWED = {
 
 const worker = fakeWorker()
 let waited = 0
+let stopsAfterMs = Number.POSITIVE_INFINITY
 const clock: WaitClock = {
   now: () => waited,
   sleep: async (ms) => {
-    waited += ms
+    waited = Math.min(waited + ms, stopsAfterMs)
   },
+  isStopping: () => waited >= stopsAfterMs,
 }
 
 async function wait(sha = HEAD.slice(0, 7), timeoutSeconds = 45) {
@@ -32,6 +34,7 @@ const until = (seconds: number, first: Partial<LoopStatus>, then: Partial<LoopSt
 
 beforeEach(() => {
   waited = 0
+  stopsAfterMs = Number.POSITIVE_INFINITY
   worker.answers('contract', () => review())
 })
 
@@ -52,6 +55,15 @@ describe('waitForReview', () => {
     expect(text).toBe(
       'abcdef1 is being reviewed. It was asked for 45s ago. Call wait_for_review again with abcdef1.',
     )
+    expect(isError).toBe(false)
+  })
+
+  test('a server that has to go answers whoever waits, and says how to go on', async () => {
+    worker.answers('status', () => status())
+    stopsAfterMs = 12_000
+    const { text, isError } = await wait()
+    expect(waited).toBe(12_000)
+    expect(text).toEndWith('Call wait_for_review again with abcdef1.')
     expect(isError).toBe(false)
   })
 

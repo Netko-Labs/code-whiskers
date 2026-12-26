@@ -54,7 +54,7 @@ bun run gen:lib      # Create a shared library
 | Command | Description |
 |---------|-------------|
 | `generate:app [name]` | Create a new app; asks for the name unless it is given |
-| `generate:lib` | Create a shared library |
+| `generate:lib [name]` | Create a shared library; asks for the name unless it is given |
 
 ### Testing
 
@@ -63,7 +63,7 @@ bun run gen:lib      # Create a shared library
 | `test [--app <name>]` | Run tests, or only an app's and those of its packages |
 | `test --watch` | Run tests in watch mode |
 | `test --coverage` | Run tests with coverage |
-| `smoke [--app <name>]` | Start the built apps as a deploy does and check that they answer |
+| `smoke [--app <name>]` | Start the built apps as a deploy does and check that they answer, and leave when told to |
 | `smoke --then "<command>"` | The same, then run a command against them before they stop |
 
 `smoke` is what CI runs after the builds. It copies only what each `railpack.json` ships into an

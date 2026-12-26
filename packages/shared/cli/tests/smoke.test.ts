@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { startTestDatabase } from '@code-whiskers/test-db'
-import { reach } from '../src/utils/container'
+import { assertStops, reach } from '../src/utils/container'
 import { query } from '../src/utils/postgres'
 import { ScratchRepo } from './scratch-repo'
 
@@ -61,6 +61,7 @@ describe('smoke', () => {
     const { exitCode, output } = await repo.runBeside('smoke', '--then', then)
 
     expect(output).toContain('✅ demo migrated, started and answers')
+    expect(output).toMatch(/✅ demo left \d+ ms after it was told to stop/)
     expect(exitCode).toBe(0)
     expect(repo.calls()[0]).toMatch(/^hello from production, +44$/)
   })
@@ -165,6 +166,30 @@ describe('smoke', () => {
     expect(output).not.toContain('migrate.js first')
   })
 
+  test.each([
+    ['public, max-age=31536000, immutable', 1],
+    ['no-store', 0],
+  ])('a site that says "%s" of a script it lacks ends with %i', async (caching, expected) => {
+    repo.write('apps/demo/vite.config.ts')
+    const { deploy } = JSON.parse(JSON.stringify(RAILPACK).replaceAll('/dist', '/.output'))
+    repo.write('apps/demo/railpack.json', JSON.stringify({ deploy }))
+    repo.write('apps/demo/.output/migrate.js', MIGRATE)
+    repo.write(
+      'apps/demo/.output/index.js',
+      `const page = '<script src="/assets/main-1a2b.js"></script>'
+       const missing = { status: 404, headers: { 'cache-control': '${caching}' } }
+       Bun.serve({
+         port: process.env.PORT,
+         fetch: ({ url }) => url.endsWith('elsewhere.js') ? new Response('', missing) : new Response(page),
+       })`,
+    )
+
+    const { exitCode, output } = await repo.runBeside('smoke')
+
+    expect(exitCode).toBe(expected)
+    if (expected) expect(output).toContain(`answers 404 with "${caching}" for a script`)
+  })
+
   test('fails when the command it ran does', async () => {
     repo.write('apps/demo/dist/migrate.js', MIGRATE)
     repo.write('apps/demo/dist/index.js', SERVER)
@@ -191,6 +216,26 @@ describe('smoke', () => {
     // Bun counts the request until its handler is done, and stopping waits for that.
     unanswered.resolve(new Response())
     await silent.stop(true)
+  })
+
+  test('gives up on an app that stays when it is told to stop', async () => {
+    const deaf = Bun.spawn(['sh', '-c', 'trap "" TERM; echo deaf; while :; do sleep 0.1; done'], {
+      detached: true,
+      stdout: 'pipe',
+    })
+    await deaf.stdout.getReader().read()
+    const container = {
+      appName: 'demo',
+      folder: '',
+      url: '',
+      databaseUrl: '',
+      logFile: '',
+      process: deaf,
+    }
+
+    await expect(assertStops(container, 300)).rejects.toThrow('demo is still there 300 ms after')
+    process.kill(-deaf.pid, 'SIGKILL')
+    await deaf.exited
   })
 
   test.each([

@@ -1,14 +1,12 @@
 import { type LoopStatus, WAIT_MAX_SECONDS } from '@code-whiskers/studio-domain'
+import { isStopping, sleepUntilStop } from '../shared'
 import { PUSH_ARRIVAL_MS, WAIT_POLL_MS } from './constants'
 import { fetchLoopReview, fetchLoopStatus } from './loop-client'
 import { hasVerdict, nextStep, noteOn, standingOf } from './standing'
 import type { PrRef, ToolResult, WaitClock, WaitRequest, WorkerFailure } from './types'
 import { fail, isSameCommit, nameOf, ok, reviewAnswer, shortSha } from './utils'
 
-const CLOCK: WaitClock = {
-  now: Date.now,
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-}
+const CLOCK: WaitClock = { now: Date.now, sleep: sleepUntilStop, isStopping }
 
 const GIVE_UP = new Set<LoopStatus['state']>(['failed', 'superseded', 'paused', 'closed'])
 
@@ -68,7 +66,8 @@ function notYet(
 
 /**
  * Answers once the push is reviewed or its review cannot come, and in any case after
- * WAIT_MAX_SECONDS: clients and proxies drop a call that stays silent much longer.
+ * WAIT_MAX_SECONDS: clients and proxies drop a call that stays silent much longer. At once when this
+ * process has to go: the next call is answered by the one that follows.
  */
 export async function waitForReview(
   pr: PrRef,
@@ -83,7 +82,7 @@ export async function waitForReview(
     const outcome =
       'value' in answer ? await outcomeOf(pr, request, answer.value, clock.now() - startedAt) : null
     if (outcome) return outcome
-    const left = deadline - clock.now()
+    const left = clock.isStopping() ? 0 : deadline - clock.now()
     if (left <= 0) {
       return notYet(pr, request, 'value' in answer ? answer.value : answer, clock.now())
     }

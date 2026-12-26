@@ -5,6 +5,8 @@ import * as path from 'node:path'
 import { getAppKind, getAvailableApps, parseAppArg } from '../utils/apps'
 import {
   assertMigrated,
+  assertMissingNotKept,
+  assertStops,
   hasRailpack,
   reach,
   startContainer,
@@ -35,6 +37,7 @@ async function checkPage(container: Container): Promise<void> {
   const script = (await page.text()).match(/["'](\/assets\/[^"']+\.js)["']/)?.[1]
   if (!script) throw new Error(`${container.appName} rendered ${page.url} without its script`)
   await reach(container, script)
+  await assertMissingNotKept(container, script)
 }
 
 async function check(container: Container): Promise<void> {
@@ -46,12 +49,12 @@ async function check(container: Container): Promise<void> {
 }
 
 /**
- * Starts the built apps the way a deploy does and checks that they answer: only what the image
- * ships, its start command with the migration in it, made-up settings, and an empty database on
- * the server `DATABASE_URL` names. `--then "<command>"` runs against them before they stop, with
- * their addresses in `<APP>_URL`, their databases in `<APP>_DATABASE_URL` and the secrets they have
- * in `AUTH_SECRET` and `INTERNAL_TOKEN`. All they reach over HTTPS is `OUTSIDE_URL`, and
- * `OUTBOX_URL` lists what they sent there.
+ * Starts the built apps the way a deploy does and checks that they answer, and leave when they are
+ * told to: only what the image ships, its start command with the migration in it, made-up settings,
+ * and an empty database on the server `DATABASE_URL` names. `--then "<command>"` runs against them
+ * before they stop, with their addresses in `<APP>_URL`, their databases in `<APP>_DATABASE_URL` and
+ * the secrets they have in `AUTH_SECRET` and `INTERNAL_TOKEN`. All they reach over HTTPS is
+ * `OUTSIDE_URL`, and `OUTBOX_URL` lists what they sent there.
  */
 export async function smoke(args: string[]) {
   const only = parseAppArg(args)
@@ -84,9 +87,7 @@ export async function smoke(args: string[]) {
   const databaseOf = (name: string) => `${path.basename(folder)}-${name}`.toLowerCase()
   const containers: Container[] = []
 
-  const checkAll = async (outside: Outside) => {
-    await Promise.all(containers.map(check))
-    if (!then) return 0
+  const runThen = async (command: string, outside: Outside) => {
     const databases = containers.map(({ appName, databaseUrl }) => [
       `${envPrefix(appName)}_DATABASE_URL`,
       databaseUrl,
@@ -99,7 +100,12 @@ export async function smoke(args: string[]) {
       OUTSIDE_URL: outside.url,
       OUTBOX_URL: outside.outboxUrl,
     }
-    await run(['sh', '-c', then], { env })
+    await run(['sh', '-c', command], { env })
+  }
+  const checkAll = async (outside: Outside) => {
+    await Promise.all(containers.map(check))
+    if (then) await runThen(then, outside)
+    await Promise.all(containers.map((container) => assertStops(container)))
     return 0
   }
 

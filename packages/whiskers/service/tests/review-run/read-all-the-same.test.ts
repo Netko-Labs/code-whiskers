@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { CheckRerunEventSchema, reviewTable } from '@code-whiskers/whiskers-domain'
 import { db } from '@code-whiskers/whiskers-repository'
 import { sql } from 'drizzle-orm'
@@ -159,15 +159,20 @@ describe('whoever asks has it read', () => {
 describe('a layer of a stack whose base branch is another one now', () => {
   /** GitHub shows what was merged from below it as well, until it has pushed it. */
   const inBetween = `${addition('zero', 10)}${addition('one', 10)}`
+  const timers = spyOn(globalThis, 'setTimeout')
+  afterAll(() => timers.mockRestore())
 
   beforeEach(async () => {
     joins(pull, 60)
     change(pull, { diff: inBetween })
     model.prompts.length = 0
+    timers.mockClear()
   })
+  /** The minute counts from here: a clock that is moved before would only move its end. */
   const isWaiting = async () => {
-    await until('its review to begin', async () => (await last())?.status === 'running')
-    await Bun.sleep(100)
+    await until('its minute to begin', () =>
+      timers.mock.calls.some(([, ms]) => ms === REBASE_PATIENCE_MS),
+    )
     expect(model.prompts).toEqual([])
   }
 

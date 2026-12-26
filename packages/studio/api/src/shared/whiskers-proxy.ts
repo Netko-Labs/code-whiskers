@@ -5,9 +5,11 @@ import {
   verifyApiKey,
   WHISKERS_REFUSED_TOKEN,
 } from '@code-whiskers/studio-service'
+import { answerWithin, waitingOf } from './answer-limit'
 import { apiKeyOf } from './api-key'
-import { KEY_ONLY_READS, KEY_UNKNOWN, KEY_WANTED } from './constants'
+import { FORWARDED_BODY_MS, KEY_ONLY_READS, KEY_UNKNOWN, KEY_WANTED } from './constants'
 import { forwardedBody } from './forwarded-body'
+import { inTurn } from './in-turn'
 import { withRoomFor } from './long-bodies'
 import { noAccessResponse } from './no-access'
 import { NotForwarded } from './not-forwarded'
@@ -17,6 +19,7 @@ import { allowSlowAnswer } from './slow-answer'
 
 const logger = createLogger('whiskers-proxy')
 
+const READER_GONE = 'the reader went away'
 const HOP_BY_HOP = ['host', 'connection', 'content-length', 'transfer-encoding']
 
 /**
@@ -40,17 +43,27 @@ export async function forwardToWhiskers(
   headers.set('x-forwarded-host', incoming.host)
   headers.set('x-forwarded-proto', incoming.protocol.replace(':', ''))
 
-  return send(request, target, headers).catch((error) =>
-    error instanceof NotForwarded
-      ? refused(error, request.method, incoming.pathname)
-      : whiskersAway(error, incoming.pathname),
-  )
+  return send(request, target, headers).catch((thrown) => {
+    const { method, signal } = request
+    const error = method === 'GET' && signal.aborted ? new NotForwarded(499, READER_GONE) : thrown
+    return error instanceof NotForwarded
+      ? refused(error, method, incoming.pathname)
+      : whiskersAway(error, incoming.pathname)
+  })
 }
 
 async function send(request: Request, target: URL, headers: Headers): Promise<Response> {
+  const { method, signal: here } = request
   const arrived = await forwardedBody(request)
   const { body } = arrived
-  const passOn = () => fetch(target, { method: request.method, headers, body, redirect: 'manual' })
+  const { waitMs, isMachine } = waitingOf(request)
+  const passOn = () =>
+    answerWithin(arrived.isLong ? waitMs + FORWARDED_BODY_MS : waitMs, (limit) => {
+      // A question ends with whoever asked it. What somebody sent is passed on in any case.
+      const signal = method === 'GET' ? AbortSignal.any([limit, here]) : limit
+      const ask = () => fetch(target, { method, headers, body, redirect: 'manual', signal })
+      return isMachine ? inTurn(signal, ask) : ask()
+    })
   return arrived.isLong ? await withRoomFor(arrived.bytes, passOn) : await passOn()
 }
 

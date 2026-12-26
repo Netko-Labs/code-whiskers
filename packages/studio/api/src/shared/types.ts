@@ -11,3 +11,6 @@ export type ServedRequest = Request & {
 export type ForwardedBody =
   | { isLong: false; body?: Buffer<ArrayBuffer> }
   | { isLong: true; bytes: number; body: ReadableStream<Uint8Array> }
+
+/** Who asks the worker through studio, as far as waiting for it goes. */
+export type Waiting = { waitMs: number; isMachine: boolean }

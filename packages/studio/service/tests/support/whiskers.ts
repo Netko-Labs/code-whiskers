@@ -1,5 +1,6 @@
 import { afterAll, beforeEach } from 'bun:test'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
+import { announceNews } from '../../src/whiskers'
 
 /** Takes nothing it is told, for good: what is told to one that is away comes again later. */
 const nobody = Bun.serve({
@@ -8,6 +9,9 @@ const nobody = Bun.serve({
   fetch: () => new Response('NOT_FOUND', { status: 404 }),
 })
 nobody.unref()
+
+/** With nobody to tell, studio drops the news that it would try to tell again half a minute later. */
+export const forgetNews = () => announceNews([])
 
 /**
  * Whiskers can be asked while this file's tests run, and no longer: what another file decides about
@@ -21,7 +25,8 @@ export function connectWhiskers(): void {
       url: nobody.url.origin,
     })
   })
-  afterAll(() => {
+  afterAll(async () => {
     Object.assign(studioEnvConfig.whiskers, { internalToken, url })
+    await forgetNews()
   })
 }

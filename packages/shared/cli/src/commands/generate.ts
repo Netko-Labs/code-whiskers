@@ -1,3 +1,5 @@
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import { getAvailableApps } from '../utils/apps'
 import { getRootDir, run } from '../utils/shell'
 
@@ -35,18 +37,24 @@ and set in production what its sample.env lists.
 `)
 }
 
-export async function generateLib() {
+/**
+ * The same for a shared package. `turbo gen` also ends with 0 when it was given up or refused
+ */
+export async function generateLib([name]: string[]) {
   console.log('🏗️  Starting library generator...')
 
-  await run(['turbo', 'gen', 'lib'], {
-    cwd: getRootDir(),
-  })
+  const shared = path.join(getRootDir(), 'packages/shared')
+  const existing = fs.readdirSync(shared)
+  const answers = name ? ['--args', name, 'A shared library'] : []
+  await run(['turbo', 'gen', 'lib', ...answers], { cwd: getRootDir() })
+  const lib = fs.readdirSync(shared).find((candidate) => !existing.includes(candidate))
+  if (!lib) throw new Error('the generator made no library')
 
   console.log(`
-✅ Library generated successfully!
+✅ packages/shared/${lib} is ready!
 
 Next steps:
 1. Run 'bun install' to install dependencies
-2. Start adding your library code in 'packages/shared/<lib-name>/src/'
+2. Say what it is for in its package.json, and add its code in 'packages/shared/${lib}/src/'
 `)
 }

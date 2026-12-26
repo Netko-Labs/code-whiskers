@@ -6,6 +6,7 @@ import { emptyTestDatabase } from '@code-whiskers/test-db'
 import { isNull } from 'drizzle-orm'
 import { reconcileIssueMirror, setIssueLifecycle } from '../src/mutations'
 import { realtimeBus } from '../src/realtime'
+import { forgetNews } from './support'
 import { NETKO, signsIn } from './support/installed'
 
 const ISSUE = '6762076c-880a-40ba-ac33-2830f16207d5'
@@ -31,10 +32,11 @@ const unsubscribe = realtimeBus.subscribe((topics) => told.push(topics))
 const before = { ...studioEnvConfig.whiskers }
 Object.assign(studioEnvConfig.whiskers, { url: worker.url.href, internalToken: 'mirror-test' })
 
-afterAll(() => {
+afterAll(async () => {
   Object.assign(studioEnvConfig.whiskers, before)
+  await forgetNews()
   unsubscribe()
-  return worker.stop(true)
+  await worker.stop(true)
 })
 
 beforeEach(async () => {

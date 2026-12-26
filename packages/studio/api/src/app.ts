@@ -17,7 +17,7 @@ import { memoryRoutes } from './routes/memory'
 import { savedQueryRoutes } from './routes/saved-queries'
 import { sessionRoutes } from './routes/session'
 import { triageRoutes } from './routes/triage'
-import { authStatusOf, forwardToWhiskers, originGuard, postOnly } from './shared'
+import { authStatusOf, forwardToWhiskers, originGuard, postOnly, whiskersOnly } from './shared'
 
 const logger = createLogger('api')
 
@@ -48,6 +48,8 @@ export const app = new Elysia({ prefix: '/api' })
   })
   // (・_・ヾ writes come from our own pages
   .use(originGuard)
+  // (¬_¬) /api/internal answers whiskers alone
+  .use(whiskersOnly)
   // (｡•̀ᴗ-)✧ same-origin session check
   .use(sessionRoutes)
   // (ᵔᴥᵔ) installations and repositories, synced from GitHub

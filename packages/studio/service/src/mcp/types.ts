@@ -69,6 +69,7 @@ export type WaitRequest = Pick<McpWaitInput, 'sha' | 'timeoutSeconds' | 'detail'
 export type WaitClock = {
   now: () => number
   sleep: (ms: number) => Promise<void>
+  isStopping: () => boolean
 }
 
 export type MergeVerdict = {

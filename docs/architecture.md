@@ -69,13 +69,13 @@ is stored on both sides: an issue's lifecycle, which studio decides and ingest a
 
 **One token, both ways.** Both apps hold the same `INTERNAL_TOKEN` and present it as
 `authorization: Bearer …`; the other side compares it in constant time, and without a token
-`/api/internal/*`, `/v1/*` and `/internal/*` stay closed. On `/v1/*` studio puts it in place of
-whatever the browser or script sent, once it knows who they are and that they may read.
-`/internal/*` is never forwarded. Webhooks, errors, OTLP and deploys pass through with their
-sender's own key, byte for byte, because the worker checks their signature. The worker's `/health`
-says in `checks.token` whether the token it was shown is its own, and Settings → General names two
-apps that hold different ones. A shared secret rather than a pair of keys, because one operator sets
-up both.
+`/api/internal/*`, `/v1/*` and `/internal/*` stay closed: by their path, before a body is read. On
+`/v1/*` studio puts it in place of whatever the browser or script sent, once it knows who they are
+and that they may read. `/internal/*` is never forwarded. Webhooks, errors, OTLP and deploys pass
+through with their sender's own key, byte for byte, because the worker checks their signature. The
+worker's `/health` says in `checks.token` whether the token it was shown is its own, and Settings →
+General names two apps that hold different ones. A shared secret rather than a pair of keys, because
+one operator sets up both.
 
 **What the worker remembers of studio** is what a webhook may not wait for: approved installations
 and the reviewer's settings, for a minute. What a pause has to change at once, and what people
@@ -132,9 +132,13 @@ and anything else gets a 405.
 
 What it hands to the worker: `/webhooks/*`, `/api/:projectId/envelope|store` (Sentry SDKs, from any
 origin), `/api/:projectId/deploys`, `/otlp/*`, and `/v1/*` for a member's session or API key. When
-the worker does not answer, studio says 503, which makes GitHub and an exporter send again. An
-address that only takes a `POST` answers anything else with a 405 and who sends there (`postOnly`):
-somebody tries it in a browser to see whether it is right.
+the worker does not answer, studio says 503, which makes GitHub and an exporter send again. That goes
+for a worker that takes a request and then says nothing too: studio waits 8 seconds for GitHub, which
+hangs up after 10, 30 for any other machine, a minute for a read under `/v1` and just over three for
+a write there. At most 192 requests of machines are on their way to the worker at once and 2,000 wait
+in line, so that a slow worker leaves room for sign-ins and alerts. An address that only takes a
+`POST` answers anything else with a 405 and who sends there (`postOnly`): somebody tries it in a
+browser to see whether it is right. So does every other address for a method it has no use for.
 
 Under `/v1` a key may only `GET`; a write needs a session. There as under `/api`, a write that a page
 of another origin asked for is refused: studio's own are `BASE_URL` and `TRUSTED_ORIGINS`.
@@ -1120,11 +1124,24 @@ the last one a database has.
 run side by side. So a migration adds, a column somebody reads goes one deploy after its last
 reader, and a new word in an answer waits for tabs that know it.
 
+**A script is kept for a year, and that one is missing never** (`missing-assets.ts`): between the two
+containers the old one is asked for files of the new one, and what a CDN keeps outlives the deploy.
+
 **A migration that changes busy tables begins with a lock where the worker's own writes begin**, or
 the two wait for each other: `project`, where a deletion starts, then `log_line` and `span`. `issue`
 gets none of its own, because ingest reads one before it writes it. `review` and `finding` come
 after the worker's advisory lock, and both at once (`0020` in
 `packages/whiskers/repository/src/db/drizzle` is the pattern).
+
+**A stop is short.** From the signal on a server lets nobody new in, while the proxy sends it requests
+until the container is gone. So studio answers whoever only waits at once (an agent is told to call
+`wait_for_review` again), gives requests under way ten seconds and an alert on its way three, and
+then leaves, whatever still has a timer in it. The worker stays open while its reviews are handed
+over, 25 seconds at most, and gives its last requests four. `smoke` tells both to stop, too.
+
+**Coming from a version up to 24 December 2026**, deploy studio first. It did not send the internal
+token with what it reads of the worker, and today's worker answers nothing without: until studio
+follows, the console stays empty. Webhooks, errors and telemetry arrive meanwhile.
 
 **Going back** one version needs nothing, with one exception: a studio from before 25 December 2026
 does not know a rule that waits for a destination. Before going back to one, mute those on its

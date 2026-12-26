@@ -8,12 +8,7 @@ function handler({ request }: { request: Request }) {
 export const Route = createFileRoute('/api/$')({
   server: {
     handlers: {
-      GET: handler,
-      POST: handler,
-      PATCH: handler,
-      PUT: handler,
-      DELETE: handler,
-      OPTIONS: handler,
+      ANY: handler,
     },
   },
 })
