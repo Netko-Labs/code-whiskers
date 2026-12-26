@@ -4,14 +4,30 @@ import { join } from 'node:path'
 import { parseAst } from 'vite'
 import { readSources } from '@/shared/read-sources'
 
+type Syntax = { type?: unknown; name?: unknown; callee?: Syntax; property?: Syntax }
+
 const UI = '../../../packages/shared/ui/src'
+/** Told by its name, since a call may as well only make something, as `z.object()` does. */
+const SETS_GOING =
+  /^(?:add|fetch|init|listen|observe|on|register|set|start|subscribe|watch)(?![a-z])/
+
+/** Whether a value sets something going while it is made. What stands in a function waits. */
+function setsGoing(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(setsGoing)
+  if (typeof node !== 'object' || node === null) return false
+  const { type, callee } = node as Syntax
+  if (String(type).includes('Function')) return false
+  const called = String(callee?.property?.name ?? callee?.name)
+  if (type === 'AssignmentExpression' || SETS_GOING.test(called)) return true
+  return Object.values(node).some(setsGoing)
+}
 
 function actsOnImport(text: string, path: string): boolean {
   const { body } = parseAst(text, { lang: path.endsWith('.tsx') ? 'tsx' : 'ts' })
   return body.some((statement) => {
     if (statement.type === 'ImportDeclaration') return statement.specifiers.length === 0
-    const isDirective = 'directive' in statement && Boolean(statement.directive)
-    return !isDirective && !statement.type.endsWith('Declaration')
+    if ('directive' in statement && statement.directive) return false
+    return !statement.type.endsWith('Declaration') || setsGoing(statement)
   })
 }
 
@@ -40,6 +56,10 @@ test.each([
   ["import './register'", true],
   ["import { register } from './register'\nregister()", true],
   ["if (typeof window === 'object') window.name = 'console'", true],
+  ['export const stop = store.subscribe(sync)', true],
+  ['export default register()', true],
+  ['export const timer = setInterval(sync, 1000)', true],
+  ['export const listen = () => store.subscribe(sync)', false],
   ["'use client'\nimport { cva } from 'cva'\nexport const variants = cva('')", false],
 ])('%j acts: %p', (text, isActing) => {
   expect(actsOnImport(text, 'module.ts')).toBe(isActing)
