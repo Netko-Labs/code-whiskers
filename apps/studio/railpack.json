@@ -23,7 +23,8 @@
     "aptPackages": ["curl"],
     "variables": {
       "CI": "",
-      "SERVER_SHUTDOWN_TIMEOUT": "10"
+      "SERVER_SHUTDOWN_TIMEOUT": "10",
+      "BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS": "5"
     }
   }
 }

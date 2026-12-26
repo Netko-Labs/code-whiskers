@@ -64,8 +64,8 @@ describe('whiskers', () => {
   const waits = spyOn(globalThis, 'setTimeout')
   beforeEach(() => {
     retries.length = 0
-    waits.mockImplementation(((run: () => void, ms = 0) => {
-      if (ms < NEWS_RETRY_MS) return wait(run, ms)
+    waits.mockImplementation(((run: () => void, ms = 0, ...own: unknown[]) => {
+      if (ms < NEWS_RETRY_MS || own.length > 0) return wait(run, ms, ...own)
       retries.push(run)
       return { unref: () => {} }
     }) as unknown as typeof setTimeout)

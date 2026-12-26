@@ -5,7 +5,7 @@ import { decisionHint, type FindingCardProps } from './lib'
 /** Puts it away for good, or takes that back. What the code settled is not up for a decision. */
 export function FindingDecision({ entry, onToggle }: Pick<FindingCardProps, 'entry' | 'onToggle'>) {
   const leaveFocusAround = useFocusAround()
-  if (entry.status !== 'open' && !entry.isDismissed) return null
+  if (!onToggle || (entry.status !== 'open' && !entry.isDismissed)) return null
   return (
     <span className="-mr-2 flex h-5 shrink-0 items-center">
       <Button

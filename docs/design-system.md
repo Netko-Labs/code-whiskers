@@ -150,11 +150,12 @@ either theme (`ThemeColor`).
   page it is the `h1` (`isHeading`). `<TopbarMeta>` puts a count or a live dot beside the name,
   `<TopbarNote>` words ("Synced 6m ago", with `isTrouble` "1 failing"), `<TopbarActions>` the page's
   buttons on the right (one primary, icon-only below `md` when there are two). The buttons keep
-  their width; what gives way is the page's name. On a phone the earlier crumbs become a back
-  chevron. The bell lists what is assigned to you, then what the inbox gained in the last week.
-  Yours take at most half of its ten lines while there is other news, so what just broke always
-  rings. Each line opens that issue, review or rule, what was read stays read in this browser, and
-  what did not fit is counted at the foot.
+  their width; what gives way is the page's name. Under 375px `NewLabel` says "New" alone, because
+  the name beside it says of what. On a phone the earlier crumbs become a back chevron. The bell
+  lists what is assigned to you, then what the inbox gained in the last week. Yours take at most
+  half of its ten lines while there is other news, so what just broke always rings. Each line opens
+  that issue, review or rule, what was read stays read in this browser, and what did not fit is
+  counted at the foot.
 
   ```tsx
   <TopbarMeta>{formatInteger(total)}</TopbarMeta>
@@ -1018,11 +1019,12 @@ merge or a person has to decide. Every page of the group answers for that loop, 
   worker looks, so a search reaches every pull request and not only those on screen.
 - **Open comes in bands**, by what each waits for: Needs you, In the loop, Ready to merge, Not
   reviewed. They come from the worker; one too old to send them leaves a list without headers.
-- **Row**: the ring, the title, where and whose; then what is left in words, a small grey ring for
-  each of the last five rounds, the age. The repository goes once the scope has said it. An open row
-  says "Reviews paused" where nobody will read its next push. A layer of a stack says which one it
-  is ("Layer 3 of stack #119", `stackWords`), never of how many: more are put on top. One nobody
-  ever reviewed has no page here: it says "On GitHub ↗", where the row leads.
+- **Row**: the ring, the title, where and whose (`PullRequestPlace`, all of it over several lines
+  where the row folds); then what is left in words, a small grey ring for each of the last five
+  rounds, the age. The repository goes once the scope has said it. An open row says "Reviews paused"
+  where nobody will read its next push. A layer of a stack says which one it is ("Layer 3 of stack
+  #119", `stackWords`), never of how many: more are put on top. One nobody ever reviewed has no page
+  here: it says "On GitHub ↗", where the row leads.
 - One that moved while the page was open plays `animate-highlight` once (`useArrivals`).
 - "Mine" goes by the GitHub login kept at sign-in, so it holds while GitHub is away.
 
@@ -1039,15 +1041,16 @@ push, and a line between them says so and leads to the newest (`OlderReviewNote`
   below and above it, one press away (`StackPlace`).
 - **To fix**: by file under its whole path, the worst first. A finding says why it is one, shows the
   lines, what it is done when, and the suggestion, all without a press; Dismiss and its thread on
-  GitHub are beside its title. A decision takes its finding away and moves nothing else. On an older
-  push the heading is "Open after this push", after a merge "Left open", and neither says how to fix
-  it. **Suggestions** and the **Earlier findings** follow as rows that open in place. The arrow keys
-  walk each of the three. Nothing is said to be open before the console knows what was dismissed.
-  While the newest push was not read to its end, what is open says once which review it is of
-  (`basisNote`), and so does "No finding is open".
+  GitHub are beside its title, the first for the members of its organization alone. A decision takes
+  its finding away and moves nothing else. On an older push the heading is "Open after this push",
+  after a merge "Left open", and neither says how to fix it. **Suggestions** and the **Earlier
+  findings** follow as rows that open in place. The arrow keys walk each of the three. Nothing is
+  said to be open before the console knows what was dismissed. While the newest push was not read to
+  its end, what is open says once which review it is of (`basisNote`), and so does "No finding is
+  open".
 - **Before you merge** comes first once it is ready: what the change does, where findings kept
-  landing, what was settled without a check and by whom, what the review went without, and who
-  merges here.
+  landing, what was settled without a check and by whom, what the review went without, of a layer
+  that the open ones below it are merged too, and who merges here.
 - **Files no model read** are said in the sentence and named in the rail, and lead the page once
   they are all that is left. Who reads them now is said once: by the sentence when nothing else is
   left to fix, else where they are named. Under those no review can read stands what gets the pull

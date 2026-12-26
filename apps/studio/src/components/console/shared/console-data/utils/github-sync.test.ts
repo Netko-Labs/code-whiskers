@@ -21,7 +21,7 @@ import {
   triageQuery,
 } from '@/integrations/studio-api'
 import { WHISKERS_QUERY_KEY } from '@/integrations/whiskers'
-import { refetchAfterSync, uncheckedNote } from './github-sync'
+import { isBeforeFirstAccount, refetchAfterSync, uncheckedNote } from './github-sync'
 
 const org = (installationId: number, login = `org-${installationId}`) => ({ installationId, login })
 const repo = (name: string) => ({ installationId: 1, owner: 'org-1', name })
@@ -137,6 +137,19 @@ describe('refetchAfterSync', () => {
 
     expect(triage()).toBe(2)
   })
+})
+
+test.each([
+  ['nothing is known of them yet', [], false],
+  ['none is there', [[]], true],
+  ['there is one', [[org(1)]], false],
+  ['they could not be read', [new Error('502')], false],
+])('an open page looks for the first account by itself: %s', async (_, answers, isLooking) => {
+  const client = quietClient()
+  if (answers.length) openRead(client, ORGS, ...answers)
+  await everyRead(client)
+
+  expect(isBeforeFirstAccount(client)).toBe(isLooking)
 })
 
 test('a sync nobody asked for names what someone can mend, else what it leaves open', () => {

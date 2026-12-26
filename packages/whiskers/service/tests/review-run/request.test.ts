@@ -29,7 +29,8 @@ afterEach(() => {
 /** The eight seconds somebody waits, without the wait. */
 function waitNoLonger(): void {
   const { setTimeout: wait } = globalThis
-  const hurried = (run: () => void, ms?: number) => wait(run, ms === GITHUB_ANSWER_MS ? 1 : ms)
+  const hurried = (run: () => void, ms?: number, ...own: unknown[]) =>
+    wait(run, ms === GITHUB_ANSWER_MS ? 1 : ms, ...own)
   spyOn(globalThis, 'setTimeout').mockImplementation(hurried as typeof setTimeout)
 }
 

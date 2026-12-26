@@ -15,12 +15,14 @@ import {
   nameOf,
   ROUNDS,
   SKIPS,
+  SUMS_ALL,
 } from './support/cart'
 import { keepDismissals } from './support/console'
 import { blockers, contract } from './support/contract'
 import { typeOnThread } from './support/mention'
 import { openPullRequest, type PullRequest, REF } from './support/pull-request'
 import { reviewPush } from './support/review-push'
+import { ruleOn, SUMMED } from './support/rulings'
 import { scan } from './support/scan'
 import { botLogin, repliesOn, resolveAs, sayOn, threadOn } from './support/threads'
 
@@ -159,6 +161,30 @@ test('a blocker told once more under the new name of its file counts once when i
   const delta = cartChange(12, TAX, cents).replaceAll(CART, basket)
   await pushed({ diff: diff.replace(TAX, cents), delta })
   expect(await open()).toEqual(BOTH)
+})
+
+describe('a blocker brought back in the console just before a push is read', () => {
+  beforeEach(async () => {
+    await dismiss()
+    pull.dismissed = []
+  })
+
+  test('hears that the push fixed it', async () => {
+    pull.rules = ruleOn(SKIPS.title, SUMMED)
+    await push(11, WRONG, SUMS_ALL)
+    expect(repliesOn(pull, 11).at(-1)).toStartWith('Fixed in')
+  })
+
+  test('is withdrawn for good where the check finds it wrong', async () => {
+    const [line, evidence] = [12, `${TAX} // cents`]
+    const reason = 'The first item is a header.'
+    pull.rules = ruleOn(SKIPS.title, { ruling: 'withdrawn', reason, file: CART, line, evidence })
+    await pushElsewhere()
+    expect(await open()).toEqual([ROUNDS.title])
+    await count()
+    expect([thread.isResolved, await open()]).toEqual([true, [ROUNDS.title]])
+    expect(repliesOn(pull, 11).at(-1)).toStartWith('**Withdrawn.**')
+  })
 })
 
 describe('a blocker dismissed in the console while a push changed its line', () => {

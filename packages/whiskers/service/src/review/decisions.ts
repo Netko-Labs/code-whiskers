@@ -25,6 +25,7 @@ function asConsoleSays(thread: PriorThread, isWhole: boolean): PriorThread {
   return {
     ...thread,
     isResolved: false,
+    isExplained: false,
     downvotedBy: undefined,
     replies: [],
     remarks: [...(thread.remarks ?? []), ...thread.replies],

@@ -10,7 +10,7 @@ import { useRuleSave } from './use-rule-save'
 export function useRuleEditor(initial: RuleDraft, rule: AlertRule | null): RuleEditorModel {
   const { draft, base, isDirty, dispatch, keep, discard } = useRuleDraft(initial, rule !== null)
   const [isTried, setTried] = useState(false)
-  const choices = useRuleChoices(draft.installationId, rule?.organization)
+  const choices = useRuleChoices(draft.installationId, rule)
   const { isSaving, save } = useRuleSave(rule)
 
   const shape = shapeOfDraft(draft)

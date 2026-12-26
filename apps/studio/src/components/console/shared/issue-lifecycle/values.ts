@@ -3,7 +3,7 @@ import type { ArchiveGroup, ArchiveOption, ResolveOption } from './types'
 
 export const RESOLVE_OPTIONS: ResolveOption[] = [
   { mode: 'now', label: 'Resolve', keys: ['e'] },
-  { mode: 'next_release', label: 'Resolve in next release', keys: ['shift', 'e'] },
+  { mode: 'next_release', label: 'Resolve in the next release', keys: ['shift', 'e'] },
 ]
 
 /** Snoozing is archiving for a while: the first event after that brings the issue back. */

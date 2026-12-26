@@ -27,7 +27,7 @@ export function IntegrationsPage() {
         <LoadNote isStrip onRetry={retry}>
           {failed > 0
             ? `${failed} of ${countOf(entries.length, 'connection')} did not load.`
-            : 'These connections may be out of date because the last refresh did not go through.'}
+            : 'These connections may be out of date: the last refresh did not go through.'}
         </LoadNote>
       )}
       <DataList label="Integrations">

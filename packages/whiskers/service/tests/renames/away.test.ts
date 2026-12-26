@@ -92,8 +92,8 @@ describe('while somebody is away nothing changes, and the next look makes up for
     const waits = spyOn(globalThis, 'setTimeout')
     afterAll(() => waits.mockRestore())
     beforeEach(() => {
-      waits.mockImplementation(((run: () => void, ms = 0) =>
-        wait(run, ms === PAGE_ANSWER_MS ? 20 : ms)) as unknown as typeof setTimeout)
+      waits.mockImplementation(((run: () => void, ms = 0, ...own: unknown[]) =>
+        wait(run, ms === PAGE_ANSWER_MS ? 20 : ms, ...own)) as unknown as typeof setTimeout)
       for (let id = 100; id < 600; id += 1) github.create(id, ACME, `app-${id}`)
     })
 

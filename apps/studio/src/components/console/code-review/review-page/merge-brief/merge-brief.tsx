@@ -3,6 +3,7 @@ import { LoadNote } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/page'
 import { whiskersMergeBriefQuery } from '@/integrations/whiskers'
 import { useRetryFailed } from '../../../shared/failed-reads'
+import { mergedAlong } from '../../shared/stack-place'
 import { ChangeLines } from '../change-lines'
 import {
   changeLines,
@@ -23,6 +24,7 @@ export function MergeBrief({ thread, onToggle }: FindingsPartProps) {
   const retry = useRetryFailed()
   const out = standingOut(thread, brief.data)
   const lines = changeLines(thread)
+  const along = thread.pull && mergedAlong(thread.pull)
 
   return (
     <Section title="Before you merge">
@@ -46,6 +48,11 @@ export function MergeBrief({ thread, onToggle }: FindingsPartProps) {
           </BriefLine>
         )}
         {brief.isPending && <BriefLineSkeleton />}
+        {along && (
+          <BriefLine label="Also merged">
+            <span className="text-body">{along}</span>
+          </BriefLine>
+        )}
         <BriefMerger thread={thread} />
       </dl>
       {brief.isLoadingError && <LoadNote onRetry={retry}>What to look at did not load.</LoadNote>}

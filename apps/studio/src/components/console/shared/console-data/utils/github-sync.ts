@@ -41,6 +41,10 @@ export async function refetchAfterSync(queryClient: QueryClient): Promise<void> 
   await retried
 }
 
+/** Read, and none there: this person's first account has still to be connected or approved. */
+export const isBeforeFirstAccount = (queryClient: QueryClient): boolean =>
+  queryClient.getQueryData(organizationsQuery().queryKey)?.length === 0
+
 /**
  * What to say of a failed sync the console ran by itself: a cause someone can mend, else what it
  * leaves open. Nothing before the first account, where the setup already names the cause.

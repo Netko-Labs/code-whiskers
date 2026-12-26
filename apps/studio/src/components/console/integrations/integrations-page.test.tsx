@@ -202,7 +202,7 @@ test('an organization refresh leaves the connections and one retry', async () =>
       if (both) failRead(client, repositoriesQuery().queryKey)
     })
     expect(words).toContain('acme · reviews pull requests in 1 of 1')
-    expect(words).toContain('the last refresh did not go through')
+    expect(words).toContain('may be out of date: the last refresh did not go through.')
     expect(words.match(/Try again/g)).toHaveLength(1)
   }
 })

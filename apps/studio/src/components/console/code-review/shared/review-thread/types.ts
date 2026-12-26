@@ -33,4 +33,4 @@ export type ReviewThreadState = {
   retry: () => void
 }
 
-export type FindingToggle = (entry: ReviewedFinding) => void
+export type FindingToggle = ((entry: ReviewedFinding) => void) | null

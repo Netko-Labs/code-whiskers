@@ -108,6 +108,18 @@ describe('what to look at before a merge', () => {
     expect(words).not.toContain('Nothing stands out')
   })
 
+  test('of a layer it says that the open ones below it are merged too', async () => {
+    const wordsOf = async (stackPosition: number | null) => {
+      const pullRequest = { stackNumber: 119, stackPosition }
+      const seed = { pushes: [clean('aaaaaaa', 1)], findings: [], brief: {}, pullRequest }
+      return (await open(seed)).words
+    }
+    const along = 'Also merged Every open layer below it in stack #119.'
+    expect(await wordsOf(3)).toContain(along)
+    expect(await wordsOf(null)).toContain(along)
+    expect(await wordsOf(1)).not.toContain('Also merged')
+  })
+
   test('holds the place of who merges until the repositories are read, and no longer', async () => {
     const seed: PullRequestSeed = { pushes: [clean('aaaaaaa', 1)], findings: [], brief: {} }
     const briefWith = async (more?: PullRequestSeed['more']) => {

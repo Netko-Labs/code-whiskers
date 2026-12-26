@@ -66,6 +66,24 @@ forgets them, and the author has to ask again.
 Done when a command is written down before the webhook is answered, as a review is, and a test that
 kills the worker in between still sees the answer.
 
+## Decisions go by a repository's name
+
+Reviews, projects and memory follow a repository by GitHub's id. What people decide about its pull
+requests stands under `owner/name` in studio: `scope` in `triage_state`, `triage_comment` and
+`triage_activity`. A sync moves it after a rename, but a repository made under the name of a deleted
+one begins with what was decided about the first.
+
+Done when those rows carry GitHub's id of the repository too, a migration has filled it in, and a
+repository made under the name of a deleted one begins with no decision.
+
+## One app under several hosts is an issue for each
+
+The same build at two addresses, one for each customer or one for each preview, opens the same
+browser error once per host. Which hosts are one app is for its owner to say, and there is no setting
+for it.
+
+Done when a project names the hosts that are one app, and an error on any of them is one issue.
+
 ## A filter the API does not know is ignored
 
 `GET /v1/logs?level=error` answers with every line, because the filter is called `levels`.

@@ -128,6 +128,24 @@ describe('a new rule starts where the console is looking', () => {
   })
 })
 
+test('of a project that went to another organization a stored rule still has the name', async () => {
+  const openStored = (triggers: AlertRule['triggers']) =>
+    renderPage(<RuleEditorPage ruleId="r1" />, {
+      seed: (queryClient) => {
+        seed(queryClient, [PROJECT as WhiskersProject])
+        const rule = ruleRow({ id: 'r1', triggers, projectIds: ['7'] })
+        queryClient.setQueryData(alertRuleQuery('r1').queryKey, rule)
+      },
+    })
+  const errors = await openStored(['new_issue'])
+  expect(errors).toMatch(/aria-pressed="true"[^>]*><span[^>]*>hive</)
+  expect(errors).not.toContain('umbrella/hive')
+  // Errors go by the project, reviews by the organization.
+  expect(proseOf(await openStored(['needs_human']))).toContain(
+    'hive is linked to umbrella/hive now, so a rule of umbrella hears of its reviews, not this one.',
+  )
+})
+
 describe('a rule that waits for more errors than a project may send', () => {
   const stored = (threshold: number) =>
     ruleRow({ id: 'r1', triggers: ['error_rate'], threshold, windowMinutes: 5 })

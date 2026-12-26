@@ -82,17 +82,18 @@ function linesQuoted(
       (text) => next.find((other) => isQuoteOf(other.text, text, isIn)) ?? [],
     )
     if (following.length !== rest.length) continue
-    if (line === null || shown.text === first || redact(shown.text) === first) {
-      return [shown, ...following]
-    }
+    const isWhole = shown.text === first || redact(shown.text) === first
+    const isPartOfNamed = shown.number === line && first.length < shown.text.length
+    if (line === null || isWhole || isPartOfNamed) return [shown, ...following]
     partial ??= [shown, ...following]
   }
   return partial ?? []
 }
 
 /**
- * Near the reported line a whole match comes before a partial one, the nearest of either first.
- * With no number, keep file order so a caller can look for a second occurrence after this one.
+ * A quote of a part of the reported line is about that line. Near it a whole match comes before a
+ * partial one, the nearest of either first. With no number, keep file order so a caller can look for
+ * a second occurrence after this one.
  */
 export function quotedAt(
   finding: Pick<LlmFinding, 'evidence' | 'line'>,
