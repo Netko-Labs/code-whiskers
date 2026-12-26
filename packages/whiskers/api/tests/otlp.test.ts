@@ -115,4 +115,14 @@ describe('POST /otlp/v1/*', () => {
       expect(await refused.json()).toEqual({ error: 'body is not an OTLP export of logs in JSON' })
     }
   })
+
+  test('metrics are turned away with the setting that stops them', async () => {
+    const before = stored.length
+    const refused = await post('/metrics', '{"resourceMetrics":[]}')
+    expect(refused.status).toBe(404)
+    expect(await refused.json()).toEqual({
+      error: expect.stringContaining('set OTEL_METRICS_EXPORTER=none'),
+    })
+    expect(stored).toHaveLength(before)
+  })
 })

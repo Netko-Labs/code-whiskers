@@ -69,7 +69,8 @@ export function pathOf(section: string): string {
   return nameIn(section, [NEW_SIDE, RENAMED_TO, OLD_SIDE, FIRST_LINE]) ?? 'a file without a name'
 }
 
-export const filesIn = (diff: string): string[] => sectionsOf(diff).map(pathOf)
+/** Each once: one that becomes a link, or stops being one, has a section for either. */
+export const filesIn = (diff: string): string[] => [...new Set(sectionsOf(diff).map(pathOf))]
 
 /** The name the file had on the old side of the diff. */
 export function oldPathOf(section: string): string {

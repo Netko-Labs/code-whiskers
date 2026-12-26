@@ -103,6 +103,17 @@ describe('files nobody read', () => {
     expect(words.indexOf('Nobody read this file')).toBeLessThan(words.indexOf('Rounds'))
   })
 
+  test('lead to GitHub, but for those that GitHub itself does not list', async () => {
+    const unreadFiles = ['files past the first 3,000', 'src/tax/tables.ts']
+    const summary = partial(unreadFiles.map((file) => `${file} (too long)`).join(', '))
+    const stopped = review('eeeeeee', 3, { loopVerdict: 'needs_human', summary, unreadFiles })
+    const { html, words } = await open({ pushes: [stopped], findings: [] })
+    expect(words).toContain('files past the first 3,000')
+    expect([...html.matchAll(/\/blob\/[^/]+\/([^"#]+)/g)].map(([, file]) => file)).toEqual([
+      'src/tax/tables.ts',
+    ])
+  })
+
   test('are read next time when it was the model that did not answer', async () => {
     const summary = partial('src/api.ts (no answer from the model)')
     const { words } = await open({

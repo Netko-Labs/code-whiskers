@@ -78,23 +78,44 @@ export function matchDismissals(
   return (finding) => refsOf(finding).length > 0
 }
 
+/** GitHub counts its comments up: the later conversation has the higher number. */
+const numberOf = (url: string | null | undefined): number => Number(commentIdOf(url))
+
 /**
- * The findings a round let go of, by id. One raised again since is open on the conversation it got
- * then, and on no older one.
+ * What became of a thread's finding, if a round let go of it: on the conversation it was on then and
+ * on older ones, but for the one it is open on again. A later one is there because it was raised
+ * anew. The id is that of the last row: two that are open at once have one each, while both comments
+ * carry the first.
  */
-function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> {
+function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => Fate | undefined {
   const fates = new Map<string, Fate>()
+  const ids = new Map<number, string>()
+  const places = new Map<string, number>()
+  const letGo = (outcome: Fate['outcome'], gone: string[]) => {
+    for (const one of gone) {
+      const place = places.get(one) ?? Number.POSITIVE_INFINITY
+      fates.set(one, { outcome, upTo: Math.max(place, fates.get(one)?.upTo ?? 0) })
+    }
+  }
   for (const { id, fixedSinceLastRound, withdrawnSinceLastRound } of reviews) {
     for (const { reviewId, fingerprint, threadUrl } of findings) {
-      const fate = reviewId === id && fingerprint ? fates.get(fingerprint) : undefined
-      if (!fate || !fingerprint) continue
-      if (threadUrl) fates.set(fingerprint, { ...fate, openOn: threadUrl })
+      if (reviewId !== id || !fingerprint) continue
+      const place = numberOf(threadUrl)
+      const fate = fates.get(fingerprint)
+      if (place) ids.set(place, fingerprint)
+      places.set(fingerprint, place || Number.POSITIVE_INFINITY)
+      if (fate && place) fates.set(fingerprint, { ...fate, openOn: place })
       else fates.delete(fingerprint)
     }
-    for (const fixed of fixedSinceLastRound) fates.set(fixed, { outcome: 'fixed' })
-    for (const wrong of withdrawnSinceLastRound) fates.set(wrong, { outcome: 'withdrawn' })
+    letGo('fixed', fixedSinceLastRound)
+    letGo('withdrawn', withdrawnSinceLastRound)
   }
-  return fates
+  return ({ url, fingerprint }) => {
+    const place = numberOf(url)
+    const fate = fates.get(ids.get(place) ?? fingerprint ?? '')
+    const isOpenAgain = fate && (place === fate.openOn || place > fate.upTo)
+    return isOpenAgain ? undefined : fate
+  }
 }
 
 /**
@@ -102,11 +123,9 @@ function letGoIn({ reviews, findings }: LoopHistory): ReadonlyMap<string, Fate> 
  * a person who opens a closed one again, or answers it, has a later word. Taking a dismissal back
  * in the console is none on what was fixed before it.
  */
-function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): PriorThread {
-  const fate = fates.get(thread.fingerprint ?? '')
+function withFate(thread: PriorThread, fate: Fate | undefined): PriorThread {
   const isStillFixed = fate?.outcome === 'fixed' && thread.consoleClosing === 'closed'
   if (!fate || (thread.isReopened && !isStillFixed) || isAnswered(thread)) return thread
-  if (fate.openOn && commentIdOf(fate.openOn) === commentIdOf(thread.url)) return thread
   return fate.outcome === 'fixed' ? { ...thread, isFixed: true } : { ...thread, isResolved: true }
 }
 
@@ -116,8 +135,9 @@ function withFate(thread: PriorThread, fates: ReturnType<typeof letGoIn>): Prior
  */
 export function standingOf(input: StandingInput): Standing {
   const { rows, history, suppressed } = input
-  const fates = letGoIn(history)
-  const shown = input.threads?.map((thread) => withFate(thread, fates)) ?? rows.map(threadOfRow)
+  const fateOf = letGoIn(history)
+  const shown =
+    input.threads?.map((thread) => withFate(thread, fateOf(thread))) ?? rows.map(threadOfRow)
   const isDismissed = matchDismissals(suppressed, [...history.findings, ...shown])
   const threads = shown.map((thread) =>
     isDismissed(thread) ? { ...thread, isDismissed: true } : thread,

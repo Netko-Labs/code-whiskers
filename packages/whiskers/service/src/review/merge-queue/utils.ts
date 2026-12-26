@@ -1,5 +1,6 @@
 import type { Review } from '@code-whiskers/whiskers-domain'
 import type { PrRef } from '../github'
+import { unreadWord } from '../render'
 import type { CheckCompletion } from '../types'
 import { QUEUE_BRANCH, WITHOUT_VERDICT } from './constants'
 
@@ -23,10 +24,10 @@ const said = (
 export const nothingToGoBy = (title: string, why: string): CheckCompletion =>
   said('neutral', title, `${why} This check does not hold the queue.`)
 
-export const leftUnread = (ref: PrRef): CheckCompletion =>
+export const leftUnread = (ref: PrRef, isCleared: boolean): CheckCompletion =>
   nothingToGoBy(
-    `#${ref.prNumber}: not reviewed`,
-    `Nobody read ${linkOf(ref)}: reviews were paused when it was due.`,
+    `#${ref.prNumber}: not reviewed${isCleared ? ' again' : ''}`,
+    `${unreadWord(linkOf(ref), isCleared)}: reviews were paused when it was due.`,
   )
 
 /** The verdict was to be replaced, so the one from before clears nothing. */

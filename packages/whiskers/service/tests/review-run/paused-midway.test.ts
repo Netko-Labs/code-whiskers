@@ -158,9 +158,9 @@ describe('a review that was on its way when somebody paused', () => {
   })
 
   test.each([
-    ['holds its commit', ['Rounds twice'], 'cancelled', 'failure'],
-    ['cleared it', [], 'neutral', 'neutral'],
-  ])('passes unread only if no review before it %s', async (_, titles, check, inQueue) => {
+    ['held its commit', ['Rounds twice'], 'cancelled', 'did not clear it for a merge', 'failure'],
+    ['cleared it', [], 'neutral', 'cleared this commit, and nobody read it again', 'neutral'],
+  ])('minds the review before it that %s', async (_, titles, check, word, inQueue) => {
     await readPull(pull, ...titles)
     model.hold()
     await requestReview(REF)
@@ -172,8 +172,10 @@ describe('a review that was on its way when somebody paused', () => {
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: check })
     await pressed(sha('a'))
     expect(checkOf(sha('a'))).toMatchObject({ conclusion: check })
+    expect(checkOf(sha('a'))?.output?.summary).toContain(word)
     studio.resumeAll()
     expect(String(await queued(sha('e')))).toBe(inQueue)
+    expect(checkOf(sha('e'))?.output?.summary).not.toContain('Nobody read')
   })
 
   test('is offered again until GitHub says whether the branch requires the check', async () => {

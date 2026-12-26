@@ -26,6 +26,10 @@ const NOT_JSON =
   'The Java, .NET and Ruby SDKs cannot send JSON; export to an OpenTelemetry Collector and ' +
   'give its otlp_http exporter `encoding: json`'
 
+const NO_METRICS =
+  'metrics are not kept here: set OTEL_METRICS_EXPORTER=none, or leave them out of the ' +
+  "Collector's pipelines"
+
 const LOGS: OtlpSignal<OtlpLogs, LogLineInput> = {
   name: 'logs',
   rejectedField: 'rejectedLogRecords',
@@ -113,3 +117,8 @@ export const otlpRoutes = new Elysia({ name: 'otlp', prefix: '/otlp/v1' })
   .post('/logs', ({ request, set }) => receive({ request, set }, LOGS))
   // (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ spans in
   .post('/traces', ({ request, set }) => receive({ request, set }, SPANS))
+  // (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ metrics stay out, and the exporter's own log says how to stop them
+  .post('/metrics', ({ set }) => {
+    set.status = 404
+    return { error: NO_METRICS }
+  })

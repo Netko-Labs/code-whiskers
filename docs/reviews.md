@@ -256,17 +256,19 @@ are reviewed, whether docs-only pushes are skipped, and whether agents may merge
 **While reviews are paused** nobody reads a push. Where the branch requires the check, it ends as
 *Reviews are paused* with the conclusion `neutral`, which GitHub counts as passed, so that a pause
 holds no merge; elsewhere a push gets no check. For a layer that is the branch its stack goes to.
-The bot approves nothing. A verdict on the newest commit stands, and answering its findings still
+The bot approves nothing, but what it approved before counts for later pushes too, unless the branch
+dismisses stale approvals. A verdict on the newest commit stands, and answering its findings still
 settles it; once another push has come, a person dismisses the bot's request for changes on GitHub.
 A coding agent merges nothing unread: `merge_pr` refuses a commit without a verdict, its own or that
 of a layer below, also with `auto: true`, and auto-merge that an agent turned on before is turned
 off, also on the layers above. What a person turned on goes through.
 
-A commit that its last verdict held stays held when a pause cuts another review of it short. Once
-reviews are resumed, a commit from the pause keeps its check until somebody pushes or asks for a
-review, and until then a merge brief from before says that nobody read it. A pull request that still
-waits for a check, because its branch came to require it after the last push, gets one with the
-next, or when it is closed and opened again.
+A commit that its last verdict held stays held when a pause cuts another review of it short; one
+that it cleared passes, and the check says that nobody read it again. Once reviews are resumed, a
+commit from the pause keeps its check until somebody pushes or asks for a review, and until then a
+merge brief from before says that nobody read it. A pull request that still waits for a check,
+because its branch came to require it after the last push, gets one with the next, or when it is
+closed and opened again.
 
 Beside the switches stand two lists of paths. What counts as docs starts as `*.md` and `docs/**`.
 What is not reviewed starts empty and adds to [what is never read](#what-a-push-sets-off): no model

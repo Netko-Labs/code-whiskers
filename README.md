@@ -118,7 +118,7 @@ filled in, and says when the first event has landed.
   linked to the project, the release then shows its commits, their pull requests and reviews:
 
   ```sh
-  curl -fsS -X POST https://<studio host>/api/<project id>/deploys \
+  curl -fsS --retry 5 -X POST https://<studio host>/api/<project id>/deploys \
     -H "Authorization: DSN <client key>" -H "Content-Type: application/json" \
     -d "{\"version\":\"$SOURCE_COMMIT\",\"environment\":\"production\"}"
   ```

@@ -4,7 +4,8 @@ import { DEFAULT_DEPLOY_ENVIRONMENT, DEPLOY_SHA_VARIABLE } from './values'
 
 /**
  * One line a deploy step can run as is, with the project's client key in it. The version is the
- * commit the build names, so the worker reads its commits without being told the commit again.
+ * commit the build names, so the worker reads its commits without being told the commit again. It
+ * tries again while this app itself is being deployed, and when it is asked to wait.
  */
 export function deployCurl(
   origin: string,
@@ -14,7 +15,7 @@ export function deployCurl(
 ): string {
   const body = `{"version":"$${DEPLOY_SHA_VARIABLE}","environment":"${environment}"}`
   return [
-    `curl -fsS -X POST ${origin}/api/${projectId}/deploys`,
+    `curl -fsS --retry 5 -X POST ${origin}/api/${projectId}/deploys`,
     `-H "Authorization: DSN ${publicKey}"`,
     `-H "Content-Type: application/json"`,
     `-d "${body.replaceAll('"', '\\"')}"`,

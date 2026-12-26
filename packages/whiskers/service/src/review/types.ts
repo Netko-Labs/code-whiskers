@@ -211,7 +211,7 @@ export type CheckResult =
   | { error: string }
   | { stopped: string }
   /** Nobody read it, because reviews are paused, and nothing is to wait for that. */
-  | { isPaused: true }
+  | { isPaused: true; isCleared?: boolean }
 
 export type GroundedFindings = {
   kept: LlmFinding[]

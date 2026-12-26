@@ -14,10 +14,14 @@ export type NamedFinding = {
 /** `itemRef` is `file:title`, as the console keeps the dismissal: the title may be an older one. */
 export type NamedDismissal = { key: string; itemRef: string }
 
-/** What a round made of a finding, and the conversation it is open on if it was raised again since. */
+/**
+ * What a round made of a finding, on its conversations `upTo` the last it was on then, but for the
+ * one it is open on again. Both go by the number of the comment.
+ */
 export type Fate = {
   outcome: 'fixed' | 'withdrawn'
-  openOn?: string
+  upTo: number
+  openOn?: number
 }
 
 /** `threads` is null when GitHub did not list them; `rows` are the last review's findings. */

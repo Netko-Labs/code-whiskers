@@ -15,6 +15,7 @@ import { failRead } from '@/shared/fail-read'
 import { proseOf, renderPage } from '@/shared/render-page'
 import { repository, review } from '../shared/review-fixtures'
 import type { RepositorySearch } from './lib'
+import { PathListForm } from './path-list-form'
 import { RepositoriesPage } from './repositories-page'
 import { SheetSettings } from './sheet-settings'
 
@@ -56,6 +57,7 @@ describe('where Whiskers works', () => {
 
   test('says in words what it may do in each', async () => {
     const { html, words } = await read(listed([WEB, API, INFRA]))
+    expect(words).toContain('Reviews Docs-only pushes Not reviewed Who merges')
     expect(words).toContain('Reviews on, docs skipped, agents may merge')
     expect(words).toContain('Reviews paused')
     expect(words).toContain('Agents too')
@@ -97,6 +99,20 @@ describe('where Whiskers works', () => {
   test('has no list for a repository nobody reviews', async () => {
     const paused = repository({ name: 'infra', isWatched: false, unreviewedPaths: ['data/**'] })
     expect((await read(listed([paused]))).html).not.toContain('not reviewed in infra')
+  })
+
+  test('says beside the list what nobody reads anyway, and when a change of it counts', async () => {
+    const form = (
+      <PathListForm
+        list="unreviewedPaths"
+        repository={WEB}
+        onChange={async () => true}
+        onClose={() => undefined}
+      />
+    )
+    const words = proseOf(await renderPage(form))
+    expect(words).toContain('Lock files, build output, generated and vendored code and binaries')
+    expect(words).toContain('counts from the next push, or from Re-run on a check')
   })
 
   test('on a phone its sheet has that list too, whatever comes of a push of docs', async () => {

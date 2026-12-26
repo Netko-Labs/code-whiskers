@@ -14,7 +14,6 @@ let isStudioKnown = true
 const whiskers = Bun.serve({
   port: 0,
   fetch(request) {
-    const origin = request.headers.get('origin')
     received.push({
       path: new URL(request.url).pathname,
       cookie: request.headers.get('cookie'),
@@ -34,10 +33,6 @@ const whiskers = Bun.serve({
     const isKnown = !pathname.startsWith('/api/') || searchParams.get('sentry_key') === 'live'
     return Response.json(isKnown ? [{ id: 'r1' }] : { error: 'bad sentry_key' }, {
       status: isKnown ? 200 : 401,
-      // As the worker answers an origin on its own list.
-      headers: origin
-        ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' }
-        : {},
     })
   },
 })

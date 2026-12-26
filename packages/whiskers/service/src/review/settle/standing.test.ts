@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Finding } from '@code-whiskers/whiskers-domain'
+import type { Finding, Review } from '@code-whiskers/whiskers-domain'
 import type { PriorThread } from '../types'
 import { standingOf, suppressedFindings } from './standing'
 
@@ -155,5 +155,64 @@ describe('a stored finding stands', () => {
       { title: SIGN_OUT, isDismissed: true },
     ])
     expect([signIn, signOut].map(standing.isOpen)).toEqual([true, false])
+  })
+})
+
+describe('a finding that a round let go of, with conversations GitHub refused to close,', () => {
+  /** What became of an id, or the comment it was on: null for one whose link nobody kept. */
+  type Round = Record<string, number | null | 'fixed' | 'withdrawn'>
+  /** On which of these comments, all made under the id `a`, it is open after the rounds. */
+  const openOn = (comments: number[], ...rounds: Round[]) => {
+    const settled = (round: Round, as: 'fixed' | 'withdrawn') =>
+      Object.keys(round).filter((id) => round[id] === as)
+    const reviews = rounds.map((round, at) => ({
+      id: String(at),
+      fixedSinceLastRound: settled(round, 'fixed'),
+      withdrawnSinceLastRound: settled(round, 'withdrawn'),
+    })) as Partial<Review>[] as Review[]
+    const findings = rounds.flatMap((round, at) =>
+      Object.entries(round).flatMap(([fingerprint, on]) =>
+        typeof on === 'string'
+          ? []
+          : row(SIGN_IN, {
+              reviewId: String(at),
+              fingerprint,
+              threadUrl: on === null ? null : url(on),
+            }),
+      ),
+    )
+    const { threads } = standingOf({
+      threads: comments.map((one) => thread(SIGN_IN, { fingerprint: 'a', url: url(one) })),
+      rows: [],
+      history: { reviews, findings },
+      suppressed: [],
+    })
+    return comments.filter((_, at) => !threads[at]?.isFixed && !threads[at]?.isResolved)
+  }
+  const fixed = { a: 'fixed' } as const
+
+  test('is open on none that it had by then', () => {
+    expect(openOn([1], { a: 1 }, fixed)).toEqual([])
+    expect(openOn([1], { a: 1 }, { a: 'withdrawn' })).toEqual([])
+    expect(openOn([1, 2], { a: 1 }, fixed, { a: 2 }, fixed)).toEqual([])
+    expect(openOn([1, 2], { a: 2 }, fixed, { a: 1 }, fixed)).toEqual([])
+    // Nobody knows which one it was on.
+    expect(openOn([1, 2], { a: 1 }, fixed, { a: null }, fixed)).toEqual([])
+    expect(openOn([1], fixed)).toEqual([])
+  })
+
+  test('is open where it came back, and on what it got later', () => {
+    expect(openOn([1, 2], { a: 1 }, fixed, { a: 2 })).toEqual([2])
+    // As when its row on the later one was answered and is gone.
+    expect(openOn([1, 2], { a: 1 }, fixed)).toEqual([2])
+    expect(openOn([1, 2], { a: 2 }, fixed, { a: 1 })).toEqual([1])
+    expect(openOn([1, 2], { a: 1 }, fixed, { a: 1 })).toEqual([1, 2])
+    expect(openOn([1], { a: 1 }, fixed, { a: null })).toEqual([1])
+  })
+
+  test('goes by the id of its row where it was open on two', () => {
+    const both: Round[] = [{ a: 1 }, fixed, { a: 2 }, { a: 1, b: 2 }]
+    expect(openOn([1, 2], ...both, { ...fixed, b: 'fixed' })).toEqual([])
+    expect(openOn([1, 2], ...both, { a: 1, b: 'fixed' })).toEqual([1])
   })
 })

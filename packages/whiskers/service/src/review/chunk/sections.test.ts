@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { commentableLines } from './lines'
-import { isDeletion, pathOf, readHunk, renderHunk, withPlainPaths } from './sections'
+import { filesIn, isDeletion, pathOf, readHunk, renderHunk, withPlainPaths } from './sections'
 
 describe('hunks', () => {
   test('read and written again, they keep both sides’ numbers', () => {
@@ -25,6 +25,16 @@ describe('hunks', () => {
       expect(read && renderHunk(read)).toBe(hunk)
     }
   })
+})
+
+test('a file that becomes a link is one file, though git deletes it and creates it', () => {
+  const removed = '--- a/gen.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-old\n'
+  const added = '--- /dev/null\n+++ b/gen.ts\n@@ -0,0 +1 @@\n+src/gen.ts\n'
+  const link = [
+    `diff --git a/gen.ts b/gen.ts\ndeleted file mode 100644\n${removed}`,
+    `diff --git a/gen.ts b/gen.ts\nnew file mode 120000\n${added}`,
+  ]
+  expect(filesIn(link.join(''))).toEqual(['gen.ts'])
 })
 
 describe('names git quotes', () => {

@@ -3,11 +3,11 @@ import type { Review } from '@code-whiskers/whiskers-domain'
 import { clearFindings, completeReview, isLeftByPause, type ReviewUsage } from '../../mutations'
 import {
   getDroppedReviews,
+  getEarlierVerdict,
   getNewestAttempt,
   getPullRequestsSharing,
   hasFailedBefore,
   hasStandingVerdict,
-  isHeldByVerdict,
 } from '../../queries'
 import { busyWith } from '../../shared/busy'
 import { publishMergeBrief } from '../brief-publish'
@@ -42,13 +42,14 @@ const stopped = (summary: string | null): CheckResult => ({ stopped: summary ?? 
 async function passingOf(review: Review): Promise<CheckCompletion> {
   const ref = refOf(review)
   const { headSha } = review
-  if (await isHeldByVerdict(review)) {
+  const before = await getEarlierVerdict(review)
+  if (before === 'held') {
     return completionOf(ref, headSha, stopped(`${review.summary}\n\n${heldNote()}`))
   }
   for (const pull of await getPullRequestsSharing(ref, headSha)) {
     if (!(await hasStandingVerdict(pull, headSha))) await callOffAutoMerge(pull)
   }
-  return completionOf(ref, headSha, { isPaused: true })
+  return completionOf(ref, headSha, { isPaused: true, isCleared: before === 'cleared' })
 }
 
 /** What the check of a push says that nobody read. Throws while GitHub is silent about its branch. */

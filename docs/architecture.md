@@ -1009,11 +1009,11 @@ scope, never over the page.
 ## Logs and traces
 
 **Coming in.** OTLP over HTTP with JSON at `/otlp/v1/logs` and `/otlp/v1/traces`, with a client key
-in `x-codewhiskers-key` or as a bearer. Protobuf gets a 415 that says so. A request may be 5 MiB as
-sent, and 20 MiB and a million objects and lists unpacked; past that it gets a 413. It may bring
-10,000 records: those past that, and any that cannot be read, come back in OTLP's `partialSuccess`.
-An export is stored in one transaction, and while the worker or its database is away the answer is a
-503, because an exporter drops a batch that got a 500.
+in `x-codewhiskers-key` or as a bearer. Protobuf gets a 415 that says so, and metrics a 404 that
+does. A request may be 5 MiB as sent, and 20 MiB and a million objects and lists unpacked; past that
+it gets a 413. It may bring 10,000 records: those past that, and any that cannot be read, come back
+in OTLP's `partialSuccess`. An export is stored in one transaction, and while the worker or its
+database is away the answer is a 503, because an exporter drops a batch that got a 500.
 
 | Of a row | |
 | --- | --- |
