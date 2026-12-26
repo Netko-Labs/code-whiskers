@@ -6,6 +6,9 @@ export const PAGE_GROUND = 'data-page-ground'
 /** What a person does to a scroller, as opposed to what a script does to it. */
 export const TAKES_HOLD = ['wheel', 'pointerdown', 'keydown'] as const
 
+/** How a person sets something in motion, as opposed to reading on. */
+export const PRESSES = ['keydown', 'pointerdown'] as const
+
 export const FOCUSABLE_BY_SCRIPT = '[tabindex="-1"]'
 
 /** What a press takes hold of. A menu keeps the items it does not mark at `tabindex="-1"`. */

@@ -49,6 +49,14 @@ doors that lead to the worker were silent for 21 seconds: the new worker had ano
 remembered the old one for 30. Rule: over a deploy ask every kind of door once a second, those that
 studio hands on as well as its own, and count what did not come back.
 
+### An answer that comes late finds its reader elsewhere
+
+A decision the server refused brought the inbox back to its item. That is right for whoever still looks
+at what they pressed. Four seconds later the reader was writing a comment on the next item, and the
+rest of the sentence was pressed as shortcuts on the one that came back. A limit of one second did not
+help quick hands, who had the next menu open by then. Rule: what an answer may do to the page depends
+on how long it took and on what was pressed since. Try each one at once, late, and with a menu open.
+
 ### Rounds of review converge, until they don't
 
 Findings got fewer and smaller from round to round, and then later rounds began to reshape earlier

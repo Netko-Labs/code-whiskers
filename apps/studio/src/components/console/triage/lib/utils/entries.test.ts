@@ -1,5 +1,14 @@
-import { describe, expect, test } from 'bun:test'
-import { triageKey } from '@/integrations/studio-api'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { updateAlertRule } from '@/integrations/alerts-api'
+import { isJustRefused } from '@/integrations/own-writes'
+import {
+  assignTriage,
+  recordTriage,
+  setIssueLifecycle,
+  type TriageItemRef,
+  triageKey,
+} from '@/integrations/studio-api'
+import { closeWindow, openWindow } from '@/shared/open-window'
 import {
   issueRow,
   itemsOf,
@@ -20,6 +29,7 @@ import {
   matchesFilter,
   matchesWords,
   tabsOf,
+  writtenAs,
 } from './entries'
 
 /** How the list stands when a row leaves it, and what this tab is writing about just then. */
@@ -48,6 +58,11 @@ const idsIn = (bucket: TriageBucket, records = recordsOf(), now = NOW) =>
   bucketEntries(entriesOf(ITEMS, records, UNSCOPED, now), { bucket, viewerId: 'me' }).map(
     ({ item }) => item.id,
   )
+
+afterEach(() => {
+  mock.restore()
+  closeWindow()
+})
 
 describe('what each list holds', () => {
   test('the inbox: what waits for a person, whoever has it', () => {
@@ -241,4 +256,39 @@ describe('narrowing', () => {
     expect(labels('inbox', true)).not.toContain('Alerts')
     expect(labels('assigned', false)).not.toContain('Alerts')
   })
+})
+
+test('an item answers for whatever this tab wrote about it, of each kind', async () => {
+  // In no other file: a refusal is remembered for a second, whichever test it came from.
+  const items = itemsOf({
+    waiting: [issueRow({ id: 'refused' })],
+    held: [issueRow({ id: 'kept', badges: [] })],
+    pulls: [pullRow({ number: 99 })],
+    patterns: [patternRow({ hash: 'feedface99' })],
+    rules: [ruleRow({ id: 'rule-99' })],
+  })
+  const isRefused = (id: string) =>
+    items.some((item) => item.id === id && writtenAs(item).some(isJustRefused))
+  const refOf = (id: string) => items.find((item) => item.id === id)?.triage as TriageItemRef
+  const lifecycle = { status: 'resolved', resolve: { mode: 'now' } } as const
+  const writes: [string, () => Promise<unknown>][] = [
+    [
+      'project:1/refused',
+      () => setIssueLifecycle({ scope: 'project:1', issueIds: ['refused'], ...lifecycle }),
+    ],
+    ['project:1/kept', () => assignTriage(refOf('project:1/kept'), null)],
+    ['acme/web#99', () => recordTriage({ ...refOf('acme/web#99'), status: 'archived' })],
+    [
+      'project:1/log:feedface99',
+      () => recordTriage({ ...refOf('project:1/log:feedface99'), status: 'archived' }),
+    ],
+    ['alert:rule-99', () => updateAlertRule('rule-99', { isMuted: true })],
+  ]
+  openWindow()
+  spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
+  for (const [id, write] of writes) {
+    expect(isRefused(id)).toBe(false)
+    await expect(write()).rejects.toThrow()
+    expect(isRefused(id)).toBe(true)
+  }
 })

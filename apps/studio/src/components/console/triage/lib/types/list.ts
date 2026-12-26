@@ -22,8 +22,6 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     /** An item was opened over the list, which is the page before it. */
     isOverList?: boolean
-    /** The history entry whose selected row left by itself. */
-    correctedFrom?: string
   }
 }
 
@@ -78,6 +76,8 @@ export type SelectionAnchor = {
   index: number
   /** Its row was last seen before the list was left. */
   isBack: boolean
+  /** What its reader had decided about when this one opened in its place. */
+  decidedId: string | null
 }
 
 /** What was open when its list was left, and the ids of that list from first to last. */

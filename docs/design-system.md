@@ -849,8 +849,11 @@ words.
   list does (`useItemNow`). Nor has an alert whose rule somebody muted: its page arms it again. One
   of somebody else's organization has neither the buttons nor their keys: studio takes decisions
   about it from its members alone. Until it is known whether the reader is one, the buttons are
-  there and `inert`, so nothing moves, and neither a key nor the activity asks studio. A refused
-  decision opens its row again unless the reader moved on.
+  there and `inert`, so nothing moves, and neither a key nor the activity asks studio. A decision
+  that is refused at once opens its item again, of whatever kind, and the keyboard's ring goes back
+  along with it: the next press is about the same one (`refusedEntry`). A refusal that takes longer
+  than a second (`AT_ONCE_MS`), or finds that they pressed something since (`useUntouched`), moves
+  nobody, for by then they are at the next one: the toast names the item, and its row is back.
 - **Not all there is**: what is known is shown, what is not is said. The rows come in together, once
   every list has answered (`useIsRevealed`, 1.2s at most): one that came first would be pushed from
   under a tap by the next. A list that failed is named above the rows with a retry (`gaps`), and

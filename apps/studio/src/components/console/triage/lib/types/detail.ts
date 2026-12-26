@@ -14,7 +14,6 @@ export type Decision = Omit<TriageDecision, keyof TriageItemRef>
 
 export type DecisionSubject = Pick<ConsoleItem, 'handle'> & {
   target: TriageItemRef
-  reselect?: () => void
 }
 
 /** What the inbox can do to a review or a log pattern; issues and alerts bring their own actions. */

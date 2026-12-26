@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { PAGE_GROUND } from './constants'
-import { createStrayClickReader, isFocusAdrift, isHeldEnter, keepRevealed } from './utils'
+import { createStrayClickReader, isFocusAdrift, isHeldEnter, keepRevealed, onPress } from './utils'
 
 const body = {} as HTMLElement
 const holder = (...attributes: string[]) =>
@@ -134,4 +134,22 @@ test('Enter held down presses once, and still writes as many lines as it is held
   expect(isHeldEnter({ key: 'Enter', repeat: true, target: on('INPUT') })).toBe(true)
   expect(isHeldEnter({ key: 'Enter', repeat: true, target: on('TEXTAREA') })).toBe(false)
   expect(isHeldEnter({ key: 'ArrowDown', repeat: true, target: on('BUTTON') })).toBe(false)
+})
+
+test('a press is a key or the pointer going down, not one still held nor the page moving by', () => {
+  const page = new EventTarget()
+  let presses = 0
+  const stop = onPress(page, () => {
+    presses += 1
+  })
+  const isHeard = (event: Event) => {
+    const before = presses
+    page.dispatchEvent(event)
+    return presses > before
+  }
+  expect(['keydown', 'pointerdown'].map((type) => isHeard(new Event(type)))).toEqual([true, true])
+  expect(['keyup', 'pointermove', 'wheel'].some((type) => isHeard(new Event(type)))).toBe(false)
+  expect(isHeard(Object.assign(new Event('keydown'), { repeat: true }))).toBe(false)
+  stop()
+  expect(isHeard(new Event('keydown'))).toBe(false)
 })
