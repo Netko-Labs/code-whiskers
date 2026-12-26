@@ -113,6 +113,31 @@ describe('one that came back on a conversation of its own', () => {
     expect((await applyDecision(REF)).state).toBe('unchanged')
   })
 
+  test.each([
+    ['answered there too', async () => void resolveAs('bob', old)],
+    [
+      'fixed there by a push',
+      async () => {
+        const cents = `${TAX} // cents`
+        pull.rules = ruleOn(again.title, { ...SUMMED, line: 12, evidence: cents })
+        await pushed(12, TAX, cents)
+      },
+    ],
+  ])(
+    'is open on the new one when that is opened again, after it was on the old one and %s',
+    async (_, settle) => {
+      resolveAs('bob', fresh())
+      resolveAs(null, old)
+      await applyDecision(REF)
+      await settle()
+      await applyDecision(REF)
+      expect(await blockers()).toEqual([ROUNDS.title])
+      const newest = resolveAs(null, fresh())
+      await applyDecision(REF)
+      expect((await open())?.map(([, link]) => link)).toContain(linkOf(newest))
+    },
+  )
+
   test('is asked about in its newest words once the old one is opened again', async () => {
     resolveAs('bob', fresh())
     await applyDecision(REF)

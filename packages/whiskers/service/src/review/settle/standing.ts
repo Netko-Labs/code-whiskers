@@ -78,26 +78,44 @@ export function matchDismissals(
   return (finding) => refsOf(finding).length > 0
 }
 
+/** GitHub counts its comments up: the later conversation has the higher number. */
+const numberOf = (url: string | null | undefined): number => Number(commentIdOf(url))
+
 /**
- * What became of a thread's finding, if a round let go of it. One raised again since is open on the
- * conversation it got then, and on no older one. The id is that of the last row: two that are open
- * at once have one each, while both comments carry the first.
+ * What became of a thread's finding, if a round let go of it: on the conversation it was on then and
+ * on older ones, but for the one it is open on again. A later one is there because it was raised
+ * anew. The id is that of the last row: two that are open at once have one each, while both comments
+ * carry the first.
  */
 function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => Fate | undefined {
   const fates = new Map<string, Fate>()
-  const ids = new Map<string | undefined, string>()
+  const ids = new Map<number, string>()
+  const places = new Map<string, number>()
+  const letGo = (outcome: Fate['outcome'], gone: string[]) => {
+    for (const one of gone) {
+      const place = places.get(one) ?? Number.POSITIVE_INFINITY
+      fates.set(one, { outcome, upTo: Math.max(place, fates.get(one)?.upTo ?? 0) })
+    }
+  }
   for (const { id, fixedSinceLastRound, withdrawnSinceLastRound } of reviews) {
     for (const { reviewId, fingerprint, threadUrl } of findings) {
       if (reviewId !== id || !fingerprint) continue
-      if (threadUrl) ids.set(commentIdOf(threadUrl), fingerprint)
+      const place = numberOf(threadUrl)
       const fate = fates.get(fingerprint)
-      if (fate && threadUrl) fates.set(fingerprint, { ...fate, openOn: threadUrl })
+      if (place) ids.set(place, fingerprint)
+      places.set(fingerprint, place || Number.POSITIVE_INFINITY)
+      if (fate && place) fates.set(fingerprint, { ...fate, openOn: place })
       else fates.delete(fingerprint)
     }
-    for (const fixed of fixedSinceLastRound) fates.set(fixed, { outcome: 'fixed' })
-    for (const wrong of withdrawnSinceLastRound) fates.set(wrong, { outcome: 'withdrawn' })
+    letGo('fixed', fixedSinceLastRound)
+    letGo('withdrawn', withdrawnSinceLastRound)
   }
-  return (thread) => fates.get(ids.get(commentIdOf(thread.url)) ?? thread.fingerprint ?? '')
+  return ({ url, fingerprint }) => {
+    const place = numberOf(url)
+    const fate = fates.get(ids.get(place) ?? fingerprint ?? '')
+    const isOpenAgain = fate && (place === fate.openOn || place > fate.upTo)
+    return isOpenAgain ? undefined : fate
+  }
 }
 
 /**
@@ -108,7 +126,6 @@ function letGoIn({ reviews, findings }: LoopHistory): (thread: PriorThread) => F
 function withFate(thread: PriorThread, fate: Fate | undefined): PriorThread {
   const isStillFixed = fate?.outcome === 'fixed' && thread.consoleClosing === 'closed'
   if (!fate || (thread.isReopened && !isStillFixed) || isAnswered(thread)) return thread
-  if (fate.openOn && commentIdOf(fate.openOn) === commentIdOf(thread.url)) return thread
   return fate.outcome === 'fixed' ? { ...thread, isFixed: true } : { ...thread, isResolved: true }
 }
 
