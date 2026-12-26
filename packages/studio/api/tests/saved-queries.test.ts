@@ -7,9 +7,11 @@ const FOREIGN_TEAM = 99
 const updates: { userId: string; id: string; patch: unknown }[] = []
 const created: unknown[] = []
 let sessionUser: { id: string } | null = null
+let hasAccess = true
 
 await fakeService({
   auth: signedInAs(() => sessionUser),
+  hasInstanceAccess: async () => hasAccess,
   createSavedQuery: async (_userId: string, input: { installationId: number | null }) => {
     if (input.installationId === FOREIGN_TEAM) return null
     created.push(input)
@@ -40,6 +42,7 @@ describe('saved queries', () => {
     updates.length = 0
     created.length = 0
     sessionUser = { id: 'owner' }
+    hasAccess = true
   })
 
   test('renaming needs a session', async () => {
@@ -47,6 +50,15 @@ describe('saved queries', () => {
     const response = await send('PATCH', `/${QUERY_ID}`, { name: 'Checkout errors' })
     expect(response.status).toBe(401)
     expect(updates).toHaveLength(0)
+  })
+
+  test('nothing is stored for whoever signed in and may see nothing here', async () => {
+    hasAccess = false
+    const view = { name: 'Checkout errors', section: 'issues' }
+    expect((await send('POST', '', view)).status).toBe(403)
+    expect(created).toHaveLength(0)
+    hasAccess = true
+    expect((await send('POST', '', view)).status).toBe(200)
   })
 
   test("someone else's view is not found, not renamed", async () => {

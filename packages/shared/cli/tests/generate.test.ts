@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import * as path from 'node:path'
-import { startTestDatabase } from '@code-whiskers/test-db'
+import { startTestDatabase, untilTestDatabaseIsFree } from '@code-whiskers/test-db'
 import { Glob } from 'bun'
 import { query } from '../src/utils/postgres'
 import { getRootDir } from '../src/utils/shell'
@@ -49,6 +49,7 @@ test('its first deploy leaves the list of migrations that `smoke` asks for, with
     env: { ...process.env, NODE_PATH: installed },
   })
   expect(await migrate.exited).toBe(0)
+  await untilTestDatabaseIsFree()
 
   const list = 'select hash from drizzle.__drizzle_migrations'
   expect(await query(process.env.DATABASE_URL ?? '', list)).toEqual([])
@@ -103,8 +104,21 @@ test('it passes the lint CI runs', () => {
 })
 
 test('and so does a new library', () => {
-  const generator = [repo.path('bin/turbo'), 'gen', 'lib', '--args', 'my-lib', 'A library']
-  Bun.spawnSync(generator, { cwd: repo.path('.') })
+  const { exitCode, stdout } = repo.run('generate:lib', 'my-lib')
+  expect(exitCode).toBe(0)
+  expect(stdout).toContain('packages/shared/my-lib is ready')
 
   expect(lint('packages/shared/my-lib')).toEqual({ exitCode: 0, complaints: '' })
+})
+
+test('a library that was not made is not called ready', () => {
+  repo.write('packages/shared/taken/package.json', '{}')
+  for (const name of ['taken', 'My Lib']) {
+    const { exitCode, stdout } = repo.run('generate:lib', name)
+    expect({ name, exitCode, isReady: stdout.includes('ready') }).toEqual({
+      name,
+      exitCode: 1,
+      isReady: false,
+    })
+  }
 })

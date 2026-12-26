@@ -8,6 +8,8 @@ import type { Container, MigrationJournal, Railpack } from './types'
 /** What a starved machine may need. Only an app that hangs takes it all: a stop is seen at once. */
 const START_TIMEOUT_MS = 90_000
 const RETRY_MS = 500
+/** What `docker stop` gives a container unless told otherwise. */
+const STOP_TIMEOUT_MS = 10_000
 
 export function hasRailpack(appName: string): boolean {
   return fs.existsSync(path.join(getAppDir(appName), 'railpack.json'))
@@ -78,6 +80,19 @@ export async function reach(
   throw new Error(`${container.appName} ${outcome} on ${route}`)
 }
 
+/**
+ * While a deploy switches, the old container is asked for files of the new one, and a CDN that may
+ * keep its answer goes on saying that they are missing.
+ */
+export async function assertMissingNotKept(container: Container, script: string): Promise<void> {
+  const { status, headers } = await fetch(container.url + script.replace(/\.js$/, '-elsewhere.js'))
+  const caching = headers.get('cache-control') ?? ''
+  if (status === 404 && !/max-age|immutable/.test(caching)) return
+  throw new Error(
+    `${container.appName} answers ${status} with "${caching}" for a script of another build`,
+  )
+}
+
 /** A start command without the migration answers just as well, so this asks the database. */
 export async function assertMigrated({ appName, folder, databaseUrl }: Container): Promise<void> {
   const drizzle = path.join(folder, 'apps', appName, getOutDir(appName), 'migrate', 'drizzle')
@@ -104,6 +119,30 @@ export async function assertMigrated({ appName, folder, databaseUrl }: Container
     `${appName} answers with ${applied} of its ${entries.length} migrations applied${refusal}: ` +
       'the startCommand in its railpack.json has to run migrate.js first',
   )
+}
+
+const isRunning = (groupId: number): boolean => {
+  try {
+    return process.kill(-groupId, 0)
+  } catch {
+    return false
+  }
+}
+
+/** The end of the one before, in a deploy: it is told to go, and then it has to go by itself. */
+export async function assertStops(
+  { appName, process: child }: Container,
+  timeoutMs = STOP_TIMEOUT_MS,
+): Promise<void> {
+  const toldAt = Date.now()
+  process.kill(-child.pid, 'SIGTERM')
+  while (isRunning(child.pid)) {
+    if (Date.now() - toldAt > timeoutMs) {
+      throw new Error(`${appName} is still there ${timeoutMs} ms after it was told to stop`)
+    }
+    await Bun.sleep(20)
+  }
+  console.log(`✅ ${appName} left ${Date.now() - toldAt} ms after it was told to stop`)
 }
 
 /** The shell and the server below it. Everything they wrote goes too, so nothing has to finish. */

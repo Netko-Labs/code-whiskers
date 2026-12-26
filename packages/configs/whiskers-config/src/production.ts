@@ -14,6 +14,9 @@ export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): strin
     throw new Error('production refuses the INTERNAL_TOKEN of the sample env files')
   }
   const warnings: string[] = []
+  if (!/^https?:\/\//.test(env.WEB_BASE_URL ?? '')) {
+    warnings.push('WEB_BASE_URL leads nowhere: it has to begin with http:// or https://')
+  }
   const { app, webhooks } = githubProblemsOf(githubConfigFrom(env), false)
   if (webhooks) warnings.push(`every webhook from GitHub is refused: ${webhooks}`)
   if (app) warnings.push(`no pull request can be reviewed: ${app}`)

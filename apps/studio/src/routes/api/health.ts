@@ -1,3 +1,4 @@
+import { onlyTakes } from '@code-whiskers/studio-api'
 import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { createFileRoute } from '@tanstack/react-router'
 import { probe } from '@/shared/health'
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/api/health')({
           { status: isHealthy ? 200 : 503 },
         )
       },
+      ANY: onlyTakes('GET', 'Send a GET: it says whether studio is well.'),
     },
   },
 })

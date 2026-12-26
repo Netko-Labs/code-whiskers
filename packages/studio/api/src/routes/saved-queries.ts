@@ -20,7 +20,7 @@ export const savedQueryRoutes = new Elysia({ name: 'saved-queries', prefix: '/sa
   .use(authPlugin)
   // (￣▽￣)b views worth coming back to, their own and the team's
   .get('', { auth: true }, ({ user }) => getSavedQueries(user.id))
-  .post('', { auth: true, body: SavedQueryCreateSchema }, async ({ body, user, status }) => {
+  .post('', { member: true, body: SavedQueryCreateSchema }, async ({ body, user, status }) => {
     const created = await createSavedQuery(user.id, body)
     return created ?? status(403, NOT_A_MEMBER)
   })

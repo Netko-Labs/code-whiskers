@@ -1,4 +1,5 @@
 import { createLogger } from '@code-whiskers/logger'
+import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   alertFiring,
   alertRule,
@@ -92,7 +93,8 @@ async function readProjects({
 }: ReadProjectsOptions): Promise<RuleProject[] | null> {
   for (const delay of [...PROJECT_READ_DELAYS_MS, null]) {
     const projects = await projectsInWhiskers()
-    if (projects || delay === null) return projects
+    const isAskedInVain = !studioEnvConfig.whiskers.internalToken
+    if (projects || delay === null || isAskedInVain) return projects
     await wait(delay)
   }
   return null

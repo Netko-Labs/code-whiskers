@@ -7,6 +7,7 @@ import { migrate } from 'drizzle-orm/bun-sql/migrator'
 
 const WAKES_EVERY_MS = 2
 
+let latest: PGLiteSocketServer | undefined
 let alarm: Timer | undefined
 
 /**
@@ -22,11 +23,20 @@ export async function startTestDatabase({ maxConnections = 1 } = {}): Promise<vo
   const db = await PGlite.create()
   const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0, maxConnections })
   await server.start()
+  latest = server
   // An answer out of this process does not wake Bun's event loop: inside `expect(promise).rejects` a
   // query slept until some timer went off, for seconds.
   alarm ??= setInterval(() => {}, WAKES_EVERY_MS)
   alarm.unref()
   process.env.DATABASE_URL = `postgres://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`
+}
+
+/**
+ * For whoever connects after a script that had the one connection: the script has ended a moment
+ * before the server sees that it is gone, and until then the next is turned away.
+ */
+export async function untilTestDatabaseIsFree(): Promise<void> {
+  while (latest?.getStats().activeConnections) await Bun.sleep(1)
 }
 
 /** Another one, for a file that runs the migrations itself: only the client it gets leads there. */

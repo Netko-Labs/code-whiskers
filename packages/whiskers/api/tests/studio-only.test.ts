@@ -41,10 +41,11 @@ beforeAll(async () => {
 }, WORKER_LIMIT_MS)
 afterAll(() => worker.kill())
 
-describe('/v1 answers studio alone', () => {
-  test('no route under it answers a caller without the token', async () => {
-    const routes = app.routes.filter(({ path }) => path.startsWith('/v1'))
+describe('/v1 and /internal answer studio alone', () => {
+  test('no route under them answers a caller without the token', async () => {
+    const routes = app.routes.filter(({ path }) => /^\/(v1|internal)\//.test(path))
     expect(routes).toContainEqual({ method: 'DELETE', path: '/v1/projects/:projectId' })
+    expect(routes).toContainEqual({ method: 'POST', path: '/internal/loop/review' })
     for (const { method, path } of routes) {
       for (const authorization of [undefined, 'Bearer cw_read_key', `Basic ${TOKEN}`]) {
         const response = await ask(method, path, authorization)
@@ -56,7 +57,8 @@ describe('/v1 answers studio alone', () => {
 
   test('a path spelled to slip past the guard is stopped by it, or is no route', async () => {
     const stopped = [401, 404]
-    for (const path of ['//v1/reviews', '/%761/reviews', '/V1/reviews', '/v1%2Freviews']) {
+    const spelled = ['//v1/reviews', '/%761/reviews', '/V1/reviews', '/v1%2Freviews']
+    for (const path of [...spelled, '//internal/reviewer', '/%69nternal/reviewer']) {
       expect({ path, isStopped: stopped.includes(await statusOf('GET', path)) }).toEqual({
         path,
         isStopped: true,

@@ -45,7 +45,9 @@ export default defineConfig(({ command }) => ({
       handlers: [{ route: '/realtime', handler: './src/server/realtime/handler.ts' }],
       plugins: [
         './src/server/plugins/observability.ts',
+        './src/server/plugins/gone-senders.ts',
         './src/server/plugins/production-env.ts',
+        './src/server/plugins/missing-assets.ts',
         './src/server/plugins/issue-mirror.ts',
         './src/server/plugins/membership-sweep.ts',
         './src/server/plugins/alert-deliveries.ts',

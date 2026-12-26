@@ -1,5 +1,6 @@
 import { isValidDsn } from '@code-whiskers/observability'
 import {
+  ADDRESS_ENV,
   DEVELOPMENT_INTERNAL_TOKEN,
   DSN_ENV,
   MIN_AUTH_SECRET_DISTINCT_CHARS,
@@ -24,6 +25,11 @@ export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): strin
   const warnings = isWeak ? ['AUTH_SECRET is weak: generate one with openssl rand -base64 32'] : []
   if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
     warnings.push('nobody can sign in: set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET')
+  }
+  for (const name of ADDRESS_ENV) {
+    if (!/^https?:\/\//.test(env[name] ?? '')) {
+      warnings.push(`${name} leads nowhere: it has to begin with http:// or https://`)
+    }
   }
   for (const name of DSN_ENV) {
     const dsn = env[name]

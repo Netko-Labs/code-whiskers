@@ -25,7 +25,10 @@ export default defineConfig({
     nitro({
       // use-sync-external-store's CJS shim keeps a runtime require('react'); ship the real package.
       traceDeps: ['react'],
-      plugins: ['./src/server/plugins/production-env.ts'],
+      plugins: [
+        './src/server/plugins/production-env.ts',
+        './src/server/plugins/missing-assets.ts',
+      ],
     }),
     viteReact(),
   ],

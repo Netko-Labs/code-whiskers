@@ -17,6 +17,8 @@ import {
 } from '@code-whiskers/whiskers-service'
 
 const logger = createLogger('whiskers')
+/** With the 25 seconds the reviews may take before, still within the 30 a container gets. */
+const REQUESTS_PATIENCE_MS = 4_000
 
 for (const warning of assertProductionEnv()) logger.warn(warning)
 const { app: appConfig, observability } = whiskersEnvConfig
@@ -48,7 +50,7 @@ const shutdown = async (signal: string) => {
   await stopReviews().catch((error: unknown) => {
     logger.warn({ err: error }, 'reviews not handed over; they count as lost in minutes')
   })
-  await app.stop()
+  await Promise.race([app.stop(), Bun.sleep(REQUESTS_PATIENCE_MS)])
   await saveRefusals().catch((error: unknown) => {
     logger.warn({ err: error }, 'what was turned away in the last minute is not counted')
   })

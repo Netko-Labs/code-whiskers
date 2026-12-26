@@ -1,5 +1,3 @@
-import { timingSafeEqual } from 'node:crypto'
-import { studioEnvConfig } from '@code-whiskers/studio-config'
 import {
   AccountNamesBodySchema,
   AlertFireSchema,
@@ -42,22 +40,7 @@ import {
   takeNames,
 } from '@code-whiskers/studio-service'
 import { Elysia } from 'elysia'
-
-/**
- * The whiskers → studio direction. Studio fronts the public hostname, so this
- * surface is reachable from the internet and needs real auth rather than
- * network trust: the token both apps share, as studio sends it the other way.
- *
- * An unset token leaves the surface closed rather than open.
- */
-function authorized(header: string | undefined): boolean {
-  const token = studioEnvConfig.whiskers.internalToken
-  if (!token) return false
-  const expected = Buffer.from(`Bearer ${token}`)
-  const provided = Buffer.from(header ?? '')
-  // Byte lengths, not string lengths: timingSafeEqual throws when they differ.
-  return provided.length === expected.length && timingSafeEqual(provided, expected)
-}
+import { authorized } from '../shared'
 
 export const internalRoutes = new Elysia({ name: 'internal', prefix: '/internal' })
   // (ﾉ´ヮ`)ﾉ*: whiskers changed something; open consoles refetch it

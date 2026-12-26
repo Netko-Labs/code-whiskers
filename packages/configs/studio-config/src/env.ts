@@ -4,7 +4,7 @@ import { type StudioConfig, StudioConfigSchema } from '@code-whiskers/studio-dom
 const studioConfig: StudioConfig = {
   app: {
     dev: process.env.NODE_ENV !== 'production',
-    baseUrl: process.env.BASE_URL ?? 'https://studio.localhost',
+    baseUrl: process.env.BASE_URL || 'https://studio.localhost',
     port: Number(process.env.PORT ?? 3000),
     encryptionKey: process.env.ENCRYPTION_KEY ?? '',
   },
@@ -12,7 +12,7 @@ const studioConfig: StudioConfig = {
     url: process.env.DATABASE_URL ?? '',
   },
   whiskers: {
-    url: process.env.WHISKERS_URL ?? 'https://whiskers.localhost',
+    url: process.env.WHISKERS_URL || 'https://whiskers.localhost',
     // Accepted on /api/internal/*; empty means the surface stays closed.
     internalToken: process.env.INTERNAL_TOKEN ?? '',
   },

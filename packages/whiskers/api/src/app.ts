@@ -49,7 +49,7 @@ export const app = new Elysia()
     if (isServerFault(error)) reportError(error, { path, tags: { transport: 'http' } })
   })
   .use(healthRoutes)
-  // (¬_¬) /v1 answers studio alone
+  // (¬_¬) /v1 and /internal answer studio alone
   .use(studioOnly)
   .use(webhookRoutes)
   .use(ingestRoutes)

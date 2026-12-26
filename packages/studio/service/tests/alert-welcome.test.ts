@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { studioEnvConfig } from '@code-whiskers/studio-config'
 import { alertRule, type RuleProject } from '@code-whiskers/studio-domain'
 import { db } from '@code-whiskers/studio-repository'
 import { emptyTestDatabase } from '@code-whiskers/test-db'
@@ -64,11 +65,17 @@ describe('an organization connected after its projects were made', () => {
       expect(rules).toHaveLength(count)
       return rules
     })
+  /** The answers to a welcome's question: a sync asks whiskers for more than its projects. */
+  const projectReads = () =>
+    fetched.mock.calls.flatMap(([url], call) =>
+      new URL(String(url)).pathname === '/internal/alerts/projects'
+        ? [fetched.mock.results[call]?.value]
+        : [],
+    )
   const expectNobodyAsked = async () => {
     // Welcomes read in turn: by the time this one answers, any before it would have asked.
     await welcomeInstallations([{ installationId: 99 }])
-    const asked = fetched.mock.calls.map(([url]) => new URL(String(url)).pathname)
-    expect(asked).not.toContain('/internal/alerts/projects')
+    expect(projectReads()).toBeEmpty()
   }
 
   test('gets the rules it missed once it is let in; nothing later brings back deleted ones', async () => {
@@ -156,9 +163,10 @@ describe('an organization connected after its projects were made', () => {
       account: { id: paws.accountId, login: paws.login, avatarUrl: null, type: 'Organization' },
       installedBy: null,
     })
+    const { length: before } = projectReads()
     await letIn(again)
-    await eventually(() => expect(fetched).toHaveBeenCalledTimes(2))
-    await fetched.mock.results[1]?.value
+    await eventually(() => expect(projectReads().length).toBeGreaterThan(before))
+    await Promise.all(projectReads())
     await sync(again)
     expect(await db.select().from(alertRule)).toMatchObject([
       { installationId: again, name: 'Only the loud ones', minLevel: 'fatal', state: 'waiting' },
@@ -175,12 +183,16 @@ describe('an organization connected after its projects were made', () => {
     )
   })
 
-  test('waits for whiskers to come back', async () => {
+  test('waits for whiskers to come back, and not for one it has no token for', async () => {
     whiskersKnows(503, 503, known)
     const waits: number[] = []
     const options = { wait: async (ms: number) => waits.push(ms) }
     expect(await welcomeInstallations([{ installationId: NETKO }], options)).toBe(2)
     expect(waits).toEqual([5_000, 30_000])
+
+    studioEnvConfig.whiskers.internalToken = ''
+    expect(await welcomeInstallations([{ installationId: NETKO }], options)).toBe(0)
+    expect(waits).toHaveLength(2)
   })
 
   test('one that GitHub names but studio did not connect gets none, and costs nobody theirs', async () => {

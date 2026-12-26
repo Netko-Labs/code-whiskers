@@ -57,7 +57,7 @@ await fakeService({
 const { webhookRoutes } = await import('../src/routes/webhooks')
 
 const deliver = (event: string, payload: unknown, headers: Record<string, string> = {}) => {
-  const body = JSON.stringify(payload)
+  const body = typeof payload === 'string' ? payload : JSON.stringify(payload)
   const signature = createHmac('sha256', SECRET).update(body).digest('hex')
   return webhookRoutes.handle(
     new Request('http://whiskers.test/webhooks/github', {
@@ -122,6 +122,16 @@ describe('a pull_request webhook', () => {
   test('that could not be kept is a failed delivery, which GitHub can be asked to repeat', async () => {
     isDatabaseDown = true
     expect((await deliver('pull_request', pullRequest('opened'))).status).toBe(500)
+  })
+
+  test('that is no JSON is told so, and asks for nothing', async () => {
+    const event = JSON.stringify(pullRequest('opened'))
+    for (const body of [`payload=${encodeURIComponent(event)}`, event.slice(0, -9), 'null']) {
+      const response = await deliver('pull_request', body)
+      expect(response.status).toBe(400)
+      expect(await response.text()).toContain('application/json')
+    }
+    expect(received).toEqual([])
   })
 
   test('without the right signature is nobody’s', async () => {
