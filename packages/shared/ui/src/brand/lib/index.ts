@@ -1,4 +1,4 @@
 export * from './colors'
-export * from './geometry'
-export * from './types'
+export * from './faces'
+export type * from './types'
 export * from './values'

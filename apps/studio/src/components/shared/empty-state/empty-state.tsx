@@ -34,7 +34,6 @@ export function EmptyState({
         ink="var(--foreground)"
         paper="var(--background)"
         label=""
-        crop
       />
       <div className="flex max-w-[400px] flex-col gap-1.5">
         <Title className="m-0 font-semibold text-foreground text-lead">{title}</Title>

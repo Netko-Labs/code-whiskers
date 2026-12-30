@@ -12,7 +12,6 @@ export function StandaloneHeading({ expression, title, children }: StandaloneHea
         expression={expression}
         animated={!isReduced}
         size={96}
-        crop
         ink="var(--foreground)"
         paper="var(--background)"
         className="shrink-0"

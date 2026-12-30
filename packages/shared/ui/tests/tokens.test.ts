@@ -52,7 +52,7 @@ const tinted = (tokens: Tokens, ground: string, tint: string): Rgb => {
   return rgb(tokens[ground]).map((value, at) => (ink[at] ?? 0) * alpha + value * (1 - alpha)) as Rgb
 }
 
-const light = tokensOf(':root')
+const light = tokensOf('.light')
 const themes = { light, dark: { ...light, ...tokensOf('.dark') } }
 
 describe.each(Object.entries(themes))('%s tokens', (_, tokens) => {
