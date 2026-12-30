@@ -1,6 +1,4 @@
-import type { Curve, Ear, HalfArc, Point } from './types'
-
-type Transform = (x: number, y: number) => Point
+import type { Curve, Ear, HalfArc, Point, Transform } from './types'
 
 export const FACE_SIZE = 1024
 const MIDDLE = FACE_SIZE / 2

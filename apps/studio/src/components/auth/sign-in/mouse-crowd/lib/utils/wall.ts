@@ -132,14 +132,15 @@ const tryLayout = (wall: Wall, seed: number) => {
 
 const startAs = (wall: Wall, push: Push, state: PushState, index: number) => {
   push.age = -index * 0.9
+  const readers = state === 'new' ? [] : freeReaders(wall, push)
+  if (!readers.length) return
   push.state = state === 'marked' && !push.flaw ? 'reading' : state
   if (push.state === 'reading') push.read = 0.55 + (index % 3) * 0.1
   if (push.state === 'marked') {
     push.read = 1
     push.ring = 1
   }
-  if (push.state === 'new') return
-  for (const cell of freeReaders(wall, push)) cell.reads = push
+  for (const cell of readers) cell.reads = push
 }
 
 /** The first pushes, spread out, and read from the top so a ringed bug stands where eyes land. */
@@ -148,8 +149,9 @@ export function fillWall(wall: Wall) {
   const { spots } = layouts.reduce((best, layout) => (layout.cost < best.cost ? layout : best))
   spots
     .sort((a, b) => a.cell.row - b.cell.row || a.cell.column - b.cell.column)
-    .forEach((spot, index) => {
-      startAs(wall, place(wall, spot), FIRST_STATES[index] ?? 'new', index)
+    .map((spot) => place(wall, spot))
+    .forEach((push, index) => {
+      startAs(wall, push, FIRST_STATES[index] ?? 'new', index)
     })
 }
 

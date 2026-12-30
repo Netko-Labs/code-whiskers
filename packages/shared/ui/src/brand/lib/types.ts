@@ -5,6 +5,8 @@ export type Point = [number, number]
 /** x and y in turns: a start point, then three points for every cubic. */
 export type Curve = number[]
 
+export type Transform = (x: number, y: number) => Point
+
 export type CatTone = 'light' | 'dark'
 
 export type CatExpressionName =

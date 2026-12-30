@@ -42,11 +42,19 @@ test('the first picture shows a found bug with a mouse that found it, on any scr
 })
 
 test('pushes never share a tile, and no mouse reads from under one', () => {
-  const wall = wallFor(1440, 900)
-  const tiles = wall.pushes.flatMap((push) => tilesOf(wall, push))
-  expect(tiles).toHaveLength(wall.pushes.length * 2)
-  expect(new Set(tiles).size).toBe(tiles.length)
-  expect(tiles.filter(({ reads }) => reads)).toEqual([])
+  for (let width = 320; width <= 2560; width += 80) {
+    for (let height = 480; height <= 1440; height += 80) {
+      const wall = wallFor(width, height, width < 700 ? 2 : 8)
+      const tiles = wall.pushes.flatMap((push) => tilesOf(wall, push))
+      expect(tiles).toHaveLength(wall.pushes.length * 2)
+      expect(new Set(tiles).size).toBe(tiles.length)
+      expect(tiles.filter(({ reads }) => reads).length, `${width}×${height}`).toBe(0)
+      const unread = wall.pushes.filter(
+        (push) => push.state !== 'new' && !readersOf(wall, push).length,
+      )
+      expect(unread.length, `${width}×${height}`).toBe(0)
+    }
+  }
 })
 
 test('a push is read, its bug ringed and fixed, and then it leaves the wall', () => {

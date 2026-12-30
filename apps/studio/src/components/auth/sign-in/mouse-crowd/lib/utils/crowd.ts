@@ -20,8 +20,11 @@ const layWall = (
   canvas: HTMLCanvasElement,
   box: HTMLElement,
 ): Wall => {
+  // What the last layout left in the page may hold a scrollbar open that this one does not need
+  canvas.style.height = '0'
+  box.style.cssText = 'translate:none;top:0;bottom:auto;height:auto'
   const { clientWidth: width, clientHeight } = document.documentElement
-  box.style.cssText = `width:${(boxColumnsOf(width) * width) / columnsOf(width)}px;height:auto`
+  box.style.width = `${(boxColumnsOf(width) * width) / columnsOf(width)}px`
   const boxHeight = box.offsetHeight
   const height = Math.max(clientHeight, boxHeight)
   const grid = gridOf({ width, height, boxHeight })
