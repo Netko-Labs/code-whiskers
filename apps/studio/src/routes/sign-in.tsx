@@ -10,7 +10,7 @@ function SignInRoute() {
 
 export const Route = createFileRoute('/sign-in')({
   head: () => ({
-    meta: [{ title: 'Sign in · CodeWhiskers' }, { name: 'theme-color', content: '#09090b' }],
+    meta: [{ title: 'Sign in · CodeWhiskers' }, { name: 'theme-color', content: '#f3ede2' }],
   }),
   validateSearch: parseSignInSearch,
   beforeLoad: async ({ search }) => {
