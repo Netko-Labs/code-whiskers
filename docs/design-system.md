@@ -8,8 +8,8 @@ change and then gets out of the way.
 
 Three ideas carry the console:
 
-1. **The ring is the state.** The ensō from the mark, drawn small, stands wherever something has a
-   state: an issue, a review, a finding, an alert, a setup step. Its shape says the state, its color
+1. **The ring is the state.** An ensō, the open brush circle, drawn small, stands wherever
+   something has a state: an issue, a review, a finding, an alert, a setup step. Its shape says the state, its color
    how loud it is. One ring per row replaces the edge rule, the dot, the icon and the "New" pill.
 2. **One header.** The top bar names the page, counts it and holds its actions. A list starts at its
    toolbar, right under it. Only the page of one thing has a `PageHeader`.
@@ -47,13 +47,13 @@ They resolve by theme; a component never picks a hex. Use the Tailwind names bel
 dark (or light) in both themes, e.g. code panes. A pane that is dark regardless of theme carries the
 `dark` class so tokens inside it resolve dark (toasts, log and stack panes), and `text-foreground`
 beside it: an inherited color was resolved outside, so its buttons would be ink on ink in light
-mode.
+mode. The `light` class does the same for a surface that is light in both themes: the sign-in page.
 
 ### Type
 
 | Step | Class | Use |
 | --- | --- | --- |
-| Display 44/48 | `text-display font-bold` | the headline of the sign-in page, and nothing else |
+| Display 44–56 | `text-display font-bold` | the headline of the sign-in page, and nothing else |
 | Heading 30/36 | `text-heading font-semibold` | the one sentence of the overview, and of a page without the console around it |
 | Title 20/28 | `text-title font-semibold` | the name of one thing (`PageHeader`); in mono the total of a chart's lane |
 | Lead 15/22 | `text-lead font-semibold` | what a dialog or an empty state calls itself |
@@ -724,8 +724,8 @@ What each page answers, and what it does that the rules above do not say.
 - **Hero**: one sentence from real state (`headlineOf`: "3 things need you.", "Nothing needs you.")
   and what they are (`breakdownOf`). When a list it counts did not answer, the sentence says so ("At
   least 13 things need you.") and a line under it names the list (`gapsOf`, `noteOf`): zero is only
-  said when everything was read. The mouse beside it is the only one in chrome: its ensō closes when
-  the count is zero and breaks while an alert fires (`expressionOf`). Scope sits on the right; the
+  said when everything was read. The mouse beside it is the only one in chrome: it is glad when the
+  count is zero and worried while an alert fires (`expressionOf`). Scope sits on the right; the
   number beside a repository is what needs someone there (`inboxItems`), so it holds once picked.
 - **Loudest first**: up to six of those things, the loudest kind first and the newest within it,
   from the lists the inbox reads, so both count the same. A row says why, then where, in the words
@@ -949,10 +949,14 @@ never is.
 
 ### Outside the console
 
-- **Sign-in** (`/sign-in`, `components/auth/sign-in`) is dark in both themes. Beside the headline
-  and the one button (`GithubSignIn`) stands the product in one picture (`SignInLoop`): each push
-  paints a stroke of the mark's ring, until it closes. What went wrong is said under the button,
-  with a broken ring. Whose session ended while they worked reads that there too.
+- **Sign-in** (`/sign-in`, `components/auth/sign-in`) is light in both themes. The box
+  with the logo, the headline and the one button (`GithubSignIn`) stands in a wall of mice reviewing
+  pushes (`MouseCrowd`, a canvas): they read a snippet, ring its bug, and are glad once the next push
+  fixes it. They look at the pointer and at the button, smile while GitHub opens and worry when a
+  sign-in fails. With reduced motion the wall is one still picture; in a hidden tab it stops. What
+  went wrong is said under the button, with a broken ring. Whose session ended while they worked
+  reads that there too. A new snippet goes into `SNIPPETS`: three lines of 30 characters at most,
+  also once fixed (`values.test.ts`).
 - **The door** (`ConsoleAccess`, `components/auth/console-access`) opens the console for a member.
   Until it knows, only the shell's empty frame is drawn and nothing asks for data. A studio that
   does not answer throws nobody out who was in.

@@ -12,7 +12,7 @@ import {
   type OverviewHeroProps,
 } from './lib'
 
-/** The answer before the evidence: one sentence, and the mouse's ring closes when it is zero. */
+/** The answer before the evidence: one sentence, and a mouse that is glad when it is zero. */
 export function OverviewHero({ signals }: OverviewHeroProps) {
   const isReduced = usePrefersReducedMotion()
   const { attention, count, gaps, isLoading, retry } = signals

@@ -2,11 +2,12 @@ import type { CSSProperties, ReactNode } from 'react'
 
 export type Point = [number, number]
 
-export type Stroke = [Point, Point, Point, Point]
+/** x and y in turns: a start point, then three points for every cubic. */
+export type Curve = number[]
+
+export type Transform = (x: number, y: number) => Point
 
 export type CatTone = 'light' | 'dark'
-
-export type CatCut = 'icon' | 'favicon' | 'round'
 
 export type CatExpressionName =
   | 'idle'
@@ -18,62 +19,71 @@ export type CatExpressionName =
   | 'sleeping'
   | 'confused'
 
-export type MousePose = 'run' | 'rear' | 'leap' | 'crouch' | 'tilt' | 'lift' | 'lie'
+export type Side = 'left' | 'right'
 
-export type MouseEar = 'up' | 'perk' | 'flat' | 'cock' | 'droop'
+/** Center, radii and tilt. */
+export type Ear = [x: number, y: number, rx: number, ry: number, tilt: number]
 
-export type MouseTail = 'flick' | 'up' | 'curl' | 'tuck' | 'tap'
+/** Its left half: the other one mirrors it. */
+export type HalfArc = [x: number, y: number, cx: number, cy: number, topX: number, topY: number]
 
-export type MouseWhiskers = 'rest' | 'spread' | 'droop'
+/** What a mood changes of the idle face. Left is the viewer's, and the right side mirrors it. */
+export interface FaceMood {
+  tilt?: number
+  drop?: number
+  ear?: Ear
+  rightEar?: Ear
+  dome?: HalfArc
+  eye?: Curve
+  rightEye?: Curve
+  nose?: Point
+  whiskers?: Curve[]
+  rightWhiskers?: Curve[]
+  chin?: HalfArc
+  brow?: Curve
+  rightBrow?: Curve
+}
 
-type MouseEye = 'open' | 'focus' | 'up' | 'shock' | 'happy' | 'worried' | 'closed' | 'skew'
+export interface FacePart {
+  d: string
+  /** What it turns, blinks or twitches around. */
+  pivot: Point
+}
 
-export type MouseBrow = 'none' | 'flat' | 'arch' | 'high' | 'worried' | 'quirk'
-
-type MouseMouth = 'flat' | 'smile' | 'frown' | 'wavy' | 'gasp'
-
-type EnsoState = 'still' | 'scan' | 'draw' | 'pulse' | 'closed' | 'broken' | 'wobble' | 'dim'
-
-type MouseGlyph = 'none' | 'bang' | 'bangs' | 'check' | 'dots' | 'question' | 'zz'
-
-export interface CatExpressionSpec {
-  pose: MousePose
-  ear: MouseEar
-  tail: MouseTail
-  whiskers: MouseWhiskers
-  eye: MouseEye
-  brow: MouseBrow
-  mouth: MouseMouth
-  blush: boolean
-  sweat: boolean
-  enso: EnsoState
-  glyph: MouseGlyph
+export interface Face {
+  ears: Record<Side, FacePart>
+  head: string
+  eyes: Record<Side, FacePart>
+  nose: string
+  whiskers: Record<Side, { d: string[]; pivot: Point }>
+  chin: string
+  brows: Partial<Record<Side, string>>
 }
 
 export interface CatPalette {
   ink: string
   paper: string
   accent: string
-  glint: string
 }
 
 export interface MotionSpec {
-  type: 'translate' | 'rotate' | 'scale'
+  type?: 'translate' | 'rotate' | 'scale'
   values: string
   dur: string
   keyTimes?: string
-  origin?: Point
 }
 
-export interface Ear {
-  cx: number
-  cy: number
-  rx: number
-  ry: number
-  rot: number
+export interface FaceMotion {
+  /** The whole face, turning and scaling around its middle. */
+  face: MotionSpec
+  ears?: Record<Side, MotionSpec>
+  eyes?: MotionSpec
+  whiskers?: MotionSpec
 }
 
-interface CatBaseProps {
+export interface CatExpressionProps {
+  expression?: CatExpressionName
+  animated?: boolean
   size?: number | string
   tone?: CatTone
   ink?: string
@@ -84,107 +94,15 @@ interface CatBaseProps {
   label?: string
 }
 
-export interface CatMarkProps extends CatBaseProps {
-  cut?: CatCut
-  background?: boolean
-}
-
-export interface CatExpressionProps extends CatBaseProps {
-  expression?: CatExpressionName
-  animated?: boolean
-  crop?: boolean
-}
-
-export interface AnimatedProps {
+export interface MouseFaceProps {
+  expression: CatExpressionName
   animated: boolean
 }
 
-interface SmilProps {
-  values: string
-  dur: string
-  keyTimes?: string
-  begin?: string
-}
-
-export interface AnimateProps extends SmilProps {
-  attributeName: string
-}
-
-export interface SpinProps extends SmilProps {
-  type?: MotionSpec['type']
-}
-
-export interface FillProps {
-  shapes: string[]
-  fill: string
-}
-
-export interface AroundProps {
+export interface MovingProps {
   at: Point
-  motion: ReactNode
+  motion: MotionSpec | undefined
+  /** Turns the other way: the right side of a pair. */
+  isMirrored?: boolean
   children: ReactNode
-}
-
-export interface MouseBodyProps extends AnimatedProps {
-  spec: CatExpressionSpec
-  whiskers?: boolean
-  face?: boolean
-  bold?: boolean
-}
-
-export interface MouseFaceProps extends AnimatedProps {
-  spec: CatExpressionSpec
-}
-
-export interface PupilProps {
-  rx: number
-  ry: number
-  dx: number
-  dy: number
-  r: number
-  look?: ReactNode
-}
-
-export interface BlinkProps extends AnimatedProps {
-  dur: string
-  children: ReactNode
-}
-
-export interface MouseMouthProps extends AnimatedProps {
-  mouth: MouseMouth
-}
-
-export interface MouseEyeProps extends AnimatedProps {
-  eye: MouseEye
-}
-
-export interface EnsoProps extends AnimatedProps {
-  state: EnsoState
-  bold?: boolean
-}
-
-export interface GlyphPopProps extends AnimatedProps {
-  at: Point
-  kind: 'pop' | 'bob'
-  children: ReactNode
-}
-
-export interface ZeeProps extends AnimatedProps {
-  x: number
-  y: number
-  scale: number
-  begin: string
-}
-
-export interface GlyphDotProps {
-  x: number
-  y: number
-}
-
-export interface MouseGlyphProps extends AnimatedProps {
-  glyph: MouseGlyph
-}
-
-export interface MouseSceneProps extends AnimatedProps {
-  expression: CatExpressionName
 }

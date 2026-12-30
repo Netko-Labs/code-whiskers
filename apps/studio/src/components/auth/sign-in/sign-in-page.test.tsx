@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { SignInPage } from './sign-in-page'
 
 const page = (search = {}) => renderToStaticMarkup(<SignInPage search={search} />)
-const figure = (html: string) => html.slice(html.indexOf('<figure'), html.indexOf('</figure>'))
 
 test('every link leads somewhere', () => {
   const links = [...page().matchAll(/<a [^>]*href="([^"]*)"/g)].map((match) => match[1])
@@ -11,12 +10,24 @@ test('every link leads somewhere', () => {
   for (const link of links) expect(link).toMatch(/^https:\/\//)
 })
 
-test('the picture is an example nobody can press, focus or hear', () => {
-  const picture = figure(page())
-  expect(picture).toMatch(/^<figure[^>]*aria-hidden="true"/)
-  expect(picture).toMatch(/^<figure[^>]*inert/)
-  expect(picture).toContain('An example')
-  expect(picture).not.toMatch(/<(a|button|input)\b|tabindex/i)
+test('the crowd is a picture nobody can focus or hear', () => {
+  expect(page()).toMatch(/<div aria-hidden="true"><canvas (?![^>]*tabindex)[^>]*><\/canvas><\/div>/)
+})
+
+test('the crowd comes after the box, whose ref it needs when it starts', () => {
+  const html = page()
+  expect(html.indexOf('<canvas')).toBeGreaterThan(html.indexOf('</main>'))
+})
+
+test('the box carries the mouse, the name and the headline, in that order', () => {
+  const html = page()
+  const box = html.slice(html.indexOf('<main'), html.indexOf('</main>'))
+  expect(box).toMatch(/<svg.*CodeWhiskers.*<h1/s)
+  const headline = box
+    .match(/<h1.*<\/h1>/s)?.[0]
+    .replaceAll(/<[^>]*>/g, '')
+    .trim()
+  expect(headline).toBe('Ship it squeaky clean.')
 })
 
 test('who was in the middle of something hears that the session ended, and that they get back', () => {

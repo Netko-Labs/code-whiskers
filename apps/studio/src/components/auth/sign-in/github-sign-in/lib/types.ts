@@ -2,7 +2,8 @@ import type { SignInSearch } from '../../../shared/return-path'
 
 export type GithubSignInProps = {
   search: SignInSearch
-}
+  onContinue: () => void
+} & Pick<SignInState, 'isLeaving' | 'failure'>
 
 export type SignInRequest = {
   provider: 'github'
